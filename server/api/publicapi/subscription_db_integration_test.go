@@ -63,7 +63,7 @@ func newSubscriptionFixtureWithGuards(t *testing.T, guards readerGuards) *subscr
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, providers.Registry(), nil, slog.Default()).Upsert(ctx, tenant.ID,
+	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, providers.Registry(), nil, slog.Default()).UpsertProvider(ctx, tenant.ID,
 		stripeSettings(credentials[stripe.FieldSecretKey], credentials[stripe.FieldWebhookSecret]), paymentsettings.AuditMeta{},
 	); err != nil {
 		t.Fatalf("upsert payment settings: %v", err)
@@ -893,7 +893,7 @@ func TestDBStartSubscriptionCheckoutKeepsOneCheckoutPerReader(t *testing.T) {
 // moving from test keys to live ones or to another account.
 func (f *subscriptionFixture) replaceCredentials(t *testing.T, credentials paymentprovider.Credentials) {
 	t.Helper()
-	if _, err := paymentsettings.New(dbmodels.New(f.pg.DB), f.encryptor, providers.Registry(), nil, slog.Default()).Upsert(t.Context(), f.tenant.ID,
+	if _, err := paymentsettings.New(dbmodels.New(f.pg.DB), f.encryptor, providers.Registry(), nil, slog.Default()).UpsertProvider(t.Context(), f.tenant.ID,
 		stripeSettings(credentials[stripe.FieldSecretKey], credentials[stripe.FieldWebhookSecret]), paymentsettings.AuditMeta{},
 	); err != nil {
 		t.Fatalf("replace payment settings: %v", err)

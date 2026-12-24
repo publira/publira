@@ -16,21 +16,17 @@ const {
   mockCacheLife,
   mockCacheTag,
   mockGetAccessToken,
-  mockGetTenantPaymentSettingsApi,
   mockListPaymentProvidersApi,
   mockListTenantPaymentProvidersApi,
   mockRemoveTenantPaymentProviderApi,
-  mockUpdateTenantPaymentSettingsApi,
   mockUpsertTenantPaymentProviderApi,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockGetAccessToken: vi.fn(),
-  mockGetTenantPaymentSettingsApi: vi.fn(),
   mockListPaymentProvidersApi: vi.fn(),
   mockListTenantPaymentProvidersApi: vi.fn(),
   mockRemoveTenantPaymentProviderApi: vi.fn(),
-  mockUpdateTenantPaymentSettingsApi: vi.fn(),
   mockUpsertTenantPaymentProviderApi: vi.fn(),
 }));
 
@@ -46,11 +42,9 @@ vi.mock("./session", () => ({
 vi.mock("./api-client", () => ({
   apiClient: {
     paymentSettings: {
-      getTenantPaymentSettings: mockGetTenantPaymentSettingsApi,
       listPaymentProviders: mockListPaymentProvidersApi,
       listTenantPaymentProviders: mockListTenantPaymentProvidersApi,
       removeTenantPaymentProvider: mockRemoveTenantPaymentProviderApi,
-      updateTenantPaymentSettings: mockUpdateTenantPaymentSettingsApi,
       upsertTenantPaymentProvider: mockUpsertTenantPaymentProviderApi,
     },
   },
@@ -66,39 +60,25 @@ vi.mock("./step-up", () => ({
     Promise.resolve({ headers: { Authorization: `Bearer ${sessionId}` } }),
 }));
 
-const rpcSettings = {
-  currency: "USD",
-  currencyLocked: true,
-  enabled: true,
-  fields: [
-    {
-      configured: true,
-      hint: "sk_test_••••••••KLMN",
-      name: "secret_key",
-      publicValue: "",
-    },
-    {
-      configured: true,
-      hint: "whsec_••••••••WXYZ",
-      name: "webhook_secret",
-      publicValue: "",
-    },
-  ],
-  provider: "stripe",
-  ready: true,
-};
+const rpcStripeFields = [
+  {
+    configured: true,
+    hint: "sk_test_••••••••KLMN",
+    name: "secret_key",
+    publicValue: "",
+  },
+  {
+    configured: true,
+    hint: "whsec_••••••••WXYZ",
+    name: "webhook_secret",
+    publicValue: "",
+  },
+];
 
-const publicSettings = {
-  currency: "USD",
-  currencyLocked: true,
-  enabled: true,
-  fields: [
-    { configured: true, hint: "sk_test_••••••••KLMN", name: "secret_key" },
-    { configured: true, hint: "whsec_••••••••WXYZ", name: "webhook_secret" },
-  ],
-  provider: "stripe",
-  ready: true,
-};
+const publicStripeFields = [
+  { configured: true, hint: "sk_test_••••••••KLMN", name: "secret_key" },
+  { configured: true, hint: "whsec_••••••••WXYZ", name: "webhook_secret" },
+];
 
 const rpcProviders = [
   {
@@ -133,7 +113,7 @@ const rpcHeld = {
   providers: [
     {
       enabled: true,
-      fields: rpcSettings.fields,
+      fields: rpcStripeFields,
       provider: "stripe",
       ready: true,
       retired: false,
@@ -161,7 +141,7 @@ const publicHeld = {
   providers: [
     {
       enabled: true,
-      fields: publicSettings.fields,
+      fields: publicStripeFields,
       provider: "stripe",
       ready: true,
       retired: false,
@@ -189,32 +169,30 @@ describe("payment-settings", () => {
   });
 
   it("localizes an unstructured refusal when loading the settings", async () => {
-    mockGetTenantPaymentSettingsApi.mockRejectedValueOnce(
+    mockListTenantPaymentProvidersApi.mockRejectedValueOnce(
       unstructuredSettingsError(Code.InvalidArgument)
     );
 
-    const { getTenantPaymentSettings } = await import("./payment-settings");
+    const { listTenantPaymentProviders } = await import("./payment-settings");
     const t = await getMessagesFor("ja");
 
     await expect(
-      getTenantPaymentSettings("TENANT001", "ja")
+      listTenantPaymentProviders("TENANT001", "ja")
     ).resolves.toMatchObject({
       message: t("errors.rpc.invalid-argument"),
       ok: false,
     });
   });
 
-  it("returns only the settings that may be exposed on a successful fetch", async () => {
-    mockGetTenantPaymentSettingsApi.mockResolvedValueOnce({
-      settings: rpcSettings,
-    });
+  it("lists every provider the tenant holds, removed ones included, without their secrets", async () => {
+    mockListTenantPaymentProvidersApi.mockResolvedValueOnce(rpcHeld);
 
-    const { getTenantPaymentSettings } = await import("./payment-settings");
+    const { listTenantPaymentProviders } = await import("./payment-settings");
 
-    const result = await getTenantPaymentSettings("TENANT001", "en");
+    const result = await listTenantPaymentProviders("TENANT001", "en");
 
-    expect(result).toEqual({ ok: true, settings: publicSettings });
-    expect(mockGetTenantPaymentSettingsApi).toHaveBeenCalledWith(
+    expect(result).toEqual({ held: publicHeld, ok: true });
+    expect(mockListTenantPaymentProvidersApi).toHaveBeenCalledWith(
       { tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer session-token" } }
     );
@@ -225,74 +203,54 @@ describe("payment-settings", () => {
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
-  it("keeps a plaintext secret in the response out of the settings meant for the screen", async () => {
-    mockGetTenantPaymentSettingsApi.mockResolvedValueOnce({
-      settings: {
-        ...rpcSettings,
-        fields: rpcSettings.fields.map((field) => ({
+  it("keeps a plaintext secret in the response out of the providers meant for the screen", async () => {
+    mockListTenantPaymentProvidersApi.mockResolvedValueOnce({
+      ...rpcHeld,
+      providers: rpcHeld.providers.map((provider) => ({
+        ...provider,
+        fields: provider.fields.map((field) => ({
           ...field,
           value:
             field.name === "secret_key" ? leakedSecretKey : leakedWebhookSecret,
         })),
         secretKey: leakedSecretKey,
         webhookSecret: leakedWebhookSecret,
-      },
+      })),
     });
 
-    const { getTenantPaymentSettings } = await import("./payment-settings");
+    const { listTenantPaymentProviders } = await import("./payment-settings");
 
-    const result = await getTenantPaymentSettings("TENANT001", "en");
-
-    expect(result.ok).toBe(true);
-    expect(JSON.stringify(result)).not.toContain(leakedSecretKey);
-    expect(JSON.stringify(result)).not.toContain(leakedWebhookSecret);
-
-    if (result.ok) {
-      expect(result.settings.fields[0]).toEqual({
-        configured: true,
-        hint: "sk_test_••••••••KLMN",
-        name: "secret_key",
-      });
-      expect(result.settings).not.toHaveProperty("secretKey");
-      expect(result.settings).not.toHaveProperty("webhookSecret");
-    }
+    await expect(
+      listTenantPaymentProviders("TENANT001", "en")
+    ).resolves.toEqual({ held: publicHeld, ok: true });
   });
 
-  it("reads a tenant that has saved nothing as no provider and no fields", async () => {
-    mockGetTenantPaymentSettingsApi.mockResolvedValueOnce({
-      settings: { enabled: false, fields: [], provider: "", ready: false },
-    });
+  it("reads a tenant that has saved nothing as no provider", async () => {
+    mockListTenantPaymentProvidersApi.mockResolvedValueOnce({ providers: [] });
 
-    const { getTenantPaymentSettings } = await import("./payment-settings");
+    const { listTenantPaymentProviders } = await import("./payment-settings");
 
-    const result = await getTenantPaymentSettings("TENANT001", "en");
-
-    expect(result).toEqual({
+    await expect(
+      listTenantPaymentProviders("TENANT001", "en")
+    ).resolves.toEqual({
+      held: { currency: "", currencyLocked: false, providers: [] },
       ok: true,
-      settings: {
-        currency: "",
-        currencyLocked: false,
-        enabled: false,
-        fields: [],
-        provider: "",
-        ready: false,
-      },
     });
   });
 
   it("returns an error when there is no session", async () => {
     mockGetAccessToken.mockResolvedValue("");
 
-    const { getTenantPaymentSettings } = await import("./payment-settings");
+    const { listTenantPaymentProviders } = await import("./payment-settings");
 
-    const result = await getTenantPaymentSettings("TENANT001", "en");
+    const result = await listTenantPaymentProviders("TENANT001", "en");
 
     expect(result).toEqual({
       message: "Your session is no longer valid. Please sign in again.",
       ok: false,
       requiresSignIn: true,
     });
-    expect(mockGetTenantPaymentSettingsApi).not.toHaveBeenCalled();
+    expect(mockListTenantPaymentProvidersApi).not.toHaveBeenCalled();
     expect(mockCacheLife).toHaveBeenCalledWith({
       expire: 0,
       revalidate: 0,
@@ -301,13 +259,13 @@ describe("payment-settings", () => {
   });
 
   it("returns the shared permission error message without the permission", async () => {
-    mockGetTenantPaymentSettingsApi.mockRejectedValueOnce(
+    mockListTenantPaymentProvidersApi.mockRejectedValueOnce(
       new ConnectError("admin role required", Code.PermissionDenied)
     );
 
-    const { getTenantPaymentSettings } = await import("./payment-settings");
+    const { listTenantPaymentProviders } = await import("./payment-settings");
 
-    const result = await getTenantPaymentSettings("TENANT001", "en");
+    const result = await listTenantPaymentProviders("TENANT001", "en");
 
     expect(result).toEqual({
       message:
@@ -325,13 +283,13 @@ describe("payment-settings", () => {
   // The cache fill itself must not throw, or the request fails before any
   // boundary can render; the exported read throws once outside the scope.
   it("throws an error it cannot classify only outside the cache scope", async () => {
-    mockGetTenantPaymentSettingsApi.mockRejectedValueOnce(
+    mockListTenantPaymentProvidersApi.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)
     );
 
-    const { getTenantPaymentSettings } = await import("./payment-settings");
+    const { listTenantPaymentProviders } = await import("./payment-settings");
 
-    await expect(getTenantPaymentSettings("TENANT001", "en")).rejects.toThrow(
+    await expect(listTenantPaymentProviders("TENANT001", "en")).rejects.toThrow(
       Error
     );
     expect(mockCacheLife).toHaveBeenCalledWith({
@@ -339,61 +297,6 @@ describe("payment-settings", () => {
       revalidate: 0,
       stale: 0,
     });
-  });
-
-  it("returns the public view and keeps no plaintext on a successful update", async () => {
-    mockUpdateTenantPaymentSettingsApi.mockResolvedValueOnce({
-      settings: rpcSettings,
-    });
-
-    const { updateTenantPaymentSettings } = await import("./payment-settings");
-
-    const result = await updateTenantPaymentSettings(
-      {
-        currency: "",
-        enabled: true,
-        fields: [
-          {
-            mode: SECRET_UPDATE_MODE_REPLACE,
-            name: "secret_key",
-            value: leakedSecretKey,
-          },
-          {
-            mode: SECRET_UPDATE_MODE_REPLACE,
-            name: "webhook_secret",
-            value: leakedWebhookSecret,
-          },
-        ],
-        provider: "stripe",
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result).toEqual({ ok: true, settings: publicSettings });
-    expect(JSON.stringify(result)).not.toContain(leakedSecretKey);
-    expect(JSON.stringify(result)).not.toContain(leakedWebhookSecret);
-    expect(mockUpdateTenantPaymentSettingsApi).toHaveBeenCalledWith(
-      {
-        currency: "",
-        enabled: true,
-        fields: [
-          {
-            mode: SECRET_UPDATE_MODE_REPLACE,
-            name: "secret_key",
-            value: leakedSecretKey,
-          },
-          {
-            mode: SECRET_UPDATE_MODE_REPLACE,
-            name: "webhook_secret",
-            value: leakedWebhookSecret,
-          },
-        ],
-        provider: "stripe",
-        tenant: { tenantId: "TENANT001" },
-      },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
   });
 
   it.each([
@@ -440,15 +343,15 @@ describe("payment-settings", () => {
   ] as const)(
     "localizes a refused payment settings save for %s",
     async (_name, error, key) => {
-      mockUpdateTenantPaymentSettingsApi.mockRejectedValueOnce(error);
+      mockUpsertTenantPaymentProviderApi.mockRejectedValueOnce(error);
 
-      const { updateTenantPaymentSettings } =
+      const { upsertTenantPaymentProvider } =
         await import("./payment-settings");
 
       const t = await getMessagesFor("ja");
 
       await expect(
-        updateTenantPaymentSettings(
+        upsertTenantPaymentProvider(
           {
             currency: "JPY",
             enabled: true,
@@ -463,13 +366,13 @@ describe("payment-settings", () => {
   );
 
   it("returns the shared permission error message for an update without the permission", async () => {
-    mockUpdateTenantPaymentSettingsApi.mockRejectedValueOnce(
+    mockUpsertTenantPaymentProviderApi.mockRejectedValueOnce(
       new ConnectError("admin role required", Code.PermissionDenied)
     );
 
-    const { updateTenantPaymentSettings } = await import("./payment-settings");
+    const { upsertTenantPaymentProvider } = await import("./payment-settings");
 
-    const result = await updateTenantPaymentSettings(
+    const result = await upsertTenantPaymentProvider(
       {
         currency: "",
         enabled: false,
@@ -605,39 +508,6 @@ describe("payment-settings", () => {
     });
   });
 
-  it("lists every provider the tenant holds, removed ones included, without their secrets", async () => {
-    mockListTenantPaymentProvidersApi.mockResolvedValueOnce(rpcHeld);
-
-    const { listTenantPaymentProviders } = await import("./payment-settings");
-
-    const result = await listTenantPaymentProviders("TENANT001", "en");
-
-    expect(result).toEqual({ held: publicHeld, ok: true });
-    expect(mockListTenantPaymentProvidersApi).toHaveBeenCalledWith(
-      { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
-    expect(mockCacheTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:payment-settings"
-    );
-  });
-
-  it("says a server of the release before cannot list the providers, rather than failing", async () => {
-    mockListTenantPaymentProvidersApi.mockRejectedValueOnce(
-      new ConnectError("not implemented", Code.Unimplemented)
-    );
-
-    const { listTenantPaymentProviders } = await import("./payment-settings");
-
-    const result = await listTenantPaymentProviders("TENANT001", "en");
-
-    expect(result).toEqual({
-      message: "Could not load the payment settings. Please try again later.",
-      ok: false,
-      unsupported: true,
-    });
-  });
-
   it("saves one provider and answers every provider the tenant holds", async () => {
     mockUpsertTenantPaymentProviderApi.mockResolvedValueOnce(rpcHeld);
 
@@ -671,32 +541,6 @@ describe("payment-settings", () => {
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
-  });
-
-  it("localizes a provider's unsupported currency", async () => {
-    mockUpsertTenantPaymentProviderApi.mockRejectedValueOnce(
-      settingsFieldViolation("currency")
-    );
-
-    const { upsertTenantPaymentProvider } = await import("./payment-settings");
-
-    const t = await getMessagesFor("ja");
-
-    await expect(
-      upsertTenantPaymentProvider(
-        {
-          currency: "KRW",
-          enabled: true,
-          fields: [],
-          provider: "payjp",
-          tenantId: "TENANT001",
-        },
-        "ja"
-      )
-    ).resolves.toEqual({
-      message: t("admin.settings.payment.validation.currency_invalid"),
-      ok: false,
-    });
   });
 
   it("localizes a provider that is no longer held", async () => {

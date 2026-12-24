@@ -4195,13 +4195,9 @@
       },
       "payment": {
         "title": "決済設定",
-        "description": "このテナントの決済プロバイダーを選び、その認証情報を登録、更新、無効化します。秘密情報は書き込み専用で、再表示時は状態とマスキングだけが見えます。",
         "provider": "決済プロバイダー",
-        "provider_description": "読者はここで選んだプロバイダーで支払います。認証情報は下の欄で登録します。",
-        "provider_change_warning": "別のプロバイダーで保存すると、{$provider}の保存済みの認証情報は削除されます。",
         "enabled": "決済を有効にする",
         "enabled_checkbox": "有効化",
-        "enabled_description": "OFFの場合、有料エピソードのCheckoutとWebhookはこのテナントでは動きません。",
         "enabled_provider_description": "OFFの場合、読者はこのプロバイダーで支払えず、このプロバイダーの通知、返金、照合も動きません。",
         "fields": {
           "stripe": {
@@ -4246,18 +4242,13 @@
         "webhook_url_paypay_description": "PayPayは通知に署名を付けません。届いた通知はどれも、上のキーでPayPayのAPIから決済を読み直して確かめます。",
         "webhook_url_paidy_description": "Paidyは通知に署名を付けません。届いた通知はどれも、上のシークレットキーでPaidyのAPIから決済を読み直して確かめます。テスト用のキーを保存したときは、このURLをテスト用のWebhook URLとして登録してください。Paidyはテスト決済の通知をそちらにだけ送ります。",
         "copy_webhook_url": "Webhook URLをコピー",
-        "saved": "決済設定を保存しました。",
         "load_failed": "決済設定の取得に失敗しました。時間をおいて再試行してください。",
         "save_failed": "決済設定の保存に失敗しました。時間をおいて再試行してください。",
         "status": {
           "disabled": "無効",
-          "disabled_description": "認証情報は保存されていますが、決済は無効です。CheckoutとWebhookは動きません。",
           "incomplete": "設定不足",
-          "incomplete_description": "有効ですが必須の認証情報が揃っていないため、決済は開始されません。",
           "ready": "利用可能",
-          "ready_description": "有料エピソードのCheckoutとWebhookにこのテナントの設定が使われます。",
           "unset": "未設定",
-          "unset_description": "プロバイダーを選んで認証情報を登録すると、有料エピソードの決済を開始できます。",
           "removed": "削除済み",
           "unavailable": "利用不可"
         },
@@ -4270,7 +4261,6 @@
           "provider_not_held": "この決済プロバイダーは、このテナントに登録されていません。"
         },
         "currency": "通貨",
-        "currency_description": "読者にはこの通貨で請求し、すべての価格をこの通貨で入力して表示します。選んだプロバイダーが請求できる通貨だけを選べます。",
         "currency_locked": "このテナントには購入があるため、通貨は変更できません。価格と売上はすべてこの通貨の金額です。",
         "providers_description": "読者がサイトで支払いに使う決済プロバイダーです。認証情報はプロバイダーごとに保存されます。秘密情報は書き込み専用で、再表示時は状態とマスキングだけが見えます。",
         "providers_unset": "決済プロバイダーがまだ追加されていないため、読者は有料エピソードを購入できません。",

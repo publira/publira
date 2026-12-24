@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -22,8 +21,7 @@ import (
 // PaymentQuerier is the persistence surface Store uses. Handlers should not
 // call these queries directly: they return ciphertext.
 type PaymentQuerier interface {
-	GetTenantPaymentConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantPaymentConfig, error)
-	UpsertTenantPaymentConfig(ctx context.Context, arg dbmodels.UpsertTenantPaymentConfigParams) (dbmodels.TenantPaymentConfig, error)
+	GetTenantCurrency(ctx context.Context, tenantID uuid.UUID) (string, error)
 	SaveTenantCurrency(ctx context.Context, arg dbmodels.SaveTenantCurrencyParams) error
 	TenantHasPurchases(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	GetPlatformDefaultCurrency(ctx context.Context) (string, error)
@@ -38,22 +36,30 @@ type PaymentQuerier interface {
 
 // CurrencyQuerier is what [TenantCurrency] reads.
 type CurrencyQuerier interface {
-	GetTenantPaymentConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantPaymentConfig, error)
+	GetTenantCurrency(ctx context.Context, tenantID uuid.UUID) (string, error)
 	platformconfig.CurrencyQuerier
 }
 
 // TenantCurrency answers the currency tenantID sells in: the one its payment
-// settings store, whether or not they are enabled, or the platform's default
-// when it has saved none.
+// settings store, whether or not a provider is enabled, or the platform's
+// default when it has saved none.
 func TenantCurrency(ctx context.Context, q CurrencyQuerier, tenantID uuid.UUID) (string, error) {
-	row, err := q.GetTenantPaymentConfigByTenantID(ctx, tenantID)
+	currency, _, err := tenantCurrency(ctx, q, tenantID)
+	return currency, err
+}
+
+// tenantCurrency answers what [TenantCurrency] does, and whether it is one the
+// tenant has saved.
+func tenantCurrency(ctx context.Context, q CurrencyQuerier, tenantID uuid.UUID) (currency string, saved bool, err error) {
+	currency, err = q.GetTenantCurrency(ctx, tenantID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return platformconfig.Currency(ctx, q)
+		currency, err = platformconfig.Currency(ctx, q)
+		return currency, false, err
 	}
 	if err != nil {
-		return "", fmt.Errorf("read tenant payment settings: %w", err)
+		return "", false, fmt.Errorf("read the tenant currency: %w", err)
 	}
-	return row.Currency, nil
+	return currency, true, nil
 }
 
 // PriceCurrencyQuerier is what [CheckPriceCurrency] runs on: the queries of
@@ -117,148 +123,9 @@ type storedFields struct {
 	hints     map[string]string
 }
 
-// GetPublic returns the non-secret configuration of the first provider
-// tenantID holds that is not retired, which [Store.Upsert] saves. A missing
-// row is an empty disabled config with no provider, in the platform's default
-// currency, not an error.
-func (s *Store) GetPublic(ctx context.Context, tenantID uuid.UUID) (PublicConfig, error) {
-	row, ok, err := s.loadRow(ctx, tenantID)
-	if err != nil {
-		return PublicConfig{}, err
-	}
-	locked, err := s.currencyLocked(ctx, tenantID)
-	if err != nil {
-		return PublicConfig{}, err
-	}
-	if !ok {
-		currency, err := platformconfig.Currency(ctx, s.queries)
-		if err != nil {
-			return PublicConfig{}, err
-		}
-		return PublicConfig{TenantID: tenantID, Currency: currency, CurrencyLocked: locked}, nil
-	}
-	stored, err := decodeStoredFields(row.CredentialsEncrypted, row.CredentialHints)
-	if err != nil {
-		return PublicConfig{}, err
-	}
-	config := s.publicConfig(row, stored)
-	config.CurrencyLocked = locked
-	return config, nil
-}
-
 // Currency answers the currency tenantID sells in, as [TenantCurrency] does.
 func (s *Store) Currency(ctx context.Context, tenantID uuid.UUID) (string, error) {
 	return TenantCurrency(ctx, s.queries, tenantID)
-}
-
-// Upsert saves the provider [Store.GetPublic] answers for tenantID: it
-// encrypts replaced fields, persists the row, and records a tenant audit
-// event naming the fields it touched. Naming another provider puts it in the
-// first one's place, adding the fields saved to the ones the tenant holds for
-// it, and retires the first one, which keeps its fields for what it already
-// took; the database carries this over to the tenant's providers and leaves
-// the others as they are. The returned view never includes ciphertext or a secret value.
-func (s *Store) Upsert(ctx context.Context, tenantID uuid.UUID, input UpdateInput, audit AuditMeta) (PublicConfig, error) {
-	provider, ok := s.providers.Lookup(strings.TrimSpace(input.Provider))
-	if !ok {
-		return PublicConfig{}, ErrInvalidProvider
-	}
-	declaration := provider.Declaration()
-
-	// Taken before the current currency is read, so that a price written
-	// against it (CheckPriceCurrency) cannot commit in between and be left an
-	// amount of the currency this save changes it to.
-	if err := s.queries.LockTenantCurrency(ctx, tenantID); err != nil {
-		return PublicConfig{}, fmt.Errorf("hold the tenant currency: %w", err)
-	}
-	existing, found, err := s.loadRow(ctx, tenantID)
-	if err != nil {
-		return PublicConfig{}, err
-	}
-	currency, currencyChanged, locked, err := s.resolveCurrency(ctx, tenantID, existing, found, input.Currency)
-	if err != nil {
-		return PublicConfig{}, err
-	}
-	if !declaration.Charges(currency) {
-		return PublicConfig{}, fmt.Errorf("%w: %s does not charge in %q", ErrUnsupportedCurrency, declaration.ID, currency)
-	}
-	held, err := s.queries.ListTenantPaymentProviders(ctx, tenantID)
-	if err != nil {
-		return PublicConfig{}, err
-	}
-	if err := s.othersCharge(held, currency, declaration.ID, existing.Provider); err != nil {
-		return PublicConfig{}, err
-	}
-
-	stored := storedFields{encrypted: map[string]string{}, hints: map[string]string{}}
-	var touched []string
-	retiring := ""
-	if found && existing.Provider == declaration.ID {
-		if stored, err = decodeStoredFields(existing.CredentialsEncrypted, existing.CredentialHints); err != nil {
-			return PublicConfig{}, err
-		}
-	} else if found && slices.ContainsFunc(held, func(row dbmodels.TenantPaymentProvider) bool {
-		return row.Provider == existing.Provider && !row.RetiredAt.Valid
-	}) {
-		retiring = existing.Provider
-	}
-
-	updated, err := s.applyFieldUpdates(tenantID, declaration, stored, input.Fields)
-	if err != nil {
-		return PublicConfig{}, err
-	}
-	touched = append(touched, updated...)
-
-	if input.Enabled {
-		if missing := missingRequired(declaration, stored); len(missing) > 0 {
-			return PublicConfig{}, fmt.Errorf("%w: %s", ErrFieldsRequired, strings.Join(missing, ", "))
-		}
-	}
-
-	encrypted, hints, err := stored.marshal()
-	if err != nil {
-		return PublicConfig{}, err
-	}
-	row, err := s.queries.UpsertTenantPaymentConfig(ctx, dbmodels.UpsertTenantPaymentConfigParams{
-		TenantID:             tenantID,
-		Provider:             declaration.ID,
-		Enabled:              input.Enabled,
-		CredentialsEncrypted: encrypted,
-		CredentialHints:      hints,
-		Currency:             currency,
-	})
-	if err != nil {
-		s.logger.ErrorContext(ctx, "failed to persist tenant payment settings",
-			"tenant_id", tenantID,
-			"error", err,
-		)
-		return PublicConfig{}, err
-	}
-
-	if currencyChanged {
-		touched = append(touched, "currency")
-	}
-	// A switch to a provider the tenant holds adds the fields saved to the
-	// ones it has, which the database writes back to the row, so the view is
-	// of the row as it now stands.
-	if found && existing.Provider != declaration.ID {
-		if row, _, err = s.loadRow(ctx, tenantID); err != nil {
-			return PublicConfig{}, err
-		}
-		if stored, err = decodeStoredFields(row.CredentialsEncrypted, row.CredentialHints); err != nil {
-			return PublicConfig{}, err
-		}
-	}
-	reason := touchedReason(touched)
-	if retiring != "" {
-		reason = strings.TrimSuffix("retired: "+retiring+"; "+reason, "; ")
-	}
-	if err := s.writeUpdate(ctx, tenantID, audit, reason); err != nil {
-		return PublicConfig{}, err
-	}
-	config := s.publicConfig(row, stored)
-	config.CurrencyLocked = locked
-	return config, nil
 }
 
 // applyFieldUpdates applies updates to stored, the fields of declaration's
@@ -298,30 +165,23 @@ func (s *Store) applyFieldUpdates(tenantID uuid.UUID, declaration paymentprovide
 	return touched, nil
 }
 
-// resolveCurrency answers the currency an update stores, whether that changes
-// the one the tenant sells in, and whether the tenant's purchases lock it. It
-// is the one requested, or the current one when the request names none, which
-// before any is saved is the platform's default. A change is refused once the
-// tenant has a purchase, since its prices and the amounts it recorded are
-// amounts in the current currency.
-func (s *Store) resolveCurrency(ctx context.Context, tenantID uuid.UUID, existing dbmodels.TenantPaymentConfig, found bool, requested string) (currency string, changed, locked bool, err error) {
-	current := existing.Currency
-	if !found {
-		if current, err = platformconfig.Currency(ctx, s.queries); err != nil {
-			return "", false, false, err
-		}
-	}
-	if locked, err = s.currencyLocked(ctx, tenantID); err != nil {
-		return "", false, false, err
-	}
+// resolveCurrency answers the currency an update stores in place of current,
+// and whether that changes it. It is the one requested, or current when the
+// request names none. A change is refused once the tenant has a purchase,
+// since its prices and the amounts it recorded are amounts in current.
+func (s *Store) resolveCurrency(ctx context.Context, tenantID uuid.UUID, current, requested string) (currency string, changed bool, err error) {
 	currency = strings.ToUpper(strings.TrimSpace(requested))
 	if currency == "" || currency == current {
-		return current, false, locked, nil
+		return current, false, nil
+	}
+	locked, err := s.currencyLocked(ctx, tenantID)
+	if err != nil {
+		return "", false, err
 	}
 	if locked {
-		return "", false, false, fmt.Errorf("%w: %s is stored", ErrCurrencyLocked, current)
+		return "", false, fmt.Errorf("%w: %s is stored", ErrCurrencyLocked, current)
 	}
-	return currency, true, locked, nil
+	return currency, true, nil
 }
 
 func (s *Store) currencyLocked(ctx context.Context, tenantID uuid.UUID) (bool, error) {
@@ -368,21 +228,6 @@ func (s *Store) decryptCredentials(ctx context.Context, tenantID uuid.UUID, decl
 	return credentials, nil
 }
 
-func (s *Store) loadRow(ctx context.Context, tenantID uuid.UUID) (dbmodels.TenantPaymentConfig, bool, error) {
-	row, err := s.queries.GetTenantPaymentConfigByTenantID(ctx, tenantID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return dbmodels.TenantPaymentConfig{}, false, nil
-		}
-		s.logger.ErrorContext(ctx, "failed to load tenant payment settings",
-			"tenant_id", tenantID,
-			"error", err,
-		)
-		return dbmodels.TenantPaymentConfig{}, false, err
-	}
-	return row, true, nil
-}
-
 func (s *Store) writeUpdate(ctx context.Context, tenantID uuid.UUID, audit AuditMeta, reason string) error {
 	if s.audit == nil {
 		return nil
@@ -425,21 +270,6 @@ func touchedReason(touched []string) string {
 		return ""
 	}
 	return "fields: " + strings.Join(touched, ", ")
-}
-
-// publicConfig describes row by the fields its provider declares.
-func (s *Store) publicConfig(row dbmodels.TenantPaymentConfig, stored storedFields) PublicConfig {
-	fields, ready := s.describe(row.Provider, row.Enabled, stored)
-	return PublicConfig{
-		TenantID:  row.TenantID,
-		Provider:  row.Provider,
-		Enabled:   row.Enabled,
-		Currency:  row.Currency,
-		Fields:    fields,
-		Ready:     ready,
-		CreatedAt: row.CreatedAt,
-		UpdatedAt: row.UpdatedAt,
-	}
 }
 
 // describe answers the state of every field providerID declares, and whether

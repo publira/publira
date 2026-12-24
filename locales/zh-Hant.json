@@ -4195,13 +4195,9 @@
       },
       "payment": {
         "title": "付款設定",
-        "description": "選擇該租戶的付款服務商，並設定、更換或停用其憑證。密鑰為唯寫：再次進入時，您只能看到它的狀態與遮罩，看不到實際的值。",
         "provider": "付款服務商",
-        "provider_description": "讀者將透過此處選擇的服務商付款，憑證在下方填寫。",
-        "provider_change_warning": "以其他服務商儲存時，為{$provider}儲存的憑證將被刪除。",
         "enabled": "啟用付款",
         "enabled_checkbox": "啟用",
-        "enabled_description": "關閉時，該租戶付費章節的Checkout與webhook都不會執行。",
         "enabled_provider_description": "關閉時，讀者無法透過此服務商付款，它的通知、退款與對帳也不會執行。",
         "fields": {
           "stripe": {
@@ -4246,18 +4242,13 @@
         "webhook_url_paypay_description": "PayPay的通知不附簽章，因此收到的每則通知都會用上方的Key從PayPay的API重新讀取付款加以確認。",
         "webhook_url_paidy_description": "Paidy的通知不附簽章，因此收到的每則通知都會用上方的密鑰從Paidy的API重新讀取付款加以確認。儲存的是測試密鑰時，請將此URL設定為測試用的Webhook URL，Paidy只會將測試付款的通知傳送到那裡。",
         "copy_webhook_url": "複製webhook URL",
-        "saved": "付款設定已儲存。",
         "load_failed": "無法載入付款設定。請稍後再試。",
         "save_failed": "無法儲存付款設定。請稍後再試。",
         "status": {
           "disabled": "已停用",
-          "disabled_description": "憑證已儲存，但付款處於關閉狀態。Checkout與webhook不會執行。",
           "incomplete": "未完成",
-          "incomplete_description": "付款已開啟，但缺少必要的憑證，因此無法完成收款。",
           "ready": "就緒",
-          "ready_description": "付費章節的Checkout與webhook將使用該租戶的設定。",
           "unset": "未設定",
-          "unset_description": "請選擇服務商並設定其憑證，以開始對付費章節收款。",
           "removed": "已移除",
           "unavailable": "無法使用"
         },
@@ -4270,7 +4261,6 @@
           "provider_not_held": "此租戶已不再登記此付款服務商。"
         },
         "currency": "貨幣",
-        "currency_description": "向讀者以此貨幣收費，所有價格皆以此貨幣輸入與顯示。只能選擇所選服務商支援收費的貨幣。",
         "currency_locked": "此租戶已有購買紀錄，因此無法變更貨幣。所有價格與銷售額皆以此貨幣計。",
         "providers_description": "讀者在網站上付款所用的付款服務商。每個服務商各自儲存憑證。密鑰為唯寫：再次進入時，您只能看到它的狀態與遮罩，看不到實際的值。",
         "providers_unset": "尚未新增任何付款服務商，因此讀者無法購買付費章節。",

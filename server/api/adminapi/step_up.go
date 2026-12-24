@@ -33,7 +33,6 @@ const auditActionReauthenticated = "admin_reauthenticated"
 // of an API key and of the web apps' service credential.
 var stepUpProcedures = map[string]struct{}{
 	// Where the tenant's revenue goes, and the credentials it is taken with.
-	"/publira.admin.v1.AdminPaymentSettingsService/UpdateTenantPaymentSettings":      {},
 	"/publira.admin.v1.AdminPaymentSettingsService/UpsertTenantPaymentProvider":      {},
 	"/publira.admin.v1.AdminPaymentSettingsService/UpdateTenantStorePaymentSettings": {},
 	// Money paid back out.

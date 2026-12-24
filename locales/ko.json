@@ -4195,13 +4195,9 @@
       },
       "payment": {
         "title": "결제 설정",
-        "description": "이 테넌트의 결제 제공자를 선택하고 인증 정보를 등록, 교체, 비활성화합니다. 시크릿은 쓰기 전용이므로 다시 열면 상태와 마스킹만 보이고 값은 보이지 않습니다.",
         "provider": "결제 제공자",
-        "provider_description": "독자는 여기에서 선택한 제공자로 결제합니다. 인증 정보는 아래 항목에서 등록합니다.",
-        "provider_change_warning": "다른 제공자로 저장하면 {$provider}에 저장된 인증 정보가 삭제됩니다.",
         "enabled": "결제 사용",
         "enabled_checkbox": "사용",
-        "enabled_description": "꺼 두면 유료 에피소드의 Checkout과 웹훅이 이 테넌트에서 동작하지 않습니다.",
         "enabled_provider_description": "꺼 두면 독자가 이 제공자로 결제할 수 없으며, 이 제공자의 알림, 환불, 대사도 동작하지 않습니다.",
         "fields": {
           "stripe": {
@@ -4246,18 +4242,13 @@
         "webhook_url_paypay_description": "PayPay는 알림에 서명을 붙이지 않습니다. 도착한 알림은 모두 위의 키로 PayPay API에서 결제를 다시 읽어 확인합니다.",
         "webhook_url_paidy_description": "Paidy는 알림에 서명을 붙이지 않습니다. 도착한 알림은 모두 위의 시크릿 키로 Paidy API에서 결제를 다시 읽어 확인합니다. 테스트 키를 저장했다면 이 URL을 테스트용 웹훅 URL로 등록해 주세요. Paidy는 테스트 결제의 알림을 그곳으로만 보냅니다.",
         "copy_webhook_url": "웹훅 URL 복사",
-        "saved": "결제 설정을 저장했습니다.",
         "load_failed": "결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "save_failed": "결제 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "status": {
           "disabled": "사용 안 함",
-          "disabled_description": "인증 정보는 저장되어 있지만 결제가 꺼져 있습니다. Checkout과 웹훅은 동작하지 않습니다.",
           "incomplete": "설정 부족",
-          "incomplete_description": "결제는 켜져 있지만 필수 인증 정보가 빠져 있어 결제가 시작되지 않습니다.",
           "ready": "사용 가능",
-          "ready_description": "유료 에피소드의 Checkout과 웹훅에 이 테넌트의 설정이 사용됩니다.",
           "unset": "미설정",
-          "unset_description": "제공자를 선택하고 인증 정보를 등록하면 유료 에피소드 결제를 시작할 수 있습니다.",
           "removed": "삭제됨",
           "unavailable": "사용 불가"
         },
@@ -4270,7 +4261,6 @@
           "provider_not_held": "이 결제 제공자는 더 이상 이 테넌트에 등록되어 있지 않습니다."
         },
         "currency": "통화",
-        "currency_description": "독자에게 이 통화로 청구하며, 모든 가격을 이 통화로 입력하고 표시합니다. 선택한 제공자가 청구할 수 있는 통화만 선택할 수 있습니다.",
         "currency_locked": "이 테넌트에는 구매가 있으므로 통화를 변경할 수 없습니다. 모든 가격과 매출은 이 통화의 금액입니다.",
         "providers_description": "독자가 사이트에서 결제에 사용하는 결제 제공자입니다. 인증 정보는 제공자마다 따로 저장됩니다. 시크릿은 쓰기 전용이므로 다시 열면 상태와 마스킹만 보이고 값은 보이지 않습니다.",
         "providers_unset": "아직 추가된 결제 제공자가 없으므로 독자가 유료 에피소드를 구매할 수 없습니다.",

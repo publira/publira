@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file publira/admin/v1/payment.proto.
  */
 export const file_publira_admin_v1_payment: GenFile = /*@__PURE__*/
-  fileDesc("Ch5wdWJsaXJhL2FkbWluL3YxL3BheW1lbnQucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEiWAoWUGF5bWVudENyZWRlbnRpYWxGaWVsZBIMCgRuYW1lGAEgASgJEg4KBnNlY3JldBgCIAEoCBIOCgZwdWJsaWMYAyABKAgSEAoIcmVxdWlyZWQYBCABKAgirgEKD1BheW1lbnRQcm92aWRlchIKCgJpZBgBIAEoCRIUCgxkaXNwbGF5X25hbWUYAiABKAkSOAoGZmllbGRzGAMgAygLMigucHVibGlyYS5hZG1pbi52MS5QYXltZW50Q3JlZGVudGlhbEZpZWxkEhQKDHdlYmhvb2tfcGF0aBgEIAEoCRISCgpjdXJyZW5jaWVzGAUgAygJEhUKDXN1YnNjcmlwdGlvbnMYBiABKAgiTgobTGlzdFBheW1lbnRQcm92aWRlcnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dCJUChxMaXN0UGF5bWVudFByb3ZpZGVyc1Jlc3BvbnNlEjQKCXByb3ZpZGVycxgBIAMoCzIhLnB1YmxpcmEuYWRtaW4udjEuUGF5bWVudFByb3ZpZGVyImMKG1BheW1lbnRDcmVkZW50aWFsRmllbGRTdGF0ZRIMCgRuYW1lGAEgASgJEhIKCmNvbmZpZ3VyZWQYAiABKAgSDAoEaGludBgDIAEoCRIUCgxwdWJsaWNfdmFsdWUYBCABKAkiowIKFVRlbmFudFBheW1lbnRTZXR0aW5ncxIQCghwcm92aWRlchgBIAEoCRIPCgdlbmFibGVkGAIgASgIEg0KBXJlYWR5GAcgASgIEj0KBmZpZWxkcxgIIAMoCzItLnB1YmxpcmEuYWRtaW4udjEuUGF5bWVudENyZWRlbnRpYWxGaWVsZFN0YXRlEhAKCGN1cnJlbmN5GAkgASgJEhcKD2N1cnJlbmN5X2xvY2tlZBgKIAEoCEoECAMQBEoECAQQBUoECAUQBkoECAYQB1IVc2VjcmV0X2tleV9jb25maWd1cmVkUhl3ZWJob29rX3NlY3JldF9jb25maWd1cmVkUg9zZWNyZXRfa2V5X2hpbnRSE3dlYmhvb2tfc2VjcmV0X2hpbnQiUgofR2V0VGVuYW50UGF5bWVudFNldHRpbmdzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQiXQogR2V0VGVuYW50UGF5bWVudFNldHRpbmdzUmVzcG9uc2USOQoIc2V0dGluZ3MYASABKAsyJy5wdWJsaXJhLmFkbWluLnYxLlRlbmFudFBheW1lbnRTZXR0aW5ncyJtChxQYXltZW50Q3JlZGVudGlhbEZpZWxkVXBkYXRlEgwKBG5hbWUYASABKAkSMAoEbW9kZRgCIAEoDjIiLnB1YmxpcmEuYWRtaW4udjEuU2VjcmV0VXBkYXRlTW9kZRINCgV2YWx1ZRgDIAEoCSKyAgoiVXBkYXRlVGVuYW50UGF5bWVudFNldHRpbmdzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEAoIcHJvdmlkZXIYAiABKAkSDwoHZW5hYmxlZBgDIAEoCBI+CgZmaWVsZHMYCCADKAsyLi5wdWJsaXJhLmFkbWluLnYxLlBheW1lbnRDcmVkZW50aWFsRmllbGRVcGRhdGUSEAoIY3VycmVuY3kYCSABKAlKBAgEEAVKBAgFEAZKBAgGEAdKBAgHEAhSFnNlY3JldF9rZXlfdXBkYXRlX21vZGVSCnNlY3JldF9rZXlSGndlYmhvb2tfc2VjcmV0X3VwZGF0ZV9tb2RlUg53ZWJob29rX3NlY3JldCJgCiNVcGRhdGVUZW5hbnRQYXltZW50U2V0dGluZ3NSZXNwb25zZRI5CghzZXR0aW5ncxgBIAEoCzInLnB1YmxpcmEuYWRtaW4udjEuVGVuYW50UGF5bWVudFNldHRpbmdzIqEBCh1UZW5hbnRQYXltZW50UHJvdmlkZXJTZXR0aW5ncxIQCghwcm92aWRlchgBIAEoCRIPCgdlbmFibGVkGAIgASgIEg0KBXJlYWR5GAMgASgIEj0KBmZpZWxkcxgEIAMoCzItLnB1YmxpcmEuYWRtaW4udjEuUGF5bWVudENyZWRlbnRpYWxGaWVsZFN0YXRlEg8KB3JldGlyZWQYBSABKAgiVAohTGlzdFRlbmFudFBheW1lbnRQcm92aWRlcnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dCKTAQoiTGlzdFRlbmFudFBheW1lbnRQcm92aWRlcnNSZXNwb25zZRJCCglwcm92aWRlcnMYASADKAsyLy5wdWJsaXJhLmFkbWluLnYxLlRlbmFudFBheW1lbnRQcm92aWRlclNldHRpbmdzEhAKCGN1cnJlbmN5GAIgASgJEhcKD2N1cnJlbmN5X2xvY2tlZBgDIAEoCCLKAQoiVXBzZXJ0VGVuYW50UGF5bWVudFByb3ZpZGVyUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEAoIcHJvdmlkZXIYAiABKAkSDwoHZW5hYmxlZBgDIAEoCBI+CgZmaWVsZHMYBCADKAsyLi5wdWJsaXJhLmFkbWluLnYxLlBheW1lbnRDcmVkZW50aWFsRmllbGRVcGRhdGUSEAoIY3VycmVuY3kYBSABKAkilAEKI1Vwc2VydFRlbmFudFBheW1lbnRQcm92aWRlclJlc3BvbnNlEkIKCXByb3ZpZGVycxgBIAMoCzIvLnB1YmxpcmEuYWRtaW4udjEuVGVuYW50UGF5bWVudFByb3ZpZGVyU2V0dGluZ3MSEAoIY3VycmVuY3kYAiABKAkSFwoPY3VycmVuY3lfbG9ja2VkGAMgASgIImcKIlJlbW92ZVRlbmFudFBheW1lbnRQcm92aWRlclJlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0EhAKCHByb3ZpZGVyGAIgASgJIqUBCiNSZW1vdmVUZW5hbnRQYXltZW50UHJvdmlkZXJSZXNwb25zZRJCCglwcm92aWRlcnMYASADKAsyLy5wdWJsaXJhLmFkbWluLnYxLlRlbmFudFBheW1lbnRQcm92aWRlclNldHRpbmdzEhAKCGN1cnJlbmN5GAIgASgJEhcKD2N1cnJlbmN5X2xvY2tlZBgDIAEoCBIPCgdyZXRpcmVkGAQgASgIIrcBCh1UZW5hbnRBcHBTdG9yZVBheW1lbnRTZXR0aW5ncxIPCgdlbmFibGVkGAEgASgIEhEKCWlzc3Vlcl9pZBgCIAEoCRIOCgZrZXlfaWQYAyABKAkSHgoWcHJpdmF0ZV9rZXlfY29uZmlndXJlZBgEIAEoCBIYChBwcml2YXRlX2tleV9oaW50GAUgASgJEhkKEWJ1bmRsZV9pZGVudGlmaWVyGAYgASgJEg0KBXJlYWR5GAcgASgIIsABCh9UZW5hbnRHb29nbGVQbGF5UGF5bWVudFNldHRpbmdzEg8KB2VuYWJsZWQYASABKAgSHQoVc2VydmljZV9hY2NvdW50X2VtYWlsGAIgASgJEiYKHnNlcnZpY2VfYWNjb3VudF9rZXlfY29uZmlndXJlZBgDIAEoCBIgChhzZXJ2aWNlX2FjY291bnRfa2V5X2hpbnQYBCABKAkSFAoMcGFja2FnZV9uYW1lGAUgASgJEg0KBXJlYWR5GAYgASgIIugBChpUZW5hbnRTdG9yZVBheW1lbnRTZXR0aW5ncxI+ChJhcHBfcHVyY2hhc2Vfcm91dGUYASABKA4yIi5wdWJsaXJhLnR5cGVzLnYxLkFwcFB1cmNoYXNlUm91dGUSQgoJYXBwX3N0b3JlGAIgASgLMi8ucHVibGlyYS5hZG1pbi52MS5UZW5hbnRBcHBTdG9yZVBheW1lbnRTZXR0aW5ncxJGCgtnb29nbGVfcGxheRgDIAEoCzIxLnB1YmxpcmEuYWRtaW4udjEuVGVuYW50R29vZ2xlUGxheVBheW1lbnRTZXR0aW5ncyJXCiRHZXRUZW5hbnRTdG9yZVBheW1lbnRTZXR0aW5nc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0ImcKJUdldFRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzUmVzcG9uc2USPgoIc2V0dGluZ3MYASABKAsyLC5wdWJsaXJhLmFkbWluLnYxLlRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzIq0BCh1BcHBTdG9yZVBheW1lbnRTZXR0aW5nc1VwZGF0ZRIPCgdlbmFibGVkGAEgASgIEhEKCWlzc3Vlcl9pZBgCIAEoCRIOCgZrZXlfaWQYAyABKAkSQwoXcHJpdmF0ZV9rZXlfdXBkYXRlX21vZGUYBCABKA4yIi5wdWJsaXJhLmFkbWluLnYxLlNlY3JldFVwZGF0ZU1vZGUSEwoLcHJpdmF0ZV9rZXkYBSABKAkinAEKH0dvb2dsZVBsYXlQYXltZW50U2V0dGluZ3NVcGRhdGUSDwoHZW5hYmxlZBgBIAEoCBJLCh9zZXJ2aWNlX2FjY291bnRfa2V5X3VwZGF0ZV9tb2RlGAIgASgOMiIucHVibGlyYS5hZG1pbi52MS5TZWNyZXRVcGRhdGVNb2RlEhsKE3NlcnZpY2VfYWNjb3VudF9rZXkYAyABKAkipgIKJ1VwZGF0ZVRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSPgoSYXBwX3B1cmNoYXNlX3JvdXRlGAIgASgOMiIucHVibGlyYS50eXBlcy52MS5BcHBQdXJjaGFzZVJvdXRlEkIKCWFwcF9zdG9yZRgDIAEoCzIvLnB1YmxpcmEuYWRtaW4udjEuQXBwU3RvcmVQYXltZW50U2V0dGluZ3NVcGRhdGUSRgoLZ29vZ2xlX3BsYXkYBCABKAsyMS5wdWJsaXJhLmFkbWluLnYxLkdvb2dsZVBsYXlQYXltZW50U2V0dGluZ3NVcGRhdGUiagooVXBkYXRlVGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3NSZXNwb25zZRI+CghzZXR0aW5ncxgBIAEoCzIsLnB1YmxpcmEuYWRtaW4udjEuVGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3MinAEKElRlbmFudFN0b3JlUHJvZHVjdBISCgpwcm9kdWN0X2lkGAEgASgJEg0KBXByaWNlGAIgASgFEhUKDWVwaXNvZGVfY291bnQYAyABKAUSEAoIY3VycmVuY3kYBCABKAkSLQoJY29pbl9wYWNrGAUgASgLMhoucHVibGlyYS5hZG1pbi52MS5Db2luUGFjaxILCgN0aXAYBiABKAgiUQoeTGlzdFRlbmFudFN0b3JlUHJvZHVjdHNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dCKeAQofTGlzdFRlbmFudFN0b3JlUHJvZHVjdHNSZXNwb25zZRI2Cghwcm9kdWN0cxgBIAMoCzIkLnB1YmxpcmEuYWRtaW4udjEuVGVuYW50U3RvcmVQcm9kdWN0EkMKEnN1YnNjcmlwdGlvbl9wbGFucxgCIAMoCzInLnB1YmxpcmEuYWRtaW4udjEuQWRtaW5TdWJzY3JpcHRpb25QbGFuMpEKChtBZG1pblBheW1lbnRTZXR0aW5nc1NlcnZpY2USdwoUTGlzdFBheW1lbnRQcm92aWRlcnMSLS5wdWJsaXJhLmFkbWluLnYxLkxpc3RQYXltZW50UHJvdmlkZXJzUmVxdWVzdBouLnB1YmxpcmEuYWRtaW4udjEuTGlzdFBheW1lbnRQcm92aWRlcnNSZXNwb25zZSIAEoYBChhHZXRUZW5hbnRQYXltZW50U2V0dGluZ3MSMS5wdWJsaXJhLmFkbWluLnYxLkdldFRlbmFudFBheW1lbnRTZXR0aW5nc1JlcXVlc3QaMi5wdWJsaXJhLmFkbWluLnYxLkdldFRlbmFudFBheW1lbnRTZXR0aW5nc1Jlc3BvbnNlIgOIAgESjwEKG1VwZGF0ZVRlbmFudFBheW1lbnRTZXR0aW5ncxI0LnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlVGVuYW50UGF5bWVudFNldHRpbmdzUmVxdWVzdBo1LnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlVGVuYW50UGF5bWVudFNldHRpbmdzUmVzcG9uc2UiA4gCARKJAQoaTGlzdFRlbmFudFBheW1lbnRQcm92aWRlcnMSMy5wdWJsaXJhLmFkbWluLnYxLkxpc3RUZW5hbnRQYXltZW50UHJvdmlkZXJzUmVxdWVzdBo0LnB1YmxpcmEuYWRtaW4udjEuTGlzdFRlbmFudFBheW1lbnRQcm92aWRlcnNSZXNwb25zZSIAEowBChtVcHNlcnRUZW5hbnRQYXltZW50UHJvdmlkZXISNC5wdWJsaXJhLmFkbWluLnYxLlVwc2VydFRlbmFudFBheW1lbnRQcm92aWRlclJlcXVlc3QaNS5wdWJsaXJhLmFkbWluLnYxLlVwc2VydFRlbmFudFBheW1lbnRQcm92aWRlclJlc3BvbnNlIgASjAEKG1JlbW92ZVRlbmFudFBheW1lbnRQcm92aWRlchI0LnB1YmxpcmEuYWRtaW4udjEuUmVtb3ZlVGVuYW50UGF5bWVudFByb3ZpZGVyUmVxdWVzdBo1LnB1YmxpcmEuYWRtaW4udjEuUmVtb3ZlVGVuYW50UGF5bWVudFByb3ZpZGVyUmVzcG9uc2UiABKSAQodR2V0VGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3MSNi5wdWJsaXJhLmFkbWluLnYxLkdldFRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzUmVxdWVzdBo3LnB1YmxpcmEuYWRtaW4udjEuR2V0VGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3NSZXNwb25zZSIAEpsBCiBVcGRhdGVUZW5hbnRTdG9yZVBheW1lbnRTZXR0aW5ncxI5LnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlVGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3NSZXF1ZXN0GjoucHVibGlyYS5hZG1pbi52MS5VcGRhdGVUZW5hbnRTdG9yZVBheW1lbnRTZXR0aW5nc1Jlc3BvbnNlIgASgAEKF0xpc3RUZW5hbnRTdG9yZVByb2R1Y3RzEjAucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50U3RvcmVQcm9kdWN0c1JlcXVlc3QaMS5wdWJsaXJhLmFkbWluLnYxLkxpc3RUZW5hbnRTdG9yZVByb2R1Y3RzUmVzcG9uc2UiAEJWWlRnaXRodWIuY29tL3B1YmxpcmEvcHVibGlyYS9zZXJ2ZXIvaW50ZXJuYWwvcHJvdG8vZ2VuL3B1YmxpcmEvYWRtaW4vdjE7cHVibGlyYWFkbWludjFiBnByb3RvMw", [file_publira_admin_v1_coin, file_publira_admin_v1_email, file_publira_admin_v1_subscription_plan, file_publira_types_v1_types]);
+  fileDesc("Ch5wdWJsaXJhL2FkbWluL3YxL3BheW1lbnQucHJvdG8SEHB1YmxpcmEuYWRtaW4udjEiWAoWUGF5bWVudENyZWRlbnRpYWxGaWVsZBIMCgRuYW1lGAEgASgJEg4KBnNlY3JldBgCIAEoCBIOCgZwdWJsaWMYAyABKAgSEAoIcmVxdWlyZWQYBCABKAgirgEKD1BheW1lbnRQcm92aWRlchIKCgJpZBgBIAEoCRIUCgxkaXNwbGF5X25hbWUYAiABKAkSOAoGZmllbGRzGAMgAygLMigucHVibGlyYS5hZG1pbi52MS5QYXltZW50Q3JlZGVudGlhbEZpZWxkEhQKDHdlYmhvb2tfcGF0aBgEIAEoCRISCgpjdXJyZW5jaWVzGAUgAygJEhUKDXN1YnNjcmlwdGlvbnMYBiABKAgiTgobTGlzdFBheW1lbnRQcm92aWRlcnNSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dCJUChxMaXN0UGF5bWVudFByb3ZpZGVyc1Jlc3BvbnNlEjQKCXByb3ZpZGVycxgBIAMoCzIhLnB1YmxpcmEuYWRtaW4udjEuUGF5bWVudFByb3ZpZGVyImMKG1BheW1lbnRDcmVkZW50aWFsRmllbGRTdGF0ZRIMCgRuYW1lGAEgASgJEhIKCmNvbmZpZ3VyZWQYAiABKAgSDAoEaGludBgDIAEoCRIUCgxwdWJsaWNfdmFsdWUYBCABKAkibQocUGF5bWVudENyZWRlbnRpYWxGaWVsZFVwZGF0ZRIMCgRuYW1lGAEgASgJEjAKBG1vZGUYAiABKA4yIi5wdWJsaXJhLmFkbWluLnYxLlNlY3JldFVwZGF0ZU1vZGUSDQoFdmFsdWUYAyABKAkioQEKHVRlbmFudFBheW1lbnRQcm92aWRlclNldHRpbmdzEhAKCHByb3ZpZGVyGAEgASgJEg8KB2VuYWJsZWQYAiABKAgSDQoFcmVhZHkYAyABKAgSPQoGZmllbGRzGAQgAygLMi0ucHVibGlyYS5hZG1pbi52MS5QYXltZW50Q3JlZGVudGlhbEZpZWxkU3RhdGUSDwoHcmV0aXJlZBgFIAEoCCJUCiFMaXN0VGVuYW50UGF5bWVudFByb3ZpZGVyc1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0IpMBCiJMaXN0VGVuYW50UGF5bWVudFByb3ZpZGVyc1Jlc3BvbnNlEkIKCXByb3ZpZGVycxgBIAMoCzIvLnB1YmxpcmEuYWRtaW4udjEuVGVuYW50UGF5bWVudFByb3ZpZGVyU2V0dGluZ3MSEAoIY3VycmVuY3kYAiABKAkSFwoPY3VycmVuY3lfbG9ja2VkGAMgASgIIsoBCiJVcHNlcnRUZW5hbnRQYXltZW50UHJvdmlkZXJSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBIQCghwcm92aWRlchgCIAEoCRIPCgdlbmFibGVkGAMgASgIEj4KBmZpZWxkcxgEIAMoCzIuLnB1YmxpcmEuYWRtaW4udjEuUGF5bWVudENyZWRlbnRpYWxGaWVsZFVwZGF0ZRIQCghjdXJyZW5jeRgFIAEoCSKUAQojVXBzZXJ0VGVuYW50UGF5bWVudFByb3ZpZGVyUmVzcG9uc2USQgoJcHJvdmlkZXJzGAEgAygLMi8ucHVibGlyYS5hZG1pbi52MS5UZW5hbnRQYXltZW50UHJvdmlkZXJTZXR0aW5ncxIQCghjdXJyZW5jeRgCIAEoCRIXCg9jdXJyZW5jeV9sb2NrZWQYAyABKAgiZwoiUmVtb3ZlVGVuYW50UGF5bWVudFByb3ZpZGVyUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQSEAoIcHJvdmlkZXIYAiABKAkipQEKI1JlbW92ZVRlbmFudFBheW1lbnRQcm92aWRlclJlc3BvbnNlEkIKCXByb3ZpZGVycxgBIAMoCzIvLnB1YmxpcmEuYWRtaW4udjEuVGVuYW50UGF5bWVudFByb3ZpZGVyU2V0dGluZ3MSEAoIY3VycmVuY3kYAiABKAkSFwoPY3VycmVuY3lfbG9ja2VkGAMgASgIEg8KB3JldGlyZWQYBCABKAgitwEKHVRlbmFudEFwcFN0b3JlUGF5bWVudFNldHRpbmdzEg8KB2VuYWJsZWQYASABKAgSEQoJaXNzdWVyX2lkGAIgASgJEg4KBmtleV9pZBgDIAEoCRIeChZwcml2YXRlX2tleV9jb25maWd1cmVkGAQgASgIEhgKEHByaXZhdGVfa2V5X2hpbnQYBSABKAkSGQoRYnVuZGxlX2lkZW50aWZpZXIYBiABKAkSDQoFcmVhZHkYByABKAgiwAEKH1RlbmFudEdvb2dsZVBsYXlQYXltZW50U2V0dGluZ3MSDwoHZW5hYmxlZBgBIAEoCBIdChVzZXJ2aWNlX2FjY291bnRfZW1haWwYAiABKAkSJgoec2VydmljZV9hY2NvdW50X2tleV9jb25maWd1cmVkGAMgASgIEiAKGHNlcnZpY2VfYWNjb3VudF9rZXlfaGludBgEIAEoCRIUCgxwYWNrYWdlX25hbWUYBSABKAkSDQoFcmVhZHkYBiABKAgi6AEKGlRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzEj4KEmFwcF9wdXJjaGFzZV9yb3V0ZRgBIAEoDjIiLnB1YmxpcmEudHlwZXMudjEuQXBwUHVyY2hhc2VSb3V0ZRJCCglhcHBfc3RvcmUYAiABKAsyLy5wdWJsaXJhLmFkbWluLnYxLlRlbmFudEFwcFN0b3JlUGF5bWVudFNldHRpbmdzEkYKC2dvb2dsZV9wbGF5GAMgASgLMjEucHVibGlyYS5hZG1pbi52MS5UZW5hbnRHb29nbGVQbGF5UGF5bWVudFNldHRpbmdzIlcKJEdldFRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzUmVxdWVzdBIvCgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLnYxLlRlbmFudENvbnRleHQiZwolR2V0VGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3NSZXNwb25zZRI+CghzZXR0aW5ncxgBIAEoCzIsLnB1YmxpcmEuYWRtaW4udjEuVGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3MirQEKHUFwcFN0b3JlUGF5bWVudFNldHRpbmdzVXBkYXRlEg8KB2VuYWJsZWQYASABKAgSEQoJaXNzdWVyX2lkGAIgASgJEg4KBmtleV9pZBgDIAEoCRJDChdwcml2YXRlX2tleV91cGRhdGVfbW9kZRgEIAEoDjIiLnB1YmxpcmEuYWRtaW4udjEuU2VjcmV0VXBkYXRlTW9kZRITCgtwcml2YXRlX2tleRgFIAEoCSKcAQofR29vZ2xlUGxheVBheW1lbnRTZXR0aW5nc1VwZGF0ZRIPCgdlbmFibGVkGAEgASgIEksKH3NlcnZpY2VfYWNjb3VudF9rZXlfdXBkYXRlX21vZGUYAiABKA4yIi5wdWJsaXJhLmFkbWluLnYxLlNlY3JldFVwZGF0ZU1vZGUSGwoTc2VydmljZV9hY2NvdW50X2tleRgDIAEoCSKmAgonVXBkYXRlVGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3NSZXF1ZXN0Ei8KBnRlbmFudBgBIAEoCzIfLnB1YmxpcmEudHlwZXMudjEuVGVuYW50Q29udGV4dBI+ChJhcHBfcHVyY2hhc2Vfcm91dGUYAiABKA4yIi5wdWJsaXJhLnR5cGVzLnYxLkFwcFB1cmNoYXNlUm91dGUSQgoJYXBwX3N0b3JlGAMgASgLMi8ucHVibGlyYS5hZG1pbi52MS5BcHBTdG9yZVBheW1lbnRTZXR0aW5nc1VwZGF0ZRJGCgtnb29nbGVfcGxheRgEIAEoCzIxLnB1YmxpcmEuYWRtaW4udjEuR29vZ2xlUGxheVBheW1lbnRTZXR0aW5nc1VwZGF0ZSJqCihVcGRhdGVUZW5hbnRTdG9yZVBheW1lbnRTZXR0aW5nc1Jlc3BvbnNlEj4KCHNldHRpbmdzGAEgASgLMiwucHVibGlyYS5hZG1pbi52MS5UZW5hbnRTdG9yZVBheW1lbnRTZXR0aW5ncyKcAQoSVGVuYW50U3RvcmVQcm9kdWN0EhIKCnByb2R1Y3RfaWQYASABKAkSDQoFcHJpY2UYAiABKAUSFQoNZXBpc29kZV9jb3VudBgDIAEoBRIQCghjdXJyZW5jeRgEIAEoCRItCgljb2luX3BhY2sYBSABKAsyGi5wdWJsaXJhLmFkbWluLnYxLkNvaW5QYWNrEgsKA3RpcBgGIAEoCCJRCh5MaXN0VGVuYW50U3RvcmVQcm9kdWN0c1JlcXVlc3QSLwoGdGVuYW50GAEgASgLMh8ucHVibGlyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0Ip4BCh9MaXN0VGVuYW50U3RvcmVQcm9kdWN0c1Jlc3BvbnNlEjYKCHByb2R1Y3RzGAEgAygLMiQucHVibGlyYS5hZG1pbi52MS5UZW5hbnRTdG9yZVByb2R1Y3QSQwoSc3Vic2NyaXB0aW9uX3BsYW5zGAIgAygLMicucHVibGlyYS5hZG1pbi52MS5BZG1pblN1YnNjcmlwdGlvblBsYW4y9gcKG0FkbWluUGF5bWVudFNldHRpbmdzU2VydmljZRJ3ChRMaXN0UGF5bWVudFByb3ZpZGVycxItLnB1YmxpcmEuYWRtaW4udjEuTGlzdFBheW1lbnRQcm92aWRlcnNSZXF1ZXN0Gi4ucHVibGlyYS5hZG1pbi52MS5MaXN0UGF5bWVudFByb3ZpZGVyc1Jlc3BvbnNlIgASiQEKGkxpc3RUZW5hbnRQYXltZW50UHJvdmlkZXJzEjMucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50UGF5bWVudFByb3ZpZGVyc1JlcXVlc3QaNC5wdWJsaXJhLmFkbWluLnYxLkxpc3RUZW5hbnRQYXltZW50UHJvdmlkZXJzUmVzcG9uc2UiABKMAQobVXBzZXJ0VGVuYW50UGF5bWVudFByb3ZpZGVyEjQucHVibGlyYS5hZG1pbi52MS5VcHNlcnRUZW5hbnRQYXltZW50UHJvdmlkZXJSZXF1ZXN0GjUucHVibGlyYS5hZG1pbi52MS5VcHNlcnRUZW5hbnRQYXltZW50UHJvdmlkZXJSZXNwb25zZSIAEowBChtSZW1vdmVUZW5hbnRQYXltZW50UHJvdmlkZXISNC5wdWJsaXJhLmFkbWluLnYxLlJlbW92ZVRlbmFudFBheW1lbnRQcm92aWRlclJlcXVlc3QaNS5wdWJsaXJhLmFkbWluLnYxLlJlbW92ZVRlbmFudFBheW1lbnRQcm92aWRlclJlc3BvbnNlIgASkgEKHUdldFRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzEjYucHVibGlyYS5hZG1pbi52MS5HZXRUZW5hbnRTdG9yZVBheW1lbnRTZXR0aW5nc1JlcXVlc3QaNy5wdWJsaXJhLmFkbWluLnYxLkdldFRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzUmVzcG9uc2UiABKbAQogVXBkYXRlVGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3MSOS5wdWJsaXJhLmFkbWluLnYxLlVwZGF0ZVRlbmFudFN0b3JlUGF5bWVudFNldHRpbmdzUmVxdWVzdBo6LnB1YmxpcmEuYWRtaW4udjEuVXBkYXRlVGVuYW50U3RvcmVQYXltZW50U2V0dGluZ3NSZXNwb25zZSIAEoABChdMaXN0VGVuYW50U3RvcmVQcm9kdWN0cxIwLnB1YmxpcmEuYWRtaW4udjEuTGlzdFRlbmFudFN0b3JlUHJvZHVjdHNSZXF1ZXN0GjEucHVibGlyYS5hZG1pbi52MS5MaXN0VGVuYW50U3RvcmVQcm9kdWN0c1Jlc3BvbnNlIgBCVlpUZ2l0aHViLmNvbS9wdWJsaXJhL3B1YmxpcmEvc2VydmVyL2ludGVybmFsL3Byb3RvL2dlbi9wdWJsaXJhL2FkbWluL3YxO3B1YmxpcmFhZG1pbnYxYgZwcm90bzM", [file_publira_admin_v1_coin, file_publira_admin_v1_email, file_publira_admin_v1_subscription_plan, file_publira_types_v1_types]);
 
 /**
  * One credential a payment provider declares.
@@ -201,101 +201,6 @@ export const PaymentCredentialFieldStateSchema: GenMessage<PaymentCredentialFiel
   messageDesc(file_publira_admin_v1_payment, 4);
 
 /**
- * Non-secret view of a tenant's payment-provider settings, which describes the
- * first provider the tenant holds that is not retired
- * (TenantPaymentProviderSettings), the one a tenant that holds a single
- * provider sells through.
- *
- * @generated from message publira.admin.v1.TenantPaymentSettings
- */
-export type TenantPaymentSettings = Message<"publira.admin.v1.TenantPaymentSettings"> & {
-  /**
-   * The id of the provider the tenant chose, or empty before one is saved.
-   *
-   * @generated from field: string provider = 1;
-   */
-  provider: string;
-
-  /**
-   * @generated from field: bool enabled = 2;
-   */
-  enabled: boolean;
-
-  /**
-   * True when enabled and every field the provider requires is stored.
-   * Checkout and Webhook use this tenant's settings only when ready.
-   *
-   * @generated from field: bool ready = 7;
-   */
-  ready: boolean;
-
-  /**
-   * One entry per field the provider declares, in its declared order.
-   *
-   * @generated from field: repeated publira.admin.v1.PaymentCredentialFieldState fields = 8;
-   */
-  fields: PaymentCredentialFieldState[];
-
-  /**
-   * The ISO 4217 code, in capitals, of the currency the tenant sells in, and
-   * stores every price in the minor unit of. The platform's default currency
-   * before any is saved.
-   *
-   * @generated from field: string currency = 9;
-   */
-  currency: string;
-
-  /**
-   * True once the tenant has a purchase, so that UpdateTenantPaymentSettings
-   * refuses to change currency.
-   *
-   * @generated from field: bool currency_locked = 10;
-   */
-  currencyLocked: boolean;
-};
-
-/**
- * Describes the message publira.admin.v1.TenantPaymentSettings.
- * Use `create(TenantPaymentSettingsSchema)` to create a new message.
- */
-export const TenantPaymentSettingsSchema: GenMessage<TenantPaymentSettings> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 5);
-
-/**
- * @generated from message publira.admin.v1.GetTenantPaymentSettingsRequest
- */
-export type GetTenantPaymentSettingsRequest = Message<"publira.admin.v1.GetTenantPaymentSettingsRequest"> & {
-  /**
-   * @generated from field: publira.types.v1.TenantContext tenant = 1;
-   */
-  tenant?: TenantContext | undefined;
-};
-
-/**
- * Describes the message publira.admin.v1.GetTenantPaymentSettingsRequest.
- * Use `create(GetTenantPaymentSettingsRequestSchema)` to create a new message.
- */
-export const GetTenantPaymentSettingsRequestSchema: GenMessage<GetTenantPaymentSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 6);
-
-/**
- * @generated from message publira.admin.v1.GetTenantPaymentSettingsResponse
- */
-export type GetTenantPaymentSettingsResponse = Message<"publira.admin.v1.GetTenantPaymentSettingsResponse"> & {
-  /**
-   * @generated from field: publira.admin.v1.TenantPaymentSettings settings = 1;
-   */
-  settings?: TenantPaymentSettings | undefined;
-};
-
-/**
- * Describes the message publira.admin.v1.GetTenantPaymentSettingsResponse.
- * Use `create(GetTenantPaymentSettingsResponseSchema)` to create a new message.
- */
-export const GetTenantPaymentSettingsResponseSchema: GenMessage<GetTenantPaymentSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 7);
-
-/**
  * A change to one credential field. A field the request leaves out is left as
  * it is.
  *
@@ -325,70 +230,7 @@ export type PaymentCredentialFieldUpdate = Message<"publira.admin.v1.PaymentCred
  * Use `create(PaymentCredentialFieldUpdateSchema)` to create a new message.
  */
 export const PaymentCredentialFieldUpdateSchema: GenMessage<PaymentCredentialFieldUpdate> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 8);
-
-/**
- * @generated from message publira.admin.v1.UpdateTenantPaymentSettingsRequest
- */
-export type UpdateTenantPaymentSettingsRequest = Message<"publira.admin.v1.UpdateTenantPaymentSettingsRequest"> & {
-  /**
-   * @generated from field: publira.types.v1.TenantContext tenant = 1;
-   */
-  tenant?: TenantContext | undefined;
-
-  /**
-   * A registered provider id. Choosing a provider other than the stored one
-   * adds the fields replaced to the ones the tenant holds for it, and retires
-   * the previous one.
-   *
-   * @generated from field: string provider = 2;
-   */
-  provider: string;
-
-  /**
-   * @generated from field: bool enabled = 3;
-   */
-  enabled: boolean;
-
-  /**
-   * @generated from field: repeated publira.admin.v1.PaymentCredentialFieldUpdate fields = 8;
-   */
-  fields: PaymentCredentialFieldUpdate[];
-
-  /**
-   * The ISO 4217 code of the currency to sell in, which has to be one the
-   * provider declares; anything else is invalid_argument, whether named here
-   * or kept. Empty keeps the stored currency. A change is failed_precondition
-   * once currency_locked is true.
-   *
-   * @generated from field: string currency = 9;
-   */
-  currency: string;
-};
-
-/**
- * Describes the message publira.admin.v1.UpdateTenantPaymentSettingsRequest.
- * Use `create(UpdateTenantPaymentSettingsRequestSchema)` to create a new message.
- */
-export const UpdateTenantPaymentSettingsRequestSchema: GenMessage<UpdateTenantPaymentSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 9);
-
-/**
- * @generated from message publira.admin.v1.UpdateTenantPaymentSettingsResponse
- */
-export type UpdateTenantPaymentSettingsResponse = Message<"publira.admin.v1.UpdateTenantPaymentSettingsResponse"> & {
-  /**
-   * @generated from field: publira.admin.v1.TenantPaymentSettings settings = 1;
-   */
-  settings?: TenantPaymentSettings | undefined;
-};
-
-/**
- * Describes the message publira.admin.v1.UpdateTenantPaymentSettingsResponse.
- * Use `create(UpdateTenantPaymentSettingsResponseSchema)` to create a new message.
- */
-export const UpdateTenantPaymentSettingsResponseSchema: GenMessage<UpdateTenantPaymentSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 10);
+  messageDesc(file_publira_admin_v1_payment, 5);
 
 /**
  * Non-secret view of one payment provider a tenant holds.
@@ -441,7 +283,7 @@ export type TenantPaymentProviderSettings = Message<"publira.admin.v1.TenantPaym
  * Use `create(TenantPaymentProviderSettingsSchema)` to create a new message.
  */
 export const TenantPaymentProviderSettingsSchema: GenMessage<TenantPaymentProviderSettings> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 11);
+  messageDesc(file_publira_admin_v1_payment, 6);
 
 /**
  * @generated from message publira.admin.v1.ListTenantPaymentProvidersRequest
@@ -458,7 +300,7 @@ export type ListTenantPaymentProvidersRequest = Message<"publira.admin.v1.ListTe
  * Use `create(ListTenantPaymentProvidersRequestSchema)` to create a new message.
  */
 export const ListTenantPaymentProvidersRequestSchema: GenMessage<ListTenantPaymentProvidersRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 12);
+  messageDesc(file_publira_admin_v1_payment, 7);
 
 /**
  * @generated from message publira.admin.v1.ListTenantPaymentProvidersResponse
@@ -466,8 +308,7 @@ export const ListTenantPaymentProvidersRequestSchema: GenMessage<ListTenantPayme
 export type ListTenantPaymentProvidersResponse = Message<"publira.admin.v1.ListTenantPaymentProvidersResponse"> & {
   /**
    * Every provider the tenant holds, retired ones included, in the order it
-   * added them. The first that is not retired is the one
-   * GetTenantPaymentSettings describes.
+   * added them.
    *
    * @generated from field: repeated publira.admin.v1.TenantPaymentProviderSettings providers = 1;
    */
@@ -496,7 +337,7 @@ export type ListTenantPaymentProvidersResponse = Message<"publira.admin.v1.ListT
  * Use `create(ListTenantPaymentProvidersResponseSchema)` to create a new message.
  */
 export const ListTenantPaymentProvidersResponseSchema: GenMessage<ListTenantPaymentProvidersResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 13);
+  messageDesc(file_publira_admin_v1_payment, 8);
 
 /**
  * Adds a provider beside the ones the tenant holds, or changes one it holds,
@@ -549,7 +390,7 @@ export type UpsertTenantPaymentProviderRequest = Message<"publira.admin.v1.Upser
  * Use `create(UpsertTenantPaymentProviderRequestSchema)` to create a new message.
  */
 export const UpsertTenantPaymentProviderRequestSchema: GenMessage<UpsertTenantPaymentProviderRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 14);
+  messageDesc(file_publira_admin_v1_payment, 9);
 
 /**
  * @generated from message publira.admin.v1.UpsertTenantPaymentProviderResponse
@@ -579,7 +420,7 @@ export type UpsertTenantPaymentProviderResponse = Message<"publira.admin.v1.Upse
  * Use `create(UpsertTenantPaymentProviderResponseSchema)` to create a new message.
  */
 export const UpsertTenantPaymentProviderResponseSchema: GenMessage<UpsertTenantPaymentProviderResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 15);
+  messageDesc(file_publira_admin_v1_payment, 10);
 
 /**
  * Removes a provider the tenant holds, in two steps. The first retires it: it
@@ -609,7 +450,7 @@ export type RemoveTenantPaymentProviderRequest = Message<"publira.admin.v1.Remov
  * Use `create(RemoveTenantPaymentProviderRequestSchema)` to create a new message.
  */
 export const RemoveTenantPaymentProviderRequestSchema: GenMessage<RemoveTenantPaymentProviderRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 16);
+  messageDesc(file_publira_admin_v1_payment, 11);
 
 /**
  * @generated from message publira.admin.v1.RemoveTenantPaymentProviderResponse
@@ -646,7 +487,7 @@ export type RemoveTenantPaymentProviderResponse = Message<"publira.admin.v1.Remo
  * Use `create(RemoveTenantPaymentProviderResponseSchema)` to create a new message.
  */
 export const RemoveTenantPaymentProviderResponseSchema: GenMessage<RemoveTenantPaymentProviderResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 17);
+  messageDesc(file_publira_admin_v1_payment, 12);
 
 /**
  * Non-secret view of the App Store Connect API key the server talks to the App
@@ -706,7 +547,7 @@ export type TenantAppStorePaymentSettings = Message<"publira.admin.v1.TenantAppS
  * Use `create(TenantAppStorePaymentSettingsSchema)` to create a new message.
  */
 export const TenantAppStorePaymentSettingsSchema: GenMessage<TenantAppStorePaymentSettings> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 18);
+  messageDesc(file_publira_admin_v1_payment, 13);
 
 /**
  * Non-secret view of the service account the server talks to Google Play as.
@@ -761,7 +602,7 @@ export type TenantGooglePlayPaymentSettings = Message<"publira.admin.v1.TenantGo
  * Use `create(TenantGooglePlayPaymentSettingsSchema)` to create a new message.
  */
 export const TenantGooglePlayPaymentSettingsSchema: GenMessage<TenantGooglePlayPaymentSettings> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 19);
+  messageDesc(file_publira_admin_v1_payment, 14);
 
 /**
  * @generated from message publira.admin.v1.TenantStorePaymentSettings
@@ -790,7 +631,7 @@ export type TenantStorePaymentSettings = Message<"publira.admin.v1.TenantStorePa
  * Use `create(TenantStorePaymentSettingsSchema)` to create a new message.
  */
 export const TenantStorePaymentSettingsSchema: GenMessage<TenantStorePaymentSettings> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 20);
+  messageDesc(file_publira_admin_v1_payment, 15);
 
 /**
  * @generated from message publira.admin.v1.GetTenantStorePaymentSettingsRequest
@@ -807,7 +648,7 @@ export type GetTenantStorePaymentSettingsRequest = Message<"publira.admin.v1.Get
  * Use `create(GetTenantStorePaymentSettingsRequestSchema)` to create a new message.
  */
 export const GetTenantStorePaymentSettingsRequestSchema: GenMessage<GetTenantStorePaymentSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 21);
+  messageDesc(file_publira_admin_v1_payment, 16);
 
 /**
  * @generated from message publira.admin.v1.GetTenantStorePaymentSettingsResponse
@@ -824,7 +665,7 @@ export type GetTenantStorePaymentSettingsResponse = Message<"publira.admin.v1.Ge
  * Use `create(GetTenantStorePaymentSettingsResponseSchema)` to create a new message.
  */
 export const GetTenantStorePaymentSettingsResponseSchema: GenMessage<GetTenantStorePaymentSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 22);
+  messageDesc(file_publira_admin_v1_payment, 17);
 
 /**
  * @generated from message publira.admin.v1.AppStorePaymentSettingsUpdate
@@ -867,7 +708,7 @@ export type AppStorePaymentSettingsUpdate = Message<"publira.admin.v1.AppStorePa
  * Use `create(AppStorePaymentSettingsUpdateSchema)` to create a new message.
  */
 export const AppStorePaymentSettingsUpdateSchema: GenMessage<AppStorePaymentSettingsUpdate> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 23);
+  messageDesc(file_publira_admin_v1_payment, 18);
 
 /**
  * @generated from message publira.admin.v1.GooglePlayPaymentSettingsUpdate
@@ -897,7 +738,7 @@ export type GooglePlayPaymentSettingsUpdate = Message<"publira.admin.v1.GooglePl
  * Use `create(GooglePlayPaymentSettingsUpdateSchema)` to create a new message.
  */
 export const GooglePlayPaymentSettingsUpdateSchema: GenMessage<GooglePlayPaymentSettingsUpdate> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 24);
+  messageDesc(file_publira_admin_v1_payment, 19);
 
 /**
  * @generated from message publira.admin.v1.UpdateTenantStorePaymentSettingsRequest
@@ -934,7 +775,7 @@ export type UpdateTenantStorePaymentSettingsRequest = Message<"publira.admin.v1.
  * Use `create(UpdateTenantStorePaymentSettingsRequestSchema)` to create a new message.
  */
 export const UpdateTenantStorePaymentSettingsRequestSchema: GenMessage<UpdateTenantStorePaymentSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 25);
+  messageDesc(file_publira_admin_v1_payment, 20);
 
 /**
  * @generated from message publira.admin.v1.UpdateTenantStorePaymentSettingsResponse
@@ -951,7 +792,7 @@ export type UpdateTenantStorePaymentSettingsResponse = Message<"publira.admin.v1
  * Use `create(UpdateTenantStorePaymentSettingsResponseSchema)` to create a new message.
  */
 export const UpdateTenantStorePaymentSettingsResponseSchema: GenMessage<UpdateTenantStorePaymentSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 26);
+  messageDesc(file_publira_admin_v1_payment, 21);
 
 /**
  * A consumable product the tenant creates in App Store Connect and the Play
@@ -1016,7 +857,7 @@ export type TenantStoreProduct = Message<"publira.admin.v1.TenantStoreProduct"> 
  * Use `create(TenantStoreProductSchema)` to create a new message.
  */
 export const TenantStoreProductSchema: GenMessage<TenantStoreProduct> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 27);
+  messageDesc(file_publira_admin_v1_payment, 22);
 
 /**
  * @generated from message publira.admin.v1.ListTenantStoreProductsRequest
@@ -1033,7 +874,7 @@ export type ListTenantStoreProductsRequest = Message<"publira.admin.v1.ListTenan
  * Use `create(ListTenantStoreProductsRequestSchema)` to create a new message.
  */
 export const ListTenantStoreProductsRequestSchema: GenMessage<ListTenantStoreProductsRequest> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 28);
+  messageDesc(file_publira_admin_v1_payment, 23);
 
 /**
  * @generated from message publira.admin.v1.ListTenantStoreProductsResponse
@@ -1068,7 +909,7 @@ export type ListTenantStoreProductsResponse = Message<"publira.admin.v1.ListTena
  * Use `create(ListTenantStoreProductsResponseSchema)` to create a new message.
  */
 export const ListTenantStoreProductsResponseSchema: GenMessage<ListTenantStoreProductsResponse> = /*@__PURE__*/
-  messageDesc(file_publira_admin_v1_payment, 29);
+  messageDesc(file_publira_admin_v1_payment, 24);
 
 /**
  * @generated from service publira.admin.v1.AdminPaymentSettingsService
@@ -1083,39 +924,6 @@ export const AdminPaymentSettingsService: GenService<{
     methodKind: "unary";
     input: typeof ListPaymentProvidersRequestSchema;
     output: typeof ListPaymentProvidersResponseSchema;
-  },
-  /**
-   * The first provider the tenant holds that is not retired, or the first
-   * retired one, switched off, when every one is, replaced by
-   * ListTenantPaymentProviders.
-   *
-   * Minimum role: tenant_admin.
-   *
-   * @generated from rpc publira.admin.v1.AdminPaymentSettingsService.GetTenantPaymentSettings
-   * @deprecated
-   */
-  getTenantPaymentSettings: {
-    methodKind: "unary";
-    input: typeof GetTenantPaymentSettingsRequestSchema;
-    output: typeof GetTenantPaymentSettingsResponseSchema;
-  },
-  /**
-   * Saves the provider GetTenantPaymentSettings answers, replaced by
-   * UpsertTenantPaymentProvider. Naming another provider puts it in the first
-   * one's place and retires the first one, which keeps its credentials, and
-   * leaves the tenant's other providers as they are. A retired provider saved
-   * switched off stays retired.
-   *
-   * Requires a recent re-authentication.
-   * Minimum role: tenant_admin.
-   *
-   * @generated from rpc publira.admin.v1.AdminPaymentSettingsService.UpdateTenantPaymentSettings
-   * @deprecated
-   */
-  updateTenantPaymentSettings: {
-    methodKind: "unary";
-    input: typeof UpdateTenantPaymentSettingsRequestSchema;
-    output: typeof UpdateTenantPaymentSettingsResponseSchema;
   },
   /**
    * Minimum role: tenant_admin.

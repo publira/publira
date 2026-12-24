@@ -17,16 +17,12 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-func updateDBPaymentCurrency(env *adminDBEnv, tenant adminDBTenant, provider, currency string) (*publiraadminv1.TenantPaymentSettings, error) {
-	resp, err := env.paymentClient().UpdateTenantPaymentSettings(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpdateTenantPaymentSettingsRequest{ //nolint:staticcheck // the deprecated RPC is what this test exercises
+func updateDBPaymentCurrency(env *adminDBEnv, tenant adminDBTenant, provider, currency string) (*publiraadminv1.UpsertTenantPaymentProviderResponse, error) {
+	return env.paymentClient().UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Tenant:   tenant.tenantContext(),
 		Provider: provider,
 		Currency: currency,
 	})
-	if err != nil {
-		return nil, err
-	}
-	return resp.Settings, nil
 }
 
 func dbTenantCurrency(t *testing.T, env *adminDBEnv, tenant adminDBTenant) string {
@@ -90,9 +86,9 @@ func TestDBTenantCurrencyIsSavedUntilATenantHasAPurchase(t *testing.T) {
 		t.Fatalf("store products = %v, want one at 499 USD", products)
 	}
 
-	// PAY.JP charges in yen alone, so it cannot take over a tenant in USD.
+	// PAY.JP charges in yen alone, so a tenant in USD cannot add it.
 	if _, err := updateDBPaymentCurrency(env, tenant, payjp.ID, ""); connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("switch to PAY.JP in USD: code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
+		t.Fatalf("add PAY.JP in USD: code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
 	}
 
 	reader := env.PG.SeedEndUser(t, tenant.Tenant.ID, "TAREADER1", "reader@tenant-a.example.com", "Reader")

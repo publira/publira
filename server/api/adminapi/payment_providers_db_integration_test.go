@@ -155,9 +155,4 @@ func TestDBATenantHoldingTwoProvidersRefundsAndReconcilesEachThroughItsOwn(t *te
 	if _, err := payments.RemoveTenantPaymentProvider(ctx, &publiraadminv1.RemoveTenantPaymentProviderRequest{Tenant: admin.tenantContext(), Provider: "unknown"}); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("removing a provider the tenant does not hold: code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
 	}
-
-	legacy, err := payments.GetTenantPaymentSettings(ctx, &publiraadminv1.GetTenantPaymentSettingsRequest{Tenant: admin.tenantContext()}) //nolint:staticcheck // the deprecated RPC answers the first provider for the console of the previous release
-	if err != nil || legacy.Settings.Provider != stripe.ID || !legacy.Settings.Ready {
-		t.Fatalf("GetTenantPaymentSettings = %+v, %v; want Stripe, the first provider", legacy, err)
-	}
 }

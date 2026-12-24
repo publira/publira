@@ -27,8 +27,8 @@ const (
 	testShopID         = "shop-0042"
 )
 
-func stripeInput(enabled bool) UpdateInput {
-	return UpdateInput{
+func stripeInput(enabled bool) ProviderInput {
+	return ProviderInput{
 		Provider: stripe.ID,
 		Enabled:  enabled,
 		Fields: []FieldUpdate{
@@ -38,8 +38,8 @@ func stripeInput(enabled bool) UpdateInput {
 	}
 }
 
-func cardInput(enabled bool) UpdateInput {
-	return UpdateInput{
+func cardInput(enabled bool) ProviderInput {
+	return ProviderInput{
 		Provider: cardProviderID,
 		Enabled:  enabled,
 		Fields: []FieldUpdate{
@@ -50,11 +50,11 @@ func cardInput(enabled bool) UpdateInput {
 	}
 }
 
-func storedMaps(t *testing.T, queries *memoryPaymentQueries, tenantID uuid.UUID) (map[string]string, map[string]string) {
+func storedMaps(t *testing.T, queries *memoryPaymentQueries, tenantID uuid.UUID, provider string) (map[string]string, map[string]string) {
 	t.Helper()
-	row, err := queries.GetTenantPaymentConfigByTenantID(context.Background(), tenantID)
+	row, err := queries.GetTenantPaymentProvider(context.Background(), dbmodels.GetTenantPaymentProviderParams{TenantID: tenantID, Provider: provider})
 	if err != nil {
-		t.Fatalf("GetTenantPaymentConfigByTenantID: %v", err)
+		t.Fatalf("GetTenantPaymentProvider: %v", err)
 	}
 	stored, err := decodeStoredFields(row.CredentialsEncrypted, row.CredentialHints)
 	if err != nil {
@@ -63,7 +63,16 @@ func storedMaps(t *testing.T, queries *memoryPaymentQueries, tenantID uuid.UUID)
 	return stored.encrypted, stored.hints
 }
 
-func mustField(t *testing.T, cfg PublicConfig, name string) FieldState {
+func mustProvider(t *testing.T, providers Providers, provider string) ProviderConfig {
+	t.Helper()
+	cfg, ok := providers.Lookup(provider)
+	if !ok {
+		t.Fatalf("the tenant does not hold %q: %+v", provider, providers.List)
+	}
+	return cfg
+}
+
+func mustField(t *testing.T, cfg ProviderConfig, name string) FieldState {
 	t.Helper()
 	field, ok := cfg.Field(name)
 	if !ok {
@@ -80,17 +89,18 @@ func TestStoreUpsertEncryptsAndMasks(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	actorID := uuid.Must(uuid.NewV7())
 
-	cfg, err := store.Upsert(context.Background(), tenantID, stripeInput(true), AuditMeta{
+	held, err := store.UpsertProvider(context.Background(), tenantID, stripeInput(true), AuditMeta{
 		ActorUserID: actorID,
 		ActorRole:   auth.RoleTenantAdmin,
 		TargetID:    "TENANTPUBLIC",
 		ClientIP:    "203.0.113.8",
 	})
 	if err != nil {
-		t.Fatalf("Upsert: %v", err)
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 
-	if cfg.Provider != stripe.ID || !cfg.Enabled || !cfg.Ready {
+	cfg := mustProvider(t, held, stripe.ID)
+	if !cfg.Enabled || !cfg.Ready {
 		t.Fatalf("public config = %+v, want enabled and ready stripe", cfg)
 	}
 	for _, name := range []string{stripe.FieldSecretKey, stripe.FieldWebhookSecret} {
@@ -103,7 +113,7 @@ func TestStoreUpsertEncryptsAndMasks(t *testing.T) {
 		}
 	}
 
-	encrypted, _ := storedMaps(t, queries, tenantID)
+	encrypted, _ := storedMaps(t, queries, tenantID, stripe.ID)
 	for _, name := range []string{stripe.FieldSecretKey, stripe.FieldWebhookSecret} {
 		if !secretcrypto.IsEncryptedEnvelope(encrypted[name]) {
 			t.Fatalf("stored %s is not an envelope: %q", name, encrypted[name])
@@ -137,12 +147,12 @@ func TestStoreUpsertAnswersTheErrorOfAnEntryItCannotWrite(t *testing.T) {
 	audit := &memoryAuditQueries{refuse: true}
 	store := newTestStore(t, queries, audit, &bytes.Buffer{})
 
-	if _, err := store.Upsert(context.Background(), uuid.Must(uuid.NewV7()), stripeInput(true), AuditMeta{
+	if _, err := store.UpsertProvider(context.Background(), uuid.Must(uuid.NewV7()), stripeInput(true), AuditMeta{
 		ActorUserID: uuid.Must(uuid.NewV7()),
 		ActorRole:   auth.RoleTenantAdmin,
 		TargetID:    "TENANTPUBLIC",
 	}); err == nil {
-		t.Fatal("Upsert answered no error for an entry it could not write")
+		t.Fatal("UpsertProvider answered no error for an entry it could not write")
 	}
 }
 
@@ -152,13 +162,13 @@ func TestStoreUpdatesEachFieldOnItsOwn(t *testing.T) {
 	store := newTestStore(t, queries, audit, &bytes.Buffer{})
 	tenantID := uuid.Must(uuid.NewV7())
 
-	if _, err := store.Upsert(context.Background(), tenantID, cardInput(true), AuditMeta{}); err != nil {
-		t.Fatalf("initial Upsert: %v", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, cardInput(true), AuditMeta{}); err != nil {
+		t.Fatalf("initial UpsertProvider: %v", err)
 	}
-	before, _ := storedMaps(t, queries, tenantID)
+	before, _ := storedMaps(t, queries, tenantID, cardProviderID)
 
 	const rotated = "card_secret_RotatedWWWW"
-	cfg, err := store.Upsert(context.Background(), tenantID, UpdateInput{
+	held, err := store.UpsertProvider(context.Background(), tenantID, ProviderInput{
 		Provider: cardProviderID,
 		Enabled:  true,
 		Fields: []FieldUpdate{
@@ -168,9 +178,10 @@ func TestStoreUpdatesEachFieldOnItsOwn(t *testing.T) {
 		},
 	}, AuditMeta{ActorUserID: uuid.Must(uuid.NewV7()), ActorRole: auth.RoleTenantAdmin})
 	if err != nil {
-		t.Fatalf("Upsert: %v", err)
+		t.Fatalf("UpsertProvider: %v", err)
 	}
-	after, hints := storedMaps(t, queries, tenantID)
+	cfg := mustProvider(t, held, cardProviderID)
+	after, hints := storedMaps(t, queries, tenantID, cardProviderID)
 
 	if after[cardSecretKey] == before[cardSecretKey] {
 		t.Fatal("replace reused the secret key's ciphertext")
@@ -195,10 +206,10 @@ func TestStoreUpdatesEachFieldOnItsOwn(t *testing.T) {
 	}
 
 	// A field the request leaves out is left as it is.
-	if _, err := store.Upsert(context.Background(), tenantID, UpdateInput{Provider: cardProviderID, Enabled: true}, AuditMeta{}); err != nil {
-		t.Fatalf("Upsert without fields: %v", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, ProviderInput{Provider: cardProviderID, Enabled: true}, AuditMeta{}); err != nil {
+		t.Fatalf("UpsertProvider without fields: %v", err)
 	}
-	untouched, _ := storedMaps(t, queries, tenantID)
+	untouched, _ := storedMaps(t, queries, tenantID, cardProviderID)
 	if untouched[cardSecretKey] != after[cardSecretKey] || untouched[cardPublishableKey] != after[cardPublishableKey] {
 		t.Fatal("an update naming no field rewrote a stored one")
 	}
@@ -214,15 +225,16 @@ func TestStoreReadsAPublicFieldWithoutTheSecretManager(t *testing.T) {
 	store := newTestStore(t, queries, &memoryAuditQueries{}, &bytes.Buffer{})
 	tenantID := uuid.Must(uuid.NewV7())
 
-	if _, err := store.Upsert(context.Background(), tenantID, cardInput(true), AuditMeta{}); err != nil {
-		t.Fatalf("Upsert: %v", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, cardInput(true), AuditMeta{}); err != nil {
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 
 	reader := New(queries, nil, testRegistry(), nil, nil)
-	cfg, err := reader.GetPublic(context.Background(), tenantID)
+	held, err := reader.Providers(context.Background(), tenantID)
 	if err != nil {
-		t.Fatalf("GetPublic: %v", err)
+		t.Fatalf("Providers: %v", err)
 	}
+	cfg := mustProvider(t, held, cardProviderID)
 	if got := mustField(t, cfg, cardPublishableKey); got.PublicValue != testPublishableKey || got.Hint != testPublishableKey {
 		t.Fatalf("public field = %+v, want its value", got)
 	}
@@ -238,22 +250,22 @@ func TestStoreReadsAPublicFieldWithoutTheSecretManager(t *testing.T) {
 	}
 }
 
-func TestStoreGetPublicMissingRow(t *testing.T) {
+func TestStoreProvidersOfATenantThatSavedNothing(t *testing.T) {
 	store := newTestStore(t, newMemoryPaymentQueries(), &memoryAuditQueries{}, &bytes.Buffer{})
 	tenantID := uuid.Must(uuid.NewV7())
 
-	cfg, err := store.GetPublic(context.Background(), tenantID)
+	held, err := store.Providers(context.Background(), tenantID)
 	if err != nil {
-		t.Fatalf("GetPublic: %v", err)
+		t.Fatalf("Providers: %v", err)
 	}
-	if cfg.Provider != "" || cfg.Enabled || cfg.Ready || len(cfg.Fields) != 0 || cfg.CurrencyLocked {
-		t.Fatalf("missing row config = %+v, want empty", cfg)
+	if len(held.List) != 0 || held.CurrencyLocked {
+		t.Fatalf("providers = %+v, want none and an unlocked currency", held)
 	}
-	if cfg.Currency != testPlatformCurrency {
-		t.Fatalf("currency = %q, want the platform's %q", cfg.Currency, testPlatformCurrency)
+	if held.Currency != testPlatformCurrency {
+		t.Fatalf("currency = %q, want the platform's %q", held.Currency, testPlatformCurrency)
 	}
-	if cfg.TenantID != tenantID {
-		t.Fatalf("tenant id = %s, want %s", cfg.TenantID, tenantID)
+	if held.TenantID != tenantID {
+		t.Fatalf("tenant id = %s, want %s", held.TenantID, tenantID)
 	}
 }
 
@@ -261,7 +273,7 @@ func TestStoreRejectsEnableWithoutRequiredFields(t *testing.T) {
 	store := newTestStore(t, newMemoryPaymentQueries(), &memoryAuditQueries{}, &bytes.Buffer{})
 	tenantID := uuid.Must(uuid.NewV7())
 
-	_, err := store.Upsert(context.Background(), tenantID, UpdateInput{
+	_, err := store.UpsertProvider(context.Background(), tenantID, ProviderInput{
 		Provider: cardProviderID,
 		Enabled:  true,
 		Fields: []FieldUpdate{
@@ -269,7 +281,7 @@ func TestStoreRejectsEnableWithoutRequiredFields(t *testing.T) {
 		},
 	}, AuditMeta{})
 	if !errors.Is(err, ErrFieldsRequired) {
-		t.Fatalf("Upsert error = %v, want ErrFieldsRequired", err)
+		t.Fatalf("UpsertProvider error = %v, want ErrFieldsRequired", err)
 	}
 	if !strings.Contains(err.Error(), cardPublishableKey) {
 		t.Fatalf("error %q does not name the missing field", err)
@@ -282,31 +294,31 @@ func TestStoreRejectsWhatTheProviderDoesNotDeclare(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		input UpdateInput
+		input ProviderInput
 		want  error
 	}{
-		{name: "unregistered provider", input: UpdateInput{Provider: "paypal"}, want: ErrInvalidProvider},
-		{name: "no provider", input: UpdateInput{}, want: ErrInvalidProvider},
-		{name: "undeclared field", input: UpdateInput{Provider: stripe.ID, Fields: []FieldUpdate{
+		{name: "unregistered provider", input: ProviderInput{Provider: "paypal"}, want: ErrInvalidProvider},
+		{name: "no provider", input: ProviderInput{}, want: ErrInvalidProvider},
+		{name: "undeclared field", input: ProviderInput{Provider: stripe.ID, Fields: []FieldUpdate{
 			{Name: cardPublishableKey, Mode: secretupdate.Replace, Value: testPublishableKey},
 		}}, want: ErrUnknownField},
-		{name: "field updated twice", input: UpdateInput{Provider: stripe.ID, Fields: []FieldUpdate{
+		{name: "field updated twice", input: ProviderInput{Provider: stripe.ID, Fields: []FieldUpdate{
 			{Name: stripe.FieldSecretKey, Mode: secretupdate.Replace, Value: testSecretKey},
 			{Name: stripe.FieldSecretKey, Mode: secretupdate.Clear},
 		}}, want: ErrDuplicateField},
-		{name: "replace without a value", input: UpdateInput{Provider: stripe.ID, Fields: []FieldUpdate{
+		{name: "replace without a value", input: ProviderInput{Provider: stripe.ID, Fields: []FieldUpdate{
 			{Name: stripe.FieldSecretKey, Mode: secretupdate.Replace, Value: "  "},
 		}}, want: ErrSecretRequired},
-		{name: "unknown mode", input: UpdateInput{Provider: stripe.ID, Fields: []FieldUpdate{
+		{name: "unknown mode", input: ProviderInput{Provider: stripe.ID, Fields: []FieldUpdate{
 			{Name: stripe.FieldSecretKey, Mode: 99},
 		}}, want: secretupdate.ErrInvalidMode},
-		{name: "undeclared currency", input: UpdateInput{Provider: cardProviderID, Currency: "USD"}, want: ErrUnsupportedCurrency},
-		{name: "currency that is no code", input: UpdateInput{Provider: stripe.ID, Currency: "dollars"}, want: ErrUnsupportedCurrency},
+		{name: "undeclared currency", input: ProviderInput{Provider: cardProviderID, Currency: "USD"}, want: ErrUnsupportedCurrency},
+		{name: "currency that is no code", input: ProviderInput{Provider: stripe.ID, Currency: "dollars"}, want: ErrUnsupportedCurrency},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := store.Upsert(context.Background(), tenantID, tt.input, AuditMeta{}); !errors.Is(err, tt.want) {
-				t.Fatalf("Upsert error = %v, want %v", err, tt.want)
+			if _, err := store.UpsertProvider(context.Background(), tenantID, tt.input, AuditMeta{}); !errors.Is(err, tt.want) {
+				t.Fatalf("UpsertProvider error = %v, want %v", err, tt.want)
 			}
 		})
 	}
@@ -319,9 +331,9 @@ func TestStoreKeepsTheCurrencyARequestDoesNotName(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	meta := AuditMeta{ActorUserID: uuid.Must(uuid.NewV7()), ActorRole: auth.RoleTenantAdmin}
 
-	first, err := store.Upsert(context.Background(), tenantID, stripeInput(false), meta)
+	first, err := store.UpsertProvider(context.Background(), tenantID, stripeInput(false), meta)
 	if err != nil {
-		t.Fatalf("Upsert: %v", err)
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 	if first.Currency != testPlatformCurrency {
 		t.Fatalf("first save currency = %q, want %q", first.Currency, testPlatformCurrency)
@@ -329,9 +341,9 @@ func TestStoreKeepsTheCurrencyARequestDoesNotName(t *testing.T) {
 
 	input := stripeInput(true)
 	input.Currency = " usd "
-	changed, err := store.Upsert(context.Background(), tenantID, input, meta)
+	changed, err := store.UpsertProvider(context.Background(), tenantID, input, meta)
 	if err != nil {
-		t.Fatalf("Upsert: %v", err)
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 	if changed.Currency != "USD" {
 		t.Fatalf("currency = %q, want USD", changed.Currency)
@@ -340,9 +352,9 @@ func TestStoreKeepsTheCurrencyARequestDoesNotName(t *testing.T) {
 		t.Fatalf("Currency = %q, %v, want USD", got, err)
 	}
 
-	kept, err := store.Upsert(context.Background(), tenantID, stripeInput(true), meta)
+	kept, err := store.UpsertProvider(context.Background(), tenantID, stripeInput(true), meta)
 	if err != nil {
-		t.Fatalf("Upsert: %v", err)
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 	if kept.Currency != "USD" {
 		t.Fatalf("currency after a save naming none = %q, want USD", kept.Currency)
@@ -350,8 +362,8 @@ func TestStoreKeepsTheCurrencyARequestDoesNotName(t *testing.T) {
 
 	// A provider that cannot charge in the stored currency is refused even
 	// when the request names none.
-	if _, err := store.Upsert(context.Background(), tenantID, cardInput(true), meta); !errors.Is(err, ErrUnsupportedCurrency) {
-		t.Fatalf("switch to a provider without USD: error = %v, want ErrUnsupportedCurrency", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, cardInput(true), meta); !errors.Is(err, ErrUnsupportedCurrency) {
+		t.Fatalf("adding a provider without USD: error = %v, want ErrUnsupportedCurrency", err)
 	}
 
 	var reasons []string
@@ -375,9 +387,9 @@ func TestStoreFollowsThePlatformCurrencyUntilOneIsSaved(t *testing.T) {
 	if got, err := store.Currency(context.Background(), tenantID); err != nil || got != "EUR" {
 		t.Fatalf("Currency before any settings = %q, %v, want the platform's EUR", got, err)
 	}
-	saved, err := store.Upsert(context.Background(), tenantID, stripeInput(false), AuditMeta{})
+	saved, err := store.UpsertProvider(context.Background(), tenantID, stripeInput(false), AuditMeta{})
 	if err != nil {
-		t.Fatalf("Upsert: %v", err)
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 	if saved.Currency != "EUR" {
 		t.Fatalf("first save currency = %q, want the platform's EUR", saved.Currency)
@@ -393,23 +405,23 @@ func TestStoreRefusesACurrencyChangeOnceTheTenantHasAPurchase(t *testing.T) {
 	store := newTestStore(t, queries, &memoryAuditQueries{}, &bytes.Buffer{})
 	tenantID := uuid.Must(uuid.NewV7())
 
-	if _, err := store.Upsert(context.Background(), tenantID, stripeInput(true), AuditMeta{}); err != nil {
-		t.Fatalf("Upsert: %v", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, stripeInput(true), AuditMeta{}); err != nil {
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 	queries.purchased[tenantID] = true
 
-	cfg, err := store.GetPublic(context.Background(), tenantID)
+	held, err := store.Providers(context.Background(), tenantID)
 	if err != nil {
-		t.Fatalf("GetPublic: %v", err)
+		t.Fatalf("Providers: %v", err)
 	}
-	if !cfg.CurrencyLocked {
+	if !held.CurrencyLocked {
 		t.Fatal("a tenant with a purchase reads its currency as unlocked")
 	}
 
 	input := stripeInput(true)
 	input.Currency = "USD"
-	if _, err := store.Upsert(context.Background(), tenantID, input, AuditMeta{}); !errors.Is(err, ErrCurrencyLocked) {
-		t.Fatalf("Upsert error = %v, want ErrCurrencyLocked", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, input, AuditMeta{}); !errors.Is(err, ErrCurrencyLocked) {
+		t.Fatalf("UpsertProvider error = %v, want ErrCurrencyLocked", err)
 	}
 	if got, _ := store.Currency(context.Background(), tenantID); got != testPlatformCurrency {
 		t.Fatalf("currency = %q after a refused change, want %q", got, testPlatformCurrency)
@@ -417,98 +429,12 @@ func TestStoreRefusesACurrencyChangeOnceTheTenantHasAPurchase(t *testing.T) {
 
 	// Naming the stored currency again changes nothing, so it is no change.
 	input.Currency = testPlatformCurrency
-	saved, err := store.Upsert(context.Background(), tenantID, input, AuditMeta{})
+	saved, err := store.UpsertProvider(context.Background(), tenantID, input, AuditMeta{})
 	if err != nil {
-		t.Fatalf("Upsert with the stored currency: %v", err)
+		t.Fatalf("UpsertProvider with the stored currency: %v", err)
 	}
 	if !saved.CurrencyLocked {
-		t.Fatal("Upsert answered the currency as unlocked")
-	}
-}
-
-func TestStoreSwitchingProviderRetiresThePreviousOne(t *testing.T) {
-	queries := newMemoryPaymentQueries()
-	audit := &memoryAuditQueries{}
-	store := newTestStore(t, queries, audit, &bytes.Buffer{})
-	tenantID := uuid.Must(uuid.NewV7())
-	meta := AuditMeta{ActorUserID: uuid.Must(uuid.NewV7()), ActorRole: auth.RoleTenantAdmin}
-
-	if _, err := store.Upsert(context.Background(), tenantID, stripeInput(true), meta); err != nil {
-		t.Fatalf("Upsert stripe: %v", err)
-	}
-
-	if _, err := store.Upsert(context.Background(), tenantID, UpdateInput{Provider: cardProviderID, Enabled: true}, meta); !errors.Is(err, ErrFieldsRequired) {
-		t.Fatalf("enabling the new provider without its fields: error = %v, want ErrFieldsRequired", err)
-	}
-
-	switched, err := store.Upsert(context.Background(), tenantID, UpdateInput{Provider: cardProviderID}, meta)
-	if err != nil {
-		t.Fatalf("Upsert card: %v", err)
-	}
-	if switched.Provider != cardProviderID || switched.Ready {
-		t.Fatalf("switched config = %+v, want card and not ready", switched)
-	}
-	for _, field := range switched.Fields {
-		if field.Configured {
-			t.Fatalf("field %s is configured right after the switch", field.Name)
-		}
-	}
-	encrypted, hints := storedMaps(t, queries, tenantID)
-	if len(encrypted) != 0 || len(hints) != 0 {
-		t.Fatalf("stored fields after the switch = %v / %v, want none", encrypted, hints)
-	}
-	if _, _, err := store.LoadProvider(context.Background(), tenantID, cardProviderID); !errors.Is(err, ErrNotEnabled) {
-		t.Fatalf("LoadProvider after the switch: error = %v, want ErrNotEnabled", err)
-	}
-	previous, credentials, err := store.LoadProvider(context.Background(), tenantID, stripe.ID)
-	if err != nil || !previous.Retired || credentials[stripe.FieldSecretKey] != testSecretKey {
-		t.Fatalf("LoadProvider of the provider switched from = %+v, %v; want it retired with its credentials", previous, err)
-	}
-
-	ready, err := store.Upsert(context.Background(), tenantID, cardInput(true), meta)
-	if err != nil {
-		t.Fatalf("Upsert card fields: %v", err)
-	}
-	if !ready.Ready {
-		t.Fatal("storing the new provider's required fields did not make it ready")
-	}
-
-	entries := audit.snapshot()
-	if want := "retired: stripe"; len(entries) != 3 || entries[1].Reason.String != want {
-		t.Fatalf("audit entries = %+v, want the switch to name the retired provider %q", entries, want)
-	}
-}
-
-// A switch to a provider the tenant holds already sends only the fields
-// replaced, as the previous release's console does, which are added to the
-// ones the provider has; a field cleared in the switch stays stored, and the
-// switch answers the fields as they are stored.
-func TestStoreSwitchingToAHeldProviderAddsToItsFields(t *testing.T) {
-	queries := newMemoryPaymentQueries()
-	store := newTestStore(t, queries, &memoryAuditQueries{}, &bytes.Buffer{})
-	tenantID := uuid.Must(uuid.NewV7())
-
-	if _, err := store.Upsert(context.Background(), tenantID, stripeInput(true), AuditMeta{}); err != nil {
-		t.Fatalf("Upsert stripe: %v", err)
-	}
-	if _, err := store.UpsertProvider(context.Background(), tenantID, ProviderInput{Provider: cardProviderID, Enabled: true, Fields: cardInput(true).Fields}, AuditMeta{}); err != nil {
-		t.Fatalf("UpsertProvider card: %v", err)
-	}
-
-	switched, err := store.Upsert(context.Background(), tenantID, UpdateInput{
-		Provider: cardProviderID,
-		Fields:   []FieldUpdate{{Name: cardShopID, Mode: secretupdate.Clear}},
-	}, AuditMeta{})
-	if err != nil {
-		t.Fatalf("Upsert switching to card: %v", err)
-	}
-	for _, name := range []string{cardSecretKey, cardPublishableKey, cardShopID} {
-		if !mustField(t, switched, name).Configured {
-			t.Fatalf("the switch answers %s unconfigured, want the field card has", name)
-		}
-	}
-	if encrypted, _ := storedMaps(t, queries, tenantID); encrypted[cardShopID] == "" {
-		t.Fatalf("stored fields after the switch = %v, want card's shop id kept", encrypted)
+		t.Fatal("UpsertProvider answered the currency as unlocked")
 	}
 }
 
@@ -516,8 +442,8 @@ func TestStoreLoadProviderDecrypts(t *testing.T) {
 	store := newTestStore(t, newMemoryPaymentQueries(), &memoryAuditQueries{}, &bytes.Buffer{})
 	tenantID := uuid.Must(uuid.NewV7())
 
-	if _, err := store.Upsert(context.Background(), tenantID, cardInput(true), AuditMeta{}); err != nil {
-		t.Fatalf("Upsert: %v", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, cardInput(true), AuditMeta{}); err != nil {
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 
 	cfg, credentials, err := store.LoadProvider(context.Background(), tenantID, cardProviderID)
@@ -558,14 +484,14 @@ func putRow(t *testing.T, queries *memoryPaymentQueries, tenantID uuid.UUID, pro
 	if err != nil {
 		t.Fatalf("json.Marshal: %v", err)
 	}
-	if _, err := queries.UpsertTenantPaymentConfig(context.Background(), dbmodels.UpsertTenantPaymentConfigParams{
+	if _, err := queries.UpsertTenantPaymentProvider(context.Background(), dbmodels.UpsertTenantPaymentProviderParams{
 		TenantID:             tenantID,
 		Provider:             provider,
 		Enabled:              true,
 		CredentialsEncrypted: encryptedJSON,
 		CredentialHints:      hintsJSON,
 	}); err != nil {
-		t.Fatalf("UpsertTenantPaymentConfig: %v", err)
+		t.Fatalf("UpsertTenantPaymentProvider: %v", err)
 	}
 }
 
@@ -587,11 +513,11 @@ func TestStoreLoadProviderMissingRequiredFieldIsUnavailable(t *testing.T) {
 		t.Fatalf("logs leaked a secret: %s", logs.String())
 	}
 
-	cfg, err := store.GetPublic(context.Background(), tenantID)
+	held, err := store.Providers(context.Background(), tenantID)
 	if err != nil {
-		t.Fatalf("GetPublic: %v", err)
+		t.Fatalf("Providers: %v", err)
 	}
-	if cfg.Ready {
+	if mustProvider(t, held, cardProviderID).Ready {
 		t.Fatal("settings missing a required field are ready")
 	}
 }
@@ -605,12 +531,12 @@ func TestStoreLoadProviderUnregisteredProviderIsUnavailable(t *testing.T) {
 	if _, _, err := store.LoadProvider(context.Background(), tenantID, "retired"); !errors.Is(err, ErrProviderUnavailable) || !IsUnavailable(err) {
 		t.Fatalf("error = %v, want an unavailable ErrProviderUnavailable", err)
 	}
-	cfg, err := store.GetPublic(context.Background(), tenantID)
+	held, err := store.Providers(context.Background(), tenantID)
 	if err != nil {
-		t.Fatalf("GetPublic: %v", err)
+		t.Fatalf("Providers: %v", err)
 	}
-	if cfg.Provider != "retired" || cfg.Ready || len(cfg.Fields) != 0 {
-		t.Fatalf("config = %+v, want the stored id with no fields and not ready", cfg)
+	if cfg := mustProvider(t, held, "retired"); cfg.Ready || len(cfg.Fields) != 0 {
+		t.Fatalf("config = %+v, want no fields and not ready", cfg)
 	}
 }
 
@@ -625,8 +551,8 @@ func TestStoreLoadProviderTheTenantDoesNotHold(t *testing.T) {
 func TestStoreLoadProviderDisabled(t *testing.T) {
 	store := newTestStore(t, newMemoryPaymentQueries(), &memoryAuditQueries{}, &bytes.Buffer{})
 	tenantID := uuid.Must(uuid.NewV7())
-	if _, err := store.Upsert(context.Background(), tenantID, stripeInput(false), AuditMeta{}); err != nil {
-		t.Fatalf("Upsert: %v", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, stripeInput(false), AuditMeta{}); err != nil {
+		t.Fatalf("UpsertProvider: %v", err)
 	}
 	if _, _, err := store.LoadProvider(context.Background(), tenantID, stripe.ID); !errors.Is(err, ErrNotEnabled) {
 		t.Fatalf("error = %v, want ErrNotEnabled", err)
@@ -639,16 +565,16 @@ func TestStoreTenantIsolationOnQueries(t *testing.T) {
 	tenantA := uuid.Must(uuid.NewV7())
 	tenantB := uuid.Must(uuid.NewV7())
 
-	if _, err := store.Upsert(context.Background(), tenantA, stripeInput(true), AuditMeta{}); err != nil {
+	if _, err := store.UpsertProvider(context.Background(), tenantA, stripeInput(true), AuditMeta{}); err != nil {
 		t.Fatalf("upsert A: %v", err)
 	}
 
-	cfgB, err := store.GetPublic(context.Background(), tenantB)
+	heldB, err := store.Providers(context.Background(), tenantB)
 	if err != nil {
-		t.Fatalf("GetPublic B: %v", err)
+		t.Fatalf("Providers B: %v", err)
 	}
-	if cfgB.Provider != "" || cfgB.Enabled || len(cfgB.Fields) != 0 {
-		t.Fatalf("tenant B saw tenant A config: %+v", cfgB)
+	if len(heldB.List) != 0 {
+		t.Fatalf("tenant B saw tenant A config: %+v", heldB)
 	}
 
 	_, _, err = store.LoadProvider(context.Background(), tenantB, stripe.ID)
@@ -663,10 +589,10 @@ func TestStoreDecryptFailureDoesNotLeakCiphertextOrPlaintext(t *testing.T) {
 	store := newTestStore(t, queries, &memoryAuditQueries{}, &logs)
 	tenantID := uuid.Must(uuid.NewV7())
 
-	if _, err := store.Upsert(context.Background(), tenantID, stripeInput(true), AuditMeta{}); err != nil {
-		t.Fatalf("Upsert: %v", err)
+	if _, err := store.UpsertProvider(context.Background(), tenantID, stripeInput(true), AuditMeta{}); err != nil {
+		t.Fatalf("UpsertProvider: %v", err)
 	}
-	encrypted, _ := storedMaps(t, queries, tenantID)
+	encrypted, _ := storedMaps(t, queries, tenantID, stripe.ID)
 
 	other, err := secretcrypto.NewManager(map[string][]byte{
 		"k2": bytes.Repeat([]byte{9}, 32),

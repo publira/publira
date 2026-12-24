@@ -53,7 +53,7 @@ func newSubscriptionCancelFixture(t *testing.T) *subscriptionCancelFixture {
 
 func (f *subscriptionCancelFixture) savePaymentSettings(t *testing.T, credentials paymentprovider.Credentials, enabled bool) {
 	t.Helper()
-	if _, err := paymentsettings.New(dbmodels.New(f.pg.DB), f.encryptor, f.registry(), nil, slog.Default()).Upsert(context.Background(), f.tenantID, paymentsettings.UpdateInput{
+	if _, err := paymentsettings.New(dbmodels.New(f.pg.DB), f.encryptor, f.registry(), nil, slog.Default()).UpsertProvider(context.Background(), f.tenantID, paymentsettings.ProviderInput{
 		Provider: stripe.ID,
 		Enabled:  enabled,
 		Fields: []paymentsettings.FieldUpdate{

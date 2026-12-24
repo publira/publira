@@ -48,7 +48,7 @@ func newStripeTenant(t *testing.T) *stripeTenant {
 	registry := paymentprovider.NewRegistry(fixture.Provider())
 	tenant := pg.SeedTenant(t, "RECONCILE001", "reconcile.example.com", "Reconcile")
 	credentials := fixture.Credentials()
-	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).Upsert(ctx, tenant.ID, paymentsettings.UpdateInput{
+	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).UpsertProvider(ctx, tenant.ID, paymentsettings.ProviderInput{
 		Provider: stripe.ID,
 		Enabled:  true,
 		Currency: "JPY",

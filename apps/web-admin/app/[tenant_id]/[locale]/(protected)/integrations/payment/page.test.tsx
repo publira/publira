@@ -55,7 +55,6 @@ vi.mock("#components/tenant-role-gate", () => ({
 }));
 
 vi.mock("#lib/payment-settings", () => ({
-  getTenantPaymentSettings: vi.fn(),
   listPaymentProviders: vi.fn(),
   listTenantPaymentProviders: vi.fn(),
 }));
@@ -82,7 +81,6 @@ vi.mock("./_lib/actions", () => ({
   addTenantPaymentProviderAction: vi.fn(),
   removeTenantPaymentProviderAction: vi.fn(),
   saveTenantPaymentProviderAction: vi.fn(),
-  updateTenantPaymentSettingsAction: vi.fn(),
   updateTenantPurchaseSettingsAction: vi.fn(),
   updateTenantStorePaymentSettingsAction: vi.fn(),
   updateTenantTipSettingsAction: vi.fn(),

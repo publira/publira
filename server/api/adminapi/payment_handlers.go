@@ -31,17 +31,6 @@ func (s *adminServer) paymentStore(ctx context.Context) *paymentsettings.Store {
 	return paymentsettings.New(s.queriesFor(ctx), s.encryptor, s.paymentProviders, nil, s.logger)
 }
 
-func tenantPaymentSettingsToProto(cfg paymentsettings.PublicConfig) *publiraadminv1.TenantPaymentSettings {
-	return &publiraadminv1.TenantPaymentSettings{
-		Provider:       cfg.Provider,
-		Enabled:        cfg.Enabled,
-		Fields:         credentialFieldStatesToProto(cfg.Fields),
-		Ready:          cfg.Ready,
-		Currency:       cfg.Currency,
-		CurrencyLocked: cfg.CurrencyLocked,
-	}
-}
-
 func paymentProviderToProto(provider paymentprovider.Provider) *publiraadminv1.PaymentProvider {
 	declaration := provider.Declaration()
 	fields := make([]*publiraadminv1.PaymentCredentialField, 0, len(declaration.Fields))
@@ -132,82 +121,6 @@ func (s *adminServer) ListPaymentProviders(
 	}
 	return &publiraadminv1.ListPaymentProvidersResponse{
 		Providers: providers,
-	}, nil
-}
-
-func (s *adminServer) GetTenantPaymentSettings(
-	ctx context.Context,
-	req *publiraadminv1.GetTenantPaymentSettingsRequest,
-) (*publiraadminv1.GetTenantPaymentSettingsResponse, error) {
-	tenant, err := s.tenantByContext(ctx, req.Tenant)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := s.requireTenantAdmin(ctx); err != nil {
-		return nil, err
-	}
-
-	cfg, err := s.paymentStore(ctx).GetPublic(ctx, tenant.ID)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to get tenant payment settings", err, "tenant_id", tenant.ID.String())
-	}
-	return &publiraadminv1.GetTenantPaymentSettingsResponse{
-		Settings: tenantPaymentSettingsToProto(cfg),
-	}, nil
-}
-
-func (s *adminServer) UpdateTenantPaymentSettings(
-	ctx context.Context,
-	req *publiraadminv1.UpdateTenantPaymentSettingsRequest,
-) (*publiraadminv1.UpdateTenantPaymentSettingsResponse, error) {
-	tenant, err := s.tenantByContext(ctx, req.Tenant)
-	if err != nil {
-		return nil, err
-	}
-	sessionCtx, err := s.requireTenantAdmin(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	fields := make([]paymentsettings.FieldUpdate, 0, len(req.Fields))
-	for _, field := range req.Fields {
-		fields = append(fields, paymentsettings.FieldUpdate{
-			Name:  field.Name,
-			Mode:  secretupdate.Mode(field.Mode),
-			Value: field.Value,
-		})
-	}
-	var cfg paymentsettings.PublicConfig
-	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
-		// The audit row is written on the transaction so it commits with the
-		// save; the process's recorder writes on a connection of its own.
-		txQueries := s.queriesFor(txCtx)
-		store := paymentsettings.New(txQueries, s.encryptor, s.paymentProviders, txQueries, s.logger)
-		saved, err := store.Upsert(txCtx, tenant.ID, paymentsettings.UpdateInput{
-			Provider: req.Provider,
-			Enabled:  req.Enabled,
-			Currency: req.Currency,
-			Fields:   fields,
-		}, paymentsettings.AuditMeta{
-			ActorUserID: sessionCtx.User.ID,
-			ActorRole:   sessionCtx.Role,
-			ClientIP:    clientip.FromContext(txCtx),
-			TargetID:    tenant.PublicID,
-		})
-		if err != nil {
-			if mapped := mapPaymentSettingsUpdateError(err); mapped != nil {
-				return nil, mapped
-			}
-			return nil, s.internalDBError(ctx, "failed to upsert tenant payment settings", err, "tenant_id", tenant.ID.String())
-		}
-		cfg = saved
-		return tenantPaymentRevalidateTags(tenant.ID.String()), nil
-	}); err != nil {
-		return nil, err
-	}
-
-	return &publiraadminv1.UpdateTenantPaymentSettingsResponse{
-		Settings: tenantPaymentSettingsToProto(cfg),
 	}, nil
 }
 

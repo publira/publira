@@ -84,7 +84,7 @@ func newCoinPackFixtureGuardedBy(t *testing.T, guards func(*sql.DB) readerGuards
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if _, err := paymentsettings.New(dbmodels.New(env.PG.DB), encryptor, providers.Registry(), nil, slog.Default()).Upsert(ctx, tenant.ID, stripeSettings(testCheckoutSecretKey, testCheckoutWebhookSecret), paymentsettings.AuditMeta{}); err != nil {
+	if _, err := paymentsettings.New(dbmodels.New(env.PG.DB), encryptor, providers.Registry(), nil, slog.Default()).UpsertProvider(ctx, tenant.ID, stripeSettings(testCheckoutSecretKey, testCheckoutWebhookSecret), paymentsettings.AuditMeta{}); err != nil {
 		t.Fatalf("upsert payment settings: %v", err)
 	}
 	transport := connecthttp.NewTransport(env.Server.Client(), env.Server.URL)

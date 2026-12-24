@@ -101,8 +101,8 @@ func stripeWebhookRequest(tenantID string, payload []byte, headers http.Header) 
 	return paymentWebhookRequest(tenantID, stripe.ID, payload, headers)
 }
 
-func stripeSettings(secretKey, webhookSecret string) paymentsettings.UpdateInput {
-	return paymentsettings.UpdateInput{
+func stripeSettings(secretKey, webhookSecret string) paymentsettings.ProviderInput {
+	return paymentsettings.ProviderInput{
 		Provider: stripe.ID,
 		Enabled:  true,
 		Fields: []paymentsettings.FieldUpdate{
@@ -119,41 +119,6 @@ func newPublicTestEncryptor(t *testing.T) *secretcrypto.Manager {
 		t.Fatalf("NewManager: %v", err)
 	}
 	return mgr
-}
-
-func publicPaymentColumns() []string {
-	return []string{
-		"tenant_id", "provider", "enabled",
-		"created_at", "updated_at",
-		"credentials_encrypted", "credential_hints",
-		"currency",
-	}
-}
-
-// stripePaymentConfigRow is an enabled Stripe settings row in JPY holding the
-// given ciphertexts and hints for its secret key and webhook secret.
-func stripePaymentConfigRow(t *testing.T, tenantID uuid.UUID, secretEnc, webhookEnc, secretHint, webhookHint string, now time.Time) *sqlmock.Rows {
-	t.Helper()
-	fields := func(secretKey, webhookSecret string) []byte {
-		encoded, err := json.Marshal(map[string]string{
-			stripe.FieldSecretKey:     secretKey,
-			stripe.FieldWebhookSecret: webhookSecret,
-		})
-		if err != nil {
-			t.Fatalf("json.Marshal: %v", err)
-		}
-		return encoded
-	}
-	return sqlmock.NewRows(publicPaymentColumns()).AddRow(
-		tenantID,
-		stripe.ID,
-		true,
-		now,
-		now,
-		fields(secretEnc, webhookEnc),
-		fields(secretHint, webhookHint),
-		"JPY",
-	)
 }
 
 func publicPaymentProviderColumns() []string {
@@ -263,13 +228,11 @@ func newPublicPaymentServer(t *testing.T, encryptor *secretcrypto.Manager) publi
 
 // expectEnabledPaymentConfig answers what a checkout reads of the tenant's
 // payments: its one provider, Stripe, holding secretKey and webhookSecret,
-// and the settings row its currency, JPY, is read from.
+// and its currency, JPY.
 func expectEnabledPaymentConfig(t *testing.T, mock sqlmock.Sqlmock, tenantID uuid.UUID, encryptor *secretcrypto.Manager, secretKey, webhookSecret string, now time.Time) {
 	t.Helper()
 	expectHeldPaymentProvider(t, mock, tenantID, encryptor, secretKey, webhookSecret, now)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentConfigByTenantID)).
-		WithArgs(tenantID).
-		WillReturnRows(stripePaymentConfigRow(t, tenantID, "", "", "", "", now))
+	expectTenantCurrency(mock, tenantID, "JPY")
 }
 
 func TestStartEpisodeCheckoutRefusesWhenTenantSettingsMissing(t *testing.T) {

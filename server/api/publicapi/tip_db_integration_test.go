@@ -81,7 +81,7 @@ func newTipEnv(t *testing.T, prefix string) *tipEnv {
 		Status:      testutil.EpisodeStatusPublished,
 		PublishedAt: time.Now().Add(-time.Hour),
 	})
-	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, providers.Registry(), nil, slog.Default()).Upsert(ctx, tenant.ID, stripeSettings(testCheckoutSecretKey, testCheckoutWebhookSecret), paymentsettings.AuditMeta{}); err != nil {
+	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, providers.Registry(), nil, slog.Default()).UpsertProvider(ctx, tenant.ID, stripeSettings(testCheckoutSecretKey, testCheckoutWebhookSecret), paymentsettings.AuditMeta{}); err != nil {
 		t.Fatalf("upsert payment settings: %v", err)
 	}
 	takeTips(t, pg, tenant.ID, 100, 300)

@@ -108,6 +108,46 @@ const examplePay: PaymentProvider = {
   webhookPath: "/api/v1/webhook/payment/examplepay",
 };
 
+// A provider no catalog has copy for, so its fields are named as declared.
+const unnamedPay: PaymentProvider = {
+  currencies: ["JPY", "USD"],
+  displayName: "Unnamed Pay",
+  fields: [
+    { name: "secret_key", public: false, required: true, secret: true },
+    { name: "public_key", public: true, required: true, secret: false },
+    { name: "webhook_token", public: false, required: false, secret: true },
+  ],
+  id: "unnamedpay",
+  subscriptions: false,
+  webhookPath: "/api/v1/webhook/payment/unnamedpay",
+};
+
+const paypay: PaymentProvider = {
+  currencies: ["JPY"],
+  displayName: "PayPay",
+  fields: [
+    { name: "api_key", public: false, required: true, secret: true },
+    { name: "api_secret", public: false, required: true, secret: true },
+    { name: "merchant_id", public: false, required: true, secret: false },
+    { name: "environment", public: false, required: false, secret: false },
+  ],
+  id: "paypay",
+  subscriptions: false,
+  webhookPath: "/api/v1/webhook/payment/paypay",
+};
+
+const paidy: PaymentProvider = {
+  currencies: ["JPY"],
+  displayName: "Paidy",
+  fields: [
+    { name: "public_key", public: true, required: true, secret: false },
+    { name: "secret_key", public: false, required: true, secret: true },
+  ],
+  id: "paidy",
+  subscriptions: false,
+  webhookPath: "/api/v1/webhook/payment/paidy",
+};
+
 const registered = [payjp, stripe];
 
 const readyStripe: TenantPaymentProviderSettings = {
@@ -156,8 +196,45 @@ const render = (ui: ReactNode) =>
     ),
   });
 
+/** A provider the tenant holds switched off, with nothing stored for it. */
+const unset = (provider: PaymentProvider): TenantPaymentProviderSettings => ({
+  enabled: false,
+  fields: provider.fields.map((field) => ({
+    configured: false,
+    hint: "",
+    name: field.name,
+  })),
+  provider: provider.id,
+  ready: false,
+  retired: false,
+});
+
+/**
+ * Whether a control refuses input, whichever way it says so. A native control
+ * its `<fieldset>` closes keeps `disabled` false and matches `:disabled`, and
+ * the payments checkbox is a Base UI one that says so with `aria-disabled`.
+ */
+const isClosed = (element: HTMLElement) =>
+  element.matches(":disabled") ||
+  element.getAttribute("aria-disabled") === "true";
+
 /** The card of the provider the tenant holds under `name`. */
 const card = (name: string) => screen.getByRole("region", { name });
+
+const stripeAlone = (settings: TenantPaymentProviderSettings) => (
+  <TenantPaymentProviderList
+    held={holding([settings])}
+    locale="en"
+    providers={[stripe]}
+    tenantId="TENANT001"
+  />
+);
+
+const submittedControls = () => [
+  screen.getByRole("checkbox", { name: "Enable payments" }),
+  screen.getByRole("button", { name: "Change" }),
+  screen.getByLabelText(/Webhook signing secret/u),
+];
 
 const addForm = () => screen.getByRole("region", { name: "Add a provider" });
 
@@ -224,7 +301,7 @@ describe("TenantPaymentProviderList", () => {
     expect(await screen.findByText("PAY.JP was added.")).toBeDefined();
   });
 
-  it("shows a card per provider the tenant holds, and adds only the others, without deleting anything", () => {
+  it("shows a card per provider the tenant holds, and adds only the others", () => {
     render(
       <TenantPaymentProviderList
         held={holding([readyStripe])}
@@ -255,7 +332,6 @@ describe("TenantPaymentProviderList", () => {
         .textContent
     ).toContain("PAY.JP");
     expect(within(form).queryByDisplayValue("sk_test_••••••••KLMN")).toBeNull();
-    expect(document.body.textContent).not.toContain("deletes the credentials");
   });
 
   it("copies each provider's webhook URL", async () => {
@@ -593,6 +669,338 @@ describe("TenantPaymentProviderList", () => {
     const formData = actions.remove.mock.calls[0]?.[1];
     expect(formData?.get("provider")).toBe("examplepay");
     expect(formData?.get("retired")).toBe("1");
+  });
+
+  it("names PAY.JP's fields and tells where each comes from and where the webhook goes", () => {
+    render(
+      <TenantPaymentProviderList
+        held={holding([unset(payjp)])}
+        locale="en"
+        providers={[payjp]}
+        tenantId="TENANT001"
+        webhookOrigin="https://comics.example"
+      />
+    );
+
+    expect(screen.getByLabelText("Secret key")).toBeDefined();
+    expect(screen.getByLabelText("Webhook token")).toBeDefined();
+    expect(
+      screen.getByText(
+        "The secret key (sk_live_… or sk_test_…) on the API settings page of the PAY.JP dashboard. A test key takes test payments only."
+      )
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        "The webhook token (whook_…) shown in the account settings of the PAY.JP dashboard."
+      )
+    ).toBeDefined();
+    expect(
+      screen.getByText("https://comics.example/api/v1/webhook/payment/payjp")
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        "PAY.JP sends every notification with the webhook token stored above, and one that does not carry it is refused."
+      )
+    ).toBeDefined();
+  });
+
+  it("names PayPay's fields and tells where each comes from and how its notifications are checked", () => {
+    render(
+      <TenantPaymentProviderList
+        held={holding([unset(paypay)])}
+        locale="en"
+        providers={[paypay]}
+        tenantId="TENANT001"
+        webhookOrigin="https://comics.example"
+      />
+    );
+
+    expect(screen.getByLabelText("API key")).toBeDefined();
+    expect(screen.getByLabelText("API secret")).toBeDefined();
+    expect(screen.getByLabelText<HTMLInputElement>("Merchant ID").type).toBe(
+      "text"
+    );
+    expect(
+      screen.getByText(
+        "The merchant ID shown beside the API key in PayPay for Developers, which every request to PayPay names."
+      )
+    ).toBeDefined();
+    expect(screen.getByLabelText<HTMLInputElement>("Environment").type).toBe(
+      "text"
+    );
+    expect(
+      screen.getByText(
+        "Leave it empty for a production key, or enter sandbox for a key of PayPay's sandbox."
+      )
+    ).toBeDefined();
+    expect(
+      screen.getByText("https://comics.example/api/v1/webhook/payment/paypay")
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        "PayPay signs no notification, so each one is checked by reading its payment back from PayPay's API with the key above."
+      )
+    ).toBeDefined();
+  });
+
+  it("names Paidy's fields and tells where each comes from and where test notifications go", () => {
+    render(
+      <TenantPaymentProviderList
+        held={holding([
+          {
+            ...unset(paidy),
+            fields: [
+              { configured: true, hint: "pk_test_4242", name: "public_key" },
+              { configured: false, hint: "", name: "secret_key" },
+            ],
+          },
+        ])}
+        locale="en"
+        providers={[paidy]}
+        tenantId="TENANT001"
+        webhookOrigin="https://comics.example"
+      />
+    );
+
+    const publicKey = screen.getByLabelText<HTMLInputElement>("Public key");
+    expect(publicKey.type).toBe("text");
+    expect(publicKey.value).toBe("pk_test_4242");
+    expect(screen.getByLabelText<HTMLInputElement>("Secret key").type).toBe(
+      "password"
+    );
+    expect(
+      screen.getByText(
+        "The public key (pk_…) in the Paidy merchant dashboard, which the payment page opens Paidy Checkout with."
+      )
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        "The secret key (sk_…) of the same mode as the public key, from the Paidy merchant dashboard. Test keys take test payments only."
+      )
+    ).toBeDefined();
+    expect(
+      screen.getByText("https://comics.example/api/v1/webhook/payment/paidy")
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        "Paidy signs no notification, so each one is checked by reading its payment back from Paidy's API with the secret key above. For test keys, register this URL as the test webhook URL, which is the only place Paidy sends the notifications of test payments."
+      )
+    ).toBeDefined();
+  });
+
+  it("names the fields of a provider without copy as it declares them", () => {
+    render(
+      <TenantPaymentProviderList
+        held={holding([unset(unnamedPay)])}
+        locale="en"
+        providers={[unnamedPay]}
+        tenantId="TENANT001"
+        webhookOrigin="https://comics.example"
+      />
+    );
+
+    expect(screen.getByLabelText<HTMLInputElement>("public_key").type).toBe(
+      "text"
+    );
+    expect(screen.getByLabelText<HTMLInputElement>("webhook_token").type).toBe(
+      "password"
+    );
+    expect(
+      screen.getByText(
+        "Register this URL with Unnamed Pay as where it sends payment notifications."
+      )
+    ).toBeDefined();
+  });
+
+  it("posts each credential with what the card did to it", async () => {
+    actions.save.mockResolvedValue(null);
+
+    render(
+      <TenantPaymentProviderList
+        held={holding([
+          {
+            enabled: true,
+            fields: [
+              {
+                configured: true,
+                hint: "sk_test_••••••••KLMN",
+                name: "secret_key",
+              },
+              { configured: true, hint: "pk_test_4242", name: "public_key" },
+              {
+                configured: true,
+                hint: "whtok_••••••••WXYZ",
+                name: "webhook_token",
+              },
+            ],
+            provider: "unnamedpay",
+            ready: true,
+            retired: false,
+          },
+        ])}
+        locale="en"
+        providers={[unnamedPay]}
+        tenantId="TENANT001"
+      />
+    );
+
+    // The card's own removal of the provider comes first, and only the
+    // credential the provider does not require has one beside it.
+    const removals = screen.getAllByRole("button", { name: "Remove" });
+    expect(removals).toHaveLength(2);
+    fireEvent.click(removals[1]);
+    expect(screen.getByText("Removed when you save.")).toBeDefined();
+    fireEvent.change(screen.getByLabelText("public_key"), {
+      target: { value: "pk_test_9999" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(actions.save).toHaveBeenCalled();
+    });
+    const formData = actions.save.mock.calls[0]?.[1];
+    expect(formData?.get("provider")).toBe("unnamedpay");
+    expect(formData?.get("credential_secret_key_mode")).toBe("keep");
+    expect(formData?.get("credential_public_key_mode")).toBe("replace");
+    expect(formData?.get("credential_public_key")).toBe("pk_test_9999");
+    expect(formData?.get("credential_webhook_token_mode")).toBe("clear");
+  });
+
+  it("keeps the currency once the tenant has a purchase", () => {
+    render(
+      <TenantPaymentProviderList
+        held={holding([readyStripe], { currencyLocked: true })}
+        locale="en"
+        providers={[stripe]}
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(isClosed(screen.getByRole("combobox", { name: "Currency" }))).toBe(
+      true
+    );
+    expect(
+      screen.getByText(
+        /The currency cannot change now that this tenant has a purchase/u
+      )
+    ).toBeDefined();
+  });
+
+  it("says a provider that is on without its credentials is incomplete", () => {
+    render(
+      <TenantPaymentProviderList
+        held={holding([{ ...unset(stripe), enabled: true }])}
+        locale="en"
+        providers={[stripe]}
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(screen.getByText("Incomplete")).toBeDefined();
+  });
+
+  it("shows a failed save on the card", async () => {
+    actions.save.mockResolvedValue({
+      message: "secret is required",
+      ok: false,
+    });
+
+    render(
+      <TenantPaymentProviderList
+        held={holding([disabledPayjp])}
+        locale="en"
+        providers={[payjp]}
+        tenantId="TENANT001"
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("secret is required")).toBeDefined();
+  });
+
+  it("drops the typed secret after saving and shows only the hint", async () => {
+    const leakedSecret = "plaintext-secret-value";
+    actions.save.mockResolvedValue({
+      message: "The Stripe settings were saved.",
+      ok: true,
+    });
+
+    const { rerender } = render(stripeAlone(readyStripe));
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Change" })[0]);
+
+    const secretInput = screen.getByLabelText<HTMLInputElement>("Secret key");
+    expect(secretInput.type).toBe("password");
+    expect(secretInput.value).toBe("");
+    expect(screen.getByDisplayValue("whsec_••••••••WXYZ")).toBeDefined();
+
+    fireEvent.change(secretInput, { target: { value: leakedSecret } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("The Stripe settings were saved.");
+    expect(screen.queryByDisplayValue(leakedSecret)).toBeNull();
+
+    // The save's `updateTag` redraws the page with the settings it stored.
+    rerender(
+      stripeAlone({
+        ...readyStripe,
+        fields: [
+          {
+            configured: true,
+            hint: "sk_test_••••••••NEW1",
+            name: "secret_key",
+          },
+          readyStripe.fields[1],
+        ],
+      })
+    );
+
+    expect(screen.getByDisplayValue("sk_test_••••••••NEW1")).toBeDefined();
+    expect(screen.queryByDisplayValue(leakedSecret)).toBeNull();
+    expect(document.body.textContent).not.toContain(leakedSecret);
+  });
+
+  // The Action carries what the form held when it was submitted, so a change
+  // made while it is in flight would sit in the form unsaved.
+  it("closes the fields while the save is in flight", async () => {
+    // Never resolved: the assertions are about the window the save is open in.
+    actions.save.mockReturnValue(
+      Promise.withResolvers<TenantPaymentSettingsFormState>().promise
+    );
+
+    render(
+      <TenantPaymentProviderList
+        held={holding([
+          {
+            ...readyStripe,
+            fields: [
+              readyStripe.fields[0],
+              { configured: false, hint: "", name: "webhook_secret" },
+            ],
+            ready: false,
+          },
+        ])}
+        locale="en"
+        providers={[stripe]}
+        tenantId="TENANT001"
+      />
+    );
+
+    for (const control of submittedControls()) {
+      expect(isClosed(control)).toBe(false);
+    }
+
+    fireEvent.change(screen.getByLabelText(/Webhook signing secret/u), {
+      target: { value: "whsec_new" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      for (const control of submittedControls()) {
+        expect(isClosed(control)).toBe(true);
+      }
+    });
   });
 
   it("shows why the providers could not be read instead of a form", () => {

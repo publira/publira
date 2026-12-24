@@ -41,17 +41,23 @@ func TestTenantPaymentRevalidateTags(t *testing.T) {
 	}
 }
 
-func tenantPaymentColumns() []string {
-	return []string{
-		"tenant_id", "provider", "enabled",
-		"created_at", "updated_at",
-		"credentials_encrypted", "credential_hints",
-		"currency",
+func paymentProviderColumns() []string {
+	return []string{"id", "tenant_id", "provider", "enabled", "credentials_encrypted", "credential_hints", "retired_at", "created_at", "updated_at"}
+}
+
+// expectSavedTenantCurrency answers the currency the tenant has saved, or that
+// it has saved none when currency is empty.
+func expectSavedTenantCurrency(mock sqlmock.Sqlmock, tenantID uuid.UUID, currency string) {
+	query := mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantCurrency)).WithArgs(tenantID)
+	if currency == "" {
+		query.WillReturnError(sql.ErrNoRows)
+		return
 	}
+	query.WillReturnRows(sqlmock.NewRows([]string{"currency"}).AddRow(currency))
 }
 
 // expectPlatformDefaultCurrency answers the platform's default currency, which
-// a tenant with no payment settings sells in.
+// a tenant that has saved none sells in.
 func expectPlatformDefaultCurrency(mock sqlmock.Sqlmock, currency string) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPlatformDefaultCurrency)).
 		WillReturnRows(sqlmock.NewRows([]string{"default_currency"}).AddRow(currency))
@@ -62,7 +68,7 @@ func expectPlatformDefaultCurrency(mock sqlmock.Sqlmock, currency string) {
 func expectNoPaymentProviders(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantPaymentProviders)).
 		WithArgs(tenantID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "provider", "enabled", "credentials_encrypted", "credential_hints", "retired_at", "created_at", "updated_at"}))
+		WillReturnRows(sqlmock.NewRows(paymentProviderColumns()))
 }
 
 // expectTenantHasPurchases answers whether the tenant has a purchase, which
@@ -115,28 +121,25 @@ func stripeFieldsJSON(t *testing.T, secretKey, webhookSecret string) []byte {
 	return encoded
 }
 
-func addPaymentConfigRow(
-	t *testing.T,
-	rows *sqlmock.Rows,
-	tenantID uuid.UUID,
-	enabled bool,
-	secretEnc, webhookEnc, secretHint, webhookHint string,
-	now time.Time,
-) *sqlmock.Rows {
+// expectStripeProvider answers query with the tenant's one provider, Stripe,
+// enabled and holding the given ciphertexts and hints for its secret key and
+// webhook secret.
+func expectStripeProvider(t *testing.T, query *sqlmock.ExpectedQuery, tenantID uuid.UUID, secretEnc, webhookEnc, secretHint, webhookHint string, now time.Time) {
 	t.Helper()
-	return rows.AddRow(
+	query.WillReturnRows(sqlmock.NewRows(paymentProviderColumns()).AddRow(
+		uuid.Must(uuid.NewV7()),
 		tenantID,
 		stripe.ID,
-		enabled,
-		now,
-		now,
+		true,
 		stripeFieldsJSON(t, secretEnc, webhookEnc),
 		stripeFieldsJSON(t, secretHint, webhookHint),
-		"JPY",
-	)
+		nil,
+		now,
+		now,
+	))
 }
 
-func stripeFieldState(t *testing.T, settings *publiraadminv1.TenantPaymentSettings, name string) *publiraadminv1.PaymentCredentialFieldState {
+func stripeFieldState(t *testing.T, settings *publiraadminv1.TenantPaymentProviderSettings, name string) *publiraadminv1.PaymentCredentialFieldState {
 	t.Helper()
 	for _, field := range settings.Fields {
 		if field.Name == name {
@@ -213,7 +216,7 @@ func TestListPaymentProvidersRejectsEditorRole(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
-func TestGetTenantPaymentSettingsRejectsEditorRole(t *testing.T) {
+func TestListTenantPaymentProvidersRejectsEditorRole(t *testing.T) {
 	ts, mock := newPaymentAdminServer(t, nil)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
@@ -224,17 +227,17 @@ func TestGetTenantPaymentSettingsRejectsEditorRole(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	req := &publiraadminv1.GetTenantPaymentSettingsRequest{
+	req := &publiraadminv1.ListTenantPaymentProvidersRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	}
-	_, err := client.GetTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), req) //nolint:staticcheck // the deprecated RPC is what this test exercises
+	_, err := client.ListTenantPaymentProviders(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
-		t.Fatalf("GetTenantPaymentSettings code = %v, want permission_denied", connect.CodeOf(err))
+		t.Fatalf("ListTenantPaymentProviders code = %v, want permission_denied", connect.CodeOf(err))
 	}
 	assertExpectations(t, mock)
 }
 
-func TestGetTenantPaymentSettingsReturnsEmptyWhenMissing(t *testing.T) {
+func TestListTenantPaymentProvidersReturnsNoneWhenNothingIsSaved(t *testing.T) {
 	ts, mock := newPaymentAdminServer(t, nil)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
@@ -243,31 +246,29 @@ func TestGetTenantPaymentSettingsReturnsEmptyWhenMissing(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentConfigByTenantID)).
-		WithArgs(tenantID).
-		WillReturnError(sql.ErrNoRows)
-	expectTenantHasPurchases(mock, tenantID, false)
+	expectNoPaymentProviders(mock, tenantID)
+	expectSavedTenantCurrency(mock, tenantID, "")
 	expectPlatformDefaultCurrency(mock, "JPY")
+	expectTenantHasPurchases(mock, tenantID, false)
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	req := &publiraadminv1.GetTenantPaymentSettingsRequest{
+	req := &publiraadminv1.ListTenantPaymentProvidersRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	}
-	resp, err := client.GetTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), req) //nolint:staticcheck // the deprecated RPC is what this test exercises
+	resp, err := client.ListTenantPaymentProviders(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
-		t.Fatalf("GetTenantPaymentSettings: %v", err)
+		t.Fatalf("ListTenantPaymentProviders: %v", err)
 	}
-	settings := resp.Settings
-	if settings.Provider != "" || settings.Enabled || settings.Ready || len(settings.Fields) != 0 {
-		t.Fatalf("settings = %+v, want empty with no provider", settings)
+	if len(resp.Providers) != 0 {
+		t.Fatalf("providers = %+v, want none", resp.Providers)
 	}
-	if settings.Currency != "JPY" || settings.CurrencyLocked {
-		t.Fatalf("currency = %q locked %v, want an unlocked JPY", settings.Currency, settings.CurrencyLocked)
+	if resp.Currency != "JPY" || resp.CurrencyLocked {
+		t.Fatalf("currency = %q locked %v, want an unlocked JPY", resp.Currency, resp.CurrencyLocked)
 	}
 	assertExpectations(t, mock)
 }
 
-func TestGetTenantPaymentSettingsOmitsPlaintextSecrets(t *testing.T) {
+func TestListTenantPaymentProvidersOmitsPlaintextSecrets(t *testing.T) {
 	var logs bytes.Buffer
 	ts, mock := newPaymentAdminServer(t, &logs)
 	now := time.Now()
@@ -279,50 +280,39 @@ func TestGetTenantPaymentSettingsOmitsPlaintextSecrets(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT001", now)
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentConfigByTenantID)).
-		WithArgs(tenantID).
-		WillReturnRows(addPaymentConfigRow(
-			t,
-			sqlmock.NewRows(tenantPaymentColumns()),
-			tenantID,
-			true,
-			"enc:v1:k1:ciphertext",
-			"enc:v1:k1:webhook",
-			secretHint,
-			webhookHint,
-			now,
-		))
+	expectStripeProvider(t, mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantPaymentProviders)).WithArgs(tenantID),
+		tenantID, "enc:v1:k1:ciphertext", "enc:v1:k1:webhook", secretHint, webhookHint, now)
+	expectSavedTenantCurrency(mock, tenantID, "JPY")
 	expectTenantHasPurchases(mock, tenantID, true)
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	req := &publiraadminv1.GetTenantPaymentSettingsRequest{
+	req := &publiraadminv1.ListTenantPaymentProvidersRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	}
-	resp, err := client.GetTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), req) //nolint:staticcheck // the deprecated RPC is what this test exercises
+	resp, err := client.ListTenantPaymentProviders(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
-		t.Fatalf("GetTenantPaymentSettings: %v", err)
+		t.Fatalf("ListTenantPaymentProviders: %v", err)
 	}
-	settings := resp.Settings
-	if settings.Provider != stripe.ID || !settings.Enabled || !settings.Ready {
-		t.Fatalf("settings = %+v, want ready enabled stripe", settings)
+	if len(resp.Providers) != 1 || resp.Providers[0].Provider != stripe.ID || !resp.Providers[0].Enabled || !resp.Providers[0].Ready {
+		t.Fatalf("providers = %+v, want ready enabled stripe alone", resp.Providers)
 	}
-	if settings.Currency != "JPY" || !settings.CurrencyLocked {
-		t.Fatalf("currency = %q locked %v, want JPY locked by the tenant's purchase", settings.Currency, settings.CurrencyLocked)
+	if resp.Currency != "JPY" || !resp.CurrencyLocked {
+		t.Fatalf("currency = %q locked %v, want JPY locked by the tenant's purchase", resp.Currency, resp.CurrencyLocked)
 	}
 	for name, hint := range map[string]string{stripe.FieldSecretKey: secretHint, stripe.FieldWebhookSecret: webhookHint} {
-		field := stripeFieldState(t, settings, name)
+		field := stripeFieldState(t, resp.Providers[0], name)
 		if !field.Configured || field.Hint != hint || field.PublicValue != "" {
 			t.Fatalf("field %s = %+v, want configured with hint %q", name, field, hint)
 		}
 	}
-	dump := settings.String() + logs.String()
+	dump := resp.String() + logs.String()
 	if strings.Contains(dump, testPaymentSecretKey) || strings.Contains(dump, testPaymentWebhookSecret) {
 		t.Fatalf("response or logs leaked a secret: %s", dump)
 	}
 	assertExpectations(t, mock)
 }
 
-func TestUpdateTenantPaymentSettingsRejectsEditorRole(t *testing.T) {
+func TestUpsertTenantPaymentProviderRejectsEditorRole(t *testing.T) {
 	ts, mock := newPaymentAdminServer(t, nil)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
@@ -333,17 +323,17 @@ func TestUpdateTenantPaymentSettingsRejectsEditorRole(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	req := &publiraadminv1.UpdateTenantPaymentSettingsRequest{
+	req := &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	}
-	_, err := client.UpdateTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), req) //nolint:staticcheck // the deprecated RPC is what this test exercises
+	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodePermissionDenied {
-		t.Fatalf("UpdateTenantPaymentSettings code = %v, want permission_denied", connect.CodeOf(err))
+		t.Fatalf("UpsertTenantPaymentProvider code = %v, want permission_denied", connect.CodeOf(err))
 	}
 	assertExpectations(t, mock)
 }
 
-func TestUpdateTenantPaymentSettingsRejectsEnableWithoutSecrets(t *testing.T) {
+func TestUpsertTenantPaymentProviderRejectsEnableWithoutSecrets(t *testing.T) {
 	ts, mock := newPaymentAdminServer(t, nil)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
@@ -354,23 +344,20 @@ func TestUpdateTenantPaymentSettingsRejectsEnableWithoutSecrets(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
 	expectTenantCurrencyLock(mock, tenantID)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentConfigByTenantID)).
-		WithArgs(tenantID).
-		WillReturnError(sql.ErrNoRows)
+	expectSavedTenantCurrency(mock, tenantID, "")
 	expectPlatformDefaultCurrency(mock, "JPY")
-	expectTenantHasPurchases(mock, tenantID, false)
 	expectNoPaymentProviders(mock, tenantID)
 	mock.ExpectRollback()
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	req := &publiraadminv1.UpdateTenantPaymentSettingsRequest{
+	req := &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Provider: stripe.ID,
 		Enabled:  true,
 		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	}
-	_, err := client.UpdateTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), req) //nolint:staticcheck // the deprecated RPC is what this test exercises
+	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("UpdateTenantPaymentSettings code = %v, want invalid_argument", connect.CodeOf(err))
+		t.Fatalf("UpsertTenantPaymentProvider code = %v, want invalid_argument", connect.CodeOf(err))
 	}
 	if err == nil || !strings.Contains(err.Error(), "required") {
 		t.Fatalf("error = %v, want secrets-required message", err)
@@ -381,7 +368,7 @@ func TestUpdateTenantPaymentSettingsRejectsEnableWithoutSecrets(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
-func TestUpdateTenantPaymentSettingsRejectsUnknownProvider(t *testing.T) {
+func TestUpsertTenantPaymentProviderRejectsUnknownProvider(t *testing.T) {
 	ts, mock := newPaymentAdminServer(t, nil)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
@@ -394,18 +381,18 @@ func TestUpdateTenantPaymentSettingsRejectsUnknownProvider(t *testing.T) {
 	mock.ExpectRollback()
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	req := &publiraadminv1.UpdateTenantPaymentSettingsRequest{
+	req := &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Provider: "paypal",
 		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	}
-	_, err := client.UpdateTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), req) //nolint:staticcheck // the deprecated RPC is what this test exercises
+	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), req)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("UpdateTenantPaymentSettings code = %v, want invalid_argument", connect.CodeOf(err))
+		t.Fatalf("UpsertTenantPaymentProvider code = %v, want invalid_argument", connect.CodeOf(err))
 	}
 	assertExpectations(t, mock)
 }
 
-func TestUpdateTenantPaymentSettingsEncryptsAndReturnsPublicView(t *testing.T) {
+func TestUpsertTenantPaymentProviderEncryptsAndReturnsPublicView(t *testing.T) {
 	var logs bytes.Buffer
 	ts, mock := newPaymentAdminServer(t, &logs)
 	now := time.Now()
@@ -419,37 +406,24 @@ func TestUpdateTenantPaymentSettingsEncryptsAndReturnsPublicView(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
 	expectTenantCurrencyLock(mock, tenantID)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentConfigByTenantID)).
-		WithArgs(tenantID).
-		WillReturnError(sql.ErrNoRows)
+	expectSavedTenantCurrency(mock, tenantID, "")
 	expectPlatformDefaultCurrency(mock, "JPY")
-	expectTenantHasPurchases(mock, tenantID, false)
 	expectNoPaymentProviders(mock, tenantID)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertTenantPaymentConfig)).
-		WithArgs(
-			tenantID,
-			stripe.ID,
-			true,
-			sqlmock.AnyArg(),
-			stripeFieldsJSON(t, secretHint, webhookHint),
-			"JPY",
-		).
-		WillReturnRows(addPaymentConfigRow(
-			t,
-			sqlmock.NewRows(tenantPaymentColumns()),
-			tenantID,
-			true,
-			"enc:v1:k1:ciphertext",
-			"enc:v1:k1:webhook",
-			secretHint,
-			webhookHint,
-			now,
-		))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.SaveTenantCurrency)).
+		WithArgs(tenantID, "JPY").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	expectStripeProvider(t, mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertTenantPaymentProvider)).
+		WithArgs(tenantID, stripe.ID, true, sqlmock.AnyArg(), stripeFieldsJSON(t, secretHint, webhookHint)),
+		tenantID, "enc:v1:k1:ciphertext", "enc:v1:k1:webhook", secretHint, webhookHint, now)
 	expectAdminAuditLogInsert(mock)
+	expectStripeProvider(t, mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantPaymentProviders)).WithArgs(tenantID),
+		tenantID, "enc:v1:k1:ciphertext", "enc:v1:k1:webhook", secretHint, webhookHint, now)
+	expectSavedTenantCurrency(mock, tenantID, "JPY")
+	expectTenantHasPurchases(mock, tenantID, false)
 	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	req := &publiraadminv1.UpdateTenantPaymentSettingsRequest{
+	req := &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Provider: stripe.ID,
 		Enabled:  true,
 		Fields: []*publiraadminv1.PaymentCredentialFieldUpdate{
@@ -458,15 +432,14 @@ func TestUpdateTenantPaymentSettingsEncryptsAndReturnsPublicView(t *testing.T) {
 		},
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	}
-	resp, err := client.UpdateTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), req) //nolint:staticcheck // the deprecated RPC is what this test exercises
+	resp, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), req)
 	if err != nil {
-		t.Fatalf("UpdateTenantPaymentSettings: %v", err)
+		t.Fatalf("UpsertTenantPaymentProvider: %v", err)
 	}
-	settings := resp.Settings
-	if !settings.Ready || stripeFieldState(t, settings, stripe.FieldSecretKey).Hint != secretHint {
-		t.Fatalf("settings = %+v", settings)
+	if len(resp.Providers) != 1 || !resp.Providers[0].Ready || stripeFieldState(t, resp.Providers[0], stripe.FieldSecretKey).Hint != secretHint {
+		t.Fatalf("providers = %+v, want ready stripe alone with its hint", resp.Providers)
 	}
-	dump := settings.String() + logs.String() + errString(err)
+	dump := resp.String() + logs.String() + errString(err)
 	if strings.Contains(dump, testPaymentSecretKey) || strings.Contains(dump, testPaymentWebhookSecret) {
 		t.Fatalf("response or logs leaked a secret: %s", dump)
 	}
@@ -480,7 +453,7 @@ func errString(err error) string {
 	return err.Error()
 }
 
-func TestUpdateTenantPaymentSettingsRefusesACurrencyChangeOnceTheTenantHasAPurchase(t *testing.T) {
+func TestUpsertTenantPaymentProviderRefusesACurrencyChangeOnceTheTenantHasAPurchase(t *testing.T) {
 	ts, mock := newPaymentAdminServer(t, nil)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
@@ -491,27 +464,24 @@ func TestUpdateTenantPaymentSettingsRefusesACurrencyChangeOnceTheTenantHasAPurch
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
 	expectTenantCurrencyLock(mock, tenantID)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentConfigByTenantID)).
-		WithArgs(tenantID).
-		WillReturnRows(addPaymentConfigRow(t, sqlmock.NewRows(tenantPaymentColumns()), tenantID, true,
-			"enc:v1:k1:ciphertext", "enc:v1:k1:webhook", "sk_••••", "whsec_••••", now))
+	expectSavedTenantCurrency(mock, tenantID, "JPY")
 	expectTenantHasPurchases(mock, tenantID, true)
 	mock.ExpectRollback()
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.UpdateTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantPaymentSettingsRequest{ //nolint:staticcheck // the deprecated RPC is what this test exercises
+	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Provider: stripe.ID,
 		Enabled:  true,
 		Currency: "USD",
 		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
-		t.Fatalf("UpdateTenantPaymentSettings code = %v, want failed_precondition", connect.CodeOf(err))
+		t.Fatalf("UpsertTenantPaymentProvider code = %v, want failed_precondition", connect.CodeOf(err))
 	}
 	assertExpectations(t, mock)
 }
 
-func TestUpdateTenantPaymentSettingsRefusesACurrencyTheProviderDoesNotDeclare(t *testing.T) {
+func TestUpsertTenantPaymentProviderRefusesACurrencyTheProviderDoesNotDeclare(t *testing.T) {
 	ts, mock := newPaymentAdminServer(t, nil)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
@@ -522,21 +492,19 @@ func TestUpdateTenantPaymentSettingsRefusesACurrencyTheProviderDoesNotDeclare(t 
 	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
 	mock.ExpectBegin()
 	expectTenantCurrencyLock(mock, tenantID)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentConfigByTenantID)).
-		WithArgs(tenantID).
-		WillReturnError(sql.ErrNoRows)
+	expectSavedTenantCurrency(mock, tenantID, "")
 	expectPlatformDefaultCurrency(mock, "JPY")
 	expectTenantHasPurchases(mock, tenantID, false)
 	mock.ExpectRollback()
 
 	client := publiraadminv1connect.NewAdminPaymentSettingsServiceClient(connect.NewClient(connecthttp.NewTransport(ts.Client(), ts.URL)))
-	_, err := client.UpdateTenantPaymentSettings(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpdateTenantPaymentSettingsRequest{ //nolint:staticcheck // the deprecated RPC is what this test exercises
+	_, err := client.UpsertTenantPaymentProvider(testutil.WithBearer(context.Background(), sessionToken), &publiraadminv1.UpsertTenantPaymentProviderRequest{
 		Provider: payjp.ID,
 		Currency: "USD",
 		Tenant:   &publirattypesv1.TenantContext{TenantId: tenantID.String()},
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
-		t.Fatalf("UpdateTenantPaymentSettings code = %v, want invalid_argument", connect.CodeOf(err))
+		t.Fatalf("UpsertTenantPaymentProvider code = %v, want invalid_argument", connect.CodeOf(err))
 	}
 	assertExpectations(t, mock)
 }

@@ -46,7 +46,7 @@ func TestDBATenantInADecimalCurrencySellsInIt(t *testing.T) {
 	defer cancel()
 	settings := stripeSettings(testCheckoutSecretKey, testCheckoutWebhookSecret)
 	settings.Currency = "USD"
-	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, providers.Registry(), nil, slog.Default()).Upsert(ctx, tenant.ID, settings, paymentsettings.AuditMeta{}); err != nil {
+	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, providers.Registry(), nil, slog.Default()).UpsertProvider(ctx, tenant.ID, settings, paymentsettings.AuditMeta{}); err != nil {
 		t.Fatalf("upsert payment settings: %v", err)
 	}
 

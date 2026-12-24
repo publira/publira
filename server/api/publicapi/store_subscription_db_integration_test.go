@@ -783,7 +783,7 @@ func TestDBStartStoreSubscriptionSettlesTheCheckoutOnTheSite(t *testing.T) {
 	env := newStoreSubscriptionEnv(t)
 	fixture := stripetest.NewFixture(t)
 	credentials := fixture.Credentials()
-	if _, err := paymentsettings.New(dbmodels.New(env.pg.DB), newPublicTestEncryptor(t), providers.Registry(), nil, slog.Default()).Upsert(context.Background(), env.tenant.ID,
+	if _, err := paymentsettings.New(dbmodels.New(env.pg.DB), newPublicTestEncryptor(t), providers.Registry(), nil, slog.Default()).UpsertProvider(context.Background(), env.tenant.ID,
 		stripeSettings(credentials[stripe.FieldSecretKey], credentials[stripe.FieldWebhookSecret]), paymentsettings.AuditMeta{},
 	); err != nil {
 		t.Fatalf("upsert payment settings: %v", err)
@@ -828,7 +828,7 @@ func TestDBStartStoreSubscriptionPassesOverACheckoutOfReplacedKeys(t *testing.T)
 	encryptor := newPublicTestEncryptor(t)
 	useCredentials := func(credentials paymentprovider.Credentials) {
 		t.Helper()
-		if _, err := paymentsettings.New(dbmodels.New(env.pg.DB), encryptor, providers.Registry(), nil, slog.Default()).Upsert(t.Context(), env.tenant.ID,
+		if _, err := paymentsettings.New(dbmodels.New(env.pg.DB), encryptor, providers.Registry(), nil, slog.Default()).UpsertProvider(t.Context(), env.tenant.ID,
 			stripeSettings(credentials[stripe.FieldSecretKey], credentials[stripe.FieldWebhookSecret]), paymentsettings.AuditMeta{},
 		); err != nil {
 			t.Fatalf("upsert payment settings: %v", err)

@@ -4195,13 +4195,9 @@
       },
       "payment": {
         "title": "Payment settings",
-        "description": "Choose this tenant's payment provider and register, replace, or disable its credentials. A secret is write-only: coming back, you see its state and a mask, never the value.",
         "provider": "Payment provider",
-        "provider_description": "Readers pay through the provider chosen here, with the credentials entered below.",
-        "provider_change_warning": "Saving with a different provider deletes the credentials stored for {$provider}.",
         "enabled": "Enable payments",
         "enabled_checkbox": "Enable",
-        "enabled_description": "Left off, Checkout and the webhook for paid episodes do not run for this tenant.",
         "enabled_provider_description": "Left off, readers cannot pay through this provider, and its notifications, refunds, and reconciliation do not run.",
         "fields": {
           "stripe": {
@@ -4246,18 +4242,13 @@
         "webhook_url_paypay_description": "PayPay signs no notification, so each one is checked by reading its payment back from PayPay's API with the key above.",
         "webhook_url_paidy_description": "Paidy signs no notification, so each one is checked by reading its payment back from Paidy's API with the secret key above. For test keys, register this URL as the test webhook URL, which is the only place Paidy sends the notifications of test payments.",
         "copy_webhook_url": "Copy the webhook URL",
-        "saved": "The payment settings were saved.",
         "load_failed": "Could not load the payment settings. Please try again later.",
         "save_failed": "Could not save the payment settings. Please try again later.",
         "status": {
           "disabled": "Disabled",
-          "disabled_description": "The credentials are stored, but payments are off. Checkout and the webhook do not run.",
           "incomplete": "Incomplete",
-          "incomplete_description": "Payments are on, but a required credential is missing, so nothing is charged.",
           "ready": "Ready",
-          "ready_description": "Checkout and the webhook for paid episodes use this tenant's settings.",
           "unset": "Not set",
-          "unset_description": "Choose a provider and register its credentials to start charging for paid episodes.",
           "removed": "Removed",
           "unavailable": "Unavailable"
         },
@@ -4270,7 +4261,6 @@
           "provider_not_held": "This payment provider is no longer registered for this tenant."
         },
         "currency": "Currency",
-        "currency_description": "Readers are charged in this currency, and every price is entered and shown in it. Only the currencies the chosen provider charges in are offered.",
         "currency_locked": "The currency cannot change now that this tenant has a purchase, since every price and sale is an amount in it.",
         "providers_description": "The providers readers pay through on the site. Each keeps its own credentials, and a secret is write-only: coming back, you see its state and a mask, never the value.",
         "providers_unset": "No payment provider has been added yet, so readers cannot buy paid episodes.",

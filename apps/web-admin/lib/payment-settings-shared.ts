@@ -27,22 +27,6 @@ export interface PaymentCredentialFieldState {
   hint: string;
 }
 
-export interface TenantPaymentSettings {
-  /** Empty until the tenant saves a provider. */
-  provider: string;
-  enabled: boolean;
-  /** One entry per field the stored provider declares. */
-  fields: PaymentCredentialFieldState[];
-  ready: boolean;
-  /**
-   * ISO 4217 code of the currency the tenant sells in, the platform's default
-   * before one is saved.
-   */
-  currency: string;
-  /** Whether the tenant has a purchase, which keeps the currency as it is. */
-  currencyLocked: boolean;
-}
-
 /** One payment provider the tenant holds, without its secrets. */
 export interface TenantPaymentProviderSettings {
   provider: string;
@@ -68,30 +52,6 @@ export interface TenantPaymentProviders {
   /** Whether the tenant has a purchase, which keeps the currency as it is. */
   currencyLocked: boolean;
 }
-
-export type PaymentSettingsStatus =
-  | "disabled"
-  | "incomplete"
-  | "ready"
-  | "unset";
-
-export const paymentSettingsStatus = (
-  settings: TenantPaymentSettings
-): PaymentSettingsStatus => {
-  if (settings.ready) {
-    return "ready";
-  }
-
-  if (settings.enabled) {
-    return "incomplete";
-  }
-
-  if (settings.fields.some((field) => field.configured)) {
-    return "disabled";
-  }
-
-  return "unset";
-};
 
 export type PaymentProviderStatus =
   | "disabled"

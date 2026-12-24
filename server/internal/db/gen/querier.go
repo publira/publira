@@ -1912,6 +1912,9 @@ type Querier interface {
 	// A tenant with no config row has no row here either, and shows its creators
 	// nothing, which is what the columns' defaults say.
 	GetTenantCreatorPages(ctx context.Context, tenantID uuid.UUID) (GetTenantCreatorPagesRow, error)
+	// The currency the tenant sells in. Returns no rows while it has saved none,
+	// which leaves it on the platform's default.
+	GetTenantCurrency(ctx context.Context, tenantID uuid.UUID) (string, error)
 	// No row is a tenant without a dark palette, which the caller answers as an
 	// absent one rather than as the light palette's defaults.
 	GetTenantDarkThemeByTenantID(ctx context.Context, tenantID uuid.UUID) (TenantThemeDark, error)
@@ -1960,7 +1963,6 @@ type Querier interface {
 	// Returns no rows for a tenant that has saved nothing, which reads as
 	// Microsoft sign-in disabled.
 	GetTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantMicrosoftSignInConfig, error)
-	GetTenantPaymentConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (TenantPaymentConfig, error)
 	GetTenantPaymentProvider(ctx context.Context, arg GetTenantPaymentProviderParams) (TenantPaymentProvider, error)
 	// GetTenantReaderByPublicID keyed by the primary key. An account of another
 	// tenant is no rows.
@@ -5607,10 +5609,7 @@ type Querier interface {
 	// recent activity without the reader having moved.
 	SaveEpisodeReadingPosition(ctx context.Context, arg SaveEpisodeReadingPositionParams) (SaveEpisodeReadingPositionRow, error)
 	// Stores the currency the tenant sells in, and creates the tenant's settings
-	// row with it when there is none yet, which names the provider being added
-	// and leaves payments off until that provider is saved. Changing the currency
-	// alone leaves the provider columns, which the previous release reads, as
-	// they are.
+	// row with it when there is none yet.
 	SaveTenantCurrency(ctx context.Context, arg SaveTenantCurrencyParams) error
 	// Moves the search onto the saved configuration once the indices it names
 	// have been built, one for each of locales, with the version of the default
@@ -6080,7 +6079,6 @@ type Querier interface {
 	// are written together because the console offers them as one card, and an
 	// unconfigured platform is written as NULL and an empty list.
 	UpsertTenantMobileAppAssociation(ctx context.Context, arg UpsertTenantMobileAppAssociationParams) (TenantConfig, error)
-	UpsertTenantPaymentConfig(ctx context.Context, arg UpsertTenantPaymentConfigParams) (TenantPaymentConfig, error)
 	// Saves one provider of the tenant's. Saving a retired one is adding it back,
 	// so it sells again.
 	UpsertTenantPaymentProvider(ctx context.Context, arg UpsertTenantPaymentProviderParams) (TenantPaymentProvider, error)

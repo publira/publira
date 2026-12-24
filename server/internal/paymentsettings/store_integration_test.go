@@ -43,16 +43,16 @@ func TestStorePersistsEncryptedSecretsAndAudit(t *testing.T) {
 
 	var logs bytes.Buffer
 	store := newIntegrationStore(t, pg.DB, &logs)
-	cfg, err := store.Upsert(ctx, tenant.ID, stripeUpdate(integrationSecretKey, integrationWebhookSecret), paymentsettings.AuditMeta{
+	held, err := store.UpsertProvider(ctx, tenant.ID, stripeUpdate(integrationSecretKey, integrationWebhookSecret), paymentsettings.AuditMeta{
 		ActorUserID: actor.ID,
 		ActorRole:   auth.RoleTenantAdmin,
 		TargetID:    tenant.PublicID,
 		ClientIP:    "198.51.100.10",
 	})
 	if err != nil {
-		t.Fatalf("Upsert: %v", err)
+		t.Fatalf("UpsertProvider: %v", err)
 	}
-	if !cfg.Ready {
+	if cfg, _ := held.Lookup(stripe.ID); !cfg.Ready {
 		t.Fatalf("config not ready: %+v", cfg)
 	}
 
@@ -64,7 +64,7 @@ func TestStorePersistsEncryptedSecretsAndAudit(t *testing.T) {
 			credentials_encrypted ->> 'webhook_secret',
 			credential_hints ->> 'secret_key',
 			credential_hints ->> 'webhook_secret'
-		FROM tenant_payment_config
+		FROM tenant_payment_providers
 		WHERE tenant_id = $1
 	`, tenant.ID).Scan(&enabled, &secretEncrypted, &webhookEncrypted, &secretHint, &webhookHint)
 	if err != nil {
@@ -130,7 +130,7 @@ func TestStoreRLSHidesOtherTenantPaymentConfig(t *testing.T) {
 	actorB := pg.SeedTenantAdmin(t, tenantB.ID, "PAYADMB00001", "pay-b@example.com", "Pay Admin B")
 
 	superStore := newIntegrationStore(t, pg.DB, &bytes.Buffer{})
-	if _, err := superStore.Upsert(ctx, tenantB.ID, stripeUpdate(integrationSecretKey, integrationWebhookSecret), paymentsettings.AuditMeta{
+	if _, err := superStore.UpsertProvider(ctx, tenantB.ID, stripeUpdate(integrationSecretKey, integrationWebhookSecret), paymentsettings.AuditMeta{
 		ActorUserID: actorB.ID,
 		ActorRole:   auth.RoleTenantAdmin,
 		TargetID:    tenantB.PublicID,
@@ -140,7 +140,7 @@ func TestStoreRLSHidesOtherTenantPaymentConfig(t *testing.T) {
 
 	withAdminTenant(t, pg, tenantA.ID, func(ctx context.Context, conn *sql.Conn) {
 		store := newIntegrationStore(t, conn, &bytes.Buffer{})
-		own, err := store.Upsert(ctx, tenantA.ID, stripeUpdate("sk_test_51TenantAOwnKeyXXXX", "whsec_TenantAOwnWebhookYYYY"), paymentsettings.AuditMeta{
+		own, err := store.UpsertProvider(ctx, tenantA.ID, stripeUpdate("sk_test_51TenantAOwnKeyXXXX", "whsec_TenantAOwnWebhookYYYY"), paymentsettings.AuditMeta{
 			ActorUserID: actorA.ID,
 			ActorRole:   auth.RoleTenantAdmin,
 			TargetID:    tenantA.PublicID,
@@ -148,16 +148,16 @@ func TestStoreRLSHidesOtherTenantPaymentConfig(t *testing.T) {
 		if err != nil {
 			t.Fatalf("upsert own tenant config: %v", err)
 		}
-		if !own.Ready {
+		if config, _ := own.Lookup(stripe.ID); !config.Ready {
 			t.Fatalf("own config not ready: %+v", own)
 		}
 
-		cfg, err := store.GetPublic(ctx, tenantB.ID)
+		other, err := store.Providers(ctx, tenantB.ID)
 		if err != nil {
-			t.Fatalf("GetPublic other tenant: %v", err)
+			t.Fatalf("Providers other tenant: %v", err)
 		}
-		if cfg.Enabled || len(cfg.Fields) != 0 {
-			t.Fatalf("tenant A saw tenant B config: %+v", cfg)
+		if len(other.List) != 0 {
+			t.Fatalf("tenant A saw tenant B config: %+v", other)
 		}
 
 		_, _, err = store.LoadProvider(ctx, tenantB.ID, stripe.ID)
@@ -165,7 +165,7 @@ func TestStoreRLSHidesOtherTenantPaymentConfig(t *testing.T) {
 			t.Fatalf("LoadProvider other tenant error = %v, want ErrProviderNotHeld", err)
 		}
 
-		_, err = store.Upsert(ctx, tenantB.ID, stripeUpdate("sk_test_51PlantedByTenantA", "whsec_PlantedByTenantAXXXX"), paymentsettings.AuditMeta{
+		_, err = store.UpsertProvider(ctx, tenantB.ID, stripeUpdate("sk_test_51PlantedByTenantA", "whsec_PlantedByTenantAXXXX"), paymentsettings.AuditMeta{
 			ActorUserID: actorA.ID,
 			ActorRole:   auth.RoleTenantAdmin,
 			TargetID:    tenantB.PublicID,
@@ -180,7 +180,7 @@ func TestStoreRLSHidesOtherTenantPaymentConfig(t *testing.T) {
 	var secretEncrypted string
 	if err := pg.DB.QueryRowContext(ctx, `
 		SELECT enabled, credentials_encrypted ->> 'secret_key'
-		FROM tenant_payment_config
+		FROM tenant_payment_providers
 		WHERE tenant_id = $1
 	`, tenantB.ID).Scan(&enabled, &secretEncrypted); err != nil {
 		t.Fatalf("reload tenant B: %v", err)
@@ -193,12 +193,14 @@ func TestStoreRLSHidesOtherTenantPaymentConfig(t *testing.T) {
 	}
 
 	adminDB := pg.OpenAdminDB(t)
-	var visible int
-	if err := adminDB.QueryRowContext(ctx, "SELECT count(*) FROM tenant_payment_config").Scan(&visible); err != nil {
-		t.Fatalf("count without tenant setting: %v", err)
-	}
-	if visible != 0 {
-		t.Fatalf("rows visible without tenant setting = %d, want 0", visible)
+	for _, table := range []string{"tenant_payment_config", "tenant_payment_providers"} {
+		var visible int
+		if err := adminDB.QueryRowContext(ctx, "SELECT count(*) FROM "+table).Scan(&visible); err != nil {
+			t.Fatalf("count %s without tenant setting: %v", table, err)
+		}
+		if visible != 0 {
+			t.Fatalf("%s rows visible without tenant setting = %d, want 0", table, visible)
+		}
 	}
 }
 
@@ -217,8 +219,8 @@ func TestStoreRejectsPlaintextAtDatabase(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := pg.DB.ExecContext(ctx, `
-				INSERT INTO tenant_payment_config (tenant_id, provider, enabled, credentials_encrypted, currency)
-				VALUES ($1, 'stripe', false, $2, 'JPY')
+				INSERT INTO tenant_payment_providers (tenant_id, provider, enabled, credentials_encrypted)
+				VALUES ($1, 'stripe', false, $2)
 			`, tenant.ID, credentials)
 			if !isCheckViolation(err) {
 				t.Fatalf("insert error = %v, want check_violation", err)
@@ -306,10 +308,11 @@ func TestCredentialFieldsMigrationKeepsStripeSettingsReady(t *testing.T) {
 		}
 	}
 
-	partial, err := store.GetPublic(ctx, disabled.ID)
+	held, err := store.Providers(ctx, disabled.ID)
 	if err != nil {
-		t.Fatalf("GetPublic: %v", err)
+		t.Fatalf("Providers: %v", err)
 	}
+	partial, _ := held.Lookup(stripe.ID)
 	if partial.Ready || partial.Enabled {
 		t.Fatalf("migrated disabled config = %+v, want not ready", partial)
 	}
@@ -381,8 +384,8 @@ func TestCredentialFieldsMigrationDownKeepsWhatTheOldColumnsCanHold(t *testing.T
 	}
 }
 
-func stripeUpdate(secretKey, webhookSecret string) paymentsettings.UpdateInput {
-	return paymentsettings.UpdateInput{
+func stripeUpdate(secretKey, webhookSecret string) paymentsettings.ProviderInput {
+	return paymentsettings.ProviderInput{
 		Provider: stripe.ID,
 		Enabled:  true,
 		Fields: []paymentsettings.FieldUpdate{

@@ -52,10 +52,10 @@ func TestLoadedCredentialsRedactPlaintext(t *testing.T) {
 	}
 }
 
-func TestPublicConfigJSONOmitsSecrets(t *testing.T) {
+func TestProviderConfigJSONOmitsSecrets(t *testing.T) {
 	t.Parallel()
 
-	cfg := PublicConfig{
+	cfg := ProviderConfig{
 		Provider: stripe.ID,
 		Enabled:  true,
 		Fields: []FieldState{

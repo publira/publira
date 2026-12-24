@@ -1,46 +1,20 @@
--- name: GetTenantPaymentConfigByTenantID :one
-SELECT *
+-- name: GetTenantCurrency :one
+-- The currency the tenant sells in. Returns no rows while it has saved none,
+-- which leaves it on the platform's default.
+SELECT currency
 FROM tenant_payment_config
-WHERE tenant_id = $1
-LIMIT 1;
-
--- name: UpsertTenantPaymentConfig :one
-INSERT INTO tenant_payment_config (
-        tenant_id,
-        provider,
-        enabled,
-        credentials_encrypted,
-        credential_hints,
-        currency,
-        updated_at
-    )
-VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (tenant_id) DO
-UPDATE
-SET provider = EXCLUDED.provider,
-    enabled = EXCLUDED.enabled,
-    credentials_encrypted = EXCLUDED.credentials_encrypted,
-    credential_hints = EXCLUDED.credential_hints,
-    currency = EXCLUDED.currency,
-    updated_at = NOW()
-RETURNING *;
+WHERE tenant_id = $1;
 
 -- name: SaveTenantCurrency :exec
 -- Stores the currency the tenant sells in, and creates the tenant's settings
--- row with it when there is none yet, which names the provider being added
--- and leaves payments off until that provider is saved. Changing the currency
--- alone leaves the provider columns, which the previous release reads, as
--- they are.
+-- row with it when there is none yet.
 INSERT INTO tenant_payment_config (
         tenant_id,
-        provider,
-        enabled,
         currency,
         updated_at
     )
 VALUES (
         sqlc.arg('tenant_id'),
-        sqlc.arg('provider'),
-        FALSE,
         sqlc.arg('currency'),
         NOW()
     ) ON CONFLICT (tenant_id) DO
