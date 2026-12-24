@@ -66,10 +66,18 @@ const METHODS = new Set(["GET", "HEAD", "POST"]);
 /**
  * A request naming a number of seconds in this header is answered as
  * `web-admin` answers an import from a ZIP: a newline at once and another every
- * second for that long, with `X-Accel-Buffering: no`, before the JSON. It is
- * how the suite asserts the edge passes an answer on as it arrives.
+ * `TRICKLE_INTERVAL_MS` for that long, with `X-Accel-Buffering: no`, before the
+ * JSON. It is how the suite asserts the edge passes an answer on as it arrives
+ * and waits for the end of a long one.
  */
 const TRICKLE_HEADER = "x-routing-echo-trickle";
+
+/**
+ * As long as `web-admin` waits between two newlines, `JSON_KEEPALIVE_INTERVAL_MS`
+ * in its `lib/json-keepalive-body.ts`, so that an edge which gives up on an
+ * answer sooner than that fails here too.
+ */
+const TRICKLE_INTERVAL_MS = 15_000;
 
 /**
  * The first value of a request header, or `""` when it did not arrive.
@@ -129,22 +137,17 @@ const respond = (
     });
     res.write("\n");
 
-    let sent = 0;
+    const newlines = setInterval(() => res.write("\n"), TRICKLE_INTERVAL_MS);
 
-    const timer = setInterval(() => {
-      sent += 1;
-
-      if (sent < trickleSeconds) {
-        res.write("\n");
-
-        return;
-      }
-
-      clearInterval(timer);
+    const end = setTimeout(() => {
+      clearInterval(newlines);
       res.end(raw);
-    }, 1000);
+    }, trickleSeconds * 1000);
 
-    res.on("close", () => clearInterval(timer));
+    res.on("close", () => {
+      clearInterval(newlines);
+      clearTimeout(end);
+    });
 
     return;
   }

@@ -21,6 +21,11 @@ assert_hop_client_address "rpc through the trusted hop" localhost "/rpc/${PUBLIR
 assert_hop_client_address "images through the trusted hop" admin.localhost /images/cover api
 assert_hop_client_address "images on an image host through the trusted hop" pictures.example.net /images/cover api
 
+# Every request from the host arrives over IPv4, so the hop is also what gives
+# the edge a client with an IPv6 address.
+assert_hop_client_address "web-storefront for an IPv6 client through the trusted hop" localhost / web-storefront "${PUBLIRA_ROUTING_HOP_CLIENT_IPV6_ADDRESS}"
+assert_hop_client_address "rpc for an IPv6 client through the trusted hop" localhost "/rpc/${PUBLIRA_ROUTING_PUBLIC_PROCEDURE}" api "${PUBLIRA_ROUTING_HOP_CLIENT_IPV6_ADDRESS}"
+
 # The host is outside the trusted range, so its forged headers are replaced as
 # they are on an edge that trusts nothing.
 assert_forwarded_headers "web-storefront from outside the trusted range" GET localhost / web-storefront

@@ -157,13 +157,17 @@ else
   unset PUBLIRA_ROUTING_PROXY_DIR
 fi
 
-# The client address the hop names in X-Forwarded-For, and the documentation
-# range each sample's commented setting trusts until an operator fills in
-# their hop's addresses.
+# The client address the hop names in X-Forwarded-For, an IPv6 one it names in
+# its place, and the documentation range each sample's commented setting trusts
+# until an operator fills in their hop's addresses.
 PUBLIRA_ROUTING_HOP_CLIENT_ADDRESS="198.51.100.7"
+PUBLIRA_ROUTING_HOP_CLIENT_IPV6_ADDRESS="2001:db8::7"
 PUBLIRA_ROUTING_SAMPLE_TRUSTED_RANGE="192.0.2.0/24"
 # The client's region the hop names in X-Forwarded-CountryRegion.
 PUBLIRA_ROUTING_HOP_COUNTRY_REGION="JP-13"
+# The host the hop names in X-Forwarded-Host, which is in no list and is not the
+# Host it sends, so that a probe can tell which of the two a backend was given.
+PUBLIRA_ROUTING_HOP_FORWARDED_HOST="named-by-hop.example.test"
 
 # The compose files for this proxy. Traefik is the Dev Container's own edge,
 # so its run overlays the very files the Dev Container starts and proves that
@@ -353,10 +357,13 @@ port_in_use() {
     netstat -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null
 }
 
-# Compact JSON field. Values we emit are identifiers or paths, never quotes.
+# Compact JSON string field, with its escaped quotes and backslashes restored:
+# the `for=` of an IPv6 address in Forwarded carries quotes.
 json_string_field() {
   local json="$1" key="$2"
-  printf '%s' "${json}" | sed -n "s/.*\"${key}\":\"\\([^\"]*\\)\".*/\\1/p"
+  printf '%s' "${json}" |
+    sed -nE "s/.*\"${key}\":\"(([^\"\\]|\\\\.)*)\".*/\\1/p" |
+    sed -E 's/\\(["\\])/\1/g'
 }
 
 # Compact JSON number field.
@@ -614,7 +621,7 @@ read_handed_client_addresses() {
     fi
     address="${element#*for=}"
     address="${address%%;*}"
-    address="${address//[\\\"]/}"
+    address="${address//\"/}"
     address="${address#[}"
     address="${address%]}"
     HANDED_CLIENT_ADDRESSES+="${HANDED_CLIENT_ADDRESSES:+,}${address// /}"
@@ -679,25 +686,38 @@ assert_forwarded_headers() {
   routing_log "ok: ${name} → ${want_backend} with the edge's own forwarded headers"
 }
 
+# The `for=` pair of RFC 7239 for an address: quoted and in brackets when it is
+# an IPv6 one, and as it is otherwise.
+forwarded_for_pair() {
+  if [[ "$1" == *:* ]]; then
+    printf 'for="[%s]"\n' "$1"
+  else
+    printf 'for=%s\n' "$1"
+  fi
+}
+
 # A request the hop sends to the edge on behalf of a client, naming that
 # client's address in X-Forwarded-For, the scheme it used in
-# X-Forwarded-Proto, and its region in X-Forwarded-CountryRegion, the way a
-# TLS terminator or a CDN that sets the headers does. It
-# names them in Forwarded as well, which no sample passes on even from a hop it
-# trusts: each reads the client address from the hop's X-Forwarded-For.
+# X-Forwarded-Proto, its region in X-Forwarded-CountryRegion, and a host in
+# X-Forwarded-Host, the way a TLS terminator or a CDN that sets the headers
+# does. It names them in Forwarded as well, which no sample passes on even from
+# a hop it trusts: each reads the client address from the hop's
+# X-Forwarded-For.
 # Prints the status code on the first line and the body after it, like
 # http_probe.
 hop_probe() {
-  local host="$1" path="$2"
+  local host="$1" path="$2" client_address="$3"
   # shellcheck disable=SC2016 # JavaScript, run inside the hop container
   compose exec -T hop node -e '
-    const [host, path, forwardedFor, countryRegion] = process.argv.slice(1);
+    const [host, path, forwardedFor, countryRegion, forwardedHost, forwardedForPair] =
+      process.argv.slice(1);
     const headers = {
       Host: host,
       "X-Forwarded-For": forwardedFor,
+      "X-Forwarded-Host": forwardedHost,
       "X-Forwarded-Proto": "https",
       "X-Forwarded-CountryRegion": countryRegion,
-      Forwarded: `for=${forwardedFor};host=${host};proto=https`,
+      Forwarded: `${forwardedForPair};host=${forwardedHost};proto=https`,
     };
     const request = require("node:http").get(
       { host: "proxy", port: 80, path, headers },
@@ -710,7 +730,8 @@ hop_probe() {
     );
     request.setTimeout(5000, () => request.destroy(new Error("timed out")));
     request.on("error", (error) => { console.log("000"); console.log(error.message); });
-  ' "${host}" "${path}" "${PUBLIRA_ROUTING_HOP_CLIENT_ADDRESS}" "${PUBLIRA_ROUTING_HOP_COUNTRY_REGION}" 2> /dev/null || true
+  ' "${host}" "${path}" "${client_address}" "${PUBLIRA_ROUTING_HOP_COUNTRY_REGION}" \
+    "${PUBLIRA_ROUTING_HOP_FORWARDED_HOST}" "$(forwarded_for_pair "${client_address}")" 2> /dev/null || true
 }
 
 # A request through the trusted hop: the backend has to be handed the client
@@ -718,14 +739,16 @@ hop_probe() {
 # the scheme it named, which the edge's own plain HTTP would otherwise replace.
 # web-storefront, the one backend that reads it, is handed the region the hop
 # named as well.
-# nginx and Caddy set Forwarded to that address alone; Traefik keeps the hop's
-# X-Forwarded-For and appends the hop's own address after it, which leaves the
-# first one as it is.
+# nginx and Caddy set Forwarded to that address alone, in the form RFC 7239
+# gives it, and X-Forwarded-Host to the host the request was sent to; Traefik
+# keeps the hop's X-Forwarded-Host, and its X-Forwarded-For with the hop's own
+# address appended after it, which leaves the first one as it is.
 assert_hop_client_address() {
   local name="$1" host="$2" path="$3" want_backend="$4"
-  local out code body actual_backend value first
+  local client_address="${5:-${PUBLIRA_ROUTING_HOP_CLIENT_ADDRESS}}"
+  local out code body actual_backend value first want
 
-  out="$(hop_probe "${host}" "${path}")"
+  out="$(hop_probe "${host}" "${path}" "${client_address}")"
   code="$(printf '%s' "${out}" | sed -n '1p')"
   body="$(printf '%s' "${out}" | tail -n +2)"
 
@@ -741,8 +764,24 @@ assert_hop_client_address() {
   read_handed_client_addresses "${name}" "${body}" "host=${host} GET ${path} through the hop"
   value="${HANDED_CLIENT_ADDRESSES}"
   first="${value%%,*}"
-  if [[ "${first}" != "${PUBLIRA_ROUTING_HOP_CLIENT_ADDRESS}" ]]; then
-    routing_fail "${name}: ${PUBLIRA_ROUTING_CLIENT_ADDRESS_HEADER} '${value}' does not start with the address the trusted hop named (${PUBLIRA_ROUTING_HOP_CLIENT_ADDRESS}) host=${host} GET ${path} body=${body}"
+  if [[ "${first}" != "${client_address}" ]]; then
+    routing_fail "${name}: ${PUBLIRA_ROUTING_CLIENT_ADDRESS_HEADER} '${value}' does not start with the address the trusted hop named (${client_address}) host=${host} GET ${path} body=${body}"
+  fi
+  if [[ "${PUBLIRA_ROUTING_CLIENT_ADDRESS_HEADER}" == Forwarded ]]; then
+    value="$(json_string_field "${body}" forwarded)"
+    want="$(forwarded_for_pair "${client_address}")"
+    if [[ "${value}" != "${want}" ]]; then
+      routing_fail "${name}: Forwarded '${value}' (want '${want}', the address the trusted hop named alone) host=${host} GET ${path} body=${body}"
+    fi
+  fi
+
+  case "${PUBLIRA_ROUTING_PROXY}" in
+    traefik) want="${PUBLIRA_ROUTING_HOP_FORWARDED_HOST}" ;;
+    *) want="${host}" ;;
+  esac
+  value="$(json_string_field "${body}" x-forwarded-host)"
+  if [[ "${value}" != "${want}" ]]; then
+    routing_fail "${name}: X-Forwarded-Host '${value}' (want '${want}' from ${PUBLIRA_ROUTING_PROXY} behind the trusted hop) host=${host} GET ${path} body=${body}"
   fi
 
   value="$(json_string_field "${body}" x-forwarded-proto)"
@@ -1100,12 +1139,13 @@ assert_chunked_body_bounded() {
 
 # A POST whose answer the backend sends a newline at a time over `seconds`
 # seconds, as web-admin answers an import from a ZIP, reaches the client a
-# piece at a time: the first newline arrives well before the answer ends. An
-# edge that holds the answer until it is complete leaves the hop in front of it
-# with nothing to read for as long as the backend takes.
+# piece at a time and whole: the first newline arrives well before the answer
+# ends, and the JSON that ends it arrives. An edge that holds the answer until
+# it is complete leaves the hop in front of it with nothing to read for as long
+# as the backend takes, and one that stops waiting for it loses the result.
 assert_answer_streamed() {
-  local name="$1" host="$2" path="$3" seconds="$4"
-  local answer started first_byte_ms curl_pid
+  local name="$1" host="$2" path="$3" want_backend="$4" seconds="$5"
+  local answer started first_byte_ms curl_pid curl_status=0 body actual_backend
   answer="$(mktemp)"
   started="$(date +%s%N)"
   curl -sSN -o "${answer}" --max-time "$((seconds + 30))" \
@@ -1120,19 +1160,20 @@ assert_answer_streamed() {
     sleep 0.05
   done
   first_byte_ms=$((($(date +%s%N) - started) / 1000000))
-  wait "${curl_pid}" || true
-
-  if [[ ! -s "${answer}" ]]; then
-    rm -f "${answer}"
-    routing_fail "${name}: no answer arrived host=${host} POST ${path}"
-  fi
+  wait "${curl_pid}" || curl_status=$?
+  body="$(cat "${answer}")"
   rm -f "${answer}"
+
+  actual_backend="$(json_string_field "${body}" backend)"
+  if ((curl_status != 0)) || [[ "${actual_backend}" != "${want_backend}" ]]; then
+    routing_fail "${name}: the answer of ${seconds} s did not arrive whole from ${want_backend} (curl exit ${curl_status}) host=${host} POST ${path} body=${body}"
+  fi
 
   if ((first_byte_ms >= seconds * 1000 / 2)); then
     routing_fail "${name}: the first byte of the answer took ${first_byte_ms} ms of the backend's ${seconds} s (want it passed on as sent) host=${host} POST ${path}"
   fi
 
-  routing_log "ok: ${name}: the first byte arrived after ${first_byte_ms} ms of ${seconds} s"
+  routing_log "ok: ${name}: the first byte arrived after ${first_byte_ms} ms of ${seconds} s, and the answer whole"
 }
 
 # Copies the root of Caddy's local CA out of the proxy container, once Caddy
