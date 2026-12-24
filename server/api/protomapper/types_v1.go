@@ -371,7 +371,7 @@ func CreatorIconURL(origin ImageOrigin, iconImageID uuid.UUID) string {
 // EpisodeCreditsByEpisodeID groups the credits of several episodes by the
 // episode they are on. The query returns them in role priority order, so
 // nothing here reorders them.
-func EpisodeCreditsByEpisodeID(origin ImageOrigin, rows []dbmodels.ListEpisodeCreatorsByEpisodeIDsRow) map[uuid.UUID][]*publirattypesv1.Creator {
+func EpisodeCreditsByEpisodeID(origin ImageOrigin, rows []dbmodels.ListEpisodeCreatorsByEpisodeIDsRow) (map[uuid.UUID][]*publirattypesv1.Creator, error) {
 	credits := make(map[uuid.UUID][]*publirattypesv1.Creator)
 	for _, row := range rows {
 		// The icon's byte size is not on the credit read, the way it is not on
@@ -387,15 +387,14 @@ func EpisodeCreditsByEpisodeID(origin ImageOrigin, rows []dbmodels.ListEpisodeCr
 				Name:     row.RoleName.String,
 			}
 		}
-		switch row.Source {
-		case "episode":
-			creator.Source = publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_EPISODE
-		case "series":
-			creator.Source = publirattypesv1.CreatorCreditSource_CREATOR_CREDIT_SOURCE_SERIES
+		source, err := CreatorCreditSourceFromStored(row.Source)
+		if err != nil {
+			return nil, err
 		}
+		creator.Source = source
 		credits[row.EpisodeID] = append(credits[row.EpisodeID], creator)
 	}
-	return credits
+	return credits, nil
 }
 
 func Label(publicID, name string) *publirattypesv1.Label {

@@ -43,7 +43,10 @@ func (s *adminServer) ListEpisodeCredits(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode credits", err, "episode_id", episode.ID.String())
 	}
-	credits := protomapper.EpisodeCreditsByEpisodeID(protomapper.HostRelative, rows)
+	credits, err := protomapper.EpisodeCreditsByEpisodeID(protomapper.HostRelative, rows)
+	if err != nil {
+		return nil, s.internalError(ctx, "failed to map episode credits", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+	}
 	return &publiraadminv1.ListEpisodeCreditsResponse{
 		Creators:       credits[episode.ID],
 		CreatorCredits: episodeCreatorCredits(rows),
@@ -161,6 +164,12 @@ func (s *adminServer) ReplaceEpisodeCredits(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode credits after replacing them", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
+	// Mapped before the commit, so a credit that cannot be answered leaves the
+	// episode as it was instead of failing a save that went through.
+	creators, err := protomapper.EpisodeCreditsByEpisodeID(protomapper.HostRelative, written)
+	if err != nil {
+		return nil, s.internalError(ctx, "failed to map the replaced episode credits", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+	}
 	if err := s.reopenEpisodeReview(txCtx, tenant.ID, episode.ID); err != nil {
 		return nil, err
 	}
@@ -188,7 +197,7 @@ func (s *adminServer) ReplaceEpisodeCredits(
 	s.reval.Send(ctx, owed)
 
 	return &publiraadminv1.ReplaceEpisodeCreditsResponse{
-		Creators: protomapper.EpisodeCreditsByEpisodeID(protomapper.HostRelative, written)[episode.ID],
+		Creators: creators[episode.ID],
 	}, nil
 }
 

@@ -161,6 +161,70 @@ func TestReplaceEpisodeCreditsRollsBackWhenTheCacheInvalidationCannotBeRecorded(
 	assertExpectations(t, mock)
 }
 
+// A credit the response cannot answer takes the write with it, rather than
+// failing a save that went through.
+func TestReplaceEpisodeCreditsRollsBackWhenACreditNamesAnUnknownSource(t *testing.T) {
+	testServer, mock := newTestAdminServer(t)
+
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	episodeID := uuid.Must(uuid.NewV7())
+	creatorID := uuid.Must(uuid.NewV7())
+	roleID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
+
+	expectTenantScope(mock, tenantID, now)
+	expectTenantLookup(mock, tenantID, "TENANT", now)
+	expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListCreatorsByIDsForTenant)).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "tenant_id", "public_id", "name", "profile_text", "created_at"}).
+			AddRow(creatorID, tenantID, "CREATOR001", "Aoi Sakura", nil, now))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListCreatorRolesByIDsForTenant)).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "name", "display_priority"}).
+			AddRow(roleID, "ROLE00000001", "Original Author", int32(1)))
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockEpisodeByIDForTenant)).
+		WithArgs(tenantID, episodeID).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id"}).AddRow(episodeID, "EP001"))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeCreatorsByEpisodeIDs)).
+		WillReturnRows(episodeCreditRows())
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.DeleteEpisodeCreatorsByEpisodeID)).
+		WithArgs(tenantID, episodeID).
+		WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectExec(regexp.QuoteMeta(dbmodels.CreateEpisodeCreator)).
+		WithArgs(tenantID, episodeID, creatorID, roleID, int32(0), "episode", int32(0)).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeCreatorsByEpisodeIDs)).
+		WillReturnRows(episodeCreditRows(episodeCreditRow{
+			episodeID:    episodeID,
+			creatorID:    creatorID,
+			roleID:       roleID,
+			publicID:     "CREATOR001",
+			name:         "Aoi Sakura",
+			rolePublicID: "ROLE00000001",
+			roleName:     "Original Author",
+			source:       "volume",
+		}))
+	mock.ExpectRollback()
+
+	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
+	req := &publiraadminv1.ReplaceEpisodeCreditsRequest{
+		Tenant:    &publirattypesv1.TenantContext{TenantId: tenantID.String()},
+		EpisodeId: episodeID.String(),
+		CreatorCredits: []*publiraadminv1.EpisodeCreatorCredit{
+			{CreatorId: creatorID.String(), RoleId: roleID.String()},
+		},
+	}
+
+	if _, err := client.ReplaceEpisodeCredits(testutil.WithBearer(context.Background(), sessionToken), req); err == nil {
+		t.Fatal("ReplaceEpisodeCredits() error = nil, want the unknown source reported")
+	} else if connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("ReplaceEpisodeCredits() code = %v, want %v", connect.CodeOf(err), connect.CodeInternal)
+	}
+	assertExpectations(t, mock)
+}
+
 func TestReplaceEpisodeCreditsRefusesCreditSharesAboveOneWholeEpisode(t *testing.T) {
 	testServer, mock := newTestAdminServer(t)
 
