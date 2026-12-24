@@ -40,16 +40,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
-# Repo default is read-only GITHUB_TOKEN; paths-filter needs PR file list on pull_request.
-permissions:
-  contents: read
-  pull-requests: read
+permissions: {}
 
 jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # paths-filter reads the pull request's file list from the API.
+      pull-requests: read
     outputs:
       format: ${{ steps.plan.outputs.format }}
       check: ${{ steps.plan.outputs.check }}
@@ -687,6 +688,8 @@ jobs:
     if: needs.changes.outputs.format == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -711,6 +714,8 @@ jobs:
     if: needs.changes.outputs.check == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -792,6 +797,8 @@ jobs:
     if: needs.changes.outputs.lint_go == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -830,6 +837,8 @@ jobs:
     if: needs.changes.outputs.lint_rust == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: image-server
@@ -878,6 +887,8 @@ jobs:
     if: needs.changes.outputs.test_go == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     # `go test ./...` keeps all four cores of one runner busy from start to
     # end, so the packages are spread over runners instead:
     # scripts/go-test-share.sh says which package runs in which share, and
@@ -975,6 +986,8 @@ jobs:
     if: needs.changes.outputs.test_rust == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -1010,6 +1023,8 @@ jobs:
     if: needs.changes.outputs.test_db_migrations == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     # PostgreSQL 18 is the major the Compose stacks run, and 19 the other
     # major a release is tested against. Renovate keeps each pin within its
     # own major (.github/renovate.json5).
@@ -1102,6 +1117,8 @@ jobs:
     if: needs.changes.outputs.test_ts == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 25
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1123,6 +1140,8 @@ jobs:
     if: needs.changes.outputs.test_bash == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1149,6 +1168,8 @@ jobs:
     if: needs.changes.outputs.test_mobile == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1190,6 +1211,8 @@ jobs:
     if: needs.changes.outputs.test_mobile == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1229,6 +1252,8 @@ jobs:
     if: needs.changes.outputs.test_mobile_e2e == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
+    permissions:
+      contents: read
     env:
       PUBLIRA_E2E_RUN_DIR: ${{ github.workspace }}/mobile/.run
       CI: true
@@ -1307,6 +1332,8 @@ jobs:
     if: needs.changes.outputs.test_mobile_e2e == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1350,6 +1377,8 @@ jobs:
     needs: test-mobile-e2e-build
     runs-on: ubuntu-26.04
     timeout-minutes: 45
+    permissions:
+      contents: read
     env:
       COMPOSE_PROJECT_NAME: publira-mobile-e2e
       PUBLIRA_E2E_RUN_DIR: ${{ github.workspace }}/mobile/.run
@@ -1431,6 +1460,8 @@ jobs:
     if: needs.changes.outputs.test_mobile_ios == 'true'
     runs-on: macos-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
     # One Xcode build takes about five minutes, so they run on runners of their
     # own: mobile/scripts/ios-build-test.sh says what each part checks. `Summary`
     # reads the entries as the one result `Test / Mobile iOS`.
@@ -1495,6 +1526,8 @@ jobs:
     if: needs.changes.outputs.test_e2e == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1551,6 +1584,8 @@ jobs:
     # Matches the other long jobs: a slow package mirror alone once ran a
     # passing run out of a 30-minute limit.
     timeout-minutes: 45
+    permissions:
+      contents: read
     # One runner and one stack per entry: a group is a set of Playwright
     # projects that may share a stack (`e2e/playwright.config.ts`). Every
     # entry starts from what Test / E2E Build built once.
@@ -1732,6 +1767,8 @@ jobs:
     if: failure() && needs.test-e2e.result == 'failure'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1766,6 +1803,8 @@ jobs:
     # One spec on the OpenSearch backend; the build and the image pulls are
     # most of the run.
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1876,6 +1915,8 @@ jobs:
     # The build, the publiractl image, and two stacks brought up one after
     # the other.
     timeout-minutes: 45
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1981,6 +2022,8 @@ jobs:
             # renovate: datasource=docker depName=postgres
             postgres-version: 19.0-alpine3.23@sha256:40ad7e457013448b5522c6c5d30dccb8248959c41adc0e56c1785be4293bbd67
     timeout-minutes: 45
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2023,6 +2066,8 @@ jobs:
     runs-on: ubuntu-26.04
     # Four of the probes are console page uploads spread over 75 seconds each.
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2058,6 +2103,8 @@ jobs:
     if: needs.changes.outputs.test_deploy == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2093,6 +2140,8 @@ jobs:
     # Every image built, the previous release's pulled, and seven steps of the
     # upgrade checked one after the other.
     timeout-minutes: 75
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2174,6 +2223,8 @@ jobs:
     if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -2273,6 +2324,8 @@ jobs:
     if: needs.changes.outputs.docker_any == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
