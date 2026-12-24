@@ -2,13 +2,18 @@ import { expect, test } from "@playwright/test";
 
 import { signInAsSeedAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
+import { switchStorefrontLocale } from "../src/locale";
 import {
   CONTACT_FORM_GUEST_EMAIL,
   CONTACT_FORM_MEMBER,
   CONTACT_FORM_SCENARIO,
 } from "../src/scenarios/contact-form";
 import { signInAsMember } from "../src/storefront";
-import { storefrontPath, WEB_STOREFRONT_BASE_URL } from "../src/urls";
+import {
+  localeStorefrontPath,
+  storefrontPath,
+  WEB_STOREFRONT_BASE_URL,
+} from "../src/urls";
 
 /** A contact reference, such as 7K3MA-9QXTB. */
 const REFERENCE_RE = /^[0-9A-Z]{5}-[0-9A-Z]{5}$/u;
@@ -113,6 +118,18 @@ test.describe("web-storefront contact form", () => {
     await expect(
       page.getByRole("button", { name: "Copy the reference" })
     ).toBeVisible();
+
+    const sent = new URL(page.url());
+    await switchStorefrontLocale(page, "English", "日本語");
+    await expect(
+      page.getByRole("heading", { level: 2, name: "お問い合わせ番号" })
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === localeStorefrontPath("ja", "/contact/sent") &&
+        url.search === sent.search
+    );
+    await expect(page.getByText(REFERENCE_RE)).toBeVisible();
 
     await signInAsSeedAdmin(page, "/contact-messages");
 

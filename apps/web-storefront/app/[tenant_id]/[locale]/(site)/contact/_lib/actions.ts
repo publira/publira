@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { emailFormSchema, tenantIdFormSchema } from "#lib/auth-input";
 import { submitContactMessage } from "#lib/contact";
+import { contactSentPath } from "#lib/contact-paths";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   LOCALE_FIELD_NAME,
@@ -109,12 +110,7 @@ export const submitContactMessageAction = async (
     return { message: result.message, ok: false };
   }
 
-  const path = await tenantLocalePath(tenantId, locale, "/contact/sent");
-  const { reference } = result;
-
   redirect(
-    reference
-      ? `${path}?${new URLSearchParams({ reference }).toString()}`
-      : path
+    await tenantLocalePath(tenantId, locale, contactSentPath(result.reference))
   );
 };

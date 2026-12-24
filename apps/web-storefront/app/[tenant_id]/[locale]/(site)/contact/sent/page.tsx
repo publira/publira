@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
+import { CONTACT_SENT_PATH } from "#lib/contact-paths";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { pageOpenGraphMetadata } from "#lib/open-graph";
@@ -19,7 +20,7 @@ import type { ContactSentPageSearchParams } from "./_lib/search-params";
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, alternates, site] = await Promise.all([
     getMessages(),
-    getPageAlternates("/contact/sent"),
+    getPageAlternates(CONTACT_SENT_PATH),
     getSiteOpenGraphCard(),
   ]);
 
@@ -68,7 +69,7 @@ const ContactReference = async ({
   ]);
 
   return reference ? (
-    <section className="grid gap-1 rounded-control border border-border bg-muted/40 px-4 py-3">
+    <section className="grid gap-1 border border-border bg-muted/40 px-4 py-3">
       <h2 className="text-sm font-medium">
         <Message message="storefront.contact.sent_reference_label" />
       </h2>

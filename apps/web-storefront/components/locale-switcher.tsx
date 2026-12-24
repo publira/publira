@@ -9,8 +9,13 @@ import * as Popover from "@publira/ui-components/popover";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
+import {
+  CONTACT_REFERENCE_PARAM,
+  CONTACT_SENT_PATH,
+  contactSentPath,
+} from "#lib/contact-paths";
 import { toBarePathname, withLocalePrefix } from "#lib/locale-path";
 
 import { ClientMessage, useClientMessages } from "./client-message";
@@ -43,6 +48,58 @@ const useSwitchableLocales = (currentLocale: Locale): readonly Locale[] =>
 const offersChoice = (locales: readonly Locale[]) => locales.length > 1;
 
 /**
+ * The page being read, without its locale, for each option to put its own on.
+ *
+ * The query is dropped, since the target is the same page unfiltered. The
+ * reference of a sent contact message is the exception: the reader has no
+ * other page to read it from again.
+ *
+ * Only the options call this, never the control that opens them: they mount
+ * once the reader opens it, so `useSearchParams()` keeps nothing out of the
+ * static shell.
+ */
+const useSwitchedPathname = (): string => {
+  const barePathname = toBarePathname(usePathname());
+  const searchParams = useSearchParams();
+
+  return barePathname === CONTACT_SENT_PATH
+    ? contactSentPath(searchParams.get(CONTACT_REFERENCE_PARAM) ?? "")
+    : barePathname;
+};
+
+const LocaleSwitcherMenuLinks = ({
+  currentLocale,
+  locales,
+}: {
+  currentLocale: Locale;
+  locales: readonly Locale[];
+}) => {
+  const defaultLocale = useTenantDefaultLocale();
+  const switchedPathname = useSwitchedPathname();
+
+  return locales.map((locale) => {
+    const current = locale === currentLocale;
+
+    return (
+      <Link
+        aria-current={current ? "true" : undefined}
+        className={
+          current
+            ? "rounded-control bg-muted px-3 py-2 text-sm font-medium text-foreground pointer-coarse:py-3"
+            : "rounded-control px-3 py-2 text-sm text-muted-foreground transition-colors duration-state ease-state hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:outline-hidden pointer-coarse:py-3"
+        }
+        href={withLocalePrefix(locale, defaultLocale, switchedPathname)}
+        hrefLang={locale}
+        key={locale}
+        lang={locale}
+      >
+        {getLocaleLabel(locale)}
+      </Link>
+    );
+  });
+};
+
+/**
  * Header control that swaps the locale segment and keeps the rest of the path.
  *
  * Each locale is a real link, so the choice is shareable and works without
@@ -51,14 +108,10 @@ const offersChoice = (locales: readonly Locale[]) => locales.length > 1;
  * {@link toBarePathname}, which erases the difference between the prerendered
  * shell's rewritten pathname and the browser's public one.
  *
- * The query string is deliberately dropped: reading it needs
- * `useSearchParams()`, which adds nothing the reader would miss when switching
- * language — the target is the same page, unfiltered.
- *
- * `usePathname()` aborts the prerender of a route whose own dynamic segment has
- * no value yet, so the site layout renders this inside a `<Suspense>` with
- * `LocaleSwitcher.Skeleton`: the control streams in and the rest of the
- * shell stays static.
+ * The prerendered shell is shared by every tenant and cannot know which locales
+ * this one offers, so the site layout renders this inside a `<Suspense>` with
+ * `LocaleSwitcher.Skeleton`: the control streams in and the rest of the shell
+ * stays static.
  *
  * It lists the locales the tenant offers, the ones `proxy.ts` serves under a
  * prefix, and renders nothing for a tenant that offers one: a list holding only
@@ -71,11 +124,8 @@ const offersChoice = (locales: readonly Locale[]) => locales.length > 1;
  */
 const LocaleSwitcher = () => {
   const currentLocale = useLocale();
-  const defaultLocale = useTenantDefaultLocale();
   const locales = useSwitchableLocales(currentLocale);
   const t = useClientMessages();
-  const pathname = usePathname();
-  const barePathname = toBarePathname(pathname);
 
   const label = t("storefront.nav.locale_switcher");
 
@@ -99,26 +149,10 @@ const LocaleSwitcher = () => {
           {label}
         </Popover.Title>
         <div className="grid gap-0.5">
-          {locales.map((locale) => {
-            const current = locale === currentLocale;
-
-            return (
-              <Link
-                aria-current={current ? "true" : undefined}
-                className={
-                  current
-                    ? "rounded-control bg-muted px-3 py-2 text-sm font-medium text-foreground pointer-coarse:py-3"
-                    : "rounded-control px-3 py-2 text-sm text-muted-foreground transition-colors duration-state ease-state hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:outline-hidden pointer-coarse:py-3"
-                }
-                href={withLocalePrefix(locale, defaultLocale, barePathname)}
-                hrefLang={locale}
-                key={locale}
-                lang={locale}
-              >
-                {getLocaleLabel(locale)}
-              </Link>
-            );
-          })}
+          <LocaleSwitcherMenuLinks
+            currentLocale={currentLocale}
+            locales={locales}
+          />
         </div>
       </Popover.Content>
     </Popover.Root>
@@ -133,13 +167,12 @@ const LocaleSwitcherLinks = ({
   locales: readonly Locale[];
 }) => {
   const defaultLocale = useTenantDefaultLocale();
-  const pathname = usePathname();
-  const barePathname = toBarePathname(pathname);
+  const switchedPathname = useSwitchedPathname();
 
   return locales.map((locale) => (
     <SiteLayout.MobileNavigationLink
       current={locale === currentLocale}
-      href={withLocalePrefix(locale, defaultLocale, barePathname)}
+      href={withLocalePrefix(locale, defaultLocale, switchedPathname)}
       hrefLang={locale}
       key={locale}
       lang={locale}
