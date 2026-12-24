@@ -137,13 +137,40 @@ describe("signInOffers", () => {
     });
   });
 
-  it("offers Microsoft on the site alone", () => {
+  it("offers Microsoft everywhere when Apple is offered in the iOS app", () => {
     const offers = signInOffers(
-      settings({ ready: false }, { ready: false }),
+      settings({ bundleIdentifier: "com.example.reader" }, { ready: false }),
+      ""
+    );
+
+    expect(offered(offers.microsoft)).toStrictEqual({
+      android: true,
+      ios: true,
+      site: true,
+    });
+  });
+
+  it("keeps Microsoft out of the iOS app unless Apple is offered there", () => {
+    const appleOff = signInOffers(
+      settings(
+        { bundleIdentifier: "com.example.reader", ready: false },
+        { ready: false }
+      ),
       "com.example.reader"
     );
 
-    expect(offered(offers.microsoft)).toStrictEqual({ site: true });
+    const noIosApp = signInOffers(
+      settings({ servicesId: "com.example.web" }, { ready: false }),
+      "com.example.reader"
+    );
+
+    for (const offers of [appleOff, noIosApp]) {
+      expect(offered(offers.microsoft)).toStrictEqual({
+        android: true,
+        ios: false,
+        site: true,
+      });
+    }
   });
 
   it("offers nothing anywhere for a provider that is not ready", () => {

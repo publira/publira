@@ -4712,7 +4712,7 @@
         }
       },
       "sign_in": {
-        "description": "Let readers sign in to the site with Apple, Google, or Microsoft, and to the app with Apple or Google, as well as with an email address. The site offers a provider moments after it is saved on and complete. The Apple key and the Microsoft client secret are write-only: coming back, you see their state and a mask, never the value.",
+        "description": "Let readers sign in to the site and the app with Apple, Google, or Microsoft, as well as with an email address. The site offers a provider moments after it is saved on and complete. The Apple key and the Microsoft client secret are write-only: coming back, you see their state and a mask, never the value.",
         "not_set": "Not set",
         "callback_url": "Callback URL",
         "copy_callback_url": "Copy the callback URL",
@@ -4778,10 +4778,17 @@
           "title": "Microsoft",
           "enabled": "Offer Sign in with Microsoft",
           "callback_url_description": "Add this address to the Redirect URIs of a Web platform under Authentication of the app registration in the Microsoft Entra admin center, and select ID tokens under Implicit grant and hybrid flows there. Microsoft sends a reader back only to an address listed there.",
+          "app_redirect_uris": "App redirect URIs",
+          "app_redirect_uris_description": "Add these under Authentication of the same app registration as custom redirect URIs of Mobile and desktop applications. Microsoft sends a reader back to the app named under App links only at an address listed there.",
+          "copy_ios_redirect_uri": "Copy the iOS app's redirect URI",
+          "copy_android_redirect_uri": "Copy the Android app's redirect URI",
           "client_id": "Application (client) ID",
-          "client_id_description": "The application (client) ID in the Overview of the app registration in the Microsoft Entra admin center. The site signs in with it.",
+          "client_id_description": "The application (client) ID in the Overview of the app registration in the Microsoft Entra admin center. The site and the app sign in with it.",
           "client_secret": "Client secret",
-          "client_secret_description": "Optional: signing readers in does not use it. Enter the value of the secret, not its secret ID."
+          "client_secret_description": "Optional: signing readers in does not use it. Enter the value of the secret, not its secret ID.",
+          "not_offered": {
+            "ios": "Not shown. The iOS app shows Microsoft only beside Apple, so it needs Sign in with Apple shown in the iOS app."
+          }
         },
         "key_text": "Or paste the contents",
         "key_change": "Replace",

@@ -86,7 +86,7 @@ Everything on Microsoft's side is created in the Microsoft Entra admin center, i
 ### What to create in the Microsoft Entra admin center
 
 1. **An app registration.** Choose **New registration** and enter the name readers see when they sign in. Under **Supported account types**, choose who can sign in: **Any Entra ID Tenant + Personal Microsoft accounts** takes any Microsoft account. The site sends every reader to the sign-in page Microsoft keeps for all accounts, which refuses a registration made for a single directory or for personal accounts only. Choose **Register**. The **Application (client) ID** is then on the registration's **Overview**.
-2. **The callback URL.** Under **Authentication**, choose **Add Redirect URI**, then **Web**, and enter the Microsoft **Callback URL** from the console. Then, under **Implicit grant and hybrid flows**, select **ID tokens (used for implicit and hybrid flows)**. Without it, Microsoft answers every sign-in on the site with an error. If the tenant has an app, register the app's own addresses here as well, as [Microsoft on iOS and Android](../5-mobile-app/5-purchases-and-sign-in.md#microsoft-on-ios-and-android) describes.
+2. **The callback URL.** Under **Authentication**, choose **Add Redirect URI**, then **Web**, and enter the Microsoft **Callback URL** from the console. Then, under **Implicit grant and hybrid flows**, select **ID tokens (used for implicit and hybrid flows)**. Without it, Microsoft answers every sign-in on the site with an error. If the tenant has an app, also choose **Add Redirect URI**, then **Mobile and desktop applications**, and enter each address the console shows under **App redirect URIs** as a custom redirect URI. The console shows one for each app named under **App links**, and [Microsoft on iOS and Android](../5-mobile-app/5-purchases-and-sign-in.md#microsoft-on-ios-and-android) says what they are for.
 3. **The claims that confirm an email address.** Under **Manifest**, name `email` and `xms_edov` in the `idToken` list of `optionalClaims`, and save:
 
    ```json
@@ -106,7 +106,7 @@ In the **Microsoft** section of **Integrations** › **Sign-in**:
 
 Turn on **Offer Sign in with Microsoft** and choose **Save the sign-in providers**.
 
-![The Microsoft section once saved: Offered, Where readers see its button with the site alone, the Callback URL with a button to copy it, Offer Sign in with Microsoft, Application (client) ID, and an empty Client secret.](./sign-in-microsoft.png)
+![The Microsoft section once saved: Offered, Where readers see its button for the site, the iOS app, and the Android app, the Callback URL with a button to copy it, App redirect URIs with the iOS app's address and a button to copy it, Offer Sign in with Microsoft, Application (client) ID, and an empty Client secret.](./sign-in-microsoft.png)
 
 ## Checking that it works
 
@@ -119,17 +119,17 @@ Each provider's section shows its state:
 | **Off** | Saved, but turned off |
 | **Not set** | Nothing is saved for it |
 
-An **Offered** provider also lists, under **Where readers see its button**, each place a reader can meet it: **Site**, **iOS app**, and **Android app** for Apple and Google, and **Site** for Microsoft. Each says **Shown**, or what that place still needs before it shows the button:
+An **Offered** provider also lists, under **Where readers see its button**, each place a reader can meet it: **Site**, **iOS app**, and **Android app**. Each says **Shown**, or what that place still needs before it shows the button:
 
 |  | Apple | Google | Microsoft |
 | --- | --- | --- | --- |
 | Site | A **Services ID** | A **Web client ID** | An **Application (client) ID** |
-| iOS app | The iOS app named under **App links** | An **iOS client ID**, and Apple shown in the iOS app, since the app offers Google only beside Apple | — |
-| Android app | A **Services ID**, and the Android app named under **App links** | A **Web client ID** | — |
+| iOS app | The iOS app named under **App links** | An **iOS client ID**, and Apple shown in the iOS app, since the app offers Google only beside Apple | An **Application (client) ID**, and Apple shown in the iOS app, since the app offers Microsoft only beside Apple |
+| Android app | A **Services ID**, and the Android app named under **App links** | A **Web client ID** | An **Application (client) ID** |
 
 A provider can therefore be **Offered** and still say the site does not show it: Apple without a **Services ID**, or Google without a **Web client ID**, is set up for the apps alone. **Shown** for an app means the setup covers it; the app itself also has to be built for it, as the [app's page](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-google-and-microsoft) describes. Google in the iOS app depends on the build more than the rest, since the app shows it only when built with the same **iOS client ID**, so that row says **Shown in an iOS app built with this iOS client ID** instead.
 
-The site picks up a change moments after it is saved. Open the site's sign-in page in a private window, choose the provider's button, and sign in. A provider that sends you back to an error page of its own usually has an address that does not match: compare the address it reports with the **Callback URL**, character for character.
+The site picks up a change moments after it is saved. Open the site's sign-in page in a private window, choose the provider's button, and sign in. A provider that sends you back to an error page of its own usually has an address that does not match: compare the address it reports with the **Callback URL**, or in the app with Microsoft's **App redirect URIs**, character for character.
 
 ## What readers see
 

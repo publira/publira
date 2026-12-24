@@ -4712,7 +4712,7 @@
         }
       },
       "sign_in": {
-        "description": "讓讀者除電子郵件地址外，也能用Apple、Google或Microsoft帳戶登入網站，用Apple或Google帳戶登入應用程式。已啟用且資訊齊全的方式會在儲存後不久顯示於網站上。Apple金鑰與Microsoft用戶端密碼為唯寫：再次開啟時只顯示狀態與遮罩，不會顯示值本身。",
+        "description": "讓讀者除電子郵件地址外，也能用Apple、Google或Microsoft帳戶登入網站與應用程式。已啟用且資訊齊全的方式會在儲存後不久顯示於網站上。Apple金鑰與Microsoft用戶端密碼為唯寫：再次開啟時只顯示狀態與遮罩，不會顯示值本身。",
         "not_set": "未設定",
         "callback_url": "回呼URL",
         "copy_callback_url": "複製回呼URL",
@@ -4778,10 +4778,17 @@
           "title": "Microsoft",
           "enabled": "提供使用Microsoft登入",
           "callback_url_description": "請在Microsoft Entra系統管理中心中，將此位址加入應用程式註冊的「驗證」下Web平台的「重新導向URI」，並在「隱含授與和混合式流程」中選取「識別碼權杖」。Microsoft只會將讀者送回其中列出的位址。",
+          "app_redirect_uris": "應用程式重新導向URI",
+          "app_redirect_uris_description": "請在同一應用程式註冊的「驗證」中，將這些位址新增為「行動應用程式與傳統型應用程式」的自訂重新導向URI。Microsoft只會透過其中列出的位址將讀者送回「應用程式連結」中指定的應用程式。",
+          "copy_ios_redirect_uri": "複製iOS應用程式的重新導向URI",
+          "copy_android_redirect_uri": "複製Android應用程式的重新導向URI",
           "client_id": "應用程式（用戶端）識別碼",
-          "client_id_description": "Microsoft Entra系統管理中心中應用程式註冊的「概觀」所顯示的應用程式（用戶端）識別碼。網站以它登入。",
+          "client_id_description": "Microsoft Entra系統管理中心中應用程式註冊的「概觀」所顯示的應用程式（用戶端）識別碼。網站與應用程式以它登入。",
           "client_secret": "用戶端密碼",
-          "client_secret_description": "選填：讀者登入時不會用到它。請輸入密碼的值，而不是祕密識別碼。"
+          "client_secret_description": "選填：讀者登入時不會用到它。請輸入密碼的值，而不是祕密識別碼。",
+          "not_offered": {
+            "ios": "未顯示。iOS應用程式只在顯示Apple時才一併顯示Microsoft，因此iOS應用程式中要顯示使用Apple登入。"
+          }
         },
         "key_text": "或貼上內容",
         "key_change": "替換",

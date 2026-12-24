@@ -22,8 +22,10 @@ import type {
 } from "#lib/tenant-sign-in-settings";
 
 import { updateTenantSignInSettingsAction } from "../_lib/actions";
+import type { MicrosoftAppRedirectUris } from "../_lib/microsoft-app-redirect-uris";
 import { signInOffers } from "../_lib/offers";
 import type { SignInOffer, SignInSurface } from "../_lib/offers";
+import { AppRedirectUriCopy } from "./app-redirect-uri-copy";
 import { CallbackUrlCopy } from "./callback-url-copy";
 import { EmailSenderCopy } from "./email-sender-copy";
 
@@ -157,6 +159,14 @@ const GoogleNotOffered = ({ surface }: { surface: SignInSurface }) => {
   }
 };
 
+/** What a surface still needs before it shows the Microsoft button. */
+const MicrosoftNotOffered = ({ surface }: { surface: SignInSurface }) =>
+  // A provider that is ready is on the site and in the Android app, and one
+  // that is not lists no surface.
+  surface === "ios" ? (
+    <Message message="admin.settings.sign_in.microsoft.not_offered.ios" />
+  ) : null;
+
 const Shown = ({
   provider,
   surface,
@@ -188,10 +198,8 @@ const NotOffered = ({
       return <GoogleNotOffered surface={surface} />;
     }
 
-    // Microsoft signs in on the site alone, which shows it once it is ready,
-    // and a provider that is not ready lists no surface.
     default: {
-      return null;
+      return <MicrosoftNotOffered surface={surface} />;
     }
   }
 };
@@ -318,6 +326,70 @@ const AppleEmailSender = ({
   );
 
 /**
+ * The redirect URI of each app named under App links, or why they could not be
+ * read. Microsoft shows its own error page to a reader whose app it cannot
+ * return to.
+ */
+const MicrosoftAppRedirectUriList = ({
+  errorMessage,
+  redirectUris,
+}: {
+  errorMessage?: string;
+  redirectUris?: MicrosoftAppRedirectUris;
+}) => {
+  const platforms = (["ios", "android"] as const).flatMap((platform) => {
+    const value = redirectUris?.[platform];
+
+    return value ? [{ platform, value }] : [];
+  });
+
+  if (platforms.length === 0 && !errorMessage) {
+    return null;
+  }
+
+  return (
+    <Field.Root>
+      <Field.Label>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Message message="admin.settings.sign_in.microsoft.app_redirect_uris" />
+        </Suspense>
+      </Field.Label>
+      <Field.Content>
+        {errorMessage ? (
+          <FormMessage variant="destructive">{errorMessage}</FormMessage>
+        ) : (
+          <dl className="grid gap-2 text-sm">
+            {platforms.map(({ platform, value }) => (
+              <div
+                className="grid items-center gap-1 sm:grid-cols-[8rem_1fr]"
+                key={platform}
+              >
+                <dt className="text-muted-foreground">
+                  <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+                    <SurfaceLabel surface={platform} />
+                  </Suspense>
+                </dt>
+                <dd>
+                  <Identifier.Root>
+                    <Identifier.Value>{value}</Identifier.Value>
+                    <AppRedirectUriCopy platform={platform} value={value} />
+                  </Identifier.Root>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <Field.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+            <Message message="admin.settings.sign_in.microsoft.app_redirect_uris_description" />
+          </Suspense>
+        </Field.Description>
+      </Field.Content>
+    </Field.Root>
+  );
+};
+
+/**
  * Each provider's callback URL on the storefront, and the one Apple answers
  * the Android app's sign-in at.
  */
@@ -333,6 +405,11 @@ interface TenantSignInSettingsFormProps {
   androidApplicationId?: string;
   /** Why App links could not be read, absent when they were. */
   appLinksErrorMessage?: string;
+  /**
+   * Where Microsoft returns the apps named under App links to, absent where
+   * that read failed.
+   */
+  appRedirectUris?: MicrosoftAppRedirectUris;
   /** The callback URLs to register, absent while the tenant has no domain. */
   callbackUrls?: SignInCallbackUrls;
   /**
@@ -353,10 +430,14 @@ interface TenantSignInSettingsFormProps {
  * kept but never read back.
  */
 const MicrosoftSettings = ({
+  appLinksErrorMessage,
+  appRedirectUris,
   callbackUrl,
   offers,
   settings,
 }: {
+  appLinksErrorMessage?: string;
+  appRedirectUris?: MicrosoftAppRedirectUris;
   callbackUrl?: string;
   offers?: SignInOffer[];
   settings: TenantMicrosoftSignInSettings;
@@ -398,6 +479,10 @@ const MicrosoftSettings = ({
           </Field.Content>
         </Field.Root>
       ) : null}
+      <MicrosoftAppRedirectUriList
+        errorMessage={appLinksErrorMessage}
+        redirectUris={appRedirectUris}
+      />
       <ActionForm.Fieldset className="grid gap-5">
         <CredentialsEnabled.Checkbox name="microsoft_enabled">
           <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
@@ -502,6 +587,7 @@ const MicrosoftSettings = ({
 export const TenantSignInSettingsForm = ({
   androidApplicationId,
   appLinksErrorMessage,
+  appRedirectUris,
   callbackUrls,
   emailSender,
   emailSenderErrorMessage,
@@ -982,6 +1068,8 @@ export const TenantSignInSettingsForm = ({
             </CredentialsEnabled.Root>
 
             <MicrosoftSettings
+              appLinksErrorMessage={appLinksErrorMessage}
+              appRedirectUris={appRedirectUris}
               callbackUrl={callbackUrls?.microsoft}
               offers={offers?.microsoft}
               settings={settings.microsoft}

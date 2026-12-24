@@ -32,6 +32,7 @@ import { getTenantMobileAppAssociation } from "#lib/tenant-mobile-app-associatio
 import { getTenantSignInSettings } from "#lib/tenant-sign-in-settings";
 
 import { TenantSignInSettingsForm } from "./_components/tenant-sign-in-settings-form";
+import { microsoftAppRedirectUris } from "./_lib/microsoft-app-redirect-uris";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const tenantId = await getTenantId();
@@ -90,6 +91,11 @@ const SignInSettingsSection = async () => {
       }
       appLinksErrorMessage={
         associationResult.ok ? undefined : associationResult.message
+      }
+      appRedirectUris={
+        associationResult.ok
+          ? microsoftAppRedirectUris(associationResult.association)
+          : undefined
       }
       callbackUrls={{
         apple: signInCallbackUrl(domain, "apple"),
