@@ -57,11 +57,16 @@ func (fakeSecrets) DecryptString(b secretcrypto.Binding, value string) (string, 
 // recorder is a Build that answers the snapshot it was given, so a test can
 // see both what was built and how many times.
 type recorder struct {
-	builds []Snapshot
-	err    error
+	builds   []Snapshot
+	attempts int
+	err      error
 }
 
-func (r *recorder) build(_ context.Context, snapshot Snapshot) (Snapshot, error) {
+func (r *recorder) build(ctx context.Context, snapshot Snapshot) (Snapshot, error) {
+	r.attempts++
+	if err := ctx.Err(); err != nil {
+		return Snapshot{}, err
+	}
 	if r.err != nil {
 		return Snapshot{}, r.err
 	}
@@ -301,18 +306,83 @@ func TestConnectionTesterTestsWithTheBackendTheSettingsName(t *testing.T) {
 	}
 }
 
-func TestResolveRetriesABuildThatFailed(t *testing.T) {
+func TestResolveRetriesAFailedBuildOnceTheIntervalPasses(t *testing.T) {
+	q := &fakeQuerier{}
+	q.save("publira-first", 1)
+	buildErr := errors.New("no region")
+	rec := &recorder{err: buildErr}
+	r, c := newTestResolver(q, nil, rec)
+
+	for range 3 {
+		if _, err := r.Resolve(context.Background()); !errors.Is(err, buildErr) {
+			t.Fatalf("Resolve error = %v, want %v", err, buildErr)
+		}
+	}
+	if q.reads != 1 || rec.attempts != 1 {
+		t.Fatalf("reads = %d, build attempts = %d within the interval, want 1 of each", q.reads, rec.attempts)
+	}
+
+	rec.err = nil
+	c.advance(time.Minute)
+	if got, err := r.Resolve(context.Background()); err != nil || got.Bucket != "publira-first" {
+		t.Fatalf("Resolve = %q, %v, want the build retried", got.Bucket, err)
+	}
+	if _, err := r.Resolve(context.Background()); err != nil || q.reads != 2 {
+		t.Fatalf("reads = %d, err = %v, want the retried build held", q.reads, err)
+	}
+}
+
+func TestResolveForgetsAFailedBuildWhenTheRowIsDeleted(t *testing.T) {
 	q := &fakeQuerier{}
 	q.save("publira-first", 1)
 	rec := &recorder{err: errors.New("no region")}
-	r, _ := newTestResolver(q, nil, rec)
+	r, c := newTestResolver(q, nil, rec)
 
-	if _, err := r.Resolve(context.Background()); err == nil {
-		t.Fatal("Resolve succeeded with a failing build")
+	if _, err := r.Resolve(context.Background()); !errors.Is(err, rec.err) {
+		t.Fatalf("Resolve error = %v, want %v", err, rec.err)
 	}
-	rec.err = nil
+	q.found = false
+	c.advance(time.Minute)
+	if _, err := r.Resolve(context.Background()); !errors.Is(err, storage.ErrNotConfigured) {
+		t.Fatalf("Resolve error = %v, want %v", err, storage.ErrNotConfigured)
+	}
+}
+
+func TestResolveKeepsAFailedBuildWhenARereadFails(t *testing.T) {
+	q := &fakeQuerier{}
+	q.save("publira-first", 1)
+	rec := &recorder{err: errors.New("no region")}
+	r, c := newTestResolver(q, nil, rec)
+
+	if _, err := r.Resolve(context.Background()); !errors.Is(err, rec.err) {
+		t.Fatalf("Resolve error = %v, want %v", err, rec.err)
+	}
+	q.err = errors.New("connection refused")
+	c.advance(time.Minute)
+	for range 2 {
+		if _, err := r.Resolve(context.Background()); !errors.Is(err, rec.err) {
+			t.Fatalf("Resolve error = %v, want the last answer, %v", err, rec.err)
+		}
+	}
+	if q.reads != 2 {
+		t.Fatalf("reads = %d, want one reread within the interval", q.reads)
+	}
+}
+
+// One request abandoned during a build must not fail every other request for
+// an interval.
+func TestResolveDoesNotHoldABuildItsCallerCutOff(t *testing.T) {
+	q := &fakeQuerier{}
+	q.save("publira-first", 1)
+	r, _ := newTestResolver(q, nil, &recorder{})
+
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := r.Resolve(canceled); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Resolve error = %v, want %v", err, context.Canceled)
+	}
 	if got, err := r.Resolve(context.Background()); err != nil || got.Bucket != "publira-first" {
-		t.Fatalf("Resolve = %q, %v, want the build retried", got.Bucket, err)
+		t.Fatalf("Resolve = %q, %v, want the row built for the next caller", got.Bucket, err)
 	}
 }
 
