@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { fillPublishAt, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql } from "../src/db";
 import { fillField } from "../src/forms";
+import { SEED_TENANT_TIME_ZONE } from "../src/scenarios/admin-publish";
 import {
   EPISODE_REVIEW_ADMIN,
   EPISODE_REVIEW_AUDITOR,
@@ -50,6 +51,23 @@ const openEpisode = async (page: Page): Promise<void> => {
   await expect(
     page.getByRole("button", { name: "Update publication date and time" })
   ).toBeVisible();
+};
+
+/**
+ * Opens the calendar on the month the episode is scheduled in and returns its
+ * entry.
+ */
+const openCalendarEntry = async (page: Page, publishAt: Temporal.Instant) => {
+  const month = publishAt
+    .toZonedDateTimeISO(SEED_TENANT_TIME_ZONE)
+    .toPlainDate()
+    .toPlainYearMonth();
+
+  await page.goto(adminUrl(`/calendar?month=${month}`));
+
+  return page
+    .getByRole("main")
+    .getByRole("link", { name: EPISODE_REVIEW_CATALOG.episodeTitle });
 };
 
 /** The tenant admin turns on Require review before publishing under Settings. */
@@ -108,7 +126,8 @@ test.describe("episode review in the console", () => {
     await expect(
       editor.getByText(/This tenant requires review/u)
     ).toBeVisible();
-    await fillPublishAt(editor, Temporal.Now.instant().add({ hours: 24 * 30 }));
+    const publishAt = Temporal.Now.instant().add({ hours: 24 * 30 });
+    await fillPublishAt(editor, publishAt);
     await editor
       .getByRole("button", { name: "Update publication date and time" })
       .click();
@@ -139,15 +158,27 @@ test.describe("episode review in the console", () => {
 
     await admin.goto(adminUrl("/"));
     await expect(admin.getByText("Waiting for review")).toBeVisible();
-    await expect(
-      admin
-        .getByRole("row")
-        .filter({ hasText: EPISODE_REVIEW_CATALOG.episodeTitle })
-        .getByText("In review", { exact: true })
-    ).toBeVisible();
 
-    // A return has to say what to fix.
-    await openEpisode(admin);
+    const queued = admin
+      .getByRole("row")
+      .filter({ hasText: EPISODE_REVIEW_CATALOG.episodeTitle });
+
+    await expect(queued.getByText("In review", { exact: true })).toBeVisible();
+
+    // So does the calendar, beside the schedule.
+    const waiting = await openCalendarEntry(editor, publishAt);
+    await expect(waiting).toContainText("Scheduled");
+    await expect(waiting).toContainText("In review");
+
+    // The Dashboard's row leads to the episode, where a return has to say
+    // what to fix.
+    await queued
+      .getByRole("link", {
+        exact: true,
+        name: EPISODE_REVIEW_CATALOG.episodeTitle,
+      })
+      .click();
+    await expect(admin).toHaveURL(adminUrl(episodePath));
     await admin.getByRole("button", { exact: true, name: "Return" }).click();
     await expect(
       admin.getByText("Write what to fix before returning the episode.").first()
@@ -162,6 +193,9 @@ test.describe("episode review in the console", () => {
     await expect(
       reviewSection(admin).getByText(/^Returned by Review Admin on /u)
     ).toBeVisible();
+    await expect(await openCalendarEntry(editor, publishAt)).toContainText(
+      "Returned"
+    );
 
     // The editor reads the comment and submits the episode again, without
     // moving its time.
@@ -186,6 +220,10 @@ test.describe("episode review in the console", () => {
     await expect(
       admin.getByRole("button", { exact: true, name: "Approve" })
     ).toHaveCount(0);
+
+    const approved = await openCalendarEntry(editor, publishAt);
+    await expect(approved).toContainText("Scheduled");
+    await expect(approved).toContainText("Approved");
 
     // The auditor reads both rounds and the comment, and decides nothing.
     const auditor = await signedInPage(browser, EPISODE_REVIEW_AUDITOR);

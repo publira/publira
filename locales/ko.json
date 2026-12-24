@@ -1001,7 +1001,10 @@
       "empty_title": "이 달에 공개되는 에피소드가 없습니다",
       "empty_description": "이 달에 예약되었거나 공개된 에피소드가 없습니다.",
       "status_scheduled": "예약됨",
-      "status_published": "공개 중"
+      "status_published": "공개 중",
+      "review_in_review": "검토 중",
+      "review_approved": "승인됨",
+      "review_returned": "반려됨"
     },
     "comments": {
       "title": "댓글",

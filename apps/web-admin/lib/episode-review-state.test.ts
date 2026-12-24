@@ -1,7 +1,10 @@
 import { EpisodeReviewState } from "@publira/api-client/admin/types";
 import { describe, expect, it } from "vitest";
 
-import { pendingEpisodeReviewState } from "./episode-review-state";
+import {
+  pendingEpisodeReviewState,
+  scheduledEpisodeReviewState,
+} from "./episode-review-state";
 import { toEpisodeReviewStateValue } from "./episode-review-state-enum";
 
 describe("toEpisodeReviewStateValue", () => {
@@ -21,6 +24,27 @@ describe("toEpisodeReviewStateValue", () => {
     ["a state this build does not know", 99 as EpisodeReviewState],
   ])("names nothing for %s", (_, state) => {
     expect(toEpisodeReviewStateValue(state)).toBe("");
+  });
+});
+
+describe("scheduledEpisodeReviewState", () => {
+  it.each(["approved", "in_review", "returned"] as const)(
+    "reports a scheduled episode as %s while the tenant requires review",
+    (reviewState) => {
+      expect(
+        scheduledEpisodeReviewState({ reviewState, status: "scheduled" }, true)
+      ).toBe(reviewState);
+    }
+  );
+
+  it.each([
+    ["a scheduled episode with no state", "", "scheduled", true],
+    ["a published episode", "approved", "published", true],
+    ["a tenant that does not require review", "approved", "scheduled", false],
+  ] as const)("reports nothing for %s", (_, reviewState, status, required) => {
+    expect(
+      scheduledEpisodeReviewState({ reviewState, status }, required)
+    ).toBeUndefined();
   });
 });
 

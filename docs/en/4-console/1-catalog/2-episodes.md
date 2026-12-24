@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -306,7 +306,7 @@ Each submission, approval, and return is recorded in **Audit logs**.
 
 ### What goes out when
 
-**Calendar**, in the sidebar's **Catalog** group, shows a month of the tenant's releases across every series. Each day lists the episodes that go out on it, or went out on it, with the series' title, the episode's title, and its status, **Scheduled** or **Published**, and choosing one opens its edit screen. A day is a day in the tenant's time zone, which the screen names, so an episode scheduled for 23:30 there is on that day wherever the person looking at it is. Drafts have no time and are not on it.
+**Calendar**, in the sidebar's **Catalog** group, shows a month of the tenant's releases across every series. Each day lists the episodes that go out on it, or went out on it, with the series' title, the episode's title, and its status, **Scheduled** or **Published**, and choosing one opens its edit screen. While the tenant [requires review](#review-before-publishing), a scheduled episode also shows where it stands in review, **In review**, **Returned**, or **Approved**. A day is a day in the tenant's time zone, which the screen names, so an episode scheduled for 23:30 there is on that day wherever the person looking at it is. Drafts have no time and are not on it.
 
 The calendar opens on the current month, with today marked. **Previous month** and **Next month** move a month at a time, and **This month** comes back. **Open calendar**, beside the Dashboard's **Publishing queue**, opens it as well. Every member of the staff can open it, and nothing is changed from it: an episode is rescheduled under its own **Publishing settings**.
 

@@ -1,3 +1,4 @@
+import { EpisodeReviewState } from "@publira/api-client/admin/types";
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -65,6 +66,7 @@ describe("listEpisodePublications", () => {
             episodePublicId: "EP002",
             episodeTitle: "Episode 2",
             publishedAt: "2026-10-20T10:00:00Z",
+            reviewState: EpisodeReviewState.APPROVED,
             seriesPublicId: "SR002",
             seriesTitle: "Series 2",
             status: "scheduled",
@@ -83,6 +85,7 @@ describe("listEpisodePublications", () => {
           episodePublicId: "EP001",
           episodeTitle: "Episode 1",
           publishedAt: "2026-10-01T10:00:00Z",
+          reviewState: "",
           seriesPublicId: "SR001",
           seriesTitle: "Series 1",
           status: "published",
@@ -91,6 +94,7 @@ describe("listEpisodePublications", () => {
           episodePublicId: "EP002",
           episodeTitle: "Episode 2",
           publishedAt: "2026-10-20T10:00:00Z",
+          reviewState: "approved",
           seriesPublicId: "SR002",
           seriesTitle: "Series 2",
           status: "scheduled",
@@ -116,6 +120,35 @@ describe("listEpisodePublications", () => {
       expect.anything()
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
+  });
+
+  it("keeps a scheduled episode whose review state the server does not report", async () => {
+    mockListEpisodesByPublicationDate.mockResolvedValueOnce({
+      episodes: [
+        {
+          episodePublicId: "EP001",
+          episodeTitle: "Episode 1",
+          publishedAt: "2026-10-20T10:00:00Z",
+          seriesPublicId: "SR001",
+          seriesTitle: "Series 1",
+          status: "scheduled",
+        },
+      ],
+      nextToken: "",
+    });
+
+    const { listEpisodePublications } = await import("./publishing-calendar");
+
+    await expect(listEpisodePublications(PERIOD)).resolves.toEqual({
+      episodes: [
+        expect.objectContaining({
+          episodePublicId: "EP001",
+          reviewState: "",
+          status: "scheduled",
+        }),
+      ],
+      ok: true,
+    });
   });
 
   it("files the answer under the tags of the records it reports", async () => {

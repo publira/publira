@@ -18,9 +18,11 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { listEpisodePublications } from "#lib/publishing-calendar";
+import { getTenantEpisodeReviewSettings } from "#lib/tenant-episode-review-settings";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
@@ -75,7 +77,17 @@ const CalendarContent = async ({
   const month =
     parseCalendarSearchParams(sp).month || currentCalendarMonth(timeZone);
 
-  const result = await listEpisodePublications(calendarMonthPeriod(month));
+  const [result, reviewSettingsResult] = await Promise.all([
+    listEpisodePublications(calendarMonthPeriod(month)),
+    getTenantEpisodeReviewSettings(tenantId, locale),
+  ]);
+
+  await redirectToLoginIfSessionRejected(reviewSettingsResult);
+
+  // Only to show where a release stands in review, so a read that failed
+  // leaves that out rather than the schedule.
+  const reviewRequired =
+    reviewSettingsResult.ok && reviewSettingsResult.episodeReviewRequired;
 
   return (
     <ConsoleSection.Root>
@@ -149,6 +161,7 @@ const CalendarContent = async ({
             days={groupByDay(result.episodes, timeZone)}
             locale={locale}
             month={month}
+            reviewRequired={reviewRequired}
             today={today}
           />
         </>

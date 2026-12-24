@@ -1001,7 +1001,10 @@
       "empty_title": "この月に公開されるエピソードはありません",
       "empty_description": "この月には、予約済みのエピソードも公開されたエピソードもありません。",
       "status_scheduled": "予約済み",
-      "status_published": "公開中"
+      "status_published": "公開中",
+      "review_in_review": "審査中",
+      "review_approved": "承認済み",
+      "review_returned": "差し戻し"
     },
     "comments": {
       "title": "コメント",

@@ -11,6 +11,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { scheduledEpisodeReviewState } from "#lib/episode-review-state";
+import type { EpisodeReviewStateValue } from "#lib/episode-review-state";
 import type { EpisodePublicationItem } from "#lib/publishing-calendar";
 
 import { calendarMonthWeeks } from "../_lib/month";
@@ -24,13 +26,58 @@ const StatusMessage = ({ status }: { status: "published" | "scheduled" }) => {
   return <Message message="admin.calendar.status_scheduled" />;
 };
 
+/** Where an entry stands in review, if that decides whether it goes out. */
+const ReviewBadge = ({
+  state,
+}: {
+  state: EpisodeReviewStateValue | undefined;
+}) => {
+  if (state === "in_review") {
+    return (
+      <Badge className="text-xs" tone="info" variant="outline">
+        <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
+          <Message message="admin.calendar.review_in_review" />
+        </Suspense>
+      </Badge>
+    );
+  }
+
+  if (state === "returned") {
+    return (
+      <Badge className="text-xs" tone="warning" variant="outline">
+        <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
+          <Message message="admin.calendar.review_returned" />
+        </Suspense>
+      </Badge>
+    );
+  }
+
+  if (state === "approved") {
+    return (
+      <Badge className="text-xs" tone="success" variant="outline">
+        <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
+          <Message message="admin.calendar.review_approved" />
+        </Suspense>
+      </Badge>
+    );
+  }
+
+  return null;
+};
+
 /**
  * Not prefetched. Each entry opens a different episode, and the server
  * prerenders an episode's App Shell the first time its URL is asked for, so a
  * month of a few dozen releases would cost that many renders as soon as it is
  * shown, for the one entry an operator opens.
  */
-const EntryLink = ({ episode }: { episode: EpisodePublicationItem }) => (
+const EntryLink = ({
+  episode,
+  reviewRequired,
+}: {
+  episode: EpisodePublicationItem;
+  reviewRequired: boolean;
+}) => (
   <Link
     className="grid min-w-0 gap-0.5 rounded-control px-1.5 py-1 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     href={`/series/${episode.seriesPublicId}/episodes/${episode.episodePublicId}`}
@@ -42,15 +89,20 @@ const EntryLink = ({ episode }: { episode: EpisodePublicationItem }) => (
     <span className="line-clamp-3 text-sm font-medium break-words text-foreground">
       {episode.episodeTitle}
     </span>
-    <Badge
-      className="text-xs"
-      tone={episode.status === "published" ? "success" : "info"}
-      variant="outline"
-    >
-      <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
-        <StatusMessage status={episode.status} />
-      </Suspense>
-    </Badge>
+    <span className="flex flex-wrap gap-1">
+      <Badge
+        className="text-xs"
+        tone={episode.status === "published" ? "success" : "info"}
+        variant="outline"
+      >
+        <Suspense fallback={<SkeletonLine className="h-3 w-14" />}>
+          <StatusMessage status={episode.status} />
+        </Suspense>
+      </Badge>
+      <ReviewBadge
+        state={scheduledEpisodeReviewState(episode, reviewRequired)}
+      />
+    </span>
   </Link>
 );
 
@@ -60,6 +112,8 @@ interface MonthGridProps {
   locale: Locale;
   /** `YYYY-MM`. */
   month: string;
+  /** Whether the tenant requires review, which is when an entry shows it. */
+  reviewRequired: boolean;
   /** The tenant's current day, `YYYY-MM-DD`. */
   today: string;
 }
@@ -73,7 +127,13 @@ interface MonthGridProps {
  * Every day carries its whole date for a screen reader, so the weekday row
  * above the columns is drawing alone.
  */
-export const MonthGrid = ({ days, locale, month, today }: MonthGridProps) => (
+export const MonthGrid = ({
+  days,
+  locale,
+  month,
+  reviewRequired,
+  today,
+}: MonthGridProps) => (
   <div className="@container">
     <div
       aria-hidden="true"
@@ -135,7 +195,10 @@ export const MonthGrid = ({ days, locale, month, today }: MonthGridProps) => (
                     <li
                       key={`${episode.seriesPublicId}-${episode.episodePublicId}`}
                     >
-                      <EntryLink episode={episode} />
+                      <EntryLink
+                        episode={episode}
+                        reviewRequired={reviewRequired}
+                      />
                     </li>
                   ))}
                 </ul>

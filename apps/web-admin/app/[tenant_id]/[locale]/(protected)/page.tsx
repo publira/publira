@@ -23,6 +23,7 @@ import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getDashboard } from "#lib/dashboard";
+import type { DashboardQueueItem } from "#lib/dashboard";
 import { pendingEpisodeReviewState } from "#lib/episode-review-state";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -49,6 +50,21 @@ const getQueueStatusTone = (status: "draft" | "scheduled") => {
 
   return "muted" as const;
 };
+
+/**
+ * The episode's screen, where its review is decided. Not prefetched: each row
+ * opens a different episode, and the server would render every one of them
+ * each time the Dashboard is shown.
+ */
+const QueueEpisodeLink = ({ item }: { item: DashboardQueueItem }) => (
+  <Link
+    className="underline-offset-4 hover:underline"
+    href={`/series/${item.seriesPublicId}/episodes/${item.episodePublicId}`}
+    prefetch={false}
+  >
+    {item.episodeTitle}
+  </Link>
+);
 
 /** What an episode in the queue is waiting for. */
 const QueueStatusMessage = ({ status }: { status: "draft" | "scheduled" }) => {
@@ -292,7 +308,9 @@ const DashboardContent = async () => {
                     <Table.Cell className="font-medium">
                       {item.seriesTitle}
                     </Table.Cell>
-                    <Table.Cell>{item.episodeTitle}</Table.Cell>
+                    <Table.Cell>
+                      <QueueEpisodeLink item={item} />
+                    </Table.Cell>
                     <Table.Cell>
                       <Badge
                         tone={getQueueStatusTone(item.status)}
