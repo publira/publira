@@ -141,4 +141,25 @@ describe("unregisterWebPushDevice", () => {
 
     expect(result.ok).toBe(false);
   });
+
+  it("reports the missing session without calling the API", async () => {
+    mockResolveAccessToken.mockResolvedValue("");
+
+    await expect(
+      unregisterWebPushDevice({ endpoint, tenantId, locale: "en" })
+    ).resolves.toEqual({
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockUnregister).not.toHaveBeenCalled();
+  });
+
+  it("re-throws a rejected session so the caller can re-authenticate", async () => {
+    const error = new ConnectError("session expired", Code.Unauthenticated);
+    mockUnregister.mockRejectedValue(error);
+
+    await expect(
+      unregisterWebPushDevice({ endpoint, tenantId, locale: "en" })
+    ).rejects.toBe(error);
+  });
 });

@@ -11,6 +11,7 @@ const {
   mockAssertSameOrigin,
   mockRedirect,
   mockRegisterWebPushDevice,
+  mockResolveAccessToken,
   mockUnregisterWebPushDevice,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -18,6 +19,7 @@ const {
     throw new Error(`NEXT_REDIRECT:${path}`);
   }),
   mockRegisterWebPushDevice: vi.fn(),
+  mockResolveAccessToken: vi.fn(),
   mockUnregisterWebPushDevice: vi.fn(),
 }));
 
@@ -43,7 +45,7 @@ vi.mock("./auth-session", () => ({
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("./session", () => ({
-  resolveAccessToken: () => Promise.resolve("access-token"),
+  resolveAccessToken: mockResolveAccessToken,
 }));
 
 vi.mock("./tenant", () => ({ getTenantDefaultLocale: () => "en" }));
@@ -61,6 +63,7 @@ const subscriptionInput = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockResolveAccessToken.mockResolvedValue("access-token");
 });
 
 describe("registerBrowserPushAction", () => {
@@ -217,5 +220,19 @@ describe("a session the API turns away", () => {
       expect.any(Function),
       tenantId
     );
+  });
+});
+
+describe("a reader with no session", () => {
+  it("is sent to sign in before the browser is registered", async () => {
+    mockResolveAccessToken.mockResolvedValue("");
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
+
+    const { registerBrowserPushAction } = await import("./push-actions");
+
+    await expect(registerBrowserPushAction(subscriptionInput)).rejects.toThrow(
+      "NEXT_REDIRECT:/login?returnTo=%2Fsettings%2Fnotifications"
+    );
+    expect(mockRegisterWebPushDevice).not.toHaveBeenCalled();
   });
 });

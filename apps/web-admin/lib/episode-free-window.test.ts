@@ -1,5 +1,8 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+
+import type * as EpisodeFreeWindowModule from "./episode-free-window";
 
 const { mockVerifyAdminPageSession } = vi.hoisted(() => ({
   mockVerifyAdminPageSession: vi.fn(() =>
@@ -322,4 +325,83 @@ describe("deleteEpisodeFreeWindow", () => {
 
     expect(result).toMatchObject({ ok: false });
   });
+});
+
+describe("the session a write needs", () => {
+  const writes: [
+    name: string,
+    rpc: Mock,
+    write: (lib: typeof EpisodeFreeWindowModule) => Promise<{ ok: boolean }>,
+  ][] = [
+    [
+      "createEpisodeFreeWindow",
+      mockCreateEpisodeFreeWindow,
+      (lib) =>
+        lib.createEpisodeFreeWindow(
+          {
+            endsAt: "2026-10-02T00:00:00Z",
+            episodeId: "EPISODE-ID",
+            startsAt: "2026-10-01T00:00:00Z",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "createSeriesFreeWindows",
+      mockCreateSeriesFreeWindows,
+      (lib) =>
+        lib.createSeriesFreeWindows(
+          {
+            endsAt: "2026-10-02T00:00:00Z",
+            seriesId: "SERIES-ID",
+            startsAt: "2026-10-01T00:00:00Z",
+            tenantId: "TENANT001",
+          },
+          "en"
+        ),
+    ],
+    [
+      "deleteEpisodeFreeWindow",
+      mockDeleteEpisodeFreeWindow,
+      (lib) =>
+        lib.deleteEpisodeFreeWindow(
+          { freeWindowId: "WINDOW1", tenantId: "TENANT001" },
+          "en"
+        ),
+    ],
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  it.each(writes)(
+    "%s answers a missing session without calling the API",
+    async (_, rpc, write) => {
+      mockGetAccessToken.mockResolvedValue("");
+
+      const result = await write(await import("./episode-free-window"));
+
+      expect(result).toMatchObject({
+        message: "Your session is no longer valid. Please sign in again.",
+        ok: false,
+      });
+      expect(rpc).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(writes)(
+    "%s rethrows a session the API rejects",
+    async (_, rpc, write) => {
+      const error = new ConnectError("session expired", Code.Unauthenticated);
+      rpc.mockRejectedValueOnce(error);
+
+      await expect(write(await import("./episode-free-window"))).rejects.toBe(
+        error
+      );
+    }
+  );
 });
