@@ -234,6 +234,11 @@ func TestDBMemberCallsRefuseAWorkTheSurfaceMayNotShow(t *testing.T) {
 	fixture := newMemberSurfaceFixture(t)
 	ctx := context.Background()
 	tenant := tenantContext(fixture.tenant)
+	// A write that adds a row is sent by a reader who has none on either work.
+	// The fixture's member has already followed, read, and rated both, so a
+	// write of theirs that landed would update a row and leave the counts below
+	// as they were.
+	newcomer := fixture.env.PG.SeedProvenEndUser(t, fixture.tenant.ID, "NEWCOMERSURF", "newcomer-surface@example.com", "Newcomer")
 
 	tests := []struct {
 		name    string
@@ -247,6 +252,7 @@ func TestDBMemberCallsRefuseAWorkTheSurfaceMayNotShow(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			token := fixture.token(t)
+			newcomerToken := tokenFor(t, fixture.tenant, newcomer)
 			episodeID := tc.hidden.episode.ID.String()
 			seriesID := tc.hidden.series.ID.String()
 
@@ -256,7 +262,7 @@ func TestDBMemberCallsRefuseAWorkTheSurfaceMayNotShow(t *testing.T) {
 					return err
 				},
 				"Follow creator": func() error {
-					_, err := fixture.env.followClient().Follow(testutil.WithBearer(ctx, token), &publirav1.FollowRequest{Tenant: tenant, Target: creatorFollowTarget(tc.hidden.creator.ID.String()), Surface: tc.surface})
+					_, err := fixture.env.followClient().Follow(testutil.WithBearer(ctx, newcomerToken), &publirav1.FollowRequest{Tenant: tenant, Target: creatorFollowTarget(tc.hidden.creator.ID.String()), Surface: tc.surface})
 					return err
 				},
 				"Unfollow": func() error {
@@ -264,15 +270,15 @@ func TestDBMemberCallsRefuseAWorkTheSurfaceMayNotShow(t *testing.T) {
 					return err
 				},
 				"MarkEpisodeAsRead": func() error {
-					_, err := fixture.env.episodeReadClient().MarkEpisodeAsRead(testutil.WithBearer(ctx, token), &publirav1.MarkEpisodeAsReadRequest{Tenant: tenant, EpisodeId: episodeID, Surface: tc.surface})
+					_, err := fixture.env.episodeReadClient().MarkEpisodeAsRead(testutil.WithBearer(ctx, newcomerToken), &publirav1.MarkEpisodeAsReadRequest{Tenant: tenant, EpisodeId: episodeID, Surface: tc.surface})
 					return err
 				},
 				"SaveReadingPosition": func() error {
-					_, err := fixture.env.episodeReadClient().SaveReadingPosition(testutil.WithBearer(ctx, token), &publirav1.SaveReadingPositionRequest{Tenant: tenant, EpisodeId: episodeID, PageIndex: 1, Surface: tc.surface})
+					_, err := fixture.env.episodeReadClient().SaveReadingPosition(testutil.WithBearer(ctx, newcomerToken), &publirav1.SaveReadingPositionRequest{Tenant: tenant, EpisodeId: episodeID, PageIndex: 1, Surface: tc.surface})
 					return err
 				},
 				"RateEpisode": func() error {
-					_, err := fixture.env.ratingClient().RateEpisode(testutil.WithBearer(ctx, token), &publirav1.RateEpisodeRequest{Tenant: tenant, EpisodeId: episodeID, Surface: tc.surface})
+					_, err := fixture.env.ratingClient().RateEpisode(testutil.WithBearer(ctx, newcomerToken), &publirav1.RateEpisodeRequest{Tenant: tenant, EpisodeId: episodeID, Surface: tc.surface})
 					return err
 				},
 				"GetMyEpisodeRating": func() error {
@@ -308,11 +314,11 @@ func TestDBMemberCallsRefuseAWorkTheSurfaceMayNotShow(t *testing.T) {
 					return err
 				},
 				"PostEpisodeComment": func() error {
-					_, err := fixture.env.commentClient().PostEpisodeComment(testutil.WithBearer(ctx, token), &publirav1.PostEpisodeCommentRequest{Tenant: tenant, EpisodeId: episodeID, Body: "Posted from the wrong place.", Surface: tc.surface})
+					_, err := fixture.env.commentClient().PostEpisodeComment(testutil.WithBearer(ctx, newcomerToken), &publirav1.PostEpisodeCommentRequest{Tenant: tenant, EpisodeId: episodeID, Body: "Posted from the wrong place.", Surface: tc.surface})
 					return err
 				},
 				"ReportEpisodeComment": func() error {
-					_, err := fixture.env.commentClient().ReportEpisodeComment(testutil.WithBearer(ctx, token), &publirav1.ReportEpisodeCommentRequest{
+					_, err := fixture.env.commentClient().ReportEpisodeComment(testutil.WithBearer(ctx, newcomerToken), &publirav1.ReportEpisodeCommentRequest{
 						Tenant:    tenant,
 						CommentId: tc.hidden.comment,
 						Reason:    publirav1.CommentReportReason_COMMENT_REPORT_REASON_SPAM,
@@ -329,15 +335,25 @@ func TestDBMemberCallsRefuseAWorkTheSurfaceMayNotShow(t *testing.T) {
 		})
 	}
 
-	// Nothing the refused calls were asked to write was written.
-	if got := fixture.env.countRows(t, "SELECT COUNT(*) FROM episode_comments WHERE tenant_id = $1", fixture.tenant.ID); got != 2 {
-		t.Fatalf("comments = %d, want the 2 posted on their own surfaces", got)
-	}
-	if got := fixture.env.countRows(t, "SELECT COUNT(*) FROM episode_follows WHERE tenant_id = $1", fixture.tenant.ID); got != 2 {
-		t.Fatalf("episode follows = %d, want the 2 followed on their own surfaces", got)
-	}
-	if got := fixture.env.countRows(t, "SELECT COUNT(*) FROM episode_comment_reports WHERE tenant_id = $1", fixture.tenant.ID); got != 0 {
-		t.Fatalf("comment reports = %d, want none", got)
+	// Nothing the refused calls were asked to write was written, so every table
+	// holds the rows the fixture wrote on the two works' own surfaces.
+	for _, tc := range []struct {
+		table string
+		want  int
+	}{
+		{table: "creator_follows", want: 2},
+		{table: "episode_follows", want: 2},
+		{table: "episode_reads", want: 2},
+		{table: "episode_reading_positions", want: 2},
+		{table: "episode_ratings", want: 2},
+		{table: "episode_comments", want: 2},
+		{table: "episode_comment_reports", want: 0},
+		// A completed read, a rating, a view, and a comment on each work.
+		{table: "content_events", want: 8},
+	} {
+		if got := fixture.env.countRows(t, "SELECT COUNT(*) FROM "+tc.table+" WHERE tenant_id = $1", fixture.tenant.ID); got != tc.want {
+			t.Errorf("%s = %d rows, want the fixture's own %d", tc.table, got, tc.want)
+		}
 	}
 }
 
