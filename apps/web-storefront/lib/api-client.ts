@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@publira/api-client/errors";
 import {
   createForwardedInterceptor,
   forwardedHeadersOf,
@@ -34,5 +35,15 @@ export const buildClientAddressHeaders = async () => {
   return { headers: forwarded };
 };
 
-export const buildSessionHeaders = (accessToken: string) =>
-  buildBearerHeaders(accessToken);
+/**
+ * Call options for an RPC the reader's session authorizes. Without a token it
+ * throws the `unauthenticated` the API would answer, so the call is never sent
+ * and the caller's reauthentication handles it like a session the API rejects.
+ */
+export const buildSessionHeaders = (accessToken: string) => {
+  if (!accessToken) {
+    throw new ConnectError("no session", Code.Unauthenticated);
+  }
+
+  return buildBearerHeaders(accessToken);
+};

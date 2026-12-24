@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@publira/api-client/errors";
 import {
   createForwardedInterceptor,
   forwardedHeadersOf,
@@ -34,8 +35,19 @@ export const buildClientAddressHeaders = async () => {
   return { headers: forwarded };
 };
 
-export const buildSessionHeaders = (accessToken: string) =>
-  buildBearerHeaders(accessToken);
+/**
+ * Call options for an RPC the operator's session authorizes. Without a token
+ * it throws the `unauthenticated` the API would answer, so the call is never
+ * sent and `withPlatformSessionReauth` handles it like a session the API
+ * rejects.
+ */
+export const buildSessionHeaders = (accessToken: string) => {
+  if (!accessToken) {
+    throw new ConnectError("no session", Code.Unauthenticated);
+  }
+
+  return buildBearerHeaders(accessToken);
+};
 
 /**
  * The header the platform API reads a step-up token from, beside the session's
@@ -49,15 +61,16 @@ const STEP_UP_HEADER_NAME = "Publira-Step-Up";
  * empty token sends the session alone, which those RPCs refuse with the reason
  * `REAUTHENTICATION_REQUIRED`.
  */
-export const buildStepUpHeaders = (accessToken: string, stepUpToken: string) =>
-  stepUpToken
-    ? {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          [STEP_UP_HEADER_NAME]: stepUpToken,
-        },
-      }
-    : buildSessionHeaders(accessToken);
+export const buildStepUpHeaders = (
+  accessToken: string,
+  stepUpToken: string
+) => {
+  const session = buildSessionHeaders(accessToken);
+
+  return stepUpToken
+    ? { headers: { ...session.headers, [STEP_UP_HEADER_NAME]: stepUpToken } }
+    : session;
+};
 
 type CallOptions = NonNullable<Parameters<(typeof apiClient.auth)["getMe"]>[1]>;
 
