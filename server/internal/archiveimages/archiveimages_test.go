@@ -45,7 +45,7 @@ func TestExtractImageInputsSortsNaturally(t *testing.T) {
 }
 
 func TestExtractImageInputsRefusesAPathOutsideTheArchive(t *testing.T) {
-	for _, name := range []string{"../x.png", "/x.png", `..\x.png`} {
+	for _, name := range []string{"../x.png", "/x.png", `..\x.png`, "a/../../x.png", `a\..\..\x.png`} {
 		t.Run(name, func(t *testing.T) {
 			archive := makeZipArchive(t, archiveEntry{name: name, data: oneByOnePNG})
 

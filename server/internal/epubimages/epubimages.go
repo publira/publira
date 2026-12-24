@@ -93,7 +93,7 @@ func ExtractImageInputs(epubData []byte, maxEntries int, maxBytes uint64) ([]arc
 				rejection: RejectionInvalidEPUBSpine,
 			}
 		}
-		href, normalizeErr := normalizeEntryPath(spineRef.Href)
+		href, normalizeErr := archiveimages.NormalizeEntryPath(spineRef.Href)
 		if normalizeErr != nil {
 			return nil, &rejectionError{
 				err:       fmt.Errorf("epub manifest contains invalid path %q", spineRef.Href),
@@ -116,7 +116,7 @@ func ExtractImageInputs(epubData []byte, maxEntries int, maxBytes uint64) ([]arc
 
 		contentType := strings.TrimSpace(ref.asset.MimeType)
 		if contentType == "" {
-			contentType = entryContentType(ref.href)
+			contentType = archiveimages.EntryContentType(ref.href)
 		}
 		if contentType == "" {
 			contentType = http.DetectContentType(data)
@@ -164,30 +164,4 @@ func readAssetData(ref referencedAsset) ([]byte, error) {
 		return nil, fmt.Errorf("epub asset %q exceeds %d bytes", ref.href, imageproc.MaxUploadBytes)
 	}
 	return data, nil
-}
-
-func normalizeEntryPath(name string) (string, error) {
-	normalized := strings.TrimSpace(strings.ReplaceAll(name, "\\", "/"))
-	if normalized == "" {
-		return "", errors.New("archive contains an empty path")
-	}
-	cleaned := strings.TrimPrefix(strings.ReplaceAll(normalized, "\\", "/"), "./")
-	if cleaned == "" || cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") {
-		return "", fmt.Errorf("archive contains invalid path %q", name)
-	}
-	return cleaned, nil
-}
-
-func entryContentType(name string) string {
-	ext := strings.ToLower(name)
-	switch {
-	case strings.HasSuffix(ext, ".png"):
-		return "image/png"
-	case strings.HasSuffix(ext, ".jpg"), strings.HasSuffix(ext, ".jpeg"):
-		return "image/jpeg"
-	case strings.HasSuffix(ext, ".gif"):
-		return "image/gif"
-	default:
-		return ""
-	}
 }
