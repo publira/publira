@@ -8,13 +8,13 @@ import { ClientSurface } from "@publira/api-client/public/types";
 import type { MyFollow } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import {
   apiClient,
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import { applyCacheTag } from "./cache-tags";
 import type { CachedRead } from "./cached-read";
 import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
 import { getSeriesDetail } from "./catalog";
@@ -133,7 +133,7 @@ const readFollowList = async (
   sessionId: string
 ): Promise<CachedRead<ListMyFollowsResult>> => {
   "use cache: private";
-  applyCacheTag(followsCacheTag(tenantId));
+  cacheTag(followsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   const { locale } = input;

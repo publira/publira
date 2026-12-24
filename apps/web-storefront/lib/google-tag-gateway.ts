@@ -7,8 +7,6 @@ import type { TenantGoogleTag } from "@publira/api-client/public/types";
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
 import { LRUCache } from "lru-cache";
 
-import { tenantAnalyticsSettingsTag } from "./cache-tags";
-
 /**
  * A gateway path as `publira server` generates it (`NewGatewayPath` in
  * `server/internal/googletag`): an underscore and 16 characters of lowercase
@@ -137,11 +135,23 @@ const readServerContainerOrigin = (
 };
 
 /**
+ * The Google tag the tenant's pages load and the search engine verification
+ * codes they carry, both answered by one public read. The console's save of
+ * either drops it, so a changed ID, serving mode, or code reaches the next page
+ * a reader opens.
+ *
+ * It is exported here rather than from `lib/google-tag.ts` so that the proxy
+ * does not import the cached reads.
+ */
+export const tenantAnalyticsSettingsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:analytics-settings`;
+
+/**
  * A tenant's Google tag routing settings, held per instance for the proxy, where no
  * `"use cache"` runs. The console's save revalidates
- * `tenantAnalyticsSettingsTag`, which is read back from the shared Redis on
- * every call, so a regenerated path stops answering on the next request; when
- * Redis cannot be read, `ttl` bounds how stale the answer gets.
+ * `tenantAnalyticsSettingsCacheTag`, which is read back from the shared Redis
+ * on every call, so a regenerated path stops answering on the next request;
+ * when Redis cannot be read, `ttl` bounds how stale the answer gets.
  */
 export const createGoogleTagRoutingResolver = (
   publicApiClient: AnalyticsSettingsClient,
@@ -221,7 +231,7 @@ export const createGoogleTagRoutingResolver = (
     const cached = cache.get(tenantId);
 
     const revalidatedAt = await readRevalidatedAt(
-      tenantAnalyticsSettingsTag(tenantId)
+      tenantAnalyticsSettingsCacheTag(tenantId)
     );
 
     // `undefined` is a Redis that cannot be read; the entry's TTL covers it.

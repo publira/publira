@@ -6,7 +6,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { tenantAnnouncementsTag } from "./cache-tags";
+import { announcementsCacheTag } from "./announcements";
 
 const {
   mockGetAnnouncement,
@@ -711,8 +711,8 @@ describe("web-storefront announcement page for a reader", () => {
     await getAnnouncementForReader(tenantId, announcementId, "en", true);
 
     expect(vi.mocked(cacheTag).mock.calls).toEqual([
-      [tenantAnnouncementsTag(tenantId)],
-      [tenantAnnouncementsTag(tenantId)],
+      [announcementsCacheTag(tenantId)],
+      [announcementsCacheTag(tenantId)],
     ]);
   });
 });

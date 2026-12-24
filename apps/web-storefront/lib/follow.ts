@@ -8,13 +8,13 @@ import { FollowTargetType } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import {
   apiClient,
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import { applyCacheTag, tenantFollowsTag } from "./cache-tags";
 import type { CachedRead } from "./cached-read";
 import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
@@ -51,7 +51,8 @@ export const toFollowTargetKind = (
  * without this storefront, so both reads also declare
  * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
-export const followsCacheTag = tenantFollowsTag;
+export const followsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:follows`;
 
 export type FollowStatusResult =
   | { isFollowing: boolean; ok: true; signedIn: boolean }
@@ -75,7 +76,7 @@ const readFollowStatus = async (
   sessionId: string
 ): Promise<CachedRead<FollowStatusResult>> => {
   "use cache: private";
-  applyCacheTag(followsCacheTag(tenantId));
+  cacheTag(followsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   if (!sessionId) {

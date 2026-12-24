@@ -2,10 +2,10 @@ import { isExpectedNullableRpcError } from "@publira/api-client/errors";
 import type { TenantSiteVerification } from "@publira/api-client/public/types";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import type { Metadata } from "next";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
-import { applyCacheTag, tenantAnalyticsSettingsTag } from "./cache-tags";
+import { tenantAnalyticsSettingsCacheTag } from "./google-tag-gateway";
 
 /** The codes the tenant proves the site is its own with, empty for none. */
 export interface SiteVerificationCodes {
@@ -52,7 +52,7 @@ export const getTenantSiteVerification = async (
     return null;
   }
 
-  applyCacheTag(tenantAnalyticsSettingsTag(normalizedTenantId));
+  cacheTag(tenantAnalyticsSettingsCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenantAnalyticsSettings({

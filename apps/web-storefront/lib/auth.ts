@@ -22,6 +22,7 @@ import type {
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { toLoginDevice } from "@publira/web-session";
 import type { LoginDevice } from "@publira/web-session";
+import { cacheTag } from "next/cache";
 import pRetry, { AbortError } from "p-retry";
 
 import { toAccountIcon } from "./account-icon";
@@ -31,7 +32,6 @@ import {
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import { applyCacheTag, tenantAccountTag } from "./cache-tags";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { mfaCodeRefusalOf, toPublicMfaChallenge } from "./mfa-shared";
 import type { MfaCodeRefusal, PublicMfaChallenge } from "./mfa-shared";
@@ -1550,14 +1550,15 @@ export const getMe = async (
  * mobile app changes both without this storefront, so the read also declares
  * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
-export const accountCacheTag = tenantAccountTag;
+export const accountCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:account`;
 
 const readMyAccount = async (
   tenantId: string,
   sessionId: string
 ): Promise<{ me: MeInfo | null; unexpected: boolean }> => {
   "use cache: private";
-  applyCacheTag(accountCacheTag(tenantId));
+  cacheTag(accountCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   if (!sessionId) {

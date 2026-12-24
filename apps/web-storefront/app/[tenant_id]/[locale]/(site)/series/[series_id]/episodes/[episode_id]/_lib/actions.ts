@@ -18,11 +18,7 @@ import { apiClient, buildSessionHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
 import { isUnauthenticatedError } from "#lib/auth-shared";
-import {
-  tenantPurchasesTag,
-  tenantReaderAccessTag,
-  tenantSeriesTag,
-} from "#lib/cache-tags";
+import { readerAccessCacheTag, seriesCacheTag } from "#lib/catalog";
 import { episodeCoinsPath } from "#lib/coins-path";
 import type { EpisodeCoinsOutcome } from "#lib/coins-path";
 import { assertSameOrigin } from "#lib/csrf";
@@ -34,6 +30,7 @@ import {
   refusedForPromotionCode,
 } from "#lib/promotion-code-form";
 import { quoteEpisodePromotionCode } from "#lib/promotion-code-quote";
+import { purchasesCacheTag } from "#lib/purchases";
 import { recordIdSchema } from "#lib/record-id";
 import { getTenantSiteInfo } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -194,8 +191,8 @@ export const startEpisodeCheckoutAction = async (
   // A code that takes the whole price off records the purchase at once, and
   // the URL answered is the episode's own return from a payment.
   if (promotionCode) {
-    updateTag(tenantReaderAccessTag(tenantId));
-    updateTag(tenantPurchasesTag(tenantId));
+    updateTag(readerAccessCacheTag(tenantId));
+    updateTag(purchasesCacheTag(tenantId));
   }
 
   redirect(checkoutURL);
@@ -360,7 +357,7 @@ export const startTipCheckoutAction = async (
       isRpcError(error, Code.FailedPrecondition) ||
       isRpcError(error, Code.NotFound)
     ) {
-      updateTag(tenantSeriesTag(tenantId, seriesPublicId));
+      updateTag(seriesCacheTag(tenantId, seriesPublicId));
     }
   }
 
@@ -441,7 +438,7 @@ export const openWithWaitFreeTicketAction = async (
 
   // A refusal changes what the gate says as well — a ticket that was not ready
   // after all is a countdown now — so the reads are dropped either way.
-  updateTag(tenantReaderAccessTag(tenantId));
+  updateTag(readerAccessCacheTag(tenantId));
 
   const returnPath = await tenantLocalePath(
     tenantId,
@@ -534,7 +531,7 @@ export const payEpisodeWithCoinsAction = async (
       outcome = "price_changed";
       // The price the gate showed came from this series' shared episode read,
       // which still holds it for every reader.
-      updateTag(tenantSeriesTag(tenantId, seriesPublicId));
+      updateTag(seriesCacheTag(tenantId, seriesPublicId));
     } else if (
       !isRpcError(
         error,
@@ -552,8 +549,8 @@ export const payEpisodeWithCoinsAction = async (
 
   // A refusal changes what the gate says as well — a balance that fell short
   // offers a pack now — so the reads are dropped either way.
-  updateTag(tenantReaderAccessTag(tenantId));
-  updateTag(tenantPurchasesTag(tenantId));
+  updateTag(readerAccessCacheTag(tenantId));
+  updateTag(purchasesCacheTag(tenantId));
 
   const returnPath = await tenantLocalePath(
     tenantId,

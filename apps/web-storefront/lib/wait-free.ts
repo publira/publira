@@ -6,10 +6,10 @@ import {
 import { ClientSurface } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import type { CachedReadResult } from "@publira/utils/cached-read";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
-import { applyCacheTag, tenantReaderAccessTag } from "./cache-tags";
+import { readerAccessCacheTag } from "./catalog";
 import { localizedReadFailure } from "./read-failure";
 
 /**
@@ -33,7 +33,7 @@ export type WaitFreeTicketState =
  * no ticket at all, which is what it shows on a series without the rule.
  *
  * `accessToken` is an argument for the reason `getEpisodeViewer` gives, and
- * the entry carries {@link tenantReaderAccessTag} so the Action that spends the
+ * the entry carries {@link readerAccessCacheTag} so the Action that spends the
  * ticket drops it together with the episode body it opened.
  */
 export const getMyWaitFreeTicketState = async (
@@ -47,11 +47,11 @@ export const getMyWaitFreeTicketState = async (
   try {
     cacheLife({ stale: 30 });
   } catch {
-    // Unit tests run without the Next.js cache runtime, same as applyCacheTag.
+    // Unit tests run without the Next.js cache runtime.
   }
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantReaderAccessTag(normalizedTenantId));
+  cacheTag(readerAccessCacheTag(normalizedTenantId));
 
   const sessionId = accessToken.trim();
 

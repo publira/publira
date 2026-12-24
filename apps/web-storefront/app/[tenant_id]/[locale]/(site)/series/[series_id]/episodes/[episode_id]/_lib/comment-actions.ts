@@ -13,15 +13,13 @@ import {
   withPublicSessionReauth,
 } from "#lib/auth-session";
 import {
-  tenantCreatorCommentsTag,
-  tenantEpisodeCommentsTag,
-} from "#lib/cache-tags";
-import {
   EPISODE_COMMENT_REPORT_REASONS,
+  episodeCommentsCacheTag,
   postEpisodeComment,
   reportEpisodeComment,
   withdrawEpisodeComment,
 } from "#lib/comments";
+import { creatorCommentsCacheTag } from "#lib/creator-pages";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   LOCALE_FIELD_NAME,
@@ -162,8 +160,8 @@ export const postEpisodeCommentAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(tenantEpisodeCommentsTag(tenantId, episodePublicId));
-  updateTag(tenantCreatorCommentsTag(tenantId));
+  updateTag(episodeCommentsCacheTag(tenantId, episodePublicId));
+  updateTag(creatorCommentsCacheTag(tenantId));
 
   return {
     message: result.awaitingApproval
@@ -217,8 +215,8 @@ export const withdrawEpisodeCommentAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(tenantEpisodeCommentsTag(tenantId, episodePublicId));
-  updateTag(tenantCreatorCommentsTag(tenantId));
+  updateTag(episodeCommentsCacheTag(tenantId, episodePublicId));
+  updateTag(creatorCommentsCacheTag(tenantId));
   const t = await getMessagesFor(locale);
 
   return {

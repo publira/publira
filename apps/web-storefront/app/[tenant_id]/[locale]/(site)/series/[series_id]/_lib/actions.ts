@@ -16,7 +16,7 @@ import { apiClient, buildSessionHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
 import { isUnauthenticatedError } from "#lib/auth-shared";
-import { tenantPurchasesTag, tenantReaderAccessTag } from "#lib/cache-tags";
+import { readerAccessCacheTag } from "#lib/catalog";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema } from "#lib/locale-form";
 import { paymentProviderFormSchema } from "#lib/payment-providers";
@@ -27,6 +27,7 @@ import {
   refusedForPromotionCode,
 } from "#lib/promotion-code-form";
 import { quoteVolumePromotionCode } from "#lib/promotion-code-quote";
+import { purchasesCacheTag } from "#lib/purchases";
 import { recordIdSchema } from "#lib/record-id";
 import { getTenantSiteInfo } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -138,8 +139,8 @@ const startCheckout = async (
   // A code that takes the whole price off records the purchase at once, and
   // the URL answered is the page's own return from a payment.
   if (promotionCode) {
-    updateTag(tenantReaderAccessTag(tenantId));
-    updateTag(tenantPurchasesTag(tenantId));
+    updateTag(readerAccessCacheTag(tenantId));
+    updateTag(purchasesCacheTag(tenantId));
   }
 
   redirect(checkoutURL);

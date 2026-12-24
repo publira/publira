@@ -9,6 +9,7 @@ import {
 import type { NotificationItem as NotificationItemMessage } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import type {
   CountUnreadNotificationsResult,
@@ -20,7 +21,6 @@ import {
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import { applyCacheTag, tenantNotificationsTag } from "./cache-tags";
 import type { CachedRead } from "./cached-read";
 import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
@@ -38,7 +38,8 @@ const defaultPageSize = 20;
  * bell. The server adds a notification without this storefront, so both reads
  * also declare `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
-export const notificationsCacheTag = tenantNotificationsTag;
+export const notificationsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:notifications`;
 
 const mapErrorMessage = (
   cause: unknown,
@@ -105,7 +106,7 @@ const readNotificationList = async (
   sessionId: string
 ): Promise<CachedRead<ListNotificationsResult>> => {
   "use cache: private";
-  applyCacheTag(notificationsCacheTag(tenantId));
+  cacheTag(notificationsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   const { locale } = input;
@@ -167,7 +168,7 @@ const readUnreadNotificationCount = async (
   sessionId: string
 ): Promise<CachedRead<CountUnreadNotificationsResult>> => {
   "use cache: private";
-  applyCacheTag(notificationsCacheTag(tenantId));
+  cacheTag(notificationsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   const t = await getMessagesFor(locale);

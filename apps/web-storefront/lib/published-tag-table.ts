@@ -5,9 +5,9 @@ import type { CursorWalkStop } from "@publira/api-client/pagination";
 import type { PublishedTag } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
-import { applyCacheTag, tenantSeriesListTag } from "./cache-tags";
 
 /** One tag at least one published series carries, beside how many carry it. */
 export interface PublishedTagItem {
@@ -49,6 +49,14 @@ export type PublishedTagTable =
   | { code: Code | null; ok: false };
 
 /**
+ * Carried by every read whose answer depends on which series are published. It
+ * is exported here rather than from `lib/catalog.ts`, which imports this
+ * module.
+ */
+export const seriesListCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:series:list`;
+
+/**
  * Every tag a published series of the tenant carries, by slug.
  *
  * The arguments are the cache key, so the tenant is the only one: a slug in
@@ -68,7 +76,7 @@ export const readPublishedTagTable = async (
   // The tag the admin console drops when a series changes the tags it carries
   // or whether it is published, which is what adds a tag to this table or
   // takes one out of it.
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
 
   const tags = new Map<string, PublishedTagItem>();
   let stop: CursorWalkStop;

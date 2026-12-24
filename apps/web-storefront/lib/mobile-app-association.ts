@@ -7,11 +7,10 @@ import {
   routeParamString,
 } from "@publira/utils/route-params";
 import type { RouteParams } from "@publira/utils/route-params";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 
 import { apiClient } from "./api-client";
-import { applyCacheTag, tenantMobileAppAssociationTag } from "./cache-tags";
 import { getTenantSiteInfo } from "./tenant";
 import { isTenantIdFormat } from "./tenant-id-format";
 
@@ -32,6 +31,13 @@ export interface TenantMobileAppAssociation {
 }
 
 /**
+ * The apps the tenant's links open in, read by `/.well-known/assetlinks.json`
+ * and `/.well-known/apple-app-site-association` alone.
+ */
+export const tenantMobileAppAssociationCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:mobile-app-association`;
+
+/**
  * The apps the tenant's links open in. A tenant the API does not know has no
  * app on either platform; `ok: false` means the API could not be asked, which
  * the association documents must not publish as "no app".
@@ -43,7 +49,7 @@ export const getTenantMobileAppAssociation = async (
   cacheLife({ stale: 30 });
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantMobileAppAssociationTag(normalizedTenantId));
+  cacheTag(tenantMobileAppAssociationCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenantMobileAppAssociation({

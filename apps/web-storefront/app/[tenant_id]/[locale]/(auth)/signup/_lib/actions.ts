@@ -17,7 +17,6 @@ import {
   tenantIdFormSchema,
 } from "#lib/auth-input";
 import { authRequestRefusalMessage } from "#lib/auth-request-refusal-message";
-import { tenantSiteTag } from "#lib/cache-tags";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   setEmailFlashCookie,
@@ -28,6 +27,7 @@ import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { passwordRefusalMessage } from "#lib/password-refusal-message";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
+import { tenantSiteCacheTag } from "#lib/tenant-resolution";
 
 import { checkConsentVersions } from "./consent";
 
@@ -141,7 +141,7 @@ export const signupAction = async (
   if (consent.kind === "changed") {
     // The form's cached pages are the stale ones, so dropping them is what
     // re-renders it with the current pages to agree to.
-    updateTag(tenantSiteTag(tenantId));
+    updateTag(tenantSiteCacheTag(tenantId));
 
     return {
       message: t("storefront.auth.errors.consent_changed"),
@@ -162,7 +162,7 @@ export const signupAction = async (
     // The page that offered the form read sign-up as open from a cache the
     // setting has since changed under, so dropping it is what re-renders the
     // page with the tenant's notice in place of the form.
-    updateTag(tenantSiteTag(tenantId));
+    updateTag(tenantSiteCacheTag(tenantId));
 
     return {
       message: t("storefront.auth.sign_up_closed.default_message"),

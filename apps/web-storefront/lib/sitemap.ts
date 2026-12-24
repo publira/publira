@@ -12,19 +12,19 @@ import {
   routeParamString,
 } from "@publira/utils/route-params";
 import type { RouteParams } from "@publira/utils/route-params";
+import { cacheTag } from "next/cache";
 import { z } from "zod";
 
 import { apiClient } from "./api-client";
 import {
-  applyCacheTag,
-  tenantCreatorsTag,
-  tenantLabelsTag,
-  tenantPagesTag,
-  tenantSeriesDetailTag,
-  tenantSeriesListTag,
-} from "./cache-tags";
+  creatorsCacheTag,
+  labelsCacheTag,
+  seriesDetailCacheTag,
+} from "./catalog";
 import { localeAlternates, publishedLocaleAlternates } from "./locale-path";
 import { publishedPageHrefFromSlug } from "./pages";
+import { pagesCacheTag } from "./published-page-slugs";
+import { seriesListCacheTag } from "./published-tag-table";
 import { getTenantPublicOrigin, getTenantSiteInfo } from "./tenant";
 import { isTenantIdFormat } from "./tenant-id-format";
 
@@ -340,11 +340,11 @@ export const getSitemapChunk = async (
   "use cache: remote";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesDetailTag(normalizedTenantId));
-  applyCacheTag(tenantLabelsTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
-  applyCacheTag(tenantPagesTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(seriesDetailCacheTag(normalizedTenantId));
+  cacheTag(labelsCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
+  cacheTag(pagesCacheTag(normalizedTenantId));
 
   const entriesPerFile = sitemapEntriesPerFile(address);
 
@@ -456,11 +456,11 @@ export const getSitemapFileTokens = async (
   "use cache: remote";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantSeriesDetailTag(normalizedTenantId));
-  applyCacheTag(tenantLabelsTag(normalizedTenantId));
-  applyCacheTag(tenantCreatorsTag(normalizedTenantId));
-  applyCacheTag(tenantPagesTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(seriesDetailCacheTag(normalizedTenantId));
+  cacheTag(labelsCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
+  cacheTag(pagesCacheTag(normalizedTenantId));
 
   let tokens: CachedReadResult<string[]>;
 

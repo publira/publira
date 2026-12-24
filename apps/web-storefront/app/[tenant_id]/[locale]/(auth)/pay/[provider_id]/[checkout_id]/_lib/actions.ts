@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { apiClient, buildClientAddressHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
-import { tenantPurchasesTag, tenantReaderAccessTag } from "#lib/cache-tags";
+import { readerAccessCacheTag } from "#lib/catalog";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   LOCALE_FIELD_NAME,
@@ -17,6 +17,7 @@ import {
   requireFormLocale,
 } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
+import { purchasesCacheTag } from "#lib/purchases";
 
 const idSchema = z.string().trim().min(1).max(255);
 
@@ -92,8 +93,8 @@ export const completeBrowserCheckoutAction = async (
     };
   }
 
-  updateTag(tenantReaderAccessTag(tenantId));
-  updateTag(tenantPurchasesTag(tenantId));
+  updateTag(readerAccessCacheTag(tenantId));
+  updateTag(purchasesCacheTag(tenantId));
 
   return { message: "", ok: true };
 };

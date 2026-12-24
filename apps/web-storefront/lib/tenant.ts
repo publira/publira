@@ -22,18 +22,18 @@ import type {
   TenantTheme,
   TenantThemeColors,
 } from "@publira/utils/theme-css-variables";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, buildClientAddressHeaders } from "./api-client";
 import { toTenantAppPayments, toTenantSales } from "./app-payments";
 import type { TenantAppPayments, TenantSales } from "./app-payments";
-import { applyCacheTag, tenantSiteTag, tenantThemeTag } from "./cache-tags";
 import { getMessagesFor } from "./messages";
 import { publishedPageHrefFromSlug } from "./pages";
 import { toPaymentProviderOptions } from "./payment-providers";
 import type { PaymentProviderOption } from "./payment-providers";
 import type { SignInProvider } from "./sign-in-provider";
 import { toSupportedLocales } from "./supported-locales";
+import { tenantSiteCacheTag } from "./tenant-resolution";
 
 /** An ISO 4217 code as the API spells it. */
 const currencyPattern = /^[A-Z]{3}$/u;
@@ -430,7 +430,7 @@ export const getTenantSiteInfo = async (
     return null;
   }
 
-  applyCacheTag(tenantSiteTag(normalizedTenantId));
+  cacheTag(tenantSiteCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenant({
@@ -546,7 +546,7 @@ export const getTenantSiteCopy = async (
     return {};
   }
 
-  applyCacheTag(tenantSiteTag(normalizedTenantId));
+  cacheTag(tenantSiteCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenant({
@@ -583,6 +583,14 @@ export interface TenantThemePalettes {
 }
 
 /**
+ * The dynamic `/theme.css` Route Handler consumes this tag through
+ * `getTenantTheme()`. Keep it distinct from site chrome, so a theme save has
+ * an explicit, auditable invalidation target.
+ */
+export const tenantThemeCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:theme`;
+
+/**
  * Reads only the colors used by `GET /theme.css`. It has its own cache entry
  * and tag, rather than sharing site chrome's entry, so an admin theme save can
  * invalidate this stylesheet's source without relying on `tenant:<id>:site`.
@@ -601,7 +609,7 @@ export const getTenantTheme = async (
     return null;
   }
 
-  applyCacheTag(tenantThemeTag(normalizedTenantId));
+  cacheTag(tenantThemeCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenant({
@@ -926,7 +934,7 @@ export const getTenantLegalPages = async (
     return {};
   }
 
-  applyCacheTag(tenantSiteTag(normalizedTenantId));
+  cacheTag(tenantSiteCacheTag(normalizedTenantId));
 
   try {
     const response = await apiClient.tenant.getTenantLegalPages({

@@ -17,21 +17,17 @@ import type {
 } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import type { CachedReadResult } from "@publira/utils/cached-read";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import {
   apiClient,
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import {
-  applyCacheTag,
-  tenantLabelsTag,
-  tenantSeriesListTag,
-} from "./cache-tags";
-import { toLabelListItem, toSeriesListItem } from "./catalog";
+import { labelsCacheTag, toLabelListItem, toSeriesListItem } from "./catalog";
 import type { LabelListItem, SeriesListItem } from "./catalog";
 import { getMessagesFor } from "./messages";
+import { seriesListCacheTag } from "./published-tag-table";
 import { localizedReadFailure } from "./read-failure";
 
 /** The unit a plan bills every `intervalCount` of. */
@@ -221,12 +217,12 @@ export const listSubscriptionPlans = async (
   try {
     cacheLife("minutes");
   } catch {
-    // Unit tests run without the Next.js cache runtime, same as applyCacheTag.
+    // Unit tests run without the Next.js cache runtime.
   }
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantSeriesListTag(normalizedTenantId));
-  applyCacheTag(tenantLabelsTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(labelsCacheTag(normalizedTenantId));
 
   let response: Awaited<
     ReturnType<typeof apiClient.subscription.listSubscriptionPlans>

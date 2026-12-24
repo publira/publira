@@ -41,6 +41,8 @@ const catalog = vi.hoisted(() => ({
   searchPublishedSeries: vi.fn(),
 }));
 
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+
 vi.mock("./api-client", () => ({
   apiClient: { catalog },
   buildSessionHeaders: (sessionId: string) => ({

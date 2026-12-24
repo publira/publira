@@ -13,6 +13,7 @@ import type {
 import type { Locale } from "@publira/i18n";
 import { parseInstant } from "@publira/utils";
 import type { CachedReadResult } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import { toAccountIcon } from "./account-icon";
 import {
@@ -21,7 +22,6 @@ import {
   resolveAccessToken,
 } from "./api-client";
 import type { AccountIcon } from "./auth";
-import { applyCacheTag, tenantEpisodeCommentsTag } from "./cache-tags";
 import { getMessagesFor } from "./messages";
 import { localizedReadFailure } from "./read-failure";
 
@@ -162,6 +162,19 @@ const toOwnComment = (
 });
 
 /**
+ * The cached public comment list of one episode. Posting and withdrawing both
+ * change what it answers, so the Actions behind those controls drop it.
+ *
+ * The viewer's own comments are read uncached and carry no tag: nothing holds
+ * them, so there is nothing to invalidate.
+ */
+export const episodeCommentsCacheTag = (
+  tenantId: string,
+  episodePublicId: string
+): string =>
+  `tenant:${tenantId.trim()}:episode:${episodePublicId.trim()}:comments`;
+
+/**
  * One page of the episode's published comments, newest first.
  *
  * Public and identical for every reader, which is what lets it be cached: a
@@ -178,7 +191,7 @@ export const listEpisodeComments = async (
   input: ListEpisodeCommentsInput
 ): Promise<CachedReadResult<EpisodeCommentPage>> => {
   "use cache";
-  applyCacheTag(tenantEpisodeCommentsTag(tenantId, input.episodePublicId));
+  cacheTag(episodeCommentsCacheTag(tenantId, input.episodePublicId));
 
   try {
     const response = await apiClient.comment.listEpisodeComments({

@@ -2,20 +2,32 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import { ClientSurface } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getPublishedCreatorDetail, listPublishedCreators } from "./creators";
+import {
+  getPublishedCreatorDetail,
+  listPublishedCreators,
+  searchPublishedCreators,
+} from "./creators";
 
-const { mockGetPublishedCreatorDetail, mockListPublishedCreators } = vi.hoisted(
-  () => ({
-    mockGetPublishedCreatorDetail: vi.fn(),
-    mockListPublishedCreators: vi.fn(),
-  })
-);
+const {
+  mockCacheTag,
+  mockGetPublishedCreatorDetail,
+  mockListPublishedCreators,
+  mockSearchPublishedCreators,
+} = vi.hoisted(() => ({
+  mockCacheTag: vi.fn(),
+  mockGetPublishedCreatorDetail: vi.fn(),
+  mockListPublishedCreators: vi.fn(),
+  mockSearchPublishedCreators: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({ cacheTag: mockCacheTag }));
 
 vi.mock("./api-client", () => ({
   apiClient: {
     catalog: {
       getPublishedCreatorDetail: mockGetPublishedCreatorDetail,
       listPublishedCreators: mockListPublishedCreators,
+      searchPublishedCreators: mockSearchPublishedCreators,
     },
   },
 }));
@@ -95,6 +107,7 @@ describe("listPublishedCreators", () => {
       tenant: { tenantId: "TENANT_1" },
       token: "",
     });
+    expect(mockCacheTag.mock.calls).toEqual([["tenant:TENANT_1:creators"]]);
   });
 
   it("If acquisition fails, return the failure value without throwing", async () => {
@@ -108,6 +121,22 @@ describe("listPublishedCreators", () => {
       message: "Could not connect to the server. Please try again later.",
       ok: false,
     });
+  });
+});
+
+describe("searchPublishedCreators", () => {
+  it("carries the Author tag and the tag a publish drops", async () => {
+    mockSearchPublishedCreators.mockResolvedValueOnce({});
+
+    await searchPublishedCreators(" TENANT_1 ", {
+      locale: "en",
+      query: "Creator",
+    });
+
+    expect(mockCacheTag.mock.calls).toEqual([
+      ["tenant:TENANT_1:creators"],
+      ["tenant:TENANT_1:series:list"],
+    ]);
   });
 });
 

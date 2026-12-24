@@ -10,13 +10,13 @@ import { EpisodeRatingMode } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import {
   apiClient,
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import { applyCacheTag, tenantEpisodeRatingsTag } from "./cache-tags";
 import type { CachedRead } from "./cached-read";
 import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
 import type { EpisodeReactionMode } from "./episode-rating-state";
@@ -40,7 +40,8 @@ export type {
  * without this storefront, so the read also declares
  * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
-export const episodeRatingsCacheTag = tenantEpisodeRatingsTag;
+export const episodeRatingsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:episode-ratings`;
 
 const toScore = (score: number | undefined): number => {
   if (score === undefined || score < 0) {
@@ -85,7 +86,7 @@ const readMyEpisodeRating = async (
   sessionId: string
 ): Promise<CachedRead<EpisodeRatingStatusResult>> => {
   "use cache: private";
-  applyCacheTag(episodeRatingsCacheTag(tenantId));
+  cacheTag(episodeRatingsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   if (!sessionId) {

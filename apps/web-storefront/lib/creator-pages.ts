@@ -21,17 +21,13 @@ import type {
 } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import {
   apiClient,
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import {
-  applyCacheTag,
-  tenantCreatorCommentsTag,
-  tenantCreatorPagesTag,
-} from "./cache-tags";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { toPublicComment } from "./comments";
 import type { EpisodeCommentItem } from "./comments";
@@ -380,6 +376,16 @@ const toCreatorCommentItem = (
       }
     : null;
 
+/**
+ * The private reads of the Author pages: the Authors the signed-in reader is
+ * linked to, their figures, their closed statements, and the comments on their
+ * episodes. Nothing this app does changes the first three, so no Action clears
+ * it and the reads declare `OUTSIDE_CHANGE_CACHE_LIFE`; the comments carry
+ * {@link creatorCommentsCacheTag} as well.
+ */
+export const creatorPagesCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:creator-pages`;
+
 const readMyCreators = async (
   tenantId: string,
   locale: Locale,
@@ -387,7 +393,7 @@ const readMyCreators = async (
 ): Promise<CachedCreatorPageRead<MyCreators>> => {
   "use cache: private";
 
-  applyCacheTag(tenantCreatorPagesTag(tenantId));
+  cacheTag(creatorPagesCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   if (!sessionId) {
@@ -431,7 +437,7 @@ const readMyCreatorStats = async (
 ): Promise<CachedCreatorPageRead<MyCreatorStats>> => {
   "use cache: private";
 
-  applyCacheTag(tenantCreatorPagesTag(tenantId));
+  cacheTag(creatorPagesCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   const { creatorId, locale, token } = input;
@@ -488,7 +494,7 @@ const readMyCreatorStatements = async (
 ): Promise<CachedCreatorPageRead<MyCreatorStatementPage>> => {
   "use cache: private";
 
-  applyCacheTag(tenantCreatorPagesTag(tenantId));
+  cacheTag(creatorPagesCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   const { creatorId, locale, token } = input;
@@ -544,7 +550,7 @@ const readMyCreatorStatement = async (
 ): Promise<CachedCreatorPageRead<MyCreatorStatementDetail>> => {
   "use cache: private";
 
-  applyCacheTag(tenantCreatorPagesTag(tenantId));
+  cacheTag(creatorPagesCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   const { creatorId, locale, period, token } = input;
@@ -599,6 +605,14 @@ export const getMyCreatorStatement = async (
     options
   );
 
+/**
+ * The comments an Author reads of all their episodes. Posting and withdrawing
+ * a comment change it, and the Action behind either cannot tell which Authors
+ * the episode credits, so the tag covers every Author of the tenant.
+ */
+export const creatorCommentsCacheTag = (tenantId: string): string =>
+  `tenant:${tenantId.trim()}:creator-pages:comments`;
+
 const readMyCreatorComments = async (
   tenantId: string,
   input: { creatorId: string; locale: Locale; token: string },
@@ -606,8 +620,8 @@ const readMyCreatorComments = async (
 ): Promise<CachedCreatorPageRead<MyCreatorCommentPage>> => {
   "use cache: private";
 
-  applyCacheTag(tenantCreatorPagesTag(tenantId));
-  applyCacheTag(tenantCreatorCommentsTag(tenantId));
+  cacheTag(creatorPagesCacheTag(tenantId));
+  cacheTag(creatorCommentsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
   const { creatorId, locale, token } = input;

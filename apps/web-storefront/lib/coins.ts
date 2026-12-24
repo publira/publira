@@ -17,13 +17,14 @@ import type {
 } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import type { CachedReadResult } from "@publira/utils/cached-read";
+import { cacheTag } from "next/cache";
 
 import {
   apiClient,
   buildSessionHeaders,
   resolveAccessToken,
 } from "./api-client";
-import { applyCacheTag, tenantSeriesDetailTag } from "./cache-tags";
+import { seriesDetailCacheTag } from "./catalog";
 import { getMessagesFor } from "./messages";
 import { localizedReadFailure } from "./read-failure";
 import { servedLocaleFrom } from "./served-locale";
@@ -282,7 +283,7 @@ export const getCoinSettings = async (
   "use cache";
 
   const normalizedTenantId = tenantId.trim();
-  applyCacheTag(tenantSeriesDetailTag(normalizedTenantId));
+  cacheTag(seriesDetailCacheTag(normalizedTenantId));
 
   let response;
 
