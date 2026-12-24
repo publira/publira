@@ -8,12 +8,14 @@ describe("parseSeriesFilters", () => {
       parseSeriesFilters({
         age_rating: " r15 ",
         label_id: " 018f0e6a-1000-7000-8000-000000000001 ",
+        q: " Moonlit Harbor ",
         status: " completed ",
         token: " page-token ",
       })
     ).toEqual({
       ageRating: "r15",
       labelId: "018f0e6a-1000-7000-8000-000000000001",
+      query: "Moonlit Harbor",
       status: "completed",
       token: "page-token",
     });
@@ -24,9 +26,16 @@ describe("parseSeriesFilters", () => {
       parseSeriesFilters({
         age_rating: "unknown",
         label_id: "LABEL001",
+        q: ["first", "second"],
         status: ["ongoing", "completed"],
         token: ["first", "second"],
       })
-    ).toEqual({ ageRating: "", labelId: "", status: "", token: "" });
+    ).toEqual({
+      ageRating: "",
+      labelId: "",
+      query: "",
+      status: "",
+      token: "",
+    });
   });
 });

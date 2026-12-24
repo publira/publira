@@ -1,5 +1,11 @@
 import type { EpisodeItem, UnchangedEpisodeCreditItem } from "#lib/episode";
 
+/**
+ * What the create form's second submit control posts as `after_create`, to go
+ * on to the next episode of the series rather than to the one just created.
+ */
+export const AFTER_CREATE_ANOTHER = "another";
+
 export type EpisodeMutationMode = "create";
 
 export type EpisodeActionState =

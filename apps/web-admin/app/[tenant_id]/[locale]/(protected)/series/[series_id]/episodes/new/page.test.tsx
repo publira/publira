@@ -59,6 +59,9 @@ vi.mock("#components/console-help-link", () => ({
   ConsoleHelpLink: () => null,
 }));
 
+// It reads the router, which only an app rendering provides.
+vi.mock("#components/flash-toast", () => ({ FlashToast: () => null }));
+
 vi.mock("../_components/episode-form", () => ({ EpisodeForm: () => null }));
 
 // Its Actions are `"use server"`, so the module cannot be evaluated here.

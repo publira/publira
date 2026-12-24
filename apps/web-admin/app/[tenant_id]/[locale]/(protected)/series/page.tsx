@@ -66,6 +66,7 @@ const SeriesManagerData = async ({
     listSeries({
       ageRating: filters.ageRating || undefined,
       labelId: filters.labelId || undefined,
+      query: filters.query || undefined,
       status: filters.status || undefined,
       token: filters.token,
     }),
@@ -79,6 +80,7 @@ const SeriesManagerData = async ({
       ? buildQueryString({
           age_rating: filters.ageRating,
           label_id: filters.labelId,
+          q: filters.query,
           status: filters.status,
           token,
         })

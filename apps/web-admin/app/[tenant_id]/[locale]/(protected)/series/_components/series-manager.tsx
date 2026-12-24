@@ -4,6 +4,7 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
+import { Input } from "@publira/ui-components/input";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
@@ -54,6 +55,9 @@ export interface SeriesLabelOption {
   id: string;
   name: string;
 }
+
+/** The most characters `ListSeries` takes in a query. */
+const SERIES_QUERY_MAX_LENGTH = 255;
 
 const SeriesFilterFieldSkeleton = () => (
   <div className="grid gap-2">
@@ -181,6 +185,21 @@ const SeriesFiltersForm = ({
   locale: Locale;
 }) => (
   <form className="flex flex-wrap items-end gap-4">
+    <Field.Root className="w-72">
+      <Field.Label>
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Message message="admin.series.filter.query" />
+        </Suspense>
+      </Field.Label>
+      <Field.Content>
+        <Input
+          defaultValue={filters.query}
+          maxLength={SERIES_QUERY_MAX_LENGTH}
+          name="q"
+          type="search"
+        />
+      </Field.Content>
+    </Field.Root>
     <Suspense fallback={<SeriesFilterFieldSkeleton />}>
       <SeriesStatusFilter filters={filters} locale={locale} />
     </Suspense>
@@ -306,6 +325,7 @@ const SeriesAgeRatingMessage = ({
 
 const SeriesListBody = ({
   canEdit,
+  filtered,
   hasPageLinks,
   itemLabel,
   listErrorMessage,
@@ -315,6 +335,8 @@ const SeriesListBody = ({
   timeZone,
 }: {
   canEdit: boolean;
+  /** Whether a filter narrows the list, so an empty one is not an empty catalog. */
+  filtered: boolean;
   hasPageLinks: boolean;
   /**
    * What the list holds, for the empty state's sentence. The async parent
@@ -343,6 +365,25 @@ const SeriesListBody = ({
           </SectionError.Description>
         </SectionError.Heading>
       </SectionError.Root>
+    );
+  }
+
+  if (series.length === 0 && filtered) {
+    return (
+      <CursorPageEmptyState hasPageLinks={hasPageLinks} itemLabel={itemLabel}>
+        <EmptyState.Heading>
+          <EmptyState.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+              <Message message="admin.series.empty_filtered_title" />
+            </Suspense>
+          </EmptyState.Title>
+          <EmptyState.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+              <Message message="admin.series.empty_filtered_description" />
+            </Suspense>
+          </EmptyState.Description>
+        </EmptyState.Heading>
+      </CursorPageEmptyState>
     );
   }
 
@@ -424,6 +465,10 @@ const SeriesListBody = ({
                 <span>{item.title}</span>
                 <SeriesAvailabilityBadge availability={item.availability} />
               </div>
+              {/* What tells apart two series of the same title. */}
+              <span className="text-xs font-normal text-muted-foreground">
+                {item.publicId}
+              </span>
             </Table.Cell>
             <Table.Cell>{item.labelName || "-"}</Table.Cell>
             <Table.Cell>
@@ -513,6 +558,12 @@ export const SeriesManager = async ({
       <SeriesFiltersForm filters={filters} labels={labels} locale={locale} />
       <SeriesListBody
         canEdit={canEdit}
+        filtered={Boolean(
+          filters.ageRating ||
+          filters.labelId ||
+          filters.query ||
+          filters.status
+        )}
         hasPageLinks={hasPageLinks}
         itemLabel={t("admin.series.title")}
         listErrorMessage={listErrorMessage}

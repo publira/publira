@@ -18,6 +18,7 @@ import type {
 interface ParseSeriesFiltersInput {
   age_rating?: SearchParamValue;
   label_id?: SearchParamValue;
+  q?: SearchParamValue;
   status?: SearchParamValue;
   token?: SearchParamValue;
 }
@@ -26,6 +27,8 @@ export interface SeriesFilters {
   ageRating: SeriesAgeRatingValue | "";
   /** The primary key of the label the list is narrowed to, empty for all. */
   labelId: string;
+  /** Part of a title, or a whole series ID, empty for all. */
+  query: string;
   status: SeriesStatusValue | "";
   token: string;
 }
@@ -39,6 +42,7 @@ const seriesFiltersSchema = z.object({
   label_id: searchParamString({ fallback: "" }).pipe(
     z.union([z.literal(""), z.guid()]).catch("")
   ),
+  q: searchParamString({ fallback: "" }),
   status: searchParamEnum(SERIES_STATUS_VALUES, { fallback: "" }),
   token: searchParamCursorToken(),
 });
@@ -51,6 +55,7 @@ export const parseSeriesFilters = (
   return {
     ageRating: parsed.age_rating,
     labelId: parsed.label_id,
+    query: parsed.q,
     status: parsed.status,
     token: parsed.token,
   };

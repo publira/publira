@@ -159,6 +159,23 @@ describe("listSeries", () => {
     );
   });
 
+  it("sends a search query as it was given", async () => {
+    mockListSeries.mockResolvedValue({ series: [] });
+
+    const { listSeries } = await import("./series");
+    await listSeries({ query: "Moonlit Harbor" });
+
+    expect(mockListSeries).toHaveBeenCalledWith(
+      {
+        limit: 20,
+        query: "Moonlit Harbor",
+        tenant: { tenantId: "TENANT001" },
+        token: "",
+      },
+      { headers: { Authorization: "Bearer service-token" } }
+    );
+  });
+
   it("returns the keyset order of the server without re-sorting it", async () => {
     mockListSeries.mockResolvedValue({
       series: [

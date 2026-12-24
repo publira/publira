@@ -2344,6 +2344,8 @@
       "list_error": "无法显示系列",
       "empty_title": "尚未登记任何系列。",
       "empty_description": "请从新建系列页面创建系列。",
+      "empty_filtered_title": "没有符合这些条件的系列。",
+      "empty_filtered_description": "请换一个标题或输入完整的系列ID搜索，或重置筛选条件。",
       "new_action": "创建系列",
       "edit_action": "编辑",
       "episodes_action": "章节",
@@ -2355,6 +2357,7 @@
       "pagination_aria": "系列列表分页",
       "pagination_description": "按时间从新到旧排列，每页最多{$count}条。",
       "filter": {
+        "query": "标题或ID",
         "status": "连载状态",
         "status_all": "所有连载状态",
         "age_rating": "年龄分级",
@@ -2541,6 +2544,7 @@
         "select_page": "全选本页",
         "select_episode": "选择{$title}",
         "create_action": "创建章节",
+        "create_another_action": "创建下一章节",
         "back_to_series": "返回系列",
         "back_to_list": "返回列表",
         "created": "章节已创建。",
@@ -2676,6 +2680,7 @@
         },
         "form": {
           "create": "提交章节",
+          "create_and_add_another": "提交并创建下一章节",
           "submitting": "正在提交…",
           "title": "标题",
           "title_placeholder": "示例：第1章 — 开始的早晨",

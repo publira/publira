@@ -33,11 +33,13 @@ Choose **Create** on the episode list and fill in:
 - **Publication date and time**: when the episode is published, read in the tenant's time zone. Leave it empty to create a draft. A new episode has no pages yet, and an episode is never published without them, so a time that has already passed schedules it: it goes out once its pages are added, as [When a scheduled episode appears](#when-a-scheduled-episode-appears) describes.
 - **Shown on** and **Sold on**: where the episode can be found and bought, as [Shown on and Sold on](#shown-on-and-sold-on) describes. Both start by following the series.
 
-![The Create episode form: Title, Price, Reading period, Rental price, Rental period, the note that a free episode needs no preview pages, Publication date and time, Shown on, Sold on, and Create episode.](./episodes-create-form.png)
+![The Create episode form: Title, Price, Reading period, Rental price, Rental period, the note that a free episode needs no preview pages, Publication date and time, Shown on, Sold on, Create episode, and Create and add another.](./episodes-create-form.png)
 
 **Price**, **Reading period**, the rental, and **Preview pages** can be [changed later](#changing-the-price-and-reading-period). [Selling episodes](../4-selling-episodes.md#price-and-reading-period) explains them.
 
 Choose **Create episode**. The episode is created with the Authors credited on the series, and its edit screen opens to add its pages.
+
+To enter several episodes in a row, choose **Create and add another** instead. The episode is created the same way, and an empty form for the next one in the same series opens. Nothing carries over from the episode before, its publication time included, so each stays a draft until it is given one of its own. **Create another episode**, on an episode's edit screen, opens the same empty form. When an episode cannot be created, the form stays open with what was entered.
 
 ## Changing the title
 
