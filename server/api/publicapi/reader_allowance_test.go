@@ -66,9 +66,10 @@ var sessionWritesSpendingNoAllowance = map[string]string{
 // allowanceCharges are the functions whose call spends an allowance: the one
 // every reader and client action is charged through, and the step-up check of
 // the RPCs that ask for the account's password on top of the session, which
-// the email change charges through the password proof of the flow it shares
-// with the consoles, credentialflow.Password.
-var allowanceCharges = []string{"chargeAction", "ChargeStepUp", "credentialflow.Password"}
+// the email change and the password change charge inside the flows they share
+// with the consoles: the one through its password proof,
+// credentialflow.Password, the other by itself.
+var allowanceCharges = []string{"chargeAction", "ChargeStepUp", "credentialflow.Password", "credentialflow.ChangePassword"}
 
 // packageReferences maps every function and method of this package to the
 // names its body refers to. A method is keyed by its name alone, without its

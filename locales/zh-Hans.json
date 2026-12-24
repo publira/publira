@@ -37,12 +37,12 @@
     },
     "admin_console_password_changed_notice": {
       "action": "重设密码",
-      "body": "您管理控制台账户的密码已通过密码重设链接变更。",
+      "body": "您管理控制台账户的密码已变更。",
       "email": "邮箱地址：{$email}",
       "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
       "heading": "管理控制台密码已变更",
       "preview": "您管理控制台账户的密码已变更。",
-      "sessions": "您在所有设备上的登录均已退出，需要使用新密码重新登录。",
+      "sessions": "您其他设备上的登录已退出，需要使用新密码重新登录。",
       "subject": "{$tenant_name}管理控制台密码已变更",
       "warning": "如果这不是您本人的操作，请立即重设密码。"
     },
@@ -118,12 +118,12 @@
     },
     "platform_console_password_changed_notice": {
       "action": "重设密码",
-      "body": "您平台控制台账户的密码已通过密码重设链接变更。",
+      "body": "您平台控制台账户的密码已变更。",
       "email": "邮箱地址：{$email}",
       "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
       "heading": "平台控制台密码已变更",
       "preview": "您平台控制台账户的密码已变更。",
-      "sessions": "您在所有设备上的登录均已退出，需要使用新密码重新登录。",
+      "sessions": "您其他设备上的登录已退出，需要使用新密码重新登录。",
       "subject": "Publira平台控制台密码已变更",
       "warning": "如果这不是您本人的操作，请立即重设密码。"
     },

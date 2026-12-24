@@ -34,6 +34,7 @@ var levelFreeProcedures = []string{
 	"/publira.admin.v1.AdminAuthService/Logout",
 	"/publira.admin.v1.AdminAuthService/RequestPasswordReset",
 	"/publira.admin.v1.AdminAuthService/ConfirmPasswordReset",
+	"/publira.admin.v1.AdminAuthService/ChangePassword",
 	"/publira.admin.v1.AdminAuthService/GetMe",
 	"/publira.admin.v1.AdminAuthService/GetTenantByDomain",
 	"/publira.admin.v1.AdminAuthService/GetTenantAdminInvitationState",

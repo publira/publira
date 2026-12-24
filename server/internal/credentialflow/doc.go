@@ -1,7 +1,7 @@
-// Package credentialflow is the email change and the password reset that the
-// site, the tenant console, and the Platform Console share: asking for a new
-// address and confirming it from both mailboxes, and setting a password from a
-// mailed link.
+// Package credentialflow is the email change, the password reset, and the
+// password change that the site, the tenant console, and the Platform Console
+// share: asking for a new address and confirming it from both mailboxes,
+// setting a password from a mailed link, and replacing one while signed in.
 //
 // The flows are written once over [Store], which each API implements for its
 // own principal: readers and tenant staff over the tenant's users rows, which
@@ -42,6 +42,15 @@
 // account held, and queues the notice of the change in the same transaction:
 // someone who read the mailbox long enough to follow a link would otherwise
 // leave nothing behind once they deleted the mail.
+//
+// # Changing the password
+//
+// A signed-in account replaces its password by giving the current one, which
+// stands in for the mailed link. The change ends every session the account
+// held and queues the same notice a reset does, in one transaction, and
+// withdraws the reset links mailed before it. The session the request was made
+// on ends with the others, so the answer carries one that replaces it: whoever
+// made the change stays signed in, and every other device signs in again.
 //
 // # The answers
 //

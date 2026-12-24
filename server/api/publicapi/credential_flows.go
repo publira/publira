@@ -66,6 +66,7 @@ var readerCredentialActions = map[credentialflow.Action]string{
 	credentialflow.ActionEmailChangeRequest:   "email_change_request",
 	credentialflow.ActionEmailChangeConfirm:   "email_change_confirm",
 	credentialflow.ActionPasswordResetConfirm: "password_reset_confirm",
+	credentialflow.ActionPasswordChange:       "password_change",
 }
 
 func (c readerCredentials) Audit(ctx context.Context, action credentialflow.Action, outcome credentialflow.Outcome, accountID, reason string) {

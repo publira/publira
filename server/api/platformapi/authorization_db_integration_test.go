@@ -90,6 +90,7 @@ func TestDBPlatformOpenProceduresWithoutCredentials(t *testing.T) {
 		publirasplatformv1connect.PlatformAuthServiceGetMfaStatusProcedure:               connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceDisableMfaProcedure:                 connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceRegenerateMfaRecoveryCodesProcedure: connect.CodeUnauthenticated,
+		publirasplatformv1connect.PlatformAuthServiceChangePasswordProcedure:             connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceRequestEmailChangeProcedure:         connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure:         connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure:       connect.CodeUnauthenticated,

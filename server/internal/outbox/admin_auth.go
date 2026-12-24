@@ -63,16 +63,16 @@ func AdminEmailChangedNoticeEmailIdempotencyKey(tokenID uuid.UUID) string {
 }
 
 // AdminPasswordChangedNoticeEmailPayload names the console account whose
-// password a reset link set. The reset leaves the account's own row as the one
-// thing the notice points at, as [ReaderPasswordChangedNoticeEmailPayload]
-// does for a reader.
+// password was changed, by a reset link or by the account itself. The change
+// leaves the account's own row as the one thing the notice points at, as
+// [ReaderPasswordChangedNoticeEmailPayload] does for a reader.
 type AdminPasswordChangedNoticeEmailPayload struct {
 	TenantID string `json:"tenant_id"`
 	UserID   string `json:"user_id"`
 }
 
 // AdminPasswordChangedNoticeEmailIdempotencyKey is the outbox key of the
-// notice that a reset link set userID's password, leaving the account on
+// notice that userID's password was changed, leaving the account on
 // credentialsVersion: the version tells this change apart from the next one,
 // and a retry of the same change from a second notice.
 func AdminPasswordChangedNoticeEmailIdempotencyKey(userID uuid.UUID, credentialsVersion int32) string {
@@ -346,13 +346,13 @@ func adminEmailChangedNoticeEmailRequest(delivery tenantDelivery, previousEmail,
 	}
 }
 
-// NewAdminPasswordChangedNoticeEmailHandler tells a member of staff that a
-// reset link set the password on their console account. Whoever could read
-// the mailbox long enough to follow a link leaves nothing behind once the mail
-// is deleted, so this notice is the one report of it, and its link is the
-// console's reset form: the way back in for the owner of the mailbox, and no
-// help to whoever made the change. An account deleted since has nobody left to
-// tell.
+// NewAdminPasswordChangedNoticeEmailHandler tells a member of staff that the
+// password on their console account was changed. Whoever got hold of the old
+// password, or could read the mailbox long enough to follow a reset link,
+// leaves nothing else behind, so this notice is the one report of it, and its
+// link is the console's reset form: the way back in for the owner of the
+// mailbox, and no help to whoever made the change. An account deleted since
+// has nobody left to tell.
 func NewAdminPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {

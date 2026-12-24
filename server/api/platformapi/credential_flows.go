@@ -57,6 +57,7 @@ var operatorCredentialActions = map[credentialflow.Action]string{
 	credentialflow.ActionEmailChangeRequest:   "platform_email_change_request",
 	credentialflow.ActionEmailChangeConfirm:   "platform_email_change_confirm",
 	credentialflow.ActionPasswordResetConfirm: "platform_password_reset_confirm",
+	credentialflow.ActionPasswordChange:       "platform_password_change",
 }
 
 func (operatorCredentials) Audit(ctx context.Context, action credentialflow.Action, outcome credentialflow.Outcome, accountID, reason string) {

@@ -87,7 +87,7 @@ How a subsystem decides or records something is explained in the doc comment of 
 - `internal/contentstats`: the daily aggregates, the comment count among them
 - `internal/auth`: the token audiences, and the media tokens an image URL carries for a reader, a free body, and a console preview
 - `internal/mfaflow`, `internal/mfa`, and `internal/tenantwebauthn`: the second factor of the tenant consoles, the site, and the Platform Console, the challenge that stands in for a session until it is answered, and the console's passkeys
-- `internal/credentialflow`: the email change and the password reset of the site, the tenant console, and the Platform Console, with what each confirmation link answers
+- `internal/credentialflow`: the email change, the password reset, and the signed-in password change of the site, the tenant console, and the Platform Console, with what each confirmation link answers
 
 ## Graceful shutdown
 

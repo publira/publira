@@ -321,6 +321,26 @@ message AdminAuthServiceConfirmPasswordResetResponse {
   bool confirmed = 1;
 }
 
+message AdminAuthServiceChangePasswordRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // A wrong one is invalid_argument on this field, and spends the account's
+  // step-up allowance, the one RequestEmailChange spends. Past the allowance
+  // the RPC is resource_exhausted, the right password included.
+  string current_password = 2;
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. The
+  // current password sent again is refused on this field with an empty reason.
+  string new_password = 3;
+}
+
+message AdminAuthServiceChangePasswordResponse {
+  // The session that replaces the one the request was made on, which the
+  // change ended with every other session of the account. The console keeps its
+  // user signed in with it.
+  publira.types.v1.AccessToken access_token = 1;
+}
+
 message AdminAuthServiceGetMeRequest {
   publira.types.v1.TenantContext tenant = 1;
 }
@@ -469,8 +489,8 @@ message AdminAuthServiceConfirmEmailChangeResponse {
 message AdminAuthServiceReauthenticateRequest {
   publira.types.v1.TenantContext tenant = 1;
   // The account's password. A wrong one is invalid_argument on this field,
-  // and spends the account's step-up allowance, the one RequestEmailChange
-  // spends.
+  // and spends the account's step-up allowance, the one ChangePassword and
+  // RequestEmailChange spend.
   string password = 2;
   // A code, a recovery code, or a passkey's assertion, for an account that
   // holds a second factor: failed_precondition for one that holds none.
@@ -493,6 +513,11 @@ service AdminAuthService {
   rpc Logout(AdminAuthServiceLogoutRequest) returns (AdminAuthServiceLogoutResponse) {}
   rpc RequestPasswordReset(AdminAuthServiceRequestPasswordResetRequest) returns (AdminAuthServiceRequestPasswordResetResponse) {}
   rpc ConfirmPasswordReset(AdminAuthServiceConfirmPasswordResetRequest) returns (AdminAuthServiceConfirmPasswordResetResponse) {}
+  // Sets a new password for the signed-in account, who proves it with the
+  // current one. Every session the account holds ends, the reset links mailed
+  // to it before stop working, and a notice of the change is mailed to its
+  // address.
+  rpc ChangePassword(AdminAuthServiceChangePasswordRequest) returns (AdminAuthServiceChangePasswordResponse) {}
   rpc GetMe(AdminAuthServiceGetMeRequest) returns (AdminAuthServiceGetMeResponse) {}
   // The tenant whose console host is the first of domains any tenant serves.
   // not_found when none is, and failed_precondition with the ErrorInfo reason
