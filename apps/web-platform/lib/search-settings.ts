@@ -1,7 +1,8 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  rpcErrorDisposition,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
 import type {
@@ -13,20 +14,20 @@ import type {
 } from "@publira/api-client/platform/types";
 import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
   SHARED_READ_CACHE_LIFE,
   apiClient,
   buildSessionHeaders,
-  resolveAccessToken,
   withServiceHeaders,
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
-import { rethrowUnauthenticatedRpcError } from "./auth-shared";
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
 import { getLocale, getPlatformLocale } from "./locale";
 import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
@@ -38,6 +39,7 @@ import type {
   PlatformSearchServing,
   PlatformSearchSettings,
 } from "./search-settings-shared";
+import { resolveAccessToken } from "./session";
 import { platformSettingsFailureMessage } from "./settings-error";
 import { stepUpCallOptions } from "./step-up";
 

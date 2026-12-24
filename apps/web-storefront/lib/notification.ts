@@ -8,7 +8,11 @@ import {
 } from "@publira/api-client/errors";
 import type { NotificationItem as NotificationItemMessage } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
 import type {
@@ -16,18 +20,14 @@ import type {
   ListNotificationsResult,
   NotificationItem,
 } from "../app/[tenant_id]/[locale]/(site)/notifications/notification-types";
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
-import type { CachedRead } from "./cached-read";
-import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import {
   notificationDisplay,
   parseNotificationPayload,
 } from "./notification-copy";
+import { resolveAccessToken } from "./session";
 import { getTenantDisplayTimeZone } from "./tenant";
 
 const defaultPageSize = 20;

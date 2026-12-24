@@ -12,8 +12,8 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
-import { getTenantAdminInvitationState } from "#lib/admin-auth";
-import type { TenantAdminInvitationState } from "#lib/admin-auth";
+import { getTenantAdminInvitationState } from "#lib/auth";
+import type { TenantAdminInvitationState } from "#lib/auth";
 import { getMessages } from "#lib/get-messages";
 import { getTenantId } from "#lib/tenant-id";
 

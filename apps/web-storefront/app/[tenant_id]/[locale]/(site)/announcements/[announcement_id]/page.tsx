@@ -11,9 +11,7 @@ import {
   parseRouteParams,
   routeParamString,
 } from "@publira/utils/route-params";
-import { readHostCookie } from "@publira/web-session/cookie-name";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -23,12 +21,12 @@ import { Message } from "#components/message";
 import { PageLoadError } from "#components/page-load-error";
 import { getAnnouncementForReader } from "#lib/announcements";
 import { withPublicSessionReauth } from "#lib/auth-session";
-import { PUBLIC_SESSION_COOKIE_NAME } from "#lib/auth-shared";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { descriptionFromBody, pageOpenGraphMetadata } from "#lib/open-graph";
 import { toSafeOperatorLinkUrl } from "#lib/operator-link";
 import { fallbackLanguage } from "#lib/served-locale";
+import { resolveAccessToken } from "#lib/session";
 import { getSiteOpenGraphCard } from "#lib/site-open-graph-card";
 import { getTenantDisplayTimeZone } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
@@ -45,8 +43,8 @@ const announcementDetailParamsSchema = z.object({
 
 /**
  * The announcement as the visitor who opened it may see it. A public one is the
- * shared read; a targeted one is read again with the session, only when its
- * cookie is there, so it opens for the readers it was sent to and is
+ * shared read; a targeted one is read again with the session, only when there
+ * is one, so it opens for the readers it was sent to and is
  * `notFound()` for everyone else — raised by the caller, outside both cached
  * reads. A session the API rejects sends the reader to sign in again and back
  * to this page.
@@ -56,18 +54,21 @@ const readAnnouncement = async (
   announcementId: string,
   locale: Locale
 ) => {
-  const cookieStore = await cookies();
+  const signedIn = Boolean(await resolveAccessToken());
 
-  const signedIn = Boolean(
-    readHostCookie(cookieStore, PUBLIC_SESSION_COOKIE_NAME)
-  );
+  const read = () =>
+    getAnnouncementForReader(tenantId, announcementId, locale, signedIn);
 
-  return withPublicSessionReauth(
-    locale,
-    `/announcements/${announcementId}`,
-    () => getAnnouncementForReader(tenantId, announcementId, locale, signedIn),
-    tenantId
-  );
+  // A public announcement opens without a session, which
+  // `withPublicSessionReauth` would send the visitor to sign in for.
+  return signedIn
+    ? await withPublicSessionReauth(
+        locale,
+        `/announcements/${announcementId}`,
+        read,
+        tenantId
+      )
+    : await read();
 };
 
 export const generateMetadata = async (

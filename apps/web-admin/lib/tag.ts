@@ -2,11 +2,13 @@ import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import { rpcErrorDisposition } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import { publicApiClient } from "./public-api";
 import { seriesListCacheTag, seriesPublicationListCacheTag } from "./series";

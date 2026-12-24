@@ -20,7 +20,6 @@ import {
   tenantIdFormSchema,
   tenantIdSchema,
 } from "#lib/auth-input";
-import { writePublicSessionCookie } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import {
@@ -32,6 +31,7 @@ import type { LoginNotice } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
 import type { StorefrontMessageAccessor } from "#lib/messages";
 import { MFA_CHALLENGE_PATH, writeMfaChallenge } from "#lib/mfa-challenge";
+import { writePublicSessionCookie } from "#lib/session-cookie";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import type {

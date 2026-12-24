@@ -26,7 +26,6 @@ import {
 import {
   requirePublicSession,
   withPublicSessionReauth,
-  writePublicSessionCookie,
 } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -36,6 +35,7 @@ import {
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { passwordRefusalNotice } from "#lib/password-refusal-message";
+import { writePublicSessionCookie } from "#lib/session-cookie";
 import {
   emailFieldNotice,
   passwordFieldNotice,

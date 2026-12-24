@@ -1,7 +1,7 @@
 import { isAccountSuspendedRpcError } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
+import { SESSION_REVOKED_PARAM_NAME } from "@publira/web-session/session-rejection";
 
-import { SESSION_REVOKED_PARAM_NAME } from "./auth-shared";
 import { isLoginNotice, NOTICE_PARAM_NAME } from "./login-notice";
 import type { LoginNotice } from "./login-notice";
 import { rpcNotice } from "./rpc-notice";

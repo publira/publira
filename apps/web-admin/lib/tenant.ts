@@ -7,7 +7,7 @@ import type { Locale } from "@publira/i18n";
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
 import { LRUCache } from "lru-cache";
 
-import { apiClient } from "./api";
+import { apiClient } from "./api-client";
 import { tenantSiteCacheTag } from "./public-api";
 
 /**

@@ -6,7 +6,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { returnToFormSchema, tenantIdSchema } from "./auth-input";
-import { requirePublicSession, withPublicSessionReauth } from "./auth-session";
+import { withPublicSessionReauth } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import {
   followTarget,
@@ -62,8 +62,6 @@ export const toggleFollowAction = async (
 
   const { intent, locale, returnTo, targetId, targetKind, tenantId } =
     parsed.data;
-
-  await requirePublicSession(locale, returnTo, tenantId);
 
   const result = await withPublicSessionReauth(
     locale,

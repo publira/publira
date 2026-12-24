@@ -3,10 +3,10 @@
 import type { Locale } from "@publira/i18n";
 import { redirect } from "next/navigation";
 
-import { resolveAccessToken as getSession } from "./api-client";
 import { logoutPublic } from "./auth";
 import { clearPublicSessionCookie } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
+import { resolveAccessToken as getSession } from "./session";
 import { tenantLocalePath } from "./tenant-locale-path";
 
 /**

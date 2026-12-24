@@ -3,16 +3,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   mockAssertSameOrigin,
   mockFollowTarget,
-  mockRequirePublicSession,
   mockUnfollowTarget,
   mockUpdateTag,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockFollowTarget: vi.fn(),
-  mockRequirePublicSession: vi.fn(),
   mockUnfollowTarget: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
+
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -26,12 +30,7 @@ vi.mock("./follow", () => ({
 }));
 
 vi.mock("./auth-session", () => ({
-  requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -52,7 +51,6 @@ describe("toggleFollowAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
   it("Update only the member's follow cache after a successful follow", async () => {
@@ -84,9 +82,10 @@ describe("toggleFollowAction", () => {
       tenantId,
     });
     // The reader's locale is kept when they are sent to sign in again.
-    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledWith(
       "en",
       "/series/SERIES01",
+      expect.any(Function),
       tenantId
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${tenantId}:follows`);
@@ -145,9 +144,10 @@ describe("toggleFollowAction", () => {
       message: "You are no longer following this.",
       ok: true,
     });
-    expect(mockRequirePublicSession).toHaveBeenCalledWith(
+    expect(mockWithPublicSessionReauth).toHaveBeenCalledWith(
       "en",
       "/settings/follows",
+      expect.any(Function),
       tenantId
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${tenantId}:follows`);
@@ -211,7 +211,6 @@ describe("a request from another origin", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    mockRequirePublicSession.mockResolvedValue("session-token");
   });
 
   it.each(["follow", "unfollow"])(
@@ -241,7 +240,7 @@ describe("a request from another origin", () => {
           })
         )
       ).rejects.toThrow("cross-origin request");
-      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
       expect(mockFollowTarget).not.toHaveBeenCalled();
       expect(mockUnfollowTarget).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();

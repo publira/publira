@@ -4,12 +4,9 @@ import { profileCookieName } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
-import {
-  apiClient,
-  buildClientAddressHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildClientAddressHeaders } from "./api-client";
 import { cookieAttributes } from "./cookie-attributes";
+import { resolveAccessToken } from "./session";
 
 /** Detail pages this app records a soft page view for. */
 export const contentViewKinds = ["episode", "series"] as const;

@@ -6,6 +6,7 @@ import {
 } from "@publira/api-client/errors";
 import { MfaChallengeKind } from "@publira/api-client/platform/auth";
 import { parseInstant } from "@publira/utils";
+import type { CachedRead } from "@publira/utils/cached-read";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { toLoginDevice } from "@publira/web-session";
 import type { LoginDevice } from "@publira/web-session";
@@ -15,14 +16,13 @@ import {
   apiClient,
   buildClientAddressHeaders,
   buildSessionHeaders,
-  resolveAccessToken,
 } from "./api-client";
 import { PLATFORM_SESSION_CACHE_TAG } from "./auth-shared";
-import type { CachedRead } from "./cached-read";
 import type { MfaChallengeKindName } from "./mfa-challenge";
-import { toPlatformSession } from "./platform-session-cookie";
-import type { PlatformSession } from "./platform-session-cookie";
 import { normalizePlatformRole } from "./roles";
+import { resolveAccessToken } from "./session";
+import { toPlatformSession } from "./session-cookie";
+import type { PlatformSession } from "./session-cookie";
 
 export {
   PLATFORM_SESSION_COOKIE_NAME,

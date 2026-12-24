@@ -22,8 +22,7 @@ export const register = async () => {
     // The token is required as well, since every console screen reads
     // the platform's data with this token. Next.js does not call
     // `register` during `next build`, which runs without it.
-    const { resolvePlatformServiceToken } =
-      await import("./lib/platform-service-token");
+    const { resolvePlatformServiceToken } = await import("./lib/service-token");
 
     resolvePlatformServiceToken();
   }

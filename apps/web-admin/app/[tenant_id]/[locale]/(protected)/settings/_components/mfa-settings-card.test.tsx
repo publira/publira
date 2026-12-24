@@ -27,7 +27,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 import type * as MfaEnrollmentModule from "#components/mfa-enrollment";
-import type { AdminMfaStatus } from "#lib/admin-mfa";
+import type { AdminMfaStatus } from "#lib/mfa";
 import type {
   MfaEnrollmentConfirmState,
   MfaEnrollmentStartState,

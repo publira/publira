@@ -2,7 +2,7 @@
 
 The `[locale]` root segment shared by `web-storefront`, `web-admin`, and `web-platform`.
 
-`@publira/i18n` holds the locale registry. This package reads the `locale` root parameter and, for the two consoles, turns the `publira_locale` cookie into the segment a `proxy.ts` rewrites onto. The apps use `@publira/intl/server` and `@publira/intl/client` to render messages.
+`@publira/i18n` holds the locale registry. This package reads the `locale` root parameter and, for the two consoles, turns the `publira_locale` cookie into the segment a `proxy.ts` rewrites onto and keeps `<html lang>` in step with it. The apps use `@publira/intl/server` and `@publira/intl/client` to render messages.
 
 `next` is a peer dependency, so the app's own copy runs. There is no package barrel: import a subpath.
 
@@ -13,6 +13,7 @@ The `[locale]` root segment shared by `web-storefront`, `web-admin`, and `web-pl
 | Import | What it provides |
 | --- | --- |
 | `@publira/locale/root-locale` | `getLocale()`, the `[locale]` root parameter. An unsupported value is `notFound()`. Server Actions and Route Handlers have no root parameters |
+| `@publira/locale/document-locale` | `<DocumentLocale>`, which a console's `[locale]` layout renders to put `<html lang>` back from the locale cookies when a change of language remounts it. A Client Component |
 | `@publira/locale/locale-field` | `LOCALE_FIELD_NAME`, the console switcher's form field. Client-safe |
 | `@publira/locale/locale-cookie` | `localeCookieOptions` and `persistLocaleChoice`. The app's `"use server"` file checks the origin, then calls it |
 | `@publira/locale/console-locale` | `consoleRequestLocale` and `consoleLocalePathname`, for a console `proxy.ts`. The caller builds the `NextResponse` |
@@ -28,6 +29,7 @@ The `[locale]` root segment shared by `web-storefront`, `web-admin`, and `web-pl
 | `getPlatformLocale()` | `web-platform`'s `lib/locale.ts`. `Accept-Language`, while nothing is saved, and the last confirmed language through an outage stay there |
 | `tenant_id` | `web-admin` and `web-storefront` |
 | A session's `cookies()` | Each app |
+| The storefront's `<DocumentLocale>` | `web-storefront`'s `components/document-locale.tsx`, which takes the language from the URL's locale instead of a cookie |
 | The storefront's path helpers and language switcher | `web-storefront`'s `lib/locale-path.ts`, `components/locale-link.tsx`, and `components/locale-switcher.tsx`. The locale is in the URL |
 | The storefront's hidden locale field | `web-storefront`'s `lib/locale-form.ts` |
 | The console switcher and the refresh after the action | Each console's `components/locale-switcher.tsx` and `components/locale-switcher-root.tsx` |

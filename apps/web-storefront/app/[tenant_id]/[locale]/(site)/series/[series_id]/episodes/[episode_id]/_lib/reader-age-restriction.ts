@@ -1,8 +1,8 @@
 import type { Locale } from "@publira/i18n";
 
-import { resolveAccessToken } from "#lib/api-client";
 import { getEpisodeViewer } from "#lib/catalog";
 import { readerHasBirthDate } from "#lib/reader-age";
+import { resolveAccessToken } from "#lib/session";
 
 /** What the age gate needs to say why this reader is stopped. */
 export interface ReaderAgeRestriction {

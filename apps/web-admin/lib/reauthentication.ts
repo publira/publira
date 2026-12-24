@@ -10,6 +10,7 @@
 
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   rpcErrorHasFieldViolation,
@@ -18,11 +19,10 @@ import {
 import type { Locale } from "@publira/i18n";
 import { parseInstant } from "@publira/utils";
 
-import { rethrowUnauthenticatedRpcError } from "./admin-auth-shared";
-import { confirmationRejectionMessage } from "./admin-mfa";
-import type { AdminMfaConfirmation } from "./admin-mfa";
-import { apiClient, withSessionHeaders } from "./api";
+import { apiClient, withSessionHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
+import { confirmationRejectionMessage } from "./mfa";
+import type { AdminMfaConfirmation } from "./mfa";
 import { getAccessToken } from "./session";
 import { writeStepUpCookie } from "./step-up";
 

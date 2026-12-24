@@ -5,7 +5,6 @@ import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
 import type { RestrictedAgeRating } from "./age-rating";
-import { resolveAccessToken } from "./api-client";
 import {
   creatorsCacheTag,
   getSeriesDetail,
@@ -27,6 +26,7 @@ import type {
 } from "./catalog";
 import { listPublishedCreators } from "./creators";
 import { seriesListCacheTag } from "./published-tag-table";
+import { resolveAccessToken } from "./session";
 
 export interface CatalogTopEpisodeItem {
   ageRating?: RestrictedAgeRating;

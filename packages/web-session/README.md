@@ -12,6 +12,8 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | --- | --- |
 | `@publira/web-session` | Sealing, opening, and the cookie attributes for the session cookie, and the login device cookie beside it |
 | `@publira/web-session/cookie-name` | `profileCookieName`, the local development profile suffix for **any** cookie name, `secureCookies`, and `hostCookieName` with the attributes beside it for a cookie no other host may write |
+| `@publira/web-session/session-reauth` | `createSessionReauth`, the flow that sends a visitor without a session, or with one the API rejected, to sign in again, and `readSessionRejectionProof`. Imports `next/headers` and `next/navigation` |
+| `@publira/web-session/session-rejection` | `isSessionRevokedRedirect`, which a `proxy.ts` asks before it deletes a rejected session's cookie, and the query parameters the login path carries for it |
 | `@publira/web-session/tenant-url-scheme` | `tenantUrlScheme`, the scheme readers' browsers reach a tenant on, which the cookies follow and `@publira/utils/tenant-origin` builds links on |
 
 `./cookie-name` and `./tenant-url-scheme` are separate because they have nothing to do with sessions and are imported from places that have no business pulling in `jose` — `@publira/i18n` names the locale cookies through the first.
@@ -27,15 +29,20 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `decryptPayload(token, secret, purpose)` | Opens one, as `unknown` for the caller to validate, or `null` when the value is not one this deployment sealed for that purpose |
 | `encryptSessionPayload(session, secret, audience)` | Seals `accessToken` and `expiresAt`, with the audience's tenant, under the audience's purpose |
 | `decryptSessionPayload(token, secret, audience)` | Opens it, or `null` when the cookie is unreadable, is not JSON, lacks `accessToken` / `expiresAt`, was sealed for another app, or was issued on a tenant other than the audience's |
+| `hasActiveSessionCookie(value, audience)` | Whether a cookie value holds a session sealed for `audience` that has not expired, for a `proxy.ts` that decides between a page and the login page |
 | `isSessionExpired(expiresAt, now?)` | Whether the stored expiry has passed. An unparseable value counts as expired |
 | `proveSessionRejection(cookieValue, secret)` | The proof, an HMAC-SHA-256 of the session cookie value under a key of its own, that the API rejected the session that cookie carries. A page that cannot delete the cookie while it renders puts it on its redirect to the login page, where the proxy deletes the cookie |
 | `verifySessionRejection(proof, cookieValue, secret)` | Whether `proof` is that HMAC of `cookieValue`. An empty cookie value or a malformed proof never matches |
 | `resolveAuthSecret()` | Reads `PUBLIRA_AUTH_SECRET`, or the file `PUBLIRA_AUTH_SECRET_FILE` names, and rejects one shorter than 32 bytes |
 | `sessionCookieOptions(expiresAt)` | The cookie attributes: `httpOnly`, `path: "/"`, `sameSite: "lax"`, `expires`, and `secure` whenever `secureCookies()`, which a `hostCookieName` cookie needs |
+| `toCookieExpires(instant)` | The `Date` the cookie API takes as `expires`, from a `Temporal.Instant` |
 | `LoginDevice` | The login device token a `Login` response carries, with its expiry as a `Temporal.Instant` |
 | `toLoginDevice(device)` | Reads the `device` of a `Login` response, or `null` when it is absent, its token is empty, or its expiry is not an instant |
 | `loginDeviceCookie(name, device)` | The cookie that keeps the token: the session cookie's attributes, expiring with the device. Each app names its own and leaves it in place on sign-out |
 | `buildBearerHeaders(accessToken)` | The per-call options that put `Authorization: Bearer …` on a ConnectRPC call |
+| `createSessionReauth(options)` | `redirectToLogin`, `redirectToLoginIfSessionRejected`, `requireSession`, and `withSessionReauth`, built on the app's own token read, login path, and test for a rejected session |
+| `readSessionRejectionProof(cookieName)` | `proveSessionRejection` for the session cookie the request came with, or `undefined` without one |
+| `isSessionRevokedRedirect(url, cookieValue)` | Whether a request for the login page proves the API rejected the session in `cookieValue`. The reason alone, which anyone can write into a link, does not count |
 | `profileCookieName(baseName)` | `baseName` with the local development profile suffix appended |
 | `secureCookies()` | Whether the app writes its cookies `Secure`: in a production build whose `tenantUrlScheme()` is `https`. A browser drops a `Secure` cookie that a plain HTTP address other than `localhost` sets, the session cookie with it |
 | `tenantUrlScheme()` | `PUBLIRA_TENANT_URL_SCHEME`, `https` when unset. Anything but `http` or `https` throws |
@@ -122,6 +129,34 @@ await apiClient.auth.getMe(
   buildBearerHeaders(accessToken)
 );
 ```
+
+### Signing in again
+
+```ts
+import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
+import { createSessionReauth } from "@publira/web-session/session-reauth";
+
+const { redirectToLogin, requireSession, withSessionReauth } =
+  createSessionReauth({
+    // Takes whatever the app passes last to each function below.
+    buildRejectedLoginPath: () => buildRejectedSessionLoginPath(),
+    isUnauthenticatedError: isUnauthenticatedRpcError,
+    resolveAccessToken,
+  });
+
+const me = await withSessionReauth(() => getMe());
+```
+
+`withSessionReauth` looks for a token before it runs the call, so a page that also opens without a session makes its read outside it.
+
+### What stays in the app
+
+| What | Where |
+| --- | --- |
+| The cookie name, the cache tag, and the audience | `lib/auth-shared.ts` |
+| The read of the access token from the cookie | `lib/session.ts` |
+| Writing the cookie | `lib/session-cookie.ts` |
+| The login path and the re-authentication flow built from the packages | `lib/auth-shared.ts` and `lib/auth-session.ts` |
 
 ### Naming a cookie
 

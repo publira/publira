@@ -55,7 +55,7 @@ vi.mock("./session", () => ({
   getAccessToken: mockGetAccessToken,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     genre: {
       createGenre: mockCreateGenre,

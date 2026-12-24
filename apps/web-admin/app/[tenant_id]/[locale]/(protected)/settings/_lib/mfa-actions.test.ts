@@ -39,7 +39,7 @@ vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/session", () => ({ getAccessToken: mockGetAccessToken }));
 
-vi.mock("#lib/admin-mfa", () => ({
+vi.mock("#lib/mfa", () => ({
   adminMfaStatusCacheTag: (tenantId: string) =>
     `tenant:${tenantId}:admin-mfa-status`,
   beginAdminPasskeyConfirmation: mockBeginAdminPasskeyConfirmation,

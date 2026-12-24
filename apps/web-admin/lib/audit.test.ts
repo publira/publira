@@ -30,7 +30,7 @@ vi.mock("./tenant-timezone", () => ({
   getTenantDisplayTimeZone: mockGetTenantDisplayTimeZone,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     audit: {
       exportAuditLogs: mockExportAuditLogs,

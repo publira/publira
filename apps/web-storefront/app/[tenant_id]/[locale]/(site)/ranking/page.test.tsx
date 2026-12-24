@@ -49,7 +49,7 @@ vi.mock("#lib/reader-age", () => ({
   readerHasBirthDate: () => Promise.resolve(false),
 }));
 
-vi.mock("#lib/api-client", () => ({
+vi.mock("#lib/session", () => ({
   resolveAccessToken: () => Promise.resolve(""),
 }));
 

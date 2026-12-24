@@ -4,7 +4,6 @@ import type * as ActionForm from "@publira/ui-components/action-form";
 import { z } from "zod";
 
 import { getActionLocale } from "./action-messages";
-import { beginAdminPasskeyConfirmation } from "./admin-mfa";
 import {
   mfaCodeFormSchema,
   passkeyCredentialFormSchema,
@@ -13,6 +12,7 @@ import {
 import { withAdminSessionReauth } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { getMessagesFor } from "./messages";
+import { beginAdminPasskeyConfirmation } from "./mfa";
 import type { PasskeyCeremonyStartState } from "./mfa-action-state";
 import { reauthenticateAdmin } from "./reauthentication";
 import type { ReauthenticateAdminInput } from "./reauthentication";

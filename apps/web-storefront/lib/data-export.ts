@@ -10,11 +10,8 @@ import type { RpcErrorDisposition } from "@publira/api-client/errors";
 import { DataExportState } from "@publira/api-client/public/types";
 import type { DataExport } from "@publira/api-client/public/types";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { resolveAccessToken } from "./session";
 
 /** The generated `DataExport` fields {@link toMyDataExport} reads. */
 type RawDataExport = Pick<DataExport, "expiresAt" | "state">;

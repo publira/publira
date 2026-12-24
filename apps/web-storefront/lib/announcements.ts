@@ -15,17 +15,14 @@ import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 import { z } from "zod";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import { tenantIdSchema } from "./auth-input";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import { toSafeOperatorLinkUrl } from "./operator-link";
 import { localizedReadFailure } from "./read-failure";
 import { publishedLocalesFrom, servedLocaleFrom } from "./served-locale";
+import { resolveAccessToken } from "./session";
 
 export interface MemberAnnouncementItem {
   id: string;

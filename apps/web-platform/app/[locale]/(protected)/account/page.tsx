@@ -13,7 +13,7 @@ import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
-import { getPlatformMfaStatus } from "#lib/platform-mfa";
+import { getPlatformMfaStatus } from "#lib/mfa";
 
 import { EmailChangeForm } from "./_components/email-change-form";
 import { MfaSettingsCard } from "./_components/mfa-settings-card";

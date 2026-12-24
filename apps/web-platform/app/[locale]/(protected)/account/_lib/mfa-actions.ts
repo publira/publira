@@ -11,18 +11,18 @@ import { withPlatformSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
-import type {
-  MfaEnrollmentConfirmState,
-  MfaEnrollmentStartState,
-  MfaRecoveryCodesState,
-} from "#lib/mfa-action-state";
 import {
   confirmPlatformMfaEnrollment,
   disablePlatformMfa,
   PLATFORM_MFA_STATUS_CACHE_TAG,
   regeneratePlatformMfaRecoveryCodes,
   startPlatformMfaEnrollment,
-} from "#lib/platform-mfa";
+} from "#lib/mfa";
+import type {
+  MfaEnrollmentConfirmState,
+  MfaEnrollmentStartState,
+  MfaRecoveryCodesState,
+} from "#lib/mfa-action-state";
 
 /**
  * The operator's own second factor, managed from their account settings.
@@ -31,7 +31,7 @@ import {
  * already signed in, and the code it presents proves the authenticator rather
  * than the operator. `withPlatformSessionReauth` is what turns a session the
  * API has since rejected into the sign-in redirect — a refused *code* never
- * reaches it, because `lib/platform-mfa.ts` classifies that as a form message
+ * reaches it, because `lib/mfa.ts` classifies that as a form message
  * first.
  *
  * Every call that presents a code is recorded in the audit log, a refused

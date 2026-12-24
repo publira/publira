@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 
 import { ANALYTICS_CONSENT_COOKIE_NAME } from "#lib/analytics-consent-cookie";
-import { resolveAccessToken } from "#lib/api-client";
 import { getTenantGoogleTag } from "#lib/google-tag";
+import { resolveAccessToken } from "#lib/session";
 import { getTenantId } from "#lib/tenant-id";
 import type { ContentViewKind } from "#lib/view-events";
 

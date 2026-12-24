@@ -33,7 +33,7 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/auth", () => ({ loginWithIdToken: mockLoginWithIdToken }));
 
-vi.mock("#lib/auth-session", () => ({
+vi.mock("#lib/session-cookie", () => ({
   writePublicSessionCookie: mockWritePublicSessionCookie,
 }));
 

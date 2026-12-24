@@ -18,6 +18,14 @@
     "./tenant-url-scheme": {
       "types": "./dist/tenant-url-scheme.d.mts",
       "default": "./dist/tenant-url-scheme.mjs"
+    },
+    "./session-reauth": {
+      "types": "./dist/session-reauth.d.mts",
+      "default": "./dist/session-reauth.mjs"
+    },
+    "./session-rejection": {
+      "types": "./dist/session-rejection.d.mts",
+      "default": "./dist/session-rejection.mjs"
     }
   },
   "scripts": {
@@ -33,6 +41,7 @@
     "@publira/tsconfig": "workspace:*",
     "@publira/tsdown-config": "workspace:*",
     "@types/node": "catalog:",
+    "next": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

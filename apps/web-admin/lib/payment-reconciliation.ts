@@ -10,22 +10,20 @@ import type {
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  isMissingResourceRpcError,
-  isRpcError,
   Code,
   exportTooLargeMaxRows,
+  isMissingResourceRpcError,
+  isRpcError,
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_REASON,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
-  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
+import { apiClient, withSessionHeaders } from "./api-client";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -338,7 +336,7 @@ export const listPaymentReconciliations = async (
       }),
       ok: false,
       reconciliations: [],
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -400,7 +398,7 @@ export const listPaymentReconciliationFindings = async (
             { locale }
           ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };
@@ -513,7 +511,7 @@ export const exportPurchases = async (
 
     return { csv: new Uint8Array(response.csv), ok: true };
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return { ok: false, reason: "signedOut" };
     }
 

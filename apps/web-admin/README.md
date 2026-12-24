@@ -29,7 +29,7 @@ The locale is never in the URL the operator sees. It lives in the `publira_local
 | One string on the server | `<Message>` in `components/message.tsx` (`createMessage` from `@publira/intl/server`) |
 | One string in a Client Component | `<ClientMessage>` / `useClientMessages()` in `components/client-message.tsx`, over the `admin` namespace `AdminLocaleProvider` carries. The app configures `@publira/intl/client` in `components/admin-locale-provider.tsx` and placed by `app/[tenant_id]/[locale]/layout.tsx`. `loadAdminClientMessages(locale)` loads the namespace. `useAdminLocale()` in `components/admin-locale-context.tsx` reads the locale without waiting on the catalog |
 | One string in a route-level `error.tsx` | `<ClientMessage>` in `components/client-message.tsx`, over `AdminLocaleProvider` in `app/[tenant_id]/[locale]/layout.tsx`, for `app/[tenant_id]/[locale]/error.tsx` and `app/[tenant_id]/[locale]/(protected)/error.tsx` |
-| `<html lang>` | The inline `<head>` script in `app/[tenant_id]/[locale]/layout.tsx` (`LOCALE_LANG_SCRIPT` in `@publira/i18n`), and `<DocumentLocale>` in `components/document-locale.tsx` when a change of language remounts that layout |
+| `<html lang>` | The inline `<head>` script in `app/[tenant_id]/[locale]/layout.tsx` (`LOCALE_LANG_SCRIPT` in `@publira/i18n`), and `<DocumentLocale>` from [`@publira/locale/document-locale`](../../packages/locale/README.md#subpaths) when a change of language remounts that layout |
 | The default the browser learns from | The `publira_resolved_locale` cookie `proxy.ts` publishes (`@publira/utils/resolved-locale`) |
 
 An individual operator switches locale from the Display language switcher in the console header (`components/locale-switcher.tsx`), through the `setAdminLocaleAction` Server Action in `lib/locale-action.ts`, which checks the request's origin and calls `persistLocaleChoice` in `@publira/locale`. `components/locale-switcher-root.tsx` refreshes the route once it settles, so the screen is routed again on the new cookie. The root layout's `generateStaticParams` is `generateLocaleStaticParams` from `@publira/locale`: one shell per registry locale, beside the tenant placeholder.
@@ -94,7 +94,7 @@ A password that is accepted but still owes a second factor earns a short-lived c
 | Part | Where it lives |
 | --- | --- |
 | The challenge and its `__Host-publira_web_admin_mfa` cookie | `lib/mfa-challenge.ts` |
-| The console's MFA RPCs | `lib/admin-mfa.ts` |
+| The console's MFA RPCs | `lib/mfa.ts` |
 | The `verify` and `enroll` screens | `app/[tenant_id]/[locale]/mfa/` |
 | The operator's own factor | `app/[tenant_id]/[locale]/(protected)/settings/_components/mfa-settings-card.tsx` |
 | The enrollment QR code | `components/mfa-enrollment.tsx`, drawn by `@publira/ui-components/qr-code` |

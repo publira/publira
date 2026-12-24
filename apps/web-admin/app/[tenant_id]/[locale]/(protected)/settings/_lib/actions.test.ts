@@ -77,7 +77,7 @@ vi.mock("#lib/session", () => ({
   getAccessToken: mockGetAccessToken,
 }));
 
-vi.mock("#lib/admin-auth", () => ({
+vi.mock("#lib/auth", () => ({
   requestAdminEmailChange: mockRequestAdminEmailChange,
 }));
 

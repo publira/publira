@@ -14,13 +14,10 @@ import {
 import { PushPlatform } from "@publira/api-client/public/notification";
 import type { Locale } from "@publira/i18n";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import type { WebPushSubscriptionKeys } from "./browser-push";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 
 export type PushDeviceResult = { message: string; ok: false } | { ok: true };
 

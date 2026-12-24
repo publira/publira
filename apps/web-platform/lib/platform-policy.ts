@@ -1,7 +1,8 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
-  rpcErrorDisposition,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  rpcErrorDisposition,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
 import type {
@@ -13,23 +14,24 @@ import type {
   RetentionPeriods,
 } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
   SHARED_READ_CACHE_LIFE,
   apiClient,
   buildSessionHeaders,
-  resolveAccessToken,
   withServiceHeaders,
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
-import { rethrowUnauthenticatedRpcError } from "./auth-shared";
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import { resolveAccessToken } from "./session";
 import { stepUpCallOptions } from "./step-up";
 
 export interface MinuteDay {

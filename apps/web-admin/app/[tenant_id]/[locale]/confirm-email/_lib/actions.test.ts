@@ -18,7 +18,7 @@ vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
-vi.mock("#lib/admin-auth-shared", () => ({
+vi.mock("#lib/auth-shared", () => ({
   ADMIN_SESSION_CACHE_TAG: "admin-session-cookie",
 }));
 
@@ -30,7 +30,7 @@ vi.mock("#lib/action-messages", () => ({
   getActionLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("#lib/admin-auth", () => ({
+vi.mock("#lib/auth", () => ({
   confirmAdminEmailChange: mockConfirmEmailChange,
 }));
 

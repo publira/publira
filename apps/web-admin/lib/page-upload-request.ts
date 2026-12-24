@@ -5,7 +5,7 @@ import { suspendedTenantLocale } from "@publira/utils/suspended-tenant";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { getAdminCurrentUser, isTenantEditorRole } from "#lib/admin-auth";
+import { getAdminCurrentUser, isTenantEditorRole } from "#lib/auth";
 import { buildRejectedSessionLoginPath } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import type { EpisodePagesUploadResponse } from "#lib/episode-pages-upload";

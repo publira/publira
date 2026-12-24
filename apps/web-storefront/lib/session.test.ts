@@ -2,8 +2,8 @@ import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resolveAccessToken } from "./api-client";
 import { PUBLIC_SESSION_COOKIE_NAME } from "./auth-shared";
+import { resolveAccessToken } from "./session";
 
 const { mockCacheLife, mockCookies, mockResolveTenant } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),

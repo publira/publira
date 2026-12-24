@@ -57,7 +57,7 @@ vi.mock("./session", () => ({
   getAccessToken: mockGetAccessToken,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     auth: {
       beginPasskeyConfirmation: mockBeginPasskeyConfirmation,
@@ -112,7 +112,7 @@ describe("getAdminMfaStatus", () => {
       ],
     });
 
-    const { getAdminMfaStatus } = await import("./admin-mfa");
+    const { getAdminMfaStatus } = await import("./mfa");
     const result = await getAdminMfaStatus("TENANT001");
 
     expect(result).toEqual({
@@ -148,7 +148,7 @@ describe("getAdminMfaStatus", () => {
   it("asks for a fresh login and drops the cache entry when there is no session", async () => {
     mockGetAccessToken.mockResolvedValue("");
 
-    const { getAdminMfaStatus } = await import("./admin-mfa");
+    const { getAdminMfaStatus } = await import("./mfa");
     const result = await getAdminMfaStatus("TENANT001");
 
     expect(result).toEqual({ ok: false, requiresSignIn: true });
@@ -165,7 +165,7 @@ describe("getAdminMfaStatus", () => {
       new ConnectError("invalid token", Code.Unauthenticated)
     );
 
-    const { getAdminMfaStatus } = await import("./admin-mfa");
+    const { getAdminMfaStatus } = await import("./mfa");
     const result = await getAdminMfaStatus("TENANT001");
 
     expect(result).toEqual({ ok: false, requiresSignIn: true });
@@ -186,7 +186,7 @@ describe("getAdminMfaStatus", () => {
     const error = new ConnectError("upstream down", Code.Unavailable);
     mockGetMfaStatus.mockRejectedValueOnce(error);
 
-    const { getAdminMfaStatus } = await import("./admin-mfa");
+    const { getAdminMfaStatus } = await import("./mfa");
 
     await expect(getAdminMfaStatus("TENANT001")).rejects.toThrow(
       "The second factor's status could not be read."
@@ -219,7 +219,7 @@ describe("passkey verification", () => {
       requestOptionsJson: '{"challenge":"abc"}',
     });
 
-    const { beginAdminPasskeyVerification } = await import("./admin-mfa");
+    const { beginAdminPasskeyVerification } = await import("./mfa");
 
     const result = await beginAdminPasskeyVerification(
       "TENANT001",
@@ -239,7 +239,7 @@ describe("passkey verification", () => {
       new ConnectError("no passkey is registered", Code.FailedPrecondition)
     );
 
-    const { beginAdminPasskeyVerification } = await import("./admin-mfa");
+    const { beginAdminPasskeyVerification } = await import("./mfa");
 
     await expect(
       beginAdminPasskeyVerification("TENANT001", "challenge-token", "en")
@@ -257,7 +257,7 @@ describe("passkey verification", () => {
       remainingRecoveryCodes: 10,
     });
 
-    const { finishAdminPasskeyVerification } = await import("./admin-mfa");
+    const { finishAdminPasskeyVerification } = await import("./mfa");
 
     const result = await finishAdminPasskeyVerification(
       "TENANT001",
@@ -312,7 +312,7 @@ describe("passkey verification", () => {
   ])("words %s", async (_case, error, expected) => {
     mockFinishPasskeyVerification.mockRejectedValueOnce(error);
 
-    const { finishAdminPasskeyVerification } = await import("./admin-mfa");
+    const { finishAdminPasskeyVerification } = await import("./mfa");
 
     await expect(
       finishAdminPasskeyVerification("TENANT001", "challenge-token", "{}", "en")
@@ -323,7 +323,7 @@ describe("passkey verification", () => {
     const error = new ConnectError("boom", Code.Internal);
     mockFinishPasskeyVerification.mockRejectedValueOnce(error);
 
-    const { finishAdminPasskeyVerification } = await import("./admin-mfa");
+    const { finishAdminPasskeyVerification } = await import("./mfa");
 
     await expect(
       finishAdminPasskeyVerification("TENANT001", "challenge-token", "{}", "en")
@@ -342,7 +342,7 @@ describe("passkey registration", () => {
       creationOptionsJson: '{"challenge":"abc"}',
     });
 
-    const { beginAdminPasskeyRegistration } = await import("./admin-mfa");
+    const { beginAdminPasskeyRegistration } = await import("./mfa");
 
     await expect(
       beginAdminPasskeyRegistration("TENANT001", "challenge-token", "en")
@@ -360,7 +360,7 @@ describe("passkey registration", () => {
       recoveryCodes: ["ABCDE-FGHJK"],
     });
 
-    const { finishAdminPasskeyRegistration } = await import("./admin-mfa");
+    const { finishAdminPasskeyRegistration } = await import("./mfa");
 
     const result = await finishAdminPasskeyRegistration(
       "TENANT001",
@@ -417,7 +417,7 @@ describe("passkey registration", () => {
   ])("words %s", async (_case, error, expected) => {
     mockFinishPasskeyRegistration.mockRejectedValueOnce(error);
 
-    const { finishAdminPasskeyRegistration } = await import("./admin-mfa");
+    const { finishAdminPasskeyRegistration } = await import("./mfa");
 
     await expect(
       finishAdminPasskeyRegistration("TENANT001", "challenge-token", "{}", "en")
@@ -437,7 +437,7 @@ describe("passkey registration from the account settings", () => {
       creationOptionsJson: '{"challenge":"abc"}',
     });
 
-    const { beginAdminPasskeyRegistration } = await import("./admin-mfa");
+    const { beginAdminPasskeyRegistration } = await import("./mfa");
 
     await expect(
       beginAdminPasskeyRegistration("TENANT001", "", "en")
@@ -454,7 +454,7 @@ describe("passkey registration from the account settings", () => {
       recoveryCodes: [],
     });
 
-    const { finishAdminPasskeyRegistration } = await import("./admin-mfa");
+    const { finishAdminPasskeyRegistration } = await import("./mfa");
 
     await expect(
       finishAdminPasskeyRegistration("TENANT001", "", "{}", "en")
@@ -481,7 +481,7 @@ describe("passkey registration from the account settings", () => {
       recoveryCodes: [],
     });
 
-    const { finishAdminPasskeyRegistration } = await import("./admin-mfa");
+    const { finishAdminPasskeyRegistration } = await import("./mfa");
 
     await finishAdminPasskeyRegistration("TENANT001", "", "{}", "en", {
       code: "",
@@ -525,7 +525,7 @@ describe("passkey registration from the account settings", () => {
   ])("words %s", async (_case, error, message) => {
     mockFinishPasskeyRegistration.mockRejectedValueOnce(error);
 
-    const { finishAdminPasskeyRegistration } = await import("./admin-mfa");
+    const { finishAdminPasskeyRegistration } = await import("./mfa");
 
     await expect(
       finishAdminPasskeyRegistration("TENANT001", "", "{}", "en")
@@ -538,7 +538,7 @@ describe("passkey registration from the account settings", () => {
     const error = new ConnectError("invalid token", Code.Unauthenticated);
     mockBeginPasskeyRegistration.mockRejectedValueOnce(error);
 
-    const { beginAdminPasskeyRegistration } = await import("./admin-mfa");
+    const { beginAdminPasskeyRegistration } = await import("./mfa");
 
     await expect(
       beginAdminPasskeyRegistration("TENANT001", "", "en")
@@ -556,7 +556,7 @@ describe("renaming and removing a passkey", () => {
   it("names the passkey the row stands for", async () => {
     mockRenamePasskey.mockResolvedValueOnce({});
 
-    const { renameAdminPasskey } = await import("./admin-mfa");
+    const { renameAdminPasskey } = await import("./mfa");
 
     await expect(
       renameAdminPasskey("TENANT001", "PASSKEY00001", "Phone", "en")
@@ -575,7 +575,7 @@ describe("renaming and removing a passkey", () => {
       )
     );
 
-    const { renameAdminPasskey } = await import("./admin-mfa");
+    const { renameAdminPasskey } = await import("./mfa");
 
     await expect(
       renameAdminPasskey("TENANT001", "PASSKEY00001", "x", "en")
@@ -612,7 +612,7 @@ describe("renaming and removing a passkey", () => {
   ])("words a removal refused for %s", async (_case, error, message) => {
     mockDeletePasskey.mockRejectedValueOnce(error);
 
-    const { deleteAdminPasskey } = await import("./admin-mfa");
+    const { deleteAdminPasskey } = await import("./mfa");
 
     await expect(
       deleteAdminPasskey(
@@ -627,7 +627,7 @@ describe("renaming and removing a passkey", () => {
   it("removes the passkey the row stands for, with its confirmation", async () => {
     mockDeletePasskey.mockResolvedValueOnce({});
 
-    const { deleteAdminPasskey } = await import("./admin-mfa");
+    const { deleteAdminPasskey } = await import("./mfa");
 
     await expect(
       deleteAdminPasskey(
@@ -660,7 +660,7 @@ describe("regenerating the recovery codes with a passkey", () => {
       requestOptionsJson: '{"challenge":"abc"}',
     });
 
-    const { beginAdminPasskeyConfirmation } = await import("./admin-mfa");
+    const { beginAdminPasskeyConfirmation } = await import("./mfa");
 
     await expect(
       beginAdminPasskeyConfirmation("TENANT001", "en")
@@ -676,7 +676,7 @@ describe("regenerating the recovery codes with a passkey", () => {
       recoveryCodes: ["AAAAA-BBBBB"],
     });
 
-    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+    const { regenerateAdminMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regenerateAdminMfaRecoveryCodes(
@@ -715,7 +715,7 @@ describe("regenerating the recovery codes with a passkey", () => {
   ])("words %s", async (_case, error, message) => {
     mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(error);
 
-    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+    const { regenerateAdminMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regenerateAdminMfaRecoveryCodes(
@@ -731,7 +731,7 @@ describe("regenerating the recovery codes with a passkey", () => {
       new ConnectError("no passkey is registered", Code.FailedPrecondition)
     );
 
-    const { beginAdminPasskeyConfirmation } = await import("./admin-mfa");
+    const { beginAdminPasskeyConfirmation } = await import("./mfa");
 
     await expect(
       beginAdminPasskeyConfirmation("TENANT001", "en")
@@ -746,7 +746,7 @@ describe("regenerating the recovery codes with a passkey", () => {
     const error = new ConnectError("invalid token", Code.Unauthenticated);
     mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(error);
 
-    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+    const { regenerateAdminMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regenerateAdminMfaRecoveryCodes(
@@ -772,7 +772,7 @@ describe("turning the authenticator app off", () => {
       )
     );
 
-    const { disableAdminMfa } = await import("./admin-mfa");
+    const { disableAdminMfa } = await import("./mfa");
 
     await expect(disableAdminMfa("TENANT001", "123456", "en")).resolves.toEqual(
       {
@@ -788,7 +788,7 @@ describe("turning the authenticator app off", () => {
       new ConnectError("mfa is not enabled", Code.FailedPrecondition)
     );
 
-    const { disableAdminMfa } = await import("./admin-mfa");
+    const { disableAdminMfa } = await import("./mfa");
 
     await expect(disableAdminMfa("TENANT001", "123456", "en")).resolves.toEqual(
       {
@@ -821,7 +821,7 @@ describe("verifyAdminMfa", () => {
       remainingRecoveryCodes: 9,
     });
 
-    const { verifyAdminMfa } = await import("./admin-mfa");
+    const { verifyAdminMfa } = await import("./mfa");
 
     await expect(
       verifyAdminMfa("TENANT001", "challenge-token", "123456", "en")
@@ -862,7 +862,7 @@ describe("verifyAdminMfa", () => {
       ...response,
     });
 
-    const { verifyAdminMfa } = await import("./admin-mfa");
+    const { verifyAdminMfa } = await import("./mfa");
 
     await expect(
       verifyAdminMfa("TENANT001", "challenge-token", "123456", "en")
@@ -901,7 +901,7 @@ describe("verifyAdminMfa", () => {
   ])("words %s", async (_case, error, expected) => {
     mockVerifyMfa.mockRejectedValueOnce(error);
 
-    const { verifyAdminMfa } = await import("./admin-mfa");
+    const { verifyAdminMfa } = await import("./mfa");
 
     await expect(
       verifyAdminMfa("TENANT001", "challenge-token", "123456", "en")
@@ -912,7 +912,7 @@ describe("verifyAdminMfa", () => {
     const error = new ConnectError("boom", Code.Internal);
     mockVerifyMfa.mockRejectedValueOnce(error);
 
-    const { verifyAdminMfa } = await import("./admin-mfa");
+    const { verifyAdminMfa } = await import("./mfa");
 
     await expect(
       verifyAdminMfa("TENANT001", "challenge-token", "123456", "en")
@@ -933,7 +933,7 @@ describe("starting an enrollment", () => {
       secret: " ABC ",
     });
 
-    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+    const { startAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       startAdminMfaEnrollment("TENANT001", "challenge-token", "en")
@@ -955,7 +955,7 @@ describe("starting an enrollment", () => {
       secret: "ABC",
     });
 
-    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+    const { startAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       startAdminMfaEnrollment("TENANT001", "", "en", {
@@ -985,7 +985,7 @@ describe("starting an enrollment", () => {
     async (_case, response) => {
       mockStartMfaEnrollment.mockResolvedValueOnce(response);
 
-      const { startAdminMfaEnrollment } = await import("./admin-mfa");
+      const { startAdminMfaEnrollment } = await import("./mfa");
 
       await expect(
         startAdminMfaEnrollment("TENANT001", "challenge-token", "en")
@@ -1016,7 +1016,7 @@ describe("starting an enrollment", () => {
   ])("words %s under a challenge", async (_case, error, expected) => {
     mockStartMfaEnrollment.mockRejectedValueOnce(error);
 
-    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+    const { startAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       startAdminMfaEnrollment("TENANT001", "challenge-token", "en")
@@ -1044,7 +1044,7 @@ describe("starting an enrollment", () => {
   ])("words %s for the signed-in account", async (_case, error, message) => {
     mockStartMfaEnrollment.mockRejectedValueOnce(error);
 
-    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+    const { startAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       startAdminMfaEnrollment("TENANT001", "", "en", {
@@ -1060,7 +1060,7 @@ describe("starting an enrollment", () => {
     const error = new ConnectError("invalid token", Code.Unauthenticated);
     mockStartMfaEnrollment.mockRejectedValueOnce(error);
 
-    const { startAdminMfaEnrollment } = await import("./admin-mfa");
+    const { startAdminMfaEnrollment } = await import("./mfa");
 
     await expect(startAdminMfaEnrollment("TENANT001", "", "en")).rejects.toBe(
       error
@@ -1081,7 +1081,7 @@ describe("confirming an enrollment", () => {
       recoveryCodes: ["ABCDE-FGHJK"],
     });
 
-    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+    const { confirmAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       confirmAdminMfaEnrollment("TENANT001", "challenge-token", "123456", "en")
@@ -1109,7 +1109,7 @@ describe("confirming an enrollment", () => {
       recoveryCodes: ["ABCDE-FGHJK"],
     });
 
-    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+    const { confirmAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       confirmAdminMfaEnrollment("TENANT001", "", "123456", "en")
@@ -1147,7 +1147,7 @@ describe("confirming an enrollment", () => {
   ])("words %s under a challenge", async (_case, error, expected) => {
     mockConfirmMfaEnrollment.mockRejectedValueOnce(error);
 
-    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+    const { confirmAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       confirmAdminMfaEnrollment("TENANT001", "challenge-token", "123456", "en")
@@ -1168,7 +1168,7 @@ describe("confirming an enrollment", () => {
   ])("words %s for the signed-in account", async (_case, error, message) => {
     mockConfirmMfaEnrollment.mockRejectedValueOnce(error);
 
-    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+    const { confirmAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       confirmAdminMfaEnrollment("TENANT001", "", "123456", "en")
@@ -1179,7 +1179,7 @@ describe("confirming an enrollment", () => {
     const error = new ConnectError("invalid token", Code.Unauthenticated);
     mockConfirmMfaEnrollment.mockRejectedValueOnce(error);
 
-    const { confirmAdminMfaEnrollment } = await import("./admin-mfa");
+    const { confirmAdminMfaEnrollment } = await import("./mfa");
 
     await expect(
       confirmAdminMfaEnrollment("TENANT001", "", "123456", "en")
@@ -1197,7 +1197,7 @@ describe("turning the authenticator app off with a code", () => {
   it("sends the code with the signed-in account's session", async () => {
     mockDisableMfa.mockResolvedValueOnce({});
 
-    const { disableAdminMfa } = await import("./admin-mfa");
+    const { disableAdminMfa } = await import("./mfa");
 
     await expect(disableAdminMfa("TENANT001", "123456", "en")).resolves.toEqual(
       { ok: true }
@@ -1222,7 +1222,7 @@ describe("turning the authenticator app off with a code", () => {
   ])("words %s", async (_case, error, message) => {
     mockDisableMfa.mockRejectedValueOnce(error);
 
-    const { disableAdminMfa } = await import("./admin-mfa");
+    const { disableAdminMfa } = await import("./mfa");
 
     await expect(disableAdminMfa("TENANT001", "123456", "en")).resolves.toEqual(
       { message, ok: false }
@@ -1233,7 +1233,7 @@ describe("turning the authenticator app off with a code", () => {
     const error = new ConnectError("invalid token", Code.Unauthenticated);
     mockDisableMfa.mockRejectedValueOnce(error);
 
-    const { disableAdminMfa } = await import("./admin-mfa");
+    const { disableAdminMfa } = await import("./mfa");
 
     await expect(disableAdminMfa("TENANT001", "123456", "en")).rejects.toBe(
       error
@@ -1253,7 +1253,7 @@ describe("regenerating the recovery codes with a code", () => {
       recoveryCodes: ["AAAAA-BBBBB"],
     });
 
-    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+    const { regenerateAdminMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regenerateAdminMfaRecoveryCodes("TENANT001", { code: "123456" }, "en")
@@ -1283,7 +1283,7 @@ describe("regenerating the recovery codes with a code", () => {
   ])("words %s", async (_case, error, message) => {
     mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(error);
 
-    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+    const { regenerateAdminMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regenerateAdminMfaRecoveryCodes("TENANT001", { code: "123456" }, "en")
@@ -1294,7 +1294,7 @@ describe("regenerating the recovery codes with a code", () => {
     const error = new ConnectError("invalid token", Code.Unauthenticated);
     mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(error);
 
-    const { regenerateAdminMfaRecoveryCodes } = await import("./admin-mfa");
+    const { regenerateAdminMfaRecoveryCodes } = await import("./mfa");
 
     await expect(
       regenerateAdminMfaRecoveryCodes("TENANT001", { code: "123456" }, "en")
@@ -1335,7 +1335,7 @@ describe("confirmationRejectionMessage", () => {
       null,
     ],
   ])("answers %s", async (_case, error, expected) => {
-    const { confirmationRejectionMessage } = await import("./admin-mfa");
+    const { confirmationRejectionMessage } = await import("./mfa");
 
     await expect(confirmationRejectionMessage(error, "en")).resolves.toBe(
       expected
@@ -1345,7 +1345,7 @@ describe("confirmationRejectionMessage", () => {
 
 describe("adminMfaStatusCacheTag", () => {
   it("names the tenant's status read whatever whitespace the id came with", async () => {
-    const { adminMfaStatusCacheTag } = await import("./admin-mfa");
+    const { adminMfaStatusCacheTag } = await import("./mfa");
 
     expect(adminMfaStatusCacheTag(" TENANT001 ")).toBe(
       "tenant:TENANT001:admin-mfa-status"

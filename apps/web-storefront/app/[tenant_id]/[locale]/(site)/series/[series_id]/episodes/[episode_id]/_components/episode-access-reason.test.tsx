@@ -33,7 +33,7 @@ vi.mock("#lib/locale", () => ({
   getLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("#lib/api-client", () => ({
+vi.mock("#lib/session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

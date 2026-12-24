@@ -4,7 +4,7 @@ import { validationErrorMessage } from "@publira/utils/field-errors";
 import { z } from "zod";
 
 import { tenantIdSchema } from "./auth-input";
-import { requirePublicSession, withPublicSessionReauth } from "./auth-session";
+import { withPublicSessionReauth } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { localeFormSchema, requireFormLocale } from "./locale-form";
 import type { PushDeviceResult } from "./push";
@@ -75,7 +75,6 @@ export const registerBrowserPushAction = async (
   }
 
   const { locale, tenantId, ...subscription } = parsed.data;
-  await requirePublicSession(locale, NOTIFICATION_SETTINGS_RETURN_TO, tenantId);
 
   return await withPublicSessionReauth(
     locale,

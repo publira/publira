@@ -5,14 +5,18 @@ import type { PushDeviceResult } from "./push";
 const {
   mockAssertSameOrigin,
   mockRegisterWebPushDevice,
-  mockRequirePublicSession,
   mockUnregisterWebPushDevice,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockRegisterWebPushDevice: vi.fn(),
-  mockRequirePublicSession: vi.fn(),
   mockUnregisterWebPushDevice: vi.fn(),
 }));
+
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
 
 vi.mock("./push", () => ({
   registerWebPushDevice: mockRegisterWebPushDevice,
@@ -20,12 +24,7 @@ vi.mock("./push", () => ({
 }));
 
 vi.mock("./auth-session", () => ({
-  requirePublicSession: mockRequirePublicSession,
-  withPublicSessionReauth: <Result>(
-    _locale: string,
-    _returnTo: string,
-    run: () => Promise<Result>
-  ) => run(),
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -43,7 +42,6 @@ const subscriptionInput = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockRequirePublicSession.mockResolvedValue("session-token");
 });
 
 describe("registerBrowserPushAction", () => {
@@ -126,7 +124,7 @@ describe("unregisterBrowserPushAction", () => {
       unregisterBrowserPushAction({ endpoint, tenantId, locale: "en" })
     ).resolves.toEqual({ ok: true });
 
-    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockUnregisterWebPushDevice).toHaveBeenCalledWith({
       endpoint,
       tenantId,
@@ -178,7 +176,7 @@ describe("a request from another origin", () => {
     mockUnregisterWebPushDevice.mockResolvedValue({ ok: true });
 
     await expect(run()).rejects.toThrow("cross-origin request");
-    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockRegisterWebPushDevice).not.toHaveBeenCalled();
     expect(mockUnregisterWebPushDevice).not.toHaveBeenCalled();
   });

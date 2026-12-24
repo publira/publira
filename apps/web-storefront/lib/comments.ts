@@ -16,14 +16,11 @@ import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
 import { toAccountIcon } from "./account-icon";
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import type { AccountIcon } from "./auth";
 import { getMessagesFor } from "./messages";
 import { localizedReadFailure } from "./read-failure";
+import { resolveAccessToken } from "./session";
 
 /** Rows one comment page asks the API for. The server caps this at 100. */
 const COMMENT_PAGE_SIZE = 20;

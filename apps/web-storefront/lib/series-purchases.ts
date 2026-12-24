@@ -12,9 +12,9 @@ import {
   apiClient,
   buildClientAddressHeaders,
   buildSessionHeaders,
-  resolveAccessToken,
 } from "./api-client";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 
 /**
  * The rest of the series as one checkout would sell it to the reader now. The

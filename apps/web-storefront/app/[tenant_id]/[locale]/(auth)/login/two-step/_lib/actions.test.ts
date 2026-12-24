@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/auth", () => ({ verifyMfaPublic: mockVerifyMfaPublic }));
 
-vi.mock("#lib/auth-session", () => ({
+vi.mock("#lib/session-cookie", () => ({
   writePublicSessionCookie: mockWritePublicSessionCookie,
 }));
 

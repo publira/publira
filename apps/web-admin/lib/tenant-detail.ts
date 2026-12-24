@@ -2,11 +2,11 @@ import {
   isMissingResourceRpcError,
   isUnauthenticatedRpcError,
 } from "@publira/api-client/errors";
+import type { CachedRead } from "@publira/utils/cached-read";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import { apiClient, withSessionHeaders } from "./api";
-import type { CachedRead } from "./cached-read";
+import { apiClient, withSessionHeaders } from "./api-client";
 import { getAccessToken } from "./session";
 
 export interface TenantDetail {

@@ -6,7 +6,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { returnToFormSchema, tenantIdSchema } from "./auth-input";
-import { requirePublicSession, withPublicSessionReauth } from "./auth-session";
+import { withPublicSessionReauth } from "./auth-session";
 import { seriesCacheTag } from "./catalog";
 import { assertSameOrigin } from "./csrf";
 import {
@@ -61,8 +61,6 @@ export const rateEpisodeAction = async (
 
   const { episodeId, locale, presses, returnTo, seriesPublicId, tenantId } =
     parsed.data;
-
-  await requirePublicSession(locale, returnTo, tenantId);
 
   const result = await withPublicSessionReauth(
     locale,

@@ -1,7 +1,7 @@
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ADMIN_SESSION_COOKIE_NAME } from "./admin-auth-shared";
+import { ADMIN_SESSION_COOKIE_NAME } from "./auth-shared";
 import { getAccessToken } from "./session";
 
 const { mockCacheLife, mockCookies, mockResolveTenantRouting } = vi.hoisted(

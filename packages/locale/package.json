@@ -26,6 +26,10 @@
     "./static-params": {
       "types": "./dist/static-params.d.mts",
       "default": "./dist/static-params.mjs"
+    },
+    "./document-locale": {
+      "types": "./dist/document-locale.d.mts",
+      "default": "./dist/document-locale.mjs"
     }
   },
   "scripts": {
@@ -42,7 +46,12 @@
   "devDependencies": {
     "@publira/tsconfig": "workspace:*",
     "@publira/tsdown-config": "workspace:*",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
     "next": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
@@ -50,6 +59,7 @@
   },
   "peerDependencies": {
     "next": "^16.3.0",
+    "react": "^19.0.0",
     "zod": "^4.4.3"
   }
 }

@@ -32,7 +32,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("./admin-auth", () => ({
+vi.mock("./auth", () => ({
   logoutAdmin: mockLogoutAdmin,
 }));
 

@@ -8,7 +8,6 @@ import * as EpisodeReaction from "#components/episode-reaction";
 import { EpisodeReactionControl } from "#components/episode-reaction-control";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { resolveAccessToken } from "#lib/api-client";
 import type { TenantSales } from "#lib/app-payments";
 import type {
   EpisodeDetail,
@@ -20,6 +19,7 @@ import type {
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getMyReadingPosition } from "#lib/reading-position";
+import { resolveAccessToken } from "#lib/session";
 import { getTenantId } from "#lib/tenant-id";
 import { getMyViewerPreferences } from "#lib/viewer-preferences";
 

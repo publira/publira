@@ -48,7 +48,7 @@ vi.mock("next/cache", () => ({
   cacheTag: mockCacheTag,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     emailSettings: {
       getTenantEmailSender: mockGetTenantEmailSender,

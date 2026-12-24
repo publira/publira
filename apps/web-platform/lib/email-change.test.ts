@@ -18,6 +18,9 @@ vi.mock("./api-client", () => ({
   },
   buildClientAddressHeaders: mockBuildClientAddressHeaders,
   buildSessionHeaders: vi.fn(),
+}));
+
+vi.mock("./session", () => ({
   resolveAccessToken: vi.fn(),
 }));
 

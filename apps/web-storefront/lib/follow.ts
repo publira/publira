@@ -7,17 +7,17 @@ import {
 import { FollowTargetType } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
-import type { CachedRead } from "./cached-read";
-import { applyOutsideChangeCacheLife, settleCachedRead } from "./cached-read";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 
 /** Public catalog follow targets this app exposes on detail pages. */
 export const followTargetKinds = ["creator", "series"] as const;

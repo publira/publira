@@ -16,7 +16,6 @@ import { LocaleField } from "#components/locale-field";
 import { Message } from "#components/message";
 import * as PaymentProviderChoice from "#components/payment-provider-choice";
 import * as PromotionCode from "#components/promotion-code";
-import { resolveAccessToken } from "#lib/api-client";
 import type { TenantSales } from "#lib/app-payments";
 import type {
   EyeCatchImageVariant,
@@ -24,6 +23,7 @@ import type {
   VolumeItem,
 } from "#lib/catalog";
 import { getMySeriesPurchaseState } from "#lib/series-purchases";
+import { resolveAccessToken } from "#lib/session";
 
 import {
   applyVolumePromotionCodeAction,

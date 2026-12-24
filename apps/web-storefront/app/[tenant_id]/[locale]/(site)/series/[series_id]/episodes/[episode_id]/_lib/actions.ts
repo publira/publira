@@ -3,8 +3,9 @@
 import {
   Code,
   isRpcError,
-  RPC_ERROR_REASON,
+  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_REASON,
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import { StartEpisodeCheckoutRequest_Client } from "@publira/api-client/public/catalog";
@@ -17,7 +18,6 @@ import { z } from "zod";
 import { apiClient, buildSessionHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
-import { isUnauthenticatedError } from "#lib/auth-shared";
 import { readerAccessCacheTag, seriesCacheTag } from "#lib/catalog";
 import { episodeCoinsPath } from "#lib/coins-path";
 import type { EpisodeCoinsOutcome } from "#lib/coins-path";
@@ -140,7 +140,7 @@ export const startEpisodeCheckoutAction = async (
 
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, returnTo, tenantId);
     }
 
@@ -262,7 +262,7 @@ export const applyEpisodePromotionCodeAction = async (
       tenantId,
     });
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, returnTo, tenantId);
     }
 
@@ -343,7 +343,7 @@ export const startTipCheckoutAction = async (
 
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, returnTo, tenantId);
     }
 
@@ -420,7 +420,7 @@ export const openWithWaitFreeTicketAction = async (
       buildSessionHeaders(sessionId)
     );
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, returnTo, tenantId);
     }
 
@@ -521,7 +521,7 @@ export const payEpisodeWithCoinsAction = async (
       buildSessionHeaders(sessionId)
     );
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, returnTo, tenantId);
     }
 

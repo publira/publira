@@ -3,6 +3,7 @@ import {
   encryptSessionPayload,
   resolveAuthSecret,
   sessionCookieOptions,
+  toCookieExpires,
 } from "@publira/web-session";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
@@ -12,7 +13,6 @@ import {
   PLATFORM_SESSION_CACHE_TAG,
   PLATFORM_SESSION_COOKIE_NAME,
 } from "./auth-shared";
-import { toCookieExpires } from "./cookie-expiry";
 
 export interface PlatformSession {
   accessToken: string;

@@ -27,7 +27,6 @@ import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { ageVerificationCovers } from "#lib/age-rating";
 import type { NamedAgeRating } from "#lib/age-rating";
-import { resolveAccessToken } from "#lib/api-client";
 import {
   listPublishedGenres,
   listRankedSeries,
@@ -50,6 +49,7 @@ import {
   getReaderProvenAgeRating,
   readerHasBirthDate,
 } from "#lib/reader-age";
+import { resolveAccessToken } from "#lib/session";
 import { getSiteOpenGraphCard } from "#lib/site-open-graph-card";
 import {
   getTenantAgeVerification,

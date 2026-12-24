@@ -1,7 +1,11 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import { rpcErrorDisposition } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
@@ -10,8 +14,6 @@ import {
   withServiceHeaders,
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 

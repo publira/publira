@@ -5,7 +5,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as ApiClientModule from "#lib/api-client";
 import type * as SubscriptionsModule from "#lib/subscriptions";
 
 import { PlanList } from "./plan-list";
@@ -28,15 +27,9 @@ vi.mock("#lib/locale", () => ({
   getLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("#lib/api-client", async () => {
-  const actual =
-    await vi.importActual<typeof ApiClientModule>("#lib/api-client");
-
-  return {
-    ...actual,
-    resolveAccessToken: () => Promise.resolve("session-token"),
-  };
-});
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("session-token"),
+}));
 
 vi.mock("#lib/subscriptions", async () => {
   const actual =

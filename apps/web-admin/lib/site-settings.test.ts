@@ -28,7 +28,7 @@ vi.mock("./session", () => ({
   getAccessToken: mockGetAccessToken,
 }));
 
-vi.mock("./api", () => ({
+vi.mock("./api-client", () => ({
   apiClient: {
     auth: {
       getTenantConfig: mockGetTenantConfigApi,

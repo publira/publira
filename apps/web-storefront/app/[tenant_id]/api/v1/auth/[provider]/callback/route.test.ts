@@ -89,6 +89,9 @@ vi.mock("#lib/auth-session", () => ({
     return buildLoginPath(args[0], args[1], args[2], { revoked: true });
   },
   requirePublicSession: mockRequirePublicSession,
+}));
+
+vi.mock("#lib/session-cookie", () => ({
   sealPublicSessionCookie: mockSealPublicSessionCookie,
 }));
 

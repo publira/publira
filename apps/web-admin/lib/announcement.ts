@@ -6,13 +6,19 @@ import type { AnnouncementAudience } from "@publira/api-client/admin/announcemen
 import type { AdminAnnouncement } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import { getLocales, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
 import type {
@@ -22,13 +28,7 @@ import type {
   AnnouncementTranslationInput,
   ListAnnouncementsResult,
 } from "../app/[tenant_id]/[locale]/(protected)/announcements/announcement-types";
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { apiClient, withSessionHeaders } from "./api-client";
 import type { CursorPageOptions } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -360,7 +360,7 @@ const listAnnouncementsForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -451,7 +451,7 @@ const getAnnouncementForSession = async (
         locale
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }

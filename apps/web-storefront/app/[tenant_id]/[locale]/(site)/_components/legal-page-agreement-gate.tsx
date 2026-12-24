@@ -1,9 +1,9 @@
-import { resolveAccessToken } from "#lib/api-client";
 import { checkLegalPageAgreementAction } from "#lib/legal-page-agreement-actions";
 import { LEGAL_PAGE_AGREEMENT_PATH } from "#lib/legal-page-agreement-path";
 import { readLegalPageAgreementExemptPaths } from "#lib/legal-page-agreements";
 import { getLocale, tenantDefaultLocale } from "#lib/locale";
 import { withLocalePrefix } from "#lib/locale-path";
+import { resolveAccessToken } from "#lib/session";
 import { getTenantId } from "#lib/tenant-id";
 
 import { LegalPageAgreementRedirect } from "./legal-page-agreement-redirect";

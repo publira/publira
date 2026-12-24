@@ -14,6 +14,7 @@ import {
   isSignUpClosedRpcError,
   isTenantSuspendedRpcError,
   isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
   rpcErrorCode,
   rpcErrorDisposition,
   RPC_FIELD_VIOLATION_REASON,
@@ -442,5 +443,21 @@ describe("exportTooLargeMaxRows", () => {
 
   it("is null for another failed precondition", () => {
     expect(exportTooLargeMaxRows(tenantRefusal("TENANT_SUSPENDED"))).toBeNull();
+  });
+});
+
+describe("rethrowUnauthenticatedRpcError", () => {
+  it("throws a rejected session and leaves every other failure", () => {
+    const rejected = new ConnectError("invalid token", Code.Unauthenticated);
+
+    expect(() => rethrowUnauthenticatedRpcError(rejected)).toThrow(rejected);
+    expect(() =>
+      rethrowUnauthenticatedRpcError(
+        new ConnectError("bad input", Code.InvalidArgument)
+      )
+    ).not.toThrow();
+    expect(() =>
+      rethrowUnauthenticatedRpcError(new Error("boom"))
+    ).not.toThrow();
   });
 });

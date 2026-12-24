@@ -3,6 +3,7 @@
 import {
   Code,
   isRpcError,
+  isUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import { StartEpisodeCheckoutRequest_Client } from "@publira/api-client/public/catalog";
@@ -15,7 +16,6 @@ import { z } from "zod";
 import { apiClient, buildSessionHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
-import { isUnauthenticatedError } from "#lib/auth-shared";
 import { readerAccessCacheTag } from "#lib/catalog";
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema } from "#lib/locale-form";
@@ -102,7 +102,7 @@ const startCheckout = async (
     const response = await start(sessionId);
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, returnTo, tenantId);
     }
 
@@ -225,7 +225,7 @@ export const applyVolumePromotionCodeAction = async (
       volumeIds: [...new Set(volumeIds)],
     });
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       await redirectToLogin(locale, returnTo, tenantId);
     }
 

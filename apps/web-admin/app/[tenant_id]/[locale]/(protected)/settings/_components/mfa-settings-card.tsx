@@ -8,7 +8,7 @@ import { Message } from "#components/message";
 import { MfaCodeField } from "#components/mfa-code-field";
 import * as MfaEnrollment from "#components/mfa-enrollment";
 import { MfaRecoveryCodes } from "#components/mfa-recovery-codes";
-import type { AdminMfaStatus } from "#lib/admin-mfa";
+import type { AdminMfaStatus } from "#lib/mfa";
 
 import {
   confirmAccountMfaEnrollmentAction,

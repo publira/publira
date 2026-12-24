@@ -36,7 +36,7 @@ The locale is never in the URL. It lives in the `publira_locale` cookie, and res
 | One string on the server | `<Message>` in `components/message.tsx` (`createMessage` from `@publira/intl/server`) |
 | One string in a Client Component | `<ClientMessage>` / `useClientMessages()` in `components/client-message.tsx`, over the `platform` namespace `PlatformMessagesProvider` carries. The app configures `@publira/intl/client` in `components/platform-messages-provider.tsx` and placed by `app/[locale]/layout.tsx`. `loadPlatformClientMessages(locale)` loads the namespace |
 | One string in a route-level `error.tsx` | `<ClientMessage>` in `components/client-message.tsx`, over `PlatformMessagesProvider` in `app/[locale]/layout.tsx`, for `app/[locale]/error.tsx` and `app/[locale]/(protected)/error.tsx` |
-| `<html lang>` | The inline `<head>` script in `app/[locale]/layout.tsx` (`LOCALE_LANG_SCRIPT` in `@publira/i18n`), and `<DocumentLocale>` in `components/document-locale.tsx`, which applies it again when a change of language remounts that layout |
+| `<html lang>` | The inline `<head>` script in `app/[locale]/layout.tsx` (`LOCALE_LANG_SCRIPT` in `@publira/i18n`), and `<DocumentLocale>` from [`@publira/locale/document-locale`](../../packages/locale/README.md#subpaths), which applies it again when a change of language remounts that layout |
 | The default the browser learns from | The `publira_resolved_locale` cookie `proxy.ts` publishes (`@publira/utils/resolved-locale`) |
 
 An operator switches locale from the Display language switcher in the console header (`components/locale-switcher.tsx`), through the `setPlatformLocaleAction` Server Action in `lib/locale-action.ts`, which checks the request's origin and calls `persistLocaleChoice` in `@publira/locale`. `components/locale-switcher-root.tsx` refreshes the route once it settles, which sends the screen back through `proxy.ts` on the new cookie. The root layout's `generateStaticParams` is `generateLocaleStaticParams` from `@publira/locale`, one shell per registry locale.
@@ -98,8 +98,8 @@ A password that is accepted but still owes a second factor earns a short-lived c
 | Part | Where it lives |
 | --- | --- |
 | The challenge and its `__Host-publira_web_platform_mfa` cookie | `lib/mfa-challenge.ts` |
-| The session cookie both sign-in steps write | `lib/platform-session-cookie.ts` |
-| The console's MFA RPCs | `lib/platform-mfa.ts` |
+| The session cookie both sign-in steps write | `lib/session-cookie.ts` |
+| The console's MFA RPCs | `lib/mfa.ts` |
 | The `verify` and `enroll` screens | `app/[locale]/mfa/` |
 | The operator's own factor | `app/[locale]/(protected)/account/_components/mfa-settings-card.tsx` |
 | The enrollment QR code | `components/mfa-enrollment-secret.tsx`, drawn by `@publira/ui-components/qr-code` |

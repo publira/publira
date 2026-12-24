@@ -2,7 +2,6 @@ import { toViewerPages } from "@publira/comic-viewer-shell";
 import { cn } from "@publira/utils";
 import type { ReactNode } from "react";
 
-import { resolveAccessToken } from "#lib/api-client";
 import type {
   EpisodeDetail,
   EpisodeImageItem,
@@ -11,6 +10,7 @@ import type {
 } from "#lib/catalog";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import { resolveAccessToken } from "#lib/session";
 import { getTenantId } from "#lib/tenant-id";
 import { getMyViewerPreferences } from "#lib/viewer-preferences";
 

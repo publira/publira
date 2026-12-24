@@ -51,7 +51,7 @@ vi.mock("../_lib/actions", () => ({
   startVolumeCheckoutAction: vi.fn(),
 }));
 
-vi.mock("#lib/api-client", () => ({ resolveAccessToken: vi.fn() }));
+vi.mock("#lib/session", () => ({ resolveAccessToken: vi.fn() }));
 
 vi.mock("../_lib/volume-promotion-code-offer", () => ({
   quotableVolumeIds: vi.fn(),

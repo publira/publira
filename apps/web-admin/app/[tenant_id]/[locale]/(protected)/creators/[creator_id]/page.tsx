@@ -28,7 +28,7 @@ import {
   TenantAdminOnly,
   TenantEditorFieldset,
 } from "#components/tenant-role-gate";
-import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
+import { getAdminCurrentUser, isTenantAdminRole } from "#lib/auth";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getCreator, listCreatorCredits } from "#lib/creator";
 import {

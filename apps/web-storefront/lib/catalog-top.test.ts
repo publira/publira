@@ -49,7 +49,7 @@ vi.mock("./creators", () => ({
   listPublishedCreators: mockListPublishedCreators,
 }));
 
-vi.mock("./api-client", () => ({
+vi.mock("./session", () => ({
   resolveAccessToken: mockResolveAccessToken,
 }));
 

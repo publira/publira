@@ -8,10 +8,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { returnToFormSchema, tenantIdSchema } from "#lib/auth-input";
-import {
-  requirePublicSession,
-  withPublicSessionReauth,
-} from "#lib/auth-session";
+import { withPublicSessionReauth } from "#lib/auth-session";
 import {
   EPISODE_COMMENT_REPORT_REASONS,
   episodeCommentsCacheTag,
@@ -147,8 +144,6 @@ export const postEpisodeCommentAction = async (
   const { body, episodeId, episodePublicId, locale, returnTo, tenantId } =
     parsed.data;
 
-  await requirePublicSession(locale, returnTo, tenantId);
-
   const result = await withPublicSessionReauth(
     locale,
     returnTo,
@@ -201,8 +196,6 @@ export const withdrawEpisodeCommentAction = async (
 
   const { commentId, episodePublicId, locale, returnTo, tenantId } =
     parsed.data;
-
-  await requirePublicSession(locale, returnTo, tenantId);
 
   const result = await withPublicSessionReauth(
     locale,
@@ -265,7 +258,6 @@ export const reportEpisodeCommentAction = async (
   }
 
   const { commentId, locale, note, reason, returnTo, tenantId } = parsed.data;
-  await requirePublicSession(locale, returnTo, tenantId);
 
   const result = await withPublicSessionReauth(
     locale,

@@ -38,6 +38,9 @@ vi.mock("./api-client", () => ({
     },
   },
   buildSessionHeaders: mockBuildSessionHeaders,
+}));
+
+vi.mock("./session", () => ({
   resolveAccessToken: mockResolveSessionId,
 }));
 

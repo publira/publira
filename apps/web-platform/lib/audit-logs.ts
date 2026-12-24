@@ -4,21 +4,21 @@ import {
   exportTooLargeMaxRows,
   isMissingResourceRpcError,
   isRpcError,
+  isUnauthenticatedRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
-import { isUnauthenticatedError } from "./auth-shared";
-import type { CachedRead } from "./cached-read";
-import { OUTSIDE_CHANGE_CACHE_LIFE, settleCachedRead } from "./cached-read";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
+import { resolveAccessToken } from "./session";
 
 export interface PlatformAuditLogSummary {
   action: string;
@@ -166,7 +166,7 @@ const listPlatformAuditLogsForSession = async (
       nextToken: "",
       ok: false,
       previousToken: "",
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -310,7 +310,7 @@ export const exportPlatformAuditLogs = async (
 
     return { csv: new Uint8Array(response.csv), ok: true };
   } catch (error) {
-    if (isUnauthenticatedError(error)) {
+    if (isUnauthenticatedRpcError(error)) {
       return { ok: false, reason: "signedOut" };
     }
 

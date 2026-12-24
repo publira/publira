@@ -3,10 +3,10 @@ import { formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import { resolveAccessToken } from "#lib/api-client";
 import { getEpisodeViewer } from "#lib/catalog";
 import type { EpisodeAccessState } from "#lib/catalog";
 import { getLocale } from "#lib/locale";
+import { resolveAccessToken } from "#lib/session";
 
 /**
  * Says beside the price that the body is open because the reader is credited

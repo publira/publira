@@ -292,6 +292,22 @@ export const rethrowUnclassifiedRpcError = (cause: unknown): void => {
 };
 
 /**
+ * Let a rejected session leave a `lib/` mutation as a throw.
+ *
+ * Call it first in a `catch` that turns errors into an Action state message:
+ * "Your session is no longer valid. Please sign in again." next to a form
+ * control is a dead end, because the visitor has no way to act on it from
+ * there. The Server Action's re-authentication wrapper turns the throw into the
+ * login redirect instead. Every other code stays a message — a wrong password
+ * or a rejected field must never sign anyone out.
+ */
+export const rethrowUnauthenticatedRpcError = (cause: unknown): void => {
+  if (isUnauthenticatedRpcError(cause)) {
+    throw cause;
+  }
+};
+
+/**
  * The server's own message, without Connect's `[code]` prefix, or `null` when
  * the value is not an RPC error.
  *

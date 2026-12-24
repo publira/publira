@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe("DocumentLocale", () => {
-  it("names the language the operator chose over the tenant default", () => {
+  it("names the language the operator chose over the stored default", () => {
     setCookies("publira_locale=ja", "publira_resolved_locale=en");
 
     render(<DocumentLocale />);
@@ -36,7 +36,7 @@ describe("DocumentLocale", () => {
     expect(document.documentElement.lang).toBe("ja");
   });
 
-  it("names the tenant default when the operator chose nothing", () => {
+  it("names the stored default when the operator chose nothing", () => {
     setCookies("publira_resolved_locale=en");
 
     render(<DocumentLocale />);
@@ -44,8 +44,8 @@ describe("DocumentLocale", () => {
     expect(document.documentElement.lang).toBe("en");
   });
 
-  // A document that names no language is better for a screen reader than one
-  // that names the wrong one.
+  // Before the platform is set up: a document that names no language is better
+  // for a screen reader than one that names the wrong one.
   it("leaves the document naming no language when neither cookie names one", () => {
     setCookies("publira_locale=fr");
 

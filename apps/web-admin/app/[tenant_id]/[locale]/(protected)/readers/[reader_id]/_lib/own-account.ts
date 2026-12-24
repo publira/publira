@@ -1,4 +1,4 @@
-import { getAdminCurrentUser } from "#lib/admin-auth";
+import { getAdminCurrentUser } from "#lib/auth";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 
 /**

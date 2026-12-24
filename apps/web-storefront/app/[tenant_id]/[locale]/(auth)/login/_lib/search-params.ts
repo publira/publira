@@ -1,9 +1,9 @@
 import type { SearchParamValue } from "@publira/utils/search-params";
 import { searchParamEnum } from "@publira/utils/search-params";
+import { SESSION_REVOKED_REASON } from "@publira/web-session/session-rejection";
 import { z } from "zod";
 
 import { returnToSearchParamSchema } from "#lib/auth-input";
-import { SESSION_REVOKED_REASON } from "#lib/auth-shared";
 import { LOGIN_NOTICES } from "#lib/login-notice";
 import type { LoginNotice } from "#lib/login-notice";
 import { SIGN_UP_CLOSED_REASON } from "#lib/social-sign-in-paths";

@@ -14,6 +14,7 @@
 
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   RPC_ERROR_REASON,
   rpcErrorHasFieldViolation,
@@ -22,15 +23,11 @@ import {
 import type { Locale } from "@publira/i18n";
 import { parseInstant } from "@publira/utils";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import { getPlatformCurrentOperator } from "./auth";
-import { rethrowUnauthenticatedRpcError } from "./auth-shared";
 import { getMessagesFor } from "./messages";
 import { normalizePlatformRole } from "./roles";
+import { resolveAccessToken } from "./session";
 import { hasStepUpToken, writeStepUpCookie } from "./step-up";
 
 /**

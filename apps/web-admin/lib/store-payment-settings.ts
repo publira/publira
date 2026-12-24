@@ -6,25 +6,25 @@ import type {
 import { AppPurchaseRoute } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  isUnauthenticatedRpcError,
+  rethrowUnauthenticatedRpcError,
+  rethrowUnclassifiedRpcError,
   RPC_ERROR_METADATA,
   RPC_ERROR_REASON,
-  rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
   rpcErrorHasReason,
   rpcErrorReasonMetadataNumber,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
-import { dropFailedCacheEntry } from "@publira/utils/cached-read";
+import type { CachedRead } from "@publira/utils/cached-read";
+import {
+  dropFailedCacheEntry,
+  settleCachedRead,
+} from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import {
-  isUnauthenticatedError,
-  rethrowUnauthenticatedRpcError,
-} from "./admin-auth-shared";
-import { apiClient, withSessionHeaders } from "./api";
-import type { CachedRead } from "./cached-read";
-import { settleCachedRead } from "./cached-read";
+import { apiClient, withSessionHeaders } from "./api-client";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
@@ -246,7 +246,7 @@ const getTenantStorePaymentSettingsForSession = async (
         { locale }
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -471,7 +471,7 @@ export const listTenantStoreProducts = async (
         { locale }
       ),
       ok: false,
-      requiresSignIn: isUnauthenticatedError(error),
+      requiresSignIn: isUnauthenticatedRpcError(error),
     };
   }
 };

@@ -6,10 +6,7 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { tenantIdSchema } from "#lib/auth-input";
-import {
-  requirePublicSession,
-  withPublicSessionReauth,
-} from "#lib/auth-session";
+import { withPublicSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   LOCALE_FIELD_NAME,
@@ -60,7 +57,6 @@ export const markNotificationAsReadAction = async (
   }
 
   const { locale, tenantId, ...input } = parsed.data;
-  await requirePublicSession(locale, NOTIFICATIONS_RETURN_TO, tenantId);
 
   const result = await withPublicSessionReauth(
     locale,
@@ -103,7 +99,6 @@ export const markAllNotificationsAsReadAction = async (
   }
 
   const { locale, tenantId } = parsed.data;
-  await requirePublicSession(locale, NOTIFICATIONS_RETURN_TO, tenantId);
 
   const result = await withPublicSessionReauth(
     locale,

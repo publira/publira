@@ -1,8 +1,11 @@
-import { proveSessionRejection, resolveAuthSecret } from "@publira/web-session";
+import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
+import { RETURN_TO_HEADER_NAME } from "@publira/utils/login-path";
+import { hostCookieDeletion } from "@publira/web-session/cookie-name";
 import {
-  hostCookieDeletion,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
+  createSessionReauth,
+  readSessionRejectionProof,
+} from "@publira/web-session/session-reauth";
+import type { SessionRejectable } from "@publira/web-session/session-reauth";
 import { updateTag } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -11,29 +14,15 @@ import {
   getAdminCurrentUser,
   isTenantAdminRole,
   isTenantEditorRole,
-} from "./admin-auth";
-import type { AdminCurrentUser } from "./admin-auth";
+} from "./auth";
+import type { AdminCurrentUser } from "./auth";
 import {
   ADMIN_SESSION_CACHE_TAG,
   ADMIN_SESSION_COOKIE_NAME,
   buildLoginPath,
-  isUnauthenticatedError,
-  RETURN_TO_HEADER_NAME,
-  sanitizeRedirectPath,
-} from "./admin-auth-shared";
+} from "./auth-shared";
 import { getAccessToken } from "./session";
 import { clearStepUpCookie } from "./step-up";
-
-/**
- * Reported by a read that runs inside a `"use cache"` scope, where the redirect
- * below cannot be raised: `requiresSignIn` says the API rejected the session, so
- * the caller raises it outside the scope instead of rendering a failure the
- * operator can do nothing about.
- */
-export interface SessionRejectable {
-  ok: boolean;
-  requiresSignIn?: boolean;
-}
 
 /**
  * Drop the local session cookie.
@@ -54,61 +43,45 @@ export const clearAdminSessionCookie = async (): Promise<void> => {
 };
 
 /**
- * Where login should send the operator back to: the path `proxy.ts` recorded
- * for this request, sanitized again here so a header written by anything else
- * cannot turn the redirect into an open one.
- */
-const resolveReturnTo = async (): Promise<string> => {
-  const requestHeaders = await headers();
-
-  return sanitizeRedirectPath(requestHeaders.get(RETURN_TO_HEADER_NAME));
-};
-
-/**
  * The `/login` path for a session the API rejected: flagged for the flash, and
  * carrying the proof that lets the proxy clear the cookie this request came
  * with. Reads the cookie but does not touch it, so it is safe while rendering.
  */
 export const buildRejectedSessionLoginPath = async (
   returnTo: string | null | undefined
-): Promise<string> => {
-  const cookieStore = await cookies();
-
-  const cookieValue =
-    readHostCookie(cookieStore, ADMIN_SESSION_COOKIE_NAME) ?? "";
-
-  return buildLoginPath(returnTo, {
+): Promise<string> =>
+  buildLoginPath(returnTo, {
     revoked: true,
-    sessionRejectionProof: cookieValue
-      ? await proveSessionRejection(cookieValue, resolveAuthSecret())
-      : undefined,
+    sessionRejectionProof: await readSessionRejectionProof(
+      ADMIN_SESSION_COOKIE_NAME
+    ),
   });
-};
 
-/**
- * Send the operator to `/login`, flagged as a rejected session so the proxy
- * clears the cookie. Safe to call while rendering — the cookie is not touched
- * here — but not from inside a `"use cache"` scope, which may read neither
- * headers nor raise the redirect.
- */
-export const redirectToLogin = async (): Promise<never> => {
-  redirect(await buildRejectedSessionLoginPath(await resolveReturnTo()));
-};
+const sessionReauth = createSessionReauth({
+  // The path `proxy.ts` recorded for this request, which `buildLoginPath`
+  // sanitizes again, so a header written by anything else cannot turn the
+  // redirect into an open one.
+  buildRejectedLoginPath: async () => {
+    const requestHeaders = await headers();
 
-/**
- * Raise the re-authentication redirect for reads that reported the rejection as
- * a value, because they ran inside a `"use cache"` scope.
- *
- * Variadic because a screen usually awaits several session-scoped reads at once
- * and any one of them rejecting means the same thing.
- */
-export const redirectToLoginIfSessionRejected = async (
+    return await buildRejectedSessionLoginPath(
+      requestHeaders.get(RETURN_TO_HEADER_NAME)
+    );
+  },
+  isUnauthenticatedError: isUnauthenticatedRpcError,
+  resolveAccessToken: getAccessToken,
+});
+
+export const {
+  redirectToLogin,
+  requireSession: requireAdminSession,
+  withSessionReauth: withAdminSessionReauth,
+} = sessionReauth;
+
+/** Raise the redirect to login when any of these reads reported a rejection. */
+export const redirectToLoginIfSessionRejected = (
   ...results: SessionRejectable[]
-): Promise<void> => {
-  if (results.some((result) => result.requiresSignIn)) {
-    await redirectToLogin();
-  }
-};
+): Promise<void> => sessionReauth.redirectToLoginIfSessionRejected(results);
 
 /**
  * The signed-in operator of `tenantId`, or the redirect to `/login`.
@@ -178,48 +151,3 @@ export const isSignedInTenantEditorButNotAdmin = (
     tenantId,
     (role) => isTenantEditorRole(role) && !isTenantAdminRole(role)
   );
-
-/**
- * Resolve the session for work that must not run without one.
- *
- * A Server Action is its own request, so it authenticates independently of the
- * route that rendered the form it was submitted from.
- */
-export const requireAdminSession = async (): Promise<string> => {
-  const accessToken = await getAccessToken();
-
-  if (!accessToken) {
-    await redirectToLogin();
-  }
-
-  return accessToken;
-};
-
-/**
- * Run an authenticated call, turning a session the API rejects — or one that is
- * already gone locally — into the re-authentication flow.
- *
- * The token is resolved first because a missing cookie never reaches the API: a
- * `lib/` mutation that finds no token returns "Your session is no longer valid.
- * Please sign in again." as an Action state, which is the form error this flow
- * exists to replace. `requireAdminSession()` raises the redirect instead.
- *
- * Of the API's own rejections only `Code.Unauthenticated` qualifies. Everything
- * else — a wrong password, a validation failure, an outage — propagates
- * unchanged, so a business error is never mistaken for a lost session.
- */
-export const withAdminSessionReauth = async <T>(
-  run: () => Promise<T>
-): Promise<T> => {
-  await requireAdminSession();
-
-  try {
-    return await run();
-  } catch (error) {
-    if (isUnauthenticatedError(error)) {
-      await redirectToLogin();
-    }
-
-    throw error;
-  }
-};

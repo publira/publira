@@ -172,6 +172,7 @@ import {
 | `isSignUpClosedRpcError(error)` | `failed_precondition` with the reason `SIGN_UP_CLOSED`; the tenant takes no new reader accounts, so show its notice rather than a failure |
 | `isLegalPageAgreementRequiredRpcError(error)` | `failed_precondition` with the reason `LEGAL_PAGE_AGREEMENT_REQUIRED`; the reader has not agreed to the terms of service or privacy policy in force, so send them to agree |
 | `isRejectedRequestRpcError(error)` | The range where the server rejected the request itself; a form may show it as a message |
+| `rethrowUnauthenticatedRpcError(error)` | Rethrows only a session the API rejected, for a `catch` that would otherwise answer it as a message |
 | `rethrowUnclassifiedRpcError(error)` | Rethrows only what cannot be classified. Call it first in a `catch` that turns errors into messages |
 | `rpcErrorRawMessage(error)` | The server's body with the `[code]` prefix stripped. **Only for passing through wording written for an operator** |
 | `rpcErrorHasFieldViolation(error, field, reason?)` | Type-safe check for a `google.rpc.BadRequest` request field, optionally narrowed to one of `RPC_FIELD_VIOLATION_REASON` |

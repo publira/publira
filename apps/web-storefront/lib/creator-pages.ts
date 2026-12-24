@@ -23,16 +23,13 @@ import type { Locale } from "@publira/i18n";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import {
-  apiClient,
-  buildSessionHeaders,
-  resolveAccessToken,
-} from "./api-client";
+import { apiClient, buildSessionHeaders } from "./api-client";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { toPublicComment } from "./comments";
 import type { EpisodeCommentItem } from "./comments";
 import { getMessagesFor } from "./messages";
 import type { StorefrontMessageKey } from "./messages";
+import { resolveAccessToken } from "./session";
 
 /** An Author the signed-in reader's account is linked to. */
 export interface MyCreatorItem {

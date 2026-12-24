@@ -13,7 +13,7 @@ import { withPlatformSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
-import { PLATFORM_MFA_STATUS_CACHE_TAG } from "#lib/platform-mfa";
+import { PLATFORM_MFA_STATUS_CACHE_TAG } from "#lib/mfa";
 import {
   platformPolicyCacheTag,
   platformRetentionDefaultsCacheTag,

@@ -157,14 +157,7 @@ export default defineConfig({
         "apps/*/lib/auth.test.ts",
         // Builds the expiry that `writePublicSessionCookie` hands to the same
         // cookie boundary.
-        "apps/web-storefront/lib/auth-session.test.ts",
-        // web-admin converts an instant to the cookie API's `Date` here and
-        // nowhere else: its API timestamps are parsed with `parseInstant`, and
-        // both cookie writers reach the boundary through this one function.
-        "apps/web-admin/lib/cookie-expiry.ts",
-        // The same boundary in web-platform, for the session cookie the second
-        // factor earns and the MFA challenge cookie.
-        "apps/web-platform/lib/cookie-expiry.ts",
+        "apps/web-storefront/lib/session-cookie.test.ts",
         // The Google tag's js command takes a Date.
         "apps/web-storefront/lib/analytics-consent.ts",
       ],
@@ -219,10 +212,7 @@ export default defineConfig({
        * cookies, and each test has to put the cookies there the way a browser
        * would; a cookie library would only be testing itself.
        */
-      files: [
-        "apps/web-admin/components/document-locale.test.tsx",
-        "apps/web-platform/components/document-locale.test.tsx",
-      ],
+      files: ["packages/locale/src/document-locale.test.tsx"],
       rules: {
         "unicorn/no-document-cookie": "off",
       },
