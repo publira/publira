@@ -35,8 +35,8 @@ func TestUserPageConsentsKeepTheAgreedVersion(t *testing.T) {
 		}
 	}
 
-	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM pages WHERE id = $1`, terms.ID); !isForeignKeyViolation(err) {
-		t.Fatalf("delete an agreed page error = %v, want foreign_key_violation (23503)", err)
+	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM pages WHERE id = $1`, terms.ID); !isForeignKeyViolation(err) || checkName(err) != "user_page_consents_tenant_page_version_id_fkey" {
+		t.Fatalf("delete an agreed page error = %v (%s), want user_page_consents_tenant_page_version_id_fkey", err, checkName(err))
 	}
 
 	if _, err := pg.DB.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, leaving.ID); err != nil {
@@ -173,7 +173,7 @@ func TestPageVersionAgreementRequestNeedsAPublication(t *testing.T) {
 	tenant := pg.SeedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
 	draft := pg.SeedPage(t, tenant.ID, testutil.PageSeed{Slug: "tos", Title: "Terms of Service"})
 	_, err := pg.DB.ExecContext(ctx, `UPDATE page_versions SET agreement_required_at = now() WHERE id = $1`, draft.VersionID)
-	if !isCheckViolation(err) {
-		t.Fatalf("request agreement to a draft error = %v, want check_violation (23514)", err)
+	if !isCheckViolation(err) || checkName(err) != "page_versions_agreement_required_published_check" {
+		t.Fatalf("request agreement to a draft error = %v (%s), want page_versions_agreement_required_published_check", err, checkName(err))
 	}
 }

@@ -273,8 +273,8 @@ func TestContentEventsSourceUniqueIsIdempotent(t *testing.T) {
 			source_table, source_id, payload
 		) VALUES ($1, $2, 'purchase', $3, $4, $5, 'purchases', $6, '{}'::jsonb)
 	`, uuid.Must(uuid.NewV7()), seed.tenantID, seed.userID, seed.seriesID, seed.episodeID, sourceID)
-	if !isUniqueViolation(err) {
-		t.Fatalf("raw duplicate source insert error = %v, want unique_violation", err)
+	if !isUniqueViolation(err) || checkName(err) != "idx_content_events_source_unique" {
+		t.Fatalf("raw duplicate source insert error = %v (%s), want idx_content_events_source_unique", err, checkName(err))
 	}
 
 	var count int

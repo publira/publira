@@ -86,8 +86,8 @@ func TestSupportedLocalesMigrationKeepsEveryLocaleForExistingTenants(t *testing.
 		INSERT INTO tenants (id, public_id, domain, admin_domain, name, status, default_locale)
 		VALUES ($1, 'NoSetAAAAAA1', 'no-set.example.com', 'admin-no-set.example.com', 'No Set', 'active', 'ja')
 	`, uuid.Must(uuid.NewV7()))
-	if !isNotNullViolation(err) {
-		t.Fatalf("tenants insert without supported_locales error = %v, want not_null_violation", err)
+	if !isNotNullViolation(err) || columnName(err) != "supported_locales" {
+		t.Fatalf("tenants insert without supported_locales error = %v (%s), want not_null_violation of supported_locales", err, columnName(err))
 	}
 }
 
@@ -122,8 +122,8 @@ func TestTenantsSupportedLocalesCheck(t *testing.T) {
 		"blank element":    {"en", "   "},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if err := insert("en", supportedLocales); !isCheckViolation(err) {
-				t.Fatalf("insert %q error = %v, want check_violation", supportedLocales, err)
+			if err := insert("en", supportedLocales); !isCheckViolation(err) || checkName(err) != "tenants_supported_locales_check" {
+				t.Fatalf("insert %q error = %v (%s), want tenants_supported_locales_check", supportedLocales, err, checkName(err))
 			}
 		})
 	}
@@ -135,16 +135,16 @@ func TestTenantsSupportedLocalesCheck(t *testing.T) {
 			INSERT INTO tenants (id, public_id, domain, admin_domain, name, status, default_locale, supported_locales)
 			VALUES ($1, $2, $3, $4, 'Locales Tenant', 'active', 'en', ARRAY['en', NULL])
 		`, id, slug, slug+".example.com", "admin-"+slug+".example.com")
-		if !isCheckViolation(err) {
-			t.Fatalf("insert with a NULL element error = %v, want check_violation", err)
+		if !isCheckViolation(err) || checkName(err) != "tenants_supported_locales_check" {
+			t.Fatalf("insert with a NULL element error = %v (%s), want tenants_supported_locales_check", err, checkName(err))
 		}
 	})
 
 	t.Run("default moved out of the set", func(t *testing.T) {
 		tenant := pg.SeedTenant(t, "TENANTU", "tenant-u.example.com", "Tenant U")
 		_, err := pg.DB.ExecContext(ctx, "UPDATE tenants SET supported_locales = ARRAY['en'] WHERE id = $1", tenant.ID)
-		if !isCheckViolation(err) {
-			t.Fatalf("update leaving the default %q out error = %v, want check_violation", tenant.DefaultLocale, err)
+		if !isCheckViolation(err) || checkName(err) != "tenants_supported_locales_check" {
+			t.Fatalf("update leaving the default %q out error = %v (%s), want tenants_supported_locales_check", tenant.DefaultLocale, err, checkName(err))
 		}
 	})
 }

@@ -466,8 +466,8 @@ func TestNotificationPayloadMustBeObject(t *testing.T) {
 		SubjectKey:       "episode:array",
 		Payload:          json.RawMessage(`["not-an-object"]`),
 	})
-	if err == nil {
-		t.Fatal("CreateNotification accepted a JSON array payload")
+	if !isCheckViolation(err) || checkName(err) != "notifications_payload_object_check" {
+		t.Fatalf("CreateNotification with a JSON array payload error = %v (%s), want notifications_payload_object_check", err, checkName(err))
 	}
 
 	_, err = queries.CreatePlatformNotification(ctx, dbmodels.CreatePlatformNotificationParams{
@@ -477,8 +477,8 @@ func TestNotificationPayloadMustBeObject(t *testing.T) {
 		SubjectKey:       "episode:scalar",
 		Payload:          json.RawMessage(`"not-an-object"`),
 	})
-	if err == nil {
-		t.Fatal("CreatePlatformNotification accepted a JSON scalar payload")
+	if !isCheckViolation(err) || checkName(err) != "platform_notifications_payload_object_check" {
+		t.Fatalf("CreatePlatformNotification with a JSON scalar payload error = %v (%s), want platform_notifications_payload_object_check", err, checkName(err))
 	}
 }
 

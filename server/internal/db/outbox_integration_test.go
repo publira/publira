@@ -128,8 +128,8 @@ func TestInsertOutboxEventIgnoresDuplicateIdempotencyKey(t *testing.T) {
 		INSERT INTO outbox_events (id, tenant_id, event_type, payload, idempotency_key)
 		VALUES ($1, $2, $3, $4, $5)
 	`, uuid.Must(uuid.NewV7()), tenantID, outboxEventType, tenantOutboxPayload(tenantID), key)
-	if !isUniqueViolation(err) {
-		t.Fatalf("raw duplicate idempotency_key error = %v, want unique_violation", err)
+	if !isUniqueViolation(err) || checkName(err) != "outbox_events_idempotency_key_key" {
+		t.Fatalf("raw duplicate idempotency_key error = %v (%s), want outbox_events_idempotency_key_key", err, checkName(err))
 	}
 
 	var stored int

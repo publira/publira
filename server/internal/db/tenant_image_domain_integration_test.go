@@ -58,7 +58,8 @@ func TestTenantImageDomainIsUniqueWhereSet(t *testing.T) {
 	if _, err := pg.DB.ExecContext(ctx, `UPDATE tenants SET image_domain = 'images.example.com' WHERE id = $1`, first.ID); err != nil {
 		t.Fatalf("set image_domain: %v", err)
 	}
-	if _, err := pg.DB.ExecContext(ctx, `UPDATE tenants SET image_domain = 'images.example.com' WHERE id = $1`, second.ID); err == nil {
-		t.Fatal("a second tenant took the same image_domain")
+	_, err := pg.DB.ExecContext(ctx, `UPDATE tenants SET image_domain = 'images.example.com' WHERE id = $1`, second.ID)
+	if !isUniqueViolation(err) || checkName(err) != "tenants_image_domain_key" {
+		t.Fatalf("a second tenant taking the same image_domain error = %v (%s), want tenants_image_domain_key", err, checkName(err))
 	}
 }

@@ -48,8 +48,8 @@ func TestEpisodeCampaignPricesCannotOverlapOnOneEpisode(t *testing.T) {
 	if err := insertCampaignPrice(ctx, pg, tenant.ID, first.ID, "CAMPAIGN0001", 300, base, base.Add(2*time.Hour)); err != nil {
 		t.Fatalf("insert the first campaign: %v", err)
 	}
-	if err := insertCampaignPrice(ctx, pg, tenant.ID, first.ID, "CAMPAIGN0002", 250, base.Add(time.Hour), base.Add(3*time.Hour)); !dberr.IsExclusionViolation(err) {
-		t.Fatalf("insert of an overlapping campaign = %v, want an exclusion violation", err)
+	if err := insertCampaignPrice(ctx, pg, tenant.ID, first.ID, "CAMPAIGN0002", 250, base.Add(time.Hour), base.Add(3*time.Hour)); !dberr.IsExclusionViolation(err) || checkName(err) != "episode_campaign_prices_no_overlap" {
+		t.Fatalf("insert of an overlapping campaign = %v (%s), want episode_campaign_prices_no_overlap", err, checkName(err))
 	}
 	// The period is half-open, so a campaign may start where another ends.
 	if err := insertCampaignPrice(ctx, pg, tenant.ID, first.ID, "CAMPAIGN0003", 250, base.Add(2*time.Hour), base.Add(3*time.Hour)); err != nil {
@@ -59,11 +59,11 @@ func TestEpisodeCampaignPricesCannotOverlapOnOneEpisode(t *testing.T) {
 	if err := insertCampaignPrice(ctx, pg, tenant.ID, second.ID, "CAMPAIGN0004", 300, base, base.Add(2*time.Hour)); err != nil {
 		t.Fatalf("insert the same period on another episode: %v", err)
 	}
-	if err := insertCampaignPrice(ctx, pg, tenant.ID, second.ID, "CAMPAIGN0005", 300, base.Add(5*time.Hour), base.Add(5*time.Hour)); err == nil {
-		t.Fatal("insert of a campaign that ends when it starts succeeded, want a check violation")
+	if err := insertCampaignPrice(ctx, pg, tenant.ID, second.ID, "CAMPAIGN0005", 300, base.Add(5*time.Hour), base.Add(5*time.Hour)); !isCheckViolation(err) || checkName(err) != "episode_campaign_prices_period_check" {
+		t.Fatalf("insert of a campaign that ends when it starts = %v (%s), want episode_campaign_prices_period_check", err, checkName(err))
 	}
-	if err := insertCampaignPrice(ctx, pg, tenant.ID, second.ID, "CAMPAIGN0006", 0, base.Add(6*time.Hour), base.Add(7*time.Hour)); err == nil {
-		t.Fatal("insert of a campaign at no price succeeded, want a check violation")
+	if err := insertCampaignPrice(ctx, pg, tenant.ID, second.ID, "CAMPAIGN0006", 0, base.Add(6*time.Hour), base.Add(7*time.Hour)); !isCheckViolation(err) || checkName(err) != "episode_campaign_prices_price_check" {
+		t.Fatalf("insert of a campaign at no price = %v (%s), want episode_campaign_prices_price_check", err, checkName(err))
 	}
 }
 

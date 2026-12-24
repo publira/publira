@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/lib/pq"
 
-	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -171,8 +170,8 @@ func TestDeletingATagASeriesCarriesIsRefused(t *testing.T) {
 	_, _, _, tagID := seedTaggedSeries(t, pg)
 
 	_, err := pg.DB.ExecContext(ctx, "DELETE FROM tags WHERE id = $1", tagID)
-	if !dberr.IsForeignKeyViolation(err) {
-		t.Fatalf("delete of a tag a series carries = %v, want a foreign key violation", err)
+	if !isForeignKeyViolation(err) || checkName(err) != "series_tags_tenant_tag_id_fkey" {
+		t.Fatalf("delete of a tag a series carries = %v (%s), want series_tags_tenant_tag_id_fkey", err, checkName(err))
 	}
 }
 

@@ -73,15 +73,17 @@ func TestGenreTranslationsStayWithTheirGenre(t *testing.T) {
 	theirs := pg.SeedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
 	genre := pg.SeedGenre(t, theirs.ID, testutil.GenreSeed{PublicID: "GENREB000001", Name: "Theirs"})
 
-	if _, err := pg.DB.ExecContext(ctx, `
+	_, err := pg.DB.ExecContext(ctx, `
 		INSERT INTO genre_translations (id, genre_id, tenant_id, locale, name) VALUES ($1, $2, $3, 'en', 'Planted')
-	`, uuid.Must(uuid.NewV7()), genre.ID, mine.ID); err == nil {
-		t.Fatal("a genre name stamped with another tenant was stored")
+	`, uuid.Must(uuid.NewV7()), genre.ID, mine.ID)
+	if !isForeignKeyViolation(err) || checkName(err) != "genre_translations_tenant_genre_id_fkey" {
+		t.Fatalf("genre name stamped with another tenant error = %v (%s), want genre_translations_tenant_genre_id_fkey", err, checkName(err))
 	}
-	if _, err := pg.DB.ExecContext(ctx, `
+	_, err = pg.DB.ExecContext(ctx, `
 		INSERT INTO genre_translations (id, genre_id, tenant_id, locale, name) VALUES ($1, $2, $3, 'ja', 'Twice')
-	`, uuid.Must(uuid.NewV7()), genre.ID, theirs.ID); err == nil {
-		t.Fatal("a second name in a locale the genre already has one in was stored")
+	`, uuid.Must(uuid.NewV7()), genre.ID, theirs.ID)
+	if !isUniqueViolation(err) || checkName(err) != "genre_translations_genre_id_locale_key" {
+		t.Fatalf("second name in a locale the genre already has one in error = %v (%s), want genre_translations_genre_id_locale_key", err, checkName(err))
 	}
 
 	mustExec(t, ctx, pg.DB, `DELETE FROM genres WHERE id = $1`, genre.ID)
