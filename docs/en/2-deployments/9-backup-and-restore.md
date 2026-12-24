@@ -2,7 +2,7 @@
 title: Backup and restore
 description: What an install keeps and has to be backed up, how to take a backup that restores, and how to bring an install back on empty services.
 published: 2026-10-06
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 An install keeps its state in three places: the PostgreSQL database, the object store bucket, and the secret encryption keys, which only you hold. Restored without the others, each one is incomplete: rows name images the bucket does not have, the bucket holds images no row names, and the credentials in the database are sealed with keys nobody has. This page names what to back up and why, how to take a backup that restores into a working install, and how to bring an install back from it on empty services.
@@ -40,7 +40,7 @@ Publira keeps nothing else in the bucket.
 `PUBLIRA_SECRET_ENCRYPTION_KEYS` and `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID` are not stored anywhere in the install. The database holds every value sealed with them, the same values [`db reseal`](../3-operations/12-security/1-rotating-secrets.md#3-seal-the-stored-values-again) seals again when a key is rotated:
 
 - The platform's SMTP password, the object store's secret key, the search engine's passwords, and the Web Push private key.
-- Each tenant's own SMTP password, and its payment provider, App Store, Google Play, Firebase, Sign in with Apple, and inbound mail credentials.
+- Each tenant's own SMTP password, and its payment provider, App Store, Google Play, Firebase, Sign in with Apple, Microsoft sign-in, and inbound mail credentials.
 - The signing secret of every webhook endpoint a tenant set up.
 - The authenticator secret of everyone who turned on two-step verification with an authenticator app: tenant staff, readers, and Platform Console operators.
 - The token each Sign in with Apple link holds, which the install revokes with Apple when a reader deletes their account or removes the link.

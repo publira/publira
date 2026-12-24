@@ -51,6 +51,7 @@ vi.mock("./step-up", () => ({
 
 const WEB_CLIENT_ID = "1234-abc.apps.googleusercontent.com";
 const IOS_CLIENT_ID = "1234-ios.apps.googleusercontent.com";
+const MICROSOFT_CLIENT_ID = "11111111-2222-3333-4444-555555555555";
 
 const STORED = {
   apple: {
@@ -69,6 +70,13 @@ const STORED = {
     ready: true,
     webClientId: WEB_CLIENT_ID,
   },
+  microsoft: {
+    clientId: MICROSOFT_CLIENT_ID,
+    clientSecretConfigured: true,
+    clientSecretHint: "abc…xyz",
+    enabled: true,
+    ready: true,
+  },
 };
 
 const INPUT: UpdateTenantSignInSettingsInput = {
@@ -83,6 +91,11 @@ const INPUT: UpdateTenantSignInSettingsInput = {
     enabled: true,
     iosClientId: "",
     webClientId: WEB_CLIENT_ID,
+  },
+  microsoft: {
+    clientId: MICROSOFT_CLIENT_ID,
+    clientSecret: { mode: 2, value: "client-secret" },
+    enabled: true,
   },
   tenantId: " TENANT001 ",
 };
@@ -99,7 +112,7 @@ describe("tenant-sign-in-settings", () => {
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
-  it("reads both providers under the tenant's tag", async () => {
+  it("reads every provider under the tenant's tag", async () => {
     mockGetTenantSignInSettingsApi.mockResolvedValueOnce({ settings: STORED });
 
     const { getTenantSignInSettings } =
@@ -118,7 +131,7 @@ describe("tenant-sign-in-settings", () => {
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
-  it("reads a tenant that saved nothing as both providers off", async () => {
+  it("reads a tenant that saved nothing as every provider off", async () => {
     mockGetTenantSignInSettingsApi.mockResolvedValueOnce({});
 
     const { getTenantSignInSettings } =
@@ -144,6 +157,13 @@ describe("tenant-sign-in-settings", () => {
           iosClientId: "",
           ready: false,
           webClientId: "",
+        },
+        microsoft: {
+          clientId: "",
+          clientSecretConfigured: false,
+          clientSecretHint: "",
+          enabled: false,
+          ready: false,
         },
       },
     });
@@ -208,7 +228,7 @@ describe("tenant-sign-in-settings", () => {
     });
   });
 
-  it("writes both providers with the key's update mode", async () => {
+  it("writes every provider with each secret's update mode", async () => {
     mockUpdateTenantSignInSettingsApi.mockResolvedValueOnce({
       settings: STORED,
     });
@@ -233,6 +253,12 @@ describe("tenant-sign-in-settings", () => {
           enabled: true,
           iosClientId: "",
           webClientId: WEB_CLIENT_ID,
+        },
+        microsoft: {
+          clientId: MICROSOFT_CLIENT_ID,
+          clientSecret: "client-secret",
+          clientSecretUpdateMode: 2,
+          enabled: true,
         },
         tenant: { tenantId: "TENANT001" },
       },
@@ -280,6 +306,26 @@ describe("tenant-sign-in-settings", () => {
     expect(result.ok ? undefined : result.fieldErrors).not.toHaveProperty(
       "iosClientId"
     );
+  });
+
+  it("names the Microsoft client ID the API refused", async () => {
+    mockUpdateTenantSignInSettingsApi.mockRejectedValueOnce(
+      fieldViolation("microsoft.client_id")
+    );
+
+    const { updateTenantSignInSettings } =
+      await import("./tenant-sign-in-settings");
+
+    const result = await updateTenantSignInSettings(INPUT, "en");
+
+    expect(result).toEqual({
+      fieldErrors: {
+        microsoftClientId:
+          "Enter the application (client) ID as the Microsoft Entra admin center shows it, such as 11111111-2222-3333-4444-555555555555.",
+      },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
   });
 
   it("falls back to the save message for a refusal no field explains", async () => {

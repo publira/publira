@@ -1,6 +1,7 @@
 import type {
   TenantAppleSignInSettings as RpcTenantAppleSignInSettings,
   TenantGoogleSignInSettings as RpcTenantGoogleSignInSettings,
+  TenantMicrosoftSignInSettings as RpcTenantMicrosoftSignInSettings,
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
@@ -43,12 +44,22 @@ export interface TenantGoogleSignInSettings {
   ready: boolean;
 }
 
+export interface TenantMicrosoftSignInSettings {
+  enabled: boolean;
+  /** The application (client) ID of the Microsoft Entra app registration. */
+  clientId: string;
+  clientSecretConfigured: boolean;
+  clientSecretHint: string;
+  ready: boolean;
+}
+
 export interface TenantSignInSettings {
   apple: TenantAppleSignInSettings;
   google: TenantGoogleSignInSettings;
+  microsoft: TenantMicrosoftSignInSettings;
 }
 
-export interface SignInKeyUpdate {
+export interface SignInSecretUpdate {
   /** A `SecretUpdateMode` value. */
   mode: number;
   value: string;
@@ -61,18 +72,25 @@ export interface UpdateTenantSignInSettingsInput {
     servicesId: string;
     teamId: string;
     keyId: string;
-    privateKey: SignInKeyUpdate;
+    privateKey: SignInSecretUpdate;
   };
   google: {
     enabled: boolean;
     webClientId: string;
     iosClientId: string;
   };
+  microsoft: {
+    enabled: boolean;
+    clientId: string;
+    clientSecret: SignInSecretUpdate;
+  };
 }
 
 export type SignInSettingsField =
   | "iosClientId"
   | "keyId"
+  | "microsoftClientId"
+  | "microsoftClientSecret"
   | "privateKey"
   | "servicesId"
   | "teamId"
@@ -112,6 +130,15 @@ type RawGoogle = Pick<
   "enabled" | "iosClientId" | "ready" | "webClientId"
 >;
 
+type RawMicrosoft = Pick<
+  RpcTenantMicrosoftSignInSettings,
+  | "clientId"
+  | "clientSecretConfigured"
+  | "clientSecretHint"
+  | "enabled"
+  | "ready"
+>;
+
 const toApple = (apple?: RawApple): TenantAppleSignInSettings => ({
   bundleIdentifier: apple?.bundleIdentifier ?? "",
   enabled: Boolean(apple?.enabled),
@@ -130,12 +157,24 @@ const toGoogle = (google?: RawGoogle): TenantGoogleSignInSettings => ({
   webClientId: google?.webClientId ?? "",
 });
 
+const toMicrosoft = (
+  microsoft?: RawMicrosoft
+): TenantMicrosoftSignInSettings => ({
+  clientId: microsoft?.clientId ?? "",
+  clientSecretConfigured: Boolean(microsoft?.clientSecretConfigured),
+  clientSecretHint: microsoft?.clientSecretHint ?? "",
+  enabled: Boolean(microsoft?.enabled),
+  ready: Boolean(microsoft?.ready),
+});
+
 const toTenantSignInSettings = (settings?: {
   apple?: RawApple;
   google?: RawGoogle;
+  microsoft?: RawMicrosoft;
 }): TenantSignInSettings => ({
   apple: toApple(settings?.apple),
   google: toGoogle(settings?.google),
+  microsoft: toMicrosoft(settings?.microsoft),
 });
 
 const getTenantSignInSettingsForSession = async (
@@ -234,10 +273,16 @@ const refusedFieldErrors = (
     }
   }
 
+  if (rpcErrorHasFieldViolation(cause, "microsoft.client_id")) {
+    fieldErrors.microsoftClientId = t(
+      "admin.settings.sign_in.validation.microsoft_client_id_invalid"
+    );
+  }
+
   return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined;
 };
 
-/** Writes both providers; the key is kept, replaced, or cleared as its mode says. */
+/** Writes every provider; each secret is kept, replaced, or cleared as its mode says. */
 export const updateTenantSignInSettings = async (
   input: UpdateTenantSignInSettingsInput,
   locale: Locale
@@ -268,6 +313,12 @@ export const updateTenantSignInSettings = async (
           enabled: input.google.enabled,
           iosClientId: input.google.iosClientId,
           webClientId: input.google.webClientId,
+        },
+        microsoft: {
+          clientId: input.microsoft.clientId,
+          clientSecret: input.microsoft.clientSecret.value,
+          clientSecretUpdateMode: input.microsoft.clientSecret.mode,
+          enabled: input.microsoft.enabled,
         },
         tenant: { tenantId: normalizedTenantId },
       },

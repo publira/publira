@@ -37,6 +37,10 @@ const SERVICES_ID_RE = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/u;
 const APPLE_ID_RE = /^[A-Z0-9]{10}$/u;
 const GOOGLE_CLIENT_ID_RE = /^\d+-[0-9a-z]+\.apps\.googleusercontent\.com$/u;
 
+/** An application (client) ID, which the API stores in lower case. */
+const MICROSOFT_CLIENT_ID_RE =
+  /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
+
 const trimmed = z.preprocess(
   (value) => (isFormText(value) ? value.trim() : ""),
   z.string()
@@ -46,6 +50,25 @@ const capitalized = z.preprocess(
   (value) => (isFormText(value) ? value.trim().toUpperCase() : ""),
   z.string()
 );
+
+/** What is wrong with the application (client) ID posted, if anything. */
+const microsoftClientIdProblem = (
+  {
+    microsoftClientId,
+    microsoftEnabled,
+  }: { microsoftClientId: string; microsoftEnabled: boolean },
+  t: Awaited<ReturnType<typeof getMessagesFor>>
+): string | undefined => {
+  if (microsoftClientId) {
+    return MICROSOFT_CLIENT_ID_RE.test(microsoftClientId)
+      ? undefined
+      : t("admin.settings.sign_in.validation.microsoft_client_id_invalid");
+  }
+
+  return microsoftEnabled
+    ? t("admin.settings.sign_in.validation.microsoft_client_id_required")
+    : undefined;
+};
 
 /**
  * A provider's fields are posted whether or not it is switched on, so turning
@@ -60,6 +83,11 @@ const signInSettingsSchema = async (locale: Locale) => {
       googleEnabled: checkboxOnFormSchema,
       iosClientId: trimmed,
       keyId: capitalized,
+      microsoftClientId: trimmed,
+      microsoftClientSecret: secretKeySchema(
+        t("admin.settings.sign_in.validation.client_secret_too_large")
+      ),
+      microsoftEnabled: checkboxOnFormSchema,
       privateKey: secretKeySchema(
         t("admin.settings.sign_in.validation.key_too_large")
       ),
@@ -139,6 +167,16 @@ const signInSettingsSchema = async (locale: Locale) => {
           path: ["webClientId"],
         });
       }
+
+      const microsoftClientIdError = microsoftClientIdProblem(value, t);
+
+      if (microsoftClientIdError) {
+        ctx.addIssue({
+          code: "custom",
+          message: microsoftClientIdError,
+          path: ["microsoftClientId"],
+        });
+      }
     });
 };
 
@@ -160,11 +198,17 @@ export const updateTenantSignInSettingsAction = async (
       googleEnabled: { kind: "value", name: "google_enabled" },
       iosClientId: { kind: "value", name: "google_ios_client_id" },
       keyId: { kind: "value", name: "apple_key_id" },
+      microsoftClientId: { kind: "value", name: "microsoft_client_id" },
+      microsoftEnabled: { kind: "value", name: "microsoft_enabled" },
       servicesId: { kind: "value", name: "apple_services_id" },
       teamId: { kind: "value", name: "apple_team_id" },
       tenantId: { kind: "value", name: "tenant_id" },
       webClientId: { kind: "value", name: "google_web_client_id" },
     }),
+    microsoftClientSecret: secretKeyFormInput(
+      formData,
+      "microsoft_client_secret"
+    ),
     privateKey: secretKeyFormInput(formData, "apple_private_key"),
   });
 
@@ -177,7 +221,11 @@ export const updateTenantSignInSettingsAction = async (
   }
 
   const { data } = parsed;
-  const privateKey = await toSecretKeyUpdate(data.privateKey);
+
+  const [privateKey, clientSecret] = await Promise.all([
+    toSecretKeyUpdate(data.privateKey),
+    toSecretKeyUpdate(data.microsoftClientSecret),
+  ]);
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(data.tenantId, locale, () =>
@@ -194,6 +242,11 @@ export const updateTenantSignInSettingsAction = async (
             enabled: data.googleEnabled,
             iosClientId: data.iosClientId,
             webClientId: data.webClientId,
+          },
+          microsoft: {
+            clientSecret,
+            clientId: data.microsoftClientId,
+            enabled: data.microsoftEnabled,
           },
           tenantId: data.tenantId,
         },

@@ -3682,7 +3682,7 @@
       },
       "email_rejection": {
         "title": "Refused email addresses",
-        "description": "Addresses that readers cannot sign up with or change their email address to, and that staff cannot change their email address to. A first sign-in with Apple or Google that would create an account with one is refused too.",
+        "description": "Addresses that readers cannot sign up with or change their email address to, and that staff cannot change their email address to. A first sign-in with Apple, Google, or Microsoft that would create an account with one is refused too.",
         "disposable_label": "Refuse disposable email domains",
         "disposable_description": "Refuses addresses on domains made for throwaway email, using the list the platform maintains.",
         "disposable_unavailable": "The platform has no disposable domain list configured, so this switch has no effect until one is.",
@@ -3706,7 +3706,7 @@
       "sign_up": {
         "title": "Reader sign-up",
         "description": "Whether visitors can create a reader account on the site. Readers who already have an account keep signing in, buying, and reading whichever you choose.",
-        "closed_notice": "Sign-up is closed. Nobody can create a new reader account on the site, with an email address or with Apple or Google, until you open it again.",
+        "closed_notice": "Sign-up is closed. Nobody can create a new reader account on the site, with an email address or with Apple, Google, or Microsoft, until you open it again.",
         "open_label": "Accept new readers",
         "open_description": "Turn this off to close sign-up. The site's sign-up page then shows the message below in place of the form.",
         "message_label": "Message while sign-up is closed",
@@ -4672,7 +4672,7 @@
         }
       },
       "sign_in": {
-        "description": "Let readers sign in to the site and the app with Apple or Google as well as with an email address. The site offers a provider moments after it is saved on and complete. The Apple key is write-only: coming back, you see its state and a mask, never the value.",
+        "description": "Let readers sign in to the site with Apple, Google, or Microsoft, and to the app with Apple or Google, as well as with an email address. The site offers a provider moments after it is saved on and complete. The Apple key and the Microsoft client secret are write-only: coming back, you see their state and a mask, never the value.",
         "not_set": "Not set",
         "callback_url": "Callback URL",
         "copy_callback_url": "Copy the callback URL",
@@ -4734,6 +4734,15 @@
             "android": "Not shown. Enter a Web client ID to show it in the Android app."
           }
         },
+        "microsoft": {
+          "title": "Microsoft",
+          "enabled": "Offer Sign in with Microsoft",
+          "callback_url_description": "Add this address to the Redirect URIs of a Web platform under Authentication of the app registration in the Microsoft Entra admin center, and select ID tokens under Implicit grant and hybrid flows there. Microsoft sends a reader back only to an address listed there.",
+          "client_id": "Application (client) ID",
+          "client_id_description": "The application (client) ID in the Overview of the app registration in the Microsoft Entra admin center. The site signs in with it.",
+          "client_secret": "Client secret",
+          "client_secret_description": "Optional: signing readers in does not use it. Enter the value of the secret, not its secret ID."
+        },
         "key_text": "Or paste the contents",
         "key_change": "Replace",
         "key_change_cancel": "Cancel the change",
@@ -4754,7 +4763,10 @@
           "private_key_invalid": "The key was refused. Choose the .p8 file the Apple Developer account issued for Sign in with Apple.",
           "key_too_large": "That is too large to be a key.",
           "client_id_invalid": "Enter a client ID ending in .apps.googleusercontent.com, as the Google Cloud console shows it.",
-          "client_id_required": "Enter at least one client ID to offer Sign in with Google."
+          "client_id_required": "Enter at least one client ID to offer Sign in with Google.",
+          "microsoft_client_id_invalid": "Enter the application (client) ID as the Microsoft Entra admin center shows it, such as 11111111-2222-3333-4444-555555555555.",
+          "microsoft_client_id_required": "Enter the application (client) ID to offer Sign in with Microsoft.",
+          "client_secret_too_large": "That is too large to be a client secret."
         }
       },
       "google_tag": {
@@ -5024,7 +5036,7 @@
       "app_links_description": "Manage the Android and iOS apps this tenant's links open in.",
       "app_links_error": "Could not display the app link settings",
       "sign_in_title": "Sign-in",
-      "sign_in_description": "Manage the Apple and Google accounts readers of this tenant can sign in with.",
+      "sign_in_description": "Manage the Apple, Google, and Microsoft accounts readers of this tenant can sign in with.",
       "sign_in_error": "Could not display the sign-in providers",
       "google_tag_title": "Google tag",
       "google_tag_description": "Manage the Google Analytics and Google Tag Manager tag this tenant's site loads.",
@@ -6231,6 +6243,7 @@
         },
         "continue_with_apple": "Continue with Apple",
         "continue_with_google": "Continue with Google",
+        "continue_with_microsoft": "Continue with Microsoft",
         "divider": "or",
         "errors": {
           "expired": "The sign-in took too long. Please start again.",
@@ -7099,6 +7112,7 @@
       "delete_submit": "Delete my account",
       "delete_with_apple": "Confirm with Apple",
       "delete_with_google": "Confirm with Google",
+      "delete_with_microsoft": "Confirm with Microsoft",
       "delete_with_passkey": "Confirm with a passkey",
       "deleted": "Your account has been deleted. Thank you for using the site.",
       "description": "Manage your profile, follows, notifications, security, and account details.",
@@ -7112,6 +7126,7 @@
       "email_change_submit": "Send confirmation emails",
       "email_change_with_apple": "Confirm with Apple",
       "email_change_with_google": "Confirm with Google",
+      "email_change_with_microsoft": "Confirm with Microsoft",
       "email_change_with_passkey": "Confirm with a passkey",
       "email_current_label": "Current email address",
       "email_new_label": "New email address",
@@ -7170,14 +7185,14 @@
       "linked_account_unlink_confirm_title": "Unlink {$provider}?",
       "linked_account_unlink_failed": "Could not unlink the account. Please try again later.",
       "linked_account_unlinked": "The account was unlinked.",
-      "linked_accounts_description": "The Apple and Google accounts you can sign in with.",
+      "linked_accounts_description": "The Apple, Google, and Microsoft accounts you can sign in with.",
       "linked_accounts_error": "Could not show your linked accounts",
       "linked_accounts_heading": "Linked accounts",
       "mfa_code_help": "Enter the 6-digit code from your authenticator app.",
       "mfa_code_or_recovery_help": "Enter the 6-digit code from your authenticator app, or one of your recovery codes.",
       "mfa_confirm": "Turn on two-step verification",
       "mfa_confirming": "Turning on…",
-      "mfa_description": "Ask for a code from an authenticator app after your password, or after you sign in with Apple or Google. Signing in with a passkey asks for no code.",
+      "mfa_description": "Ask for a code from an authenticator app after your password, or after you sign in with Apple, Google, or Microsoft. Signing in with a passkey asks for no code.",
       "mfa_disable": "Turn off",
       "mfa_disable_description": "Signing in will no longer ask for a code. To confirm, enter a code from your authenticator app or one of your recovery codes.",
       "mfa_disable_failed": "Could not turn off two-step verification. Please try again later.",
@@ -7186,6 +7201,7 @@
       "mfa_disable_unconfirmed": "Your sign-in could not be confirmed. Please try again.",
       "mfa_disable_with_apple": "Turn off with Apple",
       "mfa_disable_with_google": "Turn off with Google",
+      "mfa_disable_with_microsoft": "Turn off with Microsoft",
       "mfa_disable_with_passkey": "Turn off with a passkey",
       "mfa_disable_wrong_password": "The password is incorrect.",
       "mfa_disabled": "Two-step verification is now off.",

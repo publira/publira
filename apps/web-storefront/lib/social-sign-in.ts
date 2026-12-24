@@ -1,5 +1,5 @@
 /**
- * Signing a reader in with Apple or Google: the site sends the reader to the
+ * Signing a reader in with Apple, Google, or Microsoft: the site sends the reader to the
  * provider's authorization endpoint, and the provider posts its answer back to
  * {@link signInCallbackPath}. The nonce the ID token has to carry and the state
  * the answer has to echo wait in a cookie sealed with the session key.
@@ -54,6 +54,9 @@ export type SignInIntent = (typeof SIGN_IN_INTENTS)[number];
 const AUTHORIZATION_ENDPOINTS: Record<SignInProvider, string> = {
   apple: "https://appleid.apple.com/auth/authorize",
   google: "https://accounts.google.com/o/oauth2/v2/auth",
+  // Any directory's accounts and personal ones; the app registration decides
+  // which of them it takes.
+  microsoft: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
 };
 
 /** Long enough to pick an account and approve, short enough to be spent. */

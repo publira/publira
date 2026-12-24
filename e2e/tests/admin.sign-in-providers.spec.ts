@@ -19,8 +19,8 @@ import {
 } from "../src/urls";
 
 /**
- * A tenant administrator offering their readers Sign in with Apple and Google,
- * and switching one of them off again, and the providers the tenant's public
+ * A tenant administrator offering their readers Sign in with Apple, Google, and
+ * Microsoft, and switching one of them off again, and the providers the tenant's public
  * API then names. A mark uploaded for one of them is drawn on that provider's
  * button on the site's sign-in screen.
  */
@@ -32,6 +32,8 @@ const SUBMIT = "Save the sign-in providers";
 
 const SERVICES_ID = "com.example.web";
 const WEB_CLIENT_ID = "123456789012-abc123.apps.googleusercontent.com";
+const MICROSOFT_CLIENT_ID = "11111111-2222-3333-4444-555555555555";
+const MICROSOFT_CLIENT_SECRET = "e2e-microsoft-client-secret-value";
 
 // Generated per run: a real P-256 key is what the server accepts, and one that
 // never leaves this process is not a secret to commit.
@@ -77,9 +79,24 @@ const storedGoogle = (): string =>
     ), 'none');
   `);
 
+const storedMicrosoft = (): string =>
+  querySql(`
+    SELECT COALESCE((
+      SELECT concat_ws(
+        '|',
+        enabled::text,
+        COALESCE(client_id, '-'),
+        COALESCE(left(client_secret_encrypted, 4), '-')
+      )
+      FROM tenant_microsoft_sign_in_config
+      WHERE tenant_id = ${tenantRow}
+    ), 'none');
+  `);
+
 interface OfferedProviders {
   appleSignIn?: { servicesId?: string };
   googleSignIn?: { webClientId?: string; iosClientId?: string };
+  microsoftSignIn?: { clientId?: string };
 }
 
 /**
@@ -101,7 +118,11 @@ const offeredProviders = async (page: Page): Promise<OfferedProviders> => {
     return (await response.json()) as OfferedProviders;
   }, tenantId);
 
-  return { appleSignIn: body.appleSignIn, googleSignIn: body.googleSignIn };
+  return {
+    appleSignIn: body.appleSignIn,
+    googleSignIn: body.googleSignIn,
+    microsoftSignIn: body.microsoftSignIn,
+  };
 };
 
 const openSignInSettings = async (page: Page): Promise<void> => {
@@ -109,17 +130,19 @@ const openSignInSettings = async (page: Page): Promise<void> => {
   await expect(page.getByRole("button", { name: SUBMIT })).toBeVisible();
 };
 
-const provider = (page: Page, legend: "Apple" | "Google"): Locator =>
+type ProviderLegend = "Apple" | "Google" | "Microsoft";
+
+const provider = (page: Page, legend: ProviderLegend): Locator =>
   page.getByRole("group", { exact: true, name: legend });
 
 /** The state a provider's chip names. */
 const status = (
   page: Page,
-  legend: "Apple" | "Google",
+  legend: ProviderLegend,
   label: "Not set" | "Off" | "Offered"
 ): Locator => provider(page, legend).getByText(label, { exact: true });
 
-const toggle = (page: Page, legend: "Apple" | "Google"): Locator =>
+const toggle = (page: Page, legend: ProviderLegend): Locator =>
   page.getByRole("checkbox", { name: `Offer Sign in with ${legend}` });
 
 const SITE_LOGIN_URL = `${WEB_STOREFRONT_SIGN_IN_PROVIDERS_BASE_URL}${storefrontPath("/login")}`;
@@ -179,13 +202,14 @@ test.describe("sign-in providers", () => {
     );
   });
 
-  test("offers both providers and keeps the Apple key write-only", async ({
+  test("offers every provider and keeps the Apple key and the Microsoft secret write-only", async ({
     page,
     context,
   }) => {
     await openSignInSettings(page);
     await expect(status(page, "Apple", "Not set")).toBeVisible();
     await expect(status(page, "Google", "Not set")).toBeVisible();
+    await expect(status(page, "Microsoft", "Not set")).toBeVisible();
     await expect(page.getByLabel("iOS bundle ID")).toHaveValue(
       SIGN_IN_PROVIDERS_TENANT.iosBundleIdentifier
     );
@@ -201,23 +225,33 @@ test.describe("sign-in providers", () => {
     });
     await toggle(page, "Google").click();
     await fillField(page.getByLabel("Web client ID"), WEB_CLIENT_ID);
+    await toggle(page, "Microsoft").click();
+    await fillField(
+      page.getByLabel("Application (client) ID"),
+      MICROSOFT_CLIENT_ID
+    );
+    await fillField(page.getByLabel("Client secret"), MICROSOFT_CLIENT_SECRET);
     await page.getByRole("button", { name: SUBMIT }).click();
 
     await expect(page.getByText(SAVED)).toBeVisible();
     await expect(status(page, "Apple", "Offered")).toBeVisible();
     await expect(status(page, "Google", "Offered")).toBeVisible();
+    await expect(status(page, "Microsoft", "Offered")).toBeVisible();
     expect(storedApple()).toBe(
       `true|${SERVICES_ID}|ABCDE12345|2X9R4HXF34|enc:`
     );
     expect(storedGoogle()).toBe(`true|${WEB_CLIENT_ID}|-`);
+    expect(storedMicrosoft()).toBe(`true|${MICROSOFT_CLIENT_ID}|enc:`);
 
     await page.reload();
     await expect(page.getByLabel("Team ID")).toHaveValue("ABCDE12345");
     await expect(page.getByLabel("Private key (.p8)")).not.toHaveValue("");
     expect(await page.content()).not.toContain("PRIVATE KEY");
+    await expect(page.getByLabel("Client secret")).not.toHaveValue("");
+    expect(await page.content()).not.toContain(MICROSOFT_CLIENT_SECRET);
 
     // The API revalidates the site's tenant read as the save lands, so the
-    // site names both providers from here on.
+    // site names every provider from here on.
     const site = await context.newPage();
     await site.goto(WEB_STOREFRONT_SIGN_IN_PROVIDERS_BASE_URL);
     await expect
@@ -225,6 +259,7 @@ test.describe("sign-in providers", () => {
       .toStrictEqual({
         appleSignIn: { servicesId: SERVICES_ID },
         googleSignIn: { webClientId: WEB_CLIENT_ID },
+        microsoftSignIn: { clientId: MICROSOFT_CLIENT_ID },
       });
   });
 
@@ -291,6 +326,7 @@ test.describe("sign-in providers", () => {
       .toStrictEqual({
         appleSignIn: { servicesId: SERVICES_ID },
         googleSignIn: undefined,
+        microsoftSignIn: { clientId: MICROSOFT_CLIENT_ID },
       });
   });
 

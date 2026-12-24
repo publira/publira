@@ -2,8 +2,8 @@
 title: 테넌트 콘솔
 description: 출판사 스태프가 사이트를 운영하는 콘솔과, 누가 어느 부분을 쓸 수 있는지, 그리고 로그인하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 모든 테넌트에는 자체 콘솔이 있으며, 출판사의 스태프는 이곳에서 사이트의 작품과 독자, 사이트 설정을 관리합니다. 이 섹션의 페이지는 그런 스태프를 위한 것입니다. 테넌트가 이미 존재하고, 여러분이 그 테넌트에 대한 접근 권한을 받았다는 것을 전제로 합니다. 운영자 쪽에서 본 내용은 [테넌트의 스태프](../3-operations/3-tenant-staff.md)에서 설명합니다.
@@ -44,7 +44,7 @@ source_updated: 2026-12-21
 - [에피소드 판매](./4-selling-episodes.md): 에피소드의 가격 설정, Stripe, PAY.JP, PayPay, Paidy를 통한 결제, 에피소드를 판매하는 곳, 인앱 결제, 환불, 서비스 시작 전 설정 테스트.
 - [구독 플랜](./5-subscription-plans.md): Stripe를 통해 기간마다 청구되며 카탈로그 전체나 일부 레이블, 일부 시리즈를 열어 주는 플랜을 독자에게 판매하기, Stripe에 필요한 Price와 웹훅 이벤트, 구독자가 사이트에서 하는 일.
 - [리포트와 인세](./6-reports-and-royalties.md): 대시보드와 애널리틱스 화면이 집계하는 내용, 각 작가의 인세 계산 방법, 월을 마감해 명세서로 만들기, CSV로 내보내기.
-- [Apple 및 Google로 로그인](./7-sign-in.md): 독자가 Apple 또는 Google 계정으로 사이트와 앱에 로그인할 수 있게 하기, 이를 위해 Apple과 Google의 콘솔에서 만들어야 할 것.
+- [Apple, Google 및 Microsoft로 로그인](./7-sign-in.md): 독자가 Apple, Google 또는 Microsoft 계정으로 사이트에, Apple 또는 Google 계정으로 앱에 로그인할 수 있게 하기, 이를 위해 각 제공자의 콘솔에서 만들어야 할 것.
 - [Google 태그](./8-google-tag.md): Google Analytics 또는 Google Tag Manager로 사이트 측정하기, 태그를 불러올 수 있는 세 곳, 게이트웨이를 위해 Google Tag Manager에서 설정할 것.
 - [코인](./9-coins.md): 독자가 미리 구매하는 코인의 이름 정하기, 코인에 따르는 표시 사항, 코인을 판매하는 팩, 코인을 켜고, 판매를 멈추고, 끄기.
 - [API 키와 웹훅](./10-api-keys-and-webhooks.md): 테넌트 자체 시스템에 관리 API용 읽기 전용 키 주기, 판매·환불·가입·구독에 대한 서명된 이벤트 보내기, 서명 검증하기, 포기된 전송 다시 보내기.

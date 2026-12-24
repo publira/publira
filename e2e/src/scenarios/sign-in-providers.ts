@@ -1,7 +1,7 @@
 /**
  * Records created by `db/seeds/scenarios/340_sign_in_providers.sql`.
- * Re-applying it deletes both providers' settings, which leaves the tenant
- * with neither.
+ * Re-applying it deletes every provider's settings, which leaves the tenant
+ * with none.
  */
 
 export const SIGN_IN_PROVIDERS_SCENARIO = "340_sign_in_providers";

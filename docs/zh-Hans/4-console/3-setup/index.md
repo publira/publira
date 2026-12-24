@@ -2,8 +2,8 @@
 title: 设置租户
 description: 按控制台需要的顺序，把新租户打造成带有出版社名称、外观、法律页面和工作人员的网站。
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 新租户起初只是一个空白网站。它只有运营人员选定的语言和时区、Publira的默认配色，没有徽标，没有页面，不开放评论，管理员也只有运营人员邀请的那几位。本节各页带领租户管理员把它变成出版社自己的网站。涉及的大多数页面位于侧边栏的**管理**组中。网站的页面、公告和活动横幅位于**网站**下，租户自己的邮件服务器位于**集成** › **邮件**下。
@@ -22,7 +22,7 @@ source_updated: 2026-12-21
 6. **决定由谁的邮件服务器发送租户的邮件**。在您于**集成** › **邮件**中设置自己的服务器之前，使用平台的邮件服务器。参见[邮件](./7-email.md)。
 7. **邀请其他工作人员**：在**成员**中操作。参见[成员](./6-members.md)。
 
-作品目录、支付、使用Apple和Google登录、Google代码以及应用在各自的页面中设置：本节中的[发布作品](../1-catalog/index.md)、[销售章节](../4-selling-episodes.md)、[通过Apple和Google登录](../7-sign-in.md)和[Google代码](../8-google-tag.md)，以及[移动应用](../../5-mobile-app/index.md)。
+作品目录、支付、使用Apple、Google和Microsoft登录、Google代码以及应用在各自的页面中设置：本节中的[发布作品](../1-catalog/index.md)、[销售章节](../4-selling-episodes.md)、[通过Apple、Google和Microsoft登录](../7-sign-in.md)和[Google代码](../8-google-tag.md)，以及[移动应用](../../5-mobile-app/index.md)。
 
 ## 谁可以更改什么
 

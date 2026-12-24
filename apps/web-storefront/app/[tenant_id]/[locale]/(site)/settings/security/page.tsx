@@ -214,9 +214,18 @@ const PasswordlessEmailChangeForm = async ({
   const linked = new Set(mine?.identities.map((identity) => identity.provider));
   const canConfirmWithApple = linked.has("apple") && Boolean(clients.apple);
   const canConfirmWithGoogle = linked.has("google") && Boolean(clients.google);
+
+  const canConfirmWithMicrosoft =
+    linked.has("microsoft") && Boolean(clients.microsoft);
+
   const canConfirmWithPasskey = mine?.hasPasskey ?? false;
 
-  if (!(canConfirmWithApple || canConfirmWithGoogle || canConfirmWithPasskey)) {
+  if (!(
+    canConfirmWithApple ||
+    canConfirmWithGoogle ||
+    canConfirmWithMicrosoft ||
+    canConfirmWithPasskey
+  )) {
     return (
       <p className="text-sm text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
@@ -272,6 +281,13 @@ const PasswordlessEmailChangeForm = async ({
             <Suspense fallback={<SkeletonButton className="w-24" />}>
               <Button name="provider" type="submit" value="google">
                 <Message message="storefront.settings.email_change_with_google" />
+              </Button>
+            </Suspense>
+          ) : null}
+          {canConfirmWithMicrosoft ? (
+            <Suspense fallback={<SkeletonButton className="w-24" />}>
+              <Button name="provider" type="submit" value="microsoft">
+                <Message message="storefront.settings.email_change_with_microsoft" />
               </Button>
             </Suspense>
           ) : null}
@@ -470,8 +486,8 @@ const PasswordChangeSectionFallback = () => (
 );
 
 /**
- * The Apple and Google accounts the reader signs in with, and a way to link
- * each provider the tenant offers that the account has none of yet. Shown once
+ * The provider accounts the reader signs in with, and a way to link each
+ * provider the tenant offers that the account has none of yet. Shown once
  * there is either to list. The last one of an account with neither a password
  * nor a passkey cannot be unlinked.
  */
@@ -534,9 +550,11 @@ const LinkedAccountsSection = async () => {
                 <p className="text-sm font-medium">{name}</p>
                 {identity ? (
                   <>
-                    <p className="text-sm break-all text-muted-foreground">
-                      {identity.email}
-                    </p>
+                    {identity.email ? (
+                      <p className="text-sm break-all text-muted-foreground">
+                        {identity.email}
+                      </p>
+                    ) : null}
                     <p className="text-xs text-muted-foreground">
                       {t("storefront.settings.linked_account_linked_at", {
                         date: formatDate(identity.linkedAt, {

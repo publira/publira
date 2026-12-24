@@ -57,6 +57,7 @@ const SignInSettingsSkeleton = () => (
     <div className="grid gap-3 sm:max-w-3xl">
       <Skeleton className="h-64" />
       <Skeleton className="h-40" />
+      <Skeleton className="h-40" />
     </div>
   </div>
 );
@@ -94,6 +95,7 @@ const SignInSettingsSection = async () => {
         apple: signInCallbackUrl(domain, "apple"),
         appleAndroid: appleAndroidCallbackUrl(domain),
         google: signInCallbackUrl(domain, "google"),
+        microsoft: signInCallbackUrl(domain, "microsoft"),
       }}
       emailSender={senderResult.ok ? senderResult.fromAddress : undefined}
       emailSenderErrorMessage={

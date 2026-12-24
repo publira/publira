@@ -1,15 +1,15 @@
--- Scenario: tenants that sign readers in with Apple and Google
+-- Scenario: tenants that sign readers in with Apple, Google, and Microsoft
 --
 -- `storefront.social-sign-in.spec.ts` signs readers in through the sign-in-provider
 -- stand-in the E2E stack runs, which signs ID tokens for the client IDs below.
 -- Which providers a tenant offers changes its sign-in screen, so no tenant
 -- another suite reads can offer them.
 --
--- The first tenant offers both providers and holds a member with a password,
+-- The first tenant offers every provider and holds a member with a password,
 -- whose address a Google account links to. The second offers Google and names
 -- a terms page, so a first sign-in there asks for consent before the account
--- is created. Apple's key is never used: the suite signs in with Google, and
--- an Apple sign-in without an authorization code exchanges nothing.
+-- is created. Apple's key is never used: the suite signs in with Google and
+-- Microsoft, and an Apple sign-in without an authorization code exchanges nothing.
 --
 -- Applying it is also how the suite starts over: the tenants are deleted and
 -- written again, which takes the accounts and the links the suite created.
@@ -63,6 +63,11 @@ INSERT INTO tenant_google_sign_in_config (tenant_id, enabled, web_client_id)
 SELECT t.id, TRUE, '123456789012-e2esocial.apps.googleusercontent.com'
 FROM tenants t
 WHERE t.public_id IN ('SoclTNNTAAA1', 'SoclTNNTAAA2');
+
+INSERT INTO tenant_microsoft_sign_in_config (tenant_id, enabled, client_id)
+SELECT t.id, TRUE, '5f3c1a52-7d0e-4b7a-9c55-2e8f6d1b0a94'
+FROM tenants t
+WHERE t.public_id = 'SoclTNNTAAA1';
 
 INSERT INTO tenant_apple_sign_in_config (
     tenant_id,

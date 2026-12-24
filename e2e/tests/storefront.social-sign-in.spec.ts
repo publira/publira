@@ -15,8 +15,12 @@ import {
   HOST_SESSION_COOKIE_NAME,
   sessionCookieValue,
 } from "../src/session";
-import { stubGoogleSignIn } from "../src/sign-in-provider";
-import type { GoogleAccount, IdTokenOverrides } from "../src/sign-in-provider";
+import { stubGoogleSignIn, stubMicrosoftSignIn } from "../src/sign-in-provider";
+import type {
+  GoogleAccount,
+  IdTokenOverrides,
+  MicrosoftAccount,
+} from "../src/sign-in-provider";
 import {
   openStorefrontUserMenu,
   signInAsMember,
@@ -30,11 +34,12 @@ import {
 } from "../src/urls";
 
 /**
- * Signing in to a tenant site with Apple and Google.
+ * Signing in to a tenant site with Apple, Google, and Microsoft.
  *
- * Google is played by a route that answers its authorization endpoint the way
- * `response_mode=form_post` does, with an ID token the stack's sign-in-provider
- * stand-in signs; everything after that is the site and the API as deployed.
+ * Google and Microsoft are played by routes that answer their authorization
+ * endpoints the way `response_mode=form_post` does, with an ID token the
+ * stack's sign-in-provider stand-in signs; everything after that is the site
+ * and the API as deployed.
  */
 
 const socialUrl = (pathname: string): string =>
@@ -42,6 +47,7 @@ const socialUrl = (pathname: string): string =>
 
 const CONTINUE_WITH_GOOGLE = "Continue with Google";
 const CONTINUE_WITH_APPLE = "Continue with Apple";
+const CONTINUE_WITH_MICROSOFT = "Continue with Microsoft";
 
 const NEWCOMER: GoogleAccount = {
   email: "social-newcomer@example.com",
@@ -91,6 +97,24 @@ const CONSENT_NEWCOMER: GoogleAccount = {
   subject: "google-social-consent-newcomer",
 };
 
+/** A Microsoft account whose directory verified the domain of its address. */
+const MICROSOFT_NEWCOMER = {
+  directoryId: "0b6e2c4d-3f58-4a1e-8c77-91d2a5e6f001",
+  email: "social-microsoft-newcomer@example.com",
+  name: "Microsoft Newcomer",
+  objectId: "0b6e2c4d-3f58-4a1e-8c77-91d2a5e6f002",
+} as const satisfies MicrosoftAccount;
+
+/**
+ * The member's own Microsoft account, whose token carries no address, so it
+ * links only from the security settings.
+ */
+const MEMBER_MICROSOFT: MicrosoftAccount = {
+  directoryId: "0b6e2c4d-3f58-4a1e-8c77-91d2a5e6f003",
+  name: "Member at Microsoft",
+  objectId: "0b6e2c4d-3f58-4a1e-8c77-91d2a5e6f004",
+};
+
 const accountCount = (tenantPublicId: string, email: string): string =>
   querySql(`
     SELECT count(*)
@@ -99,12 +123,15 @@ const accountCount = (tenantPublicId: string, email: string): string =>
     WHERE t.public_id = '${tenantPublicId}' AND u.email = '${email}';
   `);
 
-const linkCount = (email: string): string =>
+const linkCount = (
+  email: string,
+  provider: "google" | "microsoft" = "google"
+): string =>
   querySql(`
     SELECT count(*)
     FROM user_identities i
     JOIN users u ON u.id = i.user_id
-    WHERE u.email = '${email}' AND i.provider = 'google';
+    WHERE u.email = '${email}' AND i.provider = '${provider}';
   `);
 
 const signInWithGoogle = async (
@@ -116,6 +143,16 @@ const signInWithGoogle = async (
   await stubGoogleSignIn(page, account, overrides);
   await page.goto(`${baseUrl}${storefrontPath("/login")}`);
   await page.getByRole("button", { name: CONTINUE_WITH_GOOGLE }).click();
+};
+
+const signInWithMicrosoft = async (
+  page: Page,
+  account: MicrosoftAccount,
+  options: { domainOwnerVerified: boolean }
+): Promise<void> => {
+  await stubMicrosoftSignIn(page, account, options);
+  await page.goto(socialUrl("/login"));
+  await page.getByRole("button", { name: CONTINUE_WITH_MICROSOFT }).click();
 };
 
 /** The token of the `pathname` link mailed to `recipient`, opened on this tenant. */
@@ -159,7 +196,7 @@ const expectSignedInAs = async (page: Page, name: string): Promise<void> => {
   await page.keyboard.press("Escape");
 };
 
-test.describe("Sign in with Apple and Google on the public site", () => {
+test.describe("Sign in with a provider on the public site", () => {
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(() => {
@@ -176,6 +213,9 @@ test.describe("Sign in with Apple and Google on the public site", () => {
     await expect(
       page.getByRole("button", { name: CONTINUE_WITH_GOOGLE })
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: CONTINUE_WITH_MICROSOFT })
+    ).toBeVisible();
 
     await page.goto(socialUrl("/signup"));
     await expect(
@@ -189,6 +229,9 @@ test.describe("Sign in with Apple and Google on the public site", () => {
     ).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: CONTINUE_WITH_APPLE })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: CONTINUE_WITH_MICROSOFT })
     ).toHaveCount(0);
   });
 
@@ -485,6 +528,79 @@ test.describe("Sign in with Apple and Google on the public site", () => {
 
     await page.waitForURL((url) => url.pathname.endsWith("/login"));
     expect(accountCount(SOCIAL_SIGN_IN_TENANT, NEWCOMER.email)).toBe("0");
+  });
+
+  test("refuses a first Microsoft sign-in whose address no domain owner is verified for", async ({
+    page,
+  }) => {
+    await signInWithMicrosoft(page, MICROSOFT_NEWCOMER, {
+      domainOwnerVerified: false,
+    });
+
+    await expectSignInRefused(
+      page,
+      "This account cannot sign in here. Sign in with your email address instead."
+    );
+    expect(accountCount(SOCIAL_SIGN_IN_TENANT, MICROSOFT_NEWCOMER.email)).toBe(
+      "0"
+    );
+  });
+
+  test("creates an account on the first Microsoft sign-in, and deletes it after another", async ({
+    page,
+  }) => {
+    await signInWithMicrosoft(page, MICROSOFT_NEWCOMER, {
+      domainOwnerVerified: true,
+    });
+    await page.waitForURL(socialUrl("/"));
+    await expectSignedInAs(page, MICROSOFT_NEWCOMER.name);
+    expect(accountCount(SOCIAL_SIGN_IN_TENANT, MICROSOFT_NEWCOMER.email)).toBe(
+      "1"
+    );
+
+    await page.goto(socialUrl("/settings"));
+    await page.getByRole("button", { name: "Delete account" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirm with Microsoft" })
+      .click();
+
+    await page.waitForURL((url) => url.pathname.endsWith("/login"));
+    expect(accountCount(SOCIAL_SIGN_IN_TENANT, MICROSOFT_NEWCOMER.email)).toBe(
+      "0"
+    );
+  });
+
+  test("links a Microsoft account without an address, which then signs in to the same account", async ({
+    page,
+  }) => {
+    await signInAsMember(
+      page,
+      SOCIAL_SIGN_IN_MEMBER,
+      "/settings/security",
+      WEB_STOREFRONT_SOCIAL_SIGN_IN_BASE_URL
+    );
+    await stubMicrosoftSignIn(page, MEMBER_MICROSOFT, {
+      domainOwnerVerified: false,
+    });
+    const linked = page.getByRole("region", { name: "Linked accounts" });
+    await linked.getByRole("button", { name: "Link Microsoft" }).click();
+    await page.waitForURL(
+      (url) =>
+        url.pathname.endsWith("/settings/security") &&
+        url.searchParams.get("notice") === "linked_account_linked"
+    );
+    await expect(
+      linked.getByRole("button", { name: "Unlink Microsoft" })
+    ).toBeEnabled();
+    expect(linkCount(SOCIAL_SIGN_IN_MEMBER.email, "microsoft")).toBe("1");
+
+    await signOutStorefront(page);
+    await signInWithMicrosoft(page, MEMBER_MICROSOFT, {
+      domainOwnerVerified: false,
+    });
+    await page.waitForURL(socialUrl("/"));
+    await expectSignedInAs(page, SOCIAL_SIGN_IN_MEMBER.name);
   });
 
   test("asks for consent to the tenant's terms before creating the account", async ({

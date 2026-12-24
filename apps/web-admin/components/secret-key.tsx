@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import type { SecretFormMode } from "#lib/secret-update";
 
 interface SecretKeyContextValue {
-  accept: string;
+  accept?: string;
   mode: SecretFormMode;
   name: string;
   setMode: (mode: SecretFormMode) => void;
@@ -29,8 +29,9 @@ const useSecretKey = () => {
 
 /**
  * A stored key shows as its hint and can be replaced or removed; a key being
- * entered is a file or pasted text. The mode travels with the form so the
- * Action can tell "left as it is" from "removed".
+ * entered is a file, pasted text, or a line typed into
+ * {@link SecretKeyInput}. The mode travels with the form so the Action can tell
+ * "left as it is" from "removed".
  */
 const SecretKey = ({
   accept,
@@ -38,7 +39,8 @@ const SecretKey = ({
   configured,
   name,
 }: {
-  accept: string;
+  /** The file types {@link SecretKeyFile} offers to choose from. */
+  accept?: string;
   children: ReactNode;
   configured: boolean;
   name: string;
@@ -119,9 +121,17 @@ const SecretKeyText = () => {
   );
 };
 
+/** A new secret of a single line, posted as `name`. */
+const SecretKeyInput = () => {
+  const { name } = useSecretKey();
+
+  return <Input autoComplete="off" name={name} type="password" />;
+};
+
 export {
   SecretKey as Root,
   SecretKeyFile as File,
+  SecretKeyInput as Input,
   SecretKeyModeButton as ModeButton,
   SecretKeyText as Text,
   SecretKeyWhile as While,

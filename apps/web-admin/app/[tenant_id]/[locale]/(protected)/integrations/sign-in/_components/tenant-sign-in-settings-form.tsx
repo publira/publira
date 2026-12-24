@@ -16,7 +16,10 @@ import * as SecretKey from "#components/secret-key";
 import { storeStatus } from "#lib/store-payment-settings-shared";
 import type { StoreStatus } from "#lib/store-payment-settings-shared";
 import type { SignInProvider } from "#lib/storefront-url";
-import type { TenantSignInSettings } from "#lib/tenant-sign-in-settings";
+import type {
+  TenantMicrosoftSignInSettings,
+  TenantSignInSettings,
+} from "#lib/tenant-sign-in-settings";
 
 import { updateTenantSignInSettingsAction } from "../_lib/actions";
 import { signInOffers } from "../_lib/offers";
@@ -175,12 +178,23 @@ const NotOffered = ({
 }: {
   provider: SignInProvider;
   surface: SignInSurface;
-}) =>
-  provider === "apple" ? (
-    <AppleNotOffered surface={surface} />
-  ) : (
-    <GoogleNotOffered surface={surface} />
-  );
+}) => {
+  switch (provider) {
+    case "apple": {
+      return <AppleNotOffered surface={surface} />;
+    }
+
+    case "google": {
+      return <GoogleNotOffered surface={surface} />;
+    }
+
+    // Microsoft signs in on the site alone, which shows it once it is ready,
+    // and a provider that is not ready lists no surface.
+    default: {
+      return null;
+    }
+  }
+};
 
 /**
  * Where an offered provider's button appears. A provider that is offered can
@@ -333,6 +347,157 @@ interface TenantSignInSettingsFormProps {
   loadErrorMessage?: string;
   tenantId: string;
 }
+
+/**
+ * The Microsoft section: an app registration's ID, and a client secret that is
+ * kept but never read back.
+ */
+const MicrosoftSettings = ({
+  callbackUrl,
+  offers,
+  settings,
+}: {
+  callbackUrl?: string;
+  offers?: SignInOffer[];
+  settings: TenantMicrosoftSignInSettings;
+}) => (
+  <CredentialsEnabled.Root initialEnabled={settings.enabled}>
+    <fieldset className="grid gap-5">
+      <legend className="mb-3 text-base font-semibold text-foreground">
+        <Suspense fallback={<SkeletonLine className="h-5 w-20" />}>
+          <Message message="admin.settings.sign_in.microsoft.title" />
+        </Suspense>
+      </legend>
+      <ProviderStatusLine
+        status={storeStatus({
+          enabled: settings.enabled,
+          keyConfigured: settings.clientId !== "",
+          ready: settings.ready,
+        })}
+      />
+      {settings.ready && offers ? (
+        <ProviderOffers offers={offers} provider="microsoft" />
+      ) : null}
+      {callbackUrl ? (
+        <Field.Root>
+          <Field.Label>
+            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Message message="admin.settings.sign_in.callback_url" />
+            </Suspense>
+          </Field.Label>
+          <Field.Content>
+            <Identifier.Root>
+              <Identifier.Value>{callbackUrl}</Identifier.Value>
+              <CallbackUrlCopy value={callbackUrl} />
+            </Identifier.Root>
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                <Message message="admin.settings.sign_in.microsoft.callback_url_description" />
+              </Suspense>
+            </Field.Description>
+          </Field.Content>
+        </Field.Root>
+      ) : null}
+      <ActionForm.Fieldset className="grid gap-5">
+        <CredentialsEnabled.Checkbox name="microsoft_enabled">
+          <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+            <Message message="admin.settings.sign_in.microsoft.enabled" />
+          </Suspense>
+        </CredentialsEnabled.Checkbox>
+        <Field.Root>
+          <CredentialsEnabled.Label>
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <Message message="admin.settings.sign_in.microsoft.client_id" />
+            </Suspense>
+          </CredentialsEnabled.Label>
+          <Field.Content>
+            <Input
+              autoCapitalize="off"
+              autoComplete="off"
+              defaultValue={settings.clientId}
+              name="microsoft_client_id"
+              placeholder="11111111-2222-3333-4444-555555555555"
+              spellCheck={false}
+              type="text"
+            />
+            <ActionForm.FieldError name="microsoftClientId" />
+            <Field.Description>
+              <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                <Message message="admin.settings.sign_in.microsoft.client_id_description" />
+              </Suspense>
+            </Field.Description>
+          </Field.Content>
+        </Field.Root>
+        <SecretKey.Root
+          configured={settings.clientSecretConfigured}
+          name="microsoft_client_secret"
+        >
+          <Field.Root>
+            <Field.Label>
+              <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+                <Message message="admin.settings.sign_in.microsoft.client_secret" />
+              </Suspense>
+            </Field.Label>
+            <Field.Content>
+              <SecretKey.While mode="keep">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Input
+                    disabled
+                    readOnly
+                    type="text"
+                    value={settings.clientSecretHint}
+                  />
+                  <Suspense fallback={<SkeletonButton className="w-24" />}>
+                    <SecretKey.ModeButton mode="replace">
+                      <Message message="admin.settings.credentials.secret_change" />
+                    </SecretKey.ModeButton>
+                  </Suspense>
+                  <Suspense fallback={<SkeletonButton className="w-24" />}>
+                    <SecretKey.ModeButton mode="clear">
+                      <Message message="admin.settings.credentials.secret_remove" />
+                    </SecretKey.ModeButton>
+                  </Suspense>
+                </div>
+              </SecretKey.While>
+              <SecretKey.While mode="replace">
+                <div className="flex flex-wrap items-center gap-3">
+                  <SecretKey.Input />
+                  {settings.clientSecretConfigured ? (
+                    <Suspense fallback={<SkeletonButton className="w-36" />}>
+                      <SecretKey.ModeButton mode="keep">
+                        <Message message="admin.settings.credentials.secret_change_cancel" />
+                      </SecretKey.ModeButton>
+                    </Suspense>
+                  ) : null}
+                </div>
+              </SecretKey.While>
+              <SecretKey.While mode="clear">
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-sm text-muted-foreground">
+                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                      <Message message="admin.settings.credentials.secret_removed" />
+                    </Suspense>
+                  </p>
+                  <Suspense fallback={<SkeletonButton className="w-36" />}>
+                    <SecretKey.ModeButton mode="keep">
+                      <Message message="admin.settings.credentials.secret_remove_cancel" />
+                    </SecretKey.ModeButton>
+                  </Suspense>
+                </div>
+              </SecretKey.While>
+              <ActionForm.FieldError name="microsoftClientSecret" />
+              <Field.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+                  <Message message="admin.settings.sign_in.microsoft.client_secret_description" />
+                </Suspense>
+              </Field.Description>
+            </Field.Content>
+          </Field.Root>
+        </SecretKey.Root>
+      </ActionForm.Fieldset>
+    </fieldset>
+  </CredentialsEnabled.Root>
+);
 
 export const TenantSignInSettingsForm = ({
   androidApplicationId,
@@ -815,6 +980,12 @@ export const TenantSignInSettingsForm = ({
                 </ActionForm.Fieldset>
               </fieldset>
             </CredentialsEnabled.Root>
+
+            <MicrosoftSettings
+              callbackUrl={callbackUrls?.microsoft}
+              offers={offers?.microsoft}
+              settings={settings.microsoft}
+            />
           </div>
         )}
 

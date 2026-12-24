@@ -2,7 +2,7 @@
 title: Setting up the tenant
 description: Take a new tenant to a site that carries the publisher's name, look, legal pages, and staff, in the order the console needs them.
 published: 2026-10-07
-updated: 2026-12-21
+updated: 2026-12-24
 ---
 
 A new tenant starts as a bare site. It has the operator's choice of language and time zone, Publira's default colors, no logo, no pages, no comments, and only the administrators the operator invited. These pages take a Tenant admin through making it the publisher's own. Most of the screens involved are in the sidebar's **Administration** group. The site's pages, announcements, and campaign banners are under **Site**, and the tenant's own mail server is under **Integrations** › **Email**.
@@ -21,7 +21,7 @@ The site is served on its domain from the moment the operator creates the tenant
 6. **Decide whose mail server sends the tenant's mail.** The platform's is used until you set your own under **Integrations** › **Email**. See [Email](./7-email.md).
 7. **Invite the rest of the staff** under **Members**. See [Members](./6-members.md).
 
-The catalog, payments, sign-in with Apple and Google, the Google tag, and the app are set up on their own pages: [Publishing works](../1-catalog/index.md), [Selling episodes](../4-selling-episodes.md), [Sign-in with Apple and Google](../7-sign-in.md), and [Google tag](../8-google-tag.md) in this section, and [Mobile app](../../5-mobile-app/index.md).
+The catalog, payments, sign-in with Apple, Google, and Microsoft, the Google tag, and the app are set up on their own pages: [Publishing works](../1-catalog/index.md), [Selling episodes](../4-selling-episodes.md), [Sign-in with Apple, Google, and Microsoft](../7-sign-in.md), and [Google tag](../8-google-tag.md) in this section, and [Mobile app](../../5-mobile-app/index.md).
 
 ## Who can change what
 

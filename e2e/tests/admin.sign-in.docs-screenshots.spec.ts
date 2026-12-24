@@ -15,8 +15,8 @@ import { WEB_ADMIN_SIGN_IN_PROVIDERS_BASE_URL } from "../src/urls";
 
 /**
  * The tenant console's sign-in providers, as
- * `docs/<locale>/4-console/7-sign-in.md` shows them: Apple and Google, each
- * offered, with where readers see its button.
+ * `docs/<locale>/4-console/7-sign-in.md` shows them: Apple, Google, and
+ * Microsoft, each offered, with where readers see its button.
  *
  * Saving them changes the sign-in screens of the tenant's site, so they are
  * saved on the tenant of `db/seeds/scenarios/340_sign_in_providers.sql`,
@@ -44,7 +44,10 @@ for (const locale of DOCS_LOCALES) {
   const t = (key: string): string => docsText(locale, key);
 
   test.describe(`web-admin sign-in documentation screenshots in ${locale}`, () => {
-    test("Apple and Google, offered", async ({ consoleSessions, page }) => {
+    test("Apple, Google, and Microsoft, offered", async ({
+      consoleSessions,
+      page,
+    }) => {
       await consoleSessions.signIn(
         page,
         SIGN_IN_PROVIDERS_ADMIN,
@@ -61,6 +64,11 @@ for (const locale of DOCS_LOCALES) {
       const google = page.getByRole("group", {
         exact: true,
         name: t("admin.settings.sign_in.google.title"),
+      });
+
+      const microsoft = page.getByRole("group", {
+        exact: true,
+        name: t("admin.settings.sign_in.microsoft.title"),
       });
 
       await apple
@@ -116,6 +124,17 @@ for (const locale of DOCS_LOCALES) {
         }),
         "123456789012-abc123.apps.googleusercontent.com"
       );
+      await microsoft
+        .getByRole("checkbox", {
+          name: t("admin.settings.sign_in.microsoft.enabled"),
+        })
+        .check();
+      await fillField(
+        microsoft.getByRole("textbox", {
+          name: t("admin.settings.sign_in.microsoft.client_id"),
+        }),
+        "11111111-2222-3333-4444-555555555555"
+      );
       await page
         .getByRole("button", { name: t("admin.settings.sign_in.submit") })
         .click();
@@ -142,6 +161,12 @@ for (const locale of DOCS_LOCALES) {
         element: google,
         page: "console/sign-in",
         subject: "google",
+      });
+      await expectDocsScreenshot(page, {
+        locale,
+        element: microsoft,
+        page: "console/sign-in",
+        subject: "microsoft",
       });
     });
   });

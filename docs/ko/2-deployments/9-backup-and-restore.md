@@ -2,8 +2,8 @@
 title: 백업과 복원
 description: 설치 환경이 보관하고 백업해야 하는 것, 복원할 수 있는 백업을 받는 방법, 빈 서비스 위에 설치 환경을 되살리는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 설치 환경은 상태를 세 곳에 보관합니다. PostgreSQL 데이터베이스, 오브젝트 스토리지 버킷, 그리고 운영자만 갖고 있는 시크릿 암호화 키입니다. 다른 것 없이 하나만 복원하면 불완전합니다. 행은 버킷에 없는 이미지를 가리키고, 버킷에는 어느 행도 가리키지 않는 이미지가 있으며, 데이터베이스의 자격 증명은 아무도 갖고 있지 않은 키로 봉인되어 있게 됩니다. 이 페이지에서는 무엇을 왜 백업하는지, 동작하는 설치 환경으로 복원할 수 있는 백업을 받는 방법, 그리고 빈 서비스 위에 백업에서 설치 환경을 되살리는 방법을 설명합니다.
@@ -41,7 +41,7 @@ Publira는 버킷에 그 밖의 것을 보관하지 않습니다.
 `PUBLIRA_SECRET_ENCRYPTION_KEYS`와 `PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`는 설치 환경 어디에도 저장되지 않습니다. 데이터베이스에는 이 키로 봉인된 모든 값이 들어 있으며, 키를 교체할 때 [`db reseal`](../3-operations/12-security/1-rotating-secrets.md#3-저장된-값-다시-봉인)이 다시 봉인하는 값과 같습니다.
 
 - 플랫폼의 SMTP 비밀번호, 오브젝트 스토리지의 시크릿 키, 검색 엔진의 비밀번호, Web Push 개인 키.
-- 각 테넌트 자체의 SMTP 비밀번호, 그리고 결제 제공자, App Store, Google Play, Firebase, Sign in with Apple, 수신 메일의 자격 증명.
+- 각 테넌트 자체의 SMTP 비밀번호, 그리고 결제 제공자, App Store, Google Play, Firebase, Sign in with Apple, Microsoft 로그인, 수신 메일의 자격 증명.
 - 테넌트가 설정한 모든 웹훅 엔드포인트의 서명 시크릿.
 - 인증 앱으로 2단계 인증을 켠 모든 사람의 인증 앱 시크릿. 테넌트 스태프, 독자, 플랫폼 운영자가 대상입니다.
 - 각 Sign in with Apple 연결이 가진 토큰. 독자가 계정을 삭제하거나 연결을 해제하면 설치 환경은 이 토큰으로 Apple에 연결 취소를 요청합니다.

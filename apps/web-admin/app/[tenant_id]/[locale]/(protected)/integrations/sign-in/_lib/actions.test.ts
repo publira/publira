@@ -40,6 +40,7 @@ MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg
 
 const WEB_CLIENT_ID = "123456789012-abc123.apps.googleusercontent.com";
 const IOS_CLIENT_ID = "123456789012-def456.apps.googleusercontent.com";
+const MICROSOFT_CLIENT_ID = "11111111-2222-3333-4444-555555555555";
 
 const signInFormData = (
   values: Record<string, string>,
@@ -50,6 +51,8 @@ const signInFormData = (
   for (const [name, value] of Object.entries({
     apple_private_key_configured: "0",
     apple_private_key_mode: "replace",
+    microsoft_client_secret_configured: "0",
+    microsoft_client_secret_mode: "replace",
     tenant_id: "TENANT001",
     ...values,
   })) {
@@ -77,7 +80,7 @@ describe("updateTenantSignInSettingsAction", () => {
     vi.resetModules();
   });
 
-  it("saves both providers with the key from the chosen file, then clears the cache tag", async () => {
+  it("saves every provider with the key from the chosen file, then clears the cache tag", async () => {
     mockUpdateTenantSignInSettings.mockResolvedValueOnce({
       ok: true,
       settings: {},
@@ -97,6 +100,9 @@ describe("updateTenantSignInSettingsAction", () => {
           google_enabled: "on",
           google_ios_client_id: "",
           google_web_client_id: ` ${WEB_CLIENT_ID} `,
+          microsoft_client_id: ` ${MICROSOFT_CLIENT_ID} `,
+          microsoft_client_secret: "client-secret",
+          microsoft_enabled: "on",
         },
         { apple_private_key_file: new File([`${APPLE_KEY}\n`], "AuthKey.p8") }
       )
@@ -120,6 +126,11 @@ describe("updateTenantSignInSettingsAction", () => {
           enabled: true,
           iosClientId: "",
           webClientId: WEB_CLIENT_ID,
+        },
+        microsoft: {
+          clientId: MICROSOFT_CLIENT_ID,
+          clientSecret: { mode: 2, value: "client-secret" },
+          enabled: true,
         },
         tenantId: "TENANT001",
       },
@@ -146,6 +157,9 @@ describe("updateTenantSignInSettingsAction", () => {
         apple_private_key_mode: "keep",
         apple_team_id: "ABCDE12345",
         google_ios_client_id: IOS_CLIENT_ID,
+        microsoft_client_id: MICROSOFT_CLIENT_ID,
+        microsoft_client_secret_configured: "1",
+        microsoft_client_secret_mode: "keep",
       })
     );
 
@@ -160,6 +174,11 @@ describe("updateTenantSignInSettingsAction", () => {
           iosClientId: IOS_CLIENT_ID,
           webClientId: "",
         },
+        microsoft: {
+          clientId: MICROSOFT_CLIENT_ID,
+          clientSecret: { mode: 1, value: "" },
+          enabled: false,
+        },
       }),
       "en"
     );
@@ -169,6 +188,8 @@ describe("updateTenantSignInSettingsAction", () => {
       signInFormData({
         apple_private_key_configured: "1",
         apple_private_key_mode: "clear",
+        microsoft_client_secret_configured: "1",
+        microsoft_client_secret_mode: "clear",
       })
     );
 
@@ -177,6 +198,9 @@ describe("updateTenantSignInSettingsAction", () => {
         apple: expect.objectContaining({
           enabled: false,
           privateKey: { mode: 3, value: "" },
+        }),
+        microsoft: expect.objectContaining({
+          clientSecret: { mode: 3, value: "" },
         }),
       }),
       "en"
@@ -193,6 +217,7 @@ describe("updateTenantSignInSettingsAction", () => {
         apple_private_key_configured: "1",
         apple_private_key_mode: "clear",
         google_enabled: "on",
+        microsoft_enabled: "on",
       })
     );
 
@@ -201,6 +226,8 @@ describe("updateTenantSignInSettingsAction", () => {
         keyId: "Enter the Key ID to offer Sign in with Apple.",
         privateKey:
           "Choose or paste the private key to offer Sign in with Apple.",
+        microsoftClientId:
+          "Enter the application (client) ID to offer Sign in with Microsoft.",
         teamId: "Enter the Team ID to offer Sign in with Apple.",
         webClientId:
           "Enter at least one client ID to offer Sign in with Google.",
@@ -222,6 +249,7 @@ describe("updateTenantSignInSettingsAction", () => {
         apple_team_id: "ABCDE-1234",
         google_ios_client_id: "ios.example.com",
         google_web_client_id: WEB_CLIENT_ID,
+        microsoft_client_id: "reader-site",
       })
     );
 
@@ -231,6 +259,8 @@ describe("updateTenantSignInSettingsAction", () => {
           "Enter a client ID ending in .apps.googleusercontent.com, as the Google Cloud console shows it.",
         keyId:
           "Enter the Key ID as ten capital letters and digits, such as 2X9R4HXF34.",
+        microsoftClientId:
+          "Enter the application (client) ID as the Microsoft Entra admin center shows it, such as 11111111-2222-3333-4444-555555555555.",
         servicesId:
           "Enter the Services ID as two or more dot-separated parts of letters, digits, and hyphens, such as com.example.web.",
         teamId:
@@ -279,6 +309,24 @@ describe("updateTenantSignInSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: { privateKey: "That is too large to be a key." },
+      message: VALIDATION,
+      ok: false,
+    });
+    expect(mockUpdateTenantSignInSettings).not.toHaveBeenCalled();
+  });
+
+  it("refuses text too large to be a client secret", async () => {
+    const { updateTenantSignInSettingsAction } = await import("./actions");
+
+    const result = await updateTenantSignInSettingsAction(
+      null,
+      signInFormData({ microsoft_client_secret: "x".repeat(64 * 1024 + 1) })
+    );
+
+    expect(result).toEqual({
+      fieldErrors: {
+        microsoftClientSecret: "That is too large to be a client secret.",
+      },
       message: VALIDATION,
       ok: false,
     });

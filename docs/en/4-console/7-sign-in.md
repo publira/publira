@@ -1,19 +1,20 @@
 ---
-title: Sign-in with Apple and Google
-description: Let readers sign in to the site and the app with an Apple or Google account, and create what Apple and Google need for it.
+title: Sign-in with Apple, Google, and Microsoft
+description: Let readers sign in to the site with an Apple, Google, or Microsoft account, and to the app with an Apple or Google one, and create what each provider needs for it.
 published: 2026-10-06
-updated: 2026-11-26
+updated: 2026-12-24
 ---
 
-Readers sign in to a tenant's site with an email address and a password. **Integrations** › **Sign-in** adds two buttons beside that form, **Continue with Apple** and **Continue with Google**, so a reader can sign up and sign in with an account they already have. This page takes a Tenant admin through both providers for the site, and says what readers see once they are on. The app shares the same setup; what only the app needs is on [In-app purchase and sign-in](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-and-google).
+Readers sign in to a tenant's site with an email address and a password. **Integrations** › **Sign-in** adds up to three buttons beside that form, **Continue with Apple**, **Continue with Google**, and **Continue with Microsoft**, so a reader can sign up and sign in with an account they already have. This page takes a Tenant admin through each provider for the site, and says what readers see once they are on. You can turn on any of them without the others. The app shares the same setup for Apple and Google; what only the app needs is on [In-app purchase and sign-in](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-and-google).
 
 Only a Tenant admin sees **Sign-in**, and every save is recorded in **Audit logs** as **Sign-in providers updated**.
 
 ## Before you start
 
-- **The site is served on its own domain, over HTTPS.** Apple and Google send a reader back only to an HTTPS address registered with them, and that address is on the domain of the tenant's public site, not on the console host.
+- **The site is served on its own domain, over HTTPS.** The providers send a reader back only to an HTTPS address registered with them, and that address is on the domain of the tenant's public site, not on the console host.
 - **For Apple, a membership of the Apple Developer Program**, under the organisation the reader should see they are signing in to. The same membership the app is published under, if the tenant has an app.
 - **For Google, a Google Cloud project**, again owned by the publisher. A Firebase project created for [push notifications](../5-mobile-app/3-push-notifications.md) is a Google Cloud project and can be used.
+- **For Microsoft, a Microsoft Entra directory** the publisher owns, and an account in it that may register applications.
 - **If the tenant has an app**, fill in **Integrations** › **App links** first, as [App links](../5-mobile-app/4-app-links.md) describes. Sign in with Apple trusts the apps named there.
 
 Open **Integrations** › **Sign-in** and keep it open: each provider's section shows a **Callback URL** with a button to copy it, which you register with the provider in the steps below. It is built on the site's domain:
@@ -25,7 +26,7 @@ Open **Integrations** › **Sign-in** and keep it open: each provider's section 
 
 The Apple section shows a second address, the **Android app callback URL**, which only the Android app uses.
 
-If the operator later moves the tenant to another domain, these addresses move with it, and the new ones have to be registered with both providers, as [Tenants](../3-operations/2-tenants.md) notes.
+If the operator later moves the tenant to another domain, these addresses move with it, and the new ones have to be registered with each provider, as [Tenants](../3-operations/2-tenants.md) notes.
 
 ## Sign in with Apple
 
@@ -78,6 +79,35 @@ Turn on **Offer Sign in with Google** and choose **Save the sign-in providers**.
 
 ![The Google section once saved: Offered, Where readers see its button, the Callback URL with a button to copy it, Offer Sign in with Google, Web client ID, and iOS client ID.](./sign-in-google.png)
 
+## Sign in with Microsoft
+
+Everything on Microsoft's side is created in the Microsoft Entra admin center, in the publisher's directory, under **Entra ID** › **App registrations**.
+
+### What to create in the Microsoft Entra admin center
+
+1. **An app registration.** Choose **New registration** and enter the name readers see when they sign in. Under **Supported account types**, choose who can sign in: **Any Entra ID Tenant + Personal Microsoft accounts** takes any Microsoft account. The site sends every reader to the sign-in page Microsoft keeps for all accounts, which refuses a registration made for a single directory or for personal accounts only. Choose **Register**. The **Application (client) ID** is then on the registration's **Overview**.
+2. **The callback URL.** Under **Authentication**, choose **Add Redirect URI**, then **Web**, and enter the Microsoft **Callback URL** from the console. Then, under **Implicit grant and hybrid flows**, select **ID tokens (used for implicit and hybrid flows)**. Without it, Microsoft answers every sign-in with an error.
+3. **The claims that confirm an email address.** Under **Manifest**, name `email` and `xms_edov` in the `idToken` list of `optionalClaims`, and save:
+
+   ```json
+   "optionalClaims": {
+     "idToken": [{ "name": "email" }, { "name": "xms_edov" }]
+   }
+   ```
+
+   `xms_edov` is how Microsoft says that the owner of the address's domain has been verified. Without it, a Microsoft account can carry an address nobody checked, so the site does not create an account from it or sign it in to the account that has the address.
+
+### Entering it in the console
+
+In the **Microsoft** section of **Integrations** › **Sign-in**:
+
+- **Application (client) ID**: the ID of step 1.
+- **Client secret** is optional, and signing readers in does not use it. Leave it empty unless you want to keep one here. A stored secret cannot be read back: the console shows only a mask, with **Change** and **Remove**.
+
+Turn on **Offer Sign in with Microsoft** and choose **Save the sign-in providers**.
+
+![The Microsoft section once saved: Offered, Where readers see its button with the site alone, the Callback URL with a button to copy it, Offer Sign in with Microsoft, Application (client) ID, and an empty Client secret.](./sign-in-microsoft.png)
+
 ## Checking that it works
 
 Each provider's section shows its state:
@@ -89,53 +119,57 @@ Each provider's section shows its state:
 | **Off** | Saved, but turned off |
 | **Not set** | Nothing is saved for it |
 
-An **Offered** provider also lists, under **Where readers see its button**, each place a reader can meet it: **Site**, **iOS app**, and **Android app**. Each says **Shown**, or what that place still needs before it shows the button:
+An **Offered** provider also lists, under **Where readers see its button**, each place a reader can meet it: **Site**, **iOS app**, and **Android app** for Apple and Google, and **Site** for Microsoft. Each says **Shown**, or what that place still needs before it shows the button:
 
-|  | Apple | Google |
-| --- | --- | --- |
-| Site | A **Services ID** | A **Web client ID** |
-| iOS app | The iOS app named under **App links** | An **iOS client ID**, and Apple shown in the iOS app, since the app offers Google only beside Apple |
-| Android app | A **Services ID**, and the Android app named under **App links** | A **Web client ID** |
+|  | Apple | Google | Microsoft |
+| --- | --- | --- | --- |
+| Site | A **Services ID** | A **Web client ID** | An **Application (client) ID** |
+| iOS app | The iOS app named under **App links** | An **iOS client ID**, and Apple shown in the iOS app, since the app offers Google only beside Apple | — |
+| Android app | A **Services ID**, and the Android app named under **App links** | A **Web client ID** | — |
 
 A provider can therefore be **Offered** and still say the site does not show it: Apple without a **Services ID**, or Google without a **Web client ID**, is set up for the apps alone. **Shown** for an app means the setup covers it; the app itself also has to be built for it, as the [app's page](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-and-google) describes. Google in the iOS app depends on the build more than the rest, since the app shows it only when built with the same **iOS client ID**, so that row says **Shown in an iOS app built with this iOS client ID** instead.
 
-The site picks up a change moments after it is saved. Open the site's sign-in page in a private window, choose **Continue with Apple** or **Continue with Google**, and sign in. A provider that sends you back to an error page of its own usually has an address that does not match: compare the address it reports with the **Callback URL**, character for character.
+The site picks up a change moments after it is saved. Open the site's sign-in page in a private window, choose the provider's button, and sign in. A provider that sends you back to an error page of its own usually has an address that does not match: compare the address it reports with the **Callback URL**, character for character.
 
 ## What readers see
 
-The site's **Sign in** and sign-up pages show **Continue with Apple** and **Continue with Google** below the email form, separated by **or**. A reader signing up this way does not choose a password and does not confirm their email address: the provider has already confirmed it. If the site asks readers to agree to its terms of service or privacy policy, a first sign-in stops on **Finish signing up** for them to agree before the account is created.
+The site's **Sign in** and sign-up pages show **Continue with Apple**, **Continue with Google**, and **Continue with Microsoft**, those of them that are offered, below the email form, separated by **or**. A reader signing up this way does not choose a password and does not confirm their email address: the provider has already confirmed it. If the site asks readers to agree to its terms of service or privacy policy, a first sign-in stops on **Finish signing up** for them to agree before the account is created.
 
 The site's **Sign in** page also offers **Sign in with a passkey** beside them, in every browser that can use a passkey, and needs nothing set up under **Sign-in** for it. A reader who holds a passkey for the site signs in with it alone, without typing an email address or a password: they choose the button, or pick the passkey where the browser offers it in the email field's suggestions. A passkey made for the tenant's console is a different one and does not sign in to the site. If the reader closes the prompt, or the site does not accept the passkey, the page says so and the email form stays as it was. A reader whose account is suspended, or whose email address was never confirmed, cannot sign in with a passkey either.
 
-The app shows the same Apple and Google buttons, on each phone where the setup covers it, as the [app's page](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-and-google) describes, and **Sign in with a passkey** where the app is the one named under **App links**, as [Sign in with a passkey](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-a-passkey) there describes. An account works in both: a reader who signed up on the site with Apple signs in to the app with Apple, a passkey added on the site signs in to the app, and the other way round.
+The app shows the same Apple and Google buttons, on each phone where the setup covers it, as the [app's page](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-and-google) describes, and **Sign in with a passkey** where the app is the one named under **App links**, as [Sign in with a passkey](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-a-passkey) there describes. An account works in both: a reader who signed up on the site with Apple signs in to the app with Apple, one who signed up with Microsoft signs in to the app with a password, a passkey, or an Apple or Google account they add to their account on the site, a passkey added on the site signs in to the app, and the other way round.
 
-### An existing account and an Apple or Google sign-in
+### An existing account and a provider sign-in
 
-An Apple or Google account is linked to one reader's account on the tenant. Which one is decided the first time the reader uses it:
+An Apple, Google, or Microsoft account is linked to one reader's account on the tenant. Which one is decided the first time the reader uses it:
 
-- **The reader already has an account with the same email address.** The Apple or Google account is linked to it, and the reader is signed in to their existing account, with their purchases and history. There is no confirmation step: Apple and Google have confirmed the address, which is the same proof the site's own confirmation mail asks for.
-- **The reader has an account with that address, but never confirmed it.** The Apple or Google account takes it over: the account is linked, its address counts as confirmed, and the password it was created with is removed. Whoever created it without being able to confirm the address loses it to the address's owner.
+- **The reader already has an account with the same email address.** The provider account is linked to it, and the reader is signed in to their existing account, with their purchases and history. There is no confirmation step: the provider has confirmed the address, which is the same proof the site's own confirmation mail asks for.
+- **The reader has an account with that address, but never confirmed it.** The provider account takes it over: the account is linked, its address counts as confirmed, and the password it was created with is removed. Whoever created it without being able to confirm the address loses it to the address's owner.
 - **No account has the address.** A new account is created, with the address the provider gave and no password.
 
-A reader who chose **Hide My Email** with Apple gives the site an address at `privaterelay.appleid.com` instead of their own. It matches no existing account, so it creates a new one, and so does a Google account under another address than the reader's account. A reader who already has an account and wants to keep it signs in with their email address and links the Apple or Google account to it from **Linked accounts**, as described below.
+A reader who chose **Hide My Email** with Apple gives the site an address at `privaterelay.appleid.com` instead of their own. It matches no existing account, so it creates a new one, and so does a Google or Microsoft account under another address than the reader's account. A reader who already has an account and wants to keep it signs in with their email address and links the provider account to it from **Linked accounts**, as described below.
 
-The tenant's refused email addresses under **Settings** do not apply to these sign-ins, since the provider supplies the address. A reader whose account is suspended cannot sign in with Apple or Google either.
+A Microsoft account whose address Microsoft does not confirm, or that carries none, cannot sign in this way the first time: the site says **This account cannot sign in here. Sign in with your email address instead.** A reader who has an account on the site links it from **Linked accounts** instead, and signs in with it from then on.
+
+The tenant's refused email addresses under **Settings** do not apply to these sign-ins, since the provider supplies the address. A reader whose account is suspended cannot sign in with a provider either.
 
 ### What a reader can manage
 
-Under **Settings** › **Security** on the site, and from the app's account screen, **Linked accounts** lists the Apple and Google accounts the reader can sign in with, each with **Unlink**, and offers **Link** for each provider the site or the app offers that the account has none of yet. **Link** sends the reader to sign in with that provider and links the account they sign in to, whatever address it carries, so a **Hide My Email** address links as well as the reader's own. From then on, signing in with it opens the same account, on the site and in the app.
+Under **Settings** › **Security** on the site, and from the app's account screen, **Linked accounts** lists the provider accounts the reader can sign in with, each with **Unlink**, and offers **Link** for each provider the site or the app offers that the account has none of yet. **Link** sends the reader to sign in with that provider and links the account they sign in to, whatever address it carries, so a **Hide My Email** address links as well as the reader's own. From then on, signing in with it opens the same account, on the site and in the app.
 
-A link is refused, with the reason on the screen, when the Apple or Google account already signs in to another account on the site, which has to unlink it first, and when the reader's account already has an account of that provider linked, which they unlink before linking another.
+A Microsoft account is linked, unlinked, and used to confirm a change on the site. In the app, a reader who signed up with Microsoft confirms with a password or a passkey instead.
+
+A link is refused, with the reason on the screen, when the provider account already signs in to another account on the site, which has to unlink it first, and when the reader's account already has an account of that provider linked, which they unlink before linking another.
 
 The same screen on the site lists the reader's **Passkeys**, each with when it was added and when it last signed them in, and **Remove**. **Add a passkey** asks the browser for a new one, kept by the device's screen lock, a password manager, or a security key, and then for a name to tell it apart by, which the reader may skip. From then on, **Sign in with a passkey** signs them in with it. The section is there in every browser that can use a passkey, whatever is set up under **Sign-in**, and a reader can hold up to 20 passkeys. **Passkeys** on the app's account screen lists the same passkeys, adds one, and renames and removes each.
 
 On the site and in the app, **Add a passkey**, **Remove**, and **Unlink** each open a dialog that asks for the reader's **Current password** before anything changes, so a session left signed in on a shared computer or an unlocked phone cannot add a way into the account or take one away. A wrong password is refused in the dialog, and counts against the same limits as the password typed to change the email address. Each passkey added or removed, and each account unlinked, is also reported by email to the account's address, with a link back to **Security**.
 
-An account created through Apple or Google has no password. The same screen offers **Set a password**, which mails a link to set one, after which the reader can sign in with their email address as well. Until then:
+An account created through a provider has no password. The same screen offers **Set a password**, which mails a link to set one, after which the reader can sign in with their email address as well. Until then:
 
 - The account keeps one way to sign in: its last linked account cannot be unlinked while it holds no passkey, and its last passkey cannot be removed while it has no linked account.
-- Deleting the account and changing the email address are confirmed by signing in with Apple or Google again, through **Confirm with Apple** or **Confirm with Google**, or with one of the reader's passkeys, through **Confirm with a passkey**, in place of the password, on the site and in the app alike.
-- Adding or removing a passkey and unlinking an account are confirmed the same way, in their dialogs, on the site and in the app. Adding a passkey with one the reader already holds asks the browser for that one first, and adding one on the site after signing in with Apple or Google again brings the reader back to **Security**, where **Create the passkey** finishes it.
+- Deleting the account and changing the email address are confirmed by signing in with a linked provider again, through **Confirm with Apple**, **Confirm with Google**, or **Confirm with Microsoft**, or with one of the reader's passkeys, through **Confirm with a passkey**, in place of the password, on the site and in the app alike.
+- Adding or removing a passkey and unlinking an account are confirmed the same way, in their dialogs, on the site and in the app. Adding a passkey with one the reader already holds asks the browser for that one first, and adding one on the site after signing in with a provider again brings the reader back to **Security**, where **Create the passkey** finishes it.
 
 ### Mail to a Hide My Email address
 
@@ -145,6 +179,6 @@ The **Apple** section of **Integrations** › **Sign-in** shows the address the 
 
 ## Turning a provider off
 
-Turning **Offer Sign in with Apple** or **Offer Sign in with Google** off removes its button from the site and the app, and keeps everything saved for it, so it can be turned on again as it was. The readers' links stay as well.
+Turning **Offer Sign in with Apple**, **Offer Sign in with Google**, or **Offer Sign in with Microsoft** off removes its button wherever it is shown, and keeps everything saved for it, so it can be turned on again as it was. The readers' links stay as well.
 
 A reader who has a password goes on signing in with their email address. A reader who signed up with the provider has none, and cannot sign in until they set one: **Forgot your password?** on the sign-in page mails them a link. Tell such readers before you turn a provider off, for instance with an announcement. A reader with a Hide My Email address receives that mail only if the sender is registered with Apple, as described above.

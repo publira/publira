@@ -2,7 +2,8 @@
 title: 設定租戶
 description: 依照主控台需要的順序，讓新租戶成為帶有出版社名稱、外觀、法律頁面與工作人員的網站。
 published: 2026-11-03
-source_updated: 2026-12-21
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 新租戶一開始只是一個空白的網站。它使用營運人員選擇的語言與時區、Publira的預設色彩，沒有標誌、沒有頁面、沒有留言，只有營運人員所邀請的管理員。這些頁面引導租戶管理員把它變成出版社自己的網站。相關畫面大多位於側邊欄的**管理**群組中。網站的頁面、公告與活動橫幅位於**網站**下，租戶自己的郵件伺服器則位於**整合** › **郵件**。
@@ -21,7 +22,7 @@ source_updated: 2026-12-21
 6. **決定由誰的郵件伺服器寄送租戶的郵件**。在您於**整合** › **郵件**中設定自己的伺服器之前，會使用平台的郵件伺服器。請參閱[電子郵件](./7-email.md)。
 7. 在**成員**中**邀請其餘的工作人員**。請參閱[成員](./6-members.md)。
 
-作品目錄、付款、透過Apple與Google登入、Google代碼以及應用程式，各有自己的頁面說明設定方式：本節中的[發布作品](../1-catalog/index.md)、[販售章節](../4-selling-episodes.md)、[使用Apple與Google登入](../7-sign-in.md)與[Google代碼](../8-google-tag.md)，以及[行動應用程式](../../5-mobile-app/index.md)。
+作品目錄、付款、透過Apple、Google與Microsoft登入、Google代碼以及應用程式，各有自己的頁面說明設定方式：本節中的[發布作品](../1-catalog/index.md)、[販售章節](../4-selling-episodes.md)、[使用Apple、Google與Microsoft登入](../7-sign-in.md)與[Google代碼](../8-google-tag.md)，以及[行動應用程式](../../5-mobile-app/index.md)。
 
 ## 誰可以變更什麼
 

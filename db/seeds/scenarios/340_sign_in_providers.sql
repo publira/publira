@@ -1,11 +1,12 @@
 -- Scenario: a tenant whose sign-in providers the E2E may switch on and off
 --
--- `admin.sign-in-providers.spec.ts` stores Apple's and Google's sign-in
--- credentials from `/integrations/sign-in` and switches a provider off again.
+-- `admin.sign-in-providers.spec.ts` stores Apple's, Google's, and Microsoft's
+-- sign-in credentials from `/integrations/sign-in` and switches a provider off
+-- again.
 -- The providers decide how the tenant's readers can sign in, so no tenant
 -- another suite reads can absorb them.
 --
--- Applying it is also how the suite puts the tenant back: both providers'
+-- Applying it is also how the suite puts the tenant back: every provider's
 -- settings and the brand marks it uploads are deleted, and the tenant keeps
 -- the iOS app its app links name.
 -- public_id values are hard-coded in e2e/src/scenarios/sign-in-providers.ts.
@@ -92,6 +93,9 @@ DELETE FROM tenant_apple_sign_in_config
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SgnnTNNTAAA1');
 
 DELETE FROM tenant_google_sign_in_config
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SgnnTNNTAAA1');
+
+DELETE FROM tenant_microsoft_sign_in_config
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SgnnTNNTAAA1');
 
 DELETE FROM tenant_brand_marks

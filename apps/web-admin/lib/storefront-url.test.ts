@@ -55,6 +55,9 @@ describe("signInCallbackUrl", () => {
     expect(signInCallbackUrl("comics.example", "google")).toBe(
       "https://comics.example/api/v1/auth/google/callback"
     );
+    expect(signInCallbackUrl("comics.example", "microsoft")).toBe(
+      "https://comics.example/api/v1/auth/microsoft/callback"
+    );
   });
 
   it("keeps the deployment's scheme and the domain's port", () => {

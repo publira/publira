@@ -3682,7 +3682,7 @@
       },
       "email_rejection": {
         "title": "受け付けないメールアドレス",
-        "description": "読者が会員登録やメールアドレスの変更に使えないアドレスを指定します。スタッフもメールアドレスをこのアドレスに変更できません。AppleやGoogleでの初回ログインによる登録も受け付けません。",
+        "description": "読者が会員登録やメールアドレスの変更に使えないアドレスを指定します。スタッフもメールアドレスをこのアドレスに変更できません。Apple、Google、Microsoftでの初回ログインによる登録も受け付けません。",
         "disposable_label": "使い捨てメールのドメインを受け付けない",
         "disposable_description": "プラットフォームが管理する一覧をもとに、使い捨てメール用のドメインのアドレスを受け付けません。",
         "disposable_unavailable": "プラットフォームに使い捨てドメインの一覧が設定されていないため、設定されるまでこのスイッチは効果がありません。",
@@ -3706,7 +3706,7 @@
       "sign_up": {
         "title": "読者の新規登録",
         "description": "サイトで読者アカウントを新しく作れるかどうかです。どちらにしても、アカウントを持っている読者はこれまでどおりログインし、購入し、読むことができます。",
-        "closed_notice": "新規登録を停止しています。再開するまで、メールアドレスでもAppleやGoogleでも、サイトで新しい読者アカウントは作成できません。",
+        "closed_notice": "新規登録を停止しています。再開するまで、メールアドレスでもApple、Google、Microsoftでも、サイトで新しい読者アカウントは作成できません。",
         "open_label": "新しい読者を受け付ける",
         "open_description": "オフにすると新規登録を停止します。サイトの登録ページには、フォームの代わりに下のメッセージが表示されます。",
         "message_label": "新規登録の停止中に表示するメッセージ",
@@ -4672,7 +4672,7 @@
         }
       },
       "sign_in": {
-        "description": "読者がメールアドレスに加えて、AppleやGoogleのアカウントでサイトとアプリにログインできるようにします。有効で必要な情報がそろった方法は、保存後まもなくサイトに表示されます。Appleのキーは書き込み専用です。再表示時は状態とマスクだけが表示され、値そのものは表示されません。",
+        "description": "読者がメールアドレスに加えて、サイトではApple、Google、Microsoftのアカウントで、アプリではAppleやGoogleのアカウントでログインできるようにします。有効で必要な情報がそろった方法は、保存後まもなくサイトに表示されます。AppleのキーとMicrosoftのクライアントシークレットは書き込み専用です。再表示時は状態とマスクだけが表示され、値そのものは表示されません。",
         "not_set": "未設定",
         "callback_url": "コールバックURL",
         "copy_callback_url": "コールバックURLをコピー",
@@ -4734,6 +4734,15 @@
             "android": "表示されません。Androidアプリに表示するには、ウェブクライアントIDを入力してください。"
           }
         },
+        "microsoft": {
+          "title": "Microsoft",
+          "enabled": "Microsoftでログインを提供する",
+          "callback_url_description": "Microsoft Entra管理センターで、アプリの登録の「認証」にあるWebプラットフォームの「リダイレクトURI」にこのアドレスを追加し、「暗黙的な許可およびハイブリッドフロー」の「IDトークン」を選択してください。Microsoftは登録されたアドレスにしか読者を戻しません。",
+          "client_id": "アプリケーション (クライアント) ID",
+          "client_id_description": "Microsoft Entra管理センターで、アプリの登録の「概要」に表示されるアプリケーション (クライアント) IDです。サイトがこれでログインします。",
+          "client_secret": "クライアントシークレット",
+          "client_secret_description": "任意です。読者のログインには使いません。シークレットIDではなく、シークレットの値を入力してください。"
+        },
         "key_text": "または内容を貼り付け",
         "key_change": "差し替える",
         "key_change_cancel": "変更を取り消す",
@@ -4754,7 +4763,10 @@
           "private_key_invalid": "キーが受け付けられませんでした。Apple DeveloperアカウントがAppleでサインイン用に発行した .p8ファイルを選んでください。",
           "key_too_large": "キーとしては大きすぎます。",
           "client_id_invalid": "クライアントIDは、Google Cloudコンソールに表示される .apps.googleusercontent.comで終わる値を入力してください。",
-          "client_id_required": "Googleでログインを提供するには、クライアントIDを1つ以上入力してください。"
+          "client_id_required": "Googleでログインを提供するには、クライアントIDを1つ以上入力してください。",
+          "microsoft_client_id_invalid": "アプリケーション (クライアント) IDは、Microsoft Entra管理センターに表示される値を11111111-2222-3333-4444-555555555555のような形式で入力してください。",
+          "microsoft_client_id_required": "Microsoftでログインを提供するには、アプリケーション (クライアント) IDを入力してください。",
+          "client_secret_too_large": "クライアントシークレットとしては大きすぎます。"
         }
       },
       "google_tag": {
@@ -5024,7 +5036,7 @@
       "app_links_description": "このテナントのリンクを開くAndroid / iOSアプリを管理します。",
       "app_links_error": "アプリリンクの設定を表示できませんでした",
       "sign_in_title": "ログイン",
-      "sign_in_description": "このテナントの読者がログインに使えるAppleとGoogleのアカウントを管理します。",
+      "sign_in_description": "このテナントの読者がログインに使えるApple、Google、Microsoftのアカウントを管理します。",
       "sign_in_error": "ログイン方法の設定を表示できませんでした",
       "google_tag_title": "Googleタグ",
       "google_tag_description": "このテナントのサイトが読み込むGoogleアナリティクスとGoogleタグマネージャーのタグを管理します。",
@@ -6231,6 +6243,7 @@
         },
         "continue_with_apple": "Appleで続ける",
         "continue_with_google": "Googleで続ける",
+        "continue_with_microsoft": "Microsoftで続ける",
         "divider": "または",
         "errors": {
           "expired": "ログインの有効期限が切れました。もう一度やり直してください。",
@@ -7099,6 +7112,7 @@
       "delete_submit": "退会する",
       "delete_with_apple": "Appleで確認",
       "delete_with_google": "Googleで確認",
+      "delete_with_microsoft": "Microsoftで確認",
       "delete_with_passkey": "パスキーで確認",
       "deleted": "アカウントを削除しました。ご利用ありがとうございました。",
       "description": "プロフィール、フォロー、通知、セキュリティ、アカウント情報を管理できます。",
@@ -7112,6 +7126,7 @@
       "email_change_submit": "確認メールを送信",
       "email_change_with_apple": "Appleで確認",
       "email_change_with_google": "Googleで確認",
+      "email_change_with_microsoft": "Microsoftで確認",
       "email_change_with_passkey": "パスキーで確認",
       "email_current_label": "現在のメールアドレス",
       "email_new_label": "新しいメールアドレス",
@@ -7170,14 +7185,14 @@
       "linked_account_unlink_confirm_title": "{$provider}の連携を解除しますか？",
       "linked_account_unlink_failed": "連携を解除できませんでした。しばらくしてからもう一度お試しください。",
       "linked_account_unlinked": "連携を解除しました。",
-      "linked_accounts_description": "ログインに使えるAppleとGoogleのアカウントです。",
+      "linked_accounts_description": "ログインに使えるApple、Google、Microsoftのアカウントです。",
       "linked_accounts_error": "連携アカウントを表示できませんでした",
       "linked_accounts_heading": "連携アカウント",
       "mfa_code_help": "認証アプリの6桁のコードを入力します。",
       "mfa_code_or_recovery_help": "認証アプリの6桁のコードか、リカバリーコードを1つ入力します。",
       "mfa_confirm": "2段階認証を有効にする",
       "mfa_confirming": "有効にしています…",
-      "mfa_description": "パスワードでのログインや、AppleまたはGoogleでのログインのあとに、認証アプリのコードを求めます。パスキーでのログインではコードを求めません。",
+      "mfa_description": "パスワードでのログインや、Apple、Google、Microsoftでのログインのあとに、認証アプリのコードを求めます。パスキーでのログインではコードを求めません。",
       "mfa_disable": "無効にする",
       "mfa_disable_description": "ログインでコードを求めなくなります。確認のため、認証アプリのコードかリカバリーコードを入力してください。",
       "mfa_disable_failed": "2段階認証を無効にできませんでした。しばらくしてから再試行してください。",
@@ -7186,6 +7201,7 @@
       "mfa_disable_unconfirmed": "ログインを確認できませんでした。もう一度お試しください。",
       "mfa_disable_with_apple": "Appleで無効にする",
       "mfa_disable_with_google": "Googleで無効にする",
+      "mfa_disable_with_microsoft": "Microsoftで無効にする",
       "mfa_disable_with_passkey": "パスキーで無効にする",
       "mfa_disable_wrong_password": "パスワードが正しくありません。",
       "mfa_disabled": "2段階認証を無効にしました。",

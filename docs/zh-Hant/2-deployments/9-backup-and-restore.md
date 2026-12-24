@@ -2,8 +2,8 @@
 title: 備份與還原
 description: 安裝實例保存哪些內容、哪些必須備份、如何取得可以還原的備份，以及如何在空的服務上讓安裝實例恢復運作。
 published: 2026-11-03
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 安裝實例把狀態保存在三個地方：PostgreSQL資料庫、物件儲存的儲存貯體，以及只有您持有的密鑰加密金鑰。只還原其中一個而缺少其他兩個，就是不完整的：資料列會指向儲存貯體中沒有的圖片，儲存貯體會保存沒有任何資料列指向的圖片，而資料庫中的認證資訊是以沒有人持有的金鑰封裝的。本頁說明要備份什麼及其原因、如何取得能還原為可運作安裝實例的備份，以及如何從備份在空的服務上讓安裝實例恢復運作。
@@ -41,7 +41,7 @@ Publira不會在儲存貯體中保存其他任何東西。
 `PUBLIRA_SECRET_ENCRYPTION_KEYS`與`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`不會儲存在安裝實例的任何地方。資料庫保存以它們封裝的每個值，也就是輪替金鑰時[`db reseal`](../3-operations/12-security/1-rotating-secrets.md#3-重新密封已保存的值)重新密封的那些值：
 
 - 平台的SMTP密碼、物件儲存的秘密存取金鑰、搜尋引擎的密碼，以及Web Push私密金鑰。
-- 每個租戶自己的SMTP密碼，以及其付款服務商、App Store、Google Play、Firebase、Sign in with Apple與收信郵件的認證資訊。
+- 每個租戶自己的SMTP密碼，以及其付款服務商、App Store、Google Play、Firebase、Sign in with Apple、Microsoft登入與收信郵件的認證資訊。
 - 租戶設定的每個Webhook端點的簽章密鑰。
 - 以驗證器應用程式開啟兩步驟驗證的每個人的驗證器密鑰：租戶工作人員、讀者與平台營運人員。
 - 每個「使用Apple登入」連結所持有的權杖。讀者刪除帳號或解除連結時，安裝實例會以它向Apple撤銷該連結。

@@ -2,7 +2,7 @@
 title: Settings
 description: Set the site's copy, time zone, languages, reader comments, review before publishing, author pages, age verification, legal pages, reader sign-up, refused email addresses, crawler exclusions, search engine verification codes, and the tax and invoice details, tighten the platform's limits for the tenant, and choose what readers can show as their icon.
 published: 2026-10-07
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 **Settings**, under **Administration**, has three tabs. **General** holds what the tenant decides about its own site. **Limits and retention** holds the values the operator sets for every tenant, which a tenant may change within bounds. **Reader icons** holds what readers can show as their icon, and the icons the tenant offers them to pick from.
@@ -118,10 +118,10 @@ If a page chosen here is later taken off the site, the card says that nothing li
 
 Whether visitors can create a reader account on the site. Close sign-up to keep the site serving the readers it has while no new one is let in, for a site opened to an invited group before its launch, or while a wave of unwanted sign-ups is dealt with. Readers who already have an account keep signing in, buying, and reading.
 
-- **Accept new readers** is on until you turn it off. While it is off, nobody can create an account on the site, with an email address or with a first sign-in with Apple or Google. The site's sign-up page shows **Sign-up is closed** and your message in place of the form, and **Sign in** shows the same notice where it would offer **Sign up**.
+- **Accept new readers** is on until you turn it off. While it is off, nobody can create an account on the site, with an email address or with a first sign-in with Apple, Google, or Microsoft. The site's sign-up page shows **Sign-up is closed** and your message in place of the form, and **Sign in** shows the same notice where it would offer **Sign up**.
 - **Message while sign-up is closed** is the text visitors see, up to 1000 characters, shown as written with its line breaks. Leave it empty and the site says "This site is not accepting new accounts right now." The message is kept while sign-up is open, so closing it again shows the same text.
 
-Choose **Save the sign-up settings** to save. While sign-up is closed the card says so above the switch: "Sign-up is closed. Nobody can create a new reader account on the site, with an email address or with Apple or Google, until you open it again." Turning the switch back on and saving opens sign-up at once.
+Choose **Save the sign-up settings** to save. While sign-up is closed the card says so above the switch: "Sign-up is closed. Nobody can create a new reader account on the site, with an email address or with Apple, Google, or Microsoft, until you open it again." Turning the switch back on and saving opens sign-up at once.
 
 ![The Reader sign-up card: Accept new readers switched on, an empty Message while sign-up is closed, and Save the sign-up settings.](./settings-reader-sign-up.png)
 
@@ -138,7 +138,7 @@ Choose **Save the refused email addresses** to save. The list applies to the nex
 
 ![The Refused email addresses card: Refuse disposable email domains, a field for an address or a domain with Add an address or domain, and Save the refused email addresses.](./settings-refused-email-addresses.png)
 
-A first sign-in with Apple or Google that would create an account with one of these addresses is refused too. A reader who already has an account keeps signing in with Apple or Google, whatever its address. Only a Tenant admin can see this card's contents.
+A first sign-in with Apple, Google, or Microsoft that would create an account with one of these addresses is refused too. A reader who already has an account keeps signing in with Apple, Google, or Microsoft, whatever its address. Only a Tenant admin can see this card's contents.
 
 ### Crawler exclusions
 

@@ -591,7 +591,7 @@ export const WEB_STOREFRONT_APP_LINKS_BASE_URL = envUrl(
 /**
  * Admin console of the sign-in providers tenant from
  * `db/seeds/scenarios/340_sign_in_providers.sql`. Its suite switches the
- * tenant's Apple and Google sign-in on and off, so it needs a console of its
+ * tenant's sign-in providers on and off, so it needs a console of its
  * own.
  */
 export const WEB_ADMIN_SIGN_IN_PROVIDERS_BASE_URL = envUrl(
@@ -721,7 +721,7 @@ export const WEB_STOREFRONT_SOCIAL_SIGN_IN_CONSENT_BASE_URL = envUrl(
 );
 
 /**
- * The stand-in for Apple's and Google's signing keys
+ * The stand-in for the sign-in providers' signing keys
  * (`scripts/sign-in-provider.ts`), which signs the ID tokens a spec hands the
  * site as if a provider had issued them.
  */
