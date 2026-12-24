@@ -10,7 +10,10 @@ abstract class ContactRepository {
   /// A signed-in reader's session goes along, so staff can tell a question
   /// about an account from one about the site; a guest sends without one.
   /// An empty [subject] is no subject. Throws [ContactFailure].
-  Future<void> submit({
+  ///
+  /// Answers the code the reader quotes to name the message, empty from a
+  /// server of a release that gives none.
+  Future<String> submit({
     required String replyToEmail,
     required String subject,
     required String body,

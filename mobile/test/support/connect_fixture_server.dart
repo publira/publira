@@ -81,6 +81,7 @@ class ConnectFixtureServer {
     this.notificationStatus = HttpStatus.ok,
     this.contactStatus = HttpStatus.ok,
     this.contactErrorCode = 'unavailable',
+    this.contactReference = '7K3MA-9QXTB',
     this.pageStatus = HttpStatus.ok,
     Map<String, ({String title, String contentMarkdown, String locale})>?
     publishedPages,
@@ -873,6 +874,10 @@ class ConnectFixtureServer {
   /// refuses a message for any of its reasons.
   int contactStatus;
   String contactErrorCode;
+
+  /// The reference `SubmitContactMessage` gives an accepted message. Empty
+  /// acts out an API of a release that gives none.
+  String contactReference;
 
   /// What every `PublicPagesService` RPC answers with, so a test can act out
   /// an API that cannot be reached.
@@ -1917,7 +1922,10 @@ class ConnectFixtureServer {
         );
         return;
       }
-      await _writeMessage(request, pb.SubmitContactMessageResponse());
+      await _writeMessage(
+        request,
+        pb.SubmitContactMessageResponse(reference: contactReference),
+      );
       return;
     }
 

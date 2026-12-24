@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +27,8 @@ void main() {
   final submit = find.byKey(const ValueKey('contact-submit'));
   final sent = find.byKey(const ValueKey('contact-sent'));
   final error = find.byKey(const ValueKey('contact-error'));
+  final reference = find.byKey(const ValueKey('contact-reference'));
+  final copyReference = find.byKey(const ValueKey('contact-reference-copy'));
 
   setUp(() {
     router = createAppRouter(initialLocation: AppRoutes.account);
@@ -93,6 +96,7 @@ void main() {
     ]);
     expect(sent, findsOneWidget);
     expect(find.text('Your message has been sent'), findsOneWidget);
+    expect(find.text('7K3MA-9QXTB'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('contact-done')));
     await tester.pumpAndSettle();
@@ -120,6 +124,59 @@ void main() {
     expect(contact.sent.single.replyToEmail, 'guest@example.com');
     expect(contact.sent.single.subject, isEmpty);
     expect(sent, findsOneWidget);
+    expect(find.text('7K3MA-9QXTB'), findsOneWidget);
+  });
+
+  testWidgets('the reference of a sent message is copied', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pumpApp(tester);
+    await pumpUntilFound(tester, contactRow);
+    await tester.tap(contactRow);
+    await pumpUntilFound(tester, submit);
+    await tester.enterText(emailField, 'guest@example.com');
+    await tester.enterText(bodyField, 'I cannot sign in.');
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    await tester.tap(copyReference);
+    await tester.pump();
+
+    expect(copied, '7K3MA-9QXTB');
+    expect(find.text('Reference copied.'), findsOneWidget);
+  });
+
+  testWidgets('a message a server gives no reference is confirmed alone', (
+    tester,
+  ) async {
+    contact.reference = '';
+    await pumpApp(tester);
+    await pumpUntilFound(tester, contactRow);
+    await tester.tap(contactRow);
+    await pumpUntilFound(tester, submit);
+    await tester.enterText(emailField, 'guest@example.com');
+    await tester.enterText(bodyField, 'I cannot sign in.');
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(sent, findsOneWidget);
+    expect(find.text('Reference'), findsNothing);
+    expect(reference, findsNothing);
+    expect(copyReference, findsNothing);
   });
 
   testWidgets('a signed-in reader reaches the form from the account screen', (
@@ -148,6 +205,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sent, findsNothing);
+    expect(reference, findsNothing);
     expect(error, findsOneWidget);
     expect(
       find.text(

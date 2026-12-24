@@ -37,7 +37,7 @@ void main() {
   });
 
   test('a guest sends the message without a session', () async {
-    await repository().submit(
+    final reference = await repository().submit(
       replyToEmail: 'reader@example.com',
       subject: 'About my account',
       body: 'My date of birth is wrong.',
@@ -56,6 +56,19 @@ void main() {
       ),
     );
     expect(call.headers['authorization'], isNull);
+    expect(reference, '7K3MA-9QXTB');
+  });
+
+  test('a server that gives no reference still takes the message', () async {
+    server.contactReference = '';
+
+    final reference = await repository().submit(
+      replyToEmail: 'reader@example.com',
+      subject: '',
+      body: 'Hello.',
+    );
+
+    expect(reference, isEmpty);
   });
 
   test('a signed-in reader sends their session along', () async {
