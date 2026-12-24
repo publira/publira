@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MessageProps } from "#components/message";
 import { verifyPlatformSession } from "#lib/auth-session";
 
-import { PlatformOperatorFieldset } from "./platform-role-gate";
+import { PlatformOperatorFieldset } from "./platform-operator-fieldset";
 
 vi.mock("#components/message", async () => {
   const { getMessagesFor } = await import("#lib/messages");

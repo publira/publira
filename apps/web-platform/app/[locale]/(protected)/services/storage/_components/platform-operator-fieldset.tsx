@@ -4,10 +4,9 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
+import { Message } from "#components/message";
 import { verifyPlatformSession } from "#lib/auth-session";
 import { hasPlatformWriteRole } from "#lib/roles";
-
-import { Message } from "./message";
 
 /**
  * Forms a platform auditor may read but not submit. For an operator or a super
