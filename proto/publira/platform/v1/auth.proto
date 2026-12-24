@@ -147,6 +147,25 @@ message PlatformAuthServiceConfirmPasswordResetResponse {
   bool confirmed = 1;
 }
 
+message PlatformAuthServiceChangePasswordRequest {
+  // A wrong one is invalid_argument on this field, and spends the operator's
+  // step-up allowance, the one RequestEmailChange spends. Past the allowance
+  // the RPC is resource_exhausted, the right password included.
+  string current_password = 1;
+  // A password of fewer than 8 characters is invalid_argument on this field,
+  // with the field violation's reason PASSWORD_TOO_SHORT, and one of more than
+  // 72 bytes, the most bcrypt hashes, is too, with PASSWORD_TOO_LONG. The
+  // current password sent again is refused on this field with an empty reason.
+  string new_password = 2;
+}
+
+message PlatformAuthServiceChangePasswordResponse {
+  // The session that replaces the one the request was made on, which the
+  // change ended with every other session of the operator. The console keeps its
+  // user signed in with it.
+  publira.types.v1.AccessToken access_token = 1;
+}
+
 message PlatformAuthServiceRequestEmailChangeRequest {
   string current_email = 1;
   string new_email = 2;
@@ -179,8 +198,8 @@ message PlatformAuthServiceConfirmEmailChangeResponse {
 // Exactly one of the two is sent.
 message PlatformAuthServiceReauthenticateRequest {
   // The operator's password. A wrong one is invalid_argument on this field,
-  // and spends the operator's step-up allowance, the one RequestEmailChange
-  // spends.
+  // and spends the operator's step-up allowance, the one ChangePassword and
+  // RequestEmailChange spend.
   string password = 1;
   // A code from the authenticator, or one of the recovery codes, as
   // VerifyMfa takes it, for an operator who holds an authenticator:
@@ -221,6 +240,11 @@ service PlatformAuthService {
   rpc RequestPasswordReset(PlatformAuthServiceRequestPasswordResetRequest) returns (PlatformAuthServiceRequestPasswordResetResponse) {}
   rpc VerifyPasswordResetToken(PlatformAuthServiceVerifyPasswordResetTokenRequest) returns (PlatformAuthServiceVerifyPasswordResetTokenResponse) {}
   rpc ConfirmPasswordReset(PlatformAuthServiceConfirmPasswordResetRequest) returns (PlatformAuthServiceConfirmPasswordResetResponse) {}
+  // Sets a new password for the signed-in operator, who proves it with the
+  // current one. Every session the account holds ends, the reset links mailed
+  // to it before stop working, and a notice of the change is mailed to its
+  // address.
+  rpc ChangePassword(PlatformAuthServiceChangePasswordRequest) returns (PlatformAuthServiceChangePasswordResponse) {}
   rpc RequestEmailChange(PlatformAuthServiceRequestEmailChangeRequest) returns (PlatformAuthServiceRequestEmailChangeResponse) {}
   rpc VerifyEmailChangeToken(PlatformAuthServiceVerifyEmailChangeTokenRequest) returns (PlatformAuthServiceVerifyEmailChangeTokenResponse) {}
   rpc ConfirmEmailChange(PlatformAuthServiceConfirmEmailChangeRequest) returns (PlatformAuthServiceConfirmEmailChangeResponse) {}

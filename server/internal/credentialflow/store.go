@@ -40,9 +40,9 @@ type Store interface {
 	// completed change replaced.
 	QueueEmailChangedNotice(ctx context.Context, q dbmodels.Querier, changeID uuid.UUID) error
 	// QueuePasswordChangedNotice queues, on q, the notice to the account's
-	// address that a reset link set its password. credentialsVersion is the
-	// version the reset left the account on, which tells this change apart
-	// from the next one.
+	// address that its password was set, by a reset link or by the account
+	// itself. credentialsVersion is the version that left the account on,
+	// which tells this change apart from the next one.
 	QueuePasswordChangedNotice(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, credentialsVersion int32) error
 
 	// AdmitPasswordReset decides whether this API sets the password of the
@@ -119,8 +119,12 @@ type Accounts interface {
 	// ClaimPasswordReset spends the link, and reports false when it was
 	// spent or withdrawn since it was read.
 	ClaimPasswordReset(ctx context.Context, q dbmodels.Querier, resetID uuid.UUID) (bool, error)
-	// SetPassword stores the account's new password hash.
+	// SetPassword stores the password hash a reset link set, which proves the
+	// address as well.
 	SetPassword(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, hash string) error
+	// ReplacePassword stores the password hash set on the strength of the
+	// password it replaces, which proves nothing about the address.
+	ReplacePassword(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, hash string) error
 	// BumpCredentialsVersion ends every session the account holds, and
 	// answers the version it left the account on.
 	BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) (int32, error)
@@ -184,6 +188,7 @@ const (
 	ActionEmailChangeRequest Action = iota
 	ActionEmailChangeConfirm
 	ActionPasswordResetConfirm
+	ActionPasswordChange
 )
 
 // Outcome is whether an audited step succeeded.

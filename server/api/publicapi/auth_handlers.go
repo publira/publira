@@ -37,9 +37,9 @@ const (
 	maxAnnouncementPageSize     = int32(100)
 )
 
-// mintAccessToken signs a session for the user row as it stands. The row's
-// credentials_version goes into the token, so a caller that has just bumped it
-// has to mint from the updated row rather than the one it read first.
+// mintAccessToken signs a session for user. Its credentials_version goes into
+// the token, so a caller that has just bumped it has to pass the new one rather
+// than the one it read first.
 func (s *apiServer) mintAccessToken(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
@@ -883,21 +883,7 @@ func (s *apiServer) ConfirmPasswordReset(
 
 // ChangePassword sets a new password for the reader whose session carries the
 // request. The reset flow exists for a reader who cannot sign in; this one is
-// for a reader who can, so the current password stands in for the mailed link
-// and the account is never touched without it.
-//
-// The new hash, the credentials_version that ends the sessions minted against
-// the old one, and the mail that reports the change are one write: a change
-// that took effect without telling the account's owner is the state this
-// transaction exists to rule out.
-//
-// The current password is checked against the locked row rather than the one
-// the session read, which is what puts two changes in order. Without the lock
-// both would verify the same old password, both would commit, and the second
-// would leave the account on a password the first caller was told it had moved
-// off — while that first caller holds a token the second bump has already
-// killed. The loser of the race sees the same "current password is wrong" it
-// would have seen had it arrived a moment later, because by then it is.
+// for a reader who can.
 func (s *apiServer) ChangePassword(
 	ctx context.Context,
 	req *publirav1.ChangePasswordRequest,
@@ -907,106 +893,18 @@ func (s *apiServer) ChangePassword(
 		auth.AuditEvent(ctx, "password_change", "failure", "", "", "invalid_session")
 		return nil, err
 	}
-
-	currentPassword := req.CurrentPassword
-	newPassword := req.NewPassword
-	if strings.TrimSpace(currentPassword) == "" || strings.TrimSpace(newPassword) == "" {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "invalid_input")
-		return nil, connect.NewError(connect.CodeInvalidArgument, "current_password and new_password are required")
-	}
-	if newPassword == currentPassword {
-		// Refused rather than accepted as a no-op: the change would end every
-		// other session the reader holds and leave them with the password an
-		// attacker already knows, which is the opposite of what the form is for.
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "same_password")
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("new password must be different from current password"), "new_password")
-	}
-	if err := auth.CheckNewPassword(newPassword); err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_policy")
-		return nil, rpcerrors.NewPasswordError(err, "new_password")
-	}
-
-	// Charged before the transaction, so a caller who is out of allowances is
-	// turned away without a bcrypt verification and without taking a row lock on
-	// the account they are guessing at.
-	if err := s.chargeStepUp(ctx, tenant.ID, user.ID); err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "rate_limited")
+	session, err := credentialflow.ChangePassword(ctx, s.readerCredentials(tenant), credentialflow.TenantAccount(user), credentialflow.PasswordChange{
+		CurrentPassword: req.CurrentPassword,
+		NewPassword:     req.NewPassword,
+		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publirattypesv1.AccessToken, error) {
+			user.CredentialsVersion = credentialsVersion
+			return s.mintAccessToken(ctx, tenant, user, role)
+		},
+	})
+	if err != nil {
 		return nil, err
 	}
-
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "transaction_begin_failed")
-		return nil, s.internalDBError(ctx, "failed to begin password change transaction", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	txq := dbmodels.New(tx)
-
-	locked, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: user.ID})
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			// The account was closed while this request waited. There is nothing
-			// left to change, and the session it came with is over.
-			auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "account_gone")
-			return nil, invalidSessionError()
-		}
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "user_lock_failed")
-		return nil, s.internalDBError(ctx, "failed to lock the account for a password change", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
-	}
-	if !auth.VerifyUserPassword(currentPassword, locked.PasswordHash) {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "invalid_password")
-		// Not Unauthenticated: the session is fine, the confirmation field is
-		// wrong. Clients treat Unauthenticated as "re-authenticate", which would
-		// log the reader out for a typo. The message names the field and nothing
-		// else — the account, its state, and the stored hash stay out of it.
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("invalid current password"), "current_password")
-	}
-	s.clearStepUp(ctx, tenant.ID, user.ID)
-
-	passwordHash, err := auth.HashPassword(newPassword)
-	if err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_hash_failed")
-		return nil, s.internalError(ctx, "failed to hash the new password for password change", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
-	}
-
-	if _, err := txq.UpdateUserPasswordHashByID(ctx, dbmodels.UpdateUserPasswordHashByIDParams{
-		TenantID:     tenant.ID,
-		ID:           user.ID,
-		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
-	}); err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_update_failed")
-		return nil, s.internalDBError(ctx, "failed to update password", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
-	}
-	// A reset link mailed before the change would otherwise replace the
-	// password the reader has just chosen.
-	if err := txq.DeleteUserPasswordResetTokensByUserID(ctx, dbmodels.DeleteUserPasswordResetTokensByUserIDParams{TenantID: tenant.ID, UserID: user.ID}); err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_reset_revoke_failed")
-		return nil, s.internalDBError(ctx, "failed to revoke password reset links", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
-	}
-	bumped, err := txq.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: tenant.ID, ID: user.ID})
-	if err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "credentials_version_bump_failed")
-		return nil, s.internalDBError(ctx, "failed to bump credentials version", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
-	}
-	if err := enqueueReaderPasswordChangedNoticeEmail(ctx, txq, tenant.ID, user.ID, bumped.CredentialsVersion); err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "password_changed_notice_enqueue_failed")
-		return nil, s.internalDBError(ctx, "failed to enqueue reader password changed notice email", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
-	}
-
-	// The replacement is minted before the commit so a caller is never left with
-	// a change that took effect and no session to see it through.
-	accessToken, err := s.mintAccessToken(ctx, tenant, bumped, role)
-	if err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "token_issue_failed")
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		auth.AuditEvent(ctx, "password_change", "failure", tenant.PublicID, user.PublicID, "transaction_commit_failed")
-		return nil, s.internalDBError(ctx, "failed to commit password change transaction", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
-	}
-
-	auth.AuditEvent(ctx, "password_change", "success", tenant.PublicID, user.PublicID, "password_changed")
-	return &publirav1.ChangePasswordResponse{AccessToken: accessToken}, nil
+	return &publirav1.ChangePasswordResponse{AccessToken: session}, nil
 }
 
 func (s *apiServer) Logout(

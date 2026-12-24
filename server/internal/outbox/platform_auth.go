@@ -87,14 +87,14 @@ func PlatformEmailChangedNoticeEmailIdempotencyKey(tokenID uuid.UUID) string {
 }
 
 // PlatformPasswordChangedNoticeEmailPayload names the operator whose password
-// a reset link set, as [AdminPasswordChangedNoticeEmailPayload] does for a
-// tenant console account.
+// was changed, as [AdminPasswordChangedNoticeEmailPayload] does for a tenant
+// console account.
 type PlatformPasswordChangedNoticeEmailPayload struct {
 	PlatformUserID string `json:"platform_user_id"`
 }
 
 // PlatformPasswordChangedNoticeEmailIdempotencyKey is the outbox key of the
-// notice that a reset link set platformUserID's password, keyed as
+// notice that platformUserID's password was changed, keyed as
 // [AdminPasswordChangedNoticeEmailIdempotencyKey] keys a tenant one.
 func PlatformPasswordChangedNoticeEmailIdempotencyKey(platformUserID uuid.UUID, credentialsVersion int32) string {
 	return fmt.Sprintf("%s:%s:%d", EventTypePlatformPasswordChangedNoticeEmail, platformUserID, credentialsVersion)
@@ -391,8 +391,8 @@ func platformEmailChangedNoticeEmailRequest(delivery platformDelivery, previousE
 	}
 }
 
-// NewPlatformPasswordChangedNoticeEmailHandler tells an operator that a reset
-// link set the password on their account, for the reason
+// NewPlatformPasswordChangedNoticeEmailHandler tells an operator that the
+// password on their account was changed, for the reason
 // [NewAdminPasswordChangedNoticeEmailHandler] tells a member of staff, at the
 // address the account holds when the mail goes out, whatever its status.
 func NewPlatformPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {

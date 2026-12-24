@@ -384,6 +384,37 @@ func (s *platformServer) ConfirmPasswordReset(
 	return &publirasplatformv1.PlatformAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
 }
 
+// ChangePassword sets a new password for the operator whose session carries
+// the request.
+func (s *platformServer) ChangePassword(
+	ctx context.Context,
+	req *publirasplatformv1.PlatformAuthServiceChangePasswordRequest,
+) (*publirasplatformv1.PlatformAuthServiceChangePasswordResponse, error) {
+	_, platformUser, role, err := s.authenticatePlatformSession(ctx, "", rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		auth.AuditEvent(ctx, "platform_password_change", "failure", "", "", "invalid_session")
+		return nil, err
+	}
+	session, err := credentialflow.ChangePassword(ctx, s.operatorCredentials(), credentialflow.PlatformAccount(platformUser), credentialflow.PasswordChange{
+		CurrentPassword: req.CurrentPassword,
+		NewPassword:     req.NewPassword,
+		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publirattypesv1.AccessToken, error) {
+			token, expiresAt, err := s.tokens.Issue(platformUser.PublicID, auth.AudiencePlatform, "", role, credentialsVersion, time.Now())
+			if err != nil {
+				return nil, s.internalError(ctx, "failed to issue a platform session token", err, "platform_user_id", platformUser.ID.String())
+			}
+			return &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
+		},
+		RecordChange: func(ctx context.Context, q dbmodels.Querier) error {
+			return s.writeOperatorEntry(ctx, q, platformActor{UserID: platformUser.ID, Role: role}, "operator_password_changed", platformUser.ID, "")
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &publirasplatformv1.PlatformAuthServiceChangePasswordResponse{AccessToken: session}, nil
+}
+
 func (s *platformServer) RequestEmailChange(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest,

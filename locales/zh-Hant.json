@@ -37,12 +37,12 @@
     },
     "admin_console_password_changed_notice": {
       "action": "重設密碼",
-      "body": "您管理主控台帳戶的密碼已透過密碼重設連結變更。",
+      "body": "您管理主控台帳戶的密碼已變更。",
       "email": "電子郵件地址：{$email}",
       "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
       "heading": "管理主控台的密碼已變更",
       "preview": "您管理主控台帳戶的密碼已變更。",
-      "sessions": "您在所有裝置上的登入均已登出，需要使用新密碼重新登入。",
+      "sessions": "您其他裝置上的登入已登出，需要使用新密碼重新登入。",
       "subject": "{$tenant_name}管理主控台密碼已變更",
       "warning": "如果這不是您本人的操作，請立即重設密碼。"
     },
@@ -118,12 +118,12 @@
     },
     "platform_console_password_changed_notice": {
       "action": "重設密碼",
-      "body": "您平台主控台帳戶的密碼已透過密碼重設連結變更。",
+      "body": "您平台主控台帳戶的密碼已變更。",
       "email": "電子郵件地址：{$email}",
       "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
       "heading": "平台主控台的密碼已變更",
       "preview": "您平台主控台帳戶的密碼已變更。",
-      "sessions": "您在所有裝置上的登入均已登出，需要使用新密碼重新登入。",
+      "sessions": "您其他裝置上的登入已登出，需要使用新密碼重新登入。",
       "subject": "Publira平台主控台密碼已變更",
       "warning": "如果這不是您本人的操作，請立即重設密碼。"
     },
@@ -745,6 +745,7 @@
         "admin_mfa_passkey_registered": "新增了通行金鑰",
         "admin_mfa_passkey_renamed": "重新命名了通行金鑰",
         "admin_mfa_passkey_removed": "刪除了通行金鑰",
+        "admin_password_changed": "變更了密碼",
         "admin_reauthenticated": "確認了身分",
         "other": "其他操作"
       },
@@ -8636,6 +8637,7 @@
         "operator_mfa_recovery_codes_regenerated": "重新產生了復原碼",
         "operator_mfa_reset": "移除了營運人員的兩步驟驗證",
         "operator_mfa_verified": "登入時的兩步驟驗證",
+        "operator_password_changed": "變更了密碼",
         "operator_reauthenticated": "確認了身分",
         "operator_suspended": "暫停了營運人員",
         "operator_unsuspended": "解除了營運人員暫停",

@@ -34,6 +34,9 @@ const (
 	// AdminAuthServiceConfirmPasswordResetProcedure is the procedure name of the AdminAuthService's
 	// ConfirmPasswordReset RPC.
 	AdminAuthServiceConfirmPasswordResetProcedure = "/publira.admin.v1.AdminAuthService/ConfirmPasswordReset"
+	// AdminAuthServiceChangePasswordProcedure is the procedure name of the AdminAuthService's
+	// ChangePassword RPC.
+	AdminAuthServiceChangePasswordProcedure = "/publira.admin.v1.AdminAuthService/ChangePassword"
 	// AdminAuthServiceGetMeProcedure is the procedure name of the AdminAuthService's GetMe RPC.
 	AdminAuthServiceGetMeProcedure = "/publira.admin.v1.AdminAuthService/GetMe"
 	// AdminAuthServiceGetTenantByDomainProcedure is the procedure name of the AdminAuthService's
@@ -132,6 +135,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("ConfirmPasswordReset"),
 			Procedure:  AdminAuthServiceConfirmPasswordResetProcedure,
+		}
+	})
+	adminAuthServiceChangePasswordSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_auth_proto.Services().ByName("AdminAuthService").Methods().ByName("ChangePassword"),
+			Procedure:  AdminAuthServiceChangePasswordProcedure,
 		}
 	})
 	adminAuthServiceGetMeSpec = sync.OnceValue(func() connect.Spec {
@@ -314,6 +324,11 @@ type AdminAuthServiceClient interface {
 	Logout(context.Context, *v1.AdminAuthServiceLogoutRequest) (*v1.AdminAuthServiceLogoutResponse, error)
 	RequestPasswordReset(context.Context, *v1.AdminAuthServiceRequestPasswordResetRequest) (*v1.AdminAuthServiceRequestPasswordResetResponse, error)
 	ConfirmPasswordReset(context.Context, *v1.AdminAuthServiceConfirmPasswordResetRequest) (*v1.AdminAuthServiceConfirmPasswordResetResponse, error)
+	// Sets a new password for the signed-in account, who proves it with the
+	// current one. Every session the account holds ends, the reset links mailed
+	// to it before stop working, and a notice of the change is mailed to its
+	// address.
+	ChangePassword(context.Context, *v1.AdminAuthServiceChangePasswordRequest) (*v1.AdminAuthServiceChangePasswordResponse, error)
 	GetMe(context.Context, *v1.AdminAuthServiceGetMeRequest) (*v1.AdminAuthServiceGetMeResponse, error)
 	// The tenant whose console host is the first of domains any tenant serves.
 	// not_found when none is, and failed_precondition with the ErrorInfo reason
@@ -389,6 +404,11 @@ type AdminAuthServiceHandler interface {
 	Logout(context.Context, *v1.AdminAuthServiceLogoutRequest) (*v1.AdminAuthServiceLogoutResponse, error)
 	RequestPasswordReset(context.Context, *v1.AdminAuthServiceRequestPasswordResetRequest) (*v1.AdminAuthServiceRequestPasswordResetResponse, error)
 	ConfirmPasswordReset(context.Context, *v1.AdminAuthServiceConfirmPasswordResetRequest) (*v1.AdminAuthServiceConfirmPasswordResetResponse, error)
+	// Sets a new password for the signed-in account, who proves it with the
+	// current one. Every session the account holds ends, the reset links mailed
+	// to it before stop working, and a notice of the change is mailed to its
+	// address.
+	ChangePassword(context.Context, *v1.AdminAuthServiceChangePasswordRequest) (*v1.AdminAuthServiceChangePasswordResponse, error)
 	GetMe(context.Context, *v1.AdminAuthServiceGetMeRequest) (*v1.AdminAuthServiceGetMeResponse, error)
 	// The tenant whose console host is the first of domains any tenant serves.
 	// not_found when none is, and failed_precondition with the ErrorInfo reason
@@ -457,6 +477,7 @@ func RegisterAdminAuthServiceHandler(server *connect.Server, svc AdminAuthServic
 		connect.Method{Spec: adminAuthServiceLogoutSpec(), Handler: adapter.logout},
 		connect.Method{Spec: adminAuthServiceRequestPasswordResetSpec(), Handler: adapter.requestPasswordReset},
 		connect.Method{Spec: adminAuthServiceConfirmPasswordResetSpec(), Handler: adapter.confirmPasswordReset},
+		connect.Method{Spec: adminAuthServiceChangePasswordSpec(), Handler: adapter.changePassword},
 		connect.Method{Spec: adminAuthServiceGetMeSpec(), Handler: adapter.getMe},
 		connect.Method{Spec: adminAuthServiceGetTenantByDomainSpec(), Handler: adapter.getTenantByDomain},
 		connect.Method{Spec: adminAuthServiceGetTenantSpec(), Handler: adapter.getTenant},
@@ -501,6 +522,10 @@ func (UnimplementedAdminAuthServiceHandler) RequestPasswordReset(context.Context
 
 func (UnimplementedAdminAuthServiceHandler) ConfirmPasswordReset(context.Context, *v1.AdminAuthServiceConfirmPasswordResetRequest) (*v1.AdminAuthServiceConfirmPasswordResetResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.ConfirmPasswordReset is not implemented")
+}
+
+func (UnimplementedAdminAuthServiceHandler) ChangePassword(context.Context, *v1.AdminAuthServiceChangePasswordRequest) (*v1.AdminAuthServiceChangePasswordResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAuthService.ChangePassword is not implemented")
 }
 
 func (UnimplementedAdminAuthServiceHandler) GetMe(context.Context, *v1.AdminAuthServiceGetMeRequest) (*v1.AdminAuthServiceGetMeResponse, error) {
@@ -630,6 +655,14 @@ func (c *adminAuthServiceClient) RequestPasswordReset(ctx context.Context, req *
 func (c *adminAuthServiceClient) ConfirmPasswordReset(ctx context.Context, req *v1.AdminAuthServiceConfirmPasswordResetRequest) (*v1.AdminAuthServiceConfirmPasswordResetResponse, error) {
 	var res v1.AdminAuthServiceConfirmPasswordResetResponse
 	if err := c.client.CallUnary(ctx, adminAuthServiceConfirmPasswordResetSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAuthServiceClient) ChangePassword(ctx context.Context, req *v1.AdminAuthServiceChangePasswordRequest) (*v1.AdminAuthServiceChangePasswordResponse, error) {
+	var res v1.AdminAuthServiceChangePasswordResponse
+	if err := c.client.CallUnary(ctx, adminAuthServiceChangePasswordSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -871,6 +904,18 @@ func (h adminAuthServiceHandler) confirmPasswordReset(ctx context.Context, _ con
 		return err
 	}
 	res, err := h.svc.ConfirmPasswordReset(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAuthServiceHandler) changePassword(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AdminAuthServiceChangePasswordRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ChangePassword(ctx, &req)
 	if err != nil {
 		return err
 	}

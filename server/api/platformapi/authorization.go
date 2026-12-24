@@ -102,6 +102,7 @@ var platformProcedures = map[string]platformAccess{
 	publirasplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure:       platformOpen,
 	publirasplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure:   platformOpen,
 	publirasplatformv1connect.PlatformAuthServiceConfirmPasswordResetProcedure:       platformOpen,
+	publirasplatformv1connect.PlatformAuthServiceChangePasswordProcedure:             platformOpen,
 	publirasplatformv1connect.PlatformAuthServiceRequestEmailChangeProcedure:         platformOpen,
 	publirasplatformv1connect.PlatformAuthServiceVerifyEmailChangeTokenProcedure:     platformOpen,
 	publirasplatformv1connect.PlatformAuthServiceConfirmEmailChangeProcedure:         platformOpen,

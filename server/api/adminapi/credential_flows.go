@@ -73,6 +73,7 @@ var staffCredentialActions = map[credentialflow.Action]string{
 	credentialflow.ActionEmailChangeRequest:   "admin_email_change_request",
 	credentialflow.ActionEmailChangeConfirm:   "admin_email_change_confirm",
 	credentialflow.ActionPasswordResetConfirm: "admin_password_reset_confirm",
+	credentialflow.ActionPasswordChange:       "admin_password_change",
 }
 
 func (c staffCredentials) Audit(ctx context.Context, action credentialflow.Action, outcome credentialflow.Outcome, accountID, reason string) {

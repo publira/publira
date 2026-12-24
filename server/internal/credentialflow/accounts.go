@@ -205,6 +205,15 @@ func (a TenantAccounts) SetPassword(ctx context.Context, q dbmodels.Querier, acc
 	return err
 }
 
+func (a TenantAccounts) ReplacePassword(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, hash string) error {
+	_, err := q.UpdateUserPasswordHashByID(ctx, dbmodels.UpdateUserPasswordHashByIDParams{
+		TenantID:     a.TenantID,
+		ID:           accountID,
+		PasswordHash: sql.NullString{String: hash, Valid: true},
+	})
+	return err
+}
+
 func (a TenantAccounts) BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) (int32, error) {
 	user, err := q.BumpUserCredentialsVersion(ctx, dbmodels.BumpUserCredentialsVersionParams{TenantID: a.TenantID, ID: accountID})
 	return user.CredentialsVersion, err
@@ -358,6 +367,12 @@ func (PlatformAccounts) ClaimPasswordReset(ctx context.Context, q dbmodels.Queri
 func (PlatformAccounts) SetPassword(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, hash string) error {
 	_, err := q.UpdatePlatformUserPasswordHashByID(ctx, dbmodels.UpdatePlatformUserPasswordHashByIDParams{ID: accountID, PasswordHash: hash})
 	return err
+}
+
+// ReplacePassword is SetPassword: an operator's row records no proof of the
+// address for a reset to renew.
+func (a PlatformAccounts) ReplacePassword(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID, hash string) error {
+	return a.SetPassword(ctx, q, accountID, hash)
 }
 
 func (PlatformAccounts) BumpCredentialsVersion(ctx context.Context, q dbmodels.Querier, accountID uuid.UUID) (int32, error) {

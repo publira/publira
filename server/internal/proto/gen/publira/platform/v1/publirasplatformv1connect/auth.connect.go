@@ -55,6 +55,9 @@ const (
 	// PlatformAuthServiceConfirmPasswordResetProcedure is the procedure name of the
 	// PlatformAuthService's ConfirmPasswordReset RPC.
 	PlatformAuthServiceConfirmPasswordResetProcedure = "/publira.platform.v1.PlatformAuthService/ConfirmPasswordReset"
+	// PlatformAuthServiceChangePasswordProcedure is the procedure name of the PlatformAuthService's
+	// ChangePassword RPC.
+	PlatformAuthServiceChangePasswordProcedure = "/publira.platform.v1.PlatformAuthService/ChangePassword"
 	// PlatformAuthServiceRequestEmailChangeProcedure is the procedure name of the PlatformAuthService's
 	// RequestEmailChange RPC.
 	PlatformAuthServiceRequestEmailChangeProcedure = "/publira.platform.v1.PlatformAuthService/RequestEmailChange"
@@ -149,6 +152,13 @@ var (
 			Procedure:  PlatformAuthServiceConfirmPasswordResetProcedure,
 		}
 	})
+	platformAuthServiceChangePasswordSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_platform_v1_auth_proto.Services().ByName("PlatformAuthService").Methods().ByName("ChangePassword"),
+			Procedure:  PlatformAuthServiceChangePasswordProcedure,
+		}
+	})
 	platformAuthServiceRequestEmailChangeSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -206,6 +216,11 @@ type PlatformAuthServiceClient interface {
 	RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error)
 	VerifyPasswordResetToken(context.Context, *v1.PlatformAuthServiceVerifyPasswordResetTokenRequest) (*v1.PlatformAuthServiceVerifyPasswordResetTokenResponse, error)
 	ConfirmPasswordReset(context.Context, *v1.PlatformAuthServiceConfirmPasswordResetRequest) (*v1.PlatformAuthServiceConfirmPasswordResetResponse, error)
+	// Sets a new password for the signed-in operator, who proves it with the
+	// current one. Every session the account holds ends, the reset links mailed
+	// to it before stop working, and a notice of the change is mailed to its
+	// address.
+	ChangePassword(context.Context, *v1.PlatformAuthServiceChangePasswordRequest) (*v1.PlatformAuthServiceChangePasswordResponse, error)
 	RequestEmailChange(context.Context, *v1.PlatformAuthServiceRequestEmailChangeRequest) (*v1.PlatformAuthServiceRequestEmailChangeResponse, error)
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
@@ -246,6 +261,11 @@ type PlatformAuthServiceHandler interface {
 	RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error)
 	VerifyPasswordResetToken(context.Context, *v1.PlatformAuthServiceVerifyPasswordResetTokenRequest) (*v1.PlatformAuthServiceVerifyPasswordResetTokenResponse, error)
 	ConfirmPasswordReset(context.Context, *v1.PlatformAuthServiceConfirmPasswordResetRequest) (*v1.PlatformAuthServiceConfirmPasswordResetResponse, error)
+	// Sets a new password for the signed-in operator, who proves it with the
+	// current one. Every session the account holds ends, the reset links mailed
+	// to it before stop working, and a notice of the change is mailed to its
+	// address.
+	ChangePassword(context.Context, *v1.PlatformAuthServiceChangePasswordRequest) (*v1.PlatformAuthServiceChangePasswordResponse, error)
 	RequestEmailChange(context.Context, *v1.PlatformAuthServiceRequestEmailChangeRequest) (*v1.PlatformAuthServiceRequestEmailChangeResponse, error)
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
@@ -275,6 +295,7 @@ func RegisterPlatformAuthServiceHandler(server *connect.Server, svc PlatformAuth
 		connect.Method{Spec: platformAuthServiceRequestPasswordResetSpec(), Handler: adapter.requestPasswordReset},
 		connect.Method{Spec: platformAuthServiceVerifyPasswordResetTokenSpec(), Handler: adapter.verifyPasswordResetToken},
 		connect.Method{Spec: platformAuthServiceConfirmPasswordResetSpec(), Handler: adapter.confirmPasswordReset},
+		connect.Method{Spec: platformAuthServiceChangePasswordSpec(), Handler: adapter.changePassword},
 		connect.Method{Spec: platformAuthServiceRequestEmailChangeSpec(), Handler: adapter.requestEmailChange},
 		connect.Method{Spec: platformAuthServiceVerifyEmailChangeTokenSpec(), Handler: adapter.verifyEmailChangeToken},
 		connect.Method{Spec: platformAuthServiceConfirmEmailChangeSpec(), Handler: adapter.confirmEmailChange},
@@ -328,6 +349,10 @@ func (UnimplementedPlatformAuthServiceHandler) VerifyPasswordResetToken(context.
 
 func (UnimplementedPlatformAuthServiceHandler) ConfirmPasswordReset(context.Context, *v1.PlatformAuthServiceConfirmPasswordResetRequest) (*v1.PlatformAuthServiceConfirmPasswordResetResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.ConfirmPasswordReset is not implemented")
+}
+
+func (UnimplementedPlatformAuthServiceHandler) ChangePassword(context.Context, *v1.PlatformAuthServiceChangePasswordRequest) (*v1.PlatformAuthServiceChangePasswordResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.platform.v1.PlatformAuthService.ChangePassword is not implemented")
 }
 
 func (UnimplementedPlatformAuthServiceHandler) RequestEmailChange(context.Context, *v1.PlatformAuthServiceRequestEmailChangeRequest) (*v1.PlatformAuthServiceRequestEmailChangeResponse, error) {
@@ -437,6 +462,14 @@ func (c *platformAuthServiceClient) VerifyPasswordResetToken(ctx context.Context
 func (c *platformAuthServiceClient) ConfirmPasswordReset(ctx context.Context, req *v1.PlatformAuthServiceConfirmPasswordResetRequest) (*v1.PlatformAuthServiceConfirmPasswordResetResponse, error) {
 	var res v1.PlatformAuthServiceConfirmPasswordResetResponse
 	if err := c.client.CallUnary(ctx, platformAuthServiceConfirmPasswordResetSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *platformAuthServiceClient) ChangePassword(ctx context.Context, req *v1.PlatformAuthServiceChangePasswordRequest) (*v1.PlatformAuthServiceChangePasswordResponse, error) {
+	var res v1.PlatformAuthServiceChangePasswordResponse
+	if err := c.client.CallUnary(ctx, platformAuthServiceChangePasswordSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -610,6 +643,18 @@ func (h platformAuthServiceHandler) confirmPasswordReset(ctx context.Context, _ 
 		return err
 	}
 	res, err := h.svc.ConfirmPasswordReset(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h platformAuthServiceHandler) changePassword(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.PlatformAuthServiceChangePasswordRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ChangePassword(ctx, &req)
 	if err != nil {
 		return err
 	}

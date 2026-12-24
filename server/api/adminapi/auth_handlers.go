@@ -12,7 +12,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
@@ -343,6 +345,46 @@ func (s *adminServer) ConfirmPasswordReset(
 		return nil, err
 	}
 	return &publiraadminv1.AdminAuthServiceConfirmPasswordResetResponse{Confirmed: true}, nil
+}
+
+// ChangePassword sets a new password for the member of staff whose session
+// carries the request.
+func (s *adminServer) ChangePassword(
+	ctx context.Context,
+	req *publiraadminv1.AdminAuthServiceChangePasswordRequest,
+) (*publiraadminv1.AdminAuthServiceChangePasswordResponse, error) {
+	tenant, user, role, err := s.currentUserFromSession(ctx, req.Tenant, rpcmiddleware.RequestHeader(ctx))
+	if err != nil {
+		auth.AuditEvent(ctx, "admin_password_change", "failure", "", "", "invalid_session")
+		return nil, err
+	}
+	session, err := credentialflow.ChangePassword(ctx, s.staffCredentials(tenant), credentialflow.TenantAccount(user), credentialflow.PasswordChange{
+		CurrentPassword: req.CurrentPassword,
+		NewPassword:     req.NewPassword,
+		IssueSession: func(ctx context.Context, credentialsVersion int32) (*publirattypesv1.AccessToken, error) {
+			token, expiresAt, err := s.tokens.Issue(user.PublicID, auth.AudienceAdmin, tenant.ID.String(), role, credentialsVersion, time.Now())
+			if err != nil {
+				return nil, s.internalError(ctx, "failed to issue an admin session token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
+			}
+			return &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
+		},
+		RecordChange: func(ctx context.Context, q dbmodels.Querier) error {
+			return s.writeChangeAudit(ctx, q, auditlog.TenantEntry{
+				TenantID:    tenant.ID,
+				ActorUserID: user.ID,
+				ActorRole:   role,
+				Action:      "admin_password_changed",
+				TargetType:  "user",
+				TargetID:    user.PublicID,
+				Outcome:     auditlog.OutcomeSuccess,
+				ClientIP:    clientip.FromContext(ctx),
+			})
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &publiraadminv1.AdminAuthServiceChangePasswordResponse{AccessToken: session}, nil
 }
 
 func (s *adminServer) GetMe(
