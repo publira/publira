@@ -173,10 +173,10 @@ func (s *apiServer) publishedCreatorRowsInOrder(
 
 	ordered := make([]dbmodels.ListPublishedCreatorsByIDsRow, 0, len(ids))
 	for _, id := range ids {
-		row, ok := byID[id]
 		// A creator whose last published series disappeared between the two
 		// queries simply drops out, the same way an unpublished series does.
-		if !ok || row.PublishedSeriesCount == 0 {
+		row, ok := byID[id]
+		if !ok {
 			continue
 		}
 		ordered = append(ordered, row)

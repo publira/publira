@@ -891,6 +891,22 @@ FROM creators c
     ) civ ON true
 WHERE c.tenant_id = $2
     AND c.id = ANY($3::uuid [])
+    AND EXISTS (
+        SELECT 1
+        FROM series_creators sc
+            JOIN series s ON s.id = sc.series_id
+        WHERE sc.creator_id = c.id
+            AND s.tenant_id = c.tenant_id
+            AND s.is_published = true
+            AND s.published_at IS NOT NULL
+            AND s.published_at <= NOW()
+            AND EXISTS (
+                SELECT 1
+                FROM series_surfaces ss
+                WHERE ss.series_id = s.id
+                    AND ss.surface = $1::text
+            )
+    )
 `
 
 type ListPublishedCreatorsByIDsParams struct {
@@ -910,8 +926,9 @@ type ListPublishedCreatorsByIDsRow struct {
 	PublishedSeriesCount   int32          `json:"published_series_count"`
 }
 
-// No ORDER BY: the caller sorts the rows into the id order stage one settled
-// on.
+// It checks for a published series again because stage one may come from a
+// search index that lags behind an unpublish. No ORDER BY: the caller sorts
+// the rows into the id order stage one settled on.
 func (q *Queries) ListPublishedCreatorsByIDs(ctx context.Context, arg ListPublishedCreatorsByIDsParams) ([]ListPublishedCreatorsByIDsRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPublishedCreatorsByIDs, arg.Surface, arg.TenantID, pq.Array(arg.Ids))
 	if err != nil {
