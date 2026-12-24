@@ -5,8 +5,14 @@ triggers:
   - package.json
   - pnpm-workspace.yaml
   - pnpm-lock.yaml
+  - mobile/pubspec.yaml
+  - mobile/pubspec.lock
+# Passes FLUTTER_VERSION and FLUTTER_COMMIT to the setup.
+workflowEnv: .github/workflows/ci.yml
 setup:
   - pnpm install --frozen-lockfile --ignore-scripts
+  - FLUTTER_ROOT="$HOME/flutter" bash scripts/setup-flutter.sh && ln -s "$HOME/flutter/bin/dart" "$HOME/.local/bin/dart"
+setupTimeout: 180
 command: pnpm generate
 paths:
   - server/internal/proto/gen/**

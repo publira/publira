@@ -94,6 +94,20 @@ ghReleaseTools:
         replacements:
           arm64: arm64
     supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  connectrpc/connect-go:
+    asset: protoc-gen-connect-go-{{.Version}}-Linux-{{.Arch}}.tar.gz
+    format: tar.gz
+    replacements:
+      amd64: x86_64
+      arm64: aarch64
+    files:
+      - name: protoc-gen-connect-go
+    overrides:
+      - goos: darwin
+        asset: protoc-gen-connect-go-{{.Version}}-Darwin-{{.Arch}}.tar.gz
+        replacements:
+          arm64: arm64
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
   golang-migrate/migrate:
     asset: migrate.{{.OS}}-{{.Arch}}.tar.gz
     format: tar.gz
@@ -128,6 +142,12 @@ ghReleaseTools:
     format: raw
     files:
       - name: shfmt
+    supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+  protocolbuffers/protobuf-go:
+    asset: protoc-gen-go.{{.Version}}.{{.OS}}.{{.Arch}}.tar.gz
+    format: tar.gz
+    files:
+      - name: protoc-gen-go
     supported_envs: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
   sqlc-dev/sqlc:
     asset: sqlc_{{trimV .Version}}_{{.OS}}_{{.Arch}}.tar.gz

@@ -100,7 +100,7 @@ Outside the Dev Container you install the toolchain yourself. Install the versio
 | `cmake`, `curl`, libclang, and, on x86-64, `nasm` | Not pinned | Building the native codecs of `image-server/`, whose releases are pinned in [its README](image-server/README.md#native-libraries) |
 | PostgreSQL client (`psql`) | Not pinned | `pnpm setup:db` (the seeds) and `pnpm console:db` |
 | AWS CLI | Not pinned | `pnpm init:storage`, `pnpm seed:storage` |
-| [Flutter](https://docs.flutter.dev/get-started/install) | `FLUTTER_VERSION`, and `FLUTTER_COMMIT` beside it, in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`mobile/pubspec.yaml`](mobile/pubspec.yaml) states the Dart SDK constraint | The mobile app; [`scripts/setup-flutter.sh`](scripts/setup-flutter.sh) installs the pinned SDK on a workstation as it does in CI |
+| [Flutter](https://docs.flutter.dev/get-started/install) | `FLUTTER_VERSION`, and `FLUTTER_COMMIT` beside it, in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`mobile/pubspec.yaml`](mobile/pubspec.yaml) states the Dart SDK constraint | The mobile app, and `pnpm generate`, which writes the app's API code with a Dart plugin; [`scripts/setup-flutter.sh`](scripts/setup-flutter.sh) installs the pinned SDK on a workstation as it does in CI |
 
 The root [`package.json`](package.json) pins the CLI tools. From the repository root, run `pnpm install --frozen-lockfile`, then invoke the tools with `pnpm <command>`, for example `pnpm generate` or `pnpm sqlc diff`.
 

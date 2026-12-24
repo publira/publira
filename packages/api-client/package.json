@@ -180,6 +180,7 @@
     "@publira/utils": "workspace:*"
   },
   "devDependencies": {
+    "@bufbuild/protoc-gen-es": "2.17.0",
     "@publira/tsconfig": "workspace:*",
     "@publira/tsdown-config": "workspace:*",
     "@types/node": "catalog:",
