@@ -11,12 +11,14 @@ export const CONTACT_INBOX_SCENARIO = "220_contact_inbox";
 /** The message a signed-in reader sent, which the suite opens and marks. */
 export const CONTACT_INBOX_FROM_READER = {
   publicId: "CtctMSGAAAA1",
+  reference: "7K3MA-9QXTB",
   replyToEmail: "contact-inbox-reader@example.com",
   senderName: "Sample Member",
+  senderPublicId: "SeedMMBRAAA1",
   subject: "Cannot open an episode",
 } as const;
 
-/** The message a guest sent without a subject. */
+/** The message a guest sent without a subject, stored with no reference. */
 export const CONTACT_INBOX_FROM_GUEST = {
   publicId: "CtctMSGAAAA2",
   replyToEmail: "contact-inbox-guest@example.com",

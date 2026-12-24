@@ -134,6 +134,8 @@ export type {
 
 export type {
   AdminReader,
+  ReaderWaitFreeState,
+  ReaderWaitFreeTicket,
   AdminTenantUser,
 } from "../gen/publira/admin/v1/user_pb.js";
 

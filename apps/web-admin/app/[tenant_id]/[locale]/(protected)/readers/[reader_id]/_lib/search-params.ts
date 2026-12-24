@@ -12,6 +12,7 @@ const readerPageSearchParamsSchema = z.object({
   purchases_token: searchParamCursorToken(),
   tickets_token: searchParamCursorToken(),
   token: searchParamCursorToken(),
+  wait_free_token: searchParamCursorToken(),
 });
 
 export type ReaderPageCursors = z.output<typeof readerPageSearchParamsSchema>;

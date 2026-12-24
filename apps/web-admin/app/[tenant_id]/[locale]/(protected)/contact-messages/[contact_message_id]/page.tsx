@@ -46,6 +46,7 @@ import { ContactMessageAssignment } from "./_components/contact-message-assignme
 import { ContactMessageDetail } from "./_components/contact-message-detail";
 import { ContactMessageExchange } from "./_components/contact-message-exchange";
 import type { ContactMessageReplyRoute } from "./_components/contact-message-reply-form";
+import { ContactMessageSenderAccount } from "./_components/contact-message-sender-account";
 import { ContactMessageStaffNote } from "./_components/contact-message-staff-note";
 
 type ContactMessageDetailPageProps =
@@ -165,6 +166,7 @@ const ContactMessageDetailContent = async ({
         tenantId={tenantId}
         timeZone={timeZone}
       />
+      <ContactMessageSenderAccount contactMessage={result.contactMessage} />
       <ContactMessageExchange
         contactMessage={result.contactMessage}
         locale={locale}

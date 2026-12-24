@@ -41,6 +41,7 @@ import { getLocale } from "#lib/locale";
 import { listPaymentProviders } from "#lib/payment-settings";
 import { listReaderPurchases } from "#lib/purchase";
 import { getReader } from "#lib/reader";
+import { listReaderWaitFreeStates } from "#lib/reader-wait-free";
 import { listAllSeries } from "#lib/series";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
@@ -50,6 +51,7 @@ import { ReaderAccount } from "./_components/reader-account";
 import { ReaderComments } from "./_components/reader-comments";
 import { ReaderPurchases } from "./_components/reader-purchases";
 import { ReaderTickets } from "./_components/reader-tickets";
+import { ReaderWaitFree } from "./_components/reader-wait-free";
 import { isOwnAccount } from "./_lib/own-account";
 import { parseReaderPageCursors, readerPageHref } from "./_lib/search-params";
 
@@ -335,6 +337,78 @@ const ReaderTicketsContent = async ({
   );
 };
 
+const ReaderWaitFreeContent = async ({
+  params,
+  searchParams,
+}: Pick<ReaderDetailPageProps, "params" | "searchParams">) => {
+  const [rawParams, sp, tenantId, locale] = await Promise.all([
+    params,
+    searchParams,
+    getTenantId(),
+    getLocale(),
+  ]);
+
+  const parsedParams = parseRouteParams(readerParamsSchema, rawParams);
+
+  if (!parsedParams) {
+    notFound();
+  }
+
+  const cursors = parseReaderPageCursors(sp);
+
+  const [readerResult, timeZone] = await Promise.all([
+    getPageReader(tenantId, locale, parsedParams.reader_id),
+    getTenantDisplayTimeZone(tenantId),
+  ]);
+
+  if (!readerResult.ok) {
+    if (readerResult.notFound) {
+      notFound();
+    }
+
+    await redirectToLoginIfSessionRejected(readerResult);
+
+    return (
+      <ReaderWaitFree
+        listErrorMessage={readerResult.message}
+        locale={locale}
+        pageSize={DEFAULT_PAGE_SIZE}
+        states={[]}
+        timeZone={timeZone}
+      />
+    );
+  }
+
+  const result = await listReaderWaitFreeStates(
+    tenantId,
+    locale,
+    readerResult.reader.id,
+    { limit: DEFAULT_PAGE_SIZE, token: cursors.wait_free_token }
+  );
+
+  await redirectToLoginIfSessionRejected(result);
+
+  return (
+    <ReaderWaitFree
+      listErrorMessage={result.ok ? undefined : result.message}
+      locale={locale}
+      nextHref={
+        result.nextToken
+          ? readerPageHref(cursors, { wait_free_token: result.nextToken })
+          : undefined
+      }
+      pageSize={DEFAULT_PAGE_SIZE}
+      previousHref={
+        result.previousToken
+          ? readerPageHref(cursors, { wait_free_token: result.previousToken })
+          : undefined
+      }
+      states={result.states}
+      timeZone={timeZone}
+    />
+  );
+};
+
 const ReaderCommentsContent = async ({
   params,
   searchParams,
@@ -476,6 +550,20 @@ const ReaderDetailPage = ({ params, searchParams }: ReaderDetailPageProps) => (
             >
               <Suspense fallback={<ListSectionSkeleton />}>
                 <ReaderTicketsContent
+                  params={params}
+                  searchParams={searchParams}
+                />
+              </Suspense>
+            </SectionErrorBoundary>
+            <SectionErrorBoundary
+              title={
+                <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                  <Message message="admin.readers.wait_free_error" />
+                </Suspense>
+              }
+            >
+              <Suspense fallback={<ListSectionSkeleton />}>
+                <ReaderWaitFreeContent
                   params={params}
                   searchParams={searchParams}
                 />

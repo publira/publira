@@ -1,3 +1,4 @@
+import type { Locale } from "@publira/i18n";
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import {
@@ -21,18 +22,26 @@ import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
-import { listContactMessages } from "#lib/contact-message";
-import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
+import {
+  findContactMessageByReference,
+  listContactMessages,
+} from "#lib/contact-message";
+import { DEFAULT_PAGE_SIZE, emptyCursorPageTokens } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { buildQueryString } from "#lib/query-string";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
-import { ContactMessageFilterForm } from "./_components/contact-message-filter-form";
+import {
+  ContactMessageFilterForm,
+  ContactMessageReferenceForm,
+} from "./_components/contact-message-filter-form";
 import { ContactMessageManager } from "./_components/contact-message-manager";
+import type { ContactMessageNarrowing } from "./_components/contact-message-manager";
 import { parseContactMessageFilters } from "./_lib/search-params";
 import type { ContactMessageFilters } from "./_lib/search-params";
+import type { ListContactMessagesResult } from "./contact-message-types";
 
 type ContactMessagesPageProps =
   PageProps<"/[tenant_id]/[locale]/contact-messages">;
@@ -59,6 +68,7 @@ const ContactMessagesSkeleton = () => (
   <ConsoleSection.Stack>
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
       <Skeleton className="h-16" />
+      <Skeleton className="h-16" />
     </div>
     <Table.Skeleton />
   </ConsoleSection.Stack>
@@ -73,6 +83,47 @@ const contactMessagePageHref = (
   token: string
 ) => buildQueryString({ status: filters.status, token });
 
+/** The one message a reference names, or the page of the inbox the filters do. */
+const readContactMessages = async (
+  tenantId: string,
+  locale: Locale,
+  filters: ContactMessageFilters
+): Promise<ListContactMessagesResult> => {
+  if (!filters.reference) {
+    return listContactMessages(tenantId, locale, {
+      limit: DEFAULT_PAGE_SIZE,
+      status: filters.status,
+      token: filters.token,
+    });
+  }
+
+  const result = await findContactMessageByReference(
+    tenantId,
+    locale,
+    filters.reference
+  );
+
+  if (!result.ok) {
+    return { ...emptyCursorPageTokens, ...result, messages: [] };
+  }
+
+  return {
+    ...emptyCursorPageTokens,
+    messages: result.contactMessage ? [result.contactMessage] : [],
+    ok: true,
+  };
+};
+
+const contactMessageNarrowing = (
+  filters: ContactMessageFilters
+): ContactMessageNarrowing => {
+  if (filters.reference) {
+    return "reference";
+  }
+
+  return filters.status ? "status" : "none";
+};
+
 const ContactMessagesContent = async ({
   searchParams,
 }: Pick<ContactMessagesPageProps, "searchParams">) => {
@@ -85,11 +136,7 @@ const ContactMessagesContent = async ({
   const filters = parseContactMessageFilters(sp);
 
   const [result, timeZone] = await Promise.all([
-    listContactMessages(tenantId, locale, {
-      limit: DEFAULT_PAGE_SIZE,
-      status: filters.status,
-      token: filters.token,
-    }),
+    readContactMessages(tenantId, locale, filters),
     getTenantDisplayTimeZone(tenantId),
   ]);
 
@@ -97,12 +144,15 @@ const ContactMessagesContent = async ({
 
   return (
     <ConsoleSection.Stack>
-      <ContactMessageFilterForm filters={filters} locale={locale} />
+      <div className="grid gap-x-8 gap-y-4 xl:grid-cols-2">
+        <ContactMessageFilterForm filters={filters} locale={locale} />
+        <ContactMessageReferenceForm filters={filters} locale={locale} />
+      </div>
       <ContactMessageManager
-        filtered={Boolean(filters.status)}
         listErrorMessage={result.ok ? undefined : result.message}
         locale={locale}
         messages={result.messages}
+        narrowedBy={contactMessageNarrowing(filters)}
         nextHref={
           result.nextToken
             ? contactMessagePageHref(filters, result.nextToken)

@@ -10,7 +10,7 @@ The console where publishers and editors enter and operate their content.
 - Per-tenant payment settings: choosing the payment provider, and registering, replacing, and removing the credential fields it declares
 - Analytics: revenue, audience, read-through, and the page-by-page drop-off of an episode, over a period of the tenant's days
 - Comment moderation: approving, removing, restoring, and purging the comments readers leave on episodes
-- The contact inbox: the messages readers sent the tenant, with the address to answer each at and a record of which ones have been dealt with
+- The contact inbox: the messages readers sent the tenant, found by the reference a reader quotes, with the address to answer each at, a record of which ones have been dealt with, and links to the account of a sender who was signed in
 - The tenant's comment policy: whether episodes take comments at all, whether a comment appears at once or waits for approval, and how many reader reports remove one without waiting for a moderator
 - The tenant's age verification rule: which of its age ratings a reader has to prove a birth date for, from none through `r18` alone to `r15` and `r18` together
 

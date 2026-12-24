@@ -48,6 +48,7 @@ const contactMessage = {
   entryCount: 0,
   id: "018f0f80-0003-7000-8000-000000000001",
   publicId: "CONTACT0001",
+  reference: "7K3MA-9QXTB",
   replyToEmail: "reader@example.com",
 };
 
@@ -108,6 +109,38 @@ describe("ContactMessageReplyForm", () => {
     expect(
       screen.getByText(
         "The answer is mailed to reader@example.com and marks the message handled. Up to 4000 characters."
+      )
+    ).toBeTruthy();
+  });
+
+  it("shows the reference the mail carries, so staff do not type it", () => {
+    render(
+      <ContactMessageReplyForm
+        contactMessage={contactMessage}
+        replyRoute="staff"
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(
+      screen.getByText(
+        "The mail includes the reference 7K3MA-9QXTB, so the answer does not have to repeat it."
+      )
+    ).toBeTruthy();
+  });
+
+  it("says the answer gives a message without a reference one", () => {
+    render(
+      <ContactMessageReplyForm
+        contactMessage={{ ...contactMessage, reference: "" }}
+        replyRoute="staff"
+        tenantId="TENANT001"
+      />
+    );
+
+    expect(
+      screen.getByText(
+        "This message has no reference yet. This answer gives it one, and the mail includes it."
       )
     ).toBeTruthy();
   });

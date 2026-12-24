@@ -9,7 +9,8 @@
 -- removed and re-inserted, which is what resets the one the spec marked.
 -- public_id values are hard-coded in e2e/src/scenarios/contact-inbox.ts.
 --   CtctMSGAAAA1 a signed-in reader's message, still waiting
---   CtctMSGAAAA2 a guest's message with no subject, still waiting
+--   CtctMSGAAAA2 a guest's message with no subject, still waiting, stored
+--                without a reference until staff answer it
 --   CtctMSGAAAA3 a guest's message staff have dealt with, with the answer the
 --                seed admin sent and the reply the guest mailed back from
 --                another address
@@ -24,6 +25,7 @@ WHERE public_id IN ('CtctMSGAAAA1', 'CtctMSGAAAA2', 'CtctMSGAAAA3')
 WITH contact_message_seed (
     id,
     public_id,
+    reference,
     sender_email,
     reply_to_email,
     subject,
@@ -35,6 +37,7 @@ WITH contact_message_seed (
         (
             '018f0f30-0006-7000-8000-000000000001'::uuid,
             'CtctMSGAAAA1',
+            '7K3MA-9QXTB',
             'member@example.com',
             'contact-inbox-reader@example.com',
             'Cannot open an episode',
@@ -46,6 +49,7 @@ WITH contact_message_seed (
             '018f0f30-0006-7000-8000-000000000002'::uuid,
             'CtctMSGAAAA2',
             NULL,
+            NULL,
             'contact-inbox-guest@example.com',
             NULL,
             'Do you have an app for phones?',
@@ -55,6 +59,7 @@ WITH contact_message_seed (
         (
             '018f0f30-0006-7000-8000-000000000003'::uuid,
             'CtctMSGAAAA3',
+            '4WHN8-E5ZCJ',
             NULL,
             'contact-inbox-answered@example.com',
             'Thank you for the new series',
@@ -67,6 +72,7 @@ INSERT INTO contact_messages (
     id,
     tenant_id,
     public_id,
+    reference,
     user_id,
     reply_to_email,
     subject,
@@ -78,6 +84,7 @@ SELECT
     cms.id,
     t.id,
     cms.public_id,
+    cms.reference,
     u.id,
     cms.reply_to_email,
     cms.subject,

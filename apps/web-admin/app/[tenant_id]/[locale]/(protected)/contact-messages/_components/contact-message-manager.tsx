@@ -23,12 +23,14 @@ import {
   contactMessageStatusTone,
 } from "./contact-message-status-label";
 
+/** What the inbox was narrowed by, which words its empty state. */
+export type ContactMessageNarrowing = "none" | "reference" | "status";
+
 type ContactMessageManagerProps = CursorPageHrefs & {
-  /** Whether a status filter narrowed the inbox. */
-  filtered: boolean;
   listErrorMessage?: string;
   locale: Locale;
   messages: ContactMessageItem[];
+  narrowedBy: ContactMessageNarrowing;
   pageSize: number;
   timeZone: string;
 };
@@ -60,21 +62,45 @@ const ContactMessageSender = ({ message }: { message: ContactMessageItem }) => {
   );
 };
 
+const EmptyDescription = ({
+  narrowedBy,
+}: {
+  narrowedBy: ContactMessageNarrowing;
+}) => {
+  switch (narrowedBy) {
+    case "reference": {
+      return (
+        <Message message="admin.contact_messages.empty_reference_description" />
+      );
+    }
+
+    case "status": {
+      return (
+        <Message message="admin.contact_messages.empty_filtered_description" />
+      );
+    }
+
+    default: {
+      return <Message message="admin.contact_messages.empty_description" />;
+    }
+  }
+};
+
 const ContactMessageListBody = ({
-  filtered,
   hasPageLinks,
   itemLabel,
   listErrorMessage,
   locale,
   messages,
+  narrowedBy,
   timeZone,
 }: {
-  filtered: boolean;
   hasPageLinks: boolean;
   itemLabel: string;
   listErrorMessage?: string;
   locale: Locale;
   messages: ContactMessageItem[];
+  narrowedBy: ContactMessageNarrowing;
   timeZone: string;
 }) => {
   if (listErrorMessage) {
@@ -105,11 +131,7 @@ const ContactMessageListBody = ({
           </EmptyState.Title>
           <EmptyState.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
-              {filtered ? (
-                <Message message="admin.contact_messages.empty_filtered_description" />
-              ) : (
-                <Message message="admin.contact_messages.empty_description" />
-              )}
+              <EmptyDescription narrowedBy={narrowedBy} />
             </Suspense>
           </EmptyState.Description>
         </EmptyState.Heading>
@@ -206,10 +228,10 @@ const ContactMessageListBody = ({
 };
 
 export const ContactMessageManager = async ({
-  filtered,
   listErrorMessage,
   locale,
   messages,
+  narrowedBy,
   nextHref,
   pageSize,
   previousHref,
@@ -224,12 +246,12 @@ export const ContactMessageManager = async ({
   return (
     <ConsoleSection.Root>
       <ContactMessageListBody
-        filtered={filtered}
         hasPageLinks={hasPageLinks}
         itemLabel={t("admin.contact_messages.item_label")}
         listErrorMessage={listErrorMessage}
         locale={locale}
         messages={messages}
+        narrowedBy={narrowedBy}
         timeZone={timeZone}
       />
 

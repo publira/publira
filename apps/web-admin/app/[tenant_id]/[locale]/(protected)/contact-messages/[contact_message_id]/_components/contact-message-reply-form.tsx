@@ -23,7 +23,7 @@ export type ContactMessageReplyRoute = "inbound" | "staff" | "unknown";
 interface ContactMessageReplyFormProps {
   contactMessage: Pick<
     ContactMessageItem,
-    "entryCount" | "id" | "publicId" | "replyToEmail"
+    "entryCount" | "id" | "publicId" | "reference" | "replyToEmail"
   >;
   replyRoute: ContactMessageReplyRoute;
   tenantId: string;
@@ -74,6 +74,18 @@ export const ContactMessageReplyForm = ({
                   reply_route: replyRoute,
                 }}
               />
+            </Suspense>
+          </Field.Description>
+          <Field.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-2/3" />}>
+              {contactMessage.reference ? (
+                <Message
+                  message="admin.contact_messages.reply.reference_hint"
+                  values={{ reference: contactMessage.reference }}
+                />
+              ) : (
+                <Message message="admin.contact_messages.reply.reference_hint_none" />
+              )}
             </Suspense>
           </Field.Description>
         </Field.Content>

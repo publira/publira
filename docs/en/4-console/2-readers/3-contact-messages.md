@@ -17,15 +17,19 @@ A new message is mailed to every active Tenant admin at their account's address,
 | **In progress** | Not handled, and a Tenant admin is assigned |
 | **Handled**     | Marked handled, or answered                 |
 
-![The Contact messages list: the Status filter, and a row for each message with its subject, sender, reply-to address, status, assignee, and when it was received.](./contact-messages-list.png)
+![The Contact messages list: the Status filter, the Reference field with Find, and a row for each message with its subject, sender, reply-to address, status, assignee, and when it was received.](./contact-messages-list.png)
+
+### Finding a message by its reference
+
+Every message has a reference, a short code such as 7K3MA-9QXTB, which the mail of an answer carries. When a reader quotes one, type it into **Reference** and choose **Find**. Capital or small letters, the hyphen, and spaces make no difference, and the search covers every message whatever its status. A message that arrived before the site gave out references has none until it is answered.
 
 ## Answering a message
 
 1. Open the message from **Contact messages**.
 2. Under **Assignment**, choose **Assign to me**, or pick a Tenant admin and choose **Save assignee**, so the others know it is being dealt with. Only Tenant admins can be assigned.
-3. Write the answer under **Answer**, up to 4000 characters, and choose **Send answer**.
+3. Write the answer under **Answer**, up to 4000 characters, and choose **Send answer**. The hint under **Answer** shows the reference the mail includes, so there is no need to write it yourself.
 
-![A contact message in progress: the message with Mark handled, Answers and replies with the Answer field and Send answer, Assignment with Assign to me and Save assignee, and the Staff note with Save note.](./contact-messages-message.png)
+![A contact message in progress: the message with its reference and Mark handled, the Reader's account section with Open the reader's page, Answers and replies with the Answer field and Send answer, Assignment with Assign to me and Save assignee, and the Staff note with Save note.](./contact-messages-message.png)
 
 The answer is saved under **Answers and replies**, the message becomes **Handled**, and `publira worker` mails the answer to the message's **Reply to** address:
 
@@ -36,6 +40,18 @@ The answer is saved under **Answers and replies**, the message becomes **Handled
 - in the tenant's default language, whatever language the reader wrote in.
 
 The console does not show whether the mail was delivered. If the mail settings are wrong, the answer stays saved and the message **Handled** while the mail is never sent, so when the tenant sends through its own server, check it with **Test the connection** under **Outgoing email** before answering readers. Answers to one address are limited in number per hour and per day, like all mail the console sends.
+
+## Looking up what the reader has
+
+A question about a payment or an episode that does not open is answered from the reader's account. When the reader was signed in as they sent the message, **Reader's account** on the message has **Open the reader's page**, which opens [their page](./1-accounts.md#the-reader-page) in a new tab, so an answer you have started writing stays where it is. Look there under:
+
+| Section | What to look up there |
+| --- | --- |
+| **Purchases** | What they paid for, whether it still opens what it bought, and whether it was refunded |
+| **Access tickets** | The tickets the staff issued to them, and whether each is still valid |
+| **Free if you wait** | When their next free ticket on a series is ready, and which episodes their tickets have open |
+
+A message from a **Guest** links to no account, even when a reader has the same address as its **Reply to**. Anyone can type an address into the form, so the match does not show who is asking. Make sure of that before you answer with anything from an account.
 
 ## When the reader writes back
 

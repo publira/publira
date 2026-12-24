@@ -5,7 +5,9 @@ import type {
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  Code,
   isMissingResourceRpcError,
+  isRpcError,
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
@@ -19,6 +21,7 @@ import type {
   ContactMessageEntryItem,
   ContactMessageItem,
   ContactMessageStatus,
+  FindContactMessageResult,
   GetContactMessageResult,
   ListContactMessageAssigneesResult,
   ListContactMessagesResult,
@@ -64,6 +67,7 @@ type RawContactMessage = Pick<
   | "handledAt"
   | "id"
   | "publicId"
+  | "reference"
   | "replyToEmail"
   | "senderName"
   | "senderPublicId"
@@ -129,6 +133,7 @@ const mapContactMessage = (item: RawContactMessage): ContactMessageItem => ({
   handledAt: item.handledAt ?? "",
   id: item.id ?? "",
   publicId: item.publicId ?? "",
+  reference: item.reference ?? "",
   replyToEmail: item.replyToEmail ?? "",
   senderName: item.senderName ?? "",
   senderPublicId: item.senderPublicId ?? "",
@@ -242,6 +247,65 @@ export const getContactMessage = async (
         t("admin.contact_messages.detail_failed"),
         { locale }
       ),
+      ok: false,
+      requiresSignIn: isUnauthenticatedRpcError(error),
+    };
+  }
+};
+
+/**
+ * The message a reference quoted by its reader names. A reference no message
+ * of the tenant has, and text that is not the shape of one, find nothing
+ * alike: either way staff check the code with the reader.
+ */
+export const findContactMessageByReference = async (
+  tenantId: string,
+  locale: Locale,
+  reference: string
+): Promise<FindContactMessageResult> => {
+  const [t, sessionId] = await Promise.all([
+    getMessagesFor(locale),
+    getAccessToken(),
+  ]);
+
+  if (!sessionId) {
+    return {
+      message: t("errors.rpc.unauthenticated"),
+      ok: false,
+      requiresSignIn: true,
+    };
+  }
+
+  try {
+    const response = await apiClient.contact.getContactMessageByReference(
+      { reference, tenant: { tenantId } },
+      withSessionHeaders(sessionId)
+    );
+
+    return {
+      contactMessage: response.message
+        ? mapContactMessage(response.message)
+        : null,
+      ok: true,
+    };
+  } catch (error) {
+    if (
+      isMissingResourceRpcError(error) ||
+      isRpcError(error, Code.InvalidArgument)
+    ) {
+      return { contactMessage: null, ok: true };
+    }
+
+    // The previous release's server has no such RPC, and an install may run
+    // it beside this console while it upgrades.
+    if (!isRpcError(error, Code.Unimplemented)) {
+      rethrowUnclassifiedRpcError(error);
+    }
+
+    return {
+      message: rpcErrorMessage(error, t("admin.contact_messages.list_failed"), {
+        locale,
+      }),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
     };

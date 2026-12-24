@@ -45,6 +45,7 @@ const contactMessage = (
   handledAt: "",
   id: "018f0f80-0003-7000-8000-000000000001",
   publicId: "CONTACT0001",
+  reference: "7K3MA-9QXTB",
   replyToEmail: "reader@example.com",
   senderName: "Reader One",
   senderPublicId: "READER00001",
@@ -62,7 +63,7 @@ describe("ContactMessageManager", () => {
   it("lists a message's subject, sender, reply-to address, state, assignee, and arrival in the tenant time zone", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         locale: "en",
         messages: [contactMessage()],
         pageSize: 20,
@@ -88,7 +89,7 @@ describe("ContactMessageManager", () => {
   it("names the message a guest sent without linking it to an account", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         locale: "en",
         messages: [contactMessage({ senderName: "", senderPublicId: "" })],
         pageSize: 20,
@@ -103,7 +104,7 @@ describe("ContactMessageManager", () => {
   it("links a message the reader gave no subject by the stand-in for one", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         locale: "en",
         messages: [contactMessage({ subject: "" })],
         pageSize: 20,
@@ -117,7 +118,7 @@ describe("ContactMessageManager", () => {
   it("shows a message somebody is assigned to as in progress, naming the assignee", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         locale: "en",
         messages: [
           contactMessage({
@@ -152,7 +153,7 @@ describe("ContactMessageManager", () => {
   it("shows a handled message as handled while it keeps its assignee", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         locale: "en",
         messages: [
           contactMessage({
@@ -175,7 +176,7 @@ describe("ContactMessageManager", () => {
   it("marks the messages staff have answered, and only those", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         locale: "en",
         messages: [
           contactMessage({
@@ -206,7 +207,7 @@ describe("ContactMessageManager", () => {
   it("says nothing has arrived yet for a tenant nobody has written to", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         locale: "en",
         messages: [],
         pageSize: 20,
@@ -226,7 +227,7 @@ describe("ContactMessageManager", () => {
   it("points at the filter when no message is in the state that was asked for", async () => {
     render(
       await ContactMessageManager({
-        filtered: true,
+        narrowedBy: "status",
         locale: "en",
         messages: [],
         pageSize: 20,
@@ -241,10 +242,28 @@ describe("ContactMessageManager", () => {
     ).toBeTruthy();
   });
 
+  it("says to check the code when no message has the reference that was asked for", async () => {
+    render(
+      await ContactMessageManager({
+        locale: "en",
+        messages: [],
+        narrowedBy: "reference",
+        pageSize: 20,
+        timeZone: "Asia/Seoul",
+      })
+    );
+
+    expect(
+      screen.getByText(
+        "No message has this reference. Check it against the one the reader was given."
+      )
+    ).toBeTruthy();
+  });
+
   it("renders the failure instead of the list and the pager when the read failed", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         listErrorMessage: "Could not load the contact messages.",
         locale: "en",
         messages: [],
@@ -264,7 +283,7 @@ describe("ContactMessageManager", () => {
   it("pages through the inbox when the list spans more than one page", async () => {
     render(
       await ContactMessageManager({
-        filtered: false,
+        narrowedBy: "none",
         locale: "en",
         messages: [contactMessage()],
         nextHref: "?token=next-token",
