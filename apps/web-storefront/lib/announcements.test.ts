@@ -34,6 +34,8 @@ vi.mock("./api-client", () => ({
       markAnnouncementAsRead: mockMarkAnnouncementAsRead,
     },
   },
+  buildClientAddressHeaders: () =>
+    Promise.resolve({ headers: { "X-Forwarded-For": "203.0.113.7" } }),
   buildSessionHeaders: (sessionId: string) => ({
     headers: { Authorization: `Bearer ${sessionId}` },
   }),
@@ -155,6 +157,19 @@ describe("web-storefront announcements", () => {
       { limit: 20, locale: "en", tenant: { tenantId: "TENANT001" }, token: "" },
       expect.anything()
     );
+  });
+
+  it("listMyAnnouncements: reads the list signed out with the reader's address and no bearer token", async () => {
+    const { listMyAnnouncements } = await importAnnouncements();
+    mockResolveAccessToken.mockResolvedValueOnce("");
+    mockListAnnouncements.mockResolvedValueOnce({ announcements: [rawItem] });
+
+    await expect(
+      listMyAnnouncements("TENANT001", undefined, { locale: "en" })
+    ).resolves.toMatchObject({ announcements: [{ id: rawItem.id }], ok: true });
+    expect(mockListAnnouncements).toHaveBeenCalledWith(expect.anything(), {
+      headers: { "X-Forwarded-For": "203.0.113.7" },
+    });
   });
 
   it("listMyAnnouncements: Post the passed cursor and number as is to RPC", async () => {

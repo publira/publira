@@ -15,7 +15,11 @@ import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 import { z } from "zod";
 
-import { apiClient, buildSessionHeaders } from "./api-client";
+import {
+  apiClient,
+  buildClientAddressHeaders,
+  buildSessionHeaders,
+} from "./api-client";
 import { tenantIdSchema } from "./auth-input";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
@@ -107,19 +111,22 @@ export interface ListMyAnnouncementsOptions {
   token?: string;
 }
 
-const listAnnouncementsRpc = (
+/** The list is read signed out as well: a session adds only the read state. */
+const listAnnouncementsRpc = async (
   tenantId: string,
   sessionId: string,
   { limit = 20, locale, token = "" }: ListMyAnnouncementsOptions
 ): Promise<Awaited<ReturnType<typeof apiClient.auth.listAnnouncements>>> =>
-  apiClient.auth.listAnnouncements(
+  await apiClient.auth.listAnnouncements(
     {
       limit,
       locale,
       token,
       tenant: { tenantId },
     },
-    buildSessionHeaders(sessionId)
+    sessionId
+      ? buildSessionHeaders(sessionId)
+      : await buildClientAddressHeaders()
   );
 
 interface MyAnnouncementsPage {
