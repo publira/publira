@@ -80,12 +80,6 @@ const MfaSection = async () => {
   return <MfaSettingsCard status={result.status} />;
 };
 
-const LinkedAccountsHeading = () => (
-  <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-    <Message message="platform.settings.linked.title" />
-  </Suspense>
-);
-
 /**
  * The accounts the operator can sign in with, left out on a platform that has
  * no client for any provider unless one is still linked.
@@ -111,7 +105,9 @@ const LinkedAccountsSection = async ({
       <SectionError.Root>
         <SectionError.Heading>
           <SectionError.Title>
-            <LinkedAccountsHeading />
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.linked.title" />
+            </Suspense>
           </SectionError.Title>
           <SectionError.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
@@ -222,7 +218,13 @@ const PlatformAccountSettingsPage = ({
         <Suspense fallback={<PasswordChangeForm />}>
           <PasswordChange />
         </Suspense>
-        <SectionErrorBoundary title={<LinkedAccountsHeading />}>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.linked.title" />
+            </Suspense>
+          }
+        >
           <Suspense fallback={null}>
             <LinkedAccountsSection searchParams={searchParams} />
           </Suspense>

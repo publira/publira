@@ -44,12 +44,6 @@ const SectionsSkeleton = () => (
   </ConsoleSection.Root>
 );
 
-const SettingsErrorTitle = () => (
-  <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
-    <Message message="platform.settings.section_error" />
-  </Suspense>
-);
-
 const SignInClients = async () => {
   const [result, origin] = await Promise.all([
     getPlatformSignInSettings(),
@@ -63,7 +57,9 @@ const SignInClients = async () => {
       <SectionError.Root>
         <SectionError.Heading>
           <SectionError.Title>
-            <SettingsErrorTitle />
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.section_error" />
+            </Suspense>
           </SectionError.Title>
           <SectionError.Description>{result.message}</SectionError.Description>
         </SectionError.Heading>
@@ -127,7 +123,13 @@ const PlatformSignInSettingsPage = () => (
       </ConsolePage.Heading>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <SectionErrorBoundary title={<SettingsErrorTitle />}>
+      <SectionErrorBoundary
+        title={
+          <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+            <Message message="platform.settings.section_error" />
+          </Suspense>
+        }
+      >
         <Suspense fallback={<SectionsSkeleton />}>
           <div className="grid gap-6">
             <SignInClients />

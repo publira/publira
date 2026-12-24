@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as IdentitiesModule from "#lib/identities";
 import type * as LocaleModule from "#lib/locale";
+import { PLATFORM_MFA_STATUS_CACHE_TAG } from "#lib/mfa";
 
 import {
   cancelLinkAction,
@@ -123,6 +124,7 @@ describe("linkIdentityAction", () => {
     });
     expect(mockClearPendingLink).toHaveBeenCalledOnce();
     expect(mockUpdateTag).toHaveBeenCalledWith("platform-identities");
+    expect(mockUpdateTag).toHaveBeenCalledWith(PLATFORM_MFA_STATUS_CACHE_TAG);
     expect(mockUpdateTag).toHaveBeenCalledWith("platform:audit-logs");
   });
 
@@ -161,6 +163,8 @@ describe("linkIdentityAction", () => {
       "redirect /account?notice=linked_elsewhere&provider=google"
     );
     expect(mockClearPendingLink).toHaveBeenCalledOnce();
+    // The code can have been a recovery code, spent all the same.
+    expect(mockUpdateTag).toHaveBeenCalledWith(PLATFORM_MFA_STATUS_CACHE_TAG);
   });
 
   it("asks to start again once the account no longer waits", async () => {
@@ -206,6 +210,7 @@ describe("unlinkIdentityAction", () => {
     expect(mockUnlinkIdentity).toHaveBeenCalledWith("microsoft", {
       code: "123456",
     });
+    expect(mockUpdateTag).toHaveBeenCalledWith(PLATFORM_MFA_STATUS_CACHE_TAG);
   });
 
   it("says why the only way to sign in stays linked", async () => {

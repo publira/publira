@@ -20,6 +20,7 @@ import {
 import type { IdentityChangeRefusal } from "#lib/identities";
 import { getPlatformLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import { PLATFORM_MFA_STATUS_CACHE_TAG } from "#lib/mfa";
 import {
   missingProofMessage,
   parseTypedProof,
@@ -35,9 +36,13 @@ import type { SignInProvider } from "#lib/sign-in-provider";
 
 const providerSchema = z.enum(SIGN_IN_PROVIDERS);
 
-/** Clear the reads a link or an unlink may have changed; a refusal is audited too. */
+/**
+ * Clear the reads a link or an unlink may have changed, whatever it came to: a
+ * refusal is audited, and a recovery code given as proof is spent.
+ */
 const clearIdentityReads = (): void => {
   updateTag(PLATFORM_IDENTITIES_CACHE_TAG);
+  updateTag(PLATFORM_MFA_STATUS_CACHE_TAG);
   updateTag(platformAuditLogsCacheTag);
 };
 
@@ -138,11 +143,11 @@ export const linkIdentityAction = async (
         return refusal
           ? { kind: "proof", refusal }
           : { kind: "refused", reason: identityChangeRefusal(error, "link") };
+      } finally {
+        clearIdentityReads();
       }
     }
   );
-
-  clearIdentityReads();
 
   // The account waits on for a proof that was only mistyped.
   if (outcome.kind === "proof") {
@@ -185,11 +190,11 @@ export const unlinkIdentityAction = async (
         return refusal
           ? { kind: "proof", refusal }
           : { kind: "refused", reason: identityChangeRefusal(error, "unlink") };
+      } finally {
+        clearIdentityReads();
       }
     }
   );
-
-  clearIdentityReads();
 
   if (outcome.kind === "done") {
     redirect(accountNoticePath("unlinked", target));
