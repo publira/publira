@@ -27,6 +27,7 @@ vi.mock("@publira/api-client/admin/client", () => ({
 }));
 
 vi.mock("next/cache", () => ({
+  cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
 

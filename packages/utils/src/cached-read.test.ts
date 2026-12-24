@@ -29,12 +29,12 @@ describe("dropFailedCacheEntry", () => {
     });
   });
 
-  it("does not throw where cacheLife is unavailable, such as a unit test", () => {
+  it("throws where the entry could not be dropped, such as outside a cache scope", () => {
     mockCacheLife.mockImplementationOnce(() => {
       throw new Error("outside a cache scope");
     });
 
-    expect(() => dropFailedCacheEntry()).not.toThrow();
+    expect(() => dropFailedCacheEntry()).toThrow("outside a cache scope");
   });
 });
 

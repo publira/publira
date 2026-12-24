@@ -2,6 +2,10 @@ import { DEFAULT_TENANT_THEME_COLORS } from "@publira/utils/theme-css-variables"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockInstance } from "vitest";
 
+const { mockCacheLife } = vi.hoisted(() => ({ mockCacheLife: vi.fn() }));
+
+vi.mock("next/cache", () => ({ cacheLife: mockCacheLife }));
+
 const reads = vi.hoisted(() => ({
   getTenantPublicOrigin: vi.fn(),
   getTenantSiteInfo: vi.fn(),
@@ -43,6 +47,7 @@ const pngSize = (bytes: Uint8Array) => {
 let fetchSpy: MockInstance<typeof fetch>;
 
 beforeEach(() => {
+  mockCacheLife.mockReset();
   fetchSpy = vi
     .spyOn(globalThis, "fetch")
     .mockRejectedValue(new Error("no network in a unit test"));
@@ -196,5 +201,10 @@ describe("openGraphCardResponse", () => {
 
     expect(response.status).toBe(503);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({
+      expire: 0,
+      revalidate: 0,
+      stale: 0,
+    });
   });
 });

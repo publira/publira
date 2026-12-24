@@ -29,11 +29,7 @@ export type CachedReadResult<TValue> =
  * the production build: no error, and the entry is not stored.
  */
 export const dropFailedCacheEntry = (): void => {
-  try {
-    cacheLife({ expire: 0, revalidate: 0, stale: 0 });
-  } catch {
-    // Unit tests call these reads without the Next.js cache runtime.
-  }
+  cacheLife({ expire: 0, revalidate: 0, stale: 0 });
 };
 
 /**
