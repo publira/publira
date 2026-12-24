@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
+	"github.com/publira/publira/server/internal/tenantmembers"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -433,6 +434,46 @@ func TestDBAcceptingAnInvitationDropsTheWaysInOfAnUnprovenAccount(t *testing.T) 
 			}
 		})
 	}
+}
+
+// A sign-in that read the earlier holder's link just before an invitation took
+// it off the account waits for the invitation, and then finds no link.
+func TestDBIdTokenSignInWaitsForAnInvitationTakingTheAccountOver(t *testing.T) {
+	t.Parallel()
+
+	env := newIdentityEnv(t)
+	ctx := context.Background()
+	squatter := env.PG.SeedEndUser(t, env.tenant.Tenant.ID, "TASQUATTER", "invitee@tenant-a.example.com", "Squatter")
+	env.seedIdentity(t, squatter, signin.ProviderGoogle, testStaffGoogleSubject)
+
+	acceptance, err := env.PG.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the acceptance: %v", err)
+	}
+	defer acceptance.Rollback() //nolint:errcheck
+	if _, err := tenantmembers.ClaimInvited(ctx, acceptance, tenantmembers.ClaimParams{
+		TenantID: env.tenant.Tenant.ID, UserID: squatter.ID, Name: "Invitee", Password: "the invitee's own password",
+	}); err != nil {
+		t.Fatalf("ClaimInvited: %v", err)
+	}
+	if _, err := acceptance.ExecContext(ctx, `INSERT INTO tenant_user_roles (id, tenant_id, user_id, role) VALUES ($1, $2, $3, $4)`,
+		uuid.Must(uuid.NewV7()), env.tenant.Tenant.ID, squatter.ID, auth.RoleTenantAdmin); err != nil {
+		t.Fatalf("grant the invitation's role: %v", err)
+	}
+
+	token := env.googleToken(t, testSignInWebClientID, testStaffGoogleSubject, "overlapping")
+	var signInErr error
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, signInErr = env.signIn(token)
+	}()
+	testutil.WaitForBlockedCall(t, env.PG.DB, done)
+	if err := acceptance.Commit(); err != nil {
+		t.Fatalf("commit the acceptance: %v", err)
+	}
+	<-done
+	assertReason(t, "sign-in with the link the invitation took off", signInErr, rpcerrors.ReasonIdentityNotLinked)
 }
 
 // Every refusal of a re-authentication names a field, so the console does not

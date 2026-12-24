@@ -207,11 +207,12 @@ func (s *adminServer) LoginWithIdToken(
 		return refused(reason, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
 			errors.New("no member of staff signs in with this provider account"), rpcerrors.ReasonIdentityNotLinked))
 	}
-	identity, err := txq.GetUserIdentityByProviderSubject(ctx, dbmodels.GetUserIdentityByProviderSubjectParams{
+	link := dbmodels.GetUserIdentityByProviderSubjectParams{
 		TenantID: tenant.ID,
 		Provider: account.provider,
 		Subject:  account.claims.Subject,
-	})
+	}
+	identity, err := txq.GetUserIdentityByProviderSubject(ctx, link)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fail(notLinked("not_linked"))
 	}
@@ -219,8 +220,20 @@ func (s *adminServer) LoginWithIdToken(
 		return fail(s.internalDBError(ctx, "failed to read the provider account's link", err, "tenant_id", tenant.ID.String()))
 	}
 	user, err := txq.GetUserByIDForUpdate(ctx, dbmodels.GetUserByIDForUpdateParams{TenantID: tenant.ID, ID: identity.UserID})
+	if errors.Is(err, sql.ErrNoRows) {
+		return fail(notLinked("not_linked"))
+	}
 	if err != nil {
 		return fail(s.internalDBError(ctx, "failed to lock the account for an id token sign-in", err, "user_id", identity.UserID.String()))
+	}
+	// Read again under the lock: an invitation accepted meanwhile takes the
+	// links of the earlier holder off the account it hands over.
+	current, err := txq.GetUserIdentityByProviderSubject(ctx, link)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && current.UserID != user.ID) {
+		return fail(notLinked("not_linked"))
+	}
+	if err != nil {
+		return fail(s.internalDBError(ctx, "failed to read the provider account's link", err, "tenant_id", tenant.ID.String()))
 	}
 	userPublicID = user.PublicID
 	if user.Status != "active" {
