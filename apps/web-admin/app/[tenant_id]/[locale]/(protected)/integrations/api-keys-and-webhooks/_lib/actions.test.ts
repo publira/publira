@@ -289,6 +289,25 @@ describe("createWebhookEndpointAction", () => {
       "en"
     );
   });
+
+  it("passes the API's refusal on without a secret", async () => {
+    mockCreateWebhookEndpoint.mockResolvedValueOnce({
+      message: "The endpoint limit was reached.",
+      ok: false,
+    });
+    const { createWebhookEndpointAction } = await import("./actions");
+
+    const result = await createWebhookEndpointAction(
+      null,
+      endpointFormData("https://hooks.example.com/publira")
+    );
+
+    expect(result).toStrictEqual({
+      message: "The endpoint limit was reached.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 describe("updateWebhookEndpointAction", () => {
@@ -375,10 +394,30 @@ describe("updateWebhookEndpointAction", () => {
     expect(result?.ok).toBe(false);
     expect(mockUpdateWebhookEndpoint).not.toHaveBeenCalled();
   });
+
+  it("passes the API's refusal on", async () => {
+    mockUpdateWebhookEndpoint.mockResolvedValueOnce({
+      message: "The endpoint was not found.",
+      ok: false,
+    });
+    const { updateWebhookEndpointAction } = await import("./actions");
+
+    const formData = endpointFormData("https://hooks.example.com/v2");
+
+    formData.set("endpoint_id", ENDPOINT_ID);
+
+    const result = await updateWebhookEndpointAction(null, formData);
+
+    expect(result).toStrictEqual({
+      message: "The endpoint was not found.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 describe("rotateWebhookSecretAction", () => {
-  it("answers the new secret once", async () => {
+  it("answers the new secret once and clears the endpoint list", async () => {
     mockRotateWebhookSecret.mockResolvedValueOnce({
       endpoint: {},
       ok: true,
@@ -400,6 +439,9 @@ describe("rotateWebhookSecretAction", () => {
       TENANT_ID,
       ENDPOINT_ID,
       "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:webhook-endpoints"
     );
   });
 });
@@ -446,6 +488,44 @@ describe("sendTestWebhookAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(
       "tenant:TENANT001:webhook-deliveries"
     );
+  });
+});
+
+describe.each([
+  ["rotateWebhookSecretAction", mockRotateWebhookSecret],
+  ["deleteWebhookEndpointAction", mockDeleteWebhookEndpoint],
+  ["sendTestWebhookAction", mockSendTestWebhook],
+] as const)("%s, refused", (name, mockWrite) => {
+  it("refuses an endpoint ID that is not a UUID before asking the API", async () => {
+    const actions = await import("./actions");
+
+    const result = await actions[name](
+      null,
+      formDataOf({ endpoint_id: ["not-a-uuid"] })
+    );
+
+    expect(result).toStrictEqual({ message: expect.any(String), ok: false });
+    expect(mockWrite).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("passes the API's refusal on without a secret", async () => {
+    mockWrite.mockResolvedValueOnce({
+      message: "The endpoint was not found.",
+      ok: false,
+    });
+    const actions = await import("./actions");
+
+    const result = await actions[name](
+      null,
+      formDataOf({ endpoint_id: [ENDPOINT_ID] })
+    );
+
+    expect(result).toStrictEqual({
+      message: "The endpoint was not found.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 
