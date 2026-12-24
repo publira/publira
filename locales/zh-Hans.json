@@ -4196,13 +4196,9 @@
       },
       "payment": {
         "title": "支付设置",
-        "description": "选择该租户的支付服务商，并登记、替换或停用其凭据。密钥为只写：再次进入时，您只能看到它的状态和掩码，看不到具体的值。",
         "provider": "支付服务商",
-        "provider_description": "读者将通过此处选择的服务商付款，凭据在下方填写。",
-        "provider_change_warning": "以其他服务商保存时，为{$provider}保存的凭据将被删除。",
         "enabled": "启用支付",
         "enabled_checkbox": "启用",
-        "enabled_description": "关闭时，该租户的付费章节将不会运行Checkout和webhook。",
         "enabled_provider_description": "关闭时，读者无法通过此服务商付款，它的通知、退款和对账也不会运行。",
         "fields": {
           "stripe": {
@@ -4247,18 +4243,13 @@
         "webhook_url_paypay_description": "PayPay的通知不带签名，因此收到的每条通知都会用上方的Key从PayPay的API重新读取付款加以核实。",
         "webhook_url_paidy_description": "Paidy的通知不带签名，因此收到的每条通知都会用上方的密钥从Paidy的API重新读取付款加以核实。保存的是测试密钥时，请将此URL登记为测试用的Webhook URL，Paidy只会把测试付款的通知发送到那里。",
         "copy_webhook_url": "复制webhook URL",
-        "saved": "支付设置已保存。",
         "load_failed": "无法加载支付设置。请稍后再试。",
         "save_failed": "无法保存支付设置。请稍后再试。",
         "status": {
           "disabled": "已停用",
-          "disabled_description": "凭据已保存，但支付处于关闭状态。Checkout和webhook不会运行。",
           "incomplete": "未完成",
-          "incomplete_description": "支付已开启，但缺少必需的凭据，因此无法完成收款。",
           "ready": "就绪",
-          "ready_description": "付费章节的Checkout和webhook将使用该租户的设置。",
           "unset": "未设置",
-          "unset_description": "请选择服务商并登记其凭据，以开始对付费章节收款。",
           "removed": "已移除",
           "unavailable": "不可用"
         },
@@ -4271,7 +4262,6 @@
           "provider_not_held": "此租户已不再登记此支付服务商。"
         },
         "currency": "货币",
-        "currency_description": "向读者以此货币收费，所有价格均以此货币输入和显示。只能选择所选服务商支持收费的货币。",
         "currency_locked": "此租户已有购买记录，因此无法更改货币。所有价格和销售额均以此货币计。",
         "providers_description": "读者在网站上付款所用的支付服务商。每个服务商各自保存凭据。密钥为只写：再次进入时，您只能看到它的状态和掩码，看不到具体的值。",
         "providers_unset": "尚未添加任何支付服务商，因此读者无法购买付费章节。",

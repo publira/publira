@@ -22,10 +22,8 @@ import {
   getPaymentProvider,
   removeTenantPaymentProvider,
   tenantPaymentSettingsCacheTag,
-  updateTenantPaymentSettings,
   upsertTenantPaymentProvider,
 } from "#lib/payment-settings";
-import type { UpdateTenantPaymentSettingsInput } from "#lib/payment-settings";
 import { toProviderCredentialUpdates } from "#lib/provider-credential-form";
 import { getTenantCurrency, tenantSiteCacheTag } from "#lib/public-api";
 import {
@@ -93,16 +91,11 @@ const tenantPaymentSettingsSchema = async (locale: Locale) => {
 
 /**
  * Reads a save of one provider's settings and checks it against the provider
- * the server registers under the id it names, then hands it to `save`: the
- * single-provider settings of the release before, or one of the providers the
- * tenant holds.
+ * the server registers under the id it names, then stores it as one of the
+ * providers the tenant holds.
  */
 const saveProviderSettings = async (
   formData: FormData,
-  save: (
-    input: UpdateTenantPaymentSettingsInput,
-    locale: Locale
-  ) => Promise<{ ok: true } | { ok: false; message: string }>,
   saved: (t: AdminMessageAccessor, provider: string) => string
 ): Promise<TenantPaymentSettingsFormState> => {
   await assertSameOrigin();
@@ -169,7 +162,7 @@ const saveProviderSettings = async (
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(parsed.data.tenantId, locale, () =>
-      save(
+      upsertTenantPaymentProvider(
         {
           currency,
           enabled: parsed.data.enabled,
@@ -204,24 +197,13 @@ const saveProviderSettings = async (
   };
 };
 
-/** The single-provider form a server of the release before is answered with. */
-export const updateTenantPaymentSettingsAction = async (
-  _prevState: TenantPaymentSettingsFormState,
-  formData: FormData
-): Promise<TenantPaymentSettingsFormState> =>
-  await saveProviderSettings(formData, updateTenantPaymentSettings, (t) =>
-    t("admin.settings.payment.saved")
-  );
-
 /** Adds a provider beside the ones the tenant holds. */
 export const addTenantPaymentProviderAction = async (
   _prevState: TenantPaymentSettingsFormState,
   formData: FormData
 ): Promise<TenantPaymentSettingsFormState> =>
-  await saveProviderSettings(
-    formData,
-    upsertTenantPaymentProvider,
-    (t, provider) => t("admin.settings.payment.provider_added", { provider })
+  await saveProviderSettings(formData, (t, provider) =>
+    t("admin.settings.payment.provider_added", { provider })
   );
 
 /** Saves one of the providers the tenant holds, leaving the others alone. */
@@ -229,10 +211,8 @@ export const saveTenantPaymentProviderAction = async (
   _prevState: TenantPaymentSettingsFormState,
   formData: FormData
 ): Promise<TenantPaymentSettingsFormState> =>
-  await saveProviderSettings(
-    formData,
-    upsertTenantPaymentProvider,
-    (t, provider) => t("admin.settings.payment.provider_saved", { provider })
+  await saveProviderSettings(formData, (t, provider) =>
+    t("admin.settings.payment.provider_saved", { provider })
   );
 
 const removePaymentProviderSchema = async (locale: Locale) => {

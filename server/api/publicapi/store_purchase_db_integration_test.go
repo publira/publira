@@ -524,7 +524,7 @@ func TestDBConfirmStorePurchaseRecordsTheCurrencyTheIntentWasOpenedIn(t *testing
 	store := paymentsettings.New(dbmodels.New(env.pg.DB), newPublicTestEncryptor(t), providers.Registry(), nil, slog.Default())
 	saveCurrency := func(currency string) {
 		t.Helper()
-		if _, err := store.Upsert(ctx, env.tenant.ID, paymentsettings.UpdateInput{Provider: stripe.ID, Currency: currency}, paymentsettings.AuditMeta{}); err != nil {
+		if _, err := store.UpsertProvider(ctx, env.tenant.ID, paymentsettings.ProviderInput{Provider: stripe.ID, Currency: currency}, paymentsettings.AuditMeta{}); err != nil {
 			t.Fatalf("save %s: %v", currency, err)
 		}
 	}

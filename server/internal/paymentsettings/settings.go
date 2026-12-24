@@ -13,7 +13,6 @@ package paymentsettings
 import (
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -80,54 +79,12 @@ type FieldState struct {
 	PublicValue string
 }
 
-// PublicConfig is the non-secret view of a tenant's payment settings.
-// It is safe to return from APIs and to log.
-type PublicConfig struct {
-	TenantID uuid.UUID
-	// Provider is empty until the tenant saves one.
-	Provider string
-	Enabled  bool
-	// Currency is the ISO 4217 code, in capitals, of the currency the tenant
-	// sells in and stores every amount in the minor unit of.
-	Currency string
-	// CurrencyLocked reports that the tenant has a purchase, so Currency can no
-	// longer change. Only [Store.GetPublic] and [Store.Upsert] answer it.
-	CurrencyLocked bool
-	// Fields has one entry per field the provider declares, in its order.
-	Fields    []FieldState
-	Ready     bool
-	CreatedAt time.Time
-	UpdatedAt time.Time
-}
-
-// Field answers the state of the field named name.
-func (c PublicConfig) Field(name string) (FieldState, bool) {
-	for _, field := range c.Fields {
-		if field.Name == name {
-			return field, true
-		}
-	}
-	return FieldState{}, false
-}
-
 // FieldUpdate changes one credential field.
 type FieldUpdate struct {
 	Name string
 	Mode secretupdate.Mode
 	// Value is read only when Mode is [secretupdate.Replace].
 	Value string
-}
-
-type UpdateInput struct {
-	Provider string
-	Enabled  bool
-	// Currency is the ISO 4217 code to sell in, which the provider has to
-	// charge in. Empty keeps the stored one, which is the platform's default
-	// before any is saved.
-	Currency string
-	// Fields the input leaves out are left as they are, unless the provider
-	// changes, which clears every field stored for the previous one.
-	Fields []FieldUpdate
 }
 
 type AuditMeta struct {

@@ -72,13 +72,13 @@ func (f *paymentSettingsChangeAuditFixture) paymentSettingsCalls(t *testing.T) [
 		name string
 		call func() error
 	}{
-		{"UpdateTenantPaymentSettings", func() error {
-			_, err := client.UpdateTenantPaymentSettings(f.ctx(), &publiraadminv1.UpdateTenantPaymentSettingsRequest{ //nolint:staticcheck // the deprecated RPC is what this test exercises
+		{"UpsertTenantPaymentProvider replacing the secrets", func() error {
+			_, err := client.UpsertTenantPaymentProvider(f.ctx(), &publiraadminv1.UpsertTenantPaymentProviderRequest{
 				Tenant: tenant, Provider: stripe.ID, Enabled: true, Currency: "JPY", Fields: stripeFields("BBBB"),
 			})
 			return err
 		}},
-		{"UpsertTenantPaymentProvider", func() error {
+		{"UpsertTenantPaymentProvider switching off", func() error {
 			_, err := client.UpsertTenantPaymentProvider(f.ctx(), &publiraadminv1.UpsertTenantPaymentProviderRequest{
 				Tenant: tenant, Provider: stripe.ID, Enabled: false, Currency: "JPY",
 			})

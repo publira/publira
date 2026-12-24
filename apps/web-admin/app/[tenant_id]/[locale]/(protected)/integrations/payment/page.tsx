@@ -23,11 +23,9 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
-  getTenantPaymentSettings,
   listPaymentProviders,
   listTenantPaymentProviders,
 } from "#lib/payment-settings";
-import type { PaymentProvider } from "#lib/payment-settings";
 import { getTenantCurrency } from "#lib/public-api";
 import {
   getTenantStorePaymentSettings,
@@ -40,7 +38,6 @@ import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
 
 import { StoreProductList } from "./_components/store-product-list";
 import { TenantPaymentProviderList } from "./_components/tenant-payment-provider-list";
-import { TenantPaymentSettingsForm } from "./_components/tenant-payment-settings-form";
 import { TenantPurchaseSettingsForm } from "./_components/tenant-purchase-settings-form";
 import { TenantStorePaymentSettingsForm } from "./_components/tenant-store-payment-settings-form";
 import { TenantTipSettingsForm } from "./_components/tenant-tip-settings-form";
@@ -75,48 +72,6 @@ const SettingsPaymentFormSkeleton = () => (
   </div>
 );
 
-/**
- * The single-provider form, for a server of the release before, which holds one
- * provider per tenant.
- */
-const SettingsPaymentSingleProviderForm = async ({
-  providers,
-  providersErrorMessage,
-  webhookOrigin,
-}: {
-  providers: PaymentProvider[];
-  providersErrorMessage?: string;
-  webhookOrigin?: string;
-}) => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const paymentSettingsResult = await getTenantPaymentSettings(
-    tenantId,
-    locale
-  );
-
-  await redirectToLoginIfSessionRejected(paymentSettingsResult);
-
-  return (
-    <TenantPaymentSettingsForm
-      initialSettings={
-        paymentSettingsResult.ok && !providersErrorMessage
-          ? paymentSettingsResult.settings
-          : undefined
-      }
-      loadErrorMessage={
-        paymentSettingsResult.ok
-          ? providersErrorMessage
-          : paymentSettingsResult.message
-      }
-      locale={locale}
-      providers={providers}
-      tenantId={tenantId}
-      webhookOrigin={webhookOrigin}
-    />
-  );
-};
-
 const SettingsPaymentForm = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
@@ -137,18 +92,6 @@ const SettingsPaymentForm = async () => {
   const webhookOrigin = tenantResult.ok
     ? storefrontOrigin(tenantResult.tenant.domain)
     : undefined;
-
-  if (!heldResult.ok && heldResult.unsupported) {
-    return (
-      <SettingsPaymentSingleProviderForm
-        providers={providers}
-        providersErrorMessage={
-          providersResult.ok ? undefined : providersResult.message
-        }
-        webhookOrigin={webhookOrigin}
-      />
-    );
-  }
 
   let loadErrorMessage: string | undefined;
 

@@ -50,7 +50,7 @@ func testReconciliationReadsThePaymentOfEveryStoredCheckout(t *testing.T, fixtur
 	providerID := fixture.Provider().Declaration().ID
 	credentials := fixture.Credentials()
 	tenant := pg.SeedTenant(t, "RECONSTORE01", "reconcile-stored.example.com", "Reconcile stored")
-	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).Upsert(ctx, tenant.ID, paymentsettings.UpdateInput{
+	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).UpsertProvider(ctx, tenant.ID, paymentsettings.ProviderInput{
 		Provider: providerID,
 		Enabled:  true,
 		Currency: "JPY",
@@ -192,7 +192,7 @@ func TestDBReconciliationReadsThePurchasesOfTheModeTheCredentialsName(t *testing
 			}
 			fields = append(fields, field)
 		}
-		if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).Upsert(ctx, tenant.ID, paymentsettings.UpdateInput{
+		if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).UpsertProvider(ctx, tenant.ID, paymentsettings.ProviderInput{
 			Provider: providerID,
 			Enabled:  true,
 			Currency: "JPY",
@@ -331,7 +331,7 @@ func TestDBReconciliationReadsThePaymentKeptBesideABrowserCheckout(t *testing.T)
 	for _, name := range []string{readbacktest.FieldAPIKey, readbacktest.FieldPublicKey} {
 		fields = append(fields, paymentsettings.FieldUpdate{Name: name, Mode: secretupdate.Replace, Value: credentials[name]})
 	}
-	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).Upsert(ctx, tenant.ID, paymentsettings.UpdateInput{
+	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).UpsertProvider(ctx, tenant.ID, paymentsettings.ProviderInput{
 		Provider: providerID,
 		Enabled:  true,
 		Currency: "JPY",

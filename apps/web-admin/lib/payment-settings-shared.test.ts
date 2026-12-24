@@ -3,96 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   paymentProviderCurrencies,
   paymentProviderStatus,
-  paymentSettingsStatus,
   subscriptionPlanProvider,
 } from "./payment-settings-shared";
 import type {
   PaymentProvider,
   TenantPaymentProviderSettings,
   TenantPaymentProviders,
-  TenantPaymentSettings,
 } from "./payment-settings-shared";
-
-const unsetSettings: TenantPaymentSettings = {
-  currency: "",
-  currencyLocked: false,
-  enabled: false,
-  fields: [],
-  provider: "",
-  ready: false,
-};
-
-const settings = (
-  overrides: Partial<TenantPaymentSettings>
-): TenantPaymentSettings => ({
-  ...unsetSettings,
-  ...overrides,
-});
-
-describe("paymentSettingsStatus", () => {
-  it("reports a ready configuration as usable", () => {
-    expect(
-      paymentSettingsStatus(
-        settings({
-          enabled: true,
-          fields: [
-            {
-              configured: true,
-              hint: "sk_test_••••••••KLMN",
-              name: "secret_key",
-            },
-            {
-              configured: true,
-              hint: "whsec_••••••••WXYZ",
-              name: "webhook_secret",
-            },
-          ],
-          provider: "stripe",
-          ready: true,
-        })
-      )
-    ).toBe("ready");
-  });
-
-  it("reports missing configuration when it is enabled without every credential", () => {
-    expect(paymentSettingsStatus(settings({ enabled: true }))).toBe(
-      "incomplete"
-    );
-  });
-
-  it("reports it as disabled when a credential is there but it is off", () => {
-    expect(
-      paymentSettingsStatus(
-        settings({
-          fields: [
-            {
-              configured: true,
-              hint: "sk_test_••••••••KLMN",
-              name: "secret_key",
-            },
-            { configured: false, hint: "", name: "webhook_secret" },
-          ],
-          provider: "stripe",
-        })
-      )
-    ).toBe("disabled");
-  });
-
-  it("reports declared but unstored fields as unconfigured", () => {
-    expect(
-      paymentSettingsStatus(
-        settings({
-          fields: [{ configured: false, hint: "", name: "secret_key" }],
-          provider: "stripe",
-        })
-      )
-    ).toBe("unset");
-  });
-
-  it("reports it as unconfigured when there is nothing", () => {
-    expect(paymentSettingsStatus(unsetSettings)).toBe("unset");
-  });
-});
 
 const provider = (
   id: string,

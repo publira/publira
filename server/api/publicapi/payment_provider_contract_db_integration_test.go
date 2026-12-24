@@ -115,7 +115,7 @@ func (h *contractHarness) NewTenant(t *testing.T, provider paymentprovider.Provi
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	store := paymentsettings.New(dbmodels.New(h.pg.DB), h.encryptor, h.registry, nil, slog.Default())
-	if _, err := store.Upsert(ctx, tenant.ID, paymentsettings.UpdateInput{
+	if _, err := store.UpsertProvider(ctx, tenant.ID, paymentsettings.ProviderInput{
 		Provider: provider.Declaration().ID,
 		Enabled:  true,
 		Currency: currency,

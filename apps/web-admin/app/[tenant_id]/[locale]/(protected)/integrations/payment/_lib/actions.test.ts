@@ -7,7 +7,6 @@ const {
   mockGetTenantCurrency,
   mockRemoveTenantPaymentProvider,
   mockUpdateTag,
-  mockUpdateTenantPaymentSettings,
   mockUpdateTenantPurchaseSettings,
   mockUpdateTenantStorePaymentSettings,
   mockUpdateTenantTipSettings,
@@ -19,7 +18,6 @@ const {
   mockGetTenantCurrency: vi.fn(),
   mockRemoveTenantPaymentProvider: vi.fn(),
   mockUpdateTag: vi.fn(),
-  mockUpdateTenantPaymentSettings: vi.fn(),
   mockUpdateTenantPurchaseSettings: vi.fn(),
   mockUpdateTenantStorePaymentSettings: vi.fn(),
   mockUpdateTenantTipSettings: vi.fn(),
@@ -52,7 +50,6 @@ vi.mock("#lib/payment-settings", () => ({
   removeTenantPaymentProvider: mockRemoveTenantPaymentProvider,
   tenantPaymentSettingsCacheTag: (tenantId: string) =>
     `tenant:${tenantId}:payment-settings`,
-  updateTenantPaymentSettings: mockUpdateTenantPaymentSettings,
   upsertTenantPaymentProvider: mockUpsertTenantPaymentProvider,
 }));
 
@@ -84,7 +81,7 @@ const textFormData = (values: Record<string, string>): FormData => {
   return formData;
 };
 
-const storedPaymentSettings = {
+const heldStripe = {
   enabled: true,
   fields: [
     { configured: true, hint: "sk_test_••••••••KLMN", name: "secret_key" },
@@ -92,6 +89,7 @@ const storedPaymentSettings = {
   ],
   provider: "stripe",
   ready: true,
+  retired: false,
 };
 
 const stripe = {
@@ -122,7 +120,7 @@ const examplePay = {
 const heldProviders = {
   currency: "JPY",
   currencyLocked: false,
-  providers: [{ ...storedPaymentSettings, retired: false }],
+  providers: [heldStripe],
 };
 
 const findProvider = (_tenantId: string, providerId: string) => {
@@ -143,35 +141,23 @@ beforeAll(async () => {
   await import("./actions");
 });
 
-describe("updateTenantPaymentSettingsAction", () => {
+describe("saving a payment provider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
-    mockGetPaymentProvider.mockImplementation(
-      (_tenantId: string, providerId: string) => {
-        const provider = [stripe, examplePay].find(
-          (candidate) => candidate.id === providerId
-        );
-
-        return Promise.resolve(
-          provider
-            ? { ok: true, provider }
-            : { message: "Choose a payment provider.", ok: false }
-        );
-      }
-    );
+    mockGetPaymentProvider.mockImplementation(findProvider);
   });
 
   it("replaces and saves the secrets, then revalidates the cache tag", async () => {
-    mockUpdateTenantPaymentSettings.mockResolvedValueOnce({
+    mockUpsertTenantPaymentProvider.mockResolvedValueOnce({
+      held: heldProviders,
       ok: true,
-      settings: storedPaymentSettings,
     });
 
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({
         credential_secret_key: "sk_test_51NEW",
@@ -185,7 +171,7 @@ describe("updateTenantPaymentSettingsAction", () => {
     );
 
     expect(result).toEqual({
-      message: "The payment settings were saved.",
+      message: "The Stripe settings were saved.",
       ok: true,
     });
     expect(mockGetPaymentProvider).toHaveBeenCalledWith(
@@ -193,7 +179,7 @@ describe("updateTenantPaymentSettingsAction", () => {
       "stripe",
       "en"
     );
-    expect(mockUpdateTenantPaymentSettings).toHaveBeenCalledWith(
+    expect(mockUpsertTenantPaymentProvider).toHaveBeenCalledWith(
       {
         currency: "",
         enabled: true,
@@ -212,14 +198,14 @@ describe("updateTenantPaymentSettingsAction", () => {
   });
 
   it("sends a kept or empty secret as unchanged and can still enable an already registered one", async () => {
-    mockUpdateTenantPaymentSettings.mockResolvedValueOnce({
+    mockUpsertTenantPaymentProvider.mockResolvedValueOnce({
+      held: heldProviders,
       ok: true,
-      settings: storedPaymentSettings,
     });
 
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({
         credential_secret_key_configured: "1",
@@ -234,7 +220,7 @@ describe("updateTenantPaymentSettingsAction", () => {
     );
 
     expect(result?.ok).toBe(true);
-    expect(mockUpdateTenantPaymentSettings).toHaveBeenCalledWith(
+    expect(mockUpsertTenantPaymentProvider).toHaveBeenCalledWith(
       {
         currency: "",
         enabled: true,
@@ -250,14 +236,14 @@ describe("updateTenantPaymentSettingsAction", () => {
   });
 
   it("sends only the fields the chosen provider declares, clearing a removed one", async () => {
-    mockUpdateTenantPaymentSettings.mockResolvedValueOnce({
+    mockUpsertTenantPaymentProvider.mockResolvedValueOnce({
+      held: heldProviders,
       ok: true,
-      settings: storedPaymentSettings,
     });
 
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    await updateTenantPaymentSettingsAction(
+    await saveTenantPaymentProviderAction(
       null,
       textFormData({
         credential_public_key: "pk_test_4242",
@@ -274,7 +260,7 @@ describe("updateTenantPaymentSettingsAction", () => {
       })
     );
 
-    expect(mockUpdateTenantPaymentSettings).toHaveBeenCalledWith(
+    expect(mockUpsertTenantPaymentProvider).toHaveBeenCalledWith(
       {
         currency: "",
         enabled: true,
@@ -291,9 +277,9 @@ describe("updateTenantPaymentSettingsAction", () => {
   });
 
   it("returns a field error per required credential and skips the API when enabling without them", async () => {
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({
         credential_public_key_mode: "replace",
@@ -313,19 +299,19 @@ describe("updateTenantPaymentSettingsAction", () => {
       message: "Please check the information you entered.",
       ok: false,
     });
-    expect(mockUpdateTenantPaymentSettings).not.toHaveBeenCalled();
+    expect(mockUpsertTenantPaymentProvider).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 
   it("saves a disabled provider with nothing stored", async () => {
-    mockUpdateTenantPaymentSettings.mockResolvedValueOnce({
+    mockUpsertTenantPaymentProvider.mockResolvedValueOnce({
+      held: heldProviders,
       ok: true,
-      settings: storedPaymentSettings,
     });
 
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({
         credential_secret_key_mode: "replace",
@@ -339,14 +325,14 @@ describe("updateTenantPaymentSettingsAction", () => {
   });
 
   it("saves the currency the provider charges in, then drops the tenant read prices are shown from", async () => {
-    mockUpdateTenantPaymentSettings.mockResolvedValueOnce({
+    mockUpsertTenantPaymentProvider.mockResolvedValueOnce({
+      held: heldProviders,
       ok: true,
-      settings: storedPaymentSettings,
     });
 
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({
         credential_secret_key_mode: "replace",
@@ -358,7 +344,7 @@ describe("updateTenantPaymentSettingsAction", () => {
     );
 
     expect(result?.ok).toBe(true);
-    expect(mockUpdateTenantPaymentSettings).toHaveBeenCalledWith(
+    expect(mockUpsertTenantPaymentProvider).toHaveBeenCalledWith(
       expect.objectContaining({ currency: "USD", provider: "stripe" }),
       "en"
     );
@@ -366,9 +352,9 @@ describe("updateTenantPaymentSettingsAction", () => {
   });
 
   it("refuses a currency the provider does not charge in", async () => {
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({
         currency: "USD",
@@ -382,13 +368,13 @@ describe("updateTenantPaymentSettingsAction", () => {
       message: expect.any(String),
       ok: false,
     });
-    expect(mockUpdateTenantPaymentSettings).not.toHaveBeenCalled();
+    expect(mockUpsertTenantPaymentProvider).not.toHaveBeenCalled();
   });
 
   it("refuses a provider the server does not register", async () => {
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({ provider: "unknown", tenant_id: "TENANT001" })
     );
@@ -397,13 +383,13 @@ describe("updateTenantPaymentSettingsAction", () => {
       message: "Choose a payment provider.",
       ok: false,
     });
-    expect(mockUpdateTenantPaymentSettings).not.toHaveBeenCalled();
+    expect(mockUpsertTenantPaymentProvider).not.toHaveBeenCalled();
   });
 
   it("does not save when the tenant id and the provider are missing", async () => {
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({})
     );
@@ -417,19 +403,19 @@ describe("updateTenantPaymentSettingsAction", () => {
       ok: false,
     });
     expect(mockGetPaymentProvider).not.toHaveBeenCalled();
-    expect(mockUpdateTenantPaymentSettings).not.toHaveBeenCalled();
+    expect(mockUpsertTenantPaymentProvider).not.toHaveBeenCalled();
   });
 
   it("returns the message and leaves the cache tag alone when the save fails", async () => {
-    mockUpdateTenantPaymentSettings.mockResolvedValueOnce({
+    mockUpsertTenantPaymentProvider.mockResolvedValueOnce({
       message:
         "You do not have permission to perform this action. Go back or use an account that does.",
       ok: false,
     });
 
-    const { updateTenantPaymentSettingsAction } = await import("./actions");
+    const { saveTenantPaymentProviderAction } = await import("./actions");
 
-    const result = await updateTenantPaymentSettingsAction(
+    const result = await saveTenantPaymentProviderAction(
       null,
       textFormData({
         credential_secret_key_mode: "replace",
@@ -448,7 +434,7 @@ describe("updateTenantPaymentSettingsAction", () => {
   });
 });
 
-describe("addTenantPaymentProviderAction and saveTenantPaymentProviderAction", () => {
+describe("adding a payment provider beside the ones held", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
@@ -492,39 +478,10 @@ describe("addTenantPaymentProviderAction and saveTenantPaymentProviderAction", (
       },
       "en"
     );
-    expect(mockUpdateTenantPaymentSettings).not.toHaveBeenCalled();
     expect(mockUpdateTag).toHaveBeenCalledWith(
       "tenant:TENANT001:payment-settings"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
-  });
-
-  it("saves one provider the tenant holds and says which", async () => {
-    mockUpsertTenantPaymentProvider.mockResolvedValueOnce({
-      held: heldProviders,
-      ok: true,
-    });
-
-    const { saveTenantPaymentProviderAction } = await import("./actions");
-
-    const result = await saveTenantPaymentProviderAction(
-      null,
-      textFormData({
-        credential_secret_key_mode: "keep",
-        credential_webhook_secret_mode: "keep",
-        provider: "stripe",
-        tenant_id: "TENANT001",
-      })
-    );
-
-    expect(result).toEqual({
-      message: "The Stripe settings were saved.",
-      ok: true,
-    });
-    expect(mockUpsertTenantPaymentProvider).toHaveBeenCalledWith(
-      expect.objectContaining({ enabled: false, provider: "stripe" }),
-      "en"
-    );
   });
 
   it("asks for the required credentials before turning a new provider on", async () => {
@@ -1339,14 +1296,6 @@ describe("a request from another origin", () => {
 
   it.each([
     [
-      "updateTenantPaymentSettingsAction",
-      async (actions: typeof import("./actions")) =>
-        await actions.updateTenantPaymentSettingsAction(
-          null,
-          providerFormData()
-        ),
-    ],
-    [
       "addTenantPaymentProviderAction",
       async (actions: typeof import("./actions")) =>
         await actions.addTenantPaymentProviderAction(null, providerFormData()),
@@ -1398,7 +1347,6 @@ describe("a request from another origin", () => {
       "cross-origin request"
     );
 
-    expect(mockUpdateTenantPaymentSettings).not.toHaveBeenCalled();
     expect(mockUpsertTenantPaymentProvider).not.toHaveBeenCalled();
     expect(mockRemoveTenantPaymentProvider).not.toHaveBeenCalled();
     expect(mockUpdateTenantPurchaseSettings).not.toHaveBeenCalled();

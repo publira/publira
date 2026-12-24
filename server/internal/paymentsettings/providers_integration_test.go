@@ -140,12 +140,8 @@ func TestStoreHoldsMoreThanOneProvider(t *testing.T) {
 			t.Fatalf("LoadProvider payjp = %v, want its own secret key", err)
 		}
 
-		legacy, err := store.GetPublic(ctx, tenant.ID)
-		if err != nil {
-			t.Fatalf("GetPublic: %v", err)
-		}
-		if legacy.Provider != stripe.ID || !legacy.Ready {
-			t.Fatalf("GetPublic = %+v, want the first provider, Stripe, ready", legacy)
+		if provider, enabled, hint := configProvider(t, ctx, conn, tenant.ID); provider != stripe.ID || !enabled || hint != secrethint.Mask(integrationSecretKey) {
+			t.Fatalf("the previous release reads %s enabled %v hint %q, want the first provider, Stripe, on", provider, enabled, hint)
 		}
 
 		// A checkout started before the removal may still be paid, so the
@@ -356,9 +352,6 @@ func TestStoreHoldsTheCurrencyToEveryProvider(t *testing.T) {
 	if _, err := store.UpsertProvider(ctx, tenant.ID, usd, paymentsettings.AuditMeta{}); !errors.Is(err, paymentsettings.ErrUnsupportedCurrency) {
 		t.Fatalf("moving back to USD beside PAY.JP error = %v, want ErrUnsupportedCurrency", err)
 	}
-	if _, err := store.Upsert(ctx, tenant.ID, paymentsettings.UpdateInput{Provider: stripe.ID, Enabled: true, Currency: "USD"}, paymentsettings.AuditMeta{}); !errors.Is(err, paymentsettings.ErrUnsupportedCurrency) {
-		t.Fatalf("the single-provider save moving to USD beside PAY.JP error = %v, want ErrUnsupportedCurrency", err)
-	}
 }
 
 // The previous release saves the tenant's one provider in
@@ -380,17 +373,7 @@ func TestPreviousReleaseWritesReachTheTenantsProviders(t *testing.T) {
 		}
 
 		// The previous release turns its one provider off.
-		queries := dbmodels.New(conn)
-		row, err := queries.GetTenantPaymentConfigByTenantID(ctx, tenant.ID)
-		if err != nil {
-			t.Fatalf("GetTenantPaymentConfigByTenantID: %v", err)
-		}
-		if _, err := queries.UpsertTenantPaymentConfig(ctx, dbmodels.UpsertTenantPaymentConfigParams{
-			TenantID: tenant.ID, Provider: row.Provider, Enabled: false,
-			CredentialsEncrypted: row.CredentialsEncrypted, CredentialHints: row.CredentialHints, Currency: row.Currency,
-		}); err != nil {
-			t.Fatalf("the previous release's save: %v", err)
-		}
+		previousReleaseSave(t, ctx, conn, tenant.ID, stripe.ID, false, nil)
 		held, err := store.Providers(ctx, tenant.ID)
 		if err != nil {
 			t.Fatalf("Providers: %v", err)
@@ -404,12 +387,9 @@ func TestPreviousReleaseWritesReachTheTenantsProviders(t *testing.T) {
 
 		// The previous release switches its one provider to PAY.JP, which
 		// retires Stripe and leaves PAY.JP the fields it has.
-		switched, err := store.Upsert(ctx, tenant.ID, paymentsettings.UpdateInput{Provider: payjp.ID, Enabled: false}, paymentsettings.AuditMeta{})
-		if err != nil {
-			t.Fatalf("switch to PAY.JP: %v", err)
-		}
-		if field, _ := switched.Field(payjp.FieldSecretKey); switched.Provider != payjp.ID || !field.Configured {
-			t.Fatalf("the switch answers %+v, want PAY.JP with the fields it has", switched)
+		previousReleaseSave(t, ctx, conn, tenant.ID, payjp.ID, false, nil)
+		if provider, _, hint := configProvider(t, ctx, conn, tenant.ID); provider != payjp.ID || hint != secrethint.Mask(integrationPayjpSecretKey) {
+			t.Fatalf("the previous release reads %s hint %q after the switch, want PAY.JP with the fields it has", provider, hint)
 		}
 		held, err = store.Providers(ctx, tenant.ID)
 		if err != nil {
@@ -425,25 +405,30 @@ func TestPreviousReleaseWritesReachTheTenantsProviders(t *testing.T) {
 }
 
 // previousReleaseSave saves the tenant's one provider the way the previous
-// release's paymentsettings.Store.Upsert does: it reads tenant_payment_config,
+// release's UpdateTenantPaymentSettings does, with the statements of that
+// release: it reads tenant_payment_config,
 // carries the stored fields over when provider is the one stored there and
 // starts from none when it is another, replaces the fields in typed, clears
 // the ones in cleared, and writes the row back whole, which a change of the
 // currency alone does too.
 func previousReleaseSave(t *testing.T, ctx context.Context, conn dbmodels.DBTX, tenantID uuid.UUID, provider string, enabled bool, typed map[string]string, cleared ...string) {
 	t.Helper()
-	queries := dbmodels.New(conn)
-	row, err := queries.GetTenantPaymentConfigByTenantID(ctx, tenantID)
-	if err != nil {
+	var storedProvider, currency string
+	var storedEncrypted, storedHints []byte
+	if err := conn.QueryRowContext(ctx, `
+		SELECT provider, credentials_encrypted, credential_hints, currency
+		FROM tenant_payment_config
+		WHERE tenant_id = $1
+	`, tenantID).Scan(&storedProvider, &storedEncrypted, &storedHints, &currency); err != nil {
 		t.Fatalf("the previous release's read: %v", err)
 	}
 	encrypted := map[string]string{}
 	hints := map[string]string{}
-	if row.Provider == provider {
-		if err := json.Unmarshal(row.CredentialsEncrypted, &encrypted); err != nil {
+	if storedProvider == provider {
+		if err := json.Unmarshal(storedEncrypted, &encrypted); err != nil {
 			t.Fatalf("decode stored credentials: %v", err)
 		}
-		if err := json.Unmarshal(row.CredentialHints, &hints); err != nil {
+		if err := json.Unmarshal(storedHints, &hints); err != nil {
 			t.Fatalf("decode stored hints: %v", err)
 		}
 	}
@@ -468,12 +453,70 @@ func previousReleaseSave(t *testing.T, ctx context.Context, conn dbmodels.DBTX, 
 	if err != nil {
 		t.Fatalf("encode hints: %v", err)
 	}
-	if _, err := queries.UpsertTenantPaymentConfig(ctx, dbmodels.UpsertTenantPaymentConfigParams{
-		TenantID: tenantID, Provider: provider, Enabled: enabled,
-		CredentialsEncrypted: encryptedJSON, CredentialHints: hintsJSON, Currency: row.Currency,
-	}); err != nil {
+	if _, err := conn.ExecContext(ctx, `
+		INSERT INTO tenant_payment_config (tenant_id, provider, enabled, credentials_encrypted, credential_hints, currency, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, NOW())
+		ON CONFLICT (tenant_id) DO UPDATE
+		SET provider = EXCLUDED.provider,
+			enabled = EXCLUDED.enabled,
+			credentials_encrypted = EXCLUDED.credentials_encrypted,
+			credential_hints = EXCLUDED.credential_hints,
+			currency = EXCLUDED.currency,
+			updated_at = NOW()
+	`, tenantID, provider, enabled, encryptedJSON, hintsJSON, currency); err != nil {
 		t.Fatalf("the previous release's save of %s: %v", provider, err)
 	}
+}
+
+// A provider added to a tenant that has saved nothing leaves one row for it,
+// whichever release adds it. This release names no provider when it saves the
+// currency, which adds none by itself, and the previous release then reads the
+// provider this one saved after it; the previous release names the provider it
+// is adding, which adds it switched off until it is saved.
+func TestSavingTheFirstCurrencyAddsOnlyTheProviderTheReleaseNames(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+	current := pg.SeedTenant(t, "PAYCURNEW001", "pay-currency-new.example.com", "Pay Currency New")
+	previous := pg.SeedTenant(t, "PAYCUROLD001", "pay-currency-old.example.com", "Pay Currency Old")
+
+	withAdminTenant(t, pg, current.ID, func(ctx context.Context, conn *sql.Conn) {
+		store := newIntegrationStore(t, conn, &bytes.Buffer{})
+		if err := dbmodels.New(conn).SaveTenantCurrency(ctx, dbmodels.SaveTenantCurrencyParams{TenantID: current.ID, Currency: "JPY"}); err != nil {
+			t.Fatalf("SaveTenantCurrency: %v", err)
+		}
+		held, err := store.Providers(ctx, current.ID)
+		if err != nil || len(held.List) != 0 || held.Currency != "JPY" {
+			t.Fatalf("Providers after the currency alone = %+v, %v; want none in JPY", held, err)
+		}
+		if provider, enabled, hint := configProvider(t, ctx, conn, current.ID); provider != "" || enabled || hint != "" {
+			t.Fatalf("the previous release reads %q enabled %v hint %q, want no provider", provider, enabled, hint)
+		}
+
+		if _, err := store.UpsertProvider(ctx, current.ID, payjpProvider(true), paymentsettings.AuditMeta{}); err != nil {
+			t.Fatalf("UpsertProvider payjp: %v", err)
+		}
+		if provider, enabled, hint := configProvider(t, ctx, conn, current.ID); provider != payjp.ID || !enabled || hint != secrethint.Mask(integrationPayjpSecretKey) {
+			t.Fatalf("the previous release reads %q enabled %v hint %q, want PAY.JP on with its fields", provider, enabled, hint)
+		}
+	})
+
+	withAdminTenant(t, pg, previous.ID, func(ctx context.Context, conn *sql.Conn) {
+		if _, err := conn.ExecContext(ctx, `
+			INSERT INTO tenant_payment_config (tenant_id, provider, enabled, currency, updated_at)
+			VALUES ($1, 'stripe', FALSE, 'JPY', NOW())
+			ON CONFLICT (tenant_id) DO UPDATE SET currency = EXCLUDED.currency, updated_at = NOW()
+		`, previous.ID); err != nil {
+			t.Fatalf("the previous release's save of the currency: %v", err)
+		}
+		store := newIntegrationStore(t, conn, &bytes.Buffer{})
+		if _, err := store.UpsertProvider(ctx, previous.ID, stripeProvider(true), paymentsettings.AuditMeta{}); err != nil {
+			t.Fatalf("UpsertProvider stripe: %v", err)
+		}
+		held, err := store.Providers(ctx, previous.ID)
+		if err != nil || !equalIDs(heldIDs(held), stripe.ID) || !held.List[0].Sells() {
+			t.Fatalf("Providers = %+v, %v; want Stripe alone, selling", held, err)
+		}
+	})
 }
 
 // loadRetired answers the credentials of provider, which the tenant holds

@@ -74,7 +74,6 @@ export type {
   TenantAppStorePaymentSettings,
   TenantGooglePlayPaymentSettings,
   TenantPaymentProviderSettings,
-  TenantPaymentSettings,
   TenantStorePaymentSettings,
   TenantStoreProduct,
 } from "../gen/publira/admin/v1/payment_pb.js";

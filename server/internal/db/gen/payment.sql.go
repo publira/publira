@@ -8,7 +8,6 @@ package dbmodels
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -663,27 +662,19 @@ func (q *Queries) GetPurchaseReceiptForTenant(ctx context.Context, arg GetPurcha
 	return i, err
 }
 
-const GetTenantPaymentConfigByTenantID = `-- name: GetTenantPaymentConfigByTenantID :one
-SELECT tenant_id, provider, enabled, created_at, updated_at, credentials_encrypted, credential_hints, currency
+const GetTenantCurrency = `-- name: GetTenantCurrency :one
+SELECT currency
 FROM tenant_payment_config
 WHERE tenant_id = $1
-LIMIT 1
 `
 
-func (q *Queries) GetTenantPaymentConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (TenantPaymentConfig, error) {
-	row := q.db.QueryRowContext(ctx, GetTenantPaymentConfigByTenantID, tenantID)
-	var i TenantPaymentConfig
-	err := row.Scan(
-		&i.TenantID,
-		&i.Provider,
-		&i.Enabled,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.CredentialsEncrypted,
-		&i.CredentialHints,
-		&i.Currency,
-	)
-	return i, err
+// The currency the tenant sells in. Returns no rows while it has saved none,
+// which leaves it on the platform's default.
+func (q *Queries) GetTenantCurrency(ctx context.Context, tenantID uuid.UUID) (string, error) {
+	row := q.db.QueryRowContext(ctx, GetTenantCurrency, tenantID)
+	var currency string
+	err := row.Scan(&currency)
+	return currency, err
 }
 
 const GetTippableEpisodeForTenant = `-- name: GetTippableEpisodeForTenant :one
@@ -2437,16 +2428,12 @@ func (q *Queries) RevokePurchaseForStaff(ctx context.Context, arg RevokePurchase
 const SaveTenantCurrency = `-- name: SaveTenantCurrency :exec
 INSERT INTO tenant_payment_config (
         tenant_id,
-        provider,
-        enabled,
         currency,
         updated_at
     )
 VALUES (
         $1,
         $2,
-        FALSE,
-        $3,
         NOW()
     ) ON CONFLICT (tenant_id) DO
 UPDATE
@@ -2456,17 +2443,13 @@ SET currency = EXCLUDED.currency,
 
 type SaveTenantCurrencyParams struct {
 	TenantID uuid.UUID `json:"tenant_id"`
-	Provider string    `json:"provider"`
 	Currency string    `json:"currency"`
 }
 
 // Stores the currency the tenant sells in, and creates the tenant's settings
-// row with it when there is none yet, which names the provider being added
-// and leaves payments off until that provider is saved. Changing the currency
-// alone leaves the provider columns, which the previous release reads, as
-// they are.
+// row with it when there is none yet.
 func (q *Queries) SaveTenantCurrency(ctx context.Context, arg SaveTenantCurrencyParams) error {
-	_, err := q.db.ExecContext(ctx, SaveTenantCurrency, arg.TenantID, arg.Provider, arg.Currency)
+	_, err := q.db.ExecContext(ctx, SaveTenantCurrency, arg.TenantID, arg.Currency)
 	return err
 }
 
@@ -2515,57 +2498,4 @@ func (q *Queries) TenantHasPurchases(ctx context.Context, tenantID uuid.UUID) (b
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const UpsertTenantPaymentConfig = `-- name: UpsertTenantPaymentConfig :one
-INSERT INTO tenant_payment_config (
-        tenant_id,
-        provider,
-        enabled,
-        credentials_encrypted,
-        credential_hints,
-        currency,
-        updated_at
-    )
-VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (tenant_id) DO
-UPDATE
-SET provider = EXCLUDED.provider,
-    enabled = EXCLUDED.enabled,
-    credentials_encrypted = EXCLUDED.credentials_encrypted,
-    credential_hints = EXCLUDED.credential_hints,
-    currency = EXCLUDED.currency,
-    updated_at = NOW()
-RETURNING tenant_id, provider, enabled, created_at, updated_at, credentials_encrypted, credential_hints, currency
-`
-
-type UpsertTenantPaymentConfigParams struct {
-	TenantID             uuid.UUID       `json:"tenant_id"`
-	Provider             string          `json:"provider"`
-	Enabled              bool            `json:"enabled"`
-	CredentialsEncrypted json.RawMessage `json:"credentials_encrypted"`
-	CredentialHints      json.RawMessage `json:"credential_hints"`
-	Currency             string          `json:"currency"`
-}
-
-func (q *Queries) UpsertTenantPaymentConfig(ctx context.Context, arg UpsertTenantPaymentConfigParams) (TenantPaymentConfig, error) {
-	row := q.db.QueryRowContext(ctx, UpsertTenantPaymentConfig,
-		arg.TenantID,
-		arg.Provider,
-		arg.Enabled,
-		arg.CredentialsEncrypted,
-		arg.CredentialHints,
-		arg.Currency,
-	)
-	var i TenantPaymentConfig
-	err := row.Scan(
-		&i.TenantID,
-		&i.Provider,
-		&i.Enabled,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.CredentialsEncrypted,
-		&i.CredentialHints,
-		&i.Currency,
-	)
-	return i, err
 }

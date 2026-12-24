@@ -89,7 +89,7 @@ func newStoredCheckoutEnvWith(t *testing.T, fixture readbackFixture, adjust func
 			fields = append(fields, paymentsettings.FieldUpdate{Name: field.Name, Mode: secretupdate.Replace, Value: value})
 		}
 	}
-	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).Upsert(ctx, tenant.ID, paymentsettings.UpdateInput{
+	if _, err := paymentsettings.New(dbmodels.New(pg.DB), encryptor, registry, nil, slog.Default()).UpsertProvider(ctx, tenant.ID, paymentsettings.ProviderInput{
 		Provider: fixture.Provider().Declaration().ID,
 		Enabled:  true,
 		Fields:   fields,

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -141,16 +140,22 @@ func (s *Store) UpsertProvider(ctx context.Context, tenantID uuid.UUID, input Pr
 	}
 	declaration := provider.Declaration()
 
-	// Taken before the current currency is read, as Upsert takes it, and so
-	// that two saves of the tenant's providers do not interleave.
+	// Taken before the current currency is read, so that a price written
+	// against it (CheckPriceCurrency) cannot commit in between and be left an
+	// amount of the currency this save changes it to, and so that two saves of
+	// the tenant's providers do not interleave.
 	if err := s.queries.LockTenantCurrency(ctx, tenantID); err != nil {
 		return Providers{}, fmt.Errorf("hold the tenant currency: %w", err)
 	}
-	settings, found, err := s.loadRow(ctx, tenantID)
+	current, saved, err := tenantCurrency(ctx, s.queries, tenantID)
 	if err != nil {
+		s.logger.ErrorContext(ctx, "failed to load the tenant currency",
+			"tenant_id", tenantID,
+			"error", err,
+		)
 		return Providers{}, err
 	}
-	currency, currencyChanged, _, err := s.resolveCurrency(ctx, tenantID, settings, found, input.Currency)
+	currency, currencyChanged, err := s.resolveCurrency(ctx, tenantID, current, input.Currency)
 	if err != nil {
 		return Providers{}, err
 	}
@@ -188,13 +193,13 @@ func (s *Store) UpsertProvider(ctx context.Context, tenantID uuid.UUID, input Pr
 		return Providers{}, err
 	}
 
-	// The settings row holds the currency, and is the one the previous
-	// release reads the tenant's first provider from, so it is there before
-	// the provider is.
-	if !found || currencyChanged {
+	// Saved even when it is the platform's default, so that a later change of
+	// the default does not move the prices of a tenant with a provider. The row
+	// is also the one a trigger copies the tenant's first provider into for the
+	// previous release, so it is there before the provider is.
+	if !saved || currencyChanged {
 		if err := s.queries.SaveTenantCurrency(ctx, dbmodels.SaveTenantCurrencyParams{
 			TenantID: tenantID,
-			Provider: declaration.ID,
 			Currency: currency,
 		}); err != nil {
 			s.logger.ErrorContext(ctx, "failed to persist the tenant currency",
@@ -373,13 +378,13 @@ func (s *Store) PlanProvider(held []ProviderConfig, retired bool) (ProviderConfi
 	return ProviderConfig{}, nil, false
 }
 
-// othersCharge refuses currency when a provider of rows, other than the ones
-// except names, sells for the tenant and does not charge in it. A retired
+// othersCharge refuses currency when a provider of rows, other than saving,
+// the one being saved, sells for the tenant and does not charge in it. A retired
 // provider sells nothing more, so it holds the currency to nothing, and one
 // this build does not register sells nothing either.
-func (s *Store) othersCharge(rows []dbmodels.TenantPaymentProvider, currency string, except ...string) error {
+func (s *Store) othersCharge(rows []dbmodels.TenantPaymentProvider, currency, saving string) error {
 	for _, row := range rows {
-		if row.RetiredAt.Valid || slices.Contains(except, row.Provider) {
+		if row.RetiredAt.Valid || row.Provider == saving {
 			continue
 		}
 		other, ok := s.providers.Lookup(row.Provider)

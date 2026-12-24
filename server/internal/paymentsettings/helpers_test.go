@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -33,12 +32,11 @@ func testEncryptor(t *testing.T) *secretcrypto.Manager {
 	return mgr
 }
 
-// memoryPaymentQueries keeps a tenant's settings row and its providers apart,
-// and keeps the first provider in the settings row as the database's triggers
-// do.
+// memoryPaymentQueries keeps each tenant's saved currency and its providers.
 type memoryPaymentQueries struct {
-	mu       sync.Mutex
-	byTenant map[uuid.UUID]dbmodels.TenantPaymentConfig
+	mu sync.Mutex
+	// currencies holds the currency of each tenant that has saved one.
+	currencies map[uuid.UUID]string
 	// providers holds each tenant's providers in the order it added them.
 	providers map[uuid.UUID][]dbmodels.TenantPaymentProvider
 	// open holds the providers, as tenant id and provider, that still have
@@ -56,7 +54,7 @@ const testPlatformCurrency = "JPY"
 
 func newMemoryPaymentQueries() *memoryPaymentQueries {
 	return &memoryPaymentQueries{
-		byTenant:         make(map[uuid.UUID]dbmodels.TenantPaymentConfig),
+		currencies:       make(map[uuid.UUID]string),
 		providers:        make(map[uuid.UUID][]dbmodels.TenantPaymentProvider),
 		open:             make(map[string]bool),
 		purchased:        make(map[uuid.UUID]bool),
@@ -80,150 +78,21 @@ func (m *memoryPaymentQueries) TenantHasPurchases(_ context.Context, tenantID uu
 	return m.purchased[tenantID], nil
 }
 
-func (m *memoryPaymentQueries) GetTenantPaymentConfigByTenantID(_ context.Context, tenantID uuid.UUID) (dbmodels.TenantPaymentConfig, error) {
+func (m *memoryPaymentQueries) GetTenantCurrency(_ context.Context, tenantID uuid.UUID) (string, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	row, ok := m.byTenant[tenantID]
+	currency, ok := m.currencies[tenantID]
 	if !ok {
-		return dbmodels.TenantPaymentConfig{}, sql.ErrNoRows
+		return "", sql.ErrNoRows
 	}
-	return row, nil
-}
-
-func (m *memoryPaymentQueries) UpsertTenantPaymentConfig(_ context.Context, arg dbmodels.UpsertTenantPaymentConfigParams) (dbmodels.TenantPaymentConfig, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	existing := m.byTenant[arg.TenantID]
-	row := dbmodels.TenantPaymentConfig{
-		TenantID:             arg.TenantID,
-		Provider:             arg.Provider,
-		Enabled:              arg.Enabled,
-		CredentialsEncrypted: arg.CredentialsEncrypted,
-		CredentialHints:      arg.CredentialHints,
-		Currency:             arg.Currency,
-		CreatedAt:            existing.CreatedAt,
-		UpdatedAt:            existing.UpdatedAt,
-	}
-	// The trigger writes the provider's fields back after the row is
-	// returned, so the caller is answered what it sent.
-	shown := ""
-	if previous, ok := m.byTenant[arg.TenantID]; ok {
-		shown = previous.Provider
-	}
-	saved := m.replaceFirstProvider(row, shown)
-	stored := row
-	stored.CredentialsEncrypted = saved.CredentialsEncrypted
-	stored.CredentialHints = saved.CredentialHints
-	m.byTenant[arg.TenantID] = stored
-	return row, nil
+	return currency, nil
 }
 
 func (m *memoryPaymentQueries) SaveTenantCurrency(_ context.Context, arg dbmodels.SaveTenantCurrencyParams) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	row, ok := m.byTenant[arg.TenantID]
-	if !ok {
-		row = dbmodels.TenantPaymentConfig{
-			TenantID:             arg.TenantID,
-			Provider:             arg.Provider,
-			CredentialsEncrypted: json.RawMessage(`{}`),
-			CredentialHints:      json.RawMessage(`{}`),
-		}
-		m.byTenant[arg.TenantID] = row
-		m.replaceFirstProvider(row, "")
-	}
-	row.Currency = arg.Currency
-	m.byTenant[arg.TenantID] = row
+	m.currencies[arg.TenantID] = arg.Currency
 	return nil
-}
-
-// replaceFirstProvider is tenant_payment_config_write_providers: row's
-// provider takes the place of the first one that is not retired, which is
-// retired when it is another, and answers the provider as saved. A retired
-// provider saved switched off stays retired and as on as it was. shown is the
-// provider the settings row showed before the write, whose fields row holds
-// in full.
-func (m *memoryPaymentQueries) replaceFirstProvider(row dbmodels.TenantPaymentConfig, shown string) dbmodels.TenantPaymentProvider {
-	held := m.providers[row.TenantID]
-	first := slices.IndexFunc(held, func(p dbmodels.TenantPaymentProvider) bool { return !p.RetiredAt.Valid })
-	if first >= 0 && held[first].Provider != row.Provider {
-		held[first].RetiredAt = sql.NullTime{Time: time.Now(), Valid: true}
-	}
-	provider := dbmodels.TenantPaymentProvider{
-		ID:                   uuid.Must(uuid.NewV7()),
-		TenantID:             row.TenantID,
-		Provider:             row.Provider,
-		Enabled:              row.Enabled,
-		CredentialsEncrypted: row.CredentialsEncrypted,
-		CredentialHints:      row.CredentialHints,
-	}
-	if at := slices.IndexFunc(held, func(p dbmodels.TenantPaymentProvider) bool { return p.Provider == row.Provider }); at >= 0 {
-		provider.ID = held[at].ID
-		if !row.Enabled {
-			provider.Enabled = held[at].Enabled && held[at].RetiredAt.Valid
-			provider.RetiredAt = held[at].RetiredAt
-		}
-		if row.Provider != shown {
-			provider.CredentialsEncrypted = mergeObjects(held[at].CredentialsEncrypted, row.CredentialsEncrypted)
-			provider.CredentialHints = mergeObjects(held[at].CredentialHints, row.CredentialHints)
-		}
-		if first < 0 || at <= first {
-			held[at] = provider
-			m.providers[row.TenantID] = held
-			return provider
-		}
-		held = slices.Delete(held, at, at+1)
-	}
-	if first >= 0 {
-		held = slices.Insert(held, first+1, provider)
-	} else {
-		held = append(held, provider)
-	}
-	m.providers[row.TenantID] = held
-	return provider
-}
-
-// shownProvider answers the index of the provider the settings row shows:
-// the first that is not retired, or the first retired one when every one is,
-// or -1 when there is none.
-func shownProvider(held []dbmodels.TenantPaymentProvider) int {
-	if first := slices.IndexFunc(held, func(p dbmodels.TenantPaymentProvider) bool { return !p.RetiredAt.Valid }); first >= 0 {
-		return first
-	}
-	if len(held) == 0 {
-		return -1
-	}
-	return 0
-}
-
-// mergeObjects is jsonb's ||: added's keys over stored's.
-func mergeObjects(stored, added json.RawMessage) json.RawMessage {
-	merged := map[string]json.RawMessage{}
-	_ = json.Unmarshal(stored, &merged)
-	_ = json.Unmarshal(added, &merged)
-	out, _ := json.Marshal(merged)
-	return out
-}
-
-// writeFirstProvider is tenant_payment_providers_write_config.
-func (m *memoryPaymentQueries) writeFirstProvider(tenantID uuid.UUID) {
-	row, ok := m.byTenant[tenantID]
-	if !ok {
-		return
-	}
-	held := m.providers[tenantID]
-	if at := shownProvider(held); at < 0 {
-		row.Enabled = false
-		row.CredentialsEncrypted = json.RawMessage(`{}`)
-		row.CredentialHints = json.RawMessage(`{}`)
-	} else {
-		provider := held[at]
-		row.Provider = provider.Provider
-		row.Enabled = provider.Enabled && !provider.RetiredAt.Valid
-		row.CredentialsEncrypted = provider.CredentialsEncrypted
-		row.CredentialHints = provider.CredentialHints
-	}
-	m.byTenant[tenantID] = row
 }
 
 func (m *memoryPaymentQueries) ListTenantPaymentProviders(_ context.Context, tenantID uuid.UUID) ([]dbmodels.TenantPaymentProvider, error) {
@@ -262,7 +131,6 @@ func (m *memoryPaymentQueries) UpsertTenantPaymentProvider(_ context.Context, ar
 		held = append(held, row)
 	}
 	m.providers[arg.TenantID] = held
-	m.writeFirstProvider(arg.TenantID)
 	return row, nil
 }
 
@@ -277,7 +145,6 @@ func (m *memoryPaymentQueries) RetireTenantPaymentProvider(_ context.Context, ar
 	if !held[at].RetiredAt.Valid {
 		held[at].RetiredAt = sql.NullTime{Time: time.Now(), Valid: true}
 	}
-	m.writeFirstProvider(arg.TenantID)
 	return held[at], nil
 }
 
@@ -290,7 +157,6 @@ func (m *memoryPaymentQueries) DeleteTenantPaymentProvider(_ context.Context, ar
 		return 0, nil
 	}
 	m.providers[arg.TenantID] = slices.Delete(held, at, at+1)
-	m.writeFirstProvider(arg.TenantID)
 	return 1, nil
 }
 

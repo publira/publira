@@ -28,12 +28,6 @@ const (
 	// AdminPaymentSettingsServiceListPaymentProvidersProcedure is the procedure name of the
 	// AdminPaymentSettingsService's ListPaymentProviders RPC.
 	AdminPaymentSettingsServiceListPaymentProvidersProcedure = "/publira.admin.v1.AdminPaymentSettingsService/ListPaymentProviders"
-	// AdminPaymentSettingsServiceGetTenantPaymentSettingsProcedure is the procedure name of the
-	// AdminPaymentSettingsService's GetTenantPaymentSettings RPC.
-	AdminPaymentSettingsServiceGetTenantPaymentSettingsProcedure = "/publira.admin.v1.AdminPaymentSettingsService/GetTenantPaymentSettings"
-	// AdminPaymentSettingsServiceUpdateTenantPaymentSettingsProcedure is the procedure name of the
-	// AdminPaymentSettingsService's UpdateTenantPaymentSettings RPC.
-	AdminPaymentSettingsServiceUpdateTenantPaymentSettingsProcedure = "/publira.admin.v1.AdminPaymentSettingsService/UpdateTenantPaymentSettings"
 	// AdminPaymentSettingsServiceListTenantPaymentProvidersProcedure is the procedure name of the
 	// AdminPaymentSettingsService's ListTenantPaymentProviders RPC.
 	AdminPaymentSettingsServiceListTenantPaymentProvidersProcedure = "/publira.admin.v1.AdminPaymentSettingsService/ListTenantPaymentProviders"
@@ -60,20 +54,6 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_payment_proto.Services().ByName("AdminPaymentSettingsService").Methods().ByName("ListPaymentProviders"),
 			Procedure:  AdminPaymentSettingsServiceListPaymentProvidersProcedure,
-		}
-	})
-	adminPaymentSettingsServiceGetTenantPaymentSettingsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_publira_admin_v1_payment_proto.Services().ByName("AdminPaymentSettingsService").Methods().ByName("GetTenantPaymentSettings"),
-			Procedure:  AdminPaymentSettingsServiceGetTenantPaymentSettingsProcedure,
-		}
-	})
-	adminPaymentSettingsServiceUpdateTenantPaymentSettingsSpec = sync.OnceValue(func() connect.Spec {
-		return connect.Spec{
-			StreamType: connect.StreamTypeUnary,
-			Schema:     v1.File_publira_admin_v1_payment_proto.Services().ByName("AdminPaymentSettingsService").Methods().ByName("UpdateTenantPaymentSettings"),
-			Procedure:  AdminPaymentSettingsServiceUpdateTenantPaymentSettingsProcedure,
 		}
 	})
 	adminPaymentSettingsServiceListTenantPaymentProvidersSpec = sync.OnceValue(func() connect.Spec {
@@ -125,25 +105,6 @@ var (
 type AdminPaymentSettingsServiceClient interface {
 	// Minimum role: tenant_admin.
 	ListPaymentProviders(context.Context, *v1.ListPaymentProvidersRequest) (*v1.ListPaymentProvidersResponse, error)
-	// The first provider the tenant holds that is not retired, or the first
-	// retired one, switched off, when every one is, replaced by
-	// ListTenantPaymentProviders.
-	//
-	// Minimum role: tenant_admin.
-	//
-	// Deprecated: do not use.
-	GetTenantPaymentSettings(context.Context, *v1.GetTenantPaymentSettingsRequest) (*v1.GetTenantPaymentSettingsResponse, error)
-	// Saves the provider GetTenantPaymentSettings answers, replaced by
-	// UpsertTenantPaymentProvider. Naming another provider puts it in the first
-	// one's place and retires the first one, which keeps its credentials, and
-	// leaves the tenant's other providers as they are. A retired provider saved
-	// switched off stays retired.
-	//
-	// Requires a recent re-authentication.
-	// Minimum role: tenant_admin.
-	//
-	// Deprecated: do not use.
-	UpdateTenantPaymentSettings(context.Context, *v1.UpdateTenantPaymentSettingsRequest) (*v1.UpdateTenantPaymentSettingsResponse, error)
 	// Minimum role: tenant_admin.
 	ListTenantPaymentProviders(context.Context, *v1.ListTenantPaymentProvidersRequest) (*v1.ListTenantPaymentProvidersResponse, error)
 	// Requires a recent re-authentication.
@@ -172,25 +133,6 @@ func NewAdminPaymentSettingsServiceClient(client *connect.Client) AdminPaymentSe
 type AdminPaymentSettingsServiceHandler interface {
 	// Minimum role: tenant_admin.
 	ListPaymentProviders(context.Context, *v1.ListPaymentProvidersRequest) (*v1.ListPaymentProvidersResponse, error)
-	// The first provider the tenant holds that is not retired, or the first
-	// retired one, switched off, when every one is, replaced by
-	// ListTenantPaymentProviders.
-	//
-	// Minimum role: tenant_admin.
-	//
-	// Deprecated: do not use.
-	GetTenantPaymentSettings(context.Context, *v1.GetTenantPaymentSettingsRequest) (*v1.GetTenantPaymentSettingsResponse, error)
-	// Saves the provider GetTenantPaymentSettings answers, replaced by
-	// UpsertTenantPaymentProvider. Naming another provider puts it in the first
-	// one's place and retires the first one, which keeps its credentials, and
-	// leaves the tenant's other providers as they are. A retired provider saved
-	// switched off stays retired.
-	//
-	// Requires a recent re-authentication.
-	// Minimum role: tenant_admin.
-	//
-	// Deprecated: do not use.
-	UpdateTenantPaymentSettings(context.Context, *v1.UpdateTenantPaymentSettingsRequest) (*v1.UpdateTenantPaymentSettingsResponse, error)
 	// Minimum role: tenant_admin.
 	ListTenantPaymentProviders(context.Context, *v1.ListTenantPaymentProvidersRequest) (*v1.ListTenantPaymentProvidersResponse, error)
 	// Requires a recent re-authentication.
@@ -213,8 +155,6 @@ func RegisterAdminPaymentSettingsServiceHandler(server *connect.Server, svc Admi
 	adapter := adminPaymentSettingsServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: adminPaymentSettingsServiceListPaymentProvidersSpec(), Handler: adapter.listPaymentProviders},
-		connect.Method{Spec: adminPaymentSettingsServiceGetTenantPaymentSettingsSpec(), Handler: adapter.getTenantPaymentSettings},
-		connect.Method{Spec: adminPaymentSettingsServiceUpdateTenantPaymentSettingsSpec(), Handler: adapter.updateTenantPaymentSettings},
 		connect.Method{Spec: adminPaymentSettingsServiceListTenantPaymentProvidersSpec(), Handler: adapter.listTenantPaymentProviders},
 		connect.Method{Spec: adminPaymentSettingsServiceUpsertTenantPaymentProviderSpec(), Handler: adapter.upsertTenantPaymentProvider},
 		connect.Method{Spec: adminPaymentSettingsServiceRemoveTenantPaymentProviderSpec(), Handler: adapter.removeTenantPaymentProvider},
@@ -229,14 +169,6 @@ type UnimplementedAdminPaymentSettingsServiceHandler struct{}
 
 func (UnimplementedAdminPaymentSettingsServiceHandler) ListPaymentProviders(context.Context, *v1.ListPaymentProvidersRequest) (*v1.ListPaymentProvidersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminPaymentSettingsService.ListPaymentProviders is not implemented")
-}
-
-func (UnimplementedAdminPaymentSettingsServiceHandler) GetTenantPaymentSettings(context.Context, *v1.GetTenantPaymentSettingsRequest) (*v1.GetTenantPaymentSettingsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminPaymentSettingsService.GetTenantPaymentSettings is not implemented")
-}
-
-func (UnimplementedAdminPaymentSettingsServiceHandler) UpdateTenantPaymentSettings(context.Context, *v1.UpdateTenantPaymentSettingsRequest) (*v1.UpdateTenantPaymentSettingsResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminPaymentSettingsService.UpdateTenantPaymentSettings is not implemented")
 }
 
 func (UnimplementedAdminPaymentSettingsServiceHandler) ListTenantPaymentProviders(context.Context, *v1.ListTenantPaymentProvidersRequest) (*v1.ListTenantPaymentProvidersResponse, error) {
@@ -270,22 +202,6 @@ type adminPaymentSettingsServiceClient struct {
 func (c *adminPaymentSettingsServiceClient) ListPaymentProviders(ctx context.Context, req *v1.ListPaymentProvidersRequest) (*v1.ListPaymentProvidersResponse, error) {
 	var res v1.ListPaymentProvidersResponse
 	if err := c.client.CallUnary(ctx, adminPaymentSettingsServiceListPaymentProvidersSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *adminPaymentSettingsServiceClient) GetTenantPaymentSettings(ctx context.Context, req *v1.GetTenantPaymentSettingsRequest) (*v1.GetTenantPaymentSettingsResponse, error) {
-	var res v1.GetTenantPaymentSettingsResponse
-	if err := c.client.CallUnary(ctx, adminPaymentSettingsServiceGetTenantPaymentSettingsSpec(), req, &res); err != nil {
-		return nil, err
-	}
-	return &res, nil
-}
-
-func (c *adminPaymentSettingsServiceClient) UpdateTenantPaymentSettings(ctx context.Context, req *v1.UpdateTenantPaymentSettingsRequest) (*v1.UpdateTenantPaymentSettingsResponse, error) {
-	var res v1.UpdateTenantPaymentSettingsResponse
-	if err := c.client.CallUnary(ctx, adminPaymentSettingsServiceUpdateTenantPaymentSettingsSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -349,30 +265,6 @@ func (h adminPaymentSettingsServiceHandler) listPaymentProviders(ctx context.Con
 		return err
 	}
 	res, err := h.svc.ListPaymentProviders(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h adminPaymentSettingsServiceHandler) getTenantPaymentSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.GetTenantPaymentSettingsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.GetTenantPaymentSettings(ctx, &req)
-	if err != nil {
-		return err
-	}
-	return stream.Send(res)
-}
-
-func (h adminPaymentSettingsServiceHandler) updateTenantPaymentSettings(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
-	var req v1.UpdateTenantPaymentSettingsRequest
-	if err := stream.Receive(&req); err != nil {
-		return err
-	}
-	res, err := h.svc.UpdateTenantPaymentSettings(ctx, &req)
 	if err != nil {
 		return err
 	}
