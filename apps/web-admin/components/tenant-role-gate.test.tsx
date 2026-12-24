@@ -21,15 +21,24 @@ import {
   TenantEditorRoute,
 } from "./tenant-role-gate";
 
-const { mockNotFound } = vi.hoisted(() => ({
+const { mockNotFound, mockRedirect } = vi.hoisted(() => ({
   mockNotFound: vi.fn(() => {
     throw new Error("NEXT_HTTP_ERROR_FALLBACK;404");
+  }),
+  mockRedirect: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT:${path}`);
   }),
 }));
 
 vi.mock("next/navigation", () => ({
   notFound: mockNotFound,
-  redirect: vi.fn(),
+  redirect: mockRedirect,
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: () => Promise.resolve({ get: vi.fn() }),
+  headers: () =>
+    Promise.resolve(new Headers({ "x-publira-return-to": "/readers" })),
 }));
 
 vi.mock("#components/message", () => ({
@@ -107,6 +116,46 @@ describe("TenantEditorRoute", () => {
       TenantEditorRoute({ children: <h1>New series</h1> })
     ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
+});
+
+describe.each([
+  { Route: TenantAdminRoute, name: "TenantAdminRoute" },
+  { Route: TenantEditorRoute, name: "TenantEditorRoute" },
+])("$name without a role it knows", ({ Route }) => {
+  it("answers not found when the operator could not be read", async () => {
+    vi.mocked(getAdminCurrentUser).mockResolvedValue({
+      ok: false,
+      requiresSignIn: false,
+    });
+
+    await expect(Route({ children: <h1>Readers</h1> })).rejects.toThrow(
+      "NEXT_HTTP_ERROR_FALLBACK;404"
+    );
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("sends an operator whose session was refused to sign in", async () => {
+    vi.mocked(getAdminCurrentUser).mockResolvedValue({
+      ok: false,
+      requiresSignIn: true,
+    });
+
+    await expect(Route({ children: <h1>Readers</h1> })).rejects.toThrow(
+      "NEXT_REDIRECT:/login?next=%2Freaders&reason=session_revoked"
+    );
+    expect(mockNotFound).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "tenant_owner"])(
+    "answers not found to the unknown role %j",
+    async (role) => {
+      signedInAs(role);
+
+      await expect(Route({ children: <h1>Readers</h1> })).rejects.toThrow(
+        "NEXT_HTTP_ERROR_FALLBACK;404"
+      );
+    }
+  );
 });
 
 describe("TenantAdminOnly", () => {
