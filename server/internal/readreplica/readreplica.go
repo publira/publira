@@ -30,12 +30,13 @@
 package readreplica
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -250,14 +251,14 @@ const copyBatch = 1000
 // Copy hands what a read made on the replica answered to write, which writes
 // it on the primary. rows is that read, one JSON object per row in its only
 // column, and write is given them as a JSON array of at most copyBatch rows at
-// a time and reports how many rows it wrote. Copy closes rows and reports the
-// total.
-func Copy(rows *sql.Rows, write func(batch string) (int64, error)) (int64, error) {
+// a time, valid until it returns, and reports how many rows it wrote. Copy
+// closes rows and reports the total.
+func Copy(rows *sql.Rows, write func(batch json.RawMessage) (int64, error)) (int64, error) {
 	defer rows.Close() //nolint:errcheck
 
 	var (
 		total int64
-		batch strings.Builder
+		batch bytes.Buffer
 		count int
 	)
 	flush := func() error {
@@ -265,7 +266,7 @@ func Copy(rows *sql.Rows, write func(batch string) (int64, error)) (int64, error
 			return nil
 		}
 		batch.WriteByte(']')
-		written, err := write(batch.String())
+		written, err := write(batch.Bytes())
 		if err != nil {
 			return err
 		}

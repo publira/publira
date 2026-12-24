@@ -12,6 +12,60 @@ import (
 	"github.com/google/uuid"
 )
 
+const CountExpiredContentEvents = `-- name: CountExpiredContentEvents :one
+SELECT count(*)
+FROM content_events old
+WHERE old.tenant_id = $1
+    AND old.occurred_at < $2
+`
+
+type CountExpiredContentEventsParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Cutoff   time.Time `json:"cutoff"`
+}
+
+// What DeleteExpiredContentEvents would delete, for a dry run.
+func (q *Queries) CountExpiredContentEvents(ctx context.Context, arg CountExpiredContentEventsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, CountExpiredContentEvents, arg.TenantID, arg.Cutoff)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const DeleteExpiredContentEvents = `-- name: DeleteExpiredContentEvents :execrows
+WITH expired AS (
+    SELECT old.id
+    FROM content_events old
+    WHERE old.tenant_id = $1
+        AND old.occurred_at < $2
+    ORDER BY old.occurred_at
+    LIMIT $3::bigint
+    FOR UPDATE SKIP LOCKED
+)
+DELETE FROM content_events ce
+USING expired
+WHERE ce.id = expired.id
+`
+
+type DeleteExpiredContentEventsParams struct {
+	TenantID  uuid.UUID `json:"tenant_id"`
+	Cutoff    time.Time `json:"cutoff"`
+	ChunkSize int64     `json:"chunk_size"`
+}
+
+// Removes at most chunk_size of the tenant's events older than cutoff. The
+// ordered subquery is what keeps a chunk bounded:
+// idx_content_events_tenant_occurred_at hands back the tenant's oldest rows
+// without scanning the table. SKIP LOCKED then keeps two overlapping runs from
+// serializing on the same rows: whatever one run skips, the next one picks up.
+func (q *Queries) DeleteExpiredContentEvents(ctx context.Context, arg DeleteExpiredContentEventsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, DeleteExpiredContentEvents, arg.TenantID, arg.Cutoff, arg.ChunkSize)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const ListContentEventPurgesAcrossTenants = `-- name: ListContentEventPurgesAcrossTenants :many
 SELECT tenant_id, purged_before
 FROM content_event_purges

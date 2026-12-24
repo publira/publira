@@ -3,6 +3,7 @@ package readreplica_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -259,7 +260,7 @@ func TestDBCopy(t *testing.T) {
 		sizes []int
 		sum   int
 	)
-	total, err := readreplica.Copy(rows, func(batch string) (int64, error) {
+	total, err := readreplica.Copy(rows, func(batch json.RawMessage) (int64, error) {
 		var got struct{ Count, Sum int }
 		if err := db.QueryRowContext(t.Context(),
 			"SELECT count(*), sum((r->>'n')::int) FROM jsonb_array_elements($1::jsonb) AS r", batch,
@@ -284,7 +285,7 @@ func TestDBCopy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("query: %v", err)
 	}
-	if total, err := readreplica.Copy(empty, func(string) (int64, error) {
+	if total, err := readreplica.Copy(empty, func(json.RawMessage) (int64, error) {
 		t.Fatal("write was called for a read that answered nothing")
 		return 0, nil
 	}); err != nil || total != 0 {

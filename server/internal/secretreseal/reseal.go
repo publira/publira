@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
 )
@@ -289,11 +290,7 @@ func SealedColumns(ctx context.Context, db *sql.DB) ([]Column, error) {
 // role may read the record, and none may write it.
 func RefusesUnbound(db *sql.DB) secretcrypto.Refusal {
 	return func(ctx context.Context) (bool, error) {
-		var refused bool
-		// Qualified, so that a temporary table of the same name, which any
-		// app role may create, does not answer in its place.
-		err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM public.secret_seal_state)`).Scan(&refused)
-		return refused, err
+		return dbmodels.New(db).RefusesUnboundSecrets(ctx)
 	}
 }
 
@@ -303,9 +300,7 @@ func RefusesUnbound(db *sql.DB) secretcrypto.Refusal {
 // earlier release wrote without looking for such a value.
 func RefusesPlaintext(db *sql.DB) secretcrypto.Refusal {
 	return func(ctx context.Context) (bool, error) {
-		var refused bool
-		err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM public.secret_seal_state WHERE plaintext_refused_at IS NOT NULL)`).Scan(&refused)
-		return refused, err
+		return dbmodels.New(db).RefusesPlaintextSecrets(ctx)
 	}
 }
 
@@ -368,10 +363,7 @@ func Run(ctx context.Context, db *sql.DB, sealer Sealer, opts Options) (Report, 
 	if report.Unreadable() > 0 {
 		return report, nil
 	}
-	if _, err := db.ExecContext(ctx, `
-		INSERT INTO public.secret_seal_state AS state (plaintext_refused_at) VALUES (now())
-		ON CONFLICT (singleton) DO UPDATE SET plaintext_refused_at = EXCLUDED.plaintext_refused_at
-		WHERE state.plaintext_refused_at IS NULL`); err != nil {
+	if err := dbmodels.New(db).RecordEverySecretSealed(ctx); err != nil {
 		return report, fmt.Errorf("record that every stored value is sealed and bound: %w", err)
 	}
 	return report, nil

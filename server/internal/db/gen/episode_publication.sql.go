@@ -287,43 +287,6 @@ func (q *Queries) ListEpisodesByPublicationTimeForTenantDesc(ctx context.Context
 	return items, nil
 }
 
-const ListEpisodesReadyToPublishAcrossTenants = `-- name: ListEpisodesReadyToPublishAcrossTenants :many
-SELECT el.episode_id
-FROM episode_listings el
-WHERE el.status = 'scheduled'
-    AND el.scheduled_at IS NOT NULL
-    AND el.scheduled_at <= NOW()
-    AND episode_review_cleared(el.tenant_id, el.review_approved_at)
-    AND episode_has_pages(el.tenant_id, el.episode_id)
-`
-
-// An episode its tenant's review has not cleared is not due, however long ago
-// its time passed: it waits for a Tenant admin rather than failing. One with
-// no pages waits the same way, for its first page, so that no reader is told
-// about an episode with nothing to read.
-func (q *Queries) ListEpisodesReadyToPublishAcrossTenants(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodesReadyToPublishAcrossTenants)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var episode_id uuid.UUID
-		if err := rows.Scan(&episode_id); err != nil {
-			return nil, err
-		}
-		items = append(items, episode_id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const ListEpisodesReadyToPublishWithTenantInfoAcrossTenants = `-- name: ListEpisodesReadyToPublishWithTenantInfoAcrossTenants :many
 SELECT el.episode_id,
     e.public_id AS episode_public_id,

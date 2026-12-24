@@ -7,6 +7,7 @@ package contentstats
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -133,7 +134,7 @@ func (a *Aggregator) Run(ctx context.Context, opts Options) (Result, error) {
 			continue
 		}
 		date := statDate.Format(time.DateOnly)
-		rows, err := a.aggregateTenant(ctx, tenant, date)
+		rows, err := a.aggregateTenant(ctx, tenant, statDate)
 		if err != nil {
 			failures = append(failures, fmt.Errorf("aggregate tenant %s for %s: %w", tenant.ID, date, err))
 			// A cancelled context fails every remaining tenant the same way,
@@ -161,7 +162,7 @@ func (a *Aggregator) RunTenant(ctx context.Context, tenant tenantday.Tenant, sta
 	if err := dbroles.RequireEveryTenant(ctx, a.db, "content stats aggregation"); err != nil {
 		return 0, err
 	}
-	return a.aggregateTenant(ctx, tenant, statDate.Format(time.DateOnly))
+	return a.aggregateTenant(ctx, tenant, statDate)
 }
 
 // EventsGone reports whether statDate, one of tenant's calendar days, began
@@ -179,7 +180,7 @@ func EventsGone(tenant tenantday.Tenant, statDate, cutoff time.Time) (bool, erro
 	return start.Before(cutoff), nil
 }
 
-func (a *Aggregator) aggregateTenant(ctx context.Context, tenant tenantday.Tenant, statDate string) (int64, error) {
+func (a *Aggregator) aggregateTenant(ctx context.Context, tenant tenantday.Tenant, statDate time.Time) (int64, error) {
 	tenantID := tenant.ID
 	tx, err := a.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -191,7 +192,7 @@ func (a *Aggregator) aggregateTenant(ctx context.Context, tenant tenantday.Tenan
 	// replacement from a concurrent run for the same tenant/day.
 	// Its bounded wait turns an overlapping run into a failed run rather than
 	// one that waits out the day holding a transaction open.
-	if err := tenantlock.Take(ctx, tx, tenantID.String()+":"+statDate); err != nil {
+	if err := tenantlock.Take(ctx, tx, tenantID.String()+":"+statDate.Format(time.DateOnly)); err != nil {
 		return 0, err
 	}
 
@@ -202,68 +203,96 @@ func (a *Aggregator) aggregateTenant(ctx context.Context, tenant tenantday.Tenan
 	if err != nil {
 		return 0, err
 	}
-	var reads querier = tx
+	q := dbmodels.New(tx)
+	reads := q
 	if replica != nil {
 		defer replica.Close() //nolint:errcheck
-		reads = replica
+		reads = dbmodels.New(replica)
 	}
 
-	sources, err := countSources(ctx, reads, tenantID, statDate, tenant.TimeZone)
+	sources, err := reads.CountContentStatsSources(ctx, dbmodels.CountContentStatsSourcesParams{
+		TenantID: tenantID,
+		StatDate: statDate,
+		TimeZone: tenant.TimeZone,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("count aggregate sources: %w", err)
 	}
 
-	if _, err := tx.ExecContext(ctx, `
-		DELETE FROM content_daily_stats
-		WHERE tenant_id = $1 AND stat_date = $2::date
-	`, tenantID, statDate); err != nil {
+	if err := q.DeleteContentDailyStats(ctx, dbmodels.DeleteContentDailyStatsParams{
+		TenantID: tenantID,
+		StatDate: statDate,
+	}); err != nil {
 		return 0, fmt.Errorf("delete previous stats: %w", err)
 	}
 
-	rowCount, err := insertRebuilt(ctx, tx, replica, dailyStatsStatements, tenantID, statDate, tenant.TimeZone)
+	rowCount, err := rebuildTable(ctx, replica, dbmodels.ReadRebuiltContentDailyStats, tenant, statDate,
+		func() (int64, error) {
+			return q.RebuildContentDailyStats(ctx, dbmodels.RebuildContentDailyStatsParams{TenantID: tenantID, StatDate: statDate, TimeZone: tenant.TimeZone})
+		},
+		func(batch json.RawMessage) (int64, error) {
+			return q.InsertCopiedContentDailyStats(ctx, dbmodels.InsertCopiedContentDailyStatsParams{TenantID: tenantID, StatDate: statDate, Rows: batch})
+		},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("insert rebuilt stats: %w", err)
 	}
 	// A source row must yield at least one non-zero aggregate row. This catches
 	// accidental empty reads before the transaction deletes good prior stats.
-	if sources.total() > 0 && rowCount == 0 {
-		return 0, fmt.Errorf("aggregate produced no rows from %d source rows", sources.total())
+	// Member activity and positions feed the other two tables alone.
+	sourceRows := sources.Events + sources.Purchases + sources.Comments
+	if sourceRows > 0 && rowCount == 0 {
+		return 0, fmt.Errorf("aggregate produced no rows from %d source rows", sourceRows)
 	}
 
-	if _, err := tx.ExecContext(ctx, upsertRatingTotalsSQL, tenantID); err != nil {
+	if err := q.RebuildTenantRatingTotals(ctx, tenantID); err != nil {
 		return 0, fmt.Errorf("store rebuilt rating totals: %w", err)
 	}
 
-	if _, err := tx.ExecContext(ctx, `
-		DELETE FROM reader_daily_activity
-		WHERE tenant_id = $1 AND stat_date = $2::date
-	`, tenantID, statDate); err != nil {
+	if err := q.DeleteReaderDailyActivity(ctx, dbmodels.DeleteReaderDailyActivityParams{
+		TenantID: tenantID,
+		StatDate: statDate,
+	}); err != nil {
 		return 0, fmt.Errorf("delete previous reader activity: %w", err)
 	}
-	activityCount, err := insertRebuilt(ctx, tx, replica, readerActivityStatements, tenantID, statDate, tenant.TimeZone)
+	activityCount, err := rebuildTable(ctx, replica, dbmodels.ReadRebuiltReaderDailyActivity, tenant, statDate,
+		func() (int64, error) {
+			return q.RebuildReaderDailyActivity(ctx, dbmodels.RebuildReaderDailyActivityParams{TenantID: tenantID, StatDate: statDate, TimeZone: tenant.TimeZone})
+		},
+		func(batch json.RawMessage) (int64, error) {
+			return q.InsertCopiedReaderDailyActivity(ctx, dbmodels.InsertCopiedReaderDailyActivityParams{TenantID: tenantID, StatDate: statDate, Rows: batch})
+		},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("insert rebuilt reader activity: %w", err)
 	}
 	// Every member's view, completed read, or purchase names a series, so the
 	// same check holds here on its own.
-	if sources.memberActivity > 0 && activityCount == 0 {
-		return 0, fmt.Errorf("reader activity produced no rows from %d member events", sources.memberActivity)
+	if sources.MemberActivity > 0 && activityCount == 0 {
+		return 0, fmt.Errorf("reader activity produced no rows from %d member events", sources.MemberActivity)
 	}
 
-	if _, err := tx.ExecContext(ctx, `
-		DELETE FROM episode_page_reach_stats
-		WHERE tenant_id = $1 AND stat_date = $2::date
-	`, tenantID, statDate); err != nil {
+	if err := q.DeleteEpisodePageReachStats(ctx, dbmodels.DeleteEpisodePageReachStatsParams{
+		TenantID: tenantID,
+		StatDate: statDate,
+	}); err != nil {
 		return 0, fmt.Errorf("delete previous page reach: %w", err)
 	}
-	reachCount, err := insertRebuilt(ctx, tx, replica, pageReachStatements, tenantID, statDate, tenant.TimeZone)
+	reachCount, err := rebuildTable(ctx, replica, dbmodels.ReadRebuiltEpisodePageReachStats, tenant, statDate,
+		func() (int64, error) {
+			return q.RebuildEpisodePageReachStats(ctx, dbmodels.RebuildEpisodePageReachStatsParams{TenantID: tenantID, StatDate: statDate, TimeZone: tenant.TimeZone})
+		},
+		func(batch json.RawMessage) (int64, error) {
+			return q.InsertCopiedEpisodePageReachStats(ctx, dbmodels.InsertCopiedEpisodePageReachStatsParams{TenantID: tenantID, StatDate: statDate, Rows: batch})
+		},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("insert rebuilt page reach: %w", err)
 	}
 	// Every position moved during the day reaches at least its episode's
 	// first page, so the same check holds here on its own.
-	if sources.positions > 0 && reachCount == 0 {
-		return 0, fmt.Errorf("page reach produced no rows from %d reading positions", sources.positions)
+	if sources.Positions > 0 && reachCount == 0 {
+		return 0, fmt.Errorf("page reach produced no rows from %d reading positions", sources.Positions)
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -272,470 +301,27 @@ func (a *Aggregator) aggregateTenant(ctx context.Context, tenant tenantday.Tenan
 	return rowCount + activityCount + reachCount, nil
 }
 
-// querier is where a day's sources are read: the rebuild's own transaction, or
-// a connection on the replica.
-type querier interface {
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-}
-
-// rebuildStatements are the three forms of one table's rebuild of a tenant
-// day: read and written in one statement on the primary, read on the replica
-// one JSON object per row, and that read written as one batch.
-type rebuildStatements struct {
-	insert       string
-	selectRows   string
-	insertCopied string
-}
-
-var (
-	dailyStatsStatements     = rebuildStatements{insert: insertStatsSQL, selectRows: selectStatsSQL, insertCopied: insertCopiedStatsSQL}
-	readerActivityStatements = rebuildStatements{insert: insertActivitySQL, selectRows: selectActivitySQL, insertCopied: insertCopiedActivitySQL}
-	pageReachStatements      = rebuildStatements{insert: insertPageReachSQL, selectRows: selectPageReachSQL, insertCopied: insertCopiedPageReachSQL}
-)
-
-// insertRebuilt writes the rebuilt rows of one tenant's day in tx. Without a
-// replica they are read and written by one statement; with one, they are read
-// on the replica and copied into tx.
-func insertRebuilt(ctx context.Context, tx *sql.Tx, replica *sql.Conn, statements rebuildStatements, tenantID uuid.UUID, statDate, timeZone string) (int64, error) {
+// rebuildTable writes one table's rebuilt rows of one tenant's day. Without a
+// replica, rebuild reads and writes them in one statement on the primary. With
+// one, readRebuilt, one of the ReadRebuilt queries, reads them there one JSON
+// object per row, and insertCopied writes each batch of them on the primary.
+// The read goes through [readreplica.Copy] rather than the query's own method,
+// which would hold the whole day in memory at once.
+func rebuildTable(
+	ctx context.Context,
+	replica *sql.Conn,
+	readRebuilt string,
+	tenant tenantday.Tenant,
+	statDate time.Time,
+	rebuild func() (int64, error),
+	insertCopied func(batch json.RawMessage) (int64, error),
+) (int64, error) {
 	if replica == nil {
-		inserted, err := tx.ExecContext(ctx, statements.insert, tenantID, statDate, timeZone)
-		if err != nil {
-			return 0, err
-		}
-		return inserted.RowsAffected()
+		return rebuild()
 	}
-	rows, err := replica.QueryContext(ctx, statements.selectRows, tenantID, statDate, timeZone)
+	rows, err := replica.QueryContext(ctx, readRebuilt, tenant.ID, tenant.TimeZone, statDate)
 	if err != nil {
 		return 0, fmt.Errorf("read on the replica: %w", err)
 	}
-	return readreplica.Copy(rows, func(batch string) (int64, error) {
-		inserted, err := tx.ExecContext(ctx, statements.insertCopied, tenantID, statDate, batch)
-		if err != nil {
-			return 0, err
-		}
-		return inserted.RowsAffected()
-	})
+	return readreplica.Copy(rows, insertCopied)
 }
-
-type sourceCounts struct {
-	events    int64
-	purchases int64
-	comments  int64
-	// memberActivity and positions feed reader_daily_activity and
-	// episode_page_reach_stats alone, so total leaves them out.
-	memberActivity int64
-	positions      int64
-}
-
-func (s sourceCounts) total() int64 {
-	return s.events + s.purchases + s.comments
-}
-
-// countSources counts a day's source rows under the conditions the rebuild
-// reads them by. A purchase counts only where rebuiltStatsSQL's
-// purchases_by_episode reads it: a coin pack, a volume, a series bundle, or a
-// tip yields no stats row, so a day holding nothing else would otherwise fail
-// the check that a non-empty source produced rows, and stop the tenant's
-// catch-up at that day.
-func countSources(ctx context.Context, reads querier, tenantID uuid.UUID, statDate, timeZone string) (sourceCounts, error) {
-	var counts sourceCounts
-	err := reads.QueryRowContext(ctx, `
-		SELECT
-			(SELECT count(*)
-			 FROM content_events
-			 WHERE tenant_id = $1
-			   AND occurred_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-			   AND occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-			   AND event_type IN ('episode_view', 'series_view', 'episode_complete', 'rating', 'favorite')),
-			(SELECT count(*)
-			 FROM purchases p
-			 JOIN episodes e ON e.tenant_id = p.tenant_id AND e.id = p.episode_id
-			 WHERE p.tenant_id = $1
-			   AND p.purchased_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-			   AND p.purchased_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-			   AND NOT p.is_test
-			   AND p.kind <> 'tip'),
-			(SELECT count(*)
-			 FROM episode_comments
-			 WHERE tenant_id = $1
-			   AND status = 'published'
-			   AND published_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-			   AND published_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)),
-			(SELECT count(*)
-			 FROM content_events
-			 WHERE tenant_id = $1
-			   AND occurred_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-			   AND occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-			   AND event_type IN ('episode_view', 'episode_complete', 'purchase')
-			   AND user_id IS NOT NULL),
-			(SELECT count(*)
-			 FROM episode_reading_positions
-			 WHERE tenant_id = $1
-			   AND updated_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-			   AND updated_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text))
-	`, tenantID, statDate, timeZone).Scan(&counts.events, &counts.purchases, &counts.comments, &counts.memberActivity, &counts.positions)
-	return counts, err
-}
-
-// rebuiltStatsSQL reads one tenant's rows for one of its own calendar days
-// into kept_stats: $2 is that local date and $3 the zone it is read in, so the
-// window is the instants between two local midnights and stays 24 hours only
-// where the zone has no offset change that day.
-//
-// purchase_count comes from the purchases table alone. A purchase is also
-// projected into content_events, so counting both sources would double every
-// sale; purchases is the one that owns the fact. A test purchase, from a
-// store's sandbox or a payment provider's test mode, is left out, since no
-// reader paid for it.
-//
-// comment_count comes from episode_comments for the same reason and one more:
-// content_events records that a comment was published and never that it was
-// taken down again, so a count built from the events would keep counting a
-// comment staff removed. Reading the comment rows instead means a hidden or
-// withdrawn comment is gone from the next rebuild of its day, while the row
-// this batch already wrote for a past day keeps the day as it stood.
-const rebuiltStatsSQL = `
-WITH episode_events AS (
-	SELECT
-		ce.episode_id AS entity_id,
-		count(*) FILTER (WHERE ce.event_type = 'episode_view') AS view_count,
-		count(DISTINCT ce.actor_key) FILTER (WHERE ce.event_type = 'episode_view') AS unique_viewer_count,
-		count(*) FILTER (WHERE ce.event_type = 'episode_view' AND ce.user_id IS NOT NULL) AS member_view_count,
-		count(*) FILTER (WHERE ce.event_type = 'episode_complete') AS complete_count,
-		count(*) FILTER (WHERE ce.event_type = 'rating') AS rating_count,
-		COALESCE(sum(ce.rating_score) FILTER (WHERE ce.event_type = 'rating'), 0) AS rating_sum
-	FROM content_events ce
-	JOIN episodes e ON e.tenant_id = ce.tenant_id AND e.id = ce.episode_id
-	WHERE ce.tenant_id = $1
-		AND ce.occurred_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-		AND ce.occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-		AND ce.event_type IN ('episode_view', 'episode_complete', 'rating')
-		AND ce.episode_id IS NOT NULL
-	GROUP BY ce.episode_id
-), purchases_by_episode AS (
-	-- A tip names its episode but buys none of it, so it is no purchase here,
-	-- and it reaches no ranking through one.
-	SELECT p.episode_id AS entity_id, count(*) AS purchase_count
-	FROM purchases p
-	JOIN episodes e ON e.tenant_id = p.tenant_id AND e.id = p.episode_id
-	WHERE p.tenant_id = $1
-		AND p.purchased_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-		AND p.purchased_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-		AND NOT p.is_test
-		AND p.kind <> 'tip'
-	GROUP BY p.episode_id
-), published_comments AS (
-	SELECT c.episode_id AS entity_id, count(*) AS comment_count
-	FROM episode_comments c
-	WHERE c.tenant_id = $1
-		AND c.status = 'published'
-		AND c.published_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-		AND c.published_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-	GROUP BY c.episode_id
-), episode_entities AS (
-	SELECT entity_id FROM episode_events
-	UNION
-	SELECT entity_id FROM purchases_by_episode
-	UNION
-	SELECT entity_id FROM published_comments
-), episode_stats AS (
-	SELECT
-		ep.entity_id,
-		COALESCE(ee.view_count, 0) AS view_count,
-		COALESCE(ee.unique_viewer_count, 0) AS unique_viewer_count,
-		COALESCE(ee.member_view_count, 0) AS member_view_count,
-		COALESCE(pe.purchase_count, 0) AS purchase_count,
-		COALESCE(ee.complete_count, 0) AS complete_count,
-		COALESCE(ee.rating_count, 0) AS rating_count,
-		COALESCE(ee.rating_sum, 0) AS rating_sum,
-		COALESCE(pc.comment_count, 0) AS comment_count
-	FROM episode_entities ep
-	LEFT JOIN episode_events ee ON ee.entity_id = ep.entity_id
-	LEFT JOIN purchases_by_episode pe ON pe.entity_id = ep.entity_id
-	LEFT JOIN published_comments pc ON pc.entity_id = ep.entity_id
-), series_direct_stats AS (
-	SELECT
-		ce.series_id AS entity_id,
-		count(*) FILTER (WHERE ce.event_type = 'series_view') AS view_count,
-		count(*) FILTER (WHERE ce.event_type = 'rating') AS rating_count,
-		COALESCE(sum(ce.rating_score) FILTER (WHERE ce.event_type = 'rating'), 0) AS rating_sum,
-		count(*) FILTER (WHERE ce.event_type = 'favorite') AS favorite_count
-	FROM content_events ce
-	WHERE ce.tenant_id = $1
-		AND ce.occurred_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-		AND ce.occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-		AND (
-			ce.event_type IN ('series_view', 'favorite')
-			OR (ce.event_type = 'rating' AND ce.episode_id IS NULL)
-		)
-	GROUP BY ce.series_id
-), series_episode_rollup AS (
-	SELECT
-		e.series_id AS entity_id,
-		sum(es.view_count) AS view_count,
-		sum(es.member_view_count) AS member_view_count,
-		sum(es.purchase_count) AS purchase_count,
-		sum(es.complete_count) AS complete_count,
-		sum(es.rating_count) AS rating_count,
-		sum(es.rating_sum) AS rating_sum,
-		sum(es.comment_count) AS comment_count
-	FROM episode_stats es
-	JOIN episodes e ON e.id = es.entity_id AND e.tenant_id = $1
-	GROUP BY e.series_id
-), series_viewers AS (
-	SELECT e.series_id AS entity_id, ce.actor_key
-	FROM content_events ce
-	JOIN episodes e ON e.tenant_id = ce.tenant_id AND e.id = ce.episode_id
-	WHERE ce.tenant_id = $1
-		AND ce.occurred_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-		AND ce.occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-		AND ce.event_type = 'episode_view'
-	UNION
-	SELECT ce.series_id AS entity_id, ce.actor_key
-	FROM content_events ce
-	WHERE ce.tenant_id = $1
-		AND ce.occurred_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-		AND ce.occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-		AND ce.event_type = 'series_view'
-), series_viewer_counts AS (
-	SELECT entity_id, count(*) AS unique_viewer_count
-	FROM series_viewers
-	GROUP BY entity_id
-), series_entities AS (
-	SELECT entity_id FROM series_direct_stats
-	UNION
-	SELECT entity_id FROM series_episode_rollup
-	UNION
-	SELECT entity_id FROM series_viewer_counts
-), rebuilt_stats AS (
-	SELECT
-		'episode'::text AS entity_type,
-		entity_id,
-		view_count,
-		unique_viewer_count,
-		member_view_count,
-		purchase_count,
-		complete_count,
-		rating_count,
-		rating_sum,
-		0::bigint AS favorite_count,
-		comment_count
-	FROM episode_stats
-	UNION ALL
-	SELECT
-		'series'::text AS entity_type,
-		se.entity_id,
-		COALESCE(sd.view_count, 0) + COALESCE(sr.view_count, 0) AS view_count,
-		COALESCE(sv.unique_viewer_count, 0) AS unique_viewer_count,
-		COALESCE(sr.member_view_count, 0) AS member_view_count,
-		COALESCE(sr.purchase_count, 0) AS purchase_count,
-		COALESCE(sr.complete_count, 0) AS complete_count,
-		COALESCE(sd.rating_count, 0) + COALESCE(sr.rating_count, 0) AS rating_count,
-		COALESCE(sd.rating_sum, 0) + COALESCE(sr.rating_sum, 0) AS rating_sum,
-		COALESCE(sd.favorite_count, 0) AS favorite_count,
-		COALESCE(sr.comment_count, 0) AS comment_count
-	FROM series_entities se
-	LEFT JOIN series_direct_stats sd ON sd.entity_id = se.entity_id
-	LEFT JOIN series_episode_rollup sr ON sr.entity_id = se.entity_id
-	LEFT JOIN series_viewer_counts sv ON sv.entity_id = se.entity_id
-), kept_stats AS (
-	SELECT *
-	FROM rebuilt_stats
-	WHERE view_count > 0
-		OR unique_viewer_count > 0
-		OR member_view_count > 0
-		OR purchase_count > 0
-		OR complete_count > 0
-		OR rating_count > 0
-		OR rating_sum > 0
-		OR favorite_count > 0
-		OR comment_count > 0
-)
-`
-
-// insertStatsSQL reads and writes one tenant's day in one statement, on the
-// primary.
-const insertStatsSQL = rebuiltStatsSQL + `
-INSERT INTO content_daily_stats (
-	id, tenant_id, stat_date, entity_type, entity_id,
-	view_count, unique_viewer_count, member_view_count, purchase_count, complete_count,
-	rating_count, rating_sum, favorite_count, comment_count
-)
-SELECT
-	uuidv7(), $1, $2::date, entity_type, entity_id,
-	view_count, unique_viewer_count, member_view_count, purchase_count, complete_count,
-	rating_count, rating_sum, favorite_count, comment_count
-FROM kept_stats
-`
-
-// selectStatsSQL reads one tenant's day on the replica, one JSON object per
-// row, for insertCopiedStatsSQL to write on the primary.
-const selectStatsSQL = rebuiltStatsSQL + `
-SELECT to_jsonb(kept_stats) FROM kept_stats
-`
-
-// insertCopiedStatsSQL writes a batch selectStatsSQL read, $3, as one tenant's
-// rows for its day $2.
-const insertCopiedStatsSQL = `
-INSERT INTO content_daily_stats (
-	id, tenant_id, stat_date, entity_type, entity_id,
-	view_count, unique_viewer_count, member_view_count, purchase_count, complete_count,
-	rating_count, rating_sum, favorite_count, comment_count
-)
-SELECT
-	uuidv7(), $1, $2::date, r.entity_type, r.entity_id,
-	r.view_count, r.unique_viewer_count, r.member_view_count, r.purchase_count, r.complete_count,
-	r.rating_count, r.rating_sum, r.favorite_count, r.comment_count
-FROM jsonb_to_recordset($3::jsonb) AS r(
-	entity_type text,
-	entity_id uuid,
-	view_count bigint,
-	unique_viewer_count bigint,
-	member_view_count bigint,
-	purchase_count bigint,
-	complete_count bigint,
-	rating_count bigint,
-	rating_sum bigint,
-	favorite_count bigint,
-	comment_count bigint
-)
-`
-
-// rebuiltActivitySQL reads into activity the members active during one tenant
-// day, with $2 and $3 the day and its zone as in rebuiltStatsSQL: one row for
-// each member and series of which they viewed, finished, or bought an episode.
-// The day's content events are purged after the tenant's retention period and
-// these rows are not, so they are what a cohort is followed by after that.
-//
-// A purchase is read from its event rather than from purchases, because the
-// event names the series, and a purchase without one is never projected.
-const rebuiltActivitySQL = `
-WITH activity AS (
-	SELECT DISTINCT ce.user_id, ce.series_id
-	FROM content_events ce
-	WHERE ce.tenant_id = $1
-		AND ce.occurred_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-		AND ce.occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-		AND ce.event_type IN ('episode_view', 'episode_complete', 'purchase')
-		AND ce.user_id IS NOT NULL
-)
-`
-
-// insertActivitySQL reads and writes one tenant's day in one statement, on the
-// primary.
-const insertActivitySQL = rebuiltActivitySQL + `
-INSERT INTO reader_daily_activity (tenant_id, stat_date, user_id, series_id)
-SELECT $1, $2::date, user_id, series_id
-FROM activity
-`
-
-// selectActivitySQL reads one tenant's day on the replica, one JSON object per
-// row, for insertCopiedActivitySQL to write on the primary.
-const selectActivitySQL = rebuiltActivitySQL + `
-SELECT to_jsonb(activity) FROM activity
-`
-
-// insertCopiedActivitySQL writes a batch selectActivitySQL read, $3, as one
-// tenant's rows for its day $2. A member whose account was deleted after the
-// replica's read has no user row left to name, so their rows are dropped here
-// rather than failing the tenant's day on the foreign key.
-const insertCopiedActivitySQL = `
-INSERT INTO reader_daily_activity (tenant_id, stat_date, user_id, series_id)
-SELECT $1, $2::date, r.user_id, r.series_id
-FROM jsonb_to_recordset($3::jsonb) AS r(
-	user_id uuid,
-	series_id uuid
-)
-WHERE EXISTS (SELECT 1 FROM users u WHERE u.tenant_id = $1 AND u.id = r.user_id)
-`
-
-// rebuiltPageReachSQL reads into page_reach how far into each episode the
-// readers of one tenant day got, with $2 and $3 the day and its zone as in
-// rebuiltStatsSQL. A reader of the day is one whose position was last moved
-// during it: the position is rewritten in place and keeps no history, so the
-// page it holds is the one the reader stopped at, and a reader who has moved
-// again since the day ended is counted on the later day instead.
-//
-// A reader reached every page up to their position, so a page's reader_count
-// is the readers stopped at it or after it. The stops are counted first and
-// summed from the furthest page down, rather than every reader being spread
-// over every page they passed.
-const rebuiltPageReachSQL = `
-WITH stops AS (
-	SELECT rp.episode_id, rp.page_index, count(*) AS reader_count
-	FROM episode_reading_positions rp
-	WHERE rp.tenant_id = $1
-		AND rp.updated_at >= ($2::date::timestamp AT TIME ZONE $3::text)
-		AND rp.updated_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-	GROUP BY rp.episode_id, rp.page_index
-), furthest AS (
-	SELECT episode_id, max(page_index) AS page_index
-	FROM stops
-	GROUP BY episode_id
-), page_reach AS (
-	SELECT
-		f.episode_id,
-		p.page_index,
-		(sum(COALESCE(s.reader_count, 0)) OVER (
-			PARTITION BY f.episode_id
-			ORDER BY p.page_index DESC
-		))::bigint AS reader_count
-	FROM furthest f
-	CROSS JOIN LATERAL generate_series(0, f.page_index) AS p(page_index)
-	LEFT JOIN stops s ON s.episode_id = f.episode_id AND s.page_index = p.page_index
-)
-`
-
-// insertPageReachSQL reads and writes one tenant's day in one statement, on
-// the primary.
-const insertPageReachSQL = rebuiltPageReachSQL + `
-INSERT INTO episode_page_reach_stats (tenant_id, stat_date, episode_id, page_index, reader_count)
-SELECT $1, $2::date, episode_id, page_index, reader_count
-FROM page_reach
-`
-
-// selectPageReachSQL reads one tenant's day on the replica, one JSON object
-// per row, for insertCopiedPageReachSQL to write on the primary.
-const selectPageReachSQL = rebuiltPageReachSQL + `
-SELECT to_jsonb(page_reach) FROM page_reach
-`
-
-// insertCopiedPageReachSQL writes a batch selectPageReachSQL read, $3, as one
-// tenant's rows for its day $2.
-const insertCopiedPageReachSQL = `
-INSERT INTO episode_page_reach_stats (tenant_id, stat_date, episode_id, page_index, reader_count)
-SELECT $1, $2::date, r.episode_id, r.page_index, r.reader_count
-FROM jsonb_to_recordset($3::jsonb) AS r(
-	episode_id uuid,
-	page_index integer,
-	reader_count bigint
-)
-`
-
-// upsertRatingTotalsSQL restates one tenant's all-time reaction points and
-// completed reads, which is the mean a series with few finished reads is rated
-// against.
-//
-// It runs in the same transaction as the day it follows, so the totals never
-// describe a day that was rolled back. It re-sums rather than adding the day's
-// difference because the day it replaced is already gone by this point, and a
-// full sum is also what repairs a total that drifted for any other reason.
-//
-// The series rows alone: the episode rows hold the same reactions, and the
-// series rows are the rollup of them, so counting both would double every
-// point and every completed read.
-const upsertRatingTotalsSQL = `
-INSERT INTO tenant_rating_totals (tenant_id, points, completed_reads, updated_at)
-SELECT
-	$1,
-	COALESCE(sum(cds.rating_sum), 0),
-	COALESCE(sum(cds.complete_count), 0),
-	now()
-FROM content_daily_stats cds
-WHERE cds.tenant_id = $1
-	AND cds.entity_type = 'series'
-ON CONFLICT (tenant_id) DO UPDATE
-SET points = EXCLUDED.points,
-	completed_reads = EXCLUDED.completed_reads,
-	updated_at = EXCLUDED.updated_at
-`

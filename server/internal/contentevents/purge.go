@@ -24,7 +24,8 @@ const DefaultChunkSize = 10000
 // because one run spans every tenant: [dbroles.RequireEveryTenant] refuses any
 // other.
 type Purger struct {
-	db *sql.DB
+	db      *sql.DB
+	queries *dbmodels.Queries
 }
 
 // Options describes one purge run.
@@ -57,7 +58,10 @@ type Result struct {
 }
 
 func New(db *sql.DB) *Purger {
-	return &Purger{db: db}
+	if db == nil {
+		return &Purger{}
+	}
+	return &Purger{db: db, queries: dbmodels.New(db)}
 }
 
 // Run deletes every content_events row older than its tenant's cutoff, one
@@ -83,7 +87,7 @@ func (p *Purger) Run(ctx context.Context, opts Options) (Result, error) {
 		return Result{}, err
 	}
 
-	tenantIDs, err := p.listTenantIDs(ctx)
+	tenantIDs, err := p.queries.ListTenantIDs(ctx)
 	if err != nil {
 		return Result{}, fmt.Errorf("list tenants: %w", err)
 	}
@@ -118,7 +122,10 @@ func (p *Purger) purgeTenant(
 	dryRun bool,
 ) (rowCount int64, chunkCount int, err error) {
 	if dryRun {
-		candidates, err := p.countExpired(ctx, tenantID, cutoff)
+		candidates, err := p.queries.CountExpiredContentEvents(ctx, dbmodels.CountExpiredContentEventsParams{
+			TenantID: tenantID,
+			Cutoff:   cutoff,
+		})
 		if err != nil {
 			return 0, 0, fmt.Errorf("count expired events: %w", err)
 		}
@@ -129,14 +136,18 @@ func (p *Purger) purgeTenant(
 	// without it saying so. A run that fails part-way leaves a mark that may
 	// claim more than it deleted, which costs a rebuild a day it could have
 	// read, never one it could not.
-	if err := dbmodels.New(p.db).RecordContentEventPurge(ctx, dbmodels.RecordContentEventPurgeParams{
+	if err := p.queries.RecordContentEventPurge(ctx, dbmodels.RecordContentEventPurgeParams{
 		TenantID:     tenantID,
 		PurgedBefore: cutoff,
 	}); err != nil {
 		return 0, 0, fmt.Errorf("record the purge: %w", err)
 	}
 	for {
-		deleted, err := p.deleteChunk(ctx, tenantID, cutoff, chunkSize)
+		deleted, err := p.queries.DeleteExpiredContentEvents(ctx, dbmodels.DeleteExpiredContentEventsParams{
+			TenantID:  tenantID,
+			Cutoff:    cutoff,
+			ChunkSize: int64(chunkSize),
+		})
 		if err != nil {
 			return rowCount, chunkCount, fmt.Errorf("delete expired events: %w", err)
 		}
@@ -153,57 +164,3 @@ func (p *Purger) purgeTenant(
 		}
 	}
 }
-
-func (p *Purger) listTenantIDs(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := p.db.QueryContext(ctx, "SELECT id FROM tenants ORDER BY id")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close() //nolint:errcheck
-
-	var tenantIDs []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		tenantIDs = append(tenantIDs, id)
-	}
-	return tenantIDs, rows.Err()
-}
-
-func (p *Purger) countExpired(ctx context.Context, tenantID uuid.UUID, cutoff time.Time) (int64, error) {
-	var count int64
-	err := p.db.QueryRowContext(ctx, `
-		SELECT count(*) FROM content_events WHERE tenant_id = $1 AND occurred_at < $2
-	`, tenantID, cutoff).Scan(&count)
-	return count, err
-}
-
-func (p *Purger) deleteChunk(ctx context.Context, tenantID uuid.UUID, cutoff time.Time, chunkSize int) (int64, error) {
-	deleted, err := p.db.ExecContext(ctx, deleteChunkSQL, tenantID, cutoff, chunkSize)
-	if err != nil {
-		return 0, err
-	}
-	return deleted.RowsAffected()
-}
-
-// deleteChunkSQL removes at most $3 rows of tenant $1 older than $2. The
-// ordered subquery is what keeps a chunk bounded:
-// idx_content_events_tenant_occurred_at hands back the tenant's oldest rows
-// without scanning the table. SKIP LOCKED then keeps two overlapping runs from
-// serializing on the same rows — whatever one run skips, the next one picks up.
-const deleteChunkSQL = `
-WITH expired AS (
-	SELECT id
-	FROM content_events
-	WHERE tenant_id = $1
-		AND occurred_at < $2
-	ORDER BY occurred_at
-	LIMIT $3
-	FOR UPDATE SKIP LOCKED
-)
-DELETE FROM content_events ce
-USING expired
-WHERE ce.id = expired.id
-`

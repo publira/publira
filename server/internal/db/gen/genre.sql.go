@@ -318,6 +318,38 @@ func (q *Queries) ListGenreFeaturedSeries(ctx context.Context, arg ListGenreFeat
 	return items, nil
 }
 
+const ListGenreIDsForTenant = `-- name: ListGenreIDsForTenant :many
+SELECT id
+FROM genres
+WHERE tenant_id = $1
+ORDER BY id
+`
+
+// Every genre of the tenant, the ones no series carries included, so that the
+// ranking build writes each a snapshot even when it has nothing to rank.
+func (q *Queries) ListGenreIDsForTenant(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListGenreIDsForTenant, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListGenresByIDsForTenant = `-- name: ListGenresByIDsForTenant :many
 SELECT g.id,
     g.public_id,

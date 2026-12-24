@@ -33,26 +33,18 @@ type Tenant struct {
 // The connection must use a role that reaches every tenant: the callers are
 // batches that span every tenant.
 func List(ctx context.Context, db *sql.DB) ([]Tenant, error) {
-	platformDefault := platformconfig.DefaultTimeZoneFunc(ctx, dbmodels.New(db))
+	q := dbmodels.New(db)
+	platformDefault := platformconfig.DefaultTimeZoneFunc(ctx, q)
 
-	rows, err := db.QueryContext(ctx, "SELECT id, timezone FROM tenants ORDER BY id")
+	rows, err := q.ListTenantTimeZones(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close() //nolint:errcheck
-
-	var tenants []Tenant
-	for rows.Next() {
-		var (
-			id     uuid.UUID
-			stored string
-		)
-		if err := rows.Scan(&id, &stored); err != nil {
-			return nil, err
-		}
-		tenants = append(tenants, Tenant{ID: id, TimeZone: tenanttz.Resolve(stored, platformDefault)})
+	tenants := make([]Tenant, 0, len(rows))
+	for _, row := range rows {
+		tenants = append(tenants, Tenant{ID: row.ID, TimeZone: tenanttz.Resolve(row.Timezone, platformDefault)})
 	}
-	return tenants, rows.Err()
+	return tenants, nil
 }
 
 // Date is the calendar day one run covers for this tenant.

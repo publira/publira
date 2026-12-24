@@ -15,8 +15,9 @@ import (
 )
 
 // An account holding one of the three staff roles opens every episode of the
-// tenant. The API reads the grant through UserHasEpisodeContentAccess and
-// image-server through GetEpisodeImageAccessByIDForUser, so both are asked.
+// tenant. UserHasEpisodeContentAccess answers the grant alone
+// and GetEpisodeImageAccessByIDForUser what image-server serves by it, so both
+// are asked.
 func TestStaffGrantFollowsTheThreeStaffRoles(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

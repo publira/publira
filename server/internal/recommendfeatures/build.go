@@ -8,12 +8,12 @@ package recommendfeatures
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
-
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dbroles"
 	"github.com/publira/publira/server/internal/readreplica"
 	"github.com/publira/publira/server/internal/tenantday"
@@ -55,10 +55,10 @@ type Options struct {
 	ReferenceDate time.Time
 	// WindowDays is the length of the trailing window, ending on
 	// ReferenceDate and including it. Zero means DefaultWindowDays.
-	WindowDays int
+	WindowDays int32
 	// TopSeriesLimit bounds the per-user affinity list. Zero means
 	// DefaultTopSeriesLimit.
-	TopSeriesLimit int
+	TopSeriesLimit int32
 }
 
 // Result describes one build run. Every count covers the tenants the run
@@ -127,10 +127,9 @@ func (b *Builder) Run(ctx context.Context, opts Options) (Result, error) {
 			failures = append(failures, fmt.Errorf("resolve the day of tenant %s: %w", tenant.ID, err))
 			continue
 		}
-		referenceDate := date.Format(time.DateOnly)
-		userRows, itemRows, err := b.buildTenant(ctx, tenant, referenceDate, windowDays, topSeriesLimit)
+		userRows, itemRows, err := b.buildTenant(ctx, tenant, date, windowDays, topSeriesLimit)
 		if err != nil {
-			failures = append(failures, fmt.Errorf("build features for tenant %s at %s: %w", tenant.ID, referenceDate, err))
+			failures = append(failures, fmt.Errorf("build features for tenant %s at %s: %w", tenant.ID, date.Format(time.DateOnly), err))
 			// A cancelled context fails every remaining tenant the same way,
 			// so there is nothing left to salvage by carrying on.
 			if ctx.Err() != nil {
@@ -149,7 +148,7 @@ func (b *Builder) Run(ctx context.Context, opts Options) (Result, error) {
 // ending on referenceDate, one of that tenant's calendar days. It is how a
 // caller that tracks each tenant's progress on its own builds one tenant
 // without touching the others.
-func (b *Builder) RunTenant(ctx context.Context, tenant tenantday.Tenant, referenceDate time.Time, windowDays int) (userRows, itemRows int64, err error) {
+func (b *Builder) RunTenant(ctx context.Context, tenant tenantday.Tenant, referenceDate time.Time, windowDays int32) (userRows, itemRows int64, err error) {
 	if b == nil || b.db == nil {
 		return 0, 0, errors.New("recommend feature build requires a database")
 	}
@@ -159,14 +158,14 @@ func (b *Builder) RunTenant(ctx context.Context, tenant tenantday.Tenant, refere
 	if err := dbroles.RequireEveryTenant(ctx, b.db, "recommend feature build"); err != nil {
 		return 0, 0, err
 	}
-	return b.buildTenant(ctx, tenant, referenceDate.Format(time.DateOnly), windowDays, DefaultTopSeriesLimit)
+	return b.buildTenant(ctx, tenant, referenceDate, windowDays, DefaultTopSeriesLimit)
 }
 
 func (b *Builder) buildTenant(
 	ctx context.Context,
 	tenant tenantday.Tenant,
-	referenceDate string,
-	windowDays, topSeriesLimit int,
+	referenceDate time.Time,
+	windowDays, topSeriesLimit int32,
 ) (userRows, itemRows int64, err error) {
 	tenantID := tenant.ID
 	tx, err := b.db.BeginTx(ctx, nil)
@@ -190,26 +189,39 @@ func (b *Builder) buildTenant(
 	if err != nil {
 		return 0, 0, err
 	}
-	var reads querier = tx
+	q := dbmodels.New(tx)
+	reads := q
 	if replica != nil {
 		defer replica.Close() //nolint:errcheck
-		reads = replica
+		reads = dbmodels.New(replica)
 	}
 
-	sources, err := countSources(ctx, reads, tenantID, referenceDate, windowDays, tenant.TimeZone)
+	sources, err := reads.CountRecommendFeatureSources(ctx, dbmodels.CountRecommendFeatureSourcesParams{
+		TenantID:      tenantID,
+		ReferenceDate: referenceDate,
+		WindowDays:    windowDays,
+		TimeZone:      tenant.TimeZone,
+	})
 	if err != nil {
 		return 0, 0, fmt.Errorf("count feature sources: %w", err)
 	}
 
-	itemRows, err = replaceSnapshot(ctx, tx, deleteItemFeaturesSQL, insertItemFeaturesSQL,
-		tenantID, referenceDate, windowDays, FeatureVersion)
-	if err != nil {
-		return 0, 0, fmt.Errorf("rebuild item features: %w", err)
+	if err := q.DeleteItemRecommendFeatures(ctx, tenantID); err != nil {
+		return 0, 0, fmt.Errorf("rebuild item features: delete previous snapshot: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, deleteUserFeaturesSQL, tenantID); err != nil {
+	itemRows, err = q.RebuildItemRecommendFeatures(ctx, dbmodels.RebuildItemRecommendFeaturesParams{
+		TenantID:       tenantID,
+		ReferenceDate:  referenceDate,
+		WindowDays:     windowDays,
+		FeatureVersion: FeatureVersion,
+	})
+	if err != nil {
+		return 0, 0, fmt.Errorf("rebuild item features: insert rebuilt snapshot: %w", err)
+	}
+	if err := q.DeleteUserRecommendFeatures(ctx, tenantID); err != nil {
 		return 0, 0, fmt.Errorf("rebuild user features: delete previous snapshot: %w", err)
 	}
-	userRows, err = writeUserSnapshot(ctx, tx, replica, tenantID, referenceDate, windowDays, topSeriesLimit, tenant.TimeZone)
+	userRows, err = writeUserSnapshot(ctx, q, replica, tenant, referenceDate, windowDays, topSeriesLimit)
 	if err != nil {
 		return 0, 0, fmt.Errorf("rebuild user features: insert rebuilt snapshot: %w", err)
 	}
@@ -217,11 +229,11 @@ func (b *Builder) buildTenant(
 	// A source row must yield at least one feature row. This catches an
 	// accidental empty read before the transaction commits the deletion of a
 	// good prior snapshot.
-	if sources.dailyStats > 0 && itemRows == 0 {
-		return 0, 0, fmt.Errorf("item features produced no rows from %d daily stats rows", sources.dailyStats)
+	if sources.DailyStats > 0 && itemRows == 0 {
+		return 0, 0, fmt.Errorf("item features produced no rows from %d daily stats rows", sources.DailyStats)
 	}
-	if sources.identifiedEvents > 0 && userRows == 0 {
-		return 0, 0, fmt.Errorf("user features produced no rows from %d identified events", sources.identifiedEvents)
+	if sources.IdentifiedEvents > 0 && userRows == 0 {
+		return 0, 0, fmt.Errorf("user features produced no rows from %d identified events", sources.IdentifiedEvents)
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -230,262 +242,39 @@ func (b *Builder) buildTenant(
 	return userRows, itemRows, nil
 }
 
-// replaceSnapshot clears this tenant's rows and rebuilds them from the window.
-// The delete takes the tenant id alone; the insert takes it as $1 followed by
-// the rest of its parameters.
-func replaceSnapshot(
-	ctx context.Context,
-	tx *sql.Tx,
-	deleteSQL, insertSQL string,
-	tenantID uuid.UUID,
-	insertArgs ...any,
-) (int64, error) {
-	if _, err := tx.ExecContext(ctx, deleteSQL, tenantID); err != nil {
-		return 0, fmt.Errorf("delete previous snapshot: %w", err)
-	}
-	inserted, err := tx.ExecContext(ctx, insertSQL, append([]any{tenantID}, insertArgs...)...)
-	if err != nil {
-		return 0, fmt.Errorf("insert rebuilt snapshot: %w", err)
-	}
-	return inserted.RowsAffected()
-}
-
-// querier is where the sources are counted: the build's own transaction, or a
-// connection on the replica.
-type querier interface {
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-}
-
-// writeUserSnapshot writes one tenant's user snapshot in tx. Without a
+// writeUserSnapshot writes one tenant's user snapshot through q. Without a
 // replica it is read and written by one statement; with one, it is read on the
-// replica and copied into tx.
+// replica and copied. That read goes through [readreplica.Copy] rather than the
+// query's own method, which would hold every reader's features in memory at
+// once.
 func writeUserSnapshot(
 	ctx context.Context,
-	tx *sql.Tx,
+	q *dbmodels.Queries,
 	replica *sql.Conn,
-	tenantID uuid.UUID,
-	referenceDate string,
-	windowDays, topSeriesLimit int,
-	timeZone string,
+	tenant tenantday.Tenant,
+	referenceDate time.Time,
+	windowDays, topSeriesLimit int32,
 ) (int64, error) {
 	if replica == nil {
-		inserted, err := tx.ExecContext(ctx, insertUserFeaturesSQL,
-			tenantID, referenceDate, windowDays, topSeriesLimit, timeZone, FeatureVersion)
-		if err != nil {
-			return 0, err
-		}
-		return inserted.RowsAffected()
+		return q.RebuildUserRecommendFeatures(ctx, dbmodels.RebuildUserRecommendFeaturesParams{
+			TenantID:       tenant.ID,
+			ReferenceDate:  referenceDate,
+			WindowDays:     windowDays,
+			TopSeriesLimit: topSeriesLimit,
+			TimeZone:       tenant.TimeZone,
+			FeatureVersion: FeatureVersion,
+		})
 	}
-	rows, err := replica.QueryContext(ctx, selectUserFeaturesSQL,
-		tenantID, referenceDate, windowDays, topSeriesLimit, timeZone)
+	rows, err := replica.QueryContext(ctx, dbmodels.ReadRebuiltUserRecommendFeatures,
+		referenceDate, windowDays, tenant.ID, tenant.TimeZone, topSeriesLimit)
 	if err != nil {
 		return 0, fmt.Errorf("read on the replica: %w", err)
 	}
-	return readreplica.Copy(rows, func(batch string) (int64, error) {
-		inserted, err := tx.ExecContext(ctx, insertCopiedUserFeaturesSQL, tenantID, FeatureVersion, batch)
-		if err != nil {
-			return 0, err
-		}
-		return inserted.RowsAffected()
+	return readreplica.Copy(rows, func(batch json.RawMessage) (int64, error) {
+		return q.InsertCopiedUserRecommendFeatures(ctx, dbmodels.InsertCopiedUserRecommendFeaturesParams{
+			TenantID:       tenant.ID,
+			FeatureVersion: FeatureVersion,
+			Rows:           batch,
+		})
 	})
 }
-
-type sourceCounts struct {
-	dailyStats       int64
-	identifiedEvents int64
-}
-
-// countSources counts the two inputs separately, because they gate different
-// output tables: daily stats feed the item snapshot, and the events carrying a
-// user_id feed the user snapshot.
-func countSources(ctx context.Context, reads querier, tenantID uuid.UUID, referenceDate string, windowDays int, timeZone string) (sourceCounts, error) {
-	var counts sourceCounts
-	err := reads.QueryRowContext(ctx, `
-		SELECT
-			(SELECT count(*)
-			 FROM content_daily_stats
-			 WHERE tenant_id = $1
-			   AND stat_date >= ($2::date - ($3::int - 1))
-			   AND stat_date <= $2::date),
-			(SELECT count(*)
-			 FROM content_events
-			 WHERE tenant_id = $1
-			   AND user_id IS NOT NULL
-			   AND occurred_at >= ((($2::date - ($3::int - 1)))::timestamp AT TIME ZONE $4::text)
-			   AND occurred_at < (($2::date + 1)::timestamp AT TIME ZONE $4::text))
-	`, tenantID, referenceDate, windowDays, timeZone).Scan(&counts.dailyStats, &counts.identifiedEvents)
-	return counts, err
-}
-
-const deleteItemFeaturesSQL = `DELETE FROM item_recommend_features WHERE tenant_id = $1`
-
-const deleteUserFeaturesSQL = `DELETE FROM user_recommend_features WHERE tenant_id = $1`
-
-// insertItemFeaturesSQL rolls content_daily_stats up over the trailing window.
-// viewer_days sums a per-day distinct count, so a reader who came back on five
-// days counts five times; a window-wide distinct count would have to re-read
-// the raw events, and online v1 does not score on it.
-const insertItemFeaturesSQL = `
-WITH bounds AS (
-	SELECT ($2::date - ($3::int - 1)) AS window_start, $2::date AS window_end
-)
-INSERT INTO item_recommend_features (
-	tenant_id, entity_type, entity_id, features, feature_version, computed_at
-)
-SELECT
-	$1,
-	cds.entity_type,
-	cds.entity_id,
-	jsonb_build_object(
-		'window_days', $3::int,
-		'window_start', to_char(b.window_start, 'YYYY-MM-DD'),
-		'window_end', to_char(b.window_end, 'YYYY-MM-DD'),
-		'view_count', sum(cds.view_count)::bigint,
-		'viewer_days', sum(cds.unique_viewer_count)::bigint,
-		'purchase_count', sum(cds.purchase_count)::bigint,
-		'rating_count', sum(cds.rating_count)::bigint,
-		'rating_sum', sum(cds.rating_sum)::bigint,
-		'favorite_count', sum(cds.favorite_count)::bigint,
-		'comment_count', sum(cds.comment_count)::bigint,
-		'active_days', count(*)::bigint,
-		'last_active_date', to_char(max(cds.stat_date), 'YYYY-MM-DD')
-	),
-	$4::int,
-	now()
-FROM content_daily_stats cds
-CROSS JOIN bounds b
-WHERE cds.tenant_id = $1
-	AND cds.stat_date >= b.window_start
-	AND cds.stat_date <= b.window_end
-GROUP BY cds.entity_type, cds.entity_id, b.window_start, b.window_end
-`
-
-// rebuiltUserFeaturesSQL summarises the trailing window per signed-in reader
-// into rebuilt_users. Anonymous actors are excluded on purpose:
-// user_recommend_features is keyed by users(tenant_id, id), so a publira_aid
-// actor has nowhere to be stored and stays a fallback case for online
-// inference.
-//
-// The window is bounded by instants rather than by stat_date, so $5 carries the
-// tenant's time zone: its first and last days have to start and end where the
-// daily aggregate's do. $4 bounds each reader's top_series.
-const rebuiltUserFeaturesSQL = `
-WITH bounds AS (
-	SELECT ($2::date - ($3::int - 1)) AS window_start, $2::date AS window_end
-), windowed_events AS (
-	SELECT ce.user_id, ce.series_id, ce.event_type, ce.rating_score, ce.occurred_at
-	FROM content_events ce
-	CROSS JOIN bounds b
-	WHERE ce.tenant_id = $1
-		AND ce.user_id IS NOT NULL
-		AND ce.occurred_at >= (b.window_start::timestamp AT TIME ZONE $5::text)
-		AND ce.occurred_at < ((b.window_end + 1)::timestamp AT TIME ZONE $5::text)
-), per_series AS (
-	SELECT
-		user_id,
-		series_id,
-		count(*)::bigint AS event_count,
-		count(*) FILTER (WHERE event_type IN ('episode_view', 'series_view'))::bigint AS view_count,
-		count(*) FILTER (WHERE event_type = 'purchase')::bigint AS purchase_count,
-		count(*) FILTER (WHERE event_type = 'rating')::bigint AS rating_count,
-		COALESCE(sum(rating_score) FILTER (WHERE event_type = 'rating'), 0)::bigint AS rating_sum,
-		count(*) FILTER (WHERE event_type = 'favorite')::bigint AS favorite_count,
-		count(*) FILTER (WHERE event_type = 'comment')::bigint AS comment_count,
-		max(occurred_at) AS last_event_at
-	FROM windowed_events
-	GROUP BY user_id, series_id
-), ranked_series AS (
-	SELECT
-		per_series.*,
-		row_number() OVER (
-			PARTITION BY user_id
-			ORDER BY event_count DESC, purchase_count DESC, series_id
-		) AS position
-	FROM per_series
-), top_series AS (
-	SELECT
-		user_id,
-		jsonb_agg(
-			jsonb_build_object(
-				'series_id', series_id,
-				'event_count', event_count,
-				'view_count', view_count,
-				'purchase_count', purchase_count,
-				'rating_count', rating_count,
-				'rating_sum', rating_sum,
-				'favorite_count', favorite_count,
-				'comment_count', comment_count,
-				'last_event_at', to_char(last_event_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
-			)
-			ORDER BY position
-		) AS series
-	FROM ranked_series
-	WHERE position <= $4::int
-	GROUP BY user_id
-), totals AS (
-	SELECT
-		user_id,
-		sum(event_count)::bigint AS event_count,
-		sum(view_count)::bigint AS view_count,
-		sum(purchase_count)::bigint AS purchase_count,
-		sum(rating_count)::bigint AS rating_count,
-		sum(rating_sum)::bigint AS rating_sum,
-		sum(favorite_count)::bigint AS favorite_count,
-		sum(comment_count)::bigint AS comment_count,
-		count(*)::bigint AS series_count,
-		max(last_event_at) AS last_event_at
-	FROM per_series
-	GROUP BY user_id
-), rebuilt_users AS (
-	SELECT
-		t.user_id,
-		jsonb_build_object(
-			'window_days', $3::int,
-			'window_start', to_char(b.window_start, 'YYYY-MM-DD'),
-			'window_end', to_char(b.window_end, 'YYYY-MM-DD'),
-			'event_count', t.event_count,
-			'view_count', t.view_count,
-			'purchase_count', t.purchase_count,
-			'rating_count', t.rating_count,
-			'rating_sum', t.rating_sum,
-			'favorite_count', t.favorite_count,
-			'comment_count', t.comment_count,
-			'series_count', t.series_count,
-			'last_event_at', to_char(t.last_event_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-			'top_series', COALESCE(ts.series, '[]'::jsonb)
-		) AS features
-	FROM totals t
-	LEFT JOIN top_series ts ON ts.user_id = t.user_id
-	CROSS JOIN bounds b
-)
-`
-
-// insertUserFeaturesSQL reads and writes one tenant's user snapshot in one
-// statement, on the primary, stamped with feature version $6.
-const insertUserFeaturesSQL = rebuiltUserFeaturesSQL + `
-INSERT INTO user_recommend_features (
-	tenant_id, user_id, features, feature_version, computed_at
-)
-SELECT $1, user_id, features, $6::int, now()
-FROM rebuilt_users
-`
-
-// selectUserFeaturesSQL reads one tenant's user snapshot on the replica, one
-// JSON object per reader, for insertCopiedUserFeaturesSQL to write on the
-// primary.
-const selectUserFeaturesSQL = rebuiltUserFeaturesSQL + `
-SELECT jsonb_build_object('user_id', user_id, 'features', features) FROM rebuilt_users
-`
-
-// insertCopiedUserFeaturesSQL writes a batch selectUserFeaturesSQL read, $3,
-// stamped with feature version $2. A reader whose account was deleted after the
-// replica answered is left out, as a build on the primary would have left them:
-// their events went with the account.
-const insertCopiedUserFeaturesSQL = `
-INSERT INTO user_recommend_features (
-	tenant_id, user_id, features, feature_version, computed_at
-)
-SELECT $1, r.user_id, r.features, $2::int, now()
-FROM jsonb_to_recordset($3::jsonb) AS r(user_id uuid, features jsonb)
-JOIN users u ON u.tenant_id = $1 AND u.id = r.user_id
-`

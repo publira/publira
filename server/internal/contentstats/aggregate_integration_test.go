@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -535,25 +536,10 @@ func TestSourceQueriesHaveEligibleIndexes(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
 	tenant := pg.SeedTenant(t, "STATSPLAN001", "plan-stats.example.com", "Plan Stats")
-	statDate := "2026-08-28"
+	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 
-	assertPlanUsesIndex(t, pg.DB, `
-		SELECT *
-		FROM content_events
-		WHERE tenant_id = $1
-			AND occurred_at >= ($2::date::timestamp AT TIME ZONE 'UTC')
-			AND occurred_at < (($2::date + 1)::timestamp AT TIME ZONE 'UTC')
-			AND event_type IN ('episode_view', 'series_view', 'episode_complete', 'rating', 'favorite')
-	`, tenant.ID, statDate, "idx_content_events_tenant_type_occurred_at")
-
-	assertPlanUsesIndex(t, pg.DB, `
-		SELECT episode_id, page_index, count(*)
-		FROM episode_reading_positions
-		WHERE tenant_id = $1
-			AND updated_at >= ($2::date::timestamp AT TIME ZONE 'UTC')
-			AND updated_at < (($2::date + 1)::timestamp AT TIME ZONE 'UTC')
-		GROUP BY episode_id, page_index
-	`, tenant.ID, statDate, "idx_episode_reading_positions_tenant_updated_at")
+	assertPlanUsesIndex(t, pg.DB, dbmodels.RebuildContentDailyStats, tenant.ID, statDate, "idx_content_events_tenant_type_occurred_at")
+	assertPlanUsesIndex(t, pg.DB, dbmodels.RebuildEpisodePageReachStats, tenant.ID, statDate, "idx_episode_reading_positions_tenant_updated_at")
 
 	// Every index on purchases that leads with tenant_id costs the same on an
 	// empty, never analyzed table, so which one the planner picks there is a
@@ -571,18 +557,12 @@ func TestSourceQueriesHaveEligibleIndexes(t *testing.T) {
 	if _, err := pg.DB.ExecContext(analyzeCtx, "ANALYZE purchases"); err != nil {
 		t.Fatalf("analyze purchases: %v", err)
 	}
-	assertPlanUsesIndex(t, pg.DB, `
-		SELECT episode_id, count(*)
-		FROM purchases
-		WHERE tenant_id = $1
-			AND purchased_at >= ($2::date::timestamp AT TIME ZONE 'UTC')
-			AND purchased_at < (($2::date + 1)::timestamp AT TIME ZONE 'UTC')
-			AND kind <> 'tip'
-		GROUP BY episode_id
-	`, tenant.ID, statDate, "idx_purchases_tenant_purchased_at_id_sales_tax")
+	assertPlanUsesIndex(t, pg.DB, dbmodels.RebuildContentDailyStats, tenant.ID, statDate, "idx_purchases_tenant_purchased_at_id_sales_tax")
 }
 
-func assertPlanUsesIndex(t *testing.T, db *sql.DB, query string, tenantID uuid.UUID, statDate, index string) {
+// assertPlanUsesIndex explains query, one of the Rebuild queries, over one
+// tenant's day.
+func assertPlanUsesIndex(t *testing.T, db *sql.DB, query string, tenantID uuid.UUID, statDate time.Time, index string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -594,7 +574,7 @@ func assertPlanUsesIndex(t *testing.T, db *sql.DB, query string, tenantID uuid.U
 	if _, err := tx.ExecContext(ctx, "SET LOCAL enable_seqscan = off"); err != nil {
 		t.Fatalf("disable sequential scans: %v", err)
 	}
-	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, tenantID, statDate)
+	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, tenantID, statDate, "UTC")
 	if err != nil {
 		t.Fatalf("explain query: %v", err)
 	}

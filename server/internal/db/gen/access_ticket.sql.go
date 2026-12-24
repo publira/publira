@@ -562,9 +562,11 @@ type UserHasEpisodeContentAccessParams struct {
 	EpisodeID uuid.UUID `json:"episode_id"`
 }
 
-// True when the user holds a grant in episode_grants for the episode.
-// Whether the body is free to everyone — price = 0, or an open free window —
-// is evaluated by the caller; this query only covers grants.
+// True when the user holds a grant in episode_grants for the episode, whether
+// or not the body is free to everyone. Only tests call it: production asks
+// reader_may_open_episode, whose answer mixes the two, so this is how a test
+// of what a purchase, a ticket, a role, or a credit grants asks for the grant
+// alone.
 func (q *Queries) UserHasEpisodeContentAccess(ctx context.Context, arg UserHasEpisodeContentAccessParams) (bool, error) {
 	row := q.db.QueryRowContext(ctx, UserHasEpisodeContentAccess, arg.TenantID, arg.UserID, arg.EpisodeID)
 	var has_access bool

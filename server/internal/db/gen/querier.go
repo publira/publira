@@ -218,6 +218,24 @@ type Querier interface {
 	CountCampaignBannersForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// The packs the tenant has not retired, which are what its cap counts.
 	CountCoinPacksForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
+	// The daily stats rebuild (server/internal/contentstats): one tenant's rows of
+	// content_daily_stats, reader_daily_activity, and episode_page_reach_stats for
+	// one of its own calendar days, and the totals summed from them. stat_date is
+	// that local date and time_zone the zone it is read in, so the window is the
+	// instants between two local midnights and stays 24 hours only where the zone
+	// has no offset change that day.
+	//
+	// Each table has three queries. Rebuild* reads and writes the day in one
+	// statement, on the primary. ReadRebuilt* reads the same rows on a replica,
+	// one JSON object per row, and InsertCopied* writes a batch of those on the
+	// primary. The first two therefore carry the same WITH clause, which
+	// TestQueriesThatShareARuleSpellItAlike holds them to.
+	// The day's source rows, under the conditions the rebuild reads them by. A
+	// purchase counts only where RebuildContentDailyStats reads it: a coin pack, a
+	// volume, a series bundle, or a tip yields no stats row, so a day holding
+	// nothing else would otherwise fail the check that a non-empty source produced
+	// rows, and stop the tenant's catch-up at that day.
+	CountContentStatsSources(ctx context.Context, arg CountContentStatsSourcesParams) (CountContentStatsSourcesRow, error)
 	// For the tenant dashboard.
 	CountDraftEpisodesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// Whether a role may still be deleted, counted over the episodes. The refusal
@@ -230,6 +248,28 @@ type Querier interface {
 	// in at most one volume, so an assignment has to take it out of the other
 	// volume first.
 	CountEpisodesInOtherVolumes(ctx context.Context, arg CountEpisodesInOtherVolumesParams) (int32, error)
+	// What DeleteExpiredContentEvents would delete, for a dry run.
+	CountExpiredContentEvents(ctx context.Context, arg CountExpiredContentEventsParams) (int64, error)
+	// The tenant's snapshots past their retention period that are not the newest
+	// period their group has. ranking_keys and cutoffs are paired by position, so
+	// a key absent from them joins to nothing and keeps every one of its
+	// snapshots. The dry run counts them here and
+	// DeleteExpiredContentRankingSnapshots deletes them, under the same
+	// conditions, so the two cannot disagree about what expired.
+	//
+	// latest names the newest period the tenant still holds per ranking key,
+	// entity type, genre, surface, and age rating; the grouping keys are the
+	// leading columns of
+	// idx_content_ranking_snapshots_tenant_leaderboard_computed, so it can be
+	// answered from that index. It is re-derived on every chunk rather than read
+	// once for the run, which keeps the guarantee exact even while
+	// aggregate-rankings is writing a newer period underneath the purge.
+	//
+	// The tenant filter narrows the scan through the tenant-leading indexes, and
+	// retention itself keeps a tenant to roughly a thousand rows, so nothing here
+	// needs an index of its own. A purge that stops fitting its interval, judged
+	// from the elapsed time in its completion log, is the trigger to add one.
+	CountExpiredContentRankingSnapshots(ctx context.Context, arg CountExpiredContentRankingSnapshotsParams) (int64, error)
 	// How many events DeleteFinishedOutboxEventsAcrossTenants would take: those
 	// done or given up before the cutoff, but for those outbox_kept_after_finish
 	// keeps, across every tenant.
@@ -260,10 +300,42 @@ type Querier interface {
 	// with a future publication time is is_published at once, so published_at
 	// leaves it out until that time, as the reader-facing queries do.
 	CountPublishedSeriesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
+	// The ranking snapshots (server/internal/contentranking): building one
+	// window's leaderboard from content_daily_stats, and purging the periods past
+	// their retention.
+	//
+	// A leaderboard is narrowed by three optional conditions, each of which NULL
+	// lifts. genre_id admits only a published series of that genre. surface admits
+	// only a series that surface may show at the time of the run. age_rating
+	// admits only a series carrying that rating at the time of the run, a series
+	// with no listing counting as all-ages; a genre is only ever ranked all-ages.
+	// The count and the build both apply them, so a period whose signals all
+	// belong to series of the other surface is an empty leaderboard rather than a
+	// failed read, and TestQueriesThatShareARuleSpellItAlike holds the two to one
+	// spelling.
+	// The daily rows that can contribute a positive score. The condition mirrors
+	// the score formula: every weight is positive, so a row carrying any of these
+	// signals reaches the ranking, and a row without them cannot.
+	CountRankableContentDailyStats(ctx context.Context, arg CountRankableContentDailyStatsParams) (int64, error)
 	CountReaderIconPresets(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// The readers of the tenant who hold coins that have not expired, which keeps
 	// the tenant's coins from being turned off.
 	CountReadersHoldingCoins(ctx context.Context, tenantID uuid.UUID) (int32, error)
+	// The recommendation feature build (server/internal/recommendfeatures): one
+	// tenant's item_recommend_features and user_recommend_features, each summed
+	// over the window_days ending on reference_date, one of the tenant's own
+	// calendar days.
+	//
+	// RebuildUserRecommendFeatures reads and writes the readers' snapshot in one
+	// statement, on the primary. ReadRebuiltUserRecommendFeatures reads the same
+	// rows on a replica, one JSON object per reader, and
+	// InsertCopiedUserRecommendFeatures writes a batch of those on the primary.
+	// The first two therefore carry the same WITH clause, which
+	// TestQueriesThatShareARuleSpellItAlike holds them to.
+	// The two inputs counted apart, because they gate different output tables:
+	// daily stats feed the item snapshot, and the events carrying a user_id feed
+	// the readers'.
+	CountRecommendFeatureSources(ctx context.Context, arg CountRecommendFeatureSourcesParams) (CountRecommendFeatureSourcesRow, error)
 	// For the tenant dashboard.
 	CountScheduledEpisodesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// Whether a genre may still be deleted. The refusal is the handler's, and this
@@ -583,7 +655,6 @@ type Querier interface {
 	CreateTenant(ctx context.Context, arg CreateTenantParams) (Tenant, error)
 	CreateTenantAdminInvitation(ctx context.Context, arg CreateTenantAdminInvitationParams) (TenantAdminInvitation, error)
 	CreateTenantApiKey(ctx context.Context, arg CreateTenantApiKeyParams) (TenantApiKey, error)
-	CreateTenantConfig(ctx context.Context, tenantID uuid.UUID) (TenantConfig, error)
 	CreateTenantImage(ctx context.Context, arg CreateTenantImageParams) (TenantImage, error)
 	CreateTenantImageVariant(ctx context.Context, arg CreateTenantImageVariantParams) (TenantImageVariant, error)
 	CreateTenantUserRole(ctx context.Context, arg CreateTenantUserRoleParams) (TenantUserRole, error)
@@ -681,6 +752,7 @@ type Querier interface {
 	DeleteCampaignBanner(ctx context.Context, arg DeleteCampaignBannerParams) (int64, error)
 	// Clears one aspect ratio of a banner image.
 	DeleteCampaignBannerImageVariantsByType(ctx context.Context, arg DeleteCampaignBannerImageVariantsByTypeParams) (int64, error)
+	DeleteContentDailyStats(ctx context.Context, arg DeleteContentDailyStatsParams) error
 	// A pair that is not linked is no rows. The account's public_id is what the
 	// audit entry names it by.
 	DeleteCreatorAccount(ctx context.Context, arg DeleteCreatorAccountParams) (string, error)
@@ -739,6 +811,7 @@ type Querier interface {
 	// relative to the rest. The objects the renditions named are left for the
 	// orphan image sweep, which deletes them once no row names them.
 	DeleteEpisodeImageByIDForEpisode(ctx context.Context, arg DeleteEpisodeImageByIDForEpisodeParams) (int32, error)
+	DeleteEpisodePageReachStats(ctx context.Context, arg DeleteEpisodePageReachStatsParams) error
 	// The promotion codes for the episode, none of which anyone redeemed, since a
 	// redeemed one refuses the deletion. A code is not tied to the episode by a
 	// foreign key, so it would otherwise stay behind applying to nothing. Run it
@@ -746,6 +819,18 @@ type Querier interface {
 	// a code with it.
 	DeleteEpisodePromotionCodes(ctx context.Context, arg DeleteEpisodePromotionCodesParams) error
 	DeleteEpisodeTranslation(ctx context.Context, arg DeleteEpisodeTranslationParams) (int64, error)
+	// Removes at most chunk_size of the tenant's events older than cutoff. The
+	// ordered subquery is what keeps a chunk bounded:
+	// idx_content_events_tenant_occurred_at hands back the tenant's oldest rows
+	// without scanning the table. SKIP LOCKED then keeps two overlapping runs from
+	// serializing on the same rows: whatever one run skips, the next one picks up.
+	DeleteExpiredContentEvents(ctx context.Context, arg DeleteExpiredContentEventsParams) (int64, error)
+	// Removes at most chunk_size expired snapshots, oldest period first. SKIP
+	// LOCKED keeps the purge from serializing on a row an overlapping run or an
+	// aggregate-rankings upsert already holds: whatever one run skips, the next
+	// one picks up. Only s is locked: retention and latest are derived, and there
+	// are no rows of theirs to lock.
+	DeleteExpiredContentRankingSnapshots(ctx context.Context, arg DeleteExpiredContentRankingSnapshotsParams) (int64, error)
 	// The runs that finished before finished_before, every tenant's, which take
 	// their findings with them.
 	DeleteExpiredPaymentReconciliationsAcrossTenants(ctx context.Context, finishedBefore sql.NullTime) (int64, error)
@@ -768,6 +853,7 @@ type Querier interface {
 	// Clears one aspect ratio of an eye-catch.
 	DeleteGenreImageVariantsByType(ctx context.Context, arg DeleteGenreImageVariantsByTypeParams) (int64, error)
 	DeleteGenreTranslation(ctx context.Context, arg DeleteGenreTranslationParams) (int64, error)
+	DeleteItemRecommendFeatures(ctx context.Context, tenantID uuid.UUID) error
 	// The label, and through the foreign key that cascades from it its eye-catch
 	// images and their variants. The objects of those images are left to the
 	// orphan image sweep.
@@ -809,6 +895,7 @@ type Querier interface {
 	// the attempt that made it is still the last to have started the sale, so a
 	// hold another attempt at the same sale has taken over since is kept.
 	DeletePromotionCodeHold(ctx context.Context, arg DeletePromotionCodeHoldParams) error
+	DeleteReaderDailyActivity(ctx context.Context, arg DeleteReaderDailyActivityParams) error
 	// The variants go with the row, and their objects are left for the orphan
 	// sweep, which deletes an object once no variant row names it.
 	DeleteReaderIconPreset(ctx context.Context, arg DeleteReaderIconPresetParams) (int64, error)
@@ -931,6 +1018,7 @@ type Querier interface {
 	// began, so a registration that began later and committed first can carry a
 	// later one.
 	DeleteUserPushDevicesBeyondNewest(ctx context.Context, arg DeleteUserPushDevicesBeyondNewestParams) (int64, error)
+	DeleteUserRecommendFeatures(ctx context.Context, tenantID uuid.UUID) error
 	DeleteUserWebauthnCredential(ctx context.Context, arg DeleteUserWebauthnCredentialParams) (int64, error)
 	// Every RP ID of the relying party, not only the one the console derives now:
 	// a credential registered while the console was served on another host is
@@ -1084,9 +1172,6 @@ type Querier interface {
 	// What the outbox worker reads to send a staff entry. The author's address and
 	// status come with it, because the address is where the reader's reply goes.
 	GetContactMessageEntryForTenant(ctx context.Context, arg GetContactMessageEntryForTenantParams) (GetContactMessageEntryForTenantRow, error)
-	GetContentDailyStatsByEntity(ctx context.Context, arg GetContentDailyStatsByEntityParams) (ContentDailyStat, error)
-	GetContentEventByID(ctx context.Context, arg GetContentEventByIDParams) (ContentEvent, error)
-	GetContentRankingSnapshot(ctx context.Context, arg GetContentRankingSnapshotParams) (ContentRankingSnapshot, error)
 	// One snapshot named by a pagination token, refused unless it belongs to the
 	// ranking the request asked for.
 	//
@@ -1126,7 +1211,6 @@ type Querier interface {
 	GetDownloadableUserDataExport(ctx context.Context, arg GetDownloadableUserDataExportParams) (UserDataExport, error)
 	GetEnabledTenantInboundEmailConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (TenantInboundEmailConfig, error)
 	GetEpisodeByIDForTenant(ctx context.Context, arg GetEpisodeByIDForTenantParams) (GetEpisodeByIDForTenantRow, error)
-	GetEpisodeByPublicIDForTenant(ctx context.Context, arg GetEpisodeByPublicIDForTenantParams) (GetEpisodeByPublicIDForTenantRow, error)
 	GetEpisodeByPublicIDForTenantAndSeries(ctx context.Context, arg GetEpisodeByPublicIDForTenantAndSeriesParams) (GetEpisodeByPublicIDForTenantAndSeriesRow, error)
 	GetEpisodeCampaignPriceByIDForTenant(ctx context.Context, arg GetEpisodeCampaignPriceByIDForTenantParams) (GetEpisodeCampaignPriceByIDForTenantRow, error)
 	// The credit a comment the reader posts now is shown under: the one the
@@ -1259,7 +1343,6 @@ type Querier interface {
 	// deleted or belongs to somebody else.
 	GetGenreIDByPublicIDForTenant(ctx context.Context, arg GetGenreIDByPublicIDForTenantParams) (uuid.UUID, error)
 	GetGenreImageVariantByTypeAndWidthForTenant(ctx context.Context, arg GetGenreImageVariantByTypeAndWidthForTenantParams) (GetGenreImageVariantByTypeAndWidthForTenantRow, error)
-	GetItemRecommendFeatures(ctx context.Context, arg GetItemRecommendFeaturesParams) (ItemRecommendFeature, error)
 	GetLabelByIDForTenant(ctx context.Context, arg GetLabelByIDForTenantParams) (GetLabelByIDForTenantRow, error)
 	GetLabelByPublicIDForTenant(ctx context.Context, arg GetLabelByPublicIDForTenantParams) (GetLabelByPublicIDForTenantRow, error)
 	// The first of the references that keep the label from being deleted, in the
@@ -1396,7 +1479,6 @@ type Querier interface {
 	// none, which the install keeps nothing about.
 	GetNotificationSettingsForDataExport(ctx context.Context, arg GetNotificationSettingsForDataExportParams) (UserNotificationSetting, error)
 	GetOutboxEvent(ctx context.Context, id uuid.UUID) (OutboxEvent, error)
-	GetOutboxEventByIdempotencyKey(ctx context.Context, idempotencyKey string) (OutboxEvent, error)
 	// The page with the translation page_translation_for picks for the locale.
 	GetPageByIDForTenant(ctx context.Context, arg GetPageByIDForTenantParams) (GetPageByIDForTenantRow, error)
 	// The first of the reasons the page has to be kept, in the order the refusal
@@ -1943,7 +2025,6 @@ type Querier interface {
 	GetUserMfaTotpByUserID(ctx context.Context, arg GetUserMfaTotpByUserIDParams) (UserMfaTotp, error)
 	GetUserNotificationSettings(ctx context.Context, arg GetUserNotificationSettingsParams) (UserNotificationSetting, error)
 	GetUserPasswordResetTokenByHashForTenant(ctx context.Context, arg GetUserPasswordResetTokenByHashForTenantParams) (UserPasswordResetToken, error)
-	GetUserRecommendFeatures(ctx context.Context, arg GetUserRecommendFeaturesParams) (UserRecommendFeature, error)
 	GetUserViewerPreferences(ctx context.Context, arg GetUserViewerPreferencesParams) (UserViewerPreference, error)
 	// Reads an account's ceremony without spending it, for an assertion that
 	// confirms a request and is verified before that request writes anything.
@@ -2087,20 +2168,24 @@ type Querier interface {
 	// A retried write does nothing once its ID is taken, as InsertPlatformAuditLog
 	// does.
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) error
+	InsertCopiedContentDailyStats(ctx context.Context, arg InsertCopiedContentDailyStatsParams) (int64, error)
+	InsertCopiedEpisodePageReachStats(ctx context.Context, arg InsertCopiedEpisodePageReachStatsParams) (int64, error)
+	// A member whose account was deleted after the replica's read has no user row
+	// left to name, so their rows are dropped here rather than failing the
+	// tenant's day on the foreign key.
+	InsertCopiedReaderDailyActivity(ctx context.Context, arg InsertCopiedReaderDailyActivityParams) (int64, error)
+	// A reader whose account was deleted after the replica answered is left out,
+	// as a build on the primary would have left them: their events went with the
+	// account.
+	InsertCopiedUserRecommendFeatures(ctx context.Context, arg InsertCopiedUserRecommendFeaturesParams) (int64, error)
 	// Engagement queries: the content_events log and the projections that file into
-	// it, the daily stats and read-through report, the recommendation features, the
-	// ranking snapshots, and the ranked, recommended, and related series lists.
+	// it, the read-through report, the reads of the ranking snapshots, and the
+	// ranked, recommended, and related series lists. The jobs that rebuild and
+	// purge the tables behind them have theirs in content_stats.sql,
+	// content_ranking.sql, recommend_features.sql, and content_event_purge.sql.
 	//
 	// Expected plans (empty table may still seq-scan; SET enable_seqscan = off
 	// in the integration test to confirm the index is eligible):
-	//   ListContentEventsByTenantOccurredAt
-	//     -> idx_content_events_tenant_occurred_at
-	//   ListContentEventsByTenantTypeOccurredAt
-	//     -> idx_content_events_tenant_type_occurred_at
-	//   GetContentDailyStatsByEntity
-	//     -> idx_content_daily_stats_unique / idx_content_daily_stats_tenant_entity
-	//   GetContentRankingSnapshot
-	//     -> idx_content_ranking_snapshots_unique
 	//   GetLatestContentRankingSnapshot
 	//     -> idx_content_ranking_snapshots_unique or
 	//        idx_content_ranking_snapshots_tenant_leaderboard_computed for the
@@ -2114,8 +2199,6 @@ type Querier interface {
 	//     -> no index; expands one snapshot's items (see the note there)
 	//   InsertDebouncedEpisodeViewEvent
 	//     -> idx_content_events_episode_view_debounce
-	//   InsertProjectedSourceEvent
-	//     -> idx_content_events_source_unique
 	//   ListRecommendedSeriesIDs / ListRecommendedSeriesIDsReversed
 	//     -> no index; sorts one tenant's published series (see the note there)
 	//   ListRelatedSeriesIDs / ListRelatedSeriesIDsReversed
@@ -2123,7 +2206,6 @@ type Querier interface {
 	//   ListEpisodeReadThroughDesc / ListEpisodeReadThroughAsc
 	//     -> idx_content_daily_stats_tenant_date for the window, then a sort on the
 	//        aggregate it groups (see the note there)
-	InsertContentEvent(ctx context.Context, arg InsertContentEventParams) (ContentEvent, error)
 	// Fixed 30-minute epoch bucket. Same actor + episode + bucket is a no-op.
 	// :one returns no rows on conflict (same as CreateNotification).
 	InsertDebouncedEpisodeViewEvent(ctx context.Context, arg InsertDebouncedEpisodeViewEventParams) (ContentEvent, error)
@@ -2149,8 +2231,6 @@ type Querier interface {
 	// in the integration test to confirm the index is eligible):
 	//   ClaimPendingOutboxEvents
 	//     -> idx_outbox_events_pending_available_at
-	//   GetOutboxEventByIdempotencyKey
-	//     -> outbox_events_idempotency_key_key
 	//   RecoverStaleProcessingOutboxEvents
 	//     -> idx_outbox_events_processing_updated_at
 	//   DeleteFinishedOutboxEventsAcrossTenants
@@ -2200,8 +2280,6 @@ type Querier interface {
 	// first one stored: replacing it would orphan the subscriptions already made
 	// against it.
 	InsertPlatformWebPushKeyPair(ctx context.Context, arg InsertPlatformWebPushKeyPairParams) (int64, error)
-	// Idempotent projection from a SoT row (purchases.id, access_tickets.id).
-	InsertProjectedSourceEvent(ctx context.Context, arg InsertProjectedSourceEventParams) (ContentEvent, error)
 	// One press of the rating control, carrying the points it added rather than
 	// the score the reader now stands at: the day's rating_sum is what readers gave
 	// that day, and episode_ratings is where the score they stand at lives.
@@ -2542,12 +2620,7 @@ type Querier interface {
 	// Every message the reader sent through the contact form while signed in.
 	// Who on staff handled it, and the note staff keep on it, are the tenant's.
 	ListContactMessagesForDataExport(ctx context.Context, arg ListContactMessagesForDataExportParams) ([]ListContactMessagesForDataExportRow, error)
-	ListContentDailyStatsByTenantDate(ctx context.Context, arg ListContentDailyStatsByTenantDateParams) ([]ContentDailyStat, error)
 	ListContentEventPurgesAcrossTenants(ctx context.Context) ([]ListContentEventPurgesAcrossTenantsRow, error)
-	// Representative tenant timeline. EXPLAIN: idx_content_events_tenant_occurred_at.
-	ListContentEventsByTenantOccurredAt(ctx context.Context, arg ListContentEventsByTenantOccurredAtParams) ([]ContentEvent, error)
-	// Representative type-filtered timeline. EXPLAIN: idx_content_events_tenant_type_occurred_at.
-	ListContentEventsByTenantTypeOccurredAt(ctx context.Context, arg ListContentEventsByTenantTypeOccurredAtParams) ([]ContentEvent, error)
 	// The reader's activity log: each series and episode page they opened, each
 	// episode they finished, and each purchase, comment, and press of the rating
 	// control, as the install counts them for the tenant's statistics and the
@@ -2770,7 +2843,6 @@ type Querier interface {
 	ListEpisodeFreeWindowsBySeriesForTenantAsc(ctx context.Context, arg ListEpisodeFreeWindowsBySeriesForTenantAscParams) ([]ListEpisodeFreeWindowsBySeriesForTenantAscRow, error)
 	ListEpisodeFreeWindowsBySeriesForTenantDesc(ctx context.Context, arg ListEpisodeFreeWindowsBySeriesForTenantDescParams) ([]ListEpisodeFreeWindowsBySeriesForTenantDescRow, error)
 	ListEpisodeImagesByEpisodeID(ctx context.Context, arg ListEpisodeImagesByEpisodeIDParams) ([]ListEpisodeImagesByEpisodeIDRow, error)
-	ListEpisodeImagesByEpisodePublicIDForTenant(ctx context.Context, arg ListEpisodeImagesByEpisodePublicIDForTenantParams) ([]ListEpisodeImagesByEpisodePublicIDForTenantRow, error)
 	// Every page from the first through the episode's last, page_count - 1, or
 	// through the furthest page reached in the period if that is further, so a
 	// chart of it has no gap to fill. A day's rows already reach from page 0 to
@@ -2876,11 +2948,6 @@ type Querier interface {
 	// carry the one it would become. The unique constraint would refuse the whole
 	// statement, so the handler refuses first and names them.
 	ListEpisodesHoldingBothEpisodeCredits(ctx context.Context, arg ListEpisodesHoldingBothEpisodeCreditsParams) ([]uuid.UUID, error)
-	// An episode its tenant's review has not cleared is not due, however long ago
-	// its time passed: it waits for a Tenant admin rather than failing. One with
-	// no pages waits the same way, for its first page, so that no reader is told
-	// about an episode with nothing to read.
-	ListEpisodesReadyToPublishAcrossTenants(ctx context.Context) ([]uuid.UUID, error)
 	ListEpisodesReadyToPublishWithTenantInfoAcrossTenants(ctx context.Context) ([]ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow, error)
 	// Every follow, of a series, an episode, or an Author, oldest first.
 	ListFollowsForDataExport(ctx context.Context, arg ListFollowsForDataExportParams) ([]ListFollowsForDataExportRow, error)
@@ -2891,6 +2958,9 @@ type Querier interface {
 	// removed from the genre since the batch ran drops out here. Rated series use
 	// their publication date rather than borrowing a rank from the all-ages batch.
 	ListGenreFeaturedSeries(ctx context.Context, arg ListGenreFeaturedSeriesParams) ([]ListGenreFeaturedSeriesRow, error)
+	// Every genre of the tenant, the ones no series carries included, so that the
+	// ranking build writes each a snapshot even when it has nothing to rank.
+	ListGenreIDsForTenant(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
 	ListGenreImageVariantsByImageIDs(ctx context.Context, arg ListGenreImageVariantsByImageIDsParams) ([]ListGenreImageVariantsByImageIDsRow, error)
 	// Oldest first within a genre, the order genre_translation_for falls back
 	// through.
@@ -3352,7 +3422,6 @@ type Querier interface {
 	ListPublishedEpisodeSurfacesByPublicID(ctx context.Context, arg ListPublishedEpisodeSurfacesByPublicIDParams) ([]string, error)
 	// ListPublishedEpisodesDesc read backwards from a token.
 	ListPublishedEpisodesAsc(ctx context.Context, arg ListPublishedEpisodesAscParams) ([]ListPublishedEpisodesAscRow, error)
-	ListPublishedEpisodesBySeries(ctx context.Context, arg ListPublishedEpisodesBySeriesParams) ([]ListPublishedEpisodesBySeriesRow, error)
 	// The published episodes of a tenant's whole catalogue, in the order they were
 	// published. The keyset is (published_at, episode_id), and each direction has
 	// its own query. cursor rules: proto/README.md.
@@ -3981,6 +4050,8 @@ type Querier interface {
 	// Every locale's name of the tenant's coin, oldest first.
 	ListTenantCoinNames(ctx context.Context, tenantID uuid.UUID) ([]TenantCoinNameTranslation, error)
 	ListTenantEmailRejectionEntries(ctx context.Context, tenantID uuid.UUID) ([]string, error)
+	// Every tenant, for a maintenance job that works through them one at a time.
+	ListTenantIDs(ctx context.Context) ([]uuid.UUID, error)
 	// Every tenant that sells in the platform's default currency, having saved no
 	// payment settings of its own, and whose site therefore shows its prices in
 	// it. Read as publira_platform, which bypasses RLS.
@@ -4024,6 +4095,8 @@ type Querier interface {
 	// such a purchase is granted without one. An episode counts once at a price,
 	// however many of its campaigns and codes share it.
 	ListTenantStoreProductPrices(ctx context.Context, tenantID uuid.UUID) ([]ListTenantStoreProductPricesRow, error)
+	// ListTenantIDs with the zone each tenant's calendar days are counted in.
+	ListTenantTimeZones(ctx context.Context) ([]ListTenantTimeZonesRow, error)
 	ListTenantUserRoles(ctx context.Context, arg ListTenantUserRolesParams) ([]string, error)
 	ListTenantUsersAsc(ctx context.Context, arg ListTenantUsersAscParams) ([]ListTenantUsersAscRow, error)
 	// Admin ListTenantUsers is (created_at, id) DESC. Forward uses the DESC
@@ -5027,6 +5100,10 @@ type Querier interface {
 	// The caller resolves the episode through the published catalog query first, so
 	// publication and body access are settled before this runs.
 	RateEpisode(ctx context.Context, arg RateEpisodeParams) (EpisodeRating, error)
+	ReadRebuiltContentDailyStats(ctx context.Context, arg ReadRebuiltContentDailyStatsParams) ([]json.RawMessage, error)
+	ReadRebuiltEpisodePageReachStats(ctx context.Context, arg ReadRebuiltEpisodePageReachStatsParams) ([]json.RawMessage, error)
+	ReadRebuiltReaderDailyActivity(ctx context.Context, arg ReadRebuiltReaderDailyActivityParams) ([]json.RawMessage, error)
+	ReadRebuiltUserRecommendFeatures(ctx context.Context, arg ReadRebuiltUserRecommendFeaturesParams) ([]json.RawMessage, error)
 	// Whether the reader's staff role opens the episode, whatever other grant they
 	// also hold. It reads the view rather than tenant_user_roles so the roles that
 	// count as staff stay written in one place.
@@ -5035,6 +5112,85 @@ type Querier interface {
 	// episodes credits, which keeps them from buying it as it keeps them from
 	// buying the episode.
 	ReaderIsCreditedOnVolume(ctx context.Context, arg ReaderIsCreditedOnVolumeParams) (bool, error)
+	// purchase_count comes from the purchases table alone. A purchase is also
+	// projected into content_events, so counting both sources would double every
+	// sale; purchases is the one that owns the fact. A test purchase, from a
+	// store's sandbox or a payment provider's test mode, is left out, since no
+	// reader paid for it.
+	//
+	// comment_count comes from episode_comments for the same reason and one more:
+	// content_events records that a comment was published and never that it was
+	// taken down again, so a count built from the events would keep counting a
+	// comment staff removed. Reading the comment rows instead means a hidden or
+	// withdrawn comment is gone from the next rebuild of its day, while the row
+	// already written for a past day keeps the day as it stood.
+	//
+	// rating_count and rating_sum are the day's flow, the rating events that
+	// occurred on stat_date, and not a stock average: a member who re-rates is
+	// counted on both days, and one who never re-rates on no day after the first.
+	// Summing them across a range therefore averages the ratings given in it, not
+	// the scores readers currently stand at, which episode_ratings holds.
+	RebuildContentDailyStats(ctx context.Context, arg RebuildContentDailyStatsParams) (int64, error)
+	// Scores one window, files the leaderboard under the snapshot's unique key,
+	// and answers how many items it holds.
+	//
+	// The score is a weighted sum over the window's daily rows, each faded by how
+	// far it sits from the last day of the window. Ratings only ever add, because
+	// the scale has no bad end: one point is a reader who reacted a little, not
+	// one who disliked the episode. Because the fade is measured against the
+	// window rather than against now, re-running a past day produces exactly the
+	// snapshot the first run produced, except that a genre, a surface, and a
+	// rating each admit the series that belong to them at the time of the run.
+	//
+	// The order is fully determined — score, then purchases, then viewers, then
+	// entity id — so two runs over unchanged stats agree on every position, not
+	// just on the set of entities.
+	RebuildContentRankingSnapshot(ctx context.Context, arg RebuildContentRankingSnapshotParams) (int32, error)
+	// How far into each episode the day's readers got. A reader of the day is one
+	// whose position was last moved during it: the position is rewritten in place
+	// and keeps no history, so the page it holds is the one the reader stopped at,
+	// and a reader who has moved again since the day ended is counted on the later
+	// day instead.
+	//
+	// A reader reached every page up to their position, so a page's reader_count
+	// is the readers stopped at it or after it. The stops are counted first and
+	// summed from the furthest page down, rather than every reader being spread
+	// over every page they passed.
+	RebuildEpisodePageReachStats(ctx context.Context, arg RebuildEpisodePageReachStatsParams) (int64, error)
+	// Rolls content_daily_stats up over the trailing window. viewer_days sums a
+	// per-day distinct count, so a reader who came back on five days counts five
+	// times; a window-wide distinct count would have to re-read the raw events,
+	// and online v1 does not score on it.
+	RebuildItemRecommendFeatures(ctx context.Context, arg RebuildItemRecommendFeaturesParams) (int64, error)
+	// The members active during the day: one row for each member and series of
+	// which they viewed, finished, or bought an episode. The day's content events
+	// are purged after the tenant's retention period and these rows are not, so
+	// they are what a cohort is followed by after that.
+	//
+	// A purchase is read from its event rather than from purchases, because the
+	// event names the series, and a purchase without one is never projected.
+	RebuildReaderDailyActivity(ctx context.Context, arg RebuildReaderDailyActivityParams) (int64, error)
+	// One tenant's all-time reaction points and completed reads, which is the mean
+	// a series with few finished reads is rated against.
+	//
+	// It runs in the same transaction as the day it follows, so the totals never
+	// describe a day that was rolled back. It re-sums rather than adding the day's
+	// difference because the day it replaced is already gone by this point, and a
+	// full sum is also what repairs a total that drifted for any other reason.
+	//
+	// The series rows alone: the episode rows hold the same reactions, and the
+	// series rows are the rollup of them, so counting both would double every
+	// point and every completed read.
+	RebuildTenantRatingTotals(ctx context.Context, tenantID uuid.UUID) error
+	// Summarises the trailing window per signed-in reader. Anonymous actors are
+	// excluded on purpose: user_recommend_features is keyed by users(tenant_id,
+	// id), so a publira_aid actor has nowhere to be stored and stays a fallback
+	// case for online inference.
+	//
+	// The window is bounded by instants rather than by stat_date, so it takes the
+	// tenant's time zone: its first and last days have to start and end where the
+	// daily aggregate's do. top_series_limit bounds each reader's top_series.
+	RebuildUserRecommendFeatures(ctx context.Context, arg RebuildUserRecommendFeaturesParams) (int64, error)
 	// RecordContentEventPurge records that a purge is about to delete a tenant's
 	// events before purged_before. It never moves the mark back, so a run under a
 	// period that was lengthened since cannot hide what an earlier run deleted.
@@ -5051,6 +5207,7 @@ type Querier interface {
 	// starts the chain for a tenant it has not seen yet: every link is placed on
 	// start_through, so the first day each one rebuilds is the day after it.
 	RecordEpisodeReadProjection(ctx context.Context, arg RecordEpisodeReadProjectionParams) error
+	RecordEverySecretSealed(ctx context.Context) error
 	// Records the checkout the provider reports expired as the reader's latest on
 	// the episode. A repeated delivery names the same checkout and changes
 	// nothing the idempotency key reads. A reader or an episode deleted since the
@@ -5257,6 +5414,11 @@ type Querier interface {
 	// is closed once, so its spends are refunded once. Answers what was refunded
 	// in all.
 	RefundCoinSpendsOfGrant(ctx context.Context, arg RefundCoinSpendsOfGrantParams) (int64, error)
+	RefusesPlaintextSecrets(ctx context.Context) (bool, error)
+	// The record of what `db reseal` has found every stored value to be. The table
+	// is qualified, so that a temporary table of the same name, which any app role
+	// may create, does not answer in its place.
+	RefusesUnboundSecrets(ctx context.Context) (bool, error)
 	// Every open report on one comment, decided at once by a restore.
 	//
 	// Putting a removed comment back is staff saying the comment stands, so the
@@ -5783,15 +5945,6 @@ type Querier interface {
 	// was made at, and a checkout already started the one it was started at.
 	UpdateVolume(ctx context.Context, arg UpdateVolumeParams) error
 	UpdateVolumeOrderIndex(ctx context.Context, arg UpdateVolumeOrderIndexParams) error
-	// Daily stats are full-day replacements. Upsert keeps a single row per
-	// (tenant, date, entity). rating_count / rating_sum are that day's flow — the
-	// rating events that occurred on stat_date — and not a stock average: a member
-	// who re-rates is counted on both days, and a member who never re-rates is
-	// counted on neither day after the first. Summing rating_sum / rating_count
-	// across a date range therefore averages ratings *given* in that range, not
-	// the scores readers currently stand at, which episode_ratings holds.
-	UpsertContentDailyStats(ctx context.Context, arg UpsertContentDailyStatsParams) (ContentDailyStat, error)
-	UpsertContentRankingSnapshot(ctx context.Context, arg UpsertContentRankingSnapshotParams) (ContentRankingSnapshot, error)
 	UpsertEpisodeListing(ctx context.Context, arg UpsertEpisodeListingParams) (EpisodeListing, error)
 	// The translations of an episode, one per locale, as the console writes them.
 	// What a reader is shown is picked by episode_translation_for in the reads
@@ -5803,7 +5956,6 @@ type Querier interface {
 	// same way.
 	// Writes one locale's name. A locale the genre has no name in yet gets one.
 	UpsertGenreTranslation(ctx context.Context, arg UpsertGenreTranslationParams) error
-	UpsertItemRecommendFeatures(ctx context.Context, arg UpsertItemRecommendFeaturesParams) (ItemRecommendFeature, error)
 	// Starting enrollment replaces whatever unconfirmed secret was there and
 	// clears the lock, so a stalled attempt never blocks the next one.
 	UpsertPlatformUserMfaTotpSecret(ctx context.Context, arg UpsertPlatformUserMfaTotpSecretParams) (PlatformUserMfaTotp, error)
@@ -5924,7 +6076,6 @@ type Querier interface {
 	// existing row fails the policy. A hard error is the outcome to want — the
 	// alternative would be one tenant's caller taking a device away from another.
 	UpsertUserPushDevice(ctx context.Context, arg UpsertUserPushDeviceParams) (UserPushDevice, error)
-	UpsertUserRecommendFeatures(ctx context.Context, arg UpsertUserRecommendFeaturesParams) (UserRecommendFeature, error)
 	// An omitted (NULL) preference keeps the value the row holds, so a viewer that
 	// writes the one control the reader just pressed cannot reset the settings it
 	// knows nothing about.
@@ -5944,9 +6095,11 @@ type Querier interface {
 	// Matches GetPublishedSeriesID, so an unpublished series is
 	// indistinguishable from an unfollowed one.
 	UserFollowsPublishedSeries(ctx context.Context, arg UserFollowsPublishedSeriesParams) (bool, error)
-	// True when the user holds a grant in episode_grants for the episode.
-	// Whether the body is free to everyone — price = 0, or an open free window —
-	// is evaluated by the caller; this query only covers grants.
+	// True when the user holds a grant in episode_grants for the episode, whether
+	// or not the body is free to everyone. Only tests call it: production asks
+	// reader_may_open_episode, whose answer mixes the two, so this is how a test
+	// of what a purchase, a ticket, a role, or a credit grants asks for the grant
+	// alone.
 	UserHasEpisodeContentAccess(ctx context.Context, arg UserHasEpisodeContentAccessParams) (bool, error)
 	// Whether the reader holds a subscription Stripe or a store will go on
 	// billing, which a second one would run beside. A reader whose first payment

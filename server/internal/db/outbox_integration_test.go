@@ -132,12 +132,16 @@ func TestInsertOutboxEventIgnoresDuplicateIdempotencyKey(t *testing.T) {
 		t.Fatalf("raw duplicate idempotency_key error = %v, want unique_violation", err)
 	}
 
-	got, err := queries.GetOutboxEventByIdempotencyKey(ctx, key)
-	if err != nil {
-		t.Fatalf("GetOutboxEventByIdempotencyKey: %v", err)
+	var stored int
+	if err := pg.DB.QueryRowContext(ctx, "SELECT count(*) FROM outbox_events WHERE idempotency_key = $1", key).Scan(&stored); err != nil {
+		t.Fatalf("count the events of the key: %v", err)
 	}
-	if got.ID != first.ID {
-		t.Fatalf("stored id = %s, want %s", got.ID, first.ID)
+	if stored != 1 {
+		t.Fatalf("events of the key = %d, want the first alone", stored)
+	}
+	got, err := queries.GetOutboxEvent(ctx, first.ID)
+	if err != nil {
+		t.Fatalf("GetOutboxEvent: %v", err)
 	}
 	if got.Status != "pending" {
 		t.Fatalf("status = %q, want pending", got.Status)

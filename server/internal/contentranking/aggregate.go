@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/ageverification"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dbroles"
 	"github.com/publira/publira/server/internal/tenantday"
 	"github.com/publira/publira/server/internal/tenantlock"
@@ -104,7 +105,7 @@ type Options struct {
 	ReferenceDate time.Time
 	// ItemLimit bounds the items array of each snapshot. Zero means
 	// DefaultItemLimit.
-	ItemLimit int
+	ItemLimit int32
 }
 
 // Result describes one ranking run. Every count covers the tenants the run
@@ -209,7 +210,7 @@ func (a *Aggregator) Run(ctx context.Context, opts Options) (Result, error) {
 // of that tenant's calendar days. It is how a caller that tracks each tenant's
 // progress on its own ranks the days one tenant is missing without touching
 // the others.
-func (a *Aggregator) RunTenant(ctx context.Context, tenantID uuid.UUID, referenceDate time.Time, itemLimit int) (snapshotCount, itemCount int, err error) {
+func (a *Aggregator) RunTenant(ctx context.Context, tenantID uuid.UUID, referenceDate time.Time, itemLimit int32) (snapshotCount, itemCount int, err error) {
 	if a == nil || a.db == nil {
 		return 0, 0, errors.New("ranking aggregation requires a database")
 	}
@@ -240,7 +241,7 @@ func (a *Aggregator) rankTenant(
 	ctx context.Context,
 	tenantID uuid.UUID,
 	referenceDate time.Time,
-	itemLimit int,
+	itemLimit int32,
 ) (snapshotCount, itemCount int, err error) {
 	tx, err := a.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -257,7 +258,8 @@ func (a *Aggregator) rankTenant(
 		return 0, 0, err
 	}
 
-	genreIDs, err := listGenreIDs(ctx, tx, tenantID)
+	q := dbmodels.New(tx)
+	genreIDs, err := q.ListGenreIDsForTenant(ctx, tenantID)
 	if err != nil {
 		return 0, 0, fmt.Errorf("list genres: %w", err)
 	}
@@ -295,10 +297,10 @@ func (a *Aggregator) rankTenant(
 		for _, req := range requests {
 			req.tenantID = tenantID
 			req.rankingKey = w.key
-			req.periodStart = periodStart.Format(time.DateOnly)
-			req.periodEnd = periodEnd.Format(time.DateOnly)
+			req.periodStart = periodStart
+			req.periodEnd = periodEnd
 			req.itemLimit = itemLimit
-			items, err := writeSnapshot(ctx, tx, req)
+			items, err := writeSnapshot(ctx, q, req)
 			if err != nil {
 				return 0, 0, fmt.Errorf("write %s: %w", req, err)
 			}
@@ -316,8 +318,8 @@ func (a *Aggregator) rankTenant(
 type snapshotRequest struct {
 	tenantID    uuid.UUID
 	rankingKey  string
-	periodStart string
-	periodEnd   string
+	periodStart time.Time
+	periodEnd   time.Time
 	entityType  string
 	// genreID narrows the snapshot to one genre's series. Null is the
 	// tenant-wide ranking.
@@ -328,7 +330,7 @@ type snapshotRequest struct {
 	// ageRating narrows a series snapshot to the series carrying that rating.
 	// Null ranks every rating together.
 	ageRating sql.NullString
-	itemLimit int
+	itemLimit int32
 }
 
 func (r snapshotRequest) String() string {
@@ -345,40 +347,40 @@ func (r snapshotRequest) String() string {
 	return name
 }
 
-// listGenreIDs returns every genre of the tenant, the ones no series carries
-// included, so each gets a snapshot even when it has nothing to rank.
-func listGenreIDs(ctx context.Context, tx *sql.Tx, tenantID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := tx.QueryContext(ctx, "SELECT id FROM genres WHERE tenant_id = $1 ORDER BY id", tenantID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close() //nolint:errcheck
-
-	var genreIDs []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		genreIDs = append(genreIDs, id)
-	}
-	return genreIDs, rows.Err()
-}
-
 // writeSnapshot replaces one snapshot and reports how many items it holds.
-func writeSnapshot(ctx context.Context, tx *sql.Tx, req snapshotRequest) (int, error) {
-	rankable, err := countRankableRows(ctx, tx, req)
+func writeSnapshot(ctx context.Context, q *dbmodels.Queries, req snapshotRequest) (int, error) {
+	rankable, err := q.CountRankableContentDailyStats(ctx, dbmodels.CountRankableContentDailyStatsParams{
+		TenantID:    req.tenantID,
+		PeriodStart: req.periodStart,
+		PeriodEnd:   req.periodEnd,
+		EntityType:  req.entityType,
+		GenreID:     req.genreID,
+		Surface:     req.surface,
+		AgeRating:   req.ageRating,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("count rankable stats: %w", err)
 	}
 
-	var items int
-	err = tx.QueryRowContext(ctx, upsertSnapshotSQL,
-		req.tenantID, req.periodStart, req.periodEnd, req.entityType, req.genreID, req.surface, req.ageRating,
-		req.rankingKey, req.itemLimit, AlgorithmVersion,
-		viewWeight, uniqueViewerWeight, purchaseWeight, favoriteWeight, ratingWeight,
-		recencyHalfLifeDays, commentWeight,
-	).Scan(&items)
+	items, err := q.RebuildContentRankingSnapshot(ctx, dbmodels.RebuildContentRankingSnapshotParams{
+		TenantID:            req.tenantID,
+		RankingKey:          req.rankingKey,
+		PeriodStart:         req.periodStart,
+		PeriodEnd:           req.periodEnd,
+		EntityType:          req.entityType,
+		GenreID:             req.genreID,
+		Surface:             req.surface,
+		AgeRating:           req.ageRating,
+		ItemLimit:           req.itemLimit,
+		AlgorithmVersion:    AlgorithmVersion,
+		ViewWeight:          viewWeight,
+		UniqueViewerWeight:  uniqueViewerWeight,
+		PurchaseWeight:      purchaseWeight,
+		CommentWeight:       commentWeight,
+		FavoriteWeight:      favoriteWeight,
+		RatingWeight:        ratingWeight,
+		RecencyHalfLifeDays: recencyHalfLifeDays,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("upsert snapshot: %w", err)
 	}
@@ -389,172 +391,5 @@ func writeSnapshot(ctx context.Context, tx *sql.Tx, req snapshotRequest) (int, e
 	if rankable > 0 && items == 0 {
 		return 0, fmt.Errorf("ranking produced no items from %d rankable daily stats rows", rankable)
 	}
-	return items, nil
+	return int(items), nil
 }
-
-// countRankableRows counts the daily rows that can contribute a positive score.
-// The condition mirrors the score formula: every weight is positive, so a row
-// carrying any of these signals reaches the ranking, and a row without them
-// cannot.
-func countRankableRows(ctx context.Context, tx *sql.Tx, req snapshotRequest) (int64, error) {
-	var rankable int64
-	err := tx.QueryRowContext(ctx, `
-		SELECT count(*)
-		FROM content_daily_stats cds
-		WHERE cds.tenant_id = $1
-			AND cds.stat_date >= $2::date
-			AND cds.stat_date <= $3::date
-			AND cds.entity_type = $4
-			AND `+genreMemberSQL+`
-			AND `+surfaceMemberSQL+`
-			AND `+ratingMemberSQL+`
-			AND (
-				cds.view_count > 0
-				OR cds.unique_viewer_count > 0
-				OR cds.purchase_count > 0
-				OR cds.favorite_count > 0
-				OR cds.comment_count > 0
-				OR cds.rating_sum > 0
-			)
-	`, req.tenantID, req.periodStart, req.periodEnd, req.entityType, req.genreID, req.surface, req.ageRating).Scan(&rankable)
-	return rankable, err
-}
-
-// genreMemberSQL admits a daily row cds to genre $5's ranking only for a
-// published series of that genre; a null $5 admits every row. A genre is only
-// ever ranked all-ages, which ratingMemberSQL enforces.
-const genreMemberSQL = `(
-	$5::uuid IS NULL
-	OR EXISTS (
-		SELECT 1
-		FROM series_genres sg
-			JOIN series s ON s.tenant_id = sg.tenant_id AND s.id = sg.series_id
-		WHERE sg.tenant_id = $1
-			AND sg.genre_id = $5
-			AND sg.series_id = cds.entity_id
-			AND s.is_published = true
-			AND s.published_at IS NOT NULL
-			AND s.published_at <= now()
-	)
-)`
-
-// surfaceMemberSQL admits a daily row cds to a ranking for surface $6 only for
-// a series that surface may show at the time of the run; a null $6 admits
-// every row. The count and the upsert both apply it, so a period whose signals
-// all belong to series of the other surface is an empty leaderboard rather
-// than a failed read.
-const surfaceMemberSQL = `(
-	$6::text IS NULL
-	OR EXISTS (
-		SELECT 1
-		FROM series_surfaces ss
-		WHERE ss.tenant_id = $1
-			AND ss.series_id = cds.entity_id
-			AND ss.surface = $6
-	)
-)`
-
-// ratingMemberSQL admits a daily row cds to a ranking of age rating $7 only for
-// a series carrying that rating at the time of the run, a series with no
-// listing counting as all-ages; a null $7 admits every row.
-const ratingMemberSQL = `(
-	$7::text IS NULL
-	OR COALESCE((
-		SELECT sl.age_rating
-		FROM series_listings sl
-		WHERE sl.tenant_id = $1
-			AND sl.series_id = cds.entity_id
-	), 'all') = $7
-)`
-
-// upsertSnapshotSQL scores one window and files the leaderboard under the
-// snapshot's unique key.
-//
-// The score is a weighted sum over the window's daily rows, each faded by how
-// far it sits from the last day of the window. Ratings only ever add, because
-// the scale has no bad end: one point is a reader who reacted a little, not one
-// who disliked the episode. Because the fade is measured against the window
-// rather than against now, re-running a past day produces exactly the snapshot
-// the first run produced — except that a genre's ranking admits the series
-// that are its members at the time of the run, a surface's the series it may
-// show at that time, and a rating's the series carrying it at that time.
-//
-// The order is fully determined — score, then purchases, then viewers, then
-// entity id — so two runs over unchanged stats agree on every position, not
-// just on the set of entities.
-const upsertSnapshotSQL = `
-WITH bounds AS (
-	SELECT $2::date AS window_start, $3::date AS window_end
-), windowed AS (
-	SELECT
-		cds.entity_id,
-		sum(cds.view_count)::bigint AS view_count,
-		sum(cds.unique_viewer_count)::bigint AS viewer_days,
-		sum(cds.purchase_count)::bigint AS purchase_count,
-		sum(cds.rating_count)::bigint AS rating_count,
-		sum(cds.rating_sum)::bigint AS rating_sum,
-		sum(cds.favorite_count)::bigint AS favorite_count,
-		sum(cds.comment_count)::bigint AS comment_count,
-		max(cds.stat_date) AS last_active_date,
-		sum(
-			(
-				$11::numeric * cds.view_count
-				+ $12::numeric * cds.unique_viewer_count
-				+ $13::numeric * cds.purchase_count
-				+ $14::numeric * cds.favorite_count
-				+ $17::numeric * cds.comment_count
-				+ $15::numeric * cds.rating_sum
-			) * power(0.5, (b.window_end - cds.stat_date)::numeric / $16::numeric)
-		) AS score
-	FROM content_daily_stats cds
-	CROSS JOIN bounds b
-	WHERE cds.tenant_id = $1
-		AND cds.entity_type = $4
-		AND cds.stat_date >= b.window_start
-		AND cds.stat_date <= b.window_end
-		AND ` + genreMemberSQL + `
-		AND ` + surfaceMemberSQL + `
-		AND ` + ratingMemberSQL + `
-	GROUP BY cds.entity_id
-), ranked AS (
-	SELECT
-		windowed.*,
-		row_number() OVER (
-			ORDER BY score DESC, purchase_count DESC, viewer_days DESC, entity_id
-		) AS position
-	FROM windowed
-	WHERE score > 0
-)
-INSERT INTO content_ranking_snapshots (
-	id, tenant_id, ranking_key, period_start, period_end, entity_type, genre_id,
-	surface, age_rating, items, algorithm_version, computed_at
-)
-SELECT
-	uuidv7(), $1, $8, b.window_start, b.window_end, $4, $5,
-	$6, $7, COALESCE((
-		SELECT jsonb_agg(
-			jsonb_build_object(
-				'rank', r.position,
-				'entity_id', r.entity_id,
-				'score', trim_scale(round(r.score, 4)),
-				'view_count', r.view_count,
-				'viewer_days', r.viewer_days,
-				'purchase_count', r.purchase_count,
-				'rating_count', r.rating_count,
-				'rating_sum', r.rating_sum,
-				'favorite_count', r.favorite_count,
-				'comment_count', r.comment_count,
-				'last_active_date', to_char(r.last_active_date, 'YYYY-MM-DD')
-			)
-			ORDER BY r.position
-		)
-		FROM ranked r
-		WHERE r.position <= $9::int
-	), '[]'::jsonb),
-	$10::int,
-	now()
-FROM bounds b
-ON CONFLICT (tenant_id, ranking_key, period_start, period_end, entity_type, algorithm_version, genre_id, surface, age_rating)
-DO UPDATE SET items = EXCLUDED.items, computed_at = EXCLUDED.computed_at
-RETURNING jsonb_array_length(items)
-`

@@ -19,8 +19,6 @@
 -- in the integration test to confirm the index is eligible):
 --   ClaimPendingOutboxEvents
 --     -> idx_outbox_events_pending_available_at
---   GetOutboxEventByIdempotencyKey
---     -> outbox_events_idempotency_key_key
 --   RecoverStaleProcessingOutboxEvents
 --     -> idx_outbox_events_processing_updated_at
 --   DeleteFinishedOutboxEventsAcrossTenants
@@ -53,11 +51,6 @@ RETURNING *;
 SELECT *
 FROM outbox_events
 WHERE id = sqlc.arg('id');
-
--- name: GetOutboxEventByIdempotencyKey :one
-SELECT *
-FROM outbox_events
-WHERE idempotency_key = sqlc.arg('idempotency_key');
 
 -- Claim the next due pending rows. SKIP LOCKED lets concurrent workers
 -- drain without waiting on each other's locks. The CTE is required:

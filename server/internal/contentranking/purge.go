@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/lib/pq"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dbroles"
 	"github.com/publira/publira/server/internal/retention"
 )
@@ -28,7 +28,8 @@ const DefaultPurgeChunkSize = 1000
 // tenant, because one run spans every tenant: [dbroles.RequireEveryTenant]
 // refuses any other.
 type Purger struct {
-	db *sql.DB
+	db      *sql.DB
+	queries *dbmodels.Queries
 }
 
 // PurgeOptions describes one purge run.
@@ -82,7 +83,10 @@ type PurgeResult struct {
 }
 
 func NewPurger(db *sql.DB) *Purger {
-	return &Purger{db: db}
+	if db == nil {
+		return &Purger{}
+	}
+	return &Purger{db: db, queries: dbmodels.New(db)}
 }
 
 // Run deletes every expired ranking snapshot, one tenant at a time, in chunks
@@ -114,7 +118,7 @@ func (p *Purger) Run(ctx context.Context, opts PurgeOptions) (PurgeResult, error
 		return PurgeResult{}, err
 	}
 
-	tenantIDs, err := listTenantIDs(ctx, p.db)
+	tenantIDs, err := p.queries.ListTenantIDs(ctx)
 	if err != nil {
 		return PurgeResult{}, fmt.Errorf("list tenants: %w", err)
 	}
@@ -144,12 +148,17 @@ func (p *Purger) Run(ctx context.Context, opts PurgeOptions) (PurgeResult, error
 func (p *Purger) purgeTenant(
 	ctx context.Context,
 	tenantID uuid.UUID,
-	rankingKeys, cutoffs []string,
+	rankingKeys []string,
+	cutoffs []time.Time,
 	chunkSize int,
 	dryRun bool,
 ) (rowCount int64, chunkCount int, err error) {
 	if dryRun {
-		candidates, err := p.countExpired(ctx, tenantID, rankingKeys, cutoffs)
+		candidates, err := p.queries.CountExpiredContentRankingSnapshots(ctx, dbmodels.CountExpiredContentRankingSnapshotsParams{
+			TenantID:    tenantID,
+			RankingKeys: rankingKeys,
+			Cutoffs:     cutoffs,
+		})
 		if err != nil {
 			return 0, 0, fmt.Errorf("count expired snapshots: %w", err)
 		}
@@ -157,7 +166,12 @@ func (p *Purger) purgeTenant(
 	}
 
 	for {
-		deleted, err := p.deleteChunk(ctx, tenantID, rankingKeys, cutoffs, chunkSize)
+		deleted, err := p.queries.DeleteExpiredContentRankingSnapshots(ctx, dbmodels.DeleteExpiredContentRankingSnapshotsParams{
+			TenantID:    tenantID,
+			RankingKeys: rankingKeys,
+			Cutoffs:     cutoffs,
+			ChunkSize:   int64(chunkSize),
+		})
 		if err != nil {
 			return rowCount, chunkCount, fmt.Errorf("delete expired snapshots: %w", err)
 		}
@@ -179,106 +193,11 @@ func (p *Purger) purgeTenant(
 // statement unnests. Sorting by ranking key keeps one run's parameters in the
 // same order on every chunk, so a plan cached for the first chunk fits the
 // rest.
-func flattenCutoffs(cutoffs map[string]time.Time) (rankingKeys, dates []string) {
+func flattenCutoffs(cutoffs map[string]time.Time) (rankingKeys []string, dates []time.Time) {
 	rankingKeys = slices.Sorted(maps.Keys(cutoffs))
-	dates = make([]string, 0, len(rankingKeys))
+	dates = make([]time.Time, 0, len(rankingKeys))
 	for _, rankingKey := range rankingKeys {
-		dates = append(dates, cutoffs[rankingKey].UTC().Format(time.DateOnly))
+		dates = append(dates, cutoffs[rankingKey].UTC().Truncate(24*time.Hour))
 	}
 	return rankingKeys, dates
 }
-
-func (p *Purger) countExpired(ctx context.Context, tenantID uuid.UUID, rankingKeys, cutoffs []string) (int64, error) {
-	var count int64
-	err := p.db.QueryRowContext(ctx, countExpiredSnapshotsSQL, tenantID, pq.Array(rankingKeys), pq.Array(cutoffs)).Scan(&count)
-	return count, err
-}
-
-func (p *Purger) deleteChunk(ctx context.Context, tenantID uuid.UUID, rankingKeys, cutoffs []string, chunkSize int) (int64, error) {
-	deleted, err := p.db.ExecContext(ctx, deleteExpiredSnapshotChunkSQL, tenantID, pq.Array(rankingKeys), pq.Array(cutoffs), chunkSize)
-	if err != nil {
-		return 0, err
-	}
-	return deleted.RowsAffected()
-}
-
-func listTenantIDs(ctx context.Context, db *sql.DB) ([]uuid.UUID, error) {
-	rows, err := db.QueryContext(ctx, "SELECT id FROM tenants ORDER BY id")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close() //nolint:errcheck
-
-	var tenantIDs []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		tenantIDs = append(tenantIDs, id)
-	}
-	return tenantIDs, rows.Err()
-}
-
-// retentionCTEs resolve what "expired" means for one tenant in this run. $1 is
-// the tenant; $2 and $3 are the ranking keys and their cutoffs, paired by
-// position, so a key absent from the arrays joins to nothing and keeps every
-// one of its snapshots.
-//
-// latest names the newest period the tenant still holds per ranking key,
-// entity type, genre, surface, and age rating; the grouping keys are the leading
-// columns of idx_content_ranking_snapshots_tenant_leaderboard_computed, so it
-// can be answered from that index. It is re-derived on every chunk rather than read once for
-// the run, which keeps the guarantee exact even while aggregate-rankings is
-// writing a newer period underneath the purge.
-const retentionCTEs = `
-WITH retention AS (
-	SELECT ranking_key, cutoff
-	FROM unnest($2::text[], $3::date[]) AS t(ranking_key, cutoff)
-), latest AS (
-	SELECT genre_id, surface, age_rating, ranking_key, entity_type, max(period_end) AS period_end
-	FROM content_ranking_snapshots
-	WHERE tenant_id = $1
-	GROUP BY genre_id, surface, age_rating, ranking_key, entity_type
-)`
-
-// expiredSnapshots selects the tenant's rows past their retention period that
-// are not the newest period their group has. Both the dry-run count and the
-// chunked delete read through it, so the two can never disagree about what
-// expired.
-//
-// The tenant filter narrows the scan through the tenant-leading indexes, and
-// retention itself keeps a tenant to roughly a thousand rows, so nothing here
-// needs an index of its own. A purge that stops fitting its interval,
-// judged from the elapsed time in its completion log, is the trigger to add
-// one.
-const expiredSnapshots = `
-FROM content_ranking_snapshots s
-JOIN retention r ON r.ranking_key = s.ranking_key
-JOIN latest l
-	ON l.genre_id IS NOT DISTINCT FROM s.genre_id
-	AND l.surface IS NOT DISTINCT FROM s.surface
-	AND l.age_rating IS NOT DISTINCT FROM s.age_rating
-	AND l.ranking_key = s.ranking_key
-	AND l.entity_type = s.entity_type
-WHERE s.tenant_id = $1
-	AND s.period_end < r.cutoff
-	AND s.period_end < l.period_end
-`
-
-const countExpiredSnapshotsSQL = retentionCTEs + `
-SELECT count(*)` + expiredSnapshots
-
-// deleteExpiredSnapshotChunkSQL removes at most $4 expired snapshots, oldest
-// period first. SKIP LOCKED keeps the purge from serializing on a row an
-// overlapping run or an aggregate-rankings upsert already holds — whatever one
-// run skips, the next one picks up. Only s is locked: retention and latest are
-// derived, and there are no rows of theirs to lock.
-const deleteExpiredSnapshotChunkSQL = retentionCTEs + `, expired AS (
-	SELECT s.id` + expiredSnapshots + `	ORDER BY s.period_end
-	LIMIT $4
-	FOR UPDATE OF s SKIP LOCKED
-)
-DELETE FROM content_ranking_snapshots crs
-USING expired
-WHERE crs.id = expired.id`

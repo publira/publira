@@ -576,13 +576,12 @@ func TestTenantConfigCommentModeDefaultsToDisabled(t *testing.T) {
 	defer cancel()
 
 	tenantID := mustInsertTenant(t, ctx, pg.DB, "CMTMODETN01", "cmt-mode.example.com", "admin-cmt-mode.example.com", "Comment Mode Tenant")
-	queries := dbmodels.New(pg.DB)
-	config, err := queries.CreateTenantConfig(ctx, tenantID)
-	if err != nil {
+	var commentMode string
+	if err := pg.DB.QueryRowContext(ctx, `INSERT INTO tenant_config (tenant_id) VALUES ($1) RETURNING comment_mode`, tenantID).Scan(&commentMode); err != nil {
 		t.Fatalf("create tenant config: %v", err)
 	}
-	if config.CommentMode != "disabled" {
-		t.Fatalf("comment_mode = %s, want disabled so a tenant opts in deliberately", config.CommentMode)
+	if commentMode != "disabled" {
+		t.Fatalf("comment_mode = %s, want disabled so a tenant opts in deliberately", commentMode)
 	}
 
 	for _, mode := range []string{"immediate", "approval_required", "disabled"} {
@@ -591,7 +590,7 @@ func TestTenantConfigCommentModeDefaultsToDisabled(t *testing.T) {
 		}
 	}
 
-	_, err = pg.DB.ExecContext(ctx, `UPDATE tenant_config SET comment_mode = 'members_only' WHERE tenant_id = $1`, tenantID)
+	_, err := pg.DB.ExecContext(ctx, `UPDATE tenant_config SET comment_mode = 'members_only' WHERE tenant_id = $1`, tenantID)
 	if !isCheckViolation(err) || checkName(err) != "tenant_config_comment_mode_check" {
 		t.Fatalf("unknown comment_mode error = %v (%s), want tenant_config_comment_mode_check", err, checkName(err))
 	}

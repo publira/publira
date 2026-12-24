@@ -67,6 +67,24 @@ sqlc emits one `<file>.sql.go` per source and one shared `Querier` interface for
 
 No lint can tell a domain name from a generic one, so this rule is enforced by review.
 
+## SQL that stays in Go
+
+A statement the server runs is a query in `query/`, where `pnpm generate` fails on one that names a column a migration dropped. Only a statement sqlc cannot compile stays in Go: one put together at run time, one on a relation the migrations do not create, or one that is a session's own and touches no table. A migration that renames, drops, or changes what one of these statements reads is not caught by `sqlc diff`, so whoever writes or reviews it reads these files under `server/internal/` as well:
+
+| File | Statement |
+| --- | --- |
+| `mfachallenges/purge.go` | The count and the delete of expired rows, with the table and key names substituted |
+| `tenanterasure/rows.go` | The tenant's tables and their foreign keys, read out of the catalog, and the delete run on each |
+| `secretreseal/reseal.go`, `secretrehint/rehint.go` | The read and the rewrite of each column that holds a sealed value or its hint |
+| `outbox/worker.go` | The stalled events, joined to `river_job`, which River's own migrations create |
+| `dbroles/dbroles.go` | The login roles in `pg_roles` and their passwords |
+
+These touch no table of the schema, and a migration cannot break them: the advisory locks in `catalogindex/lock.go`, `maintenancejobs/maintenancejobs.go`, `outbox/migrate.go`, `platformsearch/build.go`, `tenanterasure/erasure.go`, and `tenantlock/tenantlock.go`; the session settings in `tenantconn/tenantconn.go`; the savepoints in `publicid/publicid.go`; and the replication positions in `readreplica/readreplica.go`.
+
+`contentstats/aggregate.go` and `recommendfeatures/build.go` run the exported text of a generated query on a replica, to stream the rows instead of collecting them. sqlc checks that text, but not the order the arguments are passed in, which is the order of the generated method's.
+
+No check holds this list to the code; a pull request that adds a statement to Go adds its file here.
+
 ## A query on a tenant's table names the tenant
 
 Every query that reads or writes a table with a `tenant_id` column compares that column to the tenant it is given — `tenant_id = sqlc.arg('tenant_id')` — even where row-level security would confine it anyway. The policies confine the storefront's and the consoles' connections, but the same generated code also runs on the connections of roles that bypass them: the platform API, the outbox worker, the ticker, and the maintenance jobs. There, without the tenant in the condition, the only thing keeping an `UPDATE` keyed on a primary key inside one tenant is where its caller found the ID. A lookup by an array of IDs takes the tenant beside the array. A table joined along a foreign key needs no condition of its own: every reference to a tenant's row names its `tenant_id` as well, which `TestEveryTenantScopedForeignKeyNamesTenantID` holds, so the row a join reaches belongs to the tenant of the row it starts from.

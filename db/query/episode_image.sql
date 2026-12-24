@@ -45,33 +45,6 @@ ORDER BY ei.display_order ASC,
     ei.created_at ASC,
     ei.id ASC;
 
--- name: ListEpisodeImagesByEpisodePublicIDForTenant :many
-SELECT
-    ei.id,
-    ei.tenant_id,
-    ei.episode_id,
-    ei.display_order,
-    ei.created_at,
-    eiv.content_type,
-    eiv.file_size_bytes,
-    eiv.width,
-    eiv.height
-FROM episodes e
-    JOIN series s ON s.id = e.series_id
-    CROSS JOIN LATERAL episode_pages(e.id) ei
-JOIN LATERAL (
-    SELECT content_type, file_size_bytes, width, height
-    FROM episode_image_variants
-    WHERE episode_image_id = ei.id
-    ORDER BY width DESC
-    LIMIT 1
-) eiv ON true
-WHERE s.tenant_id = $1
-    AND e.public_id = $2
-ORDER BY ei.display_order ASC,
-    ei.created_at ASC,
-    ei.id ASC;
-
 -- name: GetEpisodeImageAccessByIDForUser :one
 SELECT ei.id,
     ei.episode_id,

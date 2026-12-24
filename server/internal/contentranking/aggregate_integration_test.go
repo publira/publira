@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -534,14 +535,7 @@ func TestSourceQueryHasAnEligibleIndex(t *testing.T) {
 	// Every content_daily_stats index leads with tenant_id, so any of them can
 	// answer the window scan; which one the planner picks depends on how much
 	// data the table holds.
-	assertPlanUsesIndex(t, pg.DB, `
-		SELECT *
-		FROM content_daily_stats
-		WHERE tenant_id = $1
-			AND entity_type = $2
-			AND stat_date >= $3::date
-			AND stat_date <= $4::date
-	`, tenant.ID,
+	assertPlanUsesIndex(t, pg.DB, dbmodels.CountRankableContentDailyStats, tenant.ID,
 		"idx_content_daily_stats_tenant_date",
 		"idx_content_daily_stats_tenant_entity",
 		"idx_content_daily_stats_unique")
@@ -573,7 +567,7 @@ func assertPlanUsesIndex(t *testing.T, db *sql.DB, query string, tenantID uuid.U
 	if _, err := tx.ExecContext(ctx, "SET LOCAL enable_seqscan = off"); err != nil {
 		t.Fatalf("disable sequential scans: %v", err)
 	}
-	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, tenantID, "series", weeklyStartDate, referenceDate)
+	rows, err := tx.QueryContext(ctx, "EXPLAIN (COSTS OFF) "+query, tenantID, at(weeklyStartDate), at(referenceDate), "series", nil, nil, nil)
 	if err != nil {
 		t.Fatalf("explain query: %v", err)
 	}

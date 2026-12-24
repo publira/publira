@@ -27,6 +27,7 @@ const DefaultPurgeChunkSize = 1000
 
 // purgeQuerier is the generated set of queries one purge run needs.
 type purgeQuerier interface {
+	ListTenantIDs(ctx context.Context) ([]uuid.UUID, error)
 	CountWithdrawnEpisodeCommentsBefore(ctx context.Context, arg dbmodels.CountWithdrawnEpisodeCommentsBeforeParams) (int64, error)
 	PurgeWithdrawnEpisodeComments(ctx context.Context, arg dbmodels.PurgeWithdrawnEpisodeCommentsParams) (int64, error)
 }
@@ -110,7 +111,7 @@ func (p *Purger) Run(ctx context.Context, opts PurgeOptions) (PurgeResult, error
 		return PurgeResult{}, err
 	}
 
-	tenantIDs, err := p.listTenantIDs(ctx)
+	tenantIDs, err := p.queries.ListTenantIDs(ctx)
 	if err != nil {
 		return PurgeResult{}, fmt.Errorf("list tenants: %w", err)
 	}
@@ -177,22 +178,4 @@ func (p *Purger) purgeTenant(
 			return rowCount, chunkCount, err
 		}
 	}
-}
-
-func (p *Purger) listTenantIDs(ctx context.Context) ([]uuid.UUID, error) {
-	rows, err := p.db.QueryContext(ctx, "SELECT id FROM tenants ORDER BY id")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close() //nolint:errcheck
-
-	var tenantIDs []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		tenantIDs = append(tenantIDs, id)
-	}
-	return tenantIDs, rows.Err()
 }
