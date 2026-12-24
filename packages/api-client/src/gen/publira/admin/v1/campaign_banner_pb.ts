@@ -199,7 +199,7 @@ export type CreateCampaignBannerRequest = Message<"publira.admin.v1.CreateCampai
 
   /**
    * Required. A path that starts with a single "/", or an absolute http:// or
-   * https:// URL, of at most 2048 characters.
+   * https:// URL without user info, of at most 2048 characters.
    *
    * @generated from field: string link_url = 2;
    */

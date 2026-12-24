@@ -790,7 +790,8 @@ export type TenantPurchaseSettings = Message<"publira.admin.v1.TenantPurchaseSet
   purchaseAvailability: SurfaceAvailability;
 
   /**
-   * An https:// URL, or empty where the app has no listing in that store.
+   * An https:// URL without user info, of at most 2048 characters, or empty
+   * where the app has no listing in that store.
    *
    * @generated from field: string app_store_url = 2;
    */

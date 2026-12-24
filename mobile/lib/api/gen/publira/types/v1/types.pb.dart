@@ -4159,7 +4159,7 @@ class BookstoreLink extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearLabel() => $_clearField(1);
 
-  /// An https URL of at most 2048 characters.
+  /// An https URL without user info, of at most 2048 characters.
   @$pb.TagNumber(2)
   $core.String get url => $_getSZ(1);
   @$pb.TagNumber(2)

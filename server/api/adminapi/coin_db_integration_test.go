@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/linkurl"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -319,6 +320,9 @@ func TestDBUpdateTenantCoinSettingsChecksTheDisclosures(t *testing.T) {
 		{name: "an expiry past 100 years", change: func(s *publiraadminv1.TenantCoinSettings) { s.ExpiryDays = 36501 }, field: "settings.expiry_days"},
 		{name: "a relative terms URL", change: func(s *publiraadminv1.TenantCoinSettings) { s.TermsUrl = "/coins/terms" }, field: "settings.terms_url"},
 		{name: "a terms URL of another scheme", change: func(s *publiraadminv1.TenantCoinSettings) { s.TermsUrl = "javascript:alert(1)" }, field: "settings.terms_url"},
+		{name: "a long terms URL", change: func(s *publiraadminv1.TenantCoinSettings) {
+			s.TermsUrl = "https://example.com/" + strings.Repeat("a", linkurl.MaxRunes)
+		}, field: "settings.terms_url"},
 		{name: "a long issuer name", change: func(s *publiraadminv1.TenantCoinSettings) { s.IssuerName = strings.Repeat("a", 201) }, field: "settings.issuer_name"},
 		{name: "a long contact", change: func(s *publiraadminv1.TenantCoinSettings) { s.Contact = strings.Repeat("a", 501) }, field: "settings.contact"},
 		{name: "a long notice", change: func(s *publiraadminv1.TenantCoinSettings) { s.Notice = strings.Repeat("a", 2001) }, field: "settings.notice"},

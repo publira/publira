@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/linkurl"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
@@ -36,9 +36,6 @@ const (
 	maxCoinIssuerNameRunes = 200
 	maxCoinContactRunes    = 500
 	maxCoinNoticeRunes     = 2000
-
-	// maxCoinTermsURLLength is in bytes, as a URL is stored.
-	maxCoinTermsURLLength = 2048
 
 	// maxCoinExpiryDays is the column's own bound, which keeps a grant's
 	// expiry inside a timestamp.
@@ -128,8 +125,10 @@ func readCoinSettingsInput(req *publiraadminv1.TenantCoinSettings, tenant dbmode
 		return coinSettingsInput{}, err
 	}
 	termsURL := strings.TrimSpace(req.TermsUrl)
-	if err := validateCoinTermsURL(termsURL); err != nil {
-		return coinSettingsInput{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "settings.terms_url")
+	if termsURL != "" {
+		if err := linkurl.CheckWeb(termsURL); err != nil {
+			return coinSettingsInput{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("terms_url %w", err), "settings.terms_url")
+		}
 	}
 	contact, err := readCoinText(req.Contact, maxCoinContactRunes, "settings.contact")
 	if err != nil {
@@ -197,22 +196,6 @@ func readCoinText(raw string, maxRunes int, field string) (string, error) {
 		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("must be at most %d characters", maxRunes), field)
 	}
 	return value, nil
-}
-
-// validateCoinTermsURL accepts no URL, or an absolute http or https one a
-// reader's browser can open.
-func validateCoinTermsURL(raw string) error {
-	if raw == "" {
-		return nil
-	}
-	if len(raw) > maxCoinTermsURLLength {
-		return fmt.Errorf("terms_url must be at most %d bytes", maxCoinTermsURLLength)
-	}
-	parsed, err := url.Parse(raw)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-		return errors.New("terms_url must be an absolute http or https URL")
-	}
-	return nil
 }
 
 // readCoinNames checks each locale's name: trimmed, not blank, at most

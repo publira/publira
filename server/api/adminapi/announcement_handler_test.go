@@ -8,6 +8,7 @@ import (
 	"errors"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/linkurl"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -269,22 +271,17 @@ func TestCreateAnnouncementRefusesADeliveryItDoesNotKnow(t *testing.T) {
 	assertExpectations(t, mock)
 }
 
-// A link an announcement carries is a path on the tenant's site or an absolute
-// http(s) URL, in the shape the storefront follows. A path a browser could read
-// as another site is refused before anything is written: "//" opens another
-// host, a backslash in the path reads as a slash, and a tab or a line break is
-// dropped from between two slashes.
+// A link the site would not follow is refused on its field before anything is
+// written.
 func TestCreateAnnouncementRefusesALinkTheSiteWouldNotFollow(t *testing.T) {
 	tests := []struct {
 		name string
 		link string
 	}{
 		{name: "two slashes", link: "//evil.example"},
-		{name: "slash and backslash", link: `/\evil.example`},
-		{name: "backslash further in the path", link: `/series\S001`},
-		{name: "tab between slashes", link: "/\t/evil.example"},
-		{name: "line break between slashes", link: "/\n/evil.example"},
 		{name: "another scheme", link: "mailto:ops@example.com"},
+		{name: "no host", link: "https://"},
+		{name: "over the length limit", link: "/" + strings.Repeat("a", linkurl.MaxRunes)},
 	}
 
 	for _, test := range tests {
@@ -301,26 +298,10 @@ func TestCreateAnnouncementRefusesALinkTheSiteWouldNotFollow(t *testing.T) {
 			if connect.CodeOf(err) != connect.CodeInvalidArgument {
 				t.Fatalf("CreateAnnouncement(link %q) error = %v, want invalid_argument", link, err)
 			}
+			assertBadRequestField(t, err, "link_url")
 
 			assertExpectations(t, mock)
 		})
-	}
-}
-
-func TestIsValidAnnouncementLinkURLKeepsPathsAndHTTPURLs(t *testing.T) {
-	for _, link := range []string{
-		"",
-		"/",
-		"/series/S001",
-		"/pages/maintenance?from=banner#top",
-		`/search?q=a\b`,
-		`/pages/about#a\b`,
-		"https://example.com/status",
-		"http://example.com/status",
-	} {
-		if !isValidAnnouncementLinkURL(link) {
-			t.Errorf("isValidAnnouncementLinkURL(%q) = false, want true", link)
-		}
 	}
 }
 

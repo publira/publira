@@ -5,15 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/url"
 	"slices"
 	"strings"
-	"unicode"
 
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/linkurl"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -33,20 +32,14 @@ func tenantPurchaseSettingsRevalidateTags(tenantID string) []string {
 }
 
 // normalizeStoreURL trims a store listing URL and answers NULL for an empty
-// one. The listing is a link the storefront hands a reader, so it has to be an
-// absolute https:// URL; a query is allowed because a Google Play listing names
-// its app in one.
+// one.
 func normalizeStoreURL(value string) (sql.NullString, error) {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
 		return sql.NullString{}, nil
 	}
-	if strings.IndexFunc(trimmed, unicode.IsSpace) >= 0 {
-		return sql.NullString{}, errors.New("store URL must not contain whitespace")
-	}
-	parsed, err := url.Parse(trimmed)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
-		return sql.NullString{}, errors.New("store URL must be an https:// URL")
+	if err := linkurl.CheckHTTPS(trimmed); err != nil {
+		return sql.NullString{}, fmt.Errorf("store URL %w", err)
 	}
 	return sql.NullString{String: trimmed, Valid: true}, nil
 }

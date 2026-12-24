@@ -225,7 +225,8 @@ message TenantPurchaseSettings {
   // Never SURFACE_AVAILABILITY_UNSPECIFIED on a read: a tenant that has chosen
   // nothing sells on both surfaces.
   publira.types.v1.SurfaceAvailability purchase_availability = 1;
-  // An https:// URL, or empty where the app has no listing in that store.
+  // An https:// URL without user info, of at most 2048 characters, or empty
+  // where the app has no listing in that store.
   string app_store_url = 2;
   string google_play_url = 3;
   // Always set on a read. On an update, unset leaves the tenant's tips as

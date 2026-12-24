@@ -783,7 +783,7 @@ message BookstoreLink {
   // What the link's button says, which the tenant writes itself, such as the
   // bookstore's name. 1 to 50 characters.
   string label = 1;
-  // An https URL of at most 2048 characters.
+  // An https URL without user info, of at most 2048 characters.
   string url = 2;
 }
 

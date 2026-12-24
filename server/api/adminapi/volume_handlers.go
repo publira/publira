@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -19,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/linkurl"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publicid"
@@ -46,11 +46,9 @@ const (
 	// enough that the series page shows them as buttons beside the volume.
 	maxVolumeBookstoreLinks = 10
 
-	// maxBookstoreLinkLabelRunes and maxBookstoreLinkURLRunes are what
-	// volume_bookstore_links_label_check and volume_bookstore_links_url_check
-	// hold the columns to.
+	// maxBookstoreLinkLabelRunes is what volume_bookstore_links_label_check
+	// holds the column to.
 	maxBookstoreLinkLabelRunes = 50
-	maxBookstoreLinkURLRunes   = 2048
 )
 
 // normalizeVolumeTitle reads a volume's title, which is required and bounded
@@ -666,14 +664,8 @@ func volumeBookstoreLinks(links []*publirattypesv1.BookstoreLink) (labels, urls 
 		}
 		raw := strings.TrimSpace(link.GetUrl())
 		urlField := fmt.Sprintf("bookstore_links[%d].url", index)
-		if utf8.RuneCountInString(raw) > maxBookstoreLinkURLRunes {
-			return nil, nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("url must be at most %d characters", maxBookstoreLinkURLRunes), urlField)
-		}
-		// The prefix is checked as written, since the column's CHECK is: a
-		// parser would also accept HTTPS:// in capitals.
-		parsed, err := url.Parse(raw)
-		if err != nil || !strings.HasPrefix(raw, "https://") || parsed.Hostname() == "" || parsed.User != nil {
-			return nil, nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("url must be an absolute https URL"), urlField)
+		if err := linkurl.CheckHTTPS(raw); err != nil {
+			return nil, nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("url %w", err), urlField)
 		}
 		labels = append(labels, label)
 		urls = append(urls, raw)

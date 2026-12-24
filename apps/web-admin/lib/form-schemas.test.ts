@@ -195,13 +195,15 @@ describe("optionalAbsoluteUrlFormSchema", () => {
       40
     );
 
-    it.each([insecureUrl, "HTTPS://example.com/terms"])("accepts %s", (url) => {
+    it.each([insecureUrl, "https://example.com/terms"])("accepts %s", (url) => {
       expect(schema.parse(url)).toBe(url);
     });
 
     it.each([
       "/terms",
       "ftp://example.com/terms",
+      "HTTPS://example.com/terms",
+      "https://example.com@evil.example/",
       `https://example.com/${"a".repeat(40)}`,
     ])("rejects %s with the given message", (value) => {
       expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
@@ -233,6 +235,7 @@ describe("isSiteLink", () => {
     "mailto:someone@example.com",
     `java${"script"}:alert(1)`,
     "https://",
+    "https://example.com@evil.example/",
   ])("refuses %s", (link) => {
     expect(isSiteLink(link)).toBe(false);
   });

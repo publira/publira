@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"unicode"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -17,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/linkurl"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/pinnedannouncements"
@@ -31,28 +31,6 @@ const (
 	maxAnnouncementListLimit     = int32(100)
 	announcementTypeAdmin        = "announcement"
 )
-
-// isValidAnnouncementLinkURL reports whether raw is a link an announcement may
-// carry: none, a path on the tenant's site, or an absolute http(s) URL. It is
-// the shape the storefront follows. A browser reads a backslash in a path as a
-// slash and drops a tab or a line break wherever it stands, so a path holding
-// either could turn into "//host" and leave the site: a path starting with
-// "//", a backslash before the query, and a control character anywhere are
-// refused. A backslash in the query or the fragment is literal, so it stays.
-func isValidAnnouncementLinkURL(raw string) bool {
-	if raw == "" {
-		return true
-	}
-	if strings.ContainsFunc(raw, unicode.IsControl) {
-		return false
-	}
-	if strings.HasPrefix(raw, "/") {
-		path, _, _ := strings.Cut(raw, "?")
-		path, _, _ = strings.Cut(path, "#")
-		return !strings.HasPrefix(path, "//") && !strings.Contains(path, `\`)
-	}
-	return strings.HasPrefix(raw, "https://") || strings.HasPrefix(raw, "http://")
-}
 
 // parsePinnedUntil reads the instant a banner is asked to stop at. An instant
 // already behind us is refused rather than stored, because it would post an
@@ -461,8 +439,10 @@ func (s *adminServer) announcementContentFrom(
 		return announcementContent{}, err
 	}
 	linkURL := strings.TrimSpace(req.linkURL)
-	if !isValidAnnouncementLinkURL(linkURL) {
-		return announcementContent{}, connect.NewError(connect.CodeInvalidArgument, "link_url must start with / or http(s)://")
+	if linkURL != "" {
+		if err := linkurl.CheckSite(linkURL); err != nil {
+			return announcementContent{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("link_url %w", err), "link_url")
+		}
 	}
 
 	delivery, err := announcementDeliveryFromProto(req.delivery)
