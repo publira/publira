@@ -185,8 +185,10 @@ test.describe("a rolling upgrade", () => {
     await signInAsSeedAdmin(page);
 
     await expect(page).toHaveURL(/\/series$/u);
+    // The cell holds the title alone in the console of a release that does not
+    // show the series' ID after it.
     await expect(
-      page.getByRole("cell", { name: /^Seed Series \d{3}$/u }).first()
+      page.getByRole("cell", { name: /^Seed Series \d{3}\b/u }).first()
     ).toBeVisible();
   });
 
