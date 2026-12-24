@@ -19,6 +19,10 @@ pre-commit:
           exit 1
         fi
 
+    - name: rustfmt
+      glob: "*.rs"
+      run: rustfmt --check --edition 2024 {staged_files}
+
 commit-msg:
   jobs:
     - name: commitlint

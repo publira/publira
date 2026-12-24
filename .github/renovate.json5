@@ -89,10 +89,11 @@
     // carries the tag's `v` where the datasource looks the release up by tag.
     {
       customType: "regex",
-      description: "Update `<version>@<digest>` pins annotated with `# renovate:` in Dockerfiles and workflows.",
+      description: "Update `<version>@<digest>` pins annotated with `# renovate:` in Dockerfiles, workflows, and the native image libraries.",
       managerFilePatterns: [
         "infra/docker/*/Dockerfile",
         "e2e/browser/Dockerfile",
+        "image-server/crates/native-sys/native.env",
         ".github/workflows/*.yml",
       ],
       matchStrings: [

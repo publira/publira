@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# check-dependency-vulns.sh — Fail when pnpm-lock.yaml or mobile/pubspec.lock
-# holds a package version with a high or critical advisory that
-# osv-scanner.toml does not accept, or accepts past its date.
+# check-dependency-vulns.sh — Fail when pnpm-lock.yaml, mobile/pubspec.lock, or
+# image-server/Cargo.lock holds a package version with a high or critical
+# advisory that osv-scanner.toml does not accept, or accepts past its date.
 #
 #     pnpm scan:dependencies              # every finding of this checkout
 #     pnpm scan:dependencies origin/main  # only what this checkout adds to origin/main
@@ -19,7 +19,7 @@
 # TOML parser.
 set -euo pipefail
 
-lockfiles=(pnpm-lock.yaml mobile/pubspec.lock)
+lockfiles=(pnpm-lock.yaml mobile/pubspec.lock image-server/Cargo.lock)
 
 base="${1:-}"
 repo_root="$(git rev-parse --show-toplevel)"
