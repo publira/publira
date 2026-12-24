@@ -343,6 +343,57 @@ The **Email** page lists the provider under its `DisplayName` and labels each fi
 
 Document its setup in a section beside [SendGrid Inbound Parse](#sendgrid-inbound-parse), including how to reach it from a development machine. A service that can post the whole mail to a URL needs no package of its own: [Raw MIME over HTTPS](#raw-mime-over-https) already reads it.
 
+## Bounces and complaints of notification mail
+
+A relay that accepts a mail may still learn later that the mailbox does not exist, or that the reader marked the mail as spam. The provider behind the relay reports either to a webhook, and Publira stops sending the reader notification mail:
+
+- **A permanent bounce** sets `users.email_undeliverable_at`, as a refusal in the SMTP conversation does. Proving the address again, by confirming it or by following a password reset link mailed to it, clears it.
+- **A complaint** sets `users.email_complained_at`. Only confirming a different address clears it, because the address takes mail and its reader said they do not want this one.
+
+Both keep every notification mail from the reader, an announcement to everyone included, and change none of their notification settings. A temporary bounce changes nothing.
+
+There are two endpoints, one for each kind of relay a tenant's mail goes out through, and each has settings of its own:
+
+| Relay | Settings | Webhook RPC |
+| --- | --- | --- |
+| A tenant's own SMTP settings | `AdminMailEventSettingsService`, in `tenant_mail_event_config` | `NotificationService.ProcessMailEventWebhook` |
+| The platform's SMTP settings, shared by every other tenant | `PlatformMailEventSettingsService`, in `platform_mail_event_config` | `PlatformMailEventWebhookService.ProcessPlatformMailEventWebhook` |
+
+A provider posts to `/api/v1/webhook/mail-events/<provider>`, the `webhook_path` that the settings services list it with. The web app that serves the path forwards the raw body and every header to the endpoint's RPC, as `web-storefront` does for inbound mail.
+
+Before the worker hands a notification mail to the relay, it records the mail in `notification_email_deliveries` under a `Message-ID` of its own, with the relay, the tenant, the reader, and the address. A report has to be signed with the credentials of the endpoint it arrived at, and is applied only to the delivery that its `Message-ID` names, that went through that endpoint's relay, and whose address is the one reported; for a tenant's endpoint, the delivery is also that tenant's. A report that names no such delivery is acknowledged and does nothing: the address alone never picks a reader. Neither does a report about a mail sent before the reader proved the address again or replaced it, or one delivered twice. A delivery is kept for 30 days, and `purge-notification-email-deliveries` deletes it after that.
+
+A mail event provider is a package under `internal/mailevent` that implements `mailevent.Provider`, and `providers.Registry()` lists them. Its `ReferenceHeaders` are the headers a mail carries for the provider to give its `Message-ID` back in a report, written once the provider is enabled for the relay.
+
+A relay with no provider here, such as an SMTP server of one's own, reports nothing, and only the refusals in the SMTP conversation are recorded.
+
+### SendGrid events
+
+`internal/mailevent/sendgrid` reads the Event Webhook: a `bounce` event whose `type` is `bounce`, and `spamreport`. Its one field is the verification key of the **Signed Event Webhook** (`verification_key`, required), a public key and so not a secret.
+
+SendGrid returns the `Message-ID` through the unique arguments that Publira names in each mail's `X-SMTPAPI` header, which needs nothing set in SendGrid. In SendGrid, create an Event Webhook that posts **Bounced** and **Spam Reports** to `/api/v1/webhook/mail-events/sendgrid`, and turn on its signature verification.
+
+### Mailgun events
+
+`internal/mailevent/mailgun` reads the `failed` event of severity `permanent` and reason `bounce`, and `complained`. Its one field is the HTTP webhook signing key (`webhook_signing_key`, secret and required), found under **Settings → API Security**; for a domain on a subaccount, the subaccount's key and the primary account's both work.
+
+Mailgun returns the `Message-ID` through the variables that Publira names in each mail's `X-Mailgun-Variables` header, which needs nothing set in Mailgun. In Mailgun, add `/api/v1/webhook/mail-events/mailgun` to the sending domain as the webhook for **Permanent Failure** and **Spam Complaints**.
+
+### Amazon SES events
+
+`internal/mailevent/ses` reads what an SNS topic delivers to an HTTPS subscription: a `Bounce` of type `Permanent`, and a `Complaint`. It leaves out the ones SES raises without sending the mail, because the address is on a suppression list. It verifies the topic the way [the inbound provider](#amazon-ses) does.
+
+| Field |  |  |
+| --- | --- | --- |
+| `webhook_token` | secret, required | The basic auth password of the subscription URL |
+| `topic_arn` | required | The topic SES publishes to |
+
+SES replaces a mail's `Message-ID` and returns the original one only among the mail's original headers, so a report without them does nothing. In SES, give the sending identity's **Bounce** and **Complaint** feedback notifications the SNS topic, and turn on **Include original email headers** for both; the events of a configuration set carry the headers already. Save the settings, then subscribe `https://events:<token>@<host>/api/v1/webhook/mail-events/ses` to the topic over HTTPS with raw message delivery off.
+
+### Adding a mail event provider
+
+A provider can be added only when it documents that a report returns a reference set on the mail over SMTP, the `Message-ID` or a value named in a header. Implement `mailevent.Provider` in `internal/mailevent/<id>`, register it in `providers.Registry()`, and add to `internal/mailevent/maileventtest` a fixture of the provider and its recorded payloads, `testdata/<id>_bounce.json`, `<id>_temporary_bounce.json`, and `<id>_complaint.json`. `TestEveryRegisteredProviderReadsItsReports` fails, naming the provider, while it has no fixture, and `maileventtest.RunEndpoint` posts the payloads of every fixture to both endpoints over PostgreSQL.
+
 ## Image storage configuration
 
 The installation has one object store, saved in `platform_storage_config` through `PlatformStorageSettingsService` or `publiractl storage set`: its backend, then the bucket and public base URL, with, for an S3-compatible store (`s3`), the region, endpoint, path-style mode, and an optional access key, and for Google Cloud Storage through its JSON API (`gcs`, `internal/storage/gcs`), an optional service account key. No process reads it from its environment. `publira server` (the tenant console's uploads and images on the admin pool, the storefront's images and the readers' icon uploads on the public pool), the worker's `maintenance.purge_orphan_images`, `maintenance.build_data_exports`, and `maintenance.purge_data_exports`, and the `publiractl job` commands of the same names each resolve it from that row and read the row again every 30 seconds (`platformstorage.RefreshInterval`), so a saved change reaches every process without a restart.
@@ -802,7 +853,7 @@ Each namespace connects with its own dedicated PostgreSQL login user, which keep
 | publiractl job sync-google-play-voided-purchases | `publira_content_stats` | `PUBLIRA_CONTENT_STATS_DB_URL`, falling back to `PUBLIRA_DB_URL` | `postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable` |
 | publiractl job build-search-index | `publira_content_stats` | `PUBLIRA_CONTENT_STATS_DB_URL`, falling back to `PUBLIRA_DB_URL` | `postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable` |
 | publiractl job reconcile-payments | `publira_content_stats` | `PUBLIRA_CONTENT_STATS_DB_URL`, falling back to `PUBLIRA_DB_URL` | `postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable` |
-| publiractl job build-data-exports, purge-data-exports, purge-webhook-deliveries, purge-outbox-events | `publira_content_stats` | `PUBLIRA_CONTENT_STATS_DB_URL`, falling back to `PUBLIRA_DB_URL` | `postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable` |
+| publiractl job build-data-exports, purge-data-exports, purge-webhook-deliveries, purge-notification-email-deliveries, purge-outbox-events | `publira_content_stats` | `PUBLIRA_CONTENT_STATS_DB_URL`, falling back to `PUBLIRA_DB_URL` | `postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable` |
 | publiractl job erase-tenants | `publira_content_stats` | `PUBLIRA_CONTENT_STATS_DB_URL`, falling back to `PUBLIRA_DB_URL` | `postgres://publira_content_stats:contentstatspass@localhost:5432/publira?sslmode=disable` |
 
 `publira_platform`, `publira_content_stats`, `publira_outbox`, and `publira_ticker` access data across every tenant; `publira_admin` and `publira_public` have RLS enabled and are scoped by tenant ID. The first four are members of `publira_rls_bypass`, and the baseline seed puts a policy of that name on every table under row-level security that lets its members read and write every row, and none of them carries the `BYPASSRLS` attribute. The grants still decide which tables each of them reaches.

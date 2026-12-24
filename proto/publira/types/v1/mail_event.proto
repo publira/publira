@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package publira.types.v1;
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/types/v1;publirattypesv1";
+
+// One credential a mail event provider declares.
+message MailEventCredentialField {
+  // The key the value is stored and sent under. The console names the field
+  // from its own catalogs by the provider id and this name.
+  string name = 1;
+  // A secret field is stored encrypted and never answered back in full.
+  bool secret = 2;
+  // Every required field has to be stored before the provider's reports are
+  // accepted.
+  bool required = 3;
+  // The fewest characters a value may have, or 0 for no bound.
+  int32 min_length = 4;
+}
+
+// A mail provider that reports what became of a mail after its relay took it,
+// as the server registers it.
+message MailEventProvider {
+  // The id stored in the settings and named in the webhook route.
+  string id = 1;
+  string display_name = 2;
+  repeated MailEventCredentialField fields = 3;
+  // The path the provider posts its reports to, such as
+  // "/api/v1/webhook/mail-events/ses": on the tenant's storefront for the
+  // tenant's own relay, and on the Platform Console for the platform's.
+  string webhook_path = 4;
+}
+
+// What is stored for one credential field of the provider. A secret value never
+// appears here.
+message MailEventCredentialFieldState {
+  string name = 1;
+  bool configured = 2;
+  // Display hint derived at write time, and the value itself for a field that
+  // is not secret. Empty when the field is not stored.
+  string hint = 3;
+}
+
+// Non-secret view of the settings of one relay's mail events.
+message MailEventSettings {
+  // The id of the chosen provider, or empty before one is saved.
+  string provider = 1;
+  bool enabled = 2;
+  // True when enabled and every field the provider requires is stored. Only
+  // then are the provider's reports accepted.
+  bool ready = 3;
+  // One entry per field the provider declares, in its declared order.
+  repeated MailEventCredentialFieldState fields = 4;
+  // Version of the settings row these values were read at. It moves with every
+  // write, so a caller can state which version its save is based on. Zero says
+  // no settings are saved yet; every other field is empty alongside it.
+  int64 revision = 5;
+}

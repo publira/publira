@@ -34,6 +34,7 @@ func TestAdminHandlerExposesOnlyAdminRoutes(t *testing.T) {
 	assertRouteRegistered(t, ts, "/publira.admin.v1.AdminEmailSettingsService/GetTenantEmailSettings", true)
 	assertRouteRegistered(t, ts, "/publira.admin.v1.AdminPaymentSettingsService/ListTenantPaymentProviders", true)
 	assertRouteRegistered(t, ts, "/publira.admin.v1.AdminInboundEmailSettingsService/GetTenantInboundEmailSettings", true)
+	assertRouteRegistered(t, ts, "/publira.admin.v1.AdminMailEventSettingsService/GetTenantMailEventSettings", true)
 	assertRouteRegistered(t, ts, "/publira.admin.v1.AdminFcmSettingsService/GetTenantFcmSettings", true)
 	assertRouteRegistered(t, ts, "/publira.admin.v1.AdminDashboardService/GetDashboard", true)
 	assertRouteRegistered(t, ts, "/publira.admin.v1.AdminAnnouncementService/ListAnnouncements", true)

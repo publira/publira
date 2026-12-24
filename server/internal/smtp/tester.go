@@ -67,6 +67,15 @@ type RenderedEmail struct {
 	// is written as the RFC 8058 List-Unsubscribe-Post header a mail client
 	// unsubscribes with in one click. It is ignored without ListUnsubscribe.
 	ListUnsubscribePost bool
+	// Headers are extension headers for the relay to read, such as the one
+	// SendGrid takes a mail's own arguments in.
+	Headers []Header
+}
+
+// Header is one header of a mail, as it is written.
+type Header struct {
+	Name  string
+	Value string
 }
 
 type Client struct {
@@ -368,6 +377,9 @@ func buildMessage(settings emailsettings.SMTPSettings, recipient string, email R
 			headers = append(headers, "List-Unsubscribe-Post: List-Unsubscribe=One-Click")
 		}
 	}
+	for _, header := range email.Headers {
+		headers = append(headers, header.Name+": "+header.Value)
+	}
 	if email.HTML == "" {
 		headers = append(headers, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: quoted-printable")
 		return strings.Join(headers, "\r\n") + "\r\n\r\n" + text, nil
@@ -440,7 +452,37 @@ func validateMailHeaders(email RenderedEmail) error {
 			return fmt.Errorf("%q is not a message id", id)
 		}
 	}
+	for _, header := range email.Headers {
+		if !validExtraHeader(header) {
+			return fmt.Errorf("%q is not a header that can be written", header.Name)
+		}
+	}
 	return nil
+}
+
+// maxHeaderLine is how long RFC 5322 lets one line of a header be. An extra
+// header is written on one, unfolded, because its value is data the relay
+// reads rather than prose.
+const maxHeaderLine = 998
+
+// validExtraHeader accepts an extension header, one whose name starts with
+// "X-", of printable ASCII on one line. The headers the message is made of are
+// written by buildMessage alone.
+func validExtraHeader(header Header) bool {
+	if len(header.Name) < 3 || !strings.EqualFold(header.Name[:2], "X-") {
+		return false
+	}
+	for _, r := range header.Name {
+		if r <= ' ' || r >= 0x7f || r == ':' {
+			return false
+		}
+	}
+	for _, r := range header.Value {
+		if r < ' ' || r >= 0x7f {
+			return false
+		}
+	}
+	return len(header.Name)+len(": ")+len(header.Value) <= maxHeaderLine
 }
 
 // validUnsubscribeURL accepts an absolute http or https URL with nothing in it

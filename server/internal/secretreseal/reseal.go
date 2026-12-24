@@ -80,6 +80,7 @@ type binding struct {
 // table and column. A column holding a copy of another's values is bound to
 // the purpose of the column it copies.
 var bindings = map[string]binding{
+	"platform_mail_event_config.credentials_encrypted":                {purpose: secretcrypto.PurposePlatformMailEventCredentials, provider: "provider"},
 	"platform_search_config.password_encrypted":                       {purpose: secretcrypto.PurposePlatformSearchPassword},
 	"platform_search_config.serving_password_encrypted":               {purpose: secretcrypto.PurposePlatformSearchPassword},
 	"platform_sign_in_config.google_client_secret_encrypted":          {purpose: secretcrypto.PurposePlatformGoogleClientSecret},
@@ -96,6 +97,7 @@ var bindings = map[string]binding{
 	"tenant_fcm_config.service_account_json_encrypted":                {tenant: "tenant_id", purpose: secretcrypto.PurposeFCMServiceAccount},
 	"tenant_google_play_config.service_account_key_encrypted":         {tenant: "tenant_id", purpose: secretcrypto.PurposeGooglePlayServiceAccountKey},
 	"tenant_inbound_email_config.credentials_encrypted":               {tenant: "tenant_id", purpose: secretcrypto.PurposeInboundEmailCredentials, provider: "provider"},
+	"tenant_mail_event_config.credentials_encrypted":                  {tenant: "tenant_id", purpose: secretcrypto.PurposeTenantMailEventCredentials, provider: "provider"},
 	"tenant_microsoft_sign_in_config.client_secret_encrypted":         {tenant: "tenant_id", purpose: secretcrypto.PurposeMicrosoftSignInClientSecret},
 	"tenant_payment_config.credentials_encrypted":                     {tenant: "tenant_id", purpose: secretcrypto.PurposePaymentCredentials, provider: "provider"},
 	"tenant_payment_providers.credentials_encrypted":                  {tenant: "tenant_id", purpose: secretcrypto.PurposePaymentCredentials, provider: "provider"},

@@ -20,6 +20,8 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/health"
 	"github.com/publira/publira/server/internal/loginguard"
+	"github.com/publira/publira/server/internal/mailevent"
+	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	"github.com/publira/publira/server/internal/platformsearch"
@@ -59,6 +61,8 @@ type platformServer struct {
 	login *loginguard.Guard
 	// idTokens checks the ID tokens operators sign in with.
 	idTokens signin.TokenVerifier
+	// mailEvents are the providers the platform's mail event settings may name.
+	mailEvents *mailevent.Registry
 	// exportRows is the most entries one export reads: csvexport.MaxRows, or
 	// fewer in a test that reaches the bound.
 	exportRows int
@@ -194,6 +198,7 @@ func newAPI(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailset
 		login:         loginguard.NewDefault(tokens),
 		idTokens:      signin.NewVerifier(signin.VerifierConfig{}),
 		storageTester: storageTester,
+		mailEvents:    maileventproviders.Registry(),
 		exportRows:    csvexport.MaxRows,
 	}
 	return &API{server: server}
@@ -252,13 +257,15 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	traced := slices.Concat(tracing.ConnectServerInterceptors(ServiceName), []connect.ServerInterceptor{
 		deadlines.Interceptor(),
 	})
-	// Nothing in this namespace carries an upload or a webhook body, so every
-	// procedure reads at most rpcmiddleware.DefaultReadMaxBytes.
+	// Nothing in this namespace carries an upload, and no mail event provider
+	// posts more than 1 MB, so every procedure reads at most
+	// rpcmiddleware.DefaultReadMaxBytes.
 	limits := rpcmiddleware.ReadLimits(nil)
 
 	services := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{authInterceptor})...)
 	publirasplatformv1connect.RegisterPlatformTenantServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformEmailSettingsServiceHandler(services, server)
+	publirasplatformv1connect.RegisterPlatformMailEventSettingsServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformSettingsServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformSignInSettingsServiceHandler(services, server)
 	publirasplatformv1connect.RegisterPlatformStorageSettingsServiceHandler(services, server)
@@ -272,7 +279,8 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	publirasplatformv1connect.RegisterPlatformAuditLogServiceHandler(services, server)
 	connecthttp.Mount(deadlines.Mux(mux), services, limits...)
 
-	// Signing in and the first-run setup are served without a session, and
+	// Signing in, the first-run setup, and the mail provider's webhook, which
+	// the provider's own credential verifies, are served without a session, and
 	// the RPCs beside them that act on the signed-in operator's own account
 	// authenticate it themselves. Only the procedures [platformProcedures]
 	// names platformOpen are let through. Creating the first operator is the
@@ -293,5 +301,6 @@ func registerPlatformRoutes(mux *http.ServeMux, server *platformServer) {
 	open := connect.NewServer(slices.Concat(traced, []connect.ServerInterceptor{openInterceptor, server.requireServiceTokenForInitialSetup})...)
 	publirasplatformv1connect.RegisterPlatformAuthServiceHandler(open, server)
 	publirasplatformv1connect.RegisterPlatformSetupServiceHandler(open, server)
+	publirasplatformv1connect.RegisterPlatformMailEventWebhookServiceHandler(open, server)
 	connecthttp.Mount(deadlines.Mux(mux), open, limits...)
 }

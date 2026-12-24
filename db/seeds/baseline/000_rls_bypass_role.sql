@@ -589,6 +589,11 @@ GRANT SELECT ON
     platform_user_password_reset_tokens
 TO publira_outbox;
 
+-- The worker words a mail's reference the way the provider behind the platform's
+-- relay gives it back in a report, so it reads which provider that is, and none
+-- of the credentials beside it.
+GRANT SELECT (singleton, provider, enabled) ON platform_mail_event_config TO publira_outbox;
+
 -- The platform console's password reset form records the request and answers,
 -- so the worker is what finds the operator and issues the link: it replaces the
 -- operator's unfinished reset tokens with the one its mail carries.
@@ -695,6 +700,10 @@ GRANT UPDATE (first_sold_at) ON tenant_coin_packs TO publira_public;
 -- comment hidden by its readers' reports.
 GRANT INSERT, UPDATE ON outbox_events TO publira_public;
 GRANT INSERT ON webhook_deliveries, audit_logs TO publira_public;
+
+-- A mail provider's report of a bounce or a complaint about a notification mail
+-- is recorded on the delivery the worker wrote, once for each kind.
+GRANT UPDATE (bounced_at, complained_at) ON notification_email_deliveries TO publira_public;
 
 -- Rows the storefront locks without writing them: its tenant, which a reader's
 -- icon change holds, and the tenant's coin settings, which a spend holds

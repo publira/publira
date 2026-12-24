@@ -13,6 +13,8 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
+	"github.com/publira/publira/server/internal/mailevent"
+	"github.com/publira/publira/server/internal/mailrelay"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
 
@@ -303,6 +305,9 @@ func episodePath(seriesPublicID, episodePublicID string) string {
 // notificationEmailQuerier is the statements the handler runs, named so a test
 // can drive the send loop without a database behind it.
 type notificationEmailQuerier interface {
+	CreateNotificationEmailDelivery(ctx context.Context, arg dbmodels.CreateNotificationEmailDeliveryParams) (time.Time, error)
+	GetEnabledPlatformMailEventProvider(ctx context.Context) (string, error)
+	GetEnabledTenantMailEventProvider(ctx context.Context, tenantID uuid.UUID) (string, error)
 	ListNotificationEmailRecipients(ctx context.Context, arg dbmodels.ListNotificationEmailRecipientsParams) ([]dbmodels.ListNotificationEmailRecipientsRow, error)
 	MarkNotificationEmailed(ctx context.Context, arg dbmodels.MarkNotificationEmailedParams) error
 	MarkUserEmailUndeliverable(ctx context.Context, arg dbmodels.MarkUserEmailUndeliverableParams) error
@@ -381,6 +386,10 @@ func newNotificationEmailHandler(
 			return fmt.Errorf("build notification settings url: %w", err)
 		}
 		links := notificationEmailLinks{tenant: delivery.tenant, settings: settingsURL, signer: cfg.Unsubscribe, now: time.Now()}
+		references, err := mailReferences(ctx, queries, cfg.MailEvents, tenantID, delivery.settings.Platform)
+		if err != nil {
+			return err
+		}
 
 		cursor, err := parseNotificationEmailCursor(event.ProgressCursor)
 		if err != nil {
@@ -455,7 +464,7 @@ func newNotificationEmailHandler(
 					return ErrResume
 				}
 				attempted++
-				err := sendNotificationEmail(ctx, cfg, delivery, links, compose, recipient, paging.sendTimeout)
+				sentAt, err := sendNotificationEmail(ctx, cfg, queries, delivery, references, links, compose, recipient, paging.sendTimeout)
 				if _, isRefusal := errors.AsType[*internalsmtp.RecipientRefusedError](err); isRefusal {
 					refused++
 				}
@@ -472,6 +481,7 @@ func newNotificationEmailHandler(
 						TenantID: tenantID,
 						ID:       recipient.UserID,
 						Email:    recipient.Email,
+						SentAt:   sql.NullTime{Time: sentAt, Valid: true},
 					}); err != nil {
 						return fmt.Errorf("mark notification email recipient undeliverable: %w", err)
 					}
@@ -512,25 +522,87 @@ func newNotificationEmailHandler(
 	}
 }
 
+// mailReferences answers what puts a mail's Message-ID where the provider
+// behind the relay gives it back in a report of a bounce or a complaint, for
+// the relay the tenant's mail goes out through. A relay with no provider set up
+// needs nothing beside the Message-ID.
+func mailReferences(ctx context.Context, queries notificationEmailQuerier, registry *mailevent.Registry, tenantID uuid.UUID, platform bool) (func(messageID string) []internalsmtp.Header, error) {
+	none := func(string) []internalsmtp.Header { return nil }
+	if registry == nil {
+		return none, nil
+	}
+	var id string
+	var err error
+	if platform {
+		id, err = queries.GetEnabledPlatformMailEventProvider(ctx)
+	} else {
+		id, err = queries.GetEnabledTenantMailEventProvider(ctx, tenantID)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return none, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get the relay's mail event provider: %w", err)
+	}
+	provider, ok := registry.Lookup(id)
+	if !ok {
+		return none, nil
+	}
+	return provider.ReferenceHeaders, nil
+}
+
 // sendNotificationEmail mails one recipient their row, within the time one
-// send is given.
+// send is given, and answers when the attempt began. The attempt is recorded
+// under the mail's Message-ID before the relay sees it: the relay's provider may
+// report a bounce before the relay has answered, and the report names the mail
+// by that id.
 func sendNotificationEmail(
 	ctx context.Context,
 	cfg EmailHandlerConfig,
+	queries notificationEmailQuerier,
 	delivery tenantDelivery,
+	references func(messageID string) []internalsmtp.Header,
 	links notificationEmailLinks,
 	compose notificationEmailComposer,
 	recipient dbmodels.ListNotificationEmailRecipientsRow,
 	timeout time.Duration,
-) error {
+) (time.Time, error) {
 	email, err := compose(recipient, links)
 	if err != nil {
-		return err
+		return time.Time{}, err
+	}
+	messageID, err := newTenantMessageID(delivery.tenant)
+	if err != nil {
+		return time.Time{}, err
+	}
+	deliveryID, err := uuid.NewV7()
+	if err != nil {
+		return time.Time{}, fmt.Errorf("allocate notification email delivery id: %w", err)
+	}
+	relay := mailrelay.Tenant
+	if delivery.settings.Platform {
+		relay = mailrelay.Platform
 	}
 	sendCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	return deliverEmailWithHeaders(sendCtx, cfg, delivery.settings, recipient.Email, notificationEmailRequest(delivery, email),
-		mailHeaders{ListUnsubscribe: email.unsubscribe, ListUnsubscribePost: email.unsubscribe != ""})
+	sentAt, err := queries.CreateNotificationEmailDelivery(sendCtx, dbmodels.CreateNotificationEmailDeliveryParams{
+		ID:        deliveryID,
+		TenantID:  delivery.tenant.ID,
+		UserID:    recipient.UserID,
+		MessageID: messageID,
+		Relay:     relay,
+		Email:     recipient.Email,
+	})
+	if err != nil {
+		return time.Time{}, fmt.Errorf("record notification email delivery: %w", err)
+	}
+	return sentAt, deliverEmailWithHeaders(sendCtx, cfg, delivery.settings, recipient.Email, notificationEmailRequest(delivery, email),
+		mailHeaders{
+			MessageID:           messageID,
+			ListUnsubscribe:     email.unsubscribe,
+			ListUnsubscribePost: email.unsubscribe != "",
+			Extra:               references(messageID),
+		})
 }
 
 // notificationEmailRequest brands one recipient's mail with the tenant it is

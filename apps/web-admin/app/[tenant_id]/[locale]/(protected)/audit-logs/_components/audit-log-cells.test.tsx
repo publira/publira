@@ -154,6 +154,29 @@ describe("AuditLogActionCell", () => {
       expect(cell.textContent).toBe(`${actionName}${targetName} / TENANT001`);
     }
   );
+  it.each(getLocales())(
+    "names a change to the bounce and complaint settings in %s",
+    async (locale) => {
+      const cell = await renderActionCell(
+        locale,
+        "tenant_mail_event_settings_updated",
+        "mail_event_config",
+        "TENANT001"
+      );
+
+      const actionName = sharedMessage(
+        "admin.audit.actions.tenant_mail_event_settings_updated",
+        locale
+      );
+
+      const targetName = sharedMessage(
+        "admin.audit.targets.mail_event_config",
+        locale
+      );
+
+      expect(cell.textContent).toBe(`${actionName}${targetName} / TENANT001`);
+    }
+  );
 
   it.each(getLocales())(
     "names a change to the Google tag in %s",

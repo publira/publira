@@ -101,6 +101,9 @@ func TestDBPlatformOpenProceduresWithoutCredentials(t *testing.T) {
 		publirasplatformv1connect.PlatformAuthServiceUnlinkIdentityProcedure:             connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure:         connect.CodeUnauthenticated,
 
+		// A mail provider's webhook, which names no provider here.
+		publirasplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure: connect.CodeNotFound,
+
 		// Signing in, the first-run setup, and the links in the mails.
 		publirasplatformv1connect.PlatformAuthServiceLoginProcedure:                    connect.CodeUnauthenticated,
 		publirasplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure:      succeeded,

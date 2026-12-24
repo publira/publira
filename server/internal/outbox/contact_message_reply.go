@@ -56,6 +56,12 @@ func ContactMessageReplyEmailIdempotencyKey(entryID uuid.UUID) string {
 // the entry by its In-Reply-To. The left part is random rather than the
 // entry's id, so it says nothing about when the answer was written.
 func NewContactMessageReplyMessageID(tenant dbmodels.Tenant) (string, error) {
+	return newTenantMessageID(tenant)
+}
+
+// newTenantMessageID is a random Message-ID, without its angle brackets, on the
+// host of the tenant's storefront.
+func newTenantMessageID(tenant dbmodels.Tenant) (string, error) {
 	host := strings.TrimSpace(tenant.Domain)
 	host = strings.TrimPrefix(host, "https://")
 	host = strings.TrimPrefix(host, "http://")

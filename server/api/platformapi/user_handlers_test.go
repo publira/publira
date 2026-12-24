@@ -37,7 +37,7 @@ func getTenantByUserIDColumns() []string {
 // The users columns GetUserByID, SuspendUserByID and UnsuspendUserByID
 // return.
 func updateUserStatusResultColumns() []string {
-	return []string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at"}
+	return []string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at", "email_complained_at", "email_proven_at", "email_changed_at"}
 }
 
 func TestListEndUsers(t *testing.T) {
@@ -207,7 +207,7 @@ func TestSuspendEndUser(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	// ensureManageableEndUser: check tenant membership, of which there is none.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
@@ -219,13 +219,13 @@ func TestSuspendEndUser(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.SuspendUserByID)).
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	// Invalidate the sessions.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.BumpUserCredentialsVersion)).
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(2), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(2), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	// The entry commits with the suspension.
 	expectOperatorAuditLogInsert(mock, "user_suspended", "user", endUserID.String())
@@ -252,7 +252,7 @@ func expectManageableEndUser(mock sqlmock.Sqlmock, endUserID, tenantID uuid.UUID
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, status, uuid.NullUUID{UUID: tenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, status, uuid.NullUUID{UUID: tenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
 		WithArgs(tenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows([]string{"role"}))
@@ -315,7 +315,7 @@ func TestSuspendEndUserWithPlatformRole(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "PLATUSER002", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "PLATUSER002", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	// Refused because the user holds a tenant role.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
@@ -341,7 +341,7 @@ func TestUnsuspendEndUser(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
 		WithArgs(endUserTenantID, endUserID).
@@ -351,7 +351,7 @@ func TestUnsuspendEndUser(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UnsuspendUserByID)).
 		WithArgs(endUserTenantID, endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 	expectOperatorAuditLogInsert(mock, "user_unsuspended", "user", endUserID.String())
 	mock.ExpectCommit()
 
@@ -430,7 +430,7 @@ func TestUnsuspendEndUserWithTenantMembership(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "TENANTUSER01", "tenantuser@example.com", "hash", "Tenant User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "TENANTUSER01", "tenantuser@example.com", "hash", "Tenant User", now, "suspended", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
 		WithArgs(endUserTenantID, endUserID).
@@ -455,7 +455,7 @@ func TestDeleteEndUser(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "EUSER00001", "enduser@example.com", "hash", "End User", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
 		WithArgs(endUserTenantID, endUserID).
@@ -502,7 +502,7 @@ func TestDeleteEndUserWithPlatformRole(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDAcrossTenants)).
 		WithArgs(endUserID).
 		WillReturnRows(sqlmock.NewRows(updateUserStatusResultColumns()).
-			AddRow(endUserID, "PLATUSER002", "platform2@example.com", "hash", "Platform User 2", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil))
+			AddRow(endUserID, "PLATUSER002", "platform2@example.com", "hash", "Platform User 2", now, "active", uuid.NullUUID{UUID: endUserTenantID, Valid: true}, nil, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUserRoles)).
 		WithArgs(endUserTenantID, endUserID).

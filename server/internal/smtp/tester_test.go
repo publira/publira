@@ -318,6 +318,21 @@ func TestBuildMessageWritesTheOneClickUnsubscribeAMailOffers(t *testing.T) {
 	}
 }
 
+func TestBuildMessageWritesTheExtraHeadersAMailCarries(t *testing.T) {
+	message, err := buildMessage(emailsettings.SMTPSettings{FromAddress: "from@example.com"}, "to@example.com", RenderedEmail{
+		Subject: "New episode",
+		Text:    "Body",
+		Headers: []Header{{Name: "X-SMTPAPI", Value: `{"unique_args":{"id":"1"}}`}},
+	})
+	if err != nil {
+		t.Fatalf("buildMessage: %v", err)
+	}
+	head, _, _ := strings.Cut(message, "\r\n\r\n")
+	if !strings.Contains(head+"\r\n", "\r\nX-SMTPAPI: {\"unique_args\":{\"id\":\"1\"}}\r\n") {
+		t.Fatalf("headers = %q, want the extra one", head)
+	}
+}
+
 func TestSendRenderedEmailRejectsMailHeaderInjection(t *testing.T) {
 	settings := emailsettings.SMTPSettings{
 		Host:        "smtp.example.com",
@@ -326,17 +341,21 @@ func TestSendRenderedEmailRejectsMailHeaderInjection(t *testing.T) {
 		FromAddress: "from@example.com",
 	}
 	for name, email := range map[string]RenderedEmail{
-		"reply-to with a header":     {ReplyTo: "staff@example.com\r\nBcc: victim@example.com"},
-		"reply-to with a name":       {ReplyTo: "Staff <staff@example.com>"},
-		"message id with a header":   {MessageID: "id@example.com>\r\nBcc: victim@example.com"},
-		"message id with no domain":  {MessageID: "id"},
-		"in-reply-to with brackets":  {InReplyTo: "<id@example.com>"},
-		"an empty references entry":  {References: []string{""}},
-		"a references entry spacing": {References: []string{"id@example.com other@example.com"}},
-		"unsubscribe with a header":  {ListUnsubscribe: "https://example.com/>\r\nBcc: victim@example.com"},
-		"unsubscribe with a comma":   {ListUnsubscribe: "https://example.com/a,b"},
-		"unsubscribe as mailto":      {ListUnsubscribe: "mailto:leave@example.com"},
-		"unsubscribe with no host":   {ListUnsubscribe: "/settings/notifications"},
+		"reply-to with a header":         {ReplyTo: "staff@example.com\r\nBcc: victim@example.com"},
+		"reply-to with a name":           {ReplyTo: "Staff <staff@example.com>"},
+		"message id with a header":       {MessageID: "id@example.com>\r\nBcc: victim@example.com"},
+		"message id with no domain":      {MessageID: "id"},
+		"in-reply-to with brackets":      {InReplyTo: "<id@example.com>"},
+		"an empty references entry":      {References: []string{""}},
+		"a references entry spacing":     {References: []string{"id@example.com other@example.com"}},
+		"unsubscribe with a header":      {ListUnsubscribe: "https://example.com/>\r\nBcc: victim@example.com"},
+		"unsubscribe with a comma":       {ListUnsubscribe: "https://example.com/a,b"},
+		"unsubscribe as mailto":          {ListUnsubscribe: "mailto:leave@example.com"},
+		"unsubscribe with no host":       {ListUnsubscribe: "/settings/notifications"},
+		"an extra header with another":   {Headers: []Header{{Name: "X-SMTPAPI", Value: "{}\r\nBcc: victim@example.com"}}},
+		"an extra header name with one":  {Headers: []Header{{Name: "X-A: b\r\nBcc", Value: "victim@example.com"}}},
+		"an extra header of the message": {Headers: []Header{{Name: "Bcc", Value: "victim@example.com"}}},
+		"an extra header past one line":  {Headers: []Header{{Name: "X-SMTPAPI", Value: strings.Repeat("a", 998)}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			email.Subject = "Re: Question"
@@ -345,6 +364,7 @@ func TestSendRenderedEmailRejectsMailHeaderInjection(t *testing.T) {
 			err := NewClient().SendRenderedEmail(t.Context(), settings, "to@example.com", email)
 			if err == nil || (!strings.Contains(err.Error(), "reply-to must be") &&
 				!strings.Contains(err.Error(), "is not a message id") &&
+				!strings.Contains(err.Error(), "is not a header that can be written") &&
 				!strings.Contains(err.Error(), "is not an unsubscribe url")) {
 				t.Fatalf("SendRenderedEmail error = %v, want the header refused", err)
 			}

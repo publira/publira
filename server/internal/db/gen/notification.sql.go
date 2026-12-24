@@ -458,6 +458,7 @@ WHERE n.tenant_id = $1
     AND u.status = 'active'
     AND u.email_verified_at IS NOT NULL
     AND u.email_undeliverable_at IS NULL
+    AND u.email_complained_at IS NULL
     AND CASE n.category
         WHEN 'everyone' THEN true
         WHEN 'account' THEN true
@@ -498,7 +499,9 @@ type ListNotificationEmailRecipientsRow struct {
 // never mailed: they read the console's bell. A notification shown on the app alone is not mailed either, because
 // the mail links into the site. The address has to be one the reader
 // confirmed and the account active, which is what every mail to a reader
-// takes, and one no notification mail has been refused at for good since.
+// takes, and one no notification mail has been refused at for good since. A
+// reader who marked a notification mail to the address as spam is left out of
+// every one, the rows no cell keeps out included.
 //
 // The recipient / type / subject key is unique, so user_id alone orders the
 // rows of one notification, and `idx_notifications_tenant_subject_user` walks

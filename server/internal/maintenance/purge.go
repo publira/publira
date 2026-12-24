@@ -8,6 +8,7 @@ import (
 	"github.com/publira/publira/server/internal/contentevents"
 	"github.com/publira/publira/server/internal/contentranking"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/mailsuppression"
 	"github.com/publira/publira/server/internal/mfachallenges"
 	"github.com/publira/publira/server/internal/orphanimages"
 	"github.com/publira/publira/server/internal/outbox"
@@ -225,6 +226,43 @@ func (s WebhookDeliveryPurge) Run(ctx context.Context, deps Deps) error {
 		return err
 	}
 	logger.InfoContext(ctx, "webhook delivery purge completed",
+		"cutoff", result.Cutoff.Format(time.RFC3339),
+		"chunk_size", s.ChunkSize,
+		"dry_run", result.DryRun,
+		"row_count", result.RowCount,
+		"chunk_count", result.ChunkCount,
+		"duration", time.Since(started),
+	)
+	return nil
+}
+
+// Run deletes the deliveries of notification mail sent longer ago than
+// [mailsuppression.DeliveryRetention].
+func (s NotificationEmailDeliveryPurge) Run(ctx context.Context, deps Deps) error {
+	if deps.DB == nil {
+		return errNoDB
+	}
+	logger := deps.logger()
+
+	now := time.Now().UTC()
+	started := time.Now()
+	result, err := mailsuppression.NewPurger(deps.DB).Run(ctx, mailsuppression.PurgeOptions{
+		Now:       now,
+		ChunkSize: s.ChunkSize,
+		DryRun:    s.DryRun,
+	})
+	if err != nil {
+		logger.ErrorContext(ctx, "notification email delivery purge failed",
+			"now", now.Format(time.RFC3339),
+			"dry_run", s.DryRun,
+			"row_count", result.RowCount,
+			"chunk_count", result.ChunkCount,
+			"duration", time.Since(started),
+			"error", err,
+		)
+		return err
+	}
+	logger.InfoContext(ctx, "notification email delivery purge completed",
 		"cutoff", result.Cutoff.Format(time.RFC3339),
 		"chunk_size", s.ChunkSize,
 		"dry_run", result.DryRun,

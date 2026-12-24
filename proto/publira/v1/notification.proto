@@ -153,6 +153,20 @@ message UnsubscribeNotificationEmailResponse {
   NotificationEmailCategory category = 1;
 }
 
+// `web-storefront` forwards a mail provider's raw request body and headers to
+// this RPC. Verifying the request and reading the reports out of it stay on the
+// API server, with the credentials the provider declares.
+message ProcessMailEventWebhookRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // The id of the provider the request came from, such as `ses`.
+  string provider = 2;
+  bytes payload = 3;
+  // The request headers, keyed by name. Names are matched case-insensitively.
+  map<string, string> headers = 4;
+}
+
+message ProcessMailEventWebhookResponse {}
+
 service NotificationService {
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {}
   rpc CountUnreadNotifications(CountUnreadNotificationsRequest) returns (CountUnreadNotificationsResponse) {}
@@ -177,4 +191,28 @@ service NotificationService {
   // account is not_found. resource_exhausted once the reader has spent the
   // allowance UpdateNotificationSettings spends as well.
   rpc UnsubscribeNotificationEmail(UnsubscribeNotificationEmailRequest) returns (UnsubscribeNotificationEmailResponse) {}
+
+  // Stops notification mail to the reader a mail provider reports a permanent
+  // bounce or a spam complaint about, once the tenant's own relay had taken the
+  // mail. The reader is the one the reported mail was sent to, found by the
+  // mail's Message-ID and never by the address, which readers of other tenants
+  // may share.
+  //
+  // A permanent bounce holds until the reader proves the address again, and a
+  // complaint until they replace it. Both stop every notification mail, an
+  // announcement sent to everyone included, and leave the reader's
+  // preferences, inbox, and push as they are.
+  //
+  // Acknowledged without effect: a temporary bounce, any other kind of event, a
+  // report that names no mail this tenant sent through its own relay or another
+  // address than the mail went to, one delivered again, one older than what the
+  // reader has done about the address since, and any request while the tenant's
+  // settings are not ready or name another provider. The provider would only
+  // deliver a refused one again.
+  //
+  // An unregistered provider is not_found. A request whose signature or token
+  // does not verify is unauthenticated, and one that verifies but cannot be
+  // read is invalid_argument. unavailable when what verifies the request, which
+  // some providers have fetched from them, cannot be reached.
+  rpc ProcessMailEventWebhook(ProcessMailEventWebhookRequest) returns (ProcessMailEventWebhookResponse) {}
 }

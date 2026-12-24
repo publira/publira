@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
+	"github.com/publira/publira/server/internal/mailevent"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
 
@@ -34,6 +35,10 @@ type EmailHandlerConfig struct {
 	// Unsubscribe is required by the notification email handler to sign its
 	// one-click unsubscribe URLs.
 	Unsubscribe EmailUnsubscribeSigner
+	// MailEvents are the providers a relay may report bounces and complaints
+	// through. The notification email handler sends each mail with what the
+	// relay's provider needs to name the mail in a report.
+	MailEvents *mailevent.Registry
 }
 
 // require reports a dependency the process was started without. It is
@@ -80,7 +85,7 @@ func deliverEmail(
 // mailHeaders are the headers one mail names for itself instead of taking them
 // from the tenant's settings or leaving them to the relay: who the answer goes
 // to, where the mail sits in a thread, and where the recipient stops mail like
-// it, and whether a POST there stops it in one click.
+// it, whether a POST there stops it in one click, and what the relay reads.
 type mailHeaders struct {
 	ReplyTo             string
 	MessageID           string
@@ -88,6 +93,7 @@ type mailHeaders struct {
 	References          []string
 	ListUnsubscribe     string
 	ListUnsubscribePost bool
+	Extra               []internalsmtp.Header
 }
 
 // deliverEmailWithHeaders is deliverEmail for a mail that names headers of its
@@ -114,6 +120,7 @@ func deliverEmailWithHeaders(
 	email.References = headers.References
 	email.ListUnsubscribe = headers.ListUnsubscribe
 	email.ListUnsubscribePost = headers.ListUnsubscribePost
+	email.Headers = headers.Extra
 	if cfg.Renderer != nil {
 		rendered, err := cfg.Renderer.Render(ctx, request)
 		switch {

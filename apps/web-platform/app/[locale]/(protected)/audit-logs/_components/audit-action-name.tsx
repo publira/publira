@@ -129,6 +129,12 @@ const platformActionName = (action: string) => {
       );
     }
 
+    case "platform_mail_event_settings_updated": {
+      return (
+        <Message message="platform.audit.actions.platform_mail_event_settings_updated" />
+      );
+    }
+
     case "platform_password_sign_in_disabled": {
       return (
         <Message message="platform.audit.actions.platform_password_sign_in_disabled" />

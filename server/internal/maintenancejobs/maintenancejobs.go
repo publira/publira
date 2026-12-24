@@ -42,13 +42,14 @@ const (
 	ServiceNameAggregateRankings      = "publira-aggregate-rankings"
 	ServiceNameBuildRecommendFeatures = "publira-build-recommend-features"
 
-	ServiceNamePurgeContentEvents     = "publira-purge-content-events"
-	ServiceNamePurgeRankingSnapshots  = "publira-purge-ranking-snapshots"
-	ServiceNamePurgeMfaChallenges     = "publira-purge-mfa-challenges"
-	ServiceNamePurgeWithdrawnComments = "publira-purge-withdrawn-comments"
-	ServiceNamePurgeOrphanImages      = "publira-purge-orphan-images"
-	ServiceNamePurgeWebhookDeliveries = "publira-purge-webhook-deliveries"
-	ServiceNamePurgeOutboxEvents      = "publira-purge-outbox-events"
+	ServiceNamePurgeContentEvents               = "publira-purge-content-events"
+	ServiceNamePurgeRankingSnapshots            = "publira-purge-ranking-snapshots"
+	ServiceNamePurgeMfaChallenges               = "publira-purge-mfa-challenges"
+	ServiceNamePurgeWithdrawnComments           = "publira-purge-withdrawn-comments"
+	ServiceNamePurgeOrphanImages                = "publira-purge-orphan-images"
+	ServiceNamePurgeWebhookDeliveries           = "publira-purge-webhook-deliveries"
+	ServiceNamePurgeNotificationEmailDeliveries = "publira-purge-notification-email-deliveries"
+	ServiceNamePurgeOutboxEvents                = "publira-purge-outbox-events"
 
 	ServiceNameCloseRoyaltyStatements = "publira-close-royalty-statements"
 
@@ -121,13 +122,14 @@ const (
 	kindAggregateRankings      = "maintenance.aggregate_rankings"
 	kindBuildRecommendFeatures = "maintenance.build_recommend_features"
 
-	kindPurgeContentEvents     = "maintenance.purge_content_events"
-	kindPurgeRankingSnapshots  = "maintenance.purge_ranking_snapshots"
-	kindPurgeMfaChallenges     = "maintenance.purge_mfa_challenges"
-	kindPurgeWithdrawnComments = "maintenance.purge_withdrawn_comments"
-	kindPurgeOrphanImages      = "maintenance.purge_orphan_images"
-	kindPurgeWebhookDeliveries = "maintenance.purge_webhook_deliveries"
-	kindPurgeOutboxEvents      = "maintenance.purge_outbox_events"
+	kindPurgeContentEvents               = "maintenance.purge_content_events"
+	kindPurgeRankingSnapshots            = "maintenance.purge_ranking_snapshots"
+	kindPurgeMfaChallenges               = "maintenance.purge_mfa_challenges"
+	kindPurgeWithdrawnComments           = "maintenance.purge_withdrawn_comments"
+	kindPurgeOrphanImages                = "maintenance.purge_orphan_images"
+	kindPurgeWebhookDeliveries           = "maintenance.purge_webhook_deliveries"
+	kindPurgeNotificationEmailDeliveries = "maintenance.purge_notification_email_deliveries"
+	kindPurgeOutboxEvents                = "maintenance.purge_outbox_events"
 
 	kindCloseRoyaltyStatements = "maintenance.close_royalty_statements"
 
@@ -197,14 +199,15 @@ const (
 // after they are written, and the data export purge because an archive of a
 // deleted account is taken on its next pass.
 const (
-	contentEventPurgeInterval     = 24 * time.Hour
-	rankingSnapshotPurgeInterval  = 24 * time.Hour
-	mfaChallengePurgeInterval     = time.Hour
-	withdrawnCommentPurgeInterval = time.Hour
-	orphanImagePurgeInterval      = 24 * time.Hour
-	webhookDeliveryPurgeInterval  = 24 * time.Hour
-	outboxEventPurgeInterval      = 24 * time.Hour
-	dataExportPurgeInterval       = time.Hour
+	contentEventPurgeInterval              = 24 * time.Hour
+	rankingSnapshotPurgeInterval           = 24 * time.Hour
+	mfaChallengePurgeInterval              = time.Hour
+	withdrawnCommentPurgeInterval          = time.Hour
+	orphanImagePurgeInterval               = 24 * time.Hour
+	webhookDeliveryPurgeInterval           = 24 * time.Hour
+	notificationEmailDeliveryPurgeInterval = 24 * time.Hour
+	outboxEventPurgeInterval               = 24 * time.Hour
+	dataExportPurgeInterval                = time.Hour
 )
 
 // ServiceNames lists every service.name these jobs record under, for the
@@ -221,6 +224,7 @@ func ServiceNames() []string {
 		ServiceNamePurgeWithdrawnComments,
 		ServiceNamePurgeOrphanImages,
 		ServiceNamePurgeWebhookDeliveries,
+		ServiceNamePurgeNotificationEmailDeliveries,
 		ServiceNamePurgeOutboxEvents,
 		ServiceNameCloseRoyaltyStatements,
 		ServiceNameSyncGooglePlayVoidedPurchases,
@@ -285,6 +289,7 @@ type Jobs struct {
 	withdrawnComments maintenance.WithdrawnCommentPurge
 	orphanImages      maintenance.OrphanImagePurge
 	webhookDeliveries maintenance.WebhookDeliveryPurge
+	emailDeliveries   maintenance.NotificationEmailDeliveryPurge
 	outboxEvents      maintenance.OutboxEventPurge
 
 	royaltyStatements maintenance.RoyaltyStatementClose
@@ -359,6 +364,9 @@ func New(cfg Config) (*Jobs, error) {
 	if jobs.webhookDeliveries, err = maintenance.LoadWebhookDeliveryPurge(); err != nil {
 		return nil, fmt.Errorf("maintenancejobs: %w", err)
 	}
+	if jobs.emailDeliveries, err = maintenance.LoadNotificationEmailDeliveryPurge(); err != nil {
+		return nil, fmt.Errorf("maintenancejobs: %w", err)
+	}
 	if jobs.outboxEvents, err = maintenance.LoadOutboxEventPurge(); err != nil {
 		return nil, fmt.Errorf("maintenancejobs: %w", err)
 	}
@@ -409,6 +417,9 @@ func (j *Jobs) Register(workers *river.Workers) error {
 	if err := river.AddWorkerSafely(workers, &purgeWebhookDeliveriesWorker{jobs: j}); err != nil {
 		return fmt.Errorf("maintenancejobs: register purge-webhook-deliveries worker: %w", err)
 	}
+	if err := river.AddWorkerSafely(workers, &purgeNotificationEmailDeliveriesWorker{jobs: j}); err != nil {
+		return fmt.Errorf("maintenancejobs: register purge-notification-email-deliveries worker: %w", err)
+	}
 	if err := river.AddWorkerSafely(workers, &purgeOutboxEventsWorker{jobs: j}); err != nil {
 		return fmt.Errorf("maintenancejobs: register purge-outbox-events worker: %w", err)
 	}
@@ -457,6 +468,7 @@ func (j *Jobs) PeriodicJobs() []*river.PeriodicJob {
 		{withdrawnCommentPurgeInterval, PurgeWithdrawnCommentsArgs{}},
 		{orphanImagePurgeInterval, PurgeOrphanImagesArgs{}},
 		{webhookDeliveryPurgeInterval, PurgeWebhookDeliveriesArgs{}},
+		{notificationEmailDeliveryPurgeInterval, PurgeNotificationEmailDeliveriesArgs{}},
 		{outboxEventPurgeInterval, PurgeOutboxEventsArgs{}},
 		{royaltyCloseInterval, CloseRoyaltyStatementsArgs{}},
 		{googlePlayVoidedPurchaseInterval, SyncGooglePlayVoidedPurchasesArgs{}},
@@ -503,6 +515,7 @@ func (j *Jobs) Settings() []any {
 		"orphan_images_min_age", j.orphanImages.MinAge,
 		"orphan_images_page_size", j.orphanImages.PageSize,
 		"webhook_delivery_purge_chunk_size", j.webhookDeliveries.ChunkSize,
+		"notification_email_delivery_purge_chunk_size", j.emailDeliveries.ChunkSize,
 		"outbox_event_purge_chunk_size", j.outboxEvents.ChunkSize,
 	}
 }

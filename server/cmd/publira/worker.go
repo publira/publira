@@ -25,6 +25,7 @@ import (
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/health"
 	"github.com/publira/publira/server/internal/httpserver"
+	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	"github.com/publira/publira/server/internal/maintenancejobs"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
@@ -401,6 +402,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 
 		PlatformAppURL: platformAppURL,
 		Unsubscribe:    unsubscribe,
+		MailEvents:     maileventproviders.Registry(),
 	}, pushHandlers, outbox.StaffNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.AnnouncementNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.EpisodePublishedNotificationHandlerConfig{DB: db, Logger: logger},

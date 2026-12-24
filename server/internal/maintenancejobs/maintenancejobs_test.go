@@ -105,15 +105,16 @@ func TestTheRebuildChainIsUniqueOnlyWhileInFlight(t *testing.T) {
 // purchase sync, whose every pass rereads the same window.
 func TestEveryPurgeRunsOncePerInterval(t *testing.T) {
 	for args, interval := range map[river.JobArgs]time.Duration{
-		PurgeContentEventsArgs{}:            contentEventPurgeInterval,
-		PurgeRankingSnapshotsArgs{}:         rankingSnapshotPurgeInterval,
-		PurgeMfaChallengesArgs{}:            mfaChallengePurgeInterval,
-		PurgeWithdrawnCommentsArgs{}:        withdrawnCommentPurgeInterval,
-		PurgeOrphanImagesArgs{}:             orphanImagePurgeInterval,
-		PurgeWebhookDeliveriesArgs{}:        webhookDeliveryPurgeInterval,
-		PurgeOutboxEventsArgs{}:             outboxEventPurgeInterval,
-		PurgeDataExportsArgs{}:              dataExportPurgeInterval,
-		SyncGooglePlayVoidedPurchasesArgs{}: googlePlayVoidedPurchaseInterval,
+		PurgeContentEventsArgs{}:               contentEventPurgeInterval,
+		PurgeRankingSnapshotsArgs{}:            rankingSnapshotPurgeInterval,
+		PurgeMfaChallengesArgs{}:               mfaChallengePurgeInterval,
+		PurgeWithdrawnCommentsArgs{}:           withdrawnCommentPurgeInterval,
+		PurgeOrphanImagesArgs{}:                orphanImagePurgeInterval,
+		PurgeWebhookDeliveriesArgs{}:           webhookDeliveryPurgeInterval,
+		PurgeNotificationEmailDeliveriesArgs{}: notificationEmailDeliveryPurgeInterval,
+		PurgeOutboxEventsArgs{}:                outboxEventPurgeInterval,
+		PurgeDataExportsArgs{}:                 dataExportPurgeInterval,
+		SyncGooglePlayVoidedPurchasesArgs{}:    googlePlayVoidedPurchaseInterval,
 	} {
 		opts := insertOptsOf(t, args)
 		if opts.UniqueOpts.ByPeriod != interval {
@@ -163,8 +164,8 @@ func TestJobsRunOnTheirOwnQueue(t *testing.T) {
 func TestTheChainHeadAndEveryOtherJobAreScheduled(t *testing.T) {
 	jobs := newJobs(t, Config{DB: &sql.DB{}})
 
-	if got, want := len(jobs.PeriodicJobs()), 15; got != want {
-		t.Fatalf("periodic jobs = %d, want %d: the chain head, eight purges, the royalty close, the voided purchase sync, the search index build, the payment reconciliations, the readers' archives, and the tenant erasure", got, want)
+	if got, want := len(jobs.PeriodicJobs()), 16; got != want {
+		t.Fatalf("periodic jobs = %d, want %d: the chain head, nine purges, the royalty close, the voided purchase sync, the search index build, the payment reconciliations, the readers' archives, and the tenant erasure", got, want)
 	}
 }
 
@@ -177,7 +178,7 @@ func TestUnhostedNeedsNoPool(t *testing.T) {
 	if err := jobs.Register(river.NewWorkers()); err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	if got, want := len(jobs.PeriodicJobs()), 15; got != want {
+	if got, want := len(jobs.PeriodicJobs()), 16; got != want {
 		t.Fatalf("periodic jobs = %d, want the same %d a hosted set schedules", got, want)
 	}
 }
@@ -347,6 +348,7 @@ func everyArgs() []river.JobArgs {
 		PurgeWithdrawnCommentsArgs{},
 		PurgeOrphanImagesArgs{},
 		PurgeWebhookDeliveriesArgs{},
+		PurgeNotificationEmailDeliveriesArgs{},
 		PurgeOutboxEventsArgs{},
 		CloseRoyaltyStatementsArgs{},
 		SyncGooglePlayVoidedPurchasesArgs{},
@@ -392,6 +394,9 @@ func probes() map[string]func(*river.Workers) error {
 		},
 		kindPurgeWebhookDeliveries: func(w *river.Workers) error {
 			return river.AddWorkerSafely(w, &purgeWebhookDeliveriesWorker{})
+		},
+		kindPurgeNotificationEmailDeliveries: func(w *river.Workers) error {
+			return river.AddWorkerSafely(w, &purgeNotificationEmailDeliveriesWorker{})
 		},
 		kindPurgeOutboxEvents: func(w *river.Workers) error {
 			return river.AddWorkerSafely(w, &purgeOutboxEventsWorker{})

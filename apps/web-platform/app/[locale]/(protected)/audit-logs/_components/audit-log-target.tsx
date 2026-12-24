@@ -24,6 +24,10 @@ const buildTargetLabel = (targetType: string, targetId: string): string => {
  */
 const settingsTargetName = (targetType: string) => {
   switch (targetType) {
+    case "mail_event_config": {
+      return <Message message="platform.audit.targets.mail_event_config" />;
+    }
+
     case "platform_config": {
       return <Message message="platform.audit.targets.platform_config" />;
     }

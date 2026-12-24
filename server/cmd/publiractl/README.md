@@ -583,6 +583,7 @@ The worker's ticker jobs — publishing due episodes, applying free window bound
 | `purge-withdrawn-comments` | Deletes the comments their authors withdrew past the retention window |
 | `purge-orphan-images` | Deletes the image rows and storage objects nothing references |
 | `purge-webhook-deliveries` | Deletes the webhook deliveries delivered or given up more than 30 days ago |
+| `purge-notification-email-deliveries` | Deletes the records of notification mail sent more than 30 days ago |
 | `purge-outbox-events` | Deletes the outbox events done or given up more than 30 days ago, but for an episode's announcement |
 | `build-recommend-features` | Rebuilds the daily user and item recommend feature snapshots |
 | `close-royalty-statements` | Closes the royalty statements the tenants on automatic closing are owed |
@@ -848,6 +849,23 @@ Environment variables:
 - `PUBLIRA_CONTENT_STATS_DB_URL`: dedicated connection URL, of a role that reaches every tenant. Falls back to `PUBLIRA_DB_URL`.
 - `PUBLIRA_WEBHOOK_DELIVERY_PURGE_CHUNK_SIZE`: row limit per `DELETE`. Defaults to `1000`, since a delivery given up still carries the body it was to send.
 - `PUBLIRA_WEBHOOK_DELIVERY_PURGE_DRY_RUN`: `true` counts the rows that would be deleted, logs the total, and exits without deleting anything.
+
+The structured log records the cutoff, the chunk size, the rows deleted, the chunk count, and the elapsed time.
+
+## purge-notification-email-deliveries
+
+Deletes the `notification_email_deliveries` rows of mail sent more than 30 days before the run, across every tenant, in chunked `DELETE`s. A row ties a mail provider's report of a bounce or a complaint to the reader the mail went to, so a report about a mail older than that does nothing. What a report already did to a reader is kept on the reader. There is no retention setting: the cutoff is the run's UTC timestamp less 30 days, compared against the row's `sent_at`.
+
+```bash
+eval "$(pnpm --silent export:dev-env)"
+PUBLIRA_NOTIFICATION_EMAIL_DELIVERY_PURGE_DRY_RUN=true go -C server run ./cmd/publiractl job purge-notification-email-deliveries
+```
+
+Environment variables:
+
+- `PUBLIRA_CONTENT_STATS_DB_URL`: dedicated connection URL, of a role that reaches every tenant. Falls back to `PUBLIRA_DB_URL`.
+- `PUBLIRA_NOTIFICATION_EMAIL_DELIVERY_PURGE_CHUNK_SIZE`: row limit per `DELETE`. Defaults to `5000`.
+- `PUBLIRA_NOTIFICATION_EMAIL_DELIVERY_PURGE_DRY_RUN`: `true` counts the rows that would be deleted, logs the total, and exits without deleting anything.
 
 The structured log records the cutoff, the chunk size, the rows deleted, the chunk count, and the elapsed time.
 

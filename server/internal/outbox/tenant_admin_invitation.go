@@ -132,7 +132,8 @@ func decodeTenantAdminInvitationPayload(event dbmodels.OutboxEvent) (TenantAdmin
 // tenant's own while its override is on, the platform's otherwise. Settings
 // that are not saved, do not decrypt, or do not validate are [Blocked], since
 // only the tenant or an operator can put them right and the mail is owed for
-// whenever they do; a database that did not answer is an ordinary failure.
+// whenever they do; a database that did not answer is an ordinary failure. The
+// settings' Platform says which of the two they are.
 func resolveSMTPSettings(ctx context.Context, queries *dbmodels.Queries, tenant dbmodels.Tenant, encryptor emailsettings.SecretManager) (emailsettings.SMTPSettings, error) {
 	tenantConfig, err := queries.GetTenantSMTPConfigByTenantID(ctx, tenant.ID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

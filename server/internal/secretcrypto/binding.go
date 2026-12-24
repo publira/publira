@@ -37,11 +37,13 @@ const (
 	// serving_password_encrypted holds a copy of it.
 	PurposePlatformSearchPassword Purpose = "platform_search_config.password_encrypted"
 
-	// PurposeInboundEmailCredentials and PurposePaymentCredentials are
-	// documents of fields, each sealed for [Purpose.Field]. tenant_payment_config
-	// holds a copy of the fields of a tenant_payment_providers row.
-	PurposeInboundEmailCredentials Purpose = "tenant_inbound_email_config.credentials_encrypted"
-	PurposePaymentCredentials      Purpose = "tenant_payment_providers.credentials_encrypted"
+	// These are documents of fields, each sealed for [Purpose.Field].
+	// tenant_payment_config holds a copy of the fields of a
+	// tenant_payment_providers row.
+	PurposeInboundEmailCredentials      Purpose = "tenant_inbound_email_config.credentials_encrypted"
+	PurposePaymentCredentials           Purpose = "tenant_payment_providers.credentials_encrypted"
+	PurposeTenantMailEventCredentials   Purpose = "tenant_mail_event_config.credentials_encrypted"
+	PurposePlatformMailEventCredentials Purpose = "platform_mail_event_config.credentials_encrypted"
 
 	// PurposeAppleSignInCode is the authorization code an outbox event carries
 	// to the worker, sealed for that event alone.

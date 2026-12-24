@@ -150,6 +150,7 @@ export const auditActions = [
   "tenant_email_settings_updated",
   "tenant_smtp_test_email_sent",
   "tenant_inbound_email_settings_updated",
+  "tenant_mail_event_settings_updated",
   "tenant_payment_settings_updated",
   "tenant_purchase_settings_updated",
   "tenant_tax_settings_updated",

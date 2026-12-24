@@ -7,6 +7,10 @@ import { PlatformAuditLogService } from "../gen/publira/platform/v1/audit_pb.js"
 import { PlatformAuthService } from "../gen/publira/platform/v1/auth_pb.js";
 import { PlatformDashboardService } from "../gen/publira/platform/v1/dashboard_pb.js";
 import { PlatformEmailSettingsService } from "../gen/publira/platform/v1/email_pb.js";
+import {
+  PlatformMailEventSettingsService,
+  PlatformMailEventWebhookService,
+} from "../gen/publira/platform/v1/mail_event_pb.js";
 import { PlatformNotificationService } from "../gen/publira/platform/v1/notification_pb.js";
 import { PlatformOperatorService } from "../gen/publira/platform/v1/operator_pb.js";
 import { PlatformPolicyService } from "../gen/publira/platform/v1/policy_pb.js";
@@ -37,6 +41,8 @@ export interface PlatformApiClient {
   auditLogs: Client<typeof PlatformAuditLogService>;
   dashboard: Client<typeof PlatformDashboardService>;
   emailSettings: Client<typeof PlatformEmailSettingsService>;
+  mailEventSettings: Client<typeof PlatformMailEventSettingsService>;
+  mailEventWebhook: Client<typeof PlatformMailEventWebhookService>;
   notification: Client<typeof PlatformNotificationService>;
   operators: Client<typeof PlatformOperatorService>;
   policy: Client<typeof PlatformPolicyService>;
@@ -89,6 +95,14 @@ export const createPlatformApiClient = (
     dashboard: createClient(PlatformDashboardService, transportInstance),
     emailSettings: createClient(
       PlatformEmailSettingsService,
+      transportInstance
+    ),
+    mailEventSettings: createClient(
+      PlatformMailEventSettingsService,
+      transportInstance
+    ),
+    mailEventWebhook: createClient(
+      PlatformMailEventWebhookService,
       transportInstance
     ),
     notification: createClient(PlatformNotificationService, transportInstance),

@@ -126,6 +126,14 @@ func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) b
 		VALUES ($1, 'postmark', $2)`, tenant.ID, sealedJSON(t, map[string]any{
 		"webhook_password": bs.seal(t, sealer, tenantOf(secretcrypto.PurposeInboundEmailCredentials.Field("postmark", "webhook_password")), "inbound-password"),
 	}))
+	exec(t, db, `INSERT INTO tenant_mail_event_config (tenant_id, provider, credentials_encrypted)
+		VALUES ($1, 'mailgun', $2)`, tenant.ID, sealedJSON(t, map[string]any{
+		"webhook_signing_key": bs.seal(t, sealer, tenantOf(secretcrypto.PurposeTenantMailEventCredentials.Field("mailgun", "webhook_signing_key")), "tenant-signing-key"),
+	}))
+	exec(t, db, `INSERT INTO platform_mail_event_config (provider, credentials_encrypted)
+		VALUES ('mailgun', $1)`, sealedJSON(t, map[string]any{
+		"webhook_signing_key": bs.seal(t, sealer, platform(secretcrypto.PurposePlatformMailEventCredentials.Field("mailgun", "webhook_signing_key")), "platform-signing-key"),
+	}))
 	exec(t, db, `INSERT INTO tenant_app_store_config (tenant_id, private_key_encrypted) VALUES ($1, $2)`,
 		tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeAppStorePrivateKey), "app-store-key"))
 	exec(t, db, `INSERT INTO tenant_google_play_config (tenant_id, service_account_email, service_account_key_encrypted)

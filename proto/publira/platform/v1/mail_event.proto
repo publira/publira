@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package publira.platform.v1;
+
+import "publira/platform/v1/email.proto";
+import "publira/types/v1/mail_event.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publirasplatformv1";
+
+message ListPlatformMailEventProvidersRequest {}
+
+message ListPlatformMailEventProvidersResponse {
+  // Ordered by id.
+  repeated publira.types.v1.MailEventProvider providers = 1;
+}
+
+message GetPlatformMailEventSettingsRequest {}
+
+message GetPlatformMailEventSettingsResponse {
+  publira.types.v1.MailEventSettings settings = 1;
+}
+
+// A change to one credential field. A field the request leaves out is left as
+// it is.
+message MailEventCredentialFieldUpdate {
+  string name = 1;
+  SecretUpdateMode mode = 2;
+  // The new value; read only when mode is SECRET_UPDATE_MODE_REPLACE.
+  string value = 3;
+}
+
+message UpdatePlatformMailEventSettingsRequest {
+  // A registered provider id. Choosing a provider other than the stored one
+  // clears every field stored for the previous one.
+  string provider = 1;
+  bool enabled = 2;
+  repeated MailEventCredentialFieldUpdate fields = 3;
+  // The revision the save was derived from, 0 when nothing was saved. A save
+  // based on a revision the stored settings have moved past is
+  // failed_precondition.
+  int64 expected_revision = 4;
+}
+
+message UpdatePlatformMailEventSettingsResponse {
+  publira.types.v1.MailEventSettings settings = 1;
+}
+
+// The settings of the mail provider behind the platform's relay that reports,
+// after the relay took a notification mail, that it bounced or that the reader
+// marked it as spam.
+service PlatformMailEventSettingsService {
+  rpc ListPlatformMailEventProviders(ListPlatformMailEventProvidersRequest) returns (ListPlatformMailEventProvidersResponse) {}
+  rpc GetPlatformMailEventSettings(GetPlatformMailEventSettingsRequest) returns (GetPlatformMailEventSettingsResponse) {}
+  // Requires a recent re-authentication.
+  rpc UpdatePlatformMailEventSettings(UpdatePlatformMailEventSettingsRequest) returns (UpdatePlatformMailEventSettingsResponse) {}
+}
+
+// `web-platform` forwards a mail provider's raw request body and headers to this
+// RPC. Verifying the request and reading the reports out of it stay on the API
+// server, with the credentials the provider declares.
+message ProcessPlatformMailEventWebhookRequest {
+  // The id of the provider the request came from, such as `ses`.
+  string provider = 1;
+  bytes payload = 2;
+  // The request headers, keyed by name. Names are matched case-insensitively.
+  map<string, string> headers = 3;
+}
+
+message ProcessPlatformMailEventWebhookResponse {}
+
+service PlatformMailEventWebhookService {
+  // Acts on the reports of publira.v1.NotificationService.ProcessMailEventWebhook
+  // for the platform's relay: a report reaches only the reader, of whichever
+  // tenant, that the reported mail was sent to through that relay. It answers
+  // the same codes.
+  //
+  // No session is required. The provider's own credential is what the request
+  // is verified with.
+  rpc ProcessPlatformMailEventWebhook(ProcessPlatformMailEventWebhookRequest) returns (ProcessPlatformMailEventWebhookResponse) {}
+}

@@ -802,35 +802,68 @@ RETURNING *;
 
 -- name: UpdateUserEmailVerifiedAtByID :one
 -- Confirming the address proves it takes mail again, so a refusal recorded
--- for it no longer keeps notification mail from it.
+-- for it no longer keeps notification mail from it. A complaint does: it says
+-- the reader does not want the mail, not that the address does not take it.
 UPDATE users
 SET email_verified_at = sqlc.arg('email_verified_at'),
+    email_proven_at = NOW(),
     email_undeliverable_at = NULL
 WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND id = sqlc.arg('id')
 RETURNING *;
 
 -- name: MarkUserEmailUndeliverable :exec
--- Records that the relay refused a notification mail to the address for good.
--- The address has to be the one the mail went to: an account whose address
+-- Records that a notification mail to the address was refused for good, by the
+-- relay or, once the relay had taken it, by the mailbox's own server. The
+-- address has to be the one the mail went to: an account whose address
 -- changed while the mail was out keeps the new one, which nothing has refused.
--- The first refusal is the one kept.
+-- A mail sent before the reader last proved the address says nothing about it
+-- since. The first refusal is the one kept.
 UPDATE users
 SET email_undeliverable_at = NOW()
 WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND id = sqlc.arg('id')
     AND email = sqlc.arg('email')
+    AND (
+        email_proven_at IS NULL
+        OR email_proven_at < sqlc.arg('sent_at')
+    )
     AND email_undeliverable_at IS NULL;
+
+-- name: MarkUserEmailComplained :exec
+-- Records that the reader marked a notification mail to the address as spam.
+-- The address has to be the one the mail went to, and still in the use the mail
+-- was sent during: a reader who moved to another address and back is not held to
+-- a complaint from before. The first complaint is the one kept.
+UPDATE users
+SET email_complained_at = NOW()
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND id = sqlc.arg('id')
+    AND email = sqlc.arg('email')
+    AND (
+        email_changed_at IS NULL
+        OR email_changed_at < sqlc.arg('sent_at')
+    )
+    AND email_complained_at IS NULL;
 
 -- name: UpdateUserEmailByID :one
 -- Whoever set the password proved the address being replaced, not this one,
--- so the password is no longer proven. A refusal recorded for the old address
--- says nothing about the new one, which the link that confirmed the change
--- reached.
+-- so the password is no longer proven. A refusal or a complaint recorded for
+-- the old address says nothing about the new one, which the link that confirmed
+-- the change reached. The address the row already holds is not a new one, and
+-- keeps its complaint.
 UPDATE users
-SET email = sqlc.arg('email'),
+SET email = sqlc.arg('email')::text,
     password_proven_at = NULL,
-    email_undeliverable_at = NULL
+    email_proven_at = NOW(),
+    email_undeliverable_at = NULL,
+    email_changed_at = CASE
+        WHEN email = sqlc.arg('email')::text THEN email_changed_at
+        ELSE NOW()
+    END,
+    email_complained_at = CASE
+        WHEN email = sqlc.arg('email')::text THEN email_complained_at
+    END
 WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND id = sqlc.arg('id')
 RETURNING *;
@@ -851,6 +884,7 @@ RETURNING *;
 UPDATE users
 SET password_hash = sqlc.arg('password_hash'),
     password_proven_at = NOW(),
+    email_proven_at = NOW(),
     email_undeliverable_at = NULL
 WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND id = sqlc.arg('id')
@@ -869,6 +903,7 @@ SET name = sqlc.arg('name'),
     password_hash = NULL,
     password_proven_at = NULL,
     email_verified_at = NOW(),
+    email_proven_at = NOW(),
     email_undeliverable_at = NULL,
     status = CASE
         WHEN status = 'inactive' THEN 'active'
@@ -896,6 +931,7 @@ SET name = sqlc.arg('name'),
         WHEN sqlc.narg('password_hash')::text IS NOT NULL THEN NOW()
     END,
     email_verified_at = NOW(),
+    email_proven_at = NOW(),
     email_undeliverable_at = NULL,
     status = CASE
         WHEN status = 'inactive' THEN 'active'

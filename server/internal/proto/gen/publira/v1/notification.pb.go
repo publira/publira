@@ -1058,6 +1058,115 @@ func (x *UnsubscribeNotificationEmailResponse) GetCategory() NotificationEmailCa
 	return NotificationEmailCategory_NOTIFICATION_EMAIL_CATEGORY_UNSPECIFIED
 }
 
+// `web-storefront` forwards a mail provider's raw request body and headers to
+// this RPC. Verifying the request and reading the reports out of it stay on the
+// API server, with the credentials the provider declares.
+type ProcessMailEventWebhookRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	// The id of the provider the request came from, such as `ses`.
+	Provider string `protobuf:"bytes,2,opt,name=provider,proto3" json:"provider,omitempty"`
+	Payload  []byte `protobuf:"bytes,3,opt,name=payload,proto3" json:"payload,omitempty"`
+	// The request headers, keyed by name. Names are matched case-insensitively.
+	Headers       map[string]string `protobuf:"bytes,4,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProcessMailEventWebhookRequest) Reset() {
+	*x = ProcessMailEventWebhookRequest{}
+	mi := &file_publira_v1_notification_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProcessMailEventWebhookRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProcessMailEventWebhookRequest) ProtoMessage() {}
+
+func (x *ProcessMailEventWebhookRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_notification_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProcessMailEventWebhookRequest.ProtoReflect.Descriptor instead.
+func (*ProcessMailEventWebhookRequest) Descriptor() ([]byte, []int) {
+	return file_publira_v1_notification_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ProcessMailEventWebhookRequest) GetTenant() *v1.TenantContext {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+func (x *ProcessMailEventWebhookRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *ProcessMailEventWebhookRequest) GetPayload() []byte {
+	if x != nil {
+		return x.Payload
+	}
+	return nil
+}
+
+func (x *ProcessMailEventWebhookRequest) GetHeaders() map[string]string {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+type ProcessMailEventWebhookResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProcessMailEventWebhookResponse) Reset() {
+	*x = ProcessMailEventWebhookResponse{}
+	mi := &file_publira_v1_notification_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProcessMailEventWebhookResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProcessMailEventWebhookResponse) ProtoMessage() {}
+
+func (x *ProcessMailEventWebhookResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_v1_notification_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProcessMailEventWebhookResponse.ProtoReflect.Descriptor instead.
+func (*ProcessMailEventWebhookResponse) Descriptor() ([]byte, []int) {
+	return file_publira_v1_notification_proto_rawDescGZIP(), []int{16}
+}
+
 var File_publira_v1_notification_proto protoreflect.FileDescriptor
 
 const file_publira_v1_notification_proto_rawDesc = "" +
@@ -1120,7 +1229,16 @@ const file_publira_v1_notification_proto_rawDesc = "" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\"i\n" +
 	"$UnsubscribeNotificationEmailResponse\x12A\n" +
-	"\bcategory\x18\x01 \x01(\x0e2%.publira.v1.NotificationEmailCategoryR\bcategory*v\n" +
+	"\bcategory\x18\x01 \x01(\x0e2%.publira.v1.NotificationEmailCategoryR\bcategory\"\x9e\x02\n" +
+	"\x1eProcessMailEventWebhookRequest\x127\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x1a\n" +
+	"\bprovider\x18\x02 \x01(\tR\bprovider\x12\x18\n" +
+	"\apayload\x18\x03 \x01(\fR\apayload\x12Q\n" +
+	"\aheaders\x18\x04 \x03(\v27.publira.v1.ProcessMailEventWebhookRequest.HeadersEntryR\aheaders\x1a:\n" +
+	"\fHeadersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"!\n" +
+	"\x1fProcessMailEventWebhookResponse*v\n" +
 	"\fPushPlatform\x12\x1d\n" +
 	"\x19PUSH_PLATFORM_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15PUSH_PLATFORM_ANDROID\x10\x01\x12\x15\n" +
@@ -1135,7 +1253,7 @@ const file_publira_v1_notification_proto_rawDesc = "" +
 	"-NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_EPISODES\x10\x01\x121\n" +
 	"-NOTIFICATION_EMAIL_CATEGORY_FOLLOWED_CREATORS\x10\x02\x12(\n" +
 	"$NOTIFICATION_EMAIL_CATEGORY_COMMENTS\x10\x03\x12-\n" +
-	")NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS\x10\x042\xbe\x06\n" +
+	")NOTIFICATION_EMAIL_CATEGORY_ANNOUNCEMENTS\x10\x042\xb4\a\n" +
 	"\x13NotificationService\x12b\n" +
 	"\x11ListNotifications\x12$.publira.v1.ListNotificationsRequest\x1a%.publira.v1.ListNotificationsResponse\"\x00\x12w\n" +
 	"\x18CountUnreadNotifications\x12+.publira.v1.CountUnreadNotificationsRequest\x1a,.publira.v1.CountUnreadNotificationsResponse\"\x00\x12q\n" +
@@ -1143,7 +1261,8 @@ const file_publira_v1_notification_proto_rawDesc = "" +
 	"\x1aMarkAllNotificationsAsRead\x12-.publira.v1.MarkAllNotificationsAsReadRequest\x1a..publira.v1.MarkAllNotificationsAsReadResponse\"\x00\x12e\n" +
 	"\x12RegisterPushDevice\x12%.publira.v1.RegisterPushDeviceRequest\x1a&.publira.v1.RegisterPushDeviceResponse\"\x00\x12k\n" +
 	"\x14UnregisterPushDevice\x12'.publira.v1.UnregisterPushDeviceRequest\x1a(.publira.v1.UnregisterPushDeviceResponse\"\x00\x12\x83\x01\n" +
-	"\x1cUnsubscribeNotificationEmail\x12/.publira.v1.UnsubscribeNotificationEmailRequest\x1a0.publira.v1.UnsubscribeNotificationEmailResponse\"\x00BKZIgithub.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1b\x06proto3"
+	"\x1cUnsubscribeNotificationEmail\x12/.publira.v1.UnsubscribeNotificationEmailRequest\x1a0.publira.v1.UnsubscribeNotificationEmailResponse\"\x00\x12t\n" +
+	"\x17ProcessMailEventWebhook\x12*.publira.v1.ProcessMailEventWebhookRequest\x1a+.publira.v1.ProcessMailEventWebhookResponse\"\x00BKZIgithub.com/publira/publira/server/internal/proto/gen/publira/v1;publirav1b\x06proto3"
 
 var (
 	file_publira_v1_notification_proto_rawDescOnce sync.Once
@@ -1158,7 +1277,7 @@ func file_publira_v1_notification_proto_rawDescGZIP() []byte {
 }
 
 var file_publira_v1_notification_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_publira_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_publira_v1_notification_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_publira_v1_notification_proto_goTypes = []any{
 	(PushPlatform)(0),                            // 0: publira.v1.PushPlatform
 	(PushTokenType)(0),                           // 1: publira.v1.PushTokenType
@@ -1178,43 +1297,50 @@ var file_publira_v1_notification_proto_goTypes = []any{
 	(*MarkAllNotificationsAsReadResponse)(nil),   // 15: publira.v1.MarkAllNotificationsAsReadResponse
 	(*UnsubscribeNotificationEmailRequest)(nil),  // 16: publira.v1.UnsubscribeNotificationEmailRequest
 	(*UnsubscribeNotificationEmailResponse)(nil), // 17: publira.v1.UnsubscribeNotificationEmailResponse
-	(*v1.TenantContext)(nil),                     // 18: publira.types.v1.TenantContext
-	(v1.ClientSurface)(0),                        // 19: publira.types.v1.ClientSurface
+	(*ProcessMailEventWebhookRequest)(nil),       // 18: publira.v1.ProcessMailEventWebhookRequest
+	(*ProcessMailEventWebhookResponse)(nil),      // 19: publira.v1.ProcessMailEventWebhookResponse
+	nil,                                          // 20: publira.v1.ProcessMailEventWebhookRequest.HeadersEntry
+	(*v1.TenantContext)(nil),                     // 21: publira.types.v1.TenantContext
+	(v1.ClientSurface)(0),                        // 22: publira.types.v1.ClientSurface
 }
 var file_publira_v1_notification_proto_depIdxs = []int32{
-	18, // 0: publira.v1.ListNotificationsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	19, // 1: publira.v1.ListNotificationsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	21, // 0: publira.v1.ListNotificationsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	22, // 1: publira.v1.ListNotificationsRequest.surface:type_name -> publira.types.v1.ClientSurface
 	3,  // 2: publira.v1.ListNotificationsResponse.notifications:type_name -> publira.v1.NotificationItem
-	18, // 3: publira.v1.RegisterPushDeviceRequest.tenant:type_name -> publira.types.v1.TenantContext
+	21, // 3: publira.v1.RegisterPushDeviceRequest.tenant:type_name -> publira.types.v1.TenantContext
 	0,  // 4: publira.v1.RegisterPushDeviceRequest.platform:type_name -> publira.v1.PushPlatform
 	1,  // 5: publira.v1.RegisterPushDeviceRequest.token_type:type_name -> publira.v1.PushTokenType
-	18, // 6: publira.v1.UnregisterPushDeviceRequest.tenant:type_name -> publira.types.v1.TenantContext
-	18, // 7: publira.v1.CountUnreadNotificationsRequest.tenant:type_name -> publira.types.v1.TenantContext
-	19, // 8: publira.v1.CountUnreadNotificationsRequest.surface:type_name -> publira.types.v1.ClientSurface
-	18, // 9: publira.v1.MarkNotificationAsReadRequest.tenant:type_name -> publira.types.v1.TenantContext
-	18, // 10: publira.v1.MarkAllNotificationsAsReadRequest.tenant:type_name -> publira.types.v1.TenantContext
-	19, // 11: publira.v1.MarkAllNotificationsAsReadRequest.surface:type_name -> publira.types.v1.ClientSurface
-	18, // 12: publira.v1.UnsubscribeNotificationEmailRequest.tenant:type_name -> publira.types.v1.TenantContext
+	21, // 6: publira.v1.UnregisterPushDeviceRequest.tenant:type_name -> publira.types.v1.TenantContext
+	21, // 7: publira.v1.CountUnreadNotificationsRequest.tenant:type_name -> publira.types.v1.TenantContext
+	22, // 8: publira.v1.CountUnreadNotificationsRequest.surface:type_name -> publira.types.v1.ClientSurface
+	21, // 9: publira.v1.MarkNotificationAsReadRequest.tenant:type_name -> publira.types.v1.TenantContext
+	21, // 10: publira.v1.MarkAllNotificationsAsReadRequest.tenant:type_name -> publira.types.v1.TenantContext
+	22, // 11: publira.v1.MarkAllNotificationsAsReadRequest.surface:type_name -> publira.types.v1.ClientSurface
+	21, // 12: publira.v1.UnsubscribeNotificationEmailRequest.tenant:type_name -> publira.types.v1.TenantContext
 	2,  // 13: publira.v1.UnsubscribeNotificationEmailResponse.category:type_name -> publira.v1.NotificationEmailCategory
-	4,  // 14: publira.v1.NotificationService.ListNotifications:input_type -> publira.v1.ListNotificationsRequest
-	10, // 15: publira.v1.NotificationService.CountUnreadNotifications:input_type -> publira.v1.CountUnreadNotificationsRequest
-	12, // 16: publira.v1.NotificationService.MarkNotificationAsRead:input_type -> publira.v1.MarkNotificationAsReadRequest
-	14, // 17: publira.v1.NotificationService.MarkAllNotificationsAsRead:input_type -> publira.v1.MarkAllNotificationsAsReadRequest
-	6,  // 18: publira.v1.NotificationService.RegisterPushDevice:input_type -> publira.v1.RegisterPushDeviceRequest
-	8,  // 19: publira.v1.NotificationService.UnregisterPushDevice:input_type -> publira.v1.UnregisterPushDeviceRequest
-	16, // 20: publira.v1.NotificationService.UnsubscribeNotificationEmail:input_type -> publira.v1.UnsubscribeNotificationEmailRequest
-	5,  // 21: publira.v1.NotificationService.ListNotifications:output_type -> publira.v1.ListNotificationsResponse
-	11, // 22: publira.v1.NotificationService.CountUnreadNotifications:output_type -> publira.v1.CountUnreadNotificationsResponse
-	13, // 23: publira.v1.NotificationService.MarkNotificationAsRead:output_type -> publira.v1.MarkNotificationAsReadResponse
-	15, // 24: publira.v1.NotificationService.MarkAllNotificationsAsRead:output_type -> publira.v1.MarkAllNotificationsAsReadResponse
-	7,  // 25: publira.v1.NotificationService.RegisterPushDevice:output_type -> publira.v1.RegisterPushDeviceResponse
-	9,  // 26: publira.v1.NotificationService.UnregisterPushDevice:output_type -> publira.v1.UnregisterPushDeviceResponse
-	17, // 27: publira.v1.NotificationService.UnsubscribeNotificationEmail:output_type -> publira.v1.UnsubscribeNotificationEmailResponse
-	21, // [21:28] is the sub-list for method output_type
-	14, // [14:21] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	21, // 14: publira.v1.ProcessMailEventWebhookRequest.tenant:type_name -> publira.types.v1.TenantContext
+	20, // 15: publira.v1.ProcessMailEventWebhookRequest.headers:type_name -> publira.v1.ProcessMailEventWebhookRequest.HeadersEntry
+	4,  // 16: publira.v1.NotificationService.ListNotifications:input_type -> publira.v1.ListNotificationsRequest
+	10, // 17: publira.v1.NotificationService.CountUnreadNotifications:input_type -> publira.v1.CountUnreadNotificationsRequest
+	12, // 18: publira.v1.NotificationService.MarkNotificationAsRead:input_type -> publira.v1.MarkNotificationAsReadRequest
+	14, // 19: publira.v1.NotificationService.MarkAllNotificationsAsRead:input_type -> publira.v1.MarkAllNotificationsAsReadRequest
+	6,  // 20: publira.v1.NotificationService.RegisterPushDevice:input_type -> publira.v1.RegisterPushDeviceRequest
+	8,  // 21: publira.v1.NotificationService.UnregisterPushDevice:input_type -> publira.v1.UnregisterPushDeviceRequest
+	16, // 22: publira.v1.NotificationService.UnsubscribeNotificationEmail:input_type -> publira.v1.UnsubscribeNotificationEmailRequest
+	18, // 23: publira.v1.NotificationService.ProcessMailEventWebhook:input_type -> publira.v1.ProcessMailEventWebhookRequest
+	5,  // 24: publira.v1.NotificationService.ListNotifications:output_type -> publira.v1.ListNotificationsResponse
+	11, // 25: publira.v1.NotificationService.CountUnreadNotifications:output_type -> publira.v1.CountUnreadNotificationsResponse
+	13, // 26: publira.v1.NotificationService.MarkNotificationAsRead:output_type -> publira.v1.MarkNotificationAsReadResponse
+	15, // 27: publira.v1.NotificationService.MarkAllNotificationsAsRead:output_type -> publira.v1.MarkAllNotificationsAsReadResponse
+	7,  // 28: publira.v1.NotificationService.RegisterPushDevice:output_type -> publira.v1.RegisterPushDeviceResponse
+	9,  // 29: publira.v1.NotificationService.UnregisterPushDevice:output_type -> publira.v1.UnregisterPushDeviceResponse
+	17, // 30: publira.v1.NotificationService.UnsubscribeNotificationEmail:output_type -> publira.v1.UnsubscribeNotificationEmailResponse
+	19, // 31: publira.v1.NotificationService.ProcessMailEventWebhook:output_type -> publira.v1.ProcessMailEventWebhookResponse
+	24, // [24:32] is the sub-list for method output_type
+	16, // [16:24] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_publira_v1_notification_proto_init() }
@@ -1228,7 +1354,7 @@ func file_publira_v1_notification_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_v1_notification_proto_rawDesc), len(file_publira_v1_notification_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   15,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

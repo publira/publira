@@ -55,6 +55,7 @@ var stepUpProcedures = map[string]struct{}{
 	// notifications, and its readers' sign-ins go through.
 	"/publira.admin.v1.AdminEmailSettingsService/UpdateTenantEmailSettings":               {},
 	"/publira.admin.v1.AdminInboundEmailSettingsService/UpdateTenantInboundEmailSettings": {},
+	"/publira.admin.v1.AdminMailEventSettingsService/UpdateTenantMailEventSettings":       {},
 	"/publira.admin.v1.AdminFcmSettingsService/SaveTenantFcmCredentials":                  {},
 	"/publira.admin.v1.TenantSettingsService/UpdateTenantSignInSettings":                  {},
 	// The clients the tenant's staff sign in to the console through.

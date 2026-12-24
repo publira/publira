@@ -18,17 +18,18 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscredentials "github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
+	"github.com/publira/publira/server/internal/awssns"
 	"github.com/publira/publira/server/internal/inboundprovider"
 )
 
@@ -64,9 +65,7 @@ const (
 // Provider is Amazon SES's receiving.
 type Provider struct {
 	httpClient *http.Client
-
-	mu           sync.Mutex
-	certificates map[string]*signingCertificate
+	sns        *awssns.Receiver
 }
 
 type Option func(*Provider)
@@ -82,12 +81,12 @@ func WithHTTPClient(client *http.Client) Option {
 func New(options ...Option) *Provider {
 	p := &Provider{
 		// Long enough to read a mail of maxMailBytes from S3.
-		httpClient:   &http.Client{Timeout: 30 * time.Second},
-		certificates: map[string]*signingCertificate{},
+		httpClient: &http.Client{Timeout: 30 * time.Second},
 	}
 	for _, option := range options {
 		option(p)
 	}
+	p.sns = awssns.New(p.httpClient)
 	return p
 }
 
@@ -136,35 +135,17 @@ func (p *Provider) ParseWebhook(ctx context.Context, payload []byte, headers htt
 		return nil, inboundprovider.ErrInvalidSignature
 	}
 	topicARN := strings.TrimSpace(credentials[FieldTopicARN])
-	if topicARN == "" {
+	message, err := p.sns.Receive(ctx, payload, topicARN)
+	switch {
+	case errors.Is(err, awssns.ErrInvalidSignature):
 		return nil, inboundprovider.ErrInvalidSignature
-	}
-	var message snsMessage
-	if err := json.Unmarshal(payload, &message); err != nil {
-		return nil, fmt.Errorf("%w: decode SNS message: %w", inboundprovider.ErrMalformedRequest, err)
-	}
-	// A subscription with raw message delivery on posts the notification
-	// without the SNS message around it, which names no topic and is signed
-	// by nothing.
-	if message.TopicArn != topicARN {
-		return nil, inboundprovider.ErrInvalidSignature
-	}
-	switch message.Type {
-	case typeNotification, typeSubscriptionConfirmation, typeUnsubscribeConfirmation:
-	default:
-		return inboundprovider.Ignored{ID: message.MessageID, Type: message.Type}, nil
-	}
-	if err := p.verify(ctx, message); err != nil {
+	case errors.Is(err, awssns.ErrMalformedMessage):
+		return nil, fmt.Errorf("%w: %w", inboundprovider.ErrMalformedRequest, err)
+	case errors.Is(err, awssns.ErrUnavailable):
+		return nil, fmt.Errorf("%w: %w", inboundprovider.ErrProviderUnavailable, err)
+	case err != nil:
 		return nil, err
-	}
-
-	switch message.Type {
-	case typeSubscriptionConfirmation:
-		if err := p.confirm(ctx, message.SubscribeURL); err != nil {
-			return nil, err
-		}
-		return inboundprovider.Ignored{ID: message.MessageID, Type: message.Type}, nil
-	case typeUnsubscribeConfirmation:
+	case message.Type != awssns.TypeNotification:
 		return inboundprovider.Ignored{ID: message.MessageID, Type: message.Type}, nil
 	}
 
@@ -264,28 +245,6 @@ func (p *Provider) readObject(ctx context.Context, credentials inboundprovider.C
 		return nil, fmt.Errorf("%w: the mail is larger than %d bytes", inboundprovider.ErrMalformedRequest, maxMailBytes)
 	}
 	return raw.Bytes(), nil
-}
-
-// confirm confirms a subscription by fetching the URL its confirmation names.
-func (p *Provider) confirm(ctx context.Context, subscribeURL string) error {
-	target, ok := snsURL(subscribeURL)
-	if !ok {
-		return fmt.Errorf("%w: the subscribe URL is not on SNS", inboundprovider.ErrMalformedRequest)
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
-	if err != nil {
-		return fmt.Errorf("build subscription confirmation request: %w", err)
-	}
-	res, err := p.httpClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("%w: confirm the subscription: %w", inboundprovider.ErrProviderUnavailable, err)
-	}
-	defer res.Body.Close() //nolint:errcheck
-	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("%w: SNS answered %d to the subscription confirmation", inboundprovider.ErrProviderUnavailable, res.StatusCode)
-	}
-	return nil
 }
 
 // arnRegion answers the region an ARN names, such as us-east-1 in

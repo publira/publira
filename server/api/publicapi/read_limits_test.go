@@ -81,6 +81,10 @@ func TestReadLimitsAdmitTheLargestDocumentedWebhook(t *testing.T) {
 		publirav1connect.ContactServiceProcessInboundEmailWebhookProcedure: &publirav1.ProcessInboundEmailWebhookRequest{
 			Tenant: tenant, Provider: "sendgrid", Payload: make([]byte, maxInboundEmailWebhookPayload), Headers: headers,
 		},
+		// SendGrid posts a batch of events once it reaches 768 KB.
+		publirav1connect.NotificationServiceProcessMailEventWebhookProcedure: &publirav1.ProcessMailEventWebhookRequest{
+			Tenant: tenant, Provider: "sendgrid", Payload: make([]byte, 768<<10), Headers: headers,
+		},
 	}
 	for procedure, req := range webhooks {
 		t.Run(procedure, func(t *testing.T) {

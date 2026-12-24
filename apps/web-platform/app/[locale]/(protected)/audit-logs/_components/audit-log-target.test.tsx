@@ -151,6 +151,7 @@ describe("AuditLogTarget", () => {
   });
 
   it.each([
+    ["mail_event_config", "Bounce and complaint settings"],
     ["sign_in_config", "Sign-in providers"],
     ["smtp_config", "SMTP settings"],
   ])("names the platform-wide setting %s", async (targetType, name) => {
