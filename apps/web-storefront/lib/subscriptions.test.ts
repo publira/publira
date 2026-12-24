@@ -17,11 +17,13 @@ import {
 import type { SubscriptionItem, SubscriptionPlanItem } from "./subscriptions";
 
 const {
+  mockCacheLife,
   mockCacheTag,
   mockGetMySubscription,
   mockListSubscriptionPlans,
   mockResolveAccessToken,
 } = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
   mockCacheTag: vi.fn(),
   mockGetMySubscription: vi.fn(),
   mockListSubscriptionPlans: vi.fn(),
@@ -29,7 +31,7 @@ const {
 }));
 
 vi.mock("next/cache", () => ({
-  cacheLife: vi.fn(),
+  cacheLife: mockCacheLife,
   cacheTag: mockCacheTag,
 }));
 
@@ -178,6 +180,17 @@ describe("listSubscriptionPlans", () => {
       [`tenant:${TENANT_ID}:series:list`],
       [`tenant:${TENANT_ID}:labels`],
     ]);
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith("minutes");
+  });
+
+  it("fails when its lifetime cannot be declared", async () => {
+    mockCacheLife.mockImplementationOnce(() => {
+      throw new Error("no cache scope");
+    });
+
+    await expect(listSubscriptionPlans(TENANT_ID, "en")).rejects.toThrow(
+      "no cache scope"
+    );
   });
 
   it("drops a plan whose billing unit or scope this build has no name for", async () => {

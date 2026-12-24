@@ -44,11 +44,7 @@ export const getMyWaitFreeTicketState = async (
 ): Promise<CachedReadResult<WaitFreeTicketState | null>> => {
   "use cache: private";
 
-  try {
-    cacheLife({ stale: 30 });
-  } catch {
-    // Unit tests run without the Next.js cache runtime.
-  }
+  cacheLife({ stale: 30 });
 
   const normalizedTenantId = tenantId.trim();
   cacheTag(readerAccessCacheTag(normalizedTenantId));

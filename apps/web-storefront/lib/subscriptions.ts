@@ -211,11 +211,7 @@ export const listSubscriptionPlans = async (
 ): Promise<CachedReadResult<SubscriptionPlanItem[]>> => {
   "use cache";
 
-  try {
-    cacheLife("minutes");
-  } catch {
-    // Unit tests run without the Next.js cache runtime.
-  }
+  cacheLife("minutes");
 
   const normalizedTenantId = tenantId.trim();
   cacheTag(seriesListCacheTag(normalizedTenantId));

@@ -35,10 +35,13 @@ import {
 } from "./catalog";
 import type * as PublishedTagTableModule from "./published-tag-table";
 
-const { mockCacheTag } = vi.hoisted(() => ({ mockCacheTag: vi.fn() }));
+const { mockCacheLife, mockCacheTag } = vi.hoisted(() => ({
+  mockCacheLife: vi.fn(),
+  mockCacheTag: vi.fn(),
+}));
 
 vi.mock("next/cache", () => ({
-  cacheLife: vi.fn(),
+  cacheLife: mockCacheLife,
   cacheTag: mockCacheTag,
 }));
 
@@ -2776,6 +2779,67 @@ describe("catalog.listMyRecommendedSeries", () => {
       message: "Could not connect to the server. Please try again later.",
       ok: false,
     });
+  });
+});
+
+describe("catalog cache lifetimes", () => {
+  const reads = [
+    {
+      lifetime: { expire: 86_400, revalidate: 900 },
+      name: "listPublishedGenres",
+      read: () => listPublishedGenres("TENANT_001", "en"),
+    },
+    {
+      lifetime: { stale: 30 },
+      name: "listMyRecommendedSeries",
+      read: () => listMyRecommendedSeries("TENANT_001", "", { locale: "en" }),
+    },
+    {
+      lifetime: { stale: 30 },
+      name: "listReaderRankedSeries",
+      read: () =>
+        listReaderRankedSeries("TENANT_001", "", {
+          ageRating: "r18",
+          locale: "en",
+          period: "daily",
+        }),
+    },
+    {
+      lifetime: { expire: 3600, revalidate: 900 },
+      name: "getEpisodeDetail",
+      read: () => getEpisodeDetail("TENANT_001", "SERIES_001", "EP_001", "en"),
+    },
+    {
+      lifetime: { stale: 30 },
+      name: "getEpisodeViewer",
+      read: () =>
+        getEpisodeViewer("TENANT_001", "SERIES_001", "EP_001", "", "en"),
+    },
+  ];
+
+  beforeEach(() => {
+    mockCacheLife.mockReset();
+    mockGetEpisodeDetail.mockReset();
+    mockListPublishedGenres.mockReset();
+  });
+
+  it.each(reads)("$name declares its own", async ({ lifetime, read }) => {
+    mockGetEpisodeDetail.mockRejectedValue(
+      new ConnectError("missing", Code.NotFound)
+    );
+    mockListPublishedGenres.mockResolvedValue({ genres: [], nextToken: "" });
+
+    await expect(read()).resolves.toMatchObject({ ok: true });
+
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith(lifetime);
+  });
+
+  it.each(reads)("$name fails when it cannot be declared", async ({ read }) => {
+    mockCacheLife.mockImplementationOnce(() => {
+      throw new Error("no cache scope");
+    });
+
+    await expect(read()).rejects.toThrow("no cache scope");
   });
 });
 

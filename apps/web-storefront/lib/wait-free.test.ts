@@ -8,13 +8,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMyWaitFreeTicketState } from "./wait-free";
 
-const { mockCacheTag, mockGetMyTicketState } = vi.hoisted(() => ({
-  mockCacheTag: vi.fn(),
-  mockGetMyTicketState: vi.fn(),
-}));
+const { mockCacheLife, mockCacheTag, mockGetMyTicketState } = vi.hoisted(
+  () => ({
+    mockCacheLife: vi.fn(),
+    mockCacheTag: vi.fn(),
+    mockGetMyTicketState: vi.fn(),
+  })
+);
 
 vi.mock("next/cache", () => ({
-  cacheLife: vi.fn(),
+  cacheLife: mockCacheLife,
   cacheTag: mockCacheTag,
 }));
 
@@ -35,6 +38,7 @@ const notOffered = () =>
 
 describe("getMyWaitFreeTicketState", () => {
   beforeEach(() => {
+    mockCacheLife.mockReset();
     mockCacheTag.mockReset();
     mockGetMyTicketState.mockReset();
   });
@@ -66,6 +70,17 @@ describe("getMyWaitFreeTicketState", () => {
     expect(mockCacheTag).toHaveBeenCalledWith(
       "tenant:TENANT_001:reader-access"
     );
+    expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 30 });
+  });
+
+  it("fails when its lifetime cannot be declared", async () => {
+    mockCacheLife.mockImplementationOnce(() => {
+      throw new Error("no cache scope");
+    });
+
+    await expect(
+      getMyWaitFreeTicketState("TENANT_001", "SERIES_ID", "session", "en")
+    ).rejects.toThrow("no cache scope");
   });
 
   it("reads when a recharging ticket is ready", async () => {
