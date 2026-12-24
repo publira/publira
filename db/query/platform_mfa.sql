@@ -1,5 +1,9 @@
 -- Platform operator MFA. The statements mirror the tenant staff's in mfa.sql,
--- keyed by platform_user_id instead of a tenant's user_id.
+-- keyed by platform_user_id instead of a tenant's user_id, except in where the
+-- refused attempts and the lock are kept: on the authenticator's row in
+-- platform_user_mfa_totp, since an operator has no other factor to count
+-- toward them, and not in a table of their own as user_mfa_lockouts is.
+-- Deleting the authenticator therefore deletes the lock with it.
 
 -- name: GetPlatformUserMfaTotp :one
 SELECT *
@@ -7,16 +11,13 @@ FROM platform_user_mfa_totp
 WHERE platform_user_id = $1;
 
 -- name: UpsertPlatformUserMfaTotpSecret :one
--- Starting enrollment replaces whatever unconfirmed secret was there and
--- clears the lock, so a stalled attempt never blocks the next one.
+-- Starting enrollment replaces whatever unconfirmed secret was there.
 INSERT INTO platform_user_mfa_totp (platform_user_id, secret_encrypted)
 VALUES ($1, $2)
 ON CONFLICT (platform_user_id) DO UPDATE
 SET secret_encrypted = EXCLUDED.secret_encrypted,
     enabled_at = NULL,
     last_verified_step = NULL,
-    failed_attempts = 0,
-    locked_until = NULL,
     updated_at = now()
 RETURNING *;
 
@@ -31,8 +32,6 @@ RETURNING *;
 -- another request has already confirmed.
 UPDATE platform_user_mfa_totp
 SET enabled_at = now(),
-    failed_attempts = 0,
-    locked_until = NULL,
     updated_at = now()
 WHERE platform_user_id = $1
   AND enabled_at IS NULL;
@@ -44,8 +43,6 @@ WHERE platform_user_id = $1
 -- nothing. Affecting no row is therefore a reused code, not a missing operator.
 UPDATE platform_user_mfa_totp
 SET last_verified_step = sqlc.arg('last_verified_step'),
-    failed_attempts = 0,
-    locked_until = NULL,
     updated_at = now()
 WHERE platform_user_id = sqlc.arg('platform_user_id')
     AND (
@@ -54,6 +51,9 @@ WHERE platform_user_id = sqlc.arg('platform_user_id')
     );
 
 -- name: ResetPlatformUserMfaTotpFailures :exec
+-- A second factor that checked out clears the count, and so does starting an
+-- enrollment, so a stalled attempt never blocks the next one. No other
+-- statement clears it while the authenticator stays.
 UPDATE platform_user_mfa_totp
 SET failed_attempts = 0,
     locked_until = NULL,

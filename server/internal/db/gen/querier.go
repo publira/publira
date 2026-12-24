@@ -1556,7 +1556,11 @@ type Querier interface {
 	GetPlatformUserEmailChangeTokenByID(ctx context.Context, id uuid.UUID) (PlatformUserEmailChangeToken, error)
 	GetPlatformUserIdentityByProviderSubject(ctx context.Context, arg GetPlatformUserIdentityByProviderSubjectParams) (PlatformUserIdentity, error)
 	// Platform operator MFA. The statements mirror the tenant staff's in mfa.sql,
-	// keyed by platform_user_id instead of a tenant's user_id.
+	// keyed by platform_user_id instead of a tenant's user_id, except in where the
+	// refused attempts and the lock are kept: on the authenticator's row in
+	// platform_user_mfa_totp, since an operator has no other factor to count
+	// toward them, and not in a table of their own as user_mfa_lockouts is.
+	// Deleting the authenticator therefore deletes the lock with it.
 	GetPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) (PlatformUserMfaTotp, error)
 	GetPlatformUserPasswordResetTokenByHash(ctx context.Context, tokenHash string) (PlatformUserPasswordResetToken, error)
 	// Returns no rows until the server has generated a key pair.
@@ -5560,6 +5564,9 @@ type Querier interface {
 	// counted here already. The counter and the lock move as RecordUserMfaFailure
 	// moves them.
 	ReserveUserMfaAttempt(ctx context.Context, arg ReserveUserMfaAttemptParams) (UserMfaLockout, error)
+	// A second factor that checked out clears the count, and so does starting an
+	// enrollment, so a stalled attempt never blocks the next one. No other
+	// statement clears it while the authenticator stays.
 	ResetPlatformUserMfaTotpFailures(ctx context.Context, platformUserID uuid.UUID) error
 	// A second factor that checked out clears the count, and so does starting an
 	// enrollment, so a stalled attempt never blocks the next one.
@@ -6027,8 +6034,7 @@ type Querier interface {
 	// same way.
 	// Writes one locale's name. A locale the genre has no name in yet gets one.
 	UpsertGenreTranslation(ctx context.Context, arg UpsertGenreTranslationParams) error
-	// Starting enrollment replaces whatever unconfirmed secret was there and
-	// clears the lock, so a stalled attempt never blocks the next one.
+	// Starting enrollment replaces whatever unconfirmed secret was there.
 	UpsertPlatformUserMfaTotpSecret(ctx context.Context, arg UpsertPlatformUserMfaTotpSecretParams) (PlatformUserMfaTotp, error)
 	UpsertSeriesFreeAfterSettings(ctx context.Context, arg UpsertSeriesFreeAfterSettingsParams) (UpsertSeriesFreeAfterSettingsRow, error)
 	// The translations of a series, one per locale, as the console writes them.

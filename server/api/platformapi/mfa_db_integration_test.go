@@ -351,6 +351,60 @@ func TestDBOperatorMfaLocksAfterRepeatedFailures(t *testing.T) {
 	}
 }
 
+// An accepted code and a restarted enrollment each forget the attempts refused
+// before them, so neither leaves the operator closer to the lock.
+func TestDBOperatorMfaForgetsFailuresOnAnAcceptedCodeAndANewEnrollment(t *testing.T) {
+	t.Parallel()
+
+	env := newOperatorMfaEnv(t)
+	assertFailures := func(step string, failed int, locked bool) {
+		t.Helper()
+		if got := countRows(t, env.pg, "SELECT count(*) FROM platform_user_mfa_totp WHERE platform_user_id = $1 AND failed_attempts = $2 AND (locked_until IS NOT NULL) = $3", env.operator.ID, failed, locked); got != 1 {
+			t.Fatalf("after %s: the authenticator does not hold failed_attempts = %d and locked = %t", step, failed, locked)
+		}
+	}
+	start := func() {
+		t.Helper()
+		if _, err := env.auth.StartMfaEnrollment(env.session(), &publirasplatformv1.PlatformAuthServiceStartMfaEnrollmentRequest{}); err != nil {
+			t.Fatalf("StartMfaEnrollment: %v", err)
+		}
+	}
+
+	start()
+	for range mfa.MaxFailedAttempts {
+		if _, err := env.auth.ConfirmMfaEnrollment(env.session(), &publirasplatformv1.PlatformAuthServiceConfirmMfaEnrollmentRequest{Code: "000000"}); err == nil {
+			t.Fatal("ConfirmMfaEnrollment accepted a wrong code")
+		}
+	}
+	assertFailures("a stalled enrollment", 0, true)
+	start()
+	assertFailures("a new enrollment", 0, false)
+
+	secret, codes := env.enroll(t)
+	challenge := env.login(t, env.operator).MfaChallenge.Token
+	refuse := func() {
+		t.Helper()
+		_, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: "000000"})
+		if mfaErrorReason(t, err) != rpcerrors.ReasonMfaInvalidCode {
+			t.Fatalf("VerifyMfa with a wrong code = %v, want %s", err, rpcerrors.ReasonMfaInvalidCode)
+		}
+	}
+	refuse()
+	assertFailures("a wrong code", 1, false)
+	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: operatorMfaCode(t, secret, 1)}); err != nil {
+		t.Fatalf("VerifyMfa: %v", err)
+	}
+	assertFailures("an accepted code", 0, false)
+
+	challenge = env.login(t, env.operator).MfaChallenge.Token
+	refuse()
+	assertFailures("another wrong code", 1, false)
+	if _, err := env.auth.VerifyMfa(context.Background(), &publirasplatformv1.PlatformAuthServiceVerifyMfaRequest{ChallengeToken: challenge, Code: codes[0]}); err != nil {
+		t.Fatalf("VerifyMfa with a recovery code: %v", err)
+	}
+	assertFailures("an accepted recovery code", 0, false)
+}
+
 // Wrong codes sent at once are counted as they arrive, not once each has been
 // checked, so no more of them are checked than the limit allows.
 func TestDBOperatorMfaChecksNoMoreConcurrentCodesThanTheLimit(t *testing.T) {
