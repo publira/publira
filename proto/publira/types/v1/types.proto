@@ -250,9 +250,8 @@ message Series {
   int32 reading_period_hours = 6;
   bool is_published = 11;
   string published_at = 12;
-  // Fields 7 and 8 are removed (formerly eye_catch_image_url and
-  // eye_catch_image_file_size_bytes).
   reserved 7, 8;
+  reserved "eye_catch_image_url", "eye_catch_image_file_size_bytes";
   string eye_catch_image_updated_at = 9;
   repeated SeriesEyeCatchVariant eye_catch_image_variants = 10;
   SeriesStatus status = 13;

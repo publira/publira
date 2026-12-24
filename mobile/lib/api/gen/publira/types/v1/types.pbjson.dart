@@ -772,6 +772,7 @@ const Series$json = {
     {'1': 7, '2': 8},
     {'1': 8, '2': 9},
   ],
+  '10': ['eye_catch_image_url', 'eye_catch_image_file_size_bytes'],
 };
 
 /// Descriptor for `Series`. Decode as a `google.protobuf.DescriptorProto`.
@@ -795,7 +796,8 @@ final $typed_data.Uint8List seriesDescriptor = $convert.base64Decode(
     'U3VyZmFjZUF2YWlsYWJpbGl0eVIMYXZhaWxhYmlsaXR5Eg4KAmlkGBYgASgJUgJpZBIuChNyZW'
     '50YWxfcGVyaW9kX2hvdXJzGBcgASgFUhFyZW50YWxQZXJpb2RIb3VycxIWCgZsb2NhbGUYGCAB'
     'KAlSBmxvY2FsZRI2ChdidW5kbGVfZGlzY291bnRfcGVyY2VudBgZIAEoBVIVYnVuZGxlRGlzY2'
-    '91bnRQZXJjZW50SgQIBxAISgQICBAJ');
+    '91bnRQZXJjZW50SgQIBxAISgQICBAJUhNleWVfY2F0Y2hfaW1hZ2VfdXJsUh9leWVfY2F0Y2hf'
+    'aW1hZ2VfZmlsZV9zaXplX2J5dGVz');
 
 @$core.Deprecated('Use episodeDescriptor instead')
 const Episode$json = {
