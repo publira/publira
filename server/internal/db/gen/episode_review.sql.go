@@ -163,13 +163,19 @@ SELECT r.id,
     COALESCE(submitter.name, ''::text) AS submitted_by_name,
     COALESCE(decider.public_id, ''::text) AS decided_by_public_id,
     COALESCE(decider.name, ''::text) AS decided_by_name
-FROM episode_reviews r
+FROM (
+        SELECT er.id, er.tenant_id, er.episode_id, er.submitted_by_user_id, er.submitted_at, er.decision, er.decided_by_user_id, er.decided_at, er.comment
+        FROM episode_reviews er
+        WHERE er.tenant_id = $1
+            AND er.episode_id = $2
+        ORDER BY er.submitted_at DESC,
+            er.id DESC
+        LIMIT $3
+    ) r
     LEFT JOIN users submitter ON submitter.tenant_id = r.tenant_id
         AND submitter.id = r.submitted_by_user_id
     LEFT JOIN users decider ON decider.tenant_id = r.tenant_id
         AND decider.id = r.decided_by_user_id
-WHERE r.tenant_id = $1
-    AND r.episode_id = $2
 ORDER BY r.submitted_at ASC,
     r.id ASC
 `
@@ -177,6 +183,7 @@ ORDER BY r.submitted_at ASC,
 type ListEpisodeReviewsParams struct {
 	TenantID  uuid.UUID `json:"tenant_id"`
 	EpisodeID uuid.UUID `json:"episode_id"`
+	Limit     int32     `json:"limit"`
 }
 
 type ListEpisodeReviewsRow struct {
@@ -191,10 +198,10 @@ type ListEpisodeReviewsRow struct {
 	DecidedByName       string         `json:"decided_by_name"`
 }
 
-// Every round of one episode, oldest first, with who submitted and who decided
-// it. A deleted account reads as no one.
+// The latest rounds of one episode, oldest first, with who submitted and who
+// decided each. A deleted account reads as no one.
 func (q *Queries) ListEpisodeReviews(ctx context.Context, arg ListEpisodeReviewsParams) ([]ListEpisodeReviewsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListEpisodeReviews, arg.TenantID, arg.EpisodeID)
+	rows, err := q.db.QueryContext(ctx, ListEpisodeReviews, arg.TenantID, arg.EpisodeID, arg.Limit)
 	if err != nil {
 		return nil, err
 	}

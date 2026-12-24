@@ -15,6 +15,13 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
+// maxCreditsPerList bounds the credits one series or one episode carries,
+// because every read of either answers all of them. A chapter's whole studio
+// is a few dozen names.
+const maxCreditsPerList = 100
+
+var errCreditLimit = fmt.Errorf("a series or an episode carries at most %d credits", maxCreditsPerList)
+
 // creatorCredit is one credit a save asked for, with both ends resolved: the
 // person, and the role of this tenant they are credited in.
 type creatorCredit struct {
@@ -164,6 +171,9 @@ func (s *adminServer) resolveCreatorCredits(
 	credits []creditPair,
 	field string,
 ) ([]creatorCredit, error) {
+	if len(credits) > maxCreditsPerList {
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errCreditLimit, rpcerrors.ReasonCreditLimit)
+	}
 	creatorIDs := make([]uuid.UUID, 0, len(credits))
 	roleIDs := make([]uuid.UUID, 0, len(credits))
 	for _, credit := range credits {

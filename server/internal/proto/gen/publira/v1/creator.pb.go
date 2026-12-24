@@ -217,7 +217,8 @@ func (x *ListMyCreatorsRequest) GetSurface() v1.ClientSurface {
 type ListMyCreatorsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Oldest link first. Empty for an account linked to none, and for an
-	// account that holds a staff role in the tenant.
+	// account that holds a staff role in the tenant. An account is linked to at
+	// most 100 creators, so the list is never paged.
 	Creators []*MyCreator `protobuf:"bytes,1,rep,name=creators,proto3" json:"creators,omitempty"`
 	// Whether the tenant shows its creators their sales: when false,
 	// GetMyCreatorStats sets no sales field and the statement RPCs are refused

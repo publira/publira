@@ -762,6 +762,25 @@ describe("linkCreatorAccount", () => {
       ok: false,
     });
   });
+
+  it("says the account has as many authors as it may when the API refuses one more", async () => {
+    mockLinkCreatorAccount.mockRejectedValue(
+      new ConnectError("account is full", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "CREATOR_ACCOUNT_LIMIT" },
+        },
+      ])
+    );
+
+    const { linkCreatorAccount } = await import("./creator");
+
+    await expect(linkCreatorAccount(input, "en")).resolves.toEqual({
+      message:
+        "This account is already linked to as many authors as it may be. Unlink it from one of them, then try again.",
+      ok: false,
+    });
+  });
 });
 
 describe("unlinkCreatorAccount", () => {

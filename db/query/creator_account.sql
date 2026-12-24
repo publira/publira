@@ -34,6 +34,22 @@ WHERE ca.tenant_id = sqlc.arg('tenant_id')
 ORDER BY ca.created_at ASC,
     u.id ASC;
 
+-- name: LockReaderForCreatorLink :exec
+-- Serializes the links made to one account, so two of them cannot both count
+-- one short of the bound and both be stored. NO KEY UPDATE leaves alone the
+-- foreign key checks of every other row naming the account.
+SELECT id
+FROM users
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('user_id')
+FOR NO KEY UPDATE;
+
+-- name: CountCreatorAccountsByUserID :one
+SELECT COUNT(*)::int4 AS creator_count
+FROM creator_accounts
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND user_id = sqlc.arg('user_id');
+
 -- name: CreateCreatorAccount :execrows
 -- A pair that is already linked is no row, so a retried link records nothing.
 INSERT INTO creator_accounts (tenant_id, creator_id, user_id)

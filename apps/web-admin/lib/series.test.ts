@@ -1605,6 +1605,40 @@ describe("a save from a screen another save has moved past", () => {
     );
   });
 
+  it("says there are too many authors when the API refuses the list for it", async () => {
+    mockUpdateSeries.mockRejectedValue(
+      new ConnectError("too many", Code.InvalidArgument, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "CREDIT_LIMIT" },
+        },
+      ])
+    );
+
+    const { updateSeries } = await import("./series");
+
+    await expect(
+      updateSeries(
+        {
+          creatorCredits: [],
+          expectedRevision: 5n,
+          genreIds: [],
+          id: "SERIES001-ID",
+          isPublished: false,
+          labelId: "LABEL001",
+          tagNames: [],
+          tenantId: "TENANT001",
+          title: "Series title",
+        },
+        "en"
+      )
+    ).resolves.toMatchObject({
+      message:
+        "There are more authors here than one series or episode may credit. Remove some, then save again.",
+      ok: false,
+    });
+  });
+
   it("says the series changed when the API refuses the revision as stale", async () => {
     mockUpdateSeries.mockRejectedValue(
       new ConnectError("series changed", Code.FailedPrecondition, undefined, [

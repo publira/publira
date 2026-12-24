@@ -301,6 +301,10 @@ const invalidArgumentMessage = async (
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
+  if (rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)) {
+    return t("admin.series.form.creators_limit");
+  }
+
   return mentionsImageRejection(cause)
     ? t("admin.series.image_invalid")
     : t("admin.series.input_invalid");

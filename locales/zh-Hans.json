@@ -1524,6 +1524,7 @@
         "unlink_confirm_action": "解除关联",
         "unlinked": "已解除关联。",
         "reader_not_active": "只能关联已验证电子邮件地址的有效读者。",
+        "limit_reached": "该账户可关联的作者数量已达上限。请先解除与其中一位作者的关联，然后重试。",
         "link_failed": "无法关联该账户。请稍后再试。",
         "unlink_failed": "无法解除关联。请稍后再试。",
         "validation": {
@@ -2439,6 +2440,7 @@
         "creators_share_invalid": "请以0到100的百分比输入每项分成，最多保留两位小数。",
         "creators_share_description": "每位作者旁的百分比是其在一章销售额中的分成。分成以外的部分归出版方所有。",
         "creators_share_admin_only": "只有租户管理员才能变更分成。您添加的作者分成为0%，已有分成的作者将保持不变。",
+        "creators_limit": "署名的作者数量超过上限。请移除一部分后重新保存。",
         "creators_share_refused": "只有租户管理员才能变更作者的分成，而按此内容保存会改变分成：打开此页面后分成已被变更。请重新加载页面后再试。",
         "status": "连载状态",
         "status_description": "表示是否仍会更新新章节。会显示在系列页面上。",
@@ -2656,6 +2658,7 @@
         "series_not_found": "找不到该系列。请重新加载页面后再试。",
         "epub_invalid": "无法解析该ePub。请选择完整的ePub（.epub）文件。",
         "epub_spine_invalid": "该ePub的内容引用不一致。请检查spine和manifest的引用。",
+        "page_limit": "添加这些图片后，页数将超过单个章节的上限。请减少图片或删除不再需要的页面，然后重试。",
         "archive_path_invalid": "压缩包中包含无效路径。不能使用向上遍历的路径或绝对路径。",
         "pages": {
           "image": "页面图片",
@@ -2822,6 +2825,7 @@
           "episodes_retry": "重试",
           "apply_failed": "无法更新署名。请稍后再试。",
           "duplicate": "所选的部分章节已经以该角色署了替换目标作者。请更改替换目标或选择。",
+          "limit_reached": "所选的部分章节署名数量已达上限，因此未更改任何章节。请减少这些章节的署名，或更改选择。",
           "share_over_limit": "按此分成，所选部分章节的分成合计将超过100%。请更改分成或选择。",
           "set_share_admin_only": "只有租户管理员才能变更分成。",
           "paid_credit_admin_only": "该作者在所选章节中至少有一章有分成。只有租户管理员才能替换或移除有分成的署名。请将这些章节从选择中移除，或请租户管理员处理。",

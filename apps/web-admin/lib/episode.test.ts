@@ -1742,6 +1742,11 @@ const uploadPages = async () => {
   );
 };
 
+const limitError = (reason: string, code: Code) =>
+  new ConnectError("too many", code, undefined, [
+    { desc: ErrorInfoSchema, value: { domain: "publira", reason } },
+  ]);
+
 describe("uploadEpisodePages", () => {
   it.each([
     ["unavailable", Code.Unavailable],
@@ -1768,6 +1773,18 @@ describe("uploadEpisodePages", () => {
 
     await expect(uploadPages()).resolves.toEqual({
       message: expect.any(String),
+      ok: false,
+    });
+  });
+
+  it("says the episode has no room when the API refuses the pages for it", async () => {
+    mockUploadEpisodeImages.mockRejectedValue(
+      limitError("EPISODE_PAGE_LIMIT", Code.FailedPrecondition)
+    );
+
+    await expect(uploadPages()).resolves.toEqual({
+      message:
+        "These images would take the episode past the most pages it may have. Add fewer images, or delete pages it no longer needs, then try again.",
       ok: false,
     });
   });
@@ -2363,6 +2380,33 @@ describe("bulkEditEpisodeCredits", () => {
     expect(result).toEqual({
       message:
         "Some of the selected episodes already credit the author this would become. Change the replacement or the selection.",
+      ok: false,
+    });
+  });
+
+  it("says a selected episode has no room for another credit", async () => {
+    mockBulkEditEpisodeCredits.mockRejectedValue(
+      limitError("CREDIT_LIMIT", Code.FailedPrecondition)
+    );
+
+    const { bulkEditEpisodeCredits } = await import("./episode");
+
+    await expect(
+      bulkEditEpisodeCredits(
+        {
+          episodeIds: ["EP01"],
+          operation: {
+            credit: { creatorId: "CREATOR_B", roleId: "ROLE_ARTIST" },
+            type: "add",
+          },
+          seriesId: "SERIES001",
+          tenantId: "TENANT001",
+        },
+        "en"
+      )
+    ).resolves.toEqual({
+      message:
+        "Some of the selected episodes already credit as many authors as they may, so none were changed. Remove credits from them or change the selection.",
       ok: false,
     });
   });

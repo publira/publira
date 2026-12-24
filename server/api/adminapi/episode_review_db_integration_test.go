@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -790,5 +791,36 @@ func TestDBADecisionIsRefusedForAnotherTenantsEpisode(t *testing.T) {
 	}
 	if after := env.episodeReviewTrail(t, f.admin.Tenant.ID); after != ownBefore {
 		t.Fatalf("own tenant's trail = %+v, want %+v", after, ownBefore)
+	}
+}
+
+// A round past the most the list answers pushes the oldest one out of it,
+// never the latest, which is the one the episode's state comes from.
+func TestDBListEpisodeReviewsAnswersTheLatestRounds(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	f := env.seedEpisodeReviewFixture(t, "REVMAX")
+	ctx := context.Background()
+	if _, err := env.PG.DB.ExecContext(ctx, `
+		INSERT INTO episode_reviews (id, tenant_id, episode_id, submitted_at, decision, decided_at, comment)
+		SELECT uuidv7(), $1, $2, now() - make_interval(mins => $3::int - n), 'returned', now(), 'Round ' || n
+		FROM generate_series(1, $3::int) AS n
+	`, f.admin.Tenant.ID, f.episodeID, maxListedEpisodeReviews+1); err != nil {
+		t.Fatalf("seed review rounds: %v", err)
+	}
+
+	listed, err := env.seriesClient().ListEpisodeReviews(testutil.WithBearer(ctx, f.auditor.token()), &publiraadminv1.ListEpisodeReviewsRequest{
+		Tenant: f.auditor.tenantContext(), EpisodeId: f.episodeID,
+	})
+	if err != nil {
+		t.Fatalf("ListEpisodeReviews: %v", err)
+	}
+	if len(listed.Rounds) != maxListedEpisodeReviews {
+		t.Fatalf("rounds = %d, want %d", len(listed.Rounds), maxListedEpisodeReviews)
+	}
+	last := fmt.Sprintf("Round %d", maxListedEpisodeReviews+1)
+	if first, final := listed.Rounds[0].Comment, listed.Rounds[len(listed.Rounds)-1].Comment; first != "Round 2" || final != last {
+		t.Fatalf("rounds run from %q to %q, want from Round 2 to %s", first, final, last)
 	}
 }

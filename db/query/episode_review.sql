@@ -149,8 +149,8 @@ FROM submitted
 ON CONFLICT (episode_id) WHERE decision IS NULL DO NOTHING;
 
 -- name: ListEpisodeReviews :many
--- Every round of one episode, oldest first, with who submitted and who decided
--- it. A deleted account reads as no one.
+-- The latest rounds of one episode, oldest first, with who submitted and who
+-- decided each. A deleted account reads as no one.
 SELECT r.id,
     r.submitted_at,
     r.decision,
@@ -160,13 +160,19 @@ SELECT r.id,
     COALESCE(submitter.name, ''::text) AS submitted_by_name,
     COALESCE(decider.public_id, ''::text) AS decided_by_public_id,
     COALESCE(decider.name, ''::text) AS decided_by_name
-FROM episode_reviews r
+FROM (
+        SELECT er.*
+        FROM episode_reviews er
+        WHERE er.tenant_id = sqlc.arg('tenant_id')
+            AND er.episode_id = sqlc.arg('episode_id')
+        ORDER BY er.submitted_at DESC,
+            er.id DESC
+        LIMIT sqlc.arg('limit')
+    ) r
     LEFT JOIN users submitter ON submitter.tenant_id = r.tenant_id
         AND submitter.id = r.submitted_by_user_id
     LEFT JOIN users decider ON decider.tenant_id = r.tenant_id
         AND decider.id = r.decided_by_user_id
-WHERE r.tenant_id = sqlc.arg('tenant_id')
-    AND r.episode_id = sqlc.arg('episode_id')
 ORDER BY r.submitted_at ASC,
     r.id ASC;
 

@@ -51,9 +51,36 @@ const (
 	// detail, and a ZIP of real pages at the upload limit is not to be refused
 	// for what it unpacks to. It stays within the memory measured above.
 	maxArchiveUnpackedBytes = 2 * MaxUploadBytes
+	// MaxPagesPerEpisode is the most pages one episode has, however many
+	// uploads they arrive in: the console lists and reorders all of them at
+	// once. An archive of maxArchiveEntries images still fits in an episode
+	// with no pages.
+	MaxPagesPerEpisode = maxArchiveEntries
 )
 
+var errPageLimit = fmt.Errorf("an episode has at most %d pages", MaxPagesPerEpisode)
+
+// PageCounter counts the pages an episode has.
+type PageCounter interface {
+	CountEpisodeImagesByEpisodeID(ctx context.Context, arg dbmodels.CountEpisodeImagesByEpisodeIDParams) (int32, error)
+}
+
+// CheckRoom refuses adding more pages than the episode has room for. Its
+// answer holds only while the caller keeps other uploads from adding pages,
+// which a WritePage does by locking the episode first.
+func CheckRoom(ctx context.Context, q PageCounter, tenantID, episodeID uuid.UUID, adding int) error {
+	count, err := q.CountEpisodeImagesByEpisodeID(ctx, dbmodels.CountEpisodeImagesByEpisodeIDParams{TenantID: tenantID, EpisodeID: episodeID})
+	if err != nil {
+		return fmt.Errorf("count episode pages: %w", err)
+	}
+	if int(count)+adding > MaxPagesPerEpisode {
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errPageLimit, rpcerrors.ReasonEpisodePageLimit)
+	}
+	return nil
+}
+
 type Querier interface {
+	PageCounter
 	CreateEpisodeImage(ctx context.Context, arg dbmodels.CreateEpisodeImageParams) (dbmodels.EpisodeImage, error)
 	CreateEpisodeImageVariant(ctx context.Context, arg dbmodels.CreateEpisodeImageVariantParams) (dbmodels.EpisodeImageVariant, error)
 	GetEpisodeSeriesByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeSeriesByIDForTenantParams) (dbmodels.GetEpisodeSeriesByIDForTenantRow, error)
@@ -127,6 +154,10 @@ func (s Service) Upload(ctx context.Context, req UploadRequest) ([]*publirattype
 
 	episodeID, episodePublicID, err := s.resolveEpisode(ctx, req.Tenant.ID, req.SeriesID, req.EpisodeID)
 	if err != nil {
+		return nil, uuid.Nil, err
+	}
+
+	if err := CheckRoom(ctx, s.Queries, req.Tenant.ID, episodeID, len(imageInputs)); err != nil {
 		return nil, uuid.Nil, err
 	}
 

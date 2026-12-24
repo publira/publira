@@ -325,6 +325,19 @@ export type ReplaceEpisodeCreditsResult =
  */
 const reorderScanPageSize = 100;
 
+const invalidArgumentMessage = (
+  cause: unknown,
+  t: Awaited<ReturnType<typeof getMessagesFor>>
+): string | undefined => {
+  if (rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)) {
+    return t("admin.series.form.creators_limit");
+  }
+
+  return rpcErrorHasFieldViolation(cause, "locale")
+    ? t("admin.series.episodes.translations.locale_not_offered")
+    : undefined;
+};
+
 const mapErrorToMessage = async (
   cause: unknown,
   fallbackMessage: string,
@@ -340,9 +353,7 @@ const mapErrorToMessage = async (
       forbidden: rpcErrorHasFieldViolation(cause, "creator_credits")
         ? t("admin.series.form.creators_share_refused")
         : undefined,
-      "invalid-argument": rpcErrorHasFieldViolation(cause, "locale")
-        ? t("admin.series.episodes.translations.locale_not_offered")
-        : undefined,
+      "invalid-argument": invalidArgumentMessage(cause, t),
       "not-found": t("admin.series.episodes.series_not_found"),
     },
   });
@@ -661,6 +672,19 @@ const archiveRejectionMessage = async (
     : undefined;
 };
 
+const uploadPreconditionMessage = (
+  cause: unknown,
+  t: Awaited<ReturnType<typeof getMessagesFor>>
+): string | undefined => {
+  if (rpcErrorHasReason(cause, RPC_ERROR_REASON.episodePageLimit)) {
+    return t("admin.series.episodes.page_limit");
+  }
+
+  return mentionsStorageNotConfigured(cause)
+    ? t("admin.errors.storage_not_configured")
+    : undefined;
+};
+
 const mapEpisodeUploadErrorMessage = async (
   cause: unknown,
   locale: Locale
@@ -673,9 +697,7 @@ const mapEpisodeUploadErrorMessage = async (
       "invalid-argument":
         (await archiveRejectionMessage(cause, locale)) ??
         t("errors.rpc.invalid-argument"),
-      precondition: mentionsStorageNotConfigured(cause)
-        ? t("admin.errors.storage_not_configured")
-        : undefined,
+      precondition: uploadPreconditionMessage(cause, t),
     },
   });
 };
@@ -2587,7 +2609,9 @@ const mapBulkCreditErrorToMessage = async (
             ? t("admin.series.episodes.credits.share_over_limit")
             : t("admin.series.episodes.credits.apply_failed"),
         "not-found": t("admin.series.episodes.series_not_found"),
-        precondition: t("admin.series.episodes.credits.duplicate"),
+        precondition: rpcErrorHasReason(cause, RPC_ERROR_REASON.creditLimit)
+          ? t("admin.series.episodes.credits.limit_reached")
+          : t("admin.series.episodes.credits.duplicate"),
       },
     }
   );

@@ -9,6 +9,7 @@ import (
 
 	"github.com/publira/publira/server/internal/creatorroles"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -480,5 +481,108 @@ func TestDBBulkEditEpisodeCreditsRefusesAnotherTenantsCreatorOrRole(t *testing.T
 				})
 			})
 		}
+	}
+}
+
+// seedCredits stores count new creators and answers a credit for each, all in
+// one role.
+func (f bulkCreditFixture) seedCredits(t *testing.T, env *adminDBEnv, count int) []*publiraadminv1.EpisodeCreatorCredit {
+	t.Helper()
+
+	rows, err := env.PG.DB.QueryContext(context.Background(), `
+		INSERT INTO creators (id, tenant_id, public_id, name)
+		SELECT uuidv7(), $1, 'SEEDCR' || lpad(n::text, 6, '0'), 'Seeded ' || n
+		FROM generate_series(1, $2::int) AS n
+		RETURNING id::text
+	`, f.tenant.Tenant.ID, count)
+	if err != nil {
+		t.Fatalf("seed %d creators: %v", count, err)
+	}
+	defer rows.Close() //nolint:errcheck
+	credits := make([]*publiraadminv1.EpisodeCreatorCredit, 0, count)
+	for rows.Next() {
+		credit := &publiraadminv1.EpisodeCreatorCredit{RoleId: f.roles[creatorroles.Defaults[0].Name].ID.String()}
+		if err := rows.Scan(&credit.CreatorId); err != nil {
+			t.Fatalf("scan a seeded creator: %v", err)
+		}
+		credits = append(credits, credit)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read the seeded creators: %v", err)
+	}
+	return credits
+}
+
+// An episode is held to the same number of credits whether its own list is
+// saved or a range add reaches it, and a range add one episode has no room for
+// credits none of them.
+func TestDBAnEpisodeIsRefusedACreditPastTheBound(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	fixture := seedSeriesRun(t, env, nil, 2)
+	credits := fixture.seedCredits(t, env, maxCreditsPerList+1)
+	client := env.seriesClient()
+	ctx := testutil.WithBearer(context.Background(), fixture.tenant.token())
+	episodeIDs := env.episodeIDs(t, fixture.episodes)
+	replace := func(credits []*publiraadminv1.EpisodeCreatorCredit) error {
+		_, err := client.ReplaceEpisodeCredits(ctx, &publiraadminv1.ReplaceEpisodeCreditsRequest{
+			Tenant:         fixture.tenant.tenantContext(),
+			EpisodeId:      episodeIDs[0],
+			CreatorCredits: credits,
+		})
+		return err
+	}
+	assertRefused := func(call string, err error, want connect.Code) {
+		t.Helper()
+		if reason := errorInfoReason(t, err); connect.CodeOf(err) != want || reason != rpcerrors.ReasonCreditLimit {
+			t.Fatalf("%s past the bound = %v (reason %q), want %v %s", call, err, reason, want, rpcerrors.ReasonCreditLimit)
+		}
+	}
+
+	assertRefused("ReplaceEpisodeCredits", replace(credits), connect.CodeInvalidArgument)
+	if err := replace(credits[:maxCreditsPerList]); err != nil {
+		t.Fatalf("ReplaceEpisodeCredits up to the bound: %v", err)
+	}
+
+	add := func(credit *publiraadminv1.EpisodeCreatorCredit) error {
+		_, err := client.BulkEditEpisodeCredits(ctx, &publiraadminv1.BulkEditEpisodeCreditsRequest{
+			Tenant:     fixture.tenant.tenantContext(),
+			SeriesId:   fixture.series.ID.String(),
+			EpisodeIds: episodeIDs,
+			Operation: &publiraadminv1.BulkEditEpisodeCreditsRequest_Add{
+				Add: &publiraadminv1.AddEpisodeCreditOperation{Credit: credit},
+			},
+		})
+		return err
+	}
+	assertRefused("BulkEditEpisodeCredits", add(credits[maxCreditsPerList]), connect.CodeFailedPrecondition)
+	if count := env.countRows(t, "SELECT count(*) FROM episode_creators WHERE episode_id = $1", episodeIDs[1]); count != 0 {
+		t.Fatalf("credits of the episode with room after the refused add = %d, want 0", count)
+	}
+	// The full episode already carries this one, so only the other is written.
+	if err := add(credits[0]); err != nil {
+		t.Fatalf("BulkEditEpisodeCredits a credit the full episode carries: %v", err)
+	}
+}
+
+func TestDBCreateSeriesRefusesACreditPastTheBound(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	fixture := seedSeriesRun(t, env, nil, 0)
+	seeded := fixture.seedCredits(t, env, maxCreditsPerList+1)
+	credits := make([]*publiraadminv1.SeriesCreatorCredit, 0, len(seeded))
+	for _, credit := range seeded {
+		credits = append(credits, &publiraadminv1.SeriesCreatorCredit{CreatorId: credit.CreatorId, RoleId: credit.RoleId})
+	}
+
+	_, err := env.seriesClient().CreateSeries(testutil.WithBearer(context.Background(), fixture.tenant.token()), &publiraadminv1.CreateSeriesRequest{
+		Tenant:         fixture.tenant.tenantContext(),
+		Title:          "Crowded Series",
+		CreatorCredits: credits,
+	})
+	if reason := errorInfoReason(t, err); connect.CodeOf(err) != connect.CodeInvalidArgument || reason != rpcerrors.ReasonCreditLimit {
+		t.Fatalf("CreateSeries past the bound = %v (reason %q), want invalid_argument %s", err, reason, rpcerrors.ReasonCreditLimit)
 	}
 }

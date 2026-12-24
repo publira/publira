@@ -117,6 +117,15 @@ const (
 	ReasonEpisodePaidWithCoins         = "EPISODE_PAID_WITH_COINS"
 	ReasonEpisodePromotionCodeRedeemed = "EPISODE_PROMOTION_CODE_REDEEMED"
 	ReasonEpisodeInPublishedVolume     = "EPISODE_IN_PUBLISHED_VOLUME"
+	// ReasonCreatorAccountLimit refuses linking a reader account that is linked
+	// to as many creators as it may be.
+	ReasonCreatorAccountLimit = "CREATOR_ACCOUNT_LIMIT"
+	// ReasonCreditLimit refuses a credit list past the most one series or one
+	// episode carries.
+	ReasonCreditLimit = "CREDIT_LIMIT"
+	// ReasonEpisodePageLimit refuses an upload that would take an episode past
+	// the most pages it may have.
+	ReasonEpisodePageLimit = "EPISODE_PAGE_LIMIT"
 	// ReasonExportTooLarge refuses a CSV export that would hold more rows
 	// than one file is read with, with the bound in its max_rows metadata.
 	ReasonExportTooLarge = "EXPORT_TOO_LARGE"
