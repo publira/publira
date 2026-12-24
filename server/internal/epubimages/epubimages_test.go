@@ -78,8 +78,10 @@ func TestExtractImageInputsRefusesAPathOutsideTheEPUB(t *testing.T) {
 		{entry: "../x.png", opfPath: "content.opf", href: "../x.png"},
 		{entry: "/x.png", opfPath: "/content.opf", href: "x.png"},
 		{entry: `..\x.png`, opfPath: "content.opf", href: `..\x.png`},
+		{entry: "../x.png", opfPath: "content.opf", href: "a/../../x.png"},
+		{entry: `a\..\..\x.png`, opfPath: "content.opf", href: `a\..\..\x.png`},
 	} {
-		t.Run(tc.entry, func(t *testing.T) {
+		t.Run(tc.href, func(t *testing.T) {
 			archive := makeOneImageEPUB(t, tc.opfPath, tc.href, tc.entry, oneByOnePNG)
 
 			_, err := ExtractImageInputs(archive, 10, testMaxBytes)

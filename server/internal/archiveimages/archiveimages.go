@@ -57,14 +57,15 @@ func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64) ([]
 	inputs := make([]Input, 0, len(reader.File))
 	var unpacked uint64
 	for _, file := range reader.File {
-		normalizedName, err := normalizeEntryPath(file.Name)
+		normalizedName, err := NormalizeEntryPath(file.Name)
 		if err != nil {
 			return nil, err
 		}
 		if file.FileInfo().IsDir() {
 			continue
 		}
-		if !entryIsImage(normalizedName) {
+		contentType := EntryContentType(normalizedName)
+		if contentType == "" {
 			continue
 		}
 		if len(inputs) >= maxEntries {
@@ -99,7 +100,7 @@ func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64) ([]
 
 		inputs = append(inputs, Input{
 			Filename:    normalizedName,
-			ContentType: entryContentType(normalizedName),
+			ContentType: contentType,
 			Data:        data,
 		})
 	}
@@ -115,7 +116,10 @@ func ExtractImageInputs(archiveData []byte, maxEntries int, maxBytes uint64) ([]
 	return inputs, nil
 }
 
-func normalizeEntryPath(name string) (string, error) {
+// NormalizeEntryPath cleans the path of an archive's entry, reading a backslash
+// as a separator, and refuses one that leads out of the archive as
+// RejectionInvalidPath.
+func NormalizeEntryPath(name string) (string, error) {
 	normalized := strings.TrimSpace(strings.ReplaceAll(name, "\\", "/"))
 	if normalized == "" {
 		return "", errors.New("archive contains an empty path")
@@ -130,16 +134,9 @@ func normalizeEntryPath(name string) (string, error) {
 	return cleaned, nil
 }
 
-func entryIsImage(name string) bool {
-	switch strings.ToLower(filepath.Ext(name)) {
-	case ".png", ".jpg", ".jpeg", ".gif":
-		return true
-	default:
-		return false
-	}
-}
-
-func entryContentType(name string) string {
+// EntryContentType is the image type an entry's extension names, and empty for
+// an entry that is no image an upload takes.
+func EntryContentType(name string) string {
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".png":
 		return "image/png"
