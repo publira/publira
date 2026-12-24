@@ -145,14 +145,16 @@ describe("denialReason", () => {
   it("follows a model switch, and a subagent's model", () => {
     const command = `git commit -m x ${TRAILER}`;
 
-    for (const fields of [
+    const switches: Record<string, string>[] = [
       { model: "claude-test-2" },
       {
         agent_id: "agent-1",
         agent_type: "general-purpose",
         model: "claude-test-2",
       },
-    ]) {
+    ];
+
+    for (const fields of switches) {
       assert.match(
         denialReason(input(command, fields)) ?? "",
         /--trailer "Assisted-by: Claude Code:claude-test-2"/u

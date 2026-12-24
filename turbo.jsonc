@@ -27,6 +27,10 @@
     "//#fix": {
       "cache": false,
     },
+    // scripts/ belongs to no workspace package, so no package's `typecheck`
+    // reaches it. A root script named `typecheck` would be the one that runs
+    // turbo, hence a name of its own.
+    "//#typecheck:scripts": {},
     "build": {
       "dependsOn": ["^build"],
       // `.next/dev` belongs to `next dev`, which no build task writes: it is

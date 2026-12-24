@@ -26,6 +26,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 import sharp from "sharp";
+import type { Sharp } from "sharp";
 
 /**
  * The encoder is picked from the output's extension.
@@ -99,7 +100,7 @@ const manifest: ImageEntry[] = JSON.parse(
   await readFile(new URL("images.json", ASSETS), "utf-8")
 );
 
-const resize = (svg: Buffer, output: SizedOutput): sharp.Sharp => {
+const resize = (svg: Buffer, output: SizedOutput): Sharp => {
   // `fill` rather than a fitted resize: a card that names a size is drawn to
   // be stretched into it, and a fitted one would letterbox instead.
   const resized = sharp(svg).resize(output.width, output.height, {
@@ -111,7 +112,7 @@ const resize = (svg: Buffer, output: SizedOutput): sharp.Sharp => {
     : resized.flatten({ background: output.background });
 };
 
-const encode = (pipeline: sharp.Sharp, path: string): sharp.Sharp => {
+const encode = (pipeline: Sharp, path: string): Sharp => {
   if (path.endsWith(".png")) {
     return pipeline.png(PNG);
   }

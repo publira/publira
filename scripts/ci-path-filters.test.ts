@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 
@@ -150,6 +150,22 @@ describe("CI path filters", () => {
       );
     });
   }
+
+  it("starts check for a change to anything the scripts' type check reads", () => {
+    const filter = filters.get("check");
+
+    assert.ok(filter, "ci.yml has no check filter");
+
+    const files = globSync(["scripts/**/*.ts", "scripts/**/tsconfig.json"], {
+      cwd: root,
+    });
+
+    assert.ok(files.includes("scripts/tsconfig.json"));
+    assert.deepEqual(
+      files.filter((file) => !covers(filter, file)),
+      []
+    );
+  });
 
   it("counts a change-type entry only when it applies to an edited file", () => {
     const file = "scripts/check-docs.ts";
