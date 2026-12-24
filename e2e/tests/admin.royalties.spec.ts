@@ -198,6 +198,14 @@ test.describe("royalties", () => {
       ])
     );
 
+    const downloadingProvisional = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Provisional CSV" }).click();
+    const provisional = await downloadingProvisional;
+    expect(provisional.suggestedFilename()).toBe(
+      `royalties-provisional-${ROYALTIES_TENANT.publicId}-${ROYALTIES_SALES.period}.csv`
+    );
+    const provisionalCsv = await readFile(await provisional.path(), "utf-8");
+
     await page.getByRole("button", { name: "Close month" }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(
@@ -230,6 +238,8 @@ test.describe("royalties", () => {
       `royalties-${ROYALTIES_TENANT.publicId}-${ROYALTIES_SALES.period}.csv`
     );
     const csv = await readFile(await download.path(), "utf-8");
+    // Nothing changed between the two, so the close fixed what was exported.
+    expect(csv).toBe(provisionalCsv);
     const [header, ...rows] = csv.split("\r\n").filter((row) => row !== "");
     expect(header).toMatch(/^\uFEFFperiod,creator_id,creator_name,/u);
     expect(header).toMatch(/,source$/u);

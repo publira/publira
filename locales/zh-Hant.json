@@ -5450,7 +5450,10 @@
       "export": {
         "button": "下載CSV",
         "row_label": "下載{$period}的CSV",
-        "open_month_note": "該月結算後即可下載CSV。",
+        "provisional_button": "暫定CSV",
+        "provisional_note": "金額在該月結算前可能會變動。最終金額的CSV可在已結算明細中下載。",
+        "provisional_too_large": "該月的明細超過{$max_rows :integer}列，無法放入一個檔案，因此無法下載為CSV。請在本頁查看明細列。",
+        "provisional_unavailable": "API伺服器尚未升級到支援匯出未結算月份的版本，因此未能下載。請在升級完成後重試。",
         "too_large": "此明細超過{$max_rows :integer}列，無法放入一個檔案，因此無法下載為CSV。請在本頁查看明細列。"
       }
     },

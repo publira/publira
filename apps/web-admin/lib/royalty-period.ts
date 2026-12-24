@@ -168,3 +168,21 @@ export const royaltyCloseState = (
 /** Where a closed month's statement downloads as CSV. */
 export const royaltyStatementCsvPath = (period: string): string =>
   `/api/v1/royalties/statements/${period}/csv`;
+
+/** Where a month that is not closed downloads as a provisional CSV. */
+export const royaltyPreviewCsvPath = (period: string): string =>
+  `/api/v1/royalties/previews/${period}/csv`;
+
+/**
+ * The query parameter a provisional download comes back to its month with when
+ * the API server is of the release before this console and cannot export one.
+ */
+export const EXPORT_UNAVAILABLE_PARAM = "export_unavailable";
+
+/** The screen of the open month `period`. */
+export const openMonthHref = (period: string): string =>
+  `/royalties?period=${period}`;
+
+/** The same, marked as the screen a download the API cannot answer left. */
+export const exportUnavailableHref = (period: string): string =>
+  `${openMonthHref(period)}&${EXPORT_UNAVAILABLE_PARAM}=true`;

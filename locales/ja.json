@@ -5450,7 +5450,10 @@
       "export": {
         "button": "CSVをダウンロード",
         "row_label": "{$period}のCSVをダウンロード",
-        "open_month_note": "CSVは月を締めるとダウンロードできます。",
+        "provisional_button": "暫定CSV",
+        "provisional_note": "金額は月を締めるまで変わることがあります。確定した金額のCSVは、締めた明細からダウンロードできます。",
+        "provisional_too_large": "この月の明細行は{$max_rows :integer}行を超えるため、1つのファイルに収まらず、CSVではダウンロードできません。明細行はこのページで確認してください。",
+        "provisional_unavailable": "APIサーバーがまだ未締めの月のCSVに対応したリリースに更新されていないため、ダウンロードできませんでした。更新が終わってからやり直してください。",
         "too_large": "この明細は{$max_rows :integer}行を超えるため、1つのファイルに収まらず、CSVではダウンロードできません。明細行はこのページで確認してください。"
       }
     },

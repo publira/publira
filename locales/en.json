@@ -5450,7 +5450,10 @@
       "export": {
         "button": "Download CSV",
         "row_label": "Download the CSV for {$period}",
-        "open_month_note": "The CSV can be downloaded once the month is closed.",
+        "provisional_button": "Provisional CSV",
+        "provisional_note": "The amounts may change until the month is closed. The final CSV is on the closed statement.",
+        "provisional_too_large": "This month has more than {$max_rows :integer} lines, more than one file can hold, so it cannot be downloaded as CSV. Read its lines on this page instead.",
+        "provisional_unavailable": "The API server has not been upgraded to export an open month yet, so nothing was downloaded. Try again once the upgrade is finished.",
         "too_large": "This statement has more than {$max_rows :integer} lines, more than one file can hold, so it cannot be downloaded as CSV. Read its lines on this page instead."
       }
     },
