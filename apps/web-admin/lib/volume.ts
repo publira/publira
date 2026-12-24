@@ -101,7 +101,15 @@ export type SaveVolumeResult =
 
 export type ReorderVolumesResult =
   | { ok: true }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      /**
+       * Whether the volumes changed after the screen read them, which is when the
+       * screen has to be drawn again to show what the order is now.
+       */
+      conflict: boolean;
+    };
 
 /**
  * The tag every volume read of a series is filed under, and every write to
@@ -589,7 +597,11 @@ export const reorderVolumes = async (
   ]);
 
   if (!sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
+    return {
+      conflict: false,
+      message: t("errors.rpc.unauthenticated"),
+      ok: false,
+    };
   }
 
   try {
@@ -609,6 +621,7 @@ export const reorderVolumes = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
+      conflict: rpcErrorDisposition(error) === "precondition",
       message: rpcErrorMessage(
         error,
         t("admin.series.volumes.reorder_failed"),

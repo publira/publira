@@ -84,6 +84,7 @@ import { readTenantTimeZone } from "#lib/tenant-timezone";
 import { translationEditPath } from "#lib/translation-locales";
 import { volumesCacheTag } from "#lib/volume";
 
+import type { EpisodeReorderResult } from "../../episode-types";
 import type {
   EpisodeDeleteActionState,
   EpisodeEditActionState,
@@ -1341,9 +1342,9 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
   };
 };
 
-export const reorderEpisodeImagesAction = async (formData: FormData) => {
-  "use server";
-
+export const reorderEpisodeImagesAction = async (
+  formData: FormData
+): Promise<EpisodeReorderResult> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
@@ -1388,7 +1389,11 @@ export const reorderEpisodeImagesAction = async (formData: FormData) => {
   );
 
   if (!result.ok) {
-    return result;
+    if (result.conflict) {
+      updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
+    }
+
+    return { message: result.message, ok: false };
   }
 
   updateTag(episodesCacheTag(parsed.data.tenantId));

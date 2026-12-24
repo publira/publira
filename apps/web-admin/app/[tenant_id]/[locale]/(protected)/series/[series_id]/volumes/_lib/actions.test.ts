@@ -598,6 +598,33 @@ describe("reorderVolumesAction", () => {
     );
   });
 
+  it.each([
+    [true, [`volumes-TENANT001-${SERIES_ID}`]],
+    [false, []],
+  ])(
+    "clears the volumes' tag on a refusal only when the volumes changed (%s)",
+    async (conflict, clearedTags) => {
+      mockUpdateTag.mockClear();
+      mockReorderVolumes.mockResolvedValueOnce({
+        conflict,
+        message: "The order was refused.",
+        ok: false,
+      });
+
+      const { reorderVolumesAction } = await import("./actions");
+
+      await expect(
+        reorderVolumesAction(
+          formData({
+            expected_volume_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
+            volume_ids: JSON.stringify([OTHER_VOLUME_ID, VOLUME_ID]),
+          })
+        )
+      ).resolves.toEqual({ message: "The order was refused.", ok: false });
+      expect(mockUpdateTag.mock.calls.flat()).toEqual(clearedTags);
+    }
+  );
+
   it("refuses an order that is not as long as the one it replaces", async () => {
     const { reorderVolumesAction } = await import("./actions");
 

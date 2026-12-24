@@ -446,8 +446,9 @@ describe("reorderVolumes", () => {
         "en"
       )
     ).resolves.toEqual({
+      conflict: true,
       message:
-        "The volume order changed somewhere else. Reload the page and try again.",
+        "The volume order changed somewhere else, so your new order was not saved. The list now shows the current order.",
       ok: false,
     });
   });

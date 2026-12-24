@@ -756,6 +756,35 @@ describe("episode actions", () => {
     expect(result).toEqual({ ok: true });
   });
 
+  it.each([
+    [true, ["episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"]],
+    [false, []],
+  ])(
+    "refusing an order of the images clears the episode's tag only when the pages changed (%s)",
+    async (conflict, clearedTags) => {
+      mockUpdateTag.mockClear();
+      mockReorderEpisodeImages.mockResolvedValueOnce({
+        conflict,
+        message: "The order was refused.",
+        ok: false,
+      });
+
+      const { reorderEpisodeImagesAction } = await import("./actions");
+      const formData = new FormData();
+      formData.set("tenant_id", "TENANT001");
+      formData.set("series_public_id", "SERIES001");
+      formData.set("episode_public_id", "EP001");
+      formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
+      formData.set("ordered_image_ids", JSON.stringify(["IMG1", "IMG2"]));
+
+      await expect(reorderEpisodeImagesAction(formData)).resolves.toEqual({
+        message: "The order was refused.",
+        ok: false,
+      });
+      expect(mockUpdateTag.mock.calls.flat()).toEqual(clearedTags);
+    }
+  );
+
   it("replacing the credits clears the episode's tags before it redirects", async () => {
     mockReplaceEpisodeCredits.mockResolvedValueOnce({ ok: true });
 

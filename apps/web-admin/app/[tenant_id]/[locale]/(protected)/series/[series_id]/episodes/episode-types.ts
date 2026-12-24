@@ -22,6 +22,14 @@ export type EpisodeActionState =
     }
   | null;
 
+/**
+ * Result of a reorder of the episodes or of one episode's pages, which the
+ * list submits rather than a form.
+ */
+export type EpisodeReorderResult =
+  | { ok: true }
+  | { ok: false; message: string };
+
 export interface EpisodeCreditRangeOption {
   id: string;
   /** Whether the episode is published, as opposed to a draft or scheduled. */

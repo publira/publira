@@ -181,6 +181,50 @@ test.describe("admin list reordering", () => {
     ]);
   });
 
+  test("refuses a move on a series another tab has reordered, and shows the order it has now", async ({
+    context,
+    page,
+  }) => {
+    const suffix = uniqueSuffix();
+
+    const seriesId = trackSeries(
+      await createSeriesViaUi(page, {
+        synopsis: `E2E stale reorder synopsis ${suffix}`,
+        title: `E2E Stale Reorder Series ${suffix}`,
+      })
+    );
+
+    const titles = ["A", "B", "C"].map((name) => `E2E Stale ${name} ${suffix}`);
+    const [first = "", second = "", third = ""] = titles;
+
+    for (const title of titles) {
+      // An episode goes to the end of the series, so they are created in turn.
+      // oxlint-disable-next-line no-await-in-loop
+      await createEpisodeViaUi(page, { seriesPublicId: seriesId, title });
+    }
+
+    await page.goto(adminUrl(`/series/${seriesId}/episodes`));
+    await expect(episodeHandle(page, third)).toBeVisible();
+
+    const otherTab = await context.newPage();
+    await otherTab.goto(adminUrl(`/series/${seriesId}/episodes`));
+    await expect(episodeHandle(otherTab, second)).toBeVisible();
+    const reordered = serverActionAnswered(otherTab);
+    await reorderWithKeyboard(otherTab, `Reorder ${second}`, "ArrowUp");
+    await reordered;
+    await otherTab.close();
+
+    expect(await episodeTitlesInOrder(page, titles)).toEqual(titles);
+    await reorderWithKeyboard(page, `Reorder ${third}`, "ArrowUp");
+
+    await expect(
+      page.getByText("The episodes changed somewhere else", { exact: false })
+    ).toBeVisible();
+    await expect
+      .poll(async () => await episodeTitlesInOrder(page, titles))
+      .toEqual([second, first, third]);
+  });
+
   test("moves a page image ahead of the one before it, and puts it back on Escape", async ({
     page,
   }) => {

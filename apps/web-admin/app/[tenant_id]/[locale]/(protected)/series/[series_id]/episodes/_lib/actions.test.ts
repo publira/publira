@@ -738,8 +738,23 @@ describe("reorderEpisodesAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
   });
 
-  it("leaves the cache alone when the order cannot be saved", async () => {
+  it("clears the episode tag when the episodes changed meanwhile, so the answer carries their order", async () => {
     mockReorderEpisodePage.mockResolvedValueOnce({
+      conflict: true,
+      message: "The episodes changed.",
+      ok: false,
+    });
+
+    const { reorderEpisodesAction } = await import("./actions");
+    const result = await reorderEpisodesAction(reorderFormData());
+
+    expect(result).toEqual({ message: "The episodes changed.", ok: false });
+    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+  });
+
+  it("leaves the cache alone when the order cannot be saved for another reason", async () => {
+    mockReorderEpisodePage.mockResolvedValueOnce({
+      conflict: false,
       message: "The order could not be saved.",
       ok: false,
     });

@@ -43,6 +43,7 @@ const {
   mockListEpisodeCredits,
   mockListEpisodeImages,
   mockListEpisodes,
+  mockReorderEpisodeImages,
   mockReorderEpisodes,
   mockReplaceEpisodeImage,
   mockUpdateEpisodeAvailability,
@@ -67,6 +68,7 @@ const {
   mockListEpisodeCredits: vi.fn(),
   mockListEpisodeImages: vi.fn(),
   mockListEpisodes: vi.fn(),
+  mockReorderEpisodeImages: vi.fn(),
   mockReorderEpisodes: vi.fn(),
   mockReplaceEpisodeImage: vi.fn(),
   mockUpdateEpisodeAvailability: vi.fn(),
@@ -101,6 +103,7 @@ vi.mock("./api-client", () => ({
       listEpisodeCredits: mockListEpisodeCredits,
       listEpisodeImages: mockListEpisodeImages,
       listEpisodes: mockListEpisodes,
+      reorderEpisodeImages: mockReorderEpisodeImages,
       reorderEpisodes: mockReorderEpisodes,
       replaceEpisodeImage: mockReplaceEpisodeImage,
       updateEpisodeAvailability: mockUpdateEpisodeAvailability,
@@ -2064,7 +2067,7 @@ describe("reorderEpisodePage", () => {
       "en"
     );
 
-    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ conflict: true, ok: false });
     expect(mockReorderEpisodes).not.toHaveBeenCalled();
   });
 
@@ -2093,11 +2096,11 @@ describe("reorderEpisodePage", () => {
       "en"
     );
 
-    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ conflict: true, ok: false });
     expect(mockReorderEpisodes).not.toHaveBeenCalled();
   });
 
-  it("does not write and asks for a reload when the server reports an ordering conflict", async () => {
+  it("reports a conflict when the server reports an ordering conflict", async () => {
     mockListEpisodes.mockResolvedValue({
       episodes: [episode("EPISODE001", 1), episode("EPISODE002", 2)],
       nextToken: "",
@@ -2118,10 +2121,11 @@ describe("reorderEpisodePage", () => {
       "en"
     );
 
-    expect(result.ok).toBe(false);
-    expect(result).toMatchObject({
+    expect(result).toEqual({
+      conflict: true,
       message:
-        "The episode order could not be updated because another change altered the series. Reload the screen and try again.",
+        "The episodes changed somewhere else, so your new order was not saved. The list now shows the current order.",
+      ok: false,
     });
   });
 
@@ -2142,8 +2146,50 @@ describe("reorderEpisodePage", () => {
       "en"
     );
 
-    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ conflict: false, ok: false });
     expect(mockReorderEpisodes).not.toHaveBeenCalled();
+  });
+});
+
+const reorderTwoImages = async () => {
+  const { reorderEpisodeImages } = await import("./episode");
+
+  return await reorderEpisodeImages(
+    {
+      episodeId: "EPISODE001-ID",
+      imageIds: ["IMAGE002", "IMAGE001"],
+      tenantId: "TENANT001",
+    },
+    "en"
+  );
+};
+
+describe("reorderEpisodeImages", () => {
+  it.each([Code.InvalidArgument, Code.FailedPrecondition])(
+    "reports a conflict when the order does not name the pages the episode holds (code %i)",
+    async (code) => {
+      mockReorderEpisodeImages.mockRejectedValue(
+        new ConnectError("episode images have changed", code)
+      );
+
+      await expect(reorderTwoImages()).resolves.toEqual({
+        conflict: true,
+        message:
+          "The pages changed somewhere else, so your new order was not saved. The list now shows the current order.",
+        ok: false,
+      });
+    }
+  );
+
+  it("reports no conflict when the API cannot be reached", async () => {
+    mockReorderEpisodeImages.mockRejectedValue(
+      new ConnectError("upstream down", Code.Unavailable)
+    );
+
+    await expect(reorderTwoImages()).resolves.toMatchObject({
+      conflict: false,
+      ok: false,
+    });
   });
 });
 

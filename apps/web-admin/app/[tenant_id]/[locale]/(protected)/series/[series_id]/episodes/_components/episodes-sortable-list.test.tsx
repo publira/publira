@@ -1,21 +1,18 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 import type { EpisodeItem } from "#lib/episode";
 
+import type { EpisodeReorderResult } from "../episode-types";
 import { EpisodeSelectionProvider } from "./episode-selection";
 import { EpisodesSortableList } from "./episodes-sortable-list";
 
 vi.mock("#lib/use-tenant-id", () => ({
   useTenantId: () => "TENANT001",
-}));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 vi.mock("next/link", () => ({
@@ -24,14 +21,39 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@publira/ui-components/toast", () => ({
-  useManager: () => ({ add: vi.fn() }),
-}));
+/** A drop, as much of it as `move` reads. */
+interface DropEvent {
+  operation: {
+    canceled: boolean;
+    source: { id: string };
+    target: { id: string };
+  };
+}
 
-// dnd-kit measures the rows it sorts, which jsdom cannot do. What belongs here
-// is which controls a row offers, not dragging.
+interface DropHandoff {
+  drop: ((event: DropEvent) => void) | null;
+}
+
+const dnd = vi.hoisted(() => {
+  const handoff: DropHandoff = { drop: null };
+
+  return handoff;
+});
+
+// dnd-kit measures the rows it sorts, which jsdom cannot do, so the provider
+// hands the drop to the test. Dragging itself is covered by the e2e suite.
 vi.mock("@dnd-kit/react", () => ({
-  DragDropProvider: ({ children }: { children: ReactNode }) => children,
+  DragDropProvider: ({
+    children,
+    onDragEnd,
+  }: {
+    children: ReactNode;
+    onDragEnd: (event: DropEvent) => void;
+  }) => {
+    dnd.drop = onDragEnd;
+
+    return children;
+  },
 }));
 
 const useSortable = vi.hoisted(() =>
@@ -65,6 +87,8 @@ const firstEpisode: EpisodeItem = {
 
 const episodes: EpisodeItem[] = [firstEpisode];
 
+const reorder = vi.fn<(formData: FormData) => Promise<EpisodeReorderResult>>();
+
 const renderList = (
   canEdit: boolean,
   items: EpisodeItem[] = episodes,
@@ -77,7 +101,7 @@ const renderList = (
           canEdit={canEdit}
           currency="JPY"
           episodes={items}
-          reorderAction={vi.fn()}
+          reorderAction={reorder}
           reviewRequired={reviewRequired}
           seriesId="SERIES001-ID"
           seriesPublicId="SERIES001"
@@ -87,9 +111,23 @@ const renderList = (
     </AdminLocaleTestProvider>
   );
 
+/** Drop the row `sourceId` names over the one `targetId` names. */
+const dropOver = async (sourceId: string, targetId: string) => {
+  await act(() => {
+    dnd.drop?.({
+      operation: {
+        canceled: false,
+        source: { id: sourceId },
+        target: { id: targetId },
+      },
+    });
+  });
+};
+
 afterEach(() => {
   cleanup();
   useSortable.mockClear();
+  reorder.mockReset();
 });
 
 describe("EpisodesSortableList", () => {
@@ -182,5 +220,55 @@ describe("EpisodesSortableList", () => {
     renderList(true, [{ ...firstEpisode, reviewState: "in_review" }], true);
 
     expect(screen.queryByText("In review", { exact: true })).toBeNull();
+  });
+
+  const secondEpisode: EpisodeItem = {
+    ...firstEpisode,
+    id: "EPISODE002-ID",
+    orderIndex: 2,
+    publicId: "EPISODE002",
+    title: "Episode 2",
+  };
+
+  it("sends the order of the page beside the one it was showing, and reports a saved one nowhere", async () => {
+    reorder.mockResolvedValueOnce({ ok: true });
+    renderList(true, [firstEpisode, secondEpisode]);
+
+    await dropOver("EPISODE002-ID", "EPISODE001-ID");
+
+    const formData = reorder.mock.calls[0]?.[0];
+    expect(formData?.get("tenant_id")).toBe("TENANT001");
+    expect(formData?.get("series_id")).toBe("SERIES001-ID");
+    expect(formData?.get("current_episode_ids")).toBe(
+      JSON.stringify(["EPISODE001-ID", "EPISODE002-ID"])
+    );
+    expect(formData?.get("ordered_episode_ids")).toBe(
+      JSON.stringify(["EPISODE002-ID", "EPISODE001-ID"])
+    );
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("puts a refused order back and says why above the list, until one is saved", async () => {
+    reorder.mockResolvedValueOnce({
+      message: "The order was refused.",
+      ok: false,
+    });
+    renderList(true, [firstEpisode, secondEpisode]);
+
+    await dropOver("EPISODE002-ID", "EPISODE001-ID");
+
+    expect(screen.getByRole("status").textContent).toContain(
+      "The order was refused."
+    );
+    expect(
+      screen
+        .getAllByRole("button", { name: /^Reorder /u })
+        .map((handle) => handle.textContent)
+    ).toEqual(["Reorder Episode 1", "Reorder Episode 2"]);
+
+    reorder.mockResolvedValueOnce({ ok: true });
+    await dropOver("EPISODE002-ID", "EPISODE001-ID");
+
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 });

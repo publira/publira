@@ -418,14 +418,6 @@ const SeriesEpisodesPage = ({
       </ConsolePage.Header>
       <ConsolePage.Content>
         <FlashToast
-          keyName="reordered"
-          message="admin.series.episodes.reordered"
-        />
-        <FlashToast
-          keyName="reorder_error"
-          message="admin.series.episodes.reorder_error"
-        />
-        <FlashToast
           keyName="deleted"
           message="admin.series.episodes.delete.deleted"
         />
