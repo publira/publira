@@ -249,17 +249,18 @@ export const POST = async (
     readCallbackForm(request),
   ]);
 
-  await clearSignInRequest();
-
   if (
     !signInRequest ||
     signInRequest.provider !== provider.data ||
     !form ||
     !isExpectedState(signInRequest.state, form.state)
   ) {
-    // Nothing on hand says which screen the operator came from.
+    // Nothing on hand says which screen the operator came from. The request
+    // stays: it can be a later sign-in's, still under way in another window.
     return seeOther(loginNoticePath("failed", provider.data));
   }
+
+  await clearSignInRequest();
 
   const { nonce, purpose } = signInRequest;
 

@@ -212,12 +212,28 @@ const PlatformAccountSettingsPage = ({
     </ConsolePage.Header>
     <ConsolePage.Content>
       <div className="grid gap-6">
-        <Suspense fallback={<EmailChangeForm />}>
-          <EmailChange />
-        </Suspense>
-        <Suspense fallback={<PasswordChangeForm />}>
-          <PasswordChange />
-        </Suspense>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.email_change_title" />
+            </Suspense>
+          }
+        >
+          <Suspense fallback={<EmailChangeForm />}>
+            <EmailChange />
+          </Suspense>
+        </SectionErrorBoundary>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="platform.settings.password_change_title" />
+            </Suspense>
+          }
+        >
+          <Suspense fallback={<PasswordChangeForm />}>
+            <PasswordChange />
+          </Suspense>
+        </SectionErrorBoundary>
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

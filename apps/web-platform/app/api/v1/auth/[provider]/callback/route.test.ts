@@ -179,13 +179,29 @@ describe("the sign-in callback", () => {
     expect(response.status).toBe(404);
   });
 
-  it("refuses an answer this browser did not ask for, and spends the request", async () => {
+  it("refuses an answer this browser did not ask for", async () => {
     await start("google", { intent: "login", nextPath: "/tenants" });
 
     await expect(
       answerWith("google", { id_token: "token", state: "forged" })
     ).resolves.toBe("/login?notice=failed&provider=google");
     expect(mockLoginWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it("leaves a later sign-in under way when an earlier one's answer arrives", async () => {
+    mockLoginWithIdToken.mockResolvedValueOnce({
+      accessToken: { expiresAt: "2099-01-01T00:00:00Z", token: "new-session" },
+    });
+    const login = { intent: "login", nextPath: "/tenants" } as const;
+    const earlier = await start("google", login);
+    const later = await start("google", login);
+
+    await expect(
+      answerWith("google", { id_token: "token", state: earlier.state })
+    ).resolves.toBe("/login?notice=failed&provider=google");
+    await expect(
+      answerWith("google", { id_token: "token", state: later.state })
+    ).resolves.toBe("/tenants");
     expect(cookieJar.has(SIGN_IN_REQUEST_COOKIE_NAME)).toBe(false);
   });
 
