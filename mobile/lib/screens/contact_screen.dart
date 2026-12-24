@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
@@ -39,6 +40,9 @@ class _ContactScreenState extends State<ContactScreen> {
   var _started = false;
   var _submitting = false;
   var _sent = false;
+
+  /// The code that names the sent message, empty when the server gave none.
+  var _reference = '';
 
   /// Why the last attempt failed, rendered in the current locale on each
   /// build rather than as the copy of the locale it failed under.
@@ -92,8 +96,9 @@ class _ContactScreenState extends State<ContactScreen> {
       _failure = null;
     });
     ContactFailureKind? failure;
+    var reference = '';
     try {
-      await repository.submit(
+      reference = await repository.submit(
         replyToEmail: _emailController.text.trim(),
         subject: _subjectController.text.trim(),
         body: _bodyController.text.trim(),
@@ -111,7 +116,14 @@ class _ContactScreenState extends State<ContactScreen> {
       _submitting = false;
       _failure = failure;
       _sent = failure == null;
+      _reference = reference;
     });
+  }
+
+  Future<void> _copyReference(String copied) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: _reference));
+    messenger.showSnackBar(SnackBar(content: AutospacedText(copied)));
   }
 
   void _close() {
@@ -139,16 +151,46 @@ class _ContactScreenState extends State<ContactScreen> {
   }
 
   Widget _buildSent(AppMessages messages) {
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       key: const ValueKey('contact-sent'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AutospacedText(
           messages.contactSentHeading,
-          style: Theme.of(context).textTheme.titleLarge,
+          style: textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
         AutospacedText(messages.contactSentDescription),
+        if (_reference.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          AutospacedText(
+            messages.contactSentReferenceLabel,
+            style: textTheme.labelLarge,
+          ),
+          const SizedBox(height: 4),
+          AutospacedText(
+            _reference,
+            key: const ValueKey('contact-reference'),
+            style: textTheme.bodyLarge?.copyWith(
+              fontFamily: 'monospace',
+              letterSpacing: 1,
+            ),
+          ),
+          const SizedBox(height: 4),
+          AutospacedText(
+            messages.contactSentReferenceHelp,
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const ValueKey('contact-reference-copy'),
+            icon: const Icon(Icons.copy),
+            onPressed: () =>
+                unawaited(_copyReference(messages.contactSentReferenceCopied)),
+            label: AutospacedText(messages.contactSentReferenceCopy),
+          ),
+        ],
         const SizedBox(height: 24),
         FilledButton(
           key: const ValueKey('contact-done'),

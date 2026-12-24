@@ -10,16 +10,19 @@ typedef SentContactMessage = ({
 
 /// [ContactRepository] that answers from what a test sets on it.
 class FakeContactRepository implements ContactRepository {
-  FakeContactRepository({this.failure});
+  FakeContactRepository({this.failure, this.reference = '7K3MA-9QXTB'});
 
   /// Thrown by [submit], standing in for an API that refuses the message.
   ContactFailure? failure;
+
+  /// What [submit] answers with. Empty stands in for a server that gives none.
+  String reference;
 
   /// Every message the form sent, in order, including the refused ones.
   final sent = <SentContactMessage>[];
 
   @override
-  Future<void> submit({
+  Future<String> submit({
     required String replyToEmail,
     required String subject,
     required String body,
@@ -29,5 +32,6 @@ class FakeContactRepository implements ContactRepository {
     if (failure != null) {
       throw failure;
     }
+    return reference;
   }
 }

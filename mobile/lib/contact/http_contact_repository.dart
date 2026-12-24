@@ -14,7 +14,7 @@ class HttpContactRepository implements ContactRepository {
   final TenantResolver _tenants;
 
   @override
-  Future<void> submit({
+  Future<String> submit({
     required String replyToEmail,
     required String subject,
     required String body,
@@ -23,7 +23,7 @@ class HttpContactRepository implements ContactRepository {
       final tenantId = await _tenants.resolve();
       // The client attaches whatever session it holds. A token the API no
       // longer accepts sends the message as a guest's rather than refusing it.
-      await pb.ContactServiceApi(_client).submitContactMessage(
+      final response = await pb.ContactServiceApi(_client).submitContactMessage(
         ConnectCallContext(tenantId: tenantId),
         pb.SubmitContactMessageRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
@@ -32,6 +32,7 @@ class HttpContactRepository implements ContactRepository {
           body: body,
         ),
       );
+      return response.reference;
     } on ConnectException catch (error) {
       throw _toFailure(error);
     }

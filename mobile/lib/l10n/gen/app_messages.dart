@@ -1887,6 +1887,26 @@ final class AppMessages {
     return _format('mobile.contact.sent_heading');
   }
 
+  /// `mobile.contact.sent_reference_copied`
+  String get contactSentReferenceCopied {
+    return _format('mobile.contact.sent_reference_copied');
+  }
+
+  /// `mobile.contact.sent_reference_copy`
+  String get contactSentReferenceCopy {
+    return _format('mobile.contact.sent_reference_copy');
+  }
+
+  /// `mobile.contact.sent_reference_help`
+  String get contactSentReferenceHelp {
+    return _format('mobile.contact.sent_reference_help');
+  }
+
+  /// `mobile.contact.sent_reference_label`
+  String get contactSentReferenceLabel {
+    return _format('mobile.contact.sent_reference_label');
+  }
+
   /// `mobile.contact.subject_label`
   String get contactSubjectLabel {
     return _format('mobile.contact.subject_label');
@@ -5559,6 +5579,10 @@ const _jaSources = <String, String>{
   'mobile.contact.email_too_long': 'メールアドレスが長すぎます。',
   'mobile.contact.sent_description': '返信は入力したメールアドレスに届きます。',
   'mobile.contact.sent_heading': 'お問い合わせを送信しました',
+  'mobile.contact.sent_reference_copied': 'お問い合わせ番号をコピーしました。',
+  'mobile.contact.sent_reference_copy': 'お問い合わせ番号をコピー',
+  'mobile.contact.sent_reference_help': 'この件であらためて連絡するときは、この番号をお伝えください。',
+  'mobile.contact.sent_reference_label': 'お問い合わせ番号',
   'mobile.contact.subject_label': '件名 (任意)',
   'mobile.contact.subject_too_long': '件名は{\$max}文字以内で入力してください。',
   'mobile.contact.submit': '送信する',
@@ -6769,6 +6793,11 @@ const _enSources = <String, String>{
   'mobile.contact.sent_description':
       'Replies come to the email address you gave.',
   'mobile.contact.sent_heading': 'Your message has been sent',
+  'mobile.contact.sent_reference_copied': 'Reference copied.',
+  'mobile.contact.sent_reference_copy': 'Copy the reference',
+  'mobile.contact.sent_reference_help':
+      'If you contact this site about this message again, include this reference so they can find it.',
+  'mobile.contact.sent_reference_label': 'Reference',
   'mobile.contact.subject_label': 'Subject (optional)',
   'mobile.contact.subject_too_long':
       'Keep the subject to {\$max} characters or fewer.',
@@ -8026,6 +8055,10 @@ const _koSources = <String, String>{
   'mobile.contact.email_too_long': '이메일 주소가 너무 깁니다.',
   'mobile.contact.sent_description': '답장은 입력한 이메일 주소로 전달됩니다.',
   'mobile.contact.sent_heading': '문의를 보냈습니다',
+  'mobile.contact.sent_reference_copied': '문의 번호를 복사했습니다.',
+  'mobile.contact.sent_reference_copy': '문의 번호 복사',
+  'mobile.contact.sent_reference_help': '이 문의에 대해 다시 연락할 때 이 번호를 알려 주세요.',
+  'mobile.contact.sent_reference_label': '문의 번호',
   'mobile.contact.subject_label': '제목(선택)',
   'mobile.contact.subject_too_long': '제목은 {\$max}자 이내로 입력해 주세요.',
   'mobile.contact.submit': '보내기',
@@ -9135,6 +9168,10 @@ const _zhHansSources = <String, String>{
   'mobile.contact.email_too_long': '邮箱地址过长。',
   'mobile.contact.sent_description': '回复将发送到您填写的邮箱地址。',
   'mobile.contact.sent_heading': '您的消息已发送',
+  'mobile.contact.sent_reference_copied': '已复制咨询编号。',
+  'mobile.contact.sent_reference_copy': '复制咨询编号',
+  'mobile.contact.sent_reference_help': '再次就此消息联系本站点时，请提供此编号。',
+  'mobile.contact.sent_reference_label': '咨询编号',
   'mobile.contact.subject_label': '主题（可选）',
   'mobile.contact.subject_too_long': '主题不能超过{\$max}个字符。',
   'mobile.contact.submit': '发送',
@@ -10163,6 +10200,10 @@ const _zhHantSources = <String, String>{
   'mobile.contact.email_too_long': '電子郵件地址過長。',
   'mobile.contact.sent_description': '回覆會寄到您填寫的電子郵件地址。',
   'mobile.contact.sent_heading': '您的訊息已傳送',
+  'mobile.contact.sent_reference_copied': '已複製諮詢編號。',
+  'mobile.contact.sent_reference_copy': '複製諮詢編號',
+  'mobile.contact.sent_reference_help': '再次就這則訊息聯絡本網站時，請提供此編號。',
+  'mobile.contact.sent_reference_label': '諮詢編號',
   'mobile.contact.subject_label': '主旨（選填）',
   'mobile.contact.subject_too_long': '主旨不能超過{\$max}個字元。',
   'mobile.contact.submit': '傳送',
