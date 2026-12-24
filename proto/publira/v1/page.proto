@@ -15,6 +15,8 @@ message ListPublishedPagesRequest {
   string locale = 2;
 }
 
+// Every published page flagged for the footer, oldest first. A tenant holds at
+// most 1000 pages, drafts included, so the list is never paged.
 message ListPublishedPagesResponse {
   repeated publira.types.v1.Page pages = 1;
 }
@@ -25,7 +27,8 @@ message ListPublishedPageSlugsRequest {
 
 // Every published page's slug, footer or not, in storage form ("/privacy").
 // The public site's proxy holds the whole set to decide whether a path names a
-// page, so it is one unpaginated answer rather than a list to browse.
+// page, so it is one unpaginated answer rather than a list to browse. A tenant
+// holds at most 1000 pages, drafts included, and the answer names no more.
 message ListPublishedPageSlugsResponse {
   repeated string slugs = 1;
 }

@@ -78,6 +78,8 @@ func (x *ListPublishedPagesRequest) GetLocale() string {
 	return ""
 }
 
+// Every published page flagged for the footer, oldest first. A tenant holds at
+// most 1000 pages, drafts included, so the list is never paged.
 type ListPublishedPagesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Pages         []*v1.Page             `protobuf:"bytes,1,rep,name=pages,proto3" json:"pages,omitempty"`
@@ -168,7 +170,8 @@ func (x *ListPublishedPageSlugsRequest) GetTenant() *v1.TenantContext {
 
 // Every published page's slug, footer or not, in storage form ("/privacy").
 // The public site's proxy holds the whole set to decide whether a path names a
-// page, so it is one unpaginated answer rather than a list to browse.
+// page, so it is one unpaginated answer rather than a list to browse. A tenant
+// holds at most 1000 pages, drafts included, and the answer names no more.
 type ListPublishedPageSlugsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Slugs         []string               `protobuf:"bytes,1,rep,name=slugs,proto3" json:"slugs,omitempty"`

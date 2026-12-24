@@ -86,6 +86,12 @@ func TestCreatePageReportsATakenSlugByConstraint(t *testing.T) {
 			now := time.Now().UTC().Truncate(time.Microsecond)
 			client, mock, sessionToken := newPageClient(t, tenantID, userID, now)
 			mock.ExpectBegin()
+			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockTenantForPages)).
+				WithArgs(tenantID).
+				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(tenantID))
+			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountPagesForTenant)).
+				WithArgs(tenantID).
+				WillReturnRows(sqlmock.NewRows([]string{"page_count"}).AddRow(0))
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreatePage)).
 				WithArgs(sqlmock.AnyArg(), tenantID, "/about", false).
 				WillReturnError(tt.err)

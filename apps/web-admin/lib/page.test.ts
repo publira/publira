@@ -399,6 +399,26 @@ describe("createPage", () => {
     expect(result).toMatchObject({ field: "slug", ok: false });
   });
 
+  it("tells the operator to delete a page once the tenant holds the most it may", async () => {
+    mockCreatePage.mockRejectedValue(
+      new ConnectError("page limit", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "PAGE_LIMIT" },
+        },
+      ])
+    );
+
+    const { createPage } = await import("./page");
+    const result = await createPage({ ...input, slug: "/help" }, "en");
+
+    expect(result).toEqual({
+      message:
+        "This site already holds as many pages as it may. Delete one it no longer needs, then try again.",
+      ok: false,
+    });
+  });
+
   it("leaves a failure that is not about the slug on the form", async () => {
     mockCreatePage.mockRejectedValue(
       new ConnectError("unavailable", Code.Unavailable)

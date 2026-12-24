@@ -292,6 +292,8 @@ type Querier interface {
 	// user is removed or demoted.
 	CountOtherActiveTenantAdmins(ctx context.Context, arg CountOtherActiveTenantAdminsParams) (int32, error)
 	CountPageTranslations(ctx context.Context, arg CountPageTranslationsParams) (int32, error)
+	// Drafts included, since each can be published without another create.
+	CountPagesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	CountPendingEndUsersAcrossTenants(ctx context.Context) (int32, error)
 	// The size of the approval queue, for the console navigation that carries it on
 	// every screen. Counting is a query of its own rather than the length of a
@@ -3567,7 +3569,7 @@ type Querier interface {
 	// A page with any published translation in a locale the tenant offers is
 	// served in every locale, so the locale handed to published_page_translation_for
 	// does not matter here.
-	ListPublishedPageSlugsForTenant(ctx context.Context, tenantID uuid.UUID) ([]string, error)
+	ListPublishedPageSlugsForTenant(ctx context.Context, arg ListPublishedPageSlugsForTenantParams) ([]string, error)
 	// The versions among the given ids that the tenant has published, current or
 	// superseded, each with its page. A draft is left out: no reader was shown it.
 	ListPublishedPageVersionsByIDsForTenant(ctx context.Context, arg ListPublishedPageVersionsByIDsForTenantParams) ([]ListPublishedPageVersionsByIDsForTenantRow, error)
@@ -4767,6 +4769,11 @@ type Querier interface {
 	// does not hold back the foreign key checks every write naming the tenant
 	// makes.
 	LockTenantForCoinPacks(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
+	// Serializes the creates of one tenant, so two of them cannot both count one
+	// short of the cap and both be stored. NO KEY UPDATE rather than UPDATE, so it
+	// does not hold back the foreign key checks every write naming the tenant
+	// makes.
+	LockTenantForPages(ctx context.Context, tenantID uuid.UUID) (uuid.UUID, error)
 	// Taken by a reader's icon change before it reads the policy, which is the
 	// next statement rather than this one: READ COMMITTED freezes a statement's
 	// snapshot when it starts, so a read waiting on the lock here would still see

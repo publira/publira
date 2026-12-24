@@ -33,6 +33,20 @@ func (q *Queries) CountPageTranslations(ctx context.Context, arg CountPageTransl
 	return translations, err
 }
 
+const CountPagesForTenant = `-- name: CountPagesForTenant :one
+SELECT COUNT(*)::int4 AS page_count
+FROM pages
+WHERE tenant_id = $1
+`
+
+// Drafts included, since each can be published without another create.
+func (q *Queries) CountPagesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error) {
+	row := q.db.QueryRowContext(ctx, CountPagesForTenant, tenantID)
+	var page_count int32
+	err := row.Scan(&page_count)
+	return page_count, err
+}
+
 const CreatePage = `-- name: CreatePage :one
 INSERT INTO pages (id, tenant_id, slug, display_in_footer)
 VALUES ($1, $2, $3, $4)
@@ -838,15 +852,21 @@ FROM pages p
 WHERE p.tenant_id = $1
 	AND published_page_translation_for(p.id, t.default_locale) IS NOT NULL
 ORDER BY p.slug ASC
+LIMIT $2
 `
+
+type ListPublishedPageSlugsForTenantParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	Limit    int32     `json:"limit"`
+}
 
 // Every published page, footer or not: the public site routes a path to a page
 // by this set, so a page left out of the footer is still reachable at its slug.
 // A page with any published translation in a locale the tenant offers is
 // served in every locale, so the locale handed to published_page_translation_for
 // does not matter here.
-func (q *Queries) ListPublishedPageSlugsForTenant(ctx context.Context, tenantID uuid.UUID) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, ListPublishedPageSlugsForTenant, tenantID)
+func (q *Queries) ListPublishedPageSlugsForTenant(ctx context.Context, arg ListPublishedPageSlugsForTenantParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedPageSlugsForTenant, arg.TenantID, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -874,12 +894,14 @@ FROM pages p
 	JOIN page_translations pt ON pt.id = published_page_translation_for(p.id, $1)
 WHERE p.tenant_id = $2
 	AND p.display_in_footer = true
-ORDER BY p.created_at ASC
+ORDER BY p.created_at ASC, p.id ASC
+LIMIT $3
 `
 
 type ListPublishedPagesForTenantParams struct {
 	Locale   string    `json:"locale"`
 	TenantID uuid.UUID `json:"tenant_id"`
+	Limit    int32     `json:"limit"`
 }
 
 type ListPublishedPagesForTenantRow struct {
@@ -891,7 +913,7 @@ type ListPublishedPagesForTenantRow struct {
 // reader navigates to them from. Each page is listed in the translation
 // published_page_translation_for picks for the reader's locale.
 func (q *Queries) ListPublishedPagesForTenant(ctx context.Context, arg ListPublishedPagesForTenantParams) ([]ListPublishedPagesForTenantRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPublishedPagesForTenant, arg.Locale, arg.TenantID)
+	rows, err := q.db.QueryContext(ctx, ListPublishedPagesForTenant, arg.Locale, arg.TenantID, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -945,6 +967,24 @@ type LockPageForTenantParams struct {
 // and those that number a new version of one of its translations.
 func (q *Queries) LockPageForTenant(ctx context.Context, arg LockPageForTenantParams) (uuid.UUID, error) {
 	row := q.db.QueryRowContext(ctx, LockPageForTenant, arg.ID, arg.TenantID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const LockTenantForPages = `-- name: LockTenantForPages :one
+SELECT id
+FROM tenants
+WHERE id = $1
+FOR NO KEY UPDATE
+`
+
+// Serializes the creates of one tenant, so two of them cannot both count one
+// short of the cap and both be stored. NO KEY UPDATE rather than UPDATE, so it
+// does not hold back the foreign key checks every write naming the tenant
+// makes.
+func (q *Queries) LockTenantForPages(ctx context.Context, tenantID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantForPages, tenantID)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err

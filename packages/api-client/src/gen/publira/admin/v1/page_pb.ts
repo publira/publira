@@ -16,7 +16,10 @@ export const file_publira_admin_v1_page: GenFile = /*@__PURE__*/
 
 /**
  * Creates the page together with its translation in the tenant's default
- * locale, titled title, so a page never exists without a translation.
+ * locale, titled title, so a page never exists without a translation. A tenant
+ * that already holds 1000 pages, drafts included, is refused with
+ * failed_precondition and the PAGE_LIMIT reason: another page has to be deleted
+ * first.
  *
  * @generated from message publira.admin.v1.CreatePageRequest
  */

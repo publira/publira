@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/pageslug"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
@@ -30,7 +31,7 @@ func TestPagesListPublishedPagesSuccess(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedPagesForTenant)).
-		WithArgs("en", tenantID).
+		WithArgs("en", tenantID, pageslug.MaxPagesPerTenant).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id", "tenant_id", "slug", "display_in_footer", "created_at", "updated_at",
 			"id", "page_id", "tenant_id", "locale", "title", "published_version_id", "created_at", "updated_at",
@@ -79,7 +80,7 @@ func TestPagesListPublishedPageSlugsSuccess(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedPageSlugsForTenant)).
-		WithArgs(tenantID).
+		WithArgs(tenantID, pageslug.MaxPagesPerTenant).
 		WillReturnRows(sqlmock.NewRows([]string{"slug"}).
 			AddRow("/legal/terms").
 			AddRow("/login").

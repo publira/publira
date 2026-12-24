@@ -26,6 +26,8 @@ Choose **Create page** and fill in:
 
 A page that should no longer be read is unpublished, as described below. A page created by mistake, or no longer needed, can then be deleted, as [Deleting a page](#deleting-a-page) describes.
 
+A tenant holds at most 1,000 pages, drafts included. A page created past that is refused with "This site already holds as many pages as it may. Delete one it no longer needs, then try again."
+
 ## Writing and publishing
 
 The edit screen holds the page's body in an editor that shows it formatted as it is written. The toolbar above it formats the selected text, or the paragraph the cursor is in: **Heading**, **Subheading**, **Bold**, **Italic**, **Strikethrough**, **Code**, **Link**, **Bulleted list**, **Numbered list**, **Quote**, and **Code block**. **Link** asks for the address, and with nothing selected it puts the address itself in as the link. Markdown typed into the editor formats as you type, so `## ` at the start of a line makes a heading and `- ` a bulleted list.

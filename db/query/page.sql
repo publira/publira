@@ -1,3 +1,19 @@
+-- name: LockTenantForPages :one
+-- Serializes the creates of one tenant, so two of them cannot both count one
+-- short of the cap and both be stored. NO KEY UPDATE rather than UPDATE, so it
+-- does not hold back the foreign key checks every write naming the tenant
+-- makes.
+SELECT id
+FROM tenants
+WHERE id = sqlc.arg('tenant_id')
+FOR NO KEY UPDATE;
+
+-- name: CountPagesForTenant :one
+-- Drafts included, since each can be published without another create.
+SELECT COUNT(*)::int4 AS page_count
+FROM pages
+WHERE tenant_id = sqlc.arg('tenant_id');
+
 -- name: CreatePage :one
 -- The caller creates the page's default-locale translation in the same
 -- transaction, so no page is ever stored without one.
@@ -224,7 +240,8 @@ FROM pages p
 	JOIN page_translations pt ON pt.id = published_page_translation_for(p.id, sqlc.arg('locale'))
 WHERE p.tenant_id = sqlc.arg('tenant_id')
 	AND p.display_in_footer = true
-ORDER BY p.created_at ASC;
+ORDER BY p.created_at ASC, p.id ASC
+LIMIT sqlc.arg('limit');
 
 -- name: ListPublishedPageSlugsForTenant :many
 -- Every published page, footer or not: the public site routes a path to a page
@@ -237,7 +254,8 @@ FROM pages p
 	JOIN tenants t ON t.id = p.tenant_id
 WHERE p.tenant_id = sqlc.arg('tenant_id')
 	AND published_page_translation_for(p.id, t.default_locale) IS NOT NULL
-ORDER BY p.slug ASC;
+ORDER BY p.slug ASC
+LIMIT sqlc.arg('limit');
 
 -- name: GetPublishedPageBySlugForTenant :one
 -- Served in the translation ListPublishedPagesForTenant lists, and names its

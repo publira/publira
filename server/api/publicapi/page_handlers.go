@@ -68,6 +68,7 @@ func (s *apiServer) ListPublishedPages(
 	rows, err := s.queriesFor(ctx).ListPublishedPagesForTenant(ctx, dbmodels.ListPublishedPagesForTenantParams{
 		TenantID: tenant.ID,
 		Locale:   readerLocale,
+		Limit:    pageslug.MaxPagesPerTenant,
 	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list published pages", err, "tenant_id", tenant.ID.String())
@@ -90,7 +91,10 @@ func (s *apiServer) ListPublishedPageSlugs(
 		return nil, err
 	}
 
-	rows, err := s.queriesFor(ctx).ListPublishedPageSlugsForTenant(ctx, tenant.ID)
+	rows, err := s.queriesFor(ctx).ListPublishedPageSlugsForTenant(ctx, dbmodels.ListPublishedPageSlugsForTenantParams{
+		TenantID: tenant.ID,
+		Limit:    pageslug.MaxPagesPerTenant,
+	})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list published page slugs", err, "tenant_id", tenant.ID.String())
 	}
