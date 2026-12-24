@@ -203,8 +203,9 @@ ORDER BY c.name DESC,
 LIMIT sqlc.arg('limit');
 
 -- name: ListPublishedCreatorsByIDs :many
--- No ORDER BY: the caller sorts the rows into the id order stage one settled
--- on.
+-- It checks for a published series again because stage one may come from a
+-- search index that lags behind an unpublish. No ORDER BY: the caller sorts
+-- the rows into the id order stage one settled on.
 SELECT c.id,
     c.public_id,
     c.name,
@@ -238,7 +239,23 @@ FROM creators c
         LIMIT 1
     ) civ ON true
 WHERE c.tenant_id = sqlc.arg('tenant_id')
-    AND c.id = ANY(sqlc.arg('ids')::uuid []);
+    AND c.id = ANY(sqlc.arg('ids')::uuid [])
+    AND EXISTS (
+        SELECT 1
+        FROM series_creators sc
+            JOIN series s ON s.id = sc.series_id
+        WHERE sc.creator_id = c.id
+            AND s.tenant_id = c.tenant_id
+            AND s.is_published = true
+            AND s.published_at IS NOT NULL
+            AND s.published_at <= NOW()
+            AND EXISTS (
+                SELECT 1
+                FROM series_surfaces ss
+                WHERE ss.series_id = s.id
+                    AND ss.surface = sqlc.arg('surface')::text
+            )
+    );
 
 -- name: GetPublishedCreatorForTenant :one
 -- A URL names the creator by its public ID and a reader's request by its ID;

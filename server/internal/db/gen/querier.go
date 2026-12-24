@@ -3369,8 +3369,9 @@ type Querier interface {
 	// the published series count for the ids stage one settled on.
 	ListPublishedCreatorIDsByNameAsc(ctx context.Context, arg ListPublishedCreatorIDsByNameAscParams) ([]uuid.UUID, error)
 	ListPublishedCreatorIDsByNameDesc(ctx context.Context, arg ListPublishedCreatorIDsByNameDescParams) ([]uuid.UUID, error)
-	// No ORDER BY: the caller sorts the rows into the id order stage one settled
-	// on.
+	// It checks for a published series again because stage one may come from a
+	// search index that lags behind an unpublish. No ORDER BY: the caller sorts
+	// the rows into the id order stage one settled on.
 	ListPublishedCreatorsByIDs(ctx context.Context, arg ListPublishedCreatorsByIDsParams) ([]ListPublishedCreatorsByIDsRow, error)
 	// The SQL catalog search backend's creator search. Stage one of the same
 	// two-stage shape ListPublishedCreatorIDsByNameAsc uses, narrowed to the
