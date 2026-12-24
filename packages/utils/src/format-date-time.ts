@@ -8,7 +8,7 @@
 import { toIntlLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 
-/** Default IANA zone when `timeZone` is omitted; mirrors the tenant time zone column default. */
+/** IANA zone a caller passes when it has no tenant zone; mirrors the tenant time zone column default. */
 export const DEFAULT_TIME_ZONE = "UTC";
 
 export interface FormatDateTimeOptions {
@@ -21,9 +21,10 @@ export interface FormatDateTimeOptions {
   locale: Locale;
   /**
    * IANA time zone used for display (e.g. `Europe/Paris`, `America/Los_Angeles`).
-   * Defaults to {@link DEFAULT_TIME_ZONE}.
+   * Required: a formatter that picked one on its own would show the wrong
+   * wall clock on a screen that forgot to pass the tenant's.
    */
-  timeZone?: string;
+  timeZone: string;
 }
 
 export interface FormatPlainDateOptions {
@@ -124,7 +125,7 @@ export const formatDateTime = (
   options: FormatDateTimeOptions
 ): string => {
   const fallback = options.fallback ?? value;
-  const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
+  const { timeZone } = options;
   const intlLocale = toIntlLocale(options.locale);
 
   const instant = parseInstant(value);
@@ -148,7 +149,7 @@ export const formatDate = (
   options: FormatDateTimeOptions
 ): string => {
   const fallback = options.fallback ?? value;
-  const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
+  const { timeZone } = options;
   const intlLocale = toIntlLocale(options.locale);
 
   const instant = parseInstant(value);
@@ -182,7 +183,7 @@ export const formatDateTimeWithWeekday = (
   options: FormatDateTimeOptions
 ): string => {
   const fallback = options.fallback ?? value;
-  const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
+  const { timeZone } = options;
   const intlLocale = toIntlLocale(options.locale);
 
   const instant = parseInstant(value);
@@ -435,12 +436,12 @@ export interface FormatRelativeTimeOptions {
    */
   now?: Temporal.Instant;
   /**
-   * IANA time zone the calendar days are counted in. Defaults to
-   * {@link DEFAULT_TIME_ZONE}. It is what decides where "yesterday" starts:
-   * two timestamps two hours apart are yesterday and today when midnight falls
-   * between them, and a count of elapsed seconds cannot tell.
+   * IANA time zone the calendar days are counted in. Required, because it
+   * decides where "yesterday" starts: two timestamps two hours apart are
+   * yesterday and today when midnight falls between them, and a count of
+   * elapsed seconds cannot tell.
    */
-  timeZone?: string;
+  timeZone: string;
 }
 
 const relativeFormatterCache = new Map<string, Intl.RelativeTimeFormat>();
@@ -560,7 +561,7 @@ export const formatRelativeTime = (
   options: FormatRelativeTimeOptions
 ): string => {
   const fallback = options.fallback ?? value;
-  const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
+  const { timeZone } = options;
 
   const instant = parseInstant(value);
 

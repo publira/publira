@@ -39,6 +39,24 @@ describe("DEFAULT_TIME_ZONE", () => {
   });
 });
 
+describe("the timeZone option", () => {
+  it("is required by every formatter that shows an instant", () => {
+    // Never called: what is under test is that each call fails to type-check.
+    const callsWithoutTimeZone = [
+      // @ts-expect-error timeZone is required
+      () => formatDateTime(UTC_INSTANT, { locale: "en" }),
+      // @ts-expect-error timeZone is required
+      () => formatDate(UTC_INSTANT, { locale: "en" }),
+      // @ts-expect-error timeZone is required
+      () => formatDateTimeWithWeekday(UTC_INSTANT, { locale: "en" }),
+      // @ts-expect-error timeZone is required
+      () => formatRelativeTime(UTC_INSTANT, { locale: "en" }),
+    ];
+
+    expect(callsWithoutTimeZone).toHaveLength(4);
+  });
+});
+
 describe("formatDateTime", () => {
   it("formats the same UTC instant differently per IANA time zone", () => {
     // 10:00 UTC → 19:00 KST, 03:00 PDT (America/Los_Angeles, UTC-7 in March)
@@ -56,15 +74,6 @@ describe("formatDateTime", () => {
     );
   });
 
-  it("defaults timeZone to UTC when omitted", () => {
-    expect(formatDateTime(UTC_INSTANT, { locale: "ja" })).toBe(
-      "2024/03/10 10:00"
-    );
-    expect(
-      formatDateTime(UTC_INSTANT, { locale: "ja", timeZone: DEFAULT_TIME_ZONE })
-    ).toBe(formatDateTime(UTC_INSTANT, { locale: "ja" }));
-  });
-
   it("accepts offset-bearing ISO strings", () => {
     expect(
       formatDateTime("2024-03-10T19:00:00+09:00", {
@@ -75,24 +84,44 @@ describe("formatDateTime", () => {
   });
 
   it("returns fallback for empty or invalid values", () => {
-    expect(formatDateTime("", { fallback: "-", locale: "ja" })).toBe("-");
-    expect(formatDateTime("not-a-date", { fallback: "-", locale: "ja" })).toBe(
-      "-"
-    );
-    expect(formatDateTime("not-a-date", { locale: "ja" })).toBe("not-a-date");
+    expect(
+      formatDateTime("", { fallback: "-", locale: "ja", timeZone: "UTC" })
+    ).toBe("-");
+    expect(
+      formatDateTime("not-a-date", {
+        fallback: "-",
+        locale: "ja",
+        timeZone: "UTC",
+      })
+    ).toBe("-");
+    expect(
+      formatDateTime("not-a-date", { locale: "ja", timeZone: "UTC" })
+    ).toBe("not-a-date");
   });
 
   it("rejects zone-less timestamps (no host-local Date.parse)", () => {
     // Without Z/offset, Instant.from fails; must not interpret via host TZ.
     expect(
-      formatDateTime("2024-03-10T10:00", { fallback: "-", locale: "ja" })
+      formatDateTime("2024-03-10T10:00", {
+        fallback: "-",
+        locale: "ja",
+        timeZone: "UTC",
+      })
     ).toBe("-");
     expect(
-      formatDateTime("2024-03-10T10:00:00", { fallback: "-", locale: "ja" })
+      formatDateTime("2024-03-10T10:00:00", {
+        fallback: "-",
+        locale: "ja",
+        timeZone: "UTC",
+      })
     ).toBe("-");
-    expect(formatDateTime("2024-03-10", { fallback: "-", locale: "ja" })).toBe(
-      "-"
-    );
+    expect(
+      formatDateTime("2024-03-10", {
+        fallback: "-",
+        locale: "ja",
+        timeZone: "UTC",
+      })
+    ).toBe("-");
   });
 
   it("uses the UI locale for Intl instead of a fixed ja-JP", () => {
@@ -155,12 +184,16 @@ describe("formatDateTimeWithWeekday", () => {
   });
 
   it("returns fallback for empty or invalid values", () => {
-    expect(formatDateTimeWithWeekday("", { fallback: "-", locale: "en" })).toBe(
-      "-"
-    );
-    expect(formatDateTimeWithWeekday("not-a-date", { locale: "en" })).toBe(
-      "not-a-date"
-    );
+    expect(
+      formatDateTimeWithWeekday("", {
+        fallback: "-",
+        locale: "en",
+        timeZone: "UTC",
+      })
+    ).toBe("-");
+    expect(
+      formatDateTimeWithWeekday("not-a-date", { locale: "en", timeZone: "UTC" })
+    ).toBe("not-a-date");
   });
 });
 
@@ -179,17 +212,16 @@ describe("formatDate", () => {
     );
   });
 
-  it("defaults timeZone to UTC when omitted", () => {
-    // 23:00Z would already be the next day in any zone ahead of UTC.
-    expect(formatDate("2024-03-10T23:00:00.000Z", { locale: "ja" })).toBe(
-      "2024/03/10"
-    );
-  });
-
   it("returns fallback for empty or invalid values", () => {
-    expect(formatDate("", { fallback: "-", locale: "ja" })).toBe("-");
-    expect(formatDate("not-a-date", { fallback: "-", locale: "ja" })).toBe("-");
-    expect(formatDate("2024-03-10", { fallback: "-", locale: "ja" })).toBe("-");
+    expect(
+      formatDate("", { fallback: "-", locale: "ja", timeZone: "UTC" })
+    ).toBe("-");
+    expect(
+      formatDate("not-a-date", { fallback: "-", locale: "ja", timeZone: "UTC" })
+    ).toBe("-");
+    expect(
+      formatDate("2024-03-10", { fallback: "-", locale: "ja", timeZone: "UTC" })
+    ).toBe("-");
   });
 
   it("uses the UI locale for Intl instead of a fixed ja-JP", () => {
@@ -493,19 +525,22 @@ describe("formatPlainDate", () => {
 });
 
 describe("formatRelativeTime", () => {
-  /** 2026-09-09 12:00 in UTC, the zone these cases fall back to. */
-  const now = Temporal.Instant.from("2026-09-09T12:00:00Z");
+  const options = {
+    locale: "en",
+    now: Temporal.Instant.from("2026-09-09T12:00:00Z"),
+    timeZone: "UTC",
+  } as const;
 
   it("counts seconds, minutes, and hours below a day", () => {
-    expect(
-      formatRelativeTime("2026-09-09T11:59:30Z", { locale: "en", now })
-    ).toBe("30 seconds ago");
-    expect(
-      formatRelativeTime("2026-09-09T11:45:00Z", { locale: "en", now })
-    ).toBe("15 minutes ago");
-    expect(
-      formatRelativeTime("2026-09-09T09:00:00Z", { locale: "en", now })
-    ).toBe("3 hours ago");
+    expect(formatRelativeTime("2026-09-09T11:59:30Z", options)).toBe(
+      "30 seconds ago"
+    );
+    expect(formatRelativeTime("2026-09-09T11:45:00Z", options)).toBe(
+      "15 minutes ago"
+    );
+    expect(formatRelativeTime("2026-09-09T09:00:00Z", options)).toBe(
+      "3 hours ago"
+    );
   });
 
   it("says yesterday once the calendar day changes, not after 24 hours", () => {
@@ -514,6 +549,7 @@ describe("formatRelativeTime", () => {
       formatRelativeTime("2026-09-08T23:00:00Z", {
         locale: "en",
         now: Temporal.Instant.from("2026-09-09T01:00:00Z"),
+        timeZone: "UTC",
       })
     ).toBe("yesterday");
   });
@@ -521,28 +557,28 @@ describe("formatRelativeTime", () => {
   it("words a gap of no whole months in weeks, not as this month", () => {
     // 11 August to 9 September is 29 days and zero whole months, because
     // adding a month to the 11th lands after the 9th.
-    expect(
-      formatRelativeTime("2026-08-11T12:00:00Z", { locale: "en", now })
-    ).toBe("4 weeks ago");
+    expect(formatRelativeTime("2026-08-11T12:00:00Z", options)).toBe(
+      "4 weeks ago"
+    );
     // A day earlier is one whole month, and reads as one.
-    expect(
-      formatRelativeTime("2026-08-09T12:00:00Z", { locale: "en", now })
-    ).toBe("last month");
+    expect(formatRelativeTime("2026-08-09T12:00:00Z", options)).toBe(
+      "last month"
+    );
   });
 
   it("counts days, weeks, months, and years above that", () => {
-    expect(
-      formatRelativeTime("2026-09-06T12:00:00Z", { locale: "en", now })
-    ).toBe("3 days ago");
-    expect(
-      formatRelativeTime("2026-08-26T12:00:00Z", { locale: "en", now })
-    ).toBe("2 weeks ago");
-    expect(
-      formatRelativeTime("2026-01-18T12:00:00Z", { locale: "en", now })
-    ).toBe("7 months ago");
-    expect(
-      formatRelativeTime("2024-09-09T12:00:00Z", { locale: "en", now })
-    ).toBe("2 years ago");
+    expect(formatRelativeTime("2026-09-06T12:00:00Z", options)).toBe(
+      "3 days ago"
+    );
+    expect(formatRelativeTime("2026-08-26T12:00:00Z", options)).toBe(
+      "2 weeks ago"
+    );
+    expect(formatRelativeTime("2026-01-18T12:00:00Z", options)).toBe(
+      "7 months ago"
+    );
+    expect(formatRelativeTime("2024-09-09T12:00:00Z", options)).toBe(
+      "2 years ago"
+    );
   });
 
   it("counts the days in the time zone it is given", () => {
@@ -569,23 +605,19 @@ describe("formatRelativeTime", () => {
 
   it("words the phrase in the UI locale", () => {
     expect(
-      formatRelativeTime("2026-09-06T12:00:00Z", { locale: "ja", now })
+      formatRelativeTime("2026-09-06T12:00:00Z", { ...options, locale: "ja" })
     ).toBe("3 日前");
   });
 
   it("returns fallback for a value that is not an absolute timestamp", () => {
-    expect(formatRelativeTime("", { fallback: "-", locale: "en", now })).toBe(
-      "-"
-    );
+    expect(formatRelativeTime("", { ...options, fallback: "-" })).toBe("-");
     expect(
-      formatRelativeTime("2026-09-09", { fallback: "-", locale: "en", now })
+      formatRelativeTime("2026-09-09", { ...options, fallback: "-" })
     ).toBe("-");
   });
 
   it("falls back to the original value when no fallback is given", () => {
-    expect(formatRelativeTime("not-a-date", { locale: "en", now })).toBe(
-      "not-a-date"
-    );
+    expect(formatRelativeTime("not-a-date", options)).toBe("not-a-date");
   });
 });
 
