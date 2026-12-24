@@ -233,7 +233,7 @@ func TestTickerRoleRunsApplySeriesPublications(t *testing.T) {
 	})
 
 	ticker := pg.OpenTickerDB(t)
-	seriespublications.New(ticker, dbmodels.New(ticker), nil, discardLogger()).RunOnce(ctx)
+	seriespublications.New(ticker, nil, discardLogger()).RunOnce(ctx)
 
 	var applied sql.NullTime
 	if err := pg.DB.QueryRowContext(ctx,
@@ -563,7 +563,7 @@ func TestTickerRoleRunsExpirePinnedAnnouncements(t *testing.T) {
 		sql.NullTime{Time: now.Add(-time.Minute), Valid: true})
 
 	ticker := pg.OpenTickerDB(t)
-	pinnedannouncements.New(dbmodels.New(ticker), nil, discardLogger()).RunOnce(ctx)
+	pinnedannouncements.New(ticker, nil, discardLogger()).RunOnce(ctx)
 
 	var pinned bool
 	if err := pg.DB.QueryRowContext(ctx,

@@ -431,12 +431,13 @@ WHERE pinned
     AND pinned_until <= NOW()
 ORDER BY tenant_id, id;
 
--- name: ClearAnnouncementPin :exec
--- The ticker job's write. It is what makes a boundary stop being due, so a run
--- that was down over one still catches up instead of collecting it. The window
--- is checked again here rather than trusted from the listing: the console may
--- have saved a scheduled announcement with a later pinned_until in the
--- meantime, and that banner is not to be taken down.
+-- name: ClearAnnouncementPin :execrows
+-- The ticker job's write, in the transaction that records the drop it owes. It
+-- is what makes a boundary stop being due, so a run that was down over one
+-- still catches up instead of collecting it. The window is checked again here
+-- rather than trusted from the listing: the console may have saved a scheduled
+-- announcement with a later pinned_until in the meantime, and that banner is
+-- not to be taken down.
 UPDATE announcements
 SET pinned = false
 WHERE tenant_id = sqlc.arg('tenant_id')

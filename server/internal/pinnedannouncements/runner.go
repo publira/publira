@@ -11,6 +11,7 @@ package pinnedannouncements
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 
@@ -19,39 +20,26 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/revalidate"
 )
 
 var tracer = otel.Tracer("github.com/publira/publira/server/internal/pinnedannouncements")
 
-// Queries is the part of the generated querier this runner uses. tickerjobs.New
-// checks its connection with dbroles.RequireEveryTenant because the listing
-// spans every tenant.
-type Queries interface {
-	ListPinnedAnnouncementsDueAcrossTenants(ctx context.Context) ([]dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow, error)
-	ClearAnnouncementPin(ctx context.Context, arg dbmodels.ClearAnnouncementPinParams) error
-}
-
-// Revalidator records Next.js cache tags as owed. *revalidate.Requester
-// satisfies it, and a nil requester of that type is a no-op, so a deployment
-// with revalidation turned off still clears the flags instead of collecting
-// them.
-type Revalidator interface {
-	RevalidateTags(ctx context.Context, tenantID uuid.UUID, tags []string) error
-}
-
 // Runner clears every pinned window that has closed.
 type Runner struct {
-	queries Queries
-	reval   Revalidator
-	logger  *slog.Logger
+	// tickerjobs.New checks db with dbroles.RequireEveryTenant before scheduling
+	// this runner because the listing spans every tenant.
+	db     *sql.DB
+	reval  revalidate.Recorder
+	logger *slog.Logger
 }
 
-// New constructs a runner over queries. reval may be nil.
-func New(queries Queries, reval Revalidator, logger *slog.Logger) *Runner {
+// New constructs a runner over db. reval may be nil.
+func New(db *sql.DB, reval revalidate.Recorder, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Runner{queries: queries, reval: reval, logger: logger}
+	return &Runner{db: db, reval: reval, logger: logger}
 }
 
 // RevalidateTags names what a tenant's site caches its banner under. It is a
@@ -62,7 +50,7 @@ func RevalidateTags(tenantID uuid.UUID) []string {
 	return []string{fmt.Sprintf("tenant:%s:announcements:pinned", tenantID.String())}
 }
 
-// RunOnce clears every window that has closed, one tenant at a time.
+// RunOnce clears every window that has closed, one at a time.
 //
 // The cycle runs under one span so the queries it issues hang off a single
 // trace instead of arriving as one root span per statement.
@@ -70,7 +58,7 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "pinnedannouncements.RunOnce")
 	defer span.End()
 
-	rows, err := r.queries.ListPinnedAnnouncementsDueAcrossTenants(ctx)
+	rows, err := dbmodels.New(r.db).ListPinnedAnnouncementsDueAcrossTenants(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to list pinned announcements due", "error", err)
 		return
@@ -82,51 +70,58 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	span.SetAttributes(attribute.Int("publira.pinned_announcements.due", len(rows)))
 	r.logger.InfoContext(ctx, "found pinned announcements to take down", "count", len(rows))
 
-	byTenant := make(map[uuid.UUID][]dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow)
-	tenants := make([]uuid.UUID, 0)
 	for _, row := range rows {
-		if _, seen := byTenant[row.TenantID]; !seen {
-			tenants = append(tenants, row.TenantID)
-		}
-		byTenant[row.TenantID] = append(byTenant[row.TenantID], row)
-	}
-
-	for _, tenantID := range tenants {
 		if ctx.Err() != nil {
 			return
 		}
-		r.applyTenant(ctx, tenantID, byTenant[tenantID])
-	}
-}
-
-// applyTenant records one tenant's drop and then clears the flags that drop
-// answers for. The order matters: a flag cleared before the drop is owed would
-// never be retried, and the site would keep showing a banner whose window has
-// closed.
-func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListPinnedAnnouncementsDueAcrossTenantsRow) {
-	if r.reval != nil {
-		if err := r.reval.RevalidateTags(ctx, tenantID, RevalidateTags(tenantID)); err != nil {
-			r.logger.WarnContext(ctx, "failed to record a revalidation after a pinned window closed",
-				"tenant_id", tenantID.String(),
-				"announcements", len(rows),
-				"error", err,
-			)
-			return
-		}
-	}
-
-	for _, row := range rows {
-		if err := r.queries.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: row.ID}); err != nil {
-			r.logger.ErrorContext(ctx, "failed to clear an announcement pin",
-				"tenant_id", tenantID.String(),
+		cleared, err := r.takeDown(ctx, row.TenantID, row.ID)
+		if err != nil {
+			// Left pinned, so the next pass tries it again.
+			r.logger.ErrorContext(ctx, "failed to take down a pinned announcement",
+				"tenant_id", row.TenantID.String(),
 				"announcement_id", row.ID.String(),
 				"error", err,
 			)
 			continue
 		}
+		if !cleared {
+			continue
+		}
 		r.logger.InfoContext(ctx, "took down a pinned announcement",
-			"tenant_id", tenantID.String(),
+			"tenant_id", row.TenantID.String(),
 			"announcement_id", row.ID.String(),
 		)
 	}
+}
+
+// takeDown clears one announcement's pin and records the drop it owes, in one
+// transaction: a pin cleared without its drop would never be retried, and the
+// site would keep showing the banner, while a drop recorded without the clear
+// would be recorded again on every pass. It reports false for an announcement
+// the console deleted, unpinned, or gave a later end after the listing: the
+// clear waits on the console's lock and then finds no closed window.
+func (r *Runner) takeDown(ctx context.Context, tenantID, announcementID uuid.UUID) (bool, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("begin transaction: %w", err)
+	}
+	defer tx.Rollback() //nolint:errcheck
+	txq := dbmodels.New(tx)
+
+	cleared, err := txq.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: announcementID})
+	if err != nil {
+		return false, fmt.Errorf("clear announcement pin: %w", err)
+	}
+	if cleared == 0 {
+		return false, nil
+	}
+	if r.reval != nil {
+		if _, err := r.reval.Record(ctx, txq, tenantID, RevalidateTags(tenantID)); err != nil {
+			return false, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("commit transaction: %w", err)
+	}
+	return true, nil
 }

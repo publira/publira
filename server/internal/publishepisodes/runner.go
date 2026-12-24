@@ -48,7 +48,7 @@ var tracer = otel.Tracer("github.com/publira/publira/server/internal/publishepis
 type Runner struct {
 	db         *sql.DB
 	queries    *dbmodels.Queries
-	reval      *revalidate.Requester
+	reval      revalidate.Recorder
 	logger     *slog.Logger
 	maxRetries int
 	// followerPageSize bounds one recipient query. New sets it to
@@ -87,7 +87,9 @@ func RevalidateTags(tenantID uuid.UUID) []string {
 	}
 }
 
-func New(db *sql.DB, queries *dbmodels.Queries, reval *revalidate.Requester, logger *slog.Logger, maxRetries int) *Runner {
+// New constructs a runner over db, and over queries, the querier of db. reval
+// may be nil.
+func New(db *sql.DB, queries *dbmodels.Queries, reval revalidate.Recorder, logger *slog.Logger, maxRetries int) *Runner {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -376,15 +378,14 @@ func (r *Runner) publishEpisode(ctx context.Context, row dbmodels.ListEpisodesRe
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
 	}
+	defer tx.Rollback() //nolint:errcheck
 
 	qtx := r.queries.WithTx(tx)
 	marked, err := qtx.MarkEpisodePublished(ctx, dbmodels.MarkEpisodePublishedParams{TenantID: row.TenantID, EpisodeID: row.EpisodeID})
 	if err != nil {
-		_ = tx.Rollback()
 		return fmt.Errorf("mark episode published: %w", err)
 	}
 	if marked == 0 {
-		_ = tx.Rollback()
 		return backoff.Permanent(errNoLongerDue)
 	}
 	// An episode of a series that is not public owes the announcement the
@@ -393,28 +394,25 @@ func (r *Runner) publishEpisode(ctx context.Context, row dbmodels.ListEpisodesRe
 		TenantID:  row.TenantID,
 		EpisodeID: row.EpisodeID,
 	}); err != nil {
-		_ = tx.Rollback()
 		return fmt.Errorf("record the announcement the episode owes: %w", err)
 	}
 	if err := r.notifyFollowers(ctx, qtx, row); err != nil {
-		_ = tx.Rollback()
 		return fmt.Errorf("notify followers: %w", err)
 	}
 	if err := tenantwebhooks.QueueEpisodePublished(ctx, qtx, row.TenantID, row.EpisodeID); err != nil {
-		_ = tx.Rollback()
 		return fmt.Errorf("queue the episode.published webhook: %w", err)
 	}
 	// The drop rides the transaction that promotes the listing: a run that dies
 	// between the two would otherwise leave an episode published behind a cache
 	// still answering with the schedule.
-	if _, err := r.reval.Record(ctx, qtx, row.TenantID, RevalidateTags(row.TenantID)); err != nil {
-		_ = tx.Rollback()
-		return fmt.Errorf("record cache invalidation: %w", err)
+	if r.reval != nil {
+		if _, err := r.reval.Record(ctx, qtx, row.TenantID, RevalidateTags(row.TenantID)); err != nil {
+			return fmt.Errorf("record cache invalidation: %w", err)
+		}
 	}
 	// So does the sync of the series' search document, whose latest episode,
 	// and whether a free episode is open, may have changed with this one.
 	if err := catalogindex.Queue(ctx, qtx, row.TenantID, catalogindex.SeriesRef(row.SeriesID)); err != nil {
-		_ = tx.Rollback()
 		return fmt.Errorf("queue catalog index sync: %w", err)
 	}
 

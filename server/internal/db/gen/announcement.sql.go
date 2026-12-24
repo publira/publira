@@ -40,7 +40,7 @@ func (q *Queries) AnnouncementHasNotifications(ctx context.Context, arg Announce
 	return has_notifications, err
 }
 
-const ClearAnnouncementPin = `-- name: ClearAnnouncementPin :exec
+const ClearAnnouncementPin = `-- name: ClearAnnouncementPin :execrows
 UPDATE announcements
 SET pinned = false
 WHERE tenant_id = $1
@@ -55,14 +55,18 @@ type ClearAnnouncementPinParams struct {
 	ID       uuid.UUID `json:"id"`
 }
 
-// The ticker job's write. It is what makes a boundary stop being due, so a run
-// that was down over one still catches up instead of collecting it. The window
-// is checked again here rather than trusted from the listing: the console may
-// have saved a scheduled announcement with a later pinned_until in the
-// meantime, and that banner is not to be taken down.
-func (q *Queries) ClearAnnouncementPin(ctx context.Context, arg ClearAnnouncementPinParams) error {
-	_, err := q.db.ExecContext(ctx, ClearAnnouncementPin, arg.TenantID, arg.ID)
-	return err
+// The ticker job's write, in the transaction that records the drop it owes. It
+// is what makes a boundary stop being due, so a run that was down over one
+// still catches up instead of collecting it. The window is checked again here
+// rather than trusted from the listing: the console may have saved a scheduled
+// announcement with a later pinned_until in the meantime, and that banner is
+// not to be taken down.
+func (q *Queries) ClearAnnouncementPin(ctx context.Context, arg ClearAnnouncementPinParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, ClearAnnouncementPin, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const CountAnnouncementAudience = `-- name: CountAnnouncementAudience :one

@@ -151,8 +151,9 @@ func TestListPinnedAnnouncementsDueNamesOnlyClosedWindows(t *testing.T) {
 		t.Fatalf("due = %v, want only the closed window %v", ids, closed)
 	}
 
-	if err := queries.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: closed}); err != nil {
-		t.Fatalf("ClearAnnouncementPin: %v", err)
+	cleared, err := queries.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: closed})
+	if err != nil || cleared != 1 {
+		t.Fatalf("ClearAnnouncementPin = %d, %v, want the pin cleared", cleared, err)
 	}
 	after, err := queries.ListPinnedAnnouncementsDueAcrossTenants(ctx)
 	if err != nil {
@@ -188,8 +189,9 @@ func TestClearAnnouncementPinLeavesAWindowExtendedAfterTheListing(t *testing.T) 
 		t.Fatalf("extend window: %v", err)
 	}
 
-	if err := queries.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: listed}); err != nil {
-		t.Fatalf("ClearAnnouncementPin: %v", err)
+	cleared, err := queries.ClearAnnouncementPin(ctx, dbmodels.ClearAnnouncementPinParams{TenantID: tenantID, ID: listed})
+	if err != nil || cleared != 0 {
+		t.Fatalf("ClearAnnouncementPin = %d, %v, want nothing cleared", cleared, err)
 	}
 	var pinned bool
 	if err := pg.DB.QueryRowContext(ctx, "SELECT pinned FROM announcements WHERE id = $1", listed).Scan(&pinned); err != nil {

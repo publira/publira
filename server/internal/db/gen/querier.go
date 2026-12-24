@@ -168,12 +168,13 @@ type Querier interface {
 	// ClearUploadedReaderIcons for a policy that allows no icon at all, which
 	// clears the presets accounts elected as well.
 	ClearAllReaderIcons(ctx context.Context, tenantID uuid.NullUUID) ([]uuid.UUID, error)
-	// The ticker job's write. It is what makes a boundary stop being due, so a run
-	// that was down over one still catches up instead of collecting it. The window
-	// is checked again here rather than trusted from the listing: the console may
-	// have saved a scheduled announcement with a later pinned_until in the
-	// meantime, and that banner is not to be taken down.
-	ClearAnnouncementPin(ctx context.Context, arg ClearAnnouncementPinParams) error
+	// The ticker job's write, in the transaction that records the drop it owes. It
+	// is what makes a boundary stop being due, so a run that was down over one
+	// still catches up instead of collecting it. The window is checked again here
+	// rather than trusted from the listing: the console may have saved a scheduled
+	// announcement with a later pinned_until in the meantime, and that banner is
+	// not to be taken down.
+	ClearAnnouncementPin(ctx context.Context, arg ClearAnnouncementPinParams) (int64, error)
 	// The episodes RedateEpisodesForSeriesPublication answered, once their
 	// announcements are queued: the outbox owns them from there.
 	ClearEpisodeAnnouncementsOwed(ctx context.Context, arg ClearEpisodeAnnouncementsOwedParams) error
@@ -4574,15 +4575,6 @@ type Querier interface {
 	// snapshot at its start, so a read that waited for the lock in this statement
 	// would still see the rule as it was before the wait.
 	LockSeriesForFreeAfterRule(ctx context.Context, arg LockSeriesForFreeAfterRuleParams) (uuid.UUID, error)
-	// Holds the row of a series the apply-series-publications job is applying
-	// while it owes the publication's webhooks, and answers it only while the
-	// publication is still the one the job listed: public, at the instant the
-	// listing read, passed, and not applied yet. A save that hides, reschedules,
-	// or applies the series updates the same row, so the two take turns. A save
-	// that commits first leaves no row to answer, since a locking read that waited
-	// checks its conditions again against the row the save left; one that comes
-	// second waits until the events have committed ahead of its own.
-	LockSeriesPublicationDue(ctx context.Context, arg LockSeriesPublicationDueParams) (uuid.UUID, error)
 	// Serialises the begins of the storefront sign-ins one origin makes on the
 	// tenant for the rest of the transaction, as LockUserWebauthnCeremonies does
 	// an account's, so two begins arriving together cannot each count the same
@@ -4892,9 +4884,16 @@ type Querier interface {
 	// notification projects onto the same content_events row rather than a second
 	// completion for the same member and episode.
 	MarkPublishedEpisodeAsRead(ctx context.Context, arg MarkPublishedEpisodeAsReadParams) (EpisodeRead, error)
-	// The instant is compared again so that a series rescheduled into the future
-	// between the listing and this mark keeps its drop owed for the new instant.
-	MarkSeriesPublicationRevalidated(ctx context.Context, arg MarkSeriesPublicationRevalidatedParams) error
+	// The first write of the transaction in which the apply-series-publications
+	// job applies a publication, so it holds the series until everything that
+	// publication owes has committed with it. It marks the series only while the
+	// publication is still the one the job listed: public, at the instant the
+	// listing read, passed, and not applied yet. A save that hides, reschedules,
+	// or applies the series updates the same row, so the two take turns. A save
+	// that commits first leaves no row to mark, since an update that waited checks
+	// its conditions again against the row the save left; one that comes second
+	// waits until the publication's events have committed ahead of its own.
+	MarkSeriesPublicationRevalidated(ctx context.Context, arg MarkSeriesPublicationRevalidatedParams) (int64, error)
 	MarkTenantAdminInvitationAccepted(ctx context.Context, arg MarkTenantAdminInvitationAcceptedParams) (TenantAdminInvitation, error)
 	// Marks a suspended tenant for the worker to erase, keeping the time of the
 	// first request when it is asked again. No row for a tenant that is not
@@ -5899,9 +5898,10 @@ type Querier interface {
 	// save stores, which names the publication it applies: it differs each time the
 	// series is made public, even with the same instant. continues_publication
 	// answers whether that publication is instead one the series was already
-	// public at, which the job had yet to apply and may already have announced
-	// under its instant: the save then names it by that instant, which
-	// withdrawn_published_at carries, as the job does.
+	// public at, which the job had yet to apply. The job of the previous release
+	// may already have announced it under its instant without marking it: the save
+	// then names it by that instant, which withdrawn_published_at carries, as the
+	// job does.
 	//
 	// withdraws_publication answers whether this save takes a public series off
 	// the site, and the two withdrawn_ columns are the publication it ends: its

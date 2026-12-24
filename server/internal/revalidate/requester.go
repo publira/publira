@@ -27,6 +27,16 @@ type OutboxQuerier interface {
 	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
 }
 
+// Recorder records Next.js cache tags as owed, on the querier of the
+// transaction that makes them stale. It is what a ticker job takes: the job
+// runs inside the worker, whose drain sends the record seconds later, so it
+// attempts nothing itself. *Requester satisfies it, and a nil *Requester
+// records nothing, so a deployment with revalidation turned off still marks
+// what is due instead of collecting it.
+type Recorder interface {
+	Record(ctx context.Context, q OutboxQuerier, tenantID uuid.UUID, tags []string) (Owed, error)
+}
+
 // Owed is an invalidation that is recorded and not yet sent. The zero value is
 // nothing owed, so a caller that could not record one may still pass it to
 // [Requester.Send].
