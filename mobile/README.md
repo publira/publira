@@ -411,6 +411,7 @@ PUBLIRA_MOBILE_SCREENSHOT_READER= pnpm screenshot:mobile /sign-in
 - An episode the device never saved saying so instead of failing blankly
 - A paid episode saved by a member closing again once they sign out, and leaving the device once the API takes the grant back
 - An episode opening on the page the API already held for the member, and the page they turn to reaching the API
+- An episode in progress in the reading history opening on the page it names
 - An episode reopening on its saved page once the API is gone
 - A notification and an announcement opened by the seed member, and the read mark each sends reaching the API
 - Every page the storefront's footer lists opening from the account screen

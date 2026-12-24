@@ -282,17 +282,22 @@
       ]
     },
     {
-      "name": "Finished-reading history",
+      "name": "Reading history: the episodes in progress and the finished ones",
       "web": {
         "routes": ["api/v1/episodes/[episode_id]/read"],
         "rpcs": ["MarkEpisodeAsRead", "ListMyEpisodeReads"]
       },
       "mobile": {
         "routes": ["/account/reading-history"],
-        "rpcs": ["MarkEpisodeAsRead", "ListMyEpisodeReads"]
+        "rpcs": [
+          "MarkEpisodeAsRead",
+          "ListMyEpisodeReads",
+          "ListMyRecentSeries"
+        ]
       },
       "sharedRecord": true,
       "tests": [
+        "an episode left partway is reopened from the history",
         "the seed member finishes an episode and the API records it",
         "an episode the seed member finished is in their history"
       ]

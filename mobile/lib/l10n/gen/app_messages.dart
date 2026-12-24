@@ -3801,6 +3801,24 @@ final class AppMessages {
     return _format('mobile.reading_history.finished_at', {'date': date});
   }
 
+  /// `mobile.reading_history.finished_heading`
+  String get readingHistoryFinishedHeading {
+    return _format('mobile.reading_history.finished_heading');
+  }
+
+  /// `mobile.reading_history.in_progress_heading`
+  String get readingHistoryInProgressHeading {
+    return _format('mobile.reading_history.in_progress_heading');
+  }
+
+  /// `mobile.reading_history.in_progress_page`
+  String readingHistoryInProgressPage({required num count, required num page}) {
+    return _format('mobile.reading_history.in_progress_page', {
+      'count': count,
+      'page': page,
+    });
+  }
+
   /// `mobile.reading_history.open_series`
   String get readingHistoryOpenSeries {
     return _format('mobile.reading_history.open_series');
@@ -5940,13 +5958,18 @@ const _jaSources = <String, String>{
   'mobile.ranking.title': 'ランキング',
   'mobile.ranking.title_genre': '{\$genre}ランキング',
   'mobile.reading_history.account_description':
-      'どこで読んだものも含め、読み終えたエピソードを確認できます。',
+      '読みかけのエピソードと読み終えたエピソードを、どこで読んだものも含めて確認できます。',
   'mobile.reading_history.empty':
-      'まだ読み終えたエピソードはありません。最後まで読んだエピソードは、ログインしたどの端末でもここに表示されます。',
+      'まだ読書履歴がありません。読み始めたエピソードや読み終えたエピソードは、ログインしたどの端末でもここに表示されます。',
   'mobile.reading_history.failed': '読書履歴を表示できませんでした。もう一度お試しください。',
   'mobile.reading_history.finished_at': '{\$date}に読了',
+  'mobile.reading_history.finished_heading': '読了',
+  'mobile.reading_history.in_progress_heading': '読みかけ',
+  'mobile.reading_history.in_progress_page':
+      '全{\$count :integer}ページ中{\$page :integer}ページ目',
   'mobile.reading_history.open_series': 'シリーズを開く',
-  'mobile.reading_history.sign_in_prompt': 'ログインすると、読み終えたエピソードを確認できます。',
+  'mobile.reading_history.sign_in_prompt':
+      'ログインすると、読みかけのエピソードと読み終えたエピソードを確認できます。',
   'mobile.reading_history.title': '読書履歴',
   'mobile.recommended.load_failed': 'おすすめ作品を表示できませんでした。もう一度お試しください。',
   'mobile.recommended.title': 'おすすめ作品',
@@ -7209,15 +7232,19 @@ const _enSources = <String, String>{
   'mobile.ranking.title': 'Ranking',
   'mobile.ranking.title_genre': '{\$genre} ranking',
   'mobile.reading_history.account_description':
-      'Episodes you have finished, wherever you read them.',
+      'Episodes you are partway through or have finished, wherever you read them.',
   'mobile.reading_history.empty':
-      'You have not finished any episodes yet. Episodes you read to the end appear here on every device you sign in on.',
+      'No reading history yet. Episodes you start or finish appear here on every device you sign in on.',
   'mobile.reading_history.failed':
       'Could not show your reading history. Try again.',
   'mobile.reading_history.finished_at': 'Finished {\$date}',
+  'mobile.reading_history.finished_heading': 'Finished',
+  'mobile.reading_history.in_progress_heading': 'In progress',
+  'mobile.reading_history.in_progress_page':
+      'Page {\$page :integer} of {\$count :integer}',
   'mobile.reading_history.open_series': 'Open the series',
   'mobile.reading_history.sign_in_prompt':
-      'Sign in to see the episodes you have finished.',
+      'Sign in to see the episodes you are partway through and the ones you have finished.',
   'mobile.reading_history.title': 'Reading history',
   'mobile.recommended.load_failed':
       'Could not show the recommended works. Try again.',
@@ -8398,13 +8425,18 @@ const _koSources = <String, String>{
   'mobile.ranking.title': '랭킹',
   'mobile.ranking.title_genre': '{\$genre} 랭킹',
   'mobile.reading_history.account_description':
-      '어디에서 읽었든 다 읽은 에피소드를 확인할 수 있습니다.',
+      '어디에서 읽었든 읽고 있는 에피소드와 다 읽은 에피소드를 확인할 수 있습니다.',
   'mobile.reading_history.empty':
-      '아직 다 읽은 에피소드가 없습니다. 끝까지 읽은 에피소드는 로그인한 모든 기기에서 여기에 표시됩니다.',
+      '아직 읽은 기록이 없습니다. 읽기 시작했거나 다 읽은 에피소드는 로그인한 모든 기기에서 여기에 표시됩니다.',
   'mobile.reading_history.failed': '읽은 기록을 표시할 수 없습니다. 다시 시도해 주세요.',
   'mobile.reading_history.finished_at': '{\$date}에 완독',
+  'mobile.reading_history.finished_heading': '완독',
+  'mobile.reading_history.in_progress_heading': '읽는 중',
+  'mobile.reading_history.in_progress_page':
+      '전체 {\$count :integer}페이지 중 {\$page :integer}페이지',
   'mobile.reading_history.open_series': '시리즈 열기',
-  'mobile.reading_history.sign_in_prompt': '로그인하면 다 읽은 에피소드를 볼 수 있습니다.',
+  'mobile.reading_history.sign_in_prompt':
+      '로그인하면 읽고 있는 에피소드와 다 읽은 에피소드를 볼 수 있습니다.',
   'mobile.reading_history.title': '읽은 기록',
   'mobile.recommended.load_failed': '추천 작품을 표시할 수 없습니다',
   'mobile.recommended.title': '추천 작품',
@@ -9444,12 +9476,16 @@ const _zhHansSources = <String, String>{
   'mobile.ranking.rank_position': '第{\$rank}名',
   'mobile.ranking.title': '排行榜',
   'mobile.ranking.title_genre': '{\$genre}排行榜',
-  'mobile.reading_history.account_description': '查看您读完的章节，无论在哪里阅读。',
-  'mobile.reading_history.empty': '您还没有读完任何章节。读到最后的章节会显示在您登录的每台设备上。',
+  'mobile.reading_history.account_description': '查看您正在阅读和已读完的章节，无论在哪里阅读。',
+  'mobile.reading_history.empty': '暂无阅读记录。您开始阅读或读完的章节会显示在您登录的每台设备上。',
   'mobile.reading_history.failed': '无法显示您的阅读记录。请重试。',
   'mobile.reading_history.finished_at': '{\$date}读完',
+  'mobile.reading_history.finished_heading': '已读完',
+  'mobile.reading_history.in_progress_heading': '正在阅读',
+  'mobile.reading_history.in_progress_page':
+      '第{\$page :integer}页，共{\$count :integer}页',
   'mobile.reading_history.open_series': '打开系列',
-  'mobile.reading_history.sign_in_prompt': '登录后即可查看您读完的章节。',
+  'mobile.reading_history.sign_in_prompt': '登录后即可查看您正在阅读和已读完的章节。',
   'mobile.reading_history.title': '阅读记录',
   'mobile.recommended.load_failed': '无法显示推荐作品。',
   'mobile.recommended.title': '推荐作品',
@@ -10463,12 +10499,16 @@ const _zhHantSources = <String, String>{
   'mobile.ranking.rank_position': '第{\$rank}名',
   'mobile.ranking.title': '排行榜',
   'mobile.ranking.title_genre': '{\$genre}排行榜',
-  'mobile.reading_history.account_description': '查看您讀完的章節，無論在哪裡閱讀。',
-  'mobile.reading_history.empty': '您還沒有讀完任何章節。讀到最後的章節會顯示在您登入的每台裝置上。',
+  'mobile.reading_history.account_description': '查看您正在閱讀和已讀完的章節，無論在哪裡閱讀。',
+  'mobile.reading_history.empty': '目前沒有閱讀記錄。您開始閱讀或讀完的章節會顯示在您登入的每台裝置上。',
   'mobile.reading_history.failed': '無法顯示您的閱讀記錄。請重試。',
   'mobile.reading_history.finished_at': '{\$date}讀完',
+  'mobile.reading_history.finished_heading': '已讀完',
+  'mobile.reading_history.in_progress_heading': '正在閱讀',
+  'mobile.reading_history.in_progress_page':
+      '第{\$page :integer}頁，共{\$count :integer}頁',
   'mobile.reading_history.open_series': '開啟系列',
-  'mobile.reading_history.sign_in_prompt': '登入後即可查看您讀完的章節。',
+  'mobile.reading_history.sign_in_prompt': '登入後即可查看您正在閱讀和已讀完的章節。',
   'mobile.reading_history.title': '閱讀記錄',
   'mobile.recommended.load_failed': '無法顯示推薦作品。',
   'mobile.recommended.title': '推薦作品',

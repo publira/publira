@@ -2693,6 +2693,44 @@ void main() {
       });
     });
 
+    testApp('an episode left partway is reopened from the history', (
+      tester,
+    ) async {
+      await withFailureScreenshot(tester, 'fixture-history-resume', () async {
+        const episodeId = ConnectFixtureServer.seedEpisodeId;
+        server
+          ..readingPositions = {episodeId: 1}
+          ..recentSeries = [
+            ConnectFixtureServer.populatedRecentSeries().single
+              ..position = pb.ReadingPosition(
+                episodeId: ConnectFixtureServer.internalIdOf(episodeId),
+                pageIndex: 1,
+                pageCount: ConnectFixtureServer.seedEpisodePageCount,
+              ),
+          ];
+        await pumpApp(
+          tester,
+          session: memberSession(),
+          initialLocation: AppRoutes.accountReadingHistory,
+        );
+        final row = find.byKey(
+          const ValueKey('reading-history-in-progress-$episodeId'),
+        );
+        await pumpUntilRouteSettled(tester, row);
+
+        await tapReachable(tester, row);
+        await pumpUntilRouteSettled(
+          tester,
+          find.byKey(const ValueKey('episode-page-view')),
+        );
+        expect(
+          find.text('2 / ${ConnectFixtureServer.seedEpisodePageCount}'),
+          findsOneWidget,
+        );
+        await pumpUntilNoPendingFrameCallbacks(tester);
+      });
+    });
+
     testApp('the page a member turns to is recorded at the API', (
       tester,
     ) async {

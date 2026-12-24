@@ -34,9 +34,21 @@ void main() {
     readAt: DateTime.utc(2026, 9, 1, 12),
   );
 
+  RecentSeriesItem recent(int orderIndex, {int? pageIndex}) => RecentSeriesItem(
+    series: series,
+    episode: read(orderIndex).episode,
+    position: pageIndex == null
+        ? null
+        : SavedPosition(pageIndex: pageIndex, pageCount: 12),
+  );
+
   final list = find.byKey(const ValueKey('reading-history-list'));
   Finder row(int orderIndex) =>
       find.byKey(ValueKey('reading-history-row-${series.id}-ep-$orderIndex'));
+
+  Finder inProgressRow(int orderIndex) => find.byKey(
+    ValueKey('reading-history-in-progress-${series.id}-ep-$orderIndex'),
+  );
 
   late GoRouter router;
   late FakeCatalogRepository catalog;
@@ -370,5 +382,206 @@ void main() {
 
     expect(row(1), findsNothing);
     expect(catalog.episodeReadsTokens, ['', '']);
+  });
+
+  group('the episodes in progress', () {
+    testWidgets('stand above the finished ones with the page they stopped on', (
+      tester,
+    ) async {
+      catalog
+        ..recentSeries = [recent(2, pageIndex: 3)]
+        ..episodeReads = [read(1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, list);
+
+      for (final copy in ['#2 Episode 2', series.title, 'Page 4 of 12']) {
+        expect(
+          find.descendant(of: inProgressRow(2), matching: find.text(copy)),
+          findsOne,
+        );
+      }
+      final heights = [
+        for (final finder in [
+          find.text('In progress'),
+          inProgressRow(2),
+          find.text('Finished'),
+          row(1),
+        ])
+          tester.getTopLeft(finder).dy,
+      ];
+      expect(heights, [...heights]..sort());
+    });
+
+    testWidgets('leave out a next episode the reader never opened', (
+      tester,
+    ) async {
+      catalog
+        ..recentSeries = [recent(2)]
+        ..episodeReads = [read(1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, row(1));
+
+      expect(inProgressRow(2), findsNothing);
+      expect(find.text('In progress'), findsNothing);
+    });
+
+    testWidgets('are listed for a reader who has finished nothing', (
+      tester,
+    ) async {
+      catalog.recentSeries = [recent(1, pageIndex: 3)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, inProgressRow(1));
+
+      expect(find.byKey(const ValueKey('reading-history-empty')), findsNothing);
+      expect(find.text('Finished'), findsNothing);
+    });
+
+    testWidgets('open on the page the reader stopped on', (tester) async {
+      final episodeId = '${series.id}-ep-1';
+      catalog
+        ..recentSeries = [recent(1, pageIndex: 1)]
+        ..readingPositions = {episodeKey(series.id, episodeId): 1};
+      await pumpApp(tester);
+      await pumpUntilFound(tester, inProgressRow(1));
+
+      await tester.tap(inProgressRow(1));
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('episode-page-view')),
+      );
+
+      expect(
+        router.state.uri.path,
+        AppTab.account.locate(
+          AppRoutes.episodeViewerPath(series.id, episodeId),
+        ),
+      );
+      expect(find.textContaining(RegExp(r'^2 / ')), findsOne);
+    });
+
+    testWidgets('move to the finished ones once the reader is back', (
+      tester,
+    ) async {
+      catalog.recentSeries = [recent(1, pageIndex: 1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, inProgressRow(1));
+      await tester.tap(inProgressRow(1));
+      await pumpUntilRouteSettled(
+        tester,
+        find.byKey(const ValueKey('episode-page-view')),
+      );
+
+      catalog
+        ..recentSeries = []
+        ..episodeReads = [read(1)];
+      router.pop();
+      await pumpUntilFound(tester, row(1));
+
+      expect(inProgressRow(1), findsNothing);
+    });
+
+    testWidgets('follow a write that lands after the reader is back', (
+      tester,
+    ) async {
+      catalog.recentSeries = [recent(1, pageIndex: 1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, inProgressRow(1));
+
+      catalog
+        ..recentSeries = []
+        ..episodeReads = [read(1)];
+      await catalog.markEpisodeAsRead(
+        '${series.id}-ep-1',
+        episodeInternalId: '${series.id}-ep-1',
+      );
+      await pumpUntilFound(tester, row(1));
+
+      expect(inProgressRow(1), findsNothing);
+    });
+
+    testWidgets('wait for the tab to come back to follow another tab', (
+      tester,
+    ) async {
+      catalog.recentSeries = [recent(1, pageIndex: 1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, inProgressRow(1));
+      await tester.tap(find.byKey(const ValueKey('tab-library')));
+      await tester.pump();
+      final reads = catalog.episodeReadsTokens.length;
+
+      catalog.recentSeries = [recent(1, pageIndex: 5)];
+      for (var page = 2; page <= 5; page++) {
+        await catalog.saveReadingPosition(
+          series.id,
+          '${series.id}-ep-1',
+          page,
+          episodeInternalId: '${series.id}-ep-1',
+        );
+      }
+      await tester.pump();
+      expect(catalog.episodeReadsTokens, hasLength(reads));
+
+      await tester.tap(find.byKey(const ValueKey('tab-account')));
+      await pumpUntilFound(tester, find.text('Page 6 of 12'));
+      expect(catalog.episodeReadsTokens, hasLength(reads + 1));
+    });
+
+    testWidgets('offer a retry above the finished ones when unread', (
+      tester,
+    ) async {
+      catalog
+        ..recentSeries = [recent(2, pageIndex: 3)]
+        ..recentSeriesError = const CatalogFailure(
+          CatalogFailureKind.unexpected,
+        )
+        ..episodeReads = [read(1)];
+      await pumpApp(tester);
+      await pumpUntilFound(tester, row(1));
+
+      expect(
+        find.text('Could not show what you were reading. Try again.'),
+        findsOne,
+      );
+
+      catalog.recentSeriesError = null;
+      await tester.tap(
+        find.byKey(const ValueKey('reading-history-in-progress-retry')),
+      );
+      await pumpUntilFound(tester, inProgressRow(2));
+      expect(row(1), findsOne);
+    });
+
+    testWidgets('stay on screen when the finished ones are unread', (
+      tester,
+    ) async {
+      catalog
+        ..recentSeries = [recent(2, pageIndex: 3)]
+        ..episodeReads = [read(1)]
+        ..episodeReadsError = const CatalogFailure(
+          CatalogFailureKind.unexpected,
+        );
+      await pumpApp(tester);
+      await pumpUntilFound(tester, inProgressRow(2));
+
+      catalog.episodeReadsError = null;
+      await tester.tap(
+        find.byKey(const ValueKey('reading-history-finished-retry')),
+      );
+      await pumpUntilFound(tester, row(1));
+      expect(inProgressRow(2), findsOne);
+    });
+
+    testWidgets('are not called an empty history when unread', (tester) async {
+      catalog.recentSeriesError = const CatalogFailure(
+        CatalogFailureKind.unexpected,
+      );
+      await pumpApp(tester);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('reading-history-error')),
+      );
+
+      expect(find.byKey(const ValueKey('reading-history-empty')), findsNothing);
+    });
   });
 }

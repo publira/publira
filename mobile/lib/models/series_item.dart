@@ -640,7 +640,11 @@ class ContinueOffer {
 /// One offer in the reader's continue-reading row, as `RecentSeries`
 /// describes it.
 class RecentSeriesItem {
-  const RecentSeriesItem({required this.series, required this.episode});
+  const RecentSeriesItem({
+    required this.series,
+    required this.episode,
+    this.position,
+  });
 
   final SeriesItem series;
 
@@ -649,6 +653,22 @@ class RecentSeriesItem {
   /// It is offered whatever they may do with its body, so a paid episode they
   /// have not bought is the episode they are sent to buy.
   final EpisodeItem episode;
+
+  /// Where the reader stopped in [episode]. `null` when they have never opened
+  /// it, and when they can no longer open its body.
+  final SavedPosition? position;
+}
+
+/// Where a reader stopped inside one episode, as `ReadingPosition` describes
+/// it.
+class SavedPosition {
+  const SavedPosition({required this.pageIndex, required this.pageCount});
+
+  /// The page, counted from 0.
+  final int pageIndex;
+
+  /// How many pages the episode held when the position was saved.
+  final int pageCount;
 }
 
 /// One page of the reader's continue-reading list, as
