@@ -34,9 +34,12 @@ void main() {
   /// What each method answers, by name.
   late Map<String, http.Response Function()> answers;
 
+  late String accessToken;
+
   HttpCreatorRepository repository() {
     final client = ConnectClient(
       baseUrl: config.baseUrl,
+      accessToken: () => accessToken,
       httpClient: MockClient((request) async {
         final method = request.url.pathSegments.last;
         if (method == 'GetTenantByDomain') {
@@ -64,6 +67,7 @@ void main() {
   setUp(() {
     requests = {};
     answers = {};
+    accessToken = 'member-token';
   });
 
   test('reads whether the tenant shows its Authors their pages', () async {
@@ -297,6 +301,74 @@ void main() {
     expect(first.comment.createdAt?.toUtc(), DateTime.utc(2026, 10, 5, 10));
     expect(page.comments.last.comment.creatorName, isEmpty);
   });
+
+  for (final (method, answer, call) in [
+    (
+      'ListMyCreators',
+      pb.ListMyCreatorsResponse(),
+      (HttpCreatorRepository creators) => creators.listMyCreators(),
+    ),
+    (
+      'GetMyCreatorStats',
+      pb.GetMyCreatorStatsResponse(
+        periodStart: '2026-10-04',
+        periodEnd: '2026-10-31',
+      ),
+      (HttpCreatorRepository creators) =>
+          creators.stats(creatorId: 'creator-1', locale: 'en'),
+    ),
+    (
+      'ListMyCreatorStatements',
+      pb.ListMyCreatorStatementsResponse(),
+      (HttpCreatorRepository creators) =>
+          creators.listStatements(creatorId: 'creator-1'),
+    ),
+    (
+      'GetMyCreatorStatement',
+      pb.GetMyCreatorStatementResponse(
+        statement: pb.MyCreatorStatement(closedAt: '2026-01-05T10:00:00Z'),
+      ),
+      (HttpCreatorRepository creators) =>
+          creators.statement(creatorId: 'creator-1', period: '2025-12'),
+    ),
+    (
+      'ListMyCreatorEpisodeComments',
+      pb.ListMyCreatorEpisodeCommentsResponse(),
+      (HttpCreatorRepository creators) =>
+          creators.listEpisodeComments(creatorId: 'creator-1', locale: 'en'),
+    ),
+  ]) {
+    test('$method stays with the reader who asked for it', () async {
+      answers[method] = () => protoResponse(answer);
+
+      final read = call(repository());
+      // Another reader signs in while the tenant lookup is still in flight.
+      accessToken = 'next-token';
+      await read;
+
+      expect(
+        requests[method]!.single.headers['authorization'],
+        'Bearer member-token',
+      );
+    });
+
+    test('$method sends nothing without a session', () async {
+      accessToken = '';
+
+      await expectLater(
+        call(repository()),
+        throwsA(
+          isA<CreatorFailure>().having(
+            (error) => error.kind,
+            'kind',
+            CreatorFailureKind.sessionExpired,
+          ),
+        ),
+      );
+
+      expect(requests, isEmpty);
+    });
+  }
 
   for (final (code, status, kind) in [
     (

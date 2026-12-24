@@ -181,12 +181,14 @@ class HttpPurchaseRepository implements PurchaseRepository {
   Future<SeriesPurchaseState> seriesEpisodeAccess(
     String seriesInternalId,
   ) async {
+    // A signed-in reader is answered for what they hold, and a guest for what
+    // a reader holding nothing would be offered. The token is read once and
+    // sent explicitly, so the answer is about the reader who opened the series.
+    final accessToken = _client.accessToken;
     try {
       final tenantId = await _tenants.resolve();
-      // A signed-in reader is answered for what they hold, and a guest for
-      // what a reader holding nothing would be offered.
       final body = await pb.CatalogServiceApi(_client).getSeriesEpisodeAccess(
-        ConnectCallContext(tenantId: tenantId),
+        ConnectCallContext(tenantId: tenantId, accessToken: accessToken),
         pb.GetSeriesEpisodeAccessRequest(
           seriesId: seriesInternalId,
           surface: appClientSurface,

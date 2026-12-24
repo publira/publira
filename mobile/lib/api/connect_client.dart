@@ -137,6 +137,26 @@ class ConnectClient implements RpcClient {
   /// stays locked without it.
   String get accessToken => _accessToken?.call().trim() ?? '';
 
+  /// [accessToken], for a call that asks for the signed-in reader's own data
+  /// and so has nothing to ask while nobody is signed in.
+  ///
+  /// Read it before the first await and send it as
+  /// [ConnectCallContext.accessToken]: a sign-out and a second sign-in while
+  /// the call waits would otherwise answer it for the other reader.
+  ///
+  /// Throws the [ConnectException] the API refuses a request without a session
+  /// with, and sends nothing, when the app holds no token.
+  String requireAccessToken() {
+    final token = accessToken;
+    if (token.isEmpty) {
+      throw const ConnectException(
+        code: 'unauthenticated',
+        message: 'the app holds no session',
+      );
+    }
+    return token;
+  }
+
   /// Calls [methodName] of [serviceName] with [request] and merges the answer
   /// into [emptyResponse].
   ///

@@ -15,11 +15,16 @@ const _installationId = PushToken.installationId('installation-id');
 void main() {
   late ConnectFixtureServer server;
   late HttpPushRepository push;
+  late String accessToken;
 
   setUp(() async {
     server = ConnectFixtureServer();
     await server.start();
-    final client = ConnectClient(baseUrl: server.baseUrl);
+    accessToken = 'member-token';
+    final client = ConnectClient(
+      baseUrl: server.baseUrl,
+      accessToken: () => accessToken,
+    );
     push = HttpPushRepository(
       client: client,
       tenants: TenantResolver(client: client, tenantHost: 'localhost'),
@@ -94,6 +99,43 @@ void main() {
       'Bearer ending-session',
     );
   });
+
+  for (final (name, method, call) in [
+    (
+      'register',
+      'RegisterPushDevice',
+      () =>
+          push.register(token: _installationId, platform: PushPlatform.android),
+    ),
+    (
+      'unregister',
+      'UnregisterPushDevice',
+      () => push.unregister('device-token'),
+    ),
+  ]) {
+    test(
+      '$name stays with the reader signed in when it was asked for',
+      () async {
+        final pending = call();
+        // Another reader signs in while the tenant lookup is still in flight.
+        accessToken = 'next-token';
+        await pending;
+
+        expect(
+          server.requestsTo(method).single.headers['authorization'],
+          'Bearer member-token',
+        );
+      },
+    );
+
+    test('$name sends nothing without a session', () async {
+      accessToken = '';
+
+      await expectLater(call(), throwsA(isA<ConnectException>()));
+
+      expect(server.requestsTo(method), isEmpty);
+    });
+  }
 
   test('an API that turns the registration down reports it', () async {
     server.pushDeviceStatus = HttpStatus.serviceUnavailable;
