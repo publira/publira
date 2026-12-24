@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect/v2"
@@ -885,6 +886,138 @@ func TestDBListSeriesNarrowsToOneLabel(t *testing.T) {
 
 	if theirs := list(theirLabelID, ""); len(theirs.Series) != 0 {
 		t.Fatalf("another tenant's label = %v, want no series", seriesPublicIDs(theirs.Series))
+	}
+}
+
+func TestDBListSeriesFindsByTitleOrIdentifier(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant, other := seedTwoTenants(t, env)
+	client := env.seriesClient()
+
+	createSeries := func(owner adminDBTenant, title string, status publirattypesv1.SeriesStatus) *publirattypesv1.Series {
+		t.Helper()
+		resp, err := client.CreateSeries(testutil.WithBearer(context.Background(), owner.token()), &publiraadminv1.CreateSeriesRequest{
+			Tenant:   owner.tenantContext(),
+			Title:    title,
+			Synopsis: "A synopsis naming the lighthouse",
+			Status:   status,
+		})
+		if err != nil {
+			t.Fatalf("CreateSeries %s: %v", title, err)
+		}
+		return resp.Series
+	}
+	ongoing := publirattypesv1.SeriesStatus_SERIES_STATUS_ONGOING
+	completed := publirattypesv1.SeriesStatus_SERIES_STATUS_COMPLETED
+
+	// The oldest rows, so that a list of two reaches them only past its first
+	// page.
+	oldest := createSeries(tenant, "Harbor Lights", ongoing)
+	middle := createSeries(tenant, "Harbor Lights", completed)
+	newest := createSeries(tenant, "Return to HARBOR Lights", ongoing)
+	percent := createSeries(tenant, "100% Night_Shelf", ongoing)
+	createSeries(tenant, "Night Shelf", ongoing)
+	createSeries(tenant, "Day Shelf", ongoing)
+	theirs := createSeries(other, "Harbor Lights", ongoing)
+
+	list := func(query, token string, status publirattypesv1.SeriesStatus) *publiraadminv1.ListSeriesResponse {
+		t.Helper()
+		resp, err := client.ListSeries(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.ListSeriesRequest{
+			Tenant: tenant.tenantContext(),
+			Limit:  2,
+			Query:  query,
+			Status: status,
+			Token:  token,
+		})
+		if err != nil {
+			t.Fatalf("ListSeries query %q: %v", query, err)
+		}
+		return resp
+	}
+	unspecified := publirattypesv1.SeriesStatus_SERIES_STATUS_UNSPECIFIED
+
+	for _, tt := range []struct {
+		name   string
+		query  string
+		status publirattypesv1.SeriesStatus
+		want   []string
+	}{
+		{name: "part of a title in another case", query: "to harbor", want: []string{newest.PublicId}},
+		{name: "a title two series share, beside the status filter", query: "Harbor Lights", status: completed, want: []string{middle.PublicId}},
+		{name: "a public id", query: oldest.PublicId, want: []string{oldest.PublicId}},
+		{name: "a primary key", query: oldest.Id, want: []string{oldest.PublicId}},
+		{name: "a primary key in upper case", query: strings.ToUpper(oldest.Id), want: []string{oldest.PublicId}},
+		{name: "an identifier the status filter leaves out", query: oldest.Id, status: completed},
+		{name: "part of a public id", query: oldest.PublicId[:len(oldest.PublicId)-1]},
+		{name: "part of a primary key", query: oldest.Id[:len(oldest.Id)-1]},
+		{name: "another tenant's public id", query: theirs.PublicId},
+		{name: "another tenant's primary key", query: theirs.Id},
+		{name: "wildcard characters", query: "% night_", want: []string{percent.PublicId}},
+		{name: "a word only the synopsis holds", query: "lighthouse"},
+		{name: "nothing", query: "Mountain"},
+	} {
+		resp := list(tt.query, "", tt.status)
+		if got := seriesPublicIDs(resp.Series); !slices.Equal(got, tt.want) {
+			t.Errorf("%s: ListSeries query %q = %v, want %v", tt.name, tt.query, got, tt.want)
+		}
+		if resp.PreviousToken != "" || resp.NextToken != "" {
+			t.Errorf("%s: tokens = (%q, %q), want both empty", tt.name, resp.PreviousToken, resp.NextToken)
+		}
+	}
+
+	first := list("harbor lights", "", unspecified)
+	if got := seriesPublicIDs(first.Series); !slices.Equal(got, []string{newest.PublicId, middle.PublicId}) || first.NextToken == "" {
+		t.Fatalf("first page = %v, next %q; want the two newest matches and a next page", got, first.NextToken)
+	}
+	second := list("harbor lights", first.NextToken, unspecified)
+	if got := seriesPublicIDs(second.Series); !slices.Equal(got, []string{oldest.PublicId}) || second.NextToken != "" {
+		t.Fatalf("second page = %v, next %q; want the oldest match and no next page", got, second.NextToken)
+	}
+	back := list("harbor lights", second.PreviousToken, unspecified)
+	if got := seriesPublicIDs(back.Series); !slices.Equal(got, seriesPublicIDs(first.Series)) {
+		t.Fatalf("previous page = %v, want the first page again", got)
+	}
+}
+
+// The title the query matches is the one the list answers, so a translation in
+// a locale the list does not show finds nothing.
+func TestDBListSeriesMatchesTheTitleItShows(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.seriesClient()
+	ctx := testutil.WithBearer(context.Background(), tenant.token())
+
+	created, err := client.CreateSeries(ctx, &publiraadminv1.CreateSeriesRequest{
+		Tenant: tenant.tenantContext(),
+		Title:  "Hoshi no Toshokan",
+	})
+	if err != nil {
+		t.Fatalf("CreateSeries: %v", err)
+	}
+	if _, err := client.UpdateSeries(ctx, &publiraadminv1.UpdateSeriesRequest{
+		Tenant:   tenant.tenantContext(),
+		SeriesId: created.Series.Id,
+		Locale:   "en",
+		Title:    "Starlit Library",
+	}); err != nil {
+		t.Fatalf("UpdateSeries in en: %v", err)
+	}
+
+	for query, want := range map[string][]string{
+		"toshokan": {created.Series.PublicId},
+		"starlit":  nil,
+	} {
+		resp, err := client.ListSeries(ctx, &publiraadminv1.ListSeriesRequest{Tenant: tenant.tenantContext(), Query: query})
+		if err != nil {
+			t.Fatalf("ListSeries query %q: %v", query, err)
+		}
+		if got := seriesPublicIDs(resp.Series); !slices.Equal(got, want) {
+			t.Errorf("ListSeries query %q = %v, want %v", query, got, want)
+		}
 	}
 }
 

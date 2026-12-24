@@ -1246,6 +1246,8 @@ func (s *adminServer) seriesPage(
 			Status:          filters.status,
 			AgeRating:       filters.ageRating,
 			LabelID:         filters.labelID,
+			Query:           filters.query,
+			QueryID:         filters.queryID,
 			CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 			CursorInclusive: keys.Inclusive,
 			CursorCreatedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
@@ -1262,6 +1264,8 @@ func (s *adminServer) seriesPage(
 		Status:          filters.status,
 		AgeRating:       filters.ageRating,
 		LabelID:         filters.labelID,
+		Query:           filters.query,
+		QueryID:         filters.queryID,
 		CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 		CursorInclusive: keys.Inclusive,
 		CursorCreatedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
@@ -1273,13 +1277,17 @@ func (s *adminServer) seriesPage(
 	return mapSeriesDescRows(rows), nil
 }
 
-// seriesListFilters holds the optional classifications in the same shape the
-// keyset queries accept. An unspecified enum means the editor has not narrowed
-// that column, unlike a series write where it means the column default.
+// seriesListFilters holds the optional classifications and the search text in
+// the same shape the keyset queries accept. An unspecified enum means the
+// editor has not narrowed that column, unlike a series write where it means the
+// column default.
 type seriesListFilters struct {
 	ageRating sql.NullString
 	labelID   uuid.NullUUID
-	status    sql.NullString
+	query     sql.NullString
+	// queryID is query read as a primary key, unset when it is not one.
+	queryID uuid.NullUUID
+	status  sql.NullString
 }
 
 // key names the filtered list a cursor points into, so a token issued for
@@ -1288,7 +1296,8 @@ func (filters seriesListFilters) key() pagination.ListKey {
 	return pagination.NewListKey("created_at_desc").
 		Value("status", filters.status.String).
 		Value("age_rating", filters.ageRating.String).
-		Value("label_id", filters.labelKey())
+		Value("label_id", filters.labelKey()).
+		Value("query", filters.query.String)
 }
 
 // labelKey is the label filter as the list key spells it, empty when the list
@@ -1322,6 +1331,14 @@ func resolveSeriesListFilters(req *publiraadminv1.ListSeriesRequest) (seriesList
 	}
 	if labelID != uuid.Nil {
 		filters.labelID = uuid.NullUUID{UUID: labelID, Valid: true}
+	}
+	query := strings.TrimSpace(req.Query)
+	if err := refuseTextOverBound(query, maxCatalogTitleRunes, "query"); err != nil {
+		return seriesListFilters{}, err
+	}
+	filters.query = sql.NullString{String: query, Valid: query != ""}
+	if id, err := uuid.Parse(query); err == nil {
+		filters.queryID = uuid.NullUUID{UUID: id, Valid: true}
 	}
 	return filters, nil
 }

@@ -782,18 +782,24 @@ WHERE s.tenant_id = $1
         OR s.label_id = $4::uuid
     )
     AND (
-        $5::uuid IS NULL
+        $5::text IS NULL
+        OR strpos(lower(tr.title), lower($5::text)) > 0
+        OR s.public_id = $5::text
+        OR s.id = $6::uuid
+    )
+    AND (
+        $7::uuid IS NULL
         OR (
-            $6::boolean
-            AND (s.created_at, s.id) >= ($7::timestamptz, $5::uuid)
+            $8::boolean
+            AND (s.created_at, s.id) >= ($9::timestamptz, $7::uuid)
         )
         OR (
-            NOT $6::boolean
-            AND (s.created_at, s.id) > ($7::timestamptz, $5::uuid)
+            NOT $8::boolean
+            AND (s.created_at, s.id) > ($9::timestamptz, $7::uuid)
         )
     )
 ORDER BY s.created_at ASC, s.id ASC
-LIMIT $8
+LIMIT $10
 `
 
 type ListSeriesByTenantAscParams struct {
@@ -801,6 +807,8 @@ type ListSeriesByTenantAscParams struct {
 	Status          sql.NullString `json:"status"`
 	AgeRating       sql.NullString `json:"age_rating"`
 	LabelID         uuid.NullUUID  `json:"label_id"`
+	Query           sql.NullString `json:"query"`
+	QueryID         uuid.NullUUID  `json:"query_id"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
 	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
@@ -835,6 +843,8 @@ func (q *Queries) ListSeriesByTenantAsc(ctx context.Context, arg ListSeriesByTen
 		arg.Status,
 		arg.AgeRating,
 		arg.LabelID,
+		arg.Query,
+		arg.QueryID,
 		arg.CursorID,
 		arg.CursorInclusive,
 		arg.CursorCreatedAt,
@@ -927,18 +937,24 @@ WHERE s.tenant_id = $1
         OR s.label_id = $4::uuid
     )
     AND (
-        $5::uuid IS NULL
+        $5::text IS NULL
+        OR strpos(lower(tr.title), lower($5::text)) > 0
+        OR s.public_id = $5::text
+        OR s.id = $6::uuid
+    )
+    AND (
+        $7::uuid IS NULL
         OR (
-            $6::boolean
-            AND (s.created_at, s.id) <= ($7::timestamptz, $5::uuid)
+            $8::boolean
+            AND (s.created_at, s.id) <= ($9::timestamptz, $7::uuid)
         )
         OR (
-            NOT $6::boolean
-            AND (s.created_at, s.id) < ($7::timestamptz, $5::uuid)
+            NOT $8::boolean
+            AND (s.created_at, s.id) < ($9::timestamptz, $7::uuid)
         )
     )
 ORDER BY s.created_at DESC, s.id DESC
-LIMIT $8
+LIMIT $10
 `
 
 type ListSeriesByTenantDescParams struct {
@@ -946,6 +962,8 @@ type ListSeriesByTenantDescParams struct {
 	Status          sql.NullString `json:"status"`
 	AgeRating       sql.NullString `json:"age_rating"`
 	LabelID         uuid.NullUUID  `json:"label_id"`
+	Query           sql.NullString `json:"query"`
+	QueryID         uuid.NullUUID  `json:"query_id"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
 	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
@@ -982,12 +1000,18 @@ type ListSeriesByTenantDescRow struct {
 //
 // The console's reads carry the translation in the tenant's default locale;
 // each translation is read on its own through series_translation.sql.
+//
+// query narrows the list in SQL, because matching only the page the handler has
+// read would miss a series on a later one. query_id is the same text as a UUID,
+// NULL when it is not one.
 func (q *Queries) ListSeriesByTenantDesc(ctx context.Context, arg ListSeriesByTenantDescParams) ([]ListSeriesByTenantDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListSeriesByTenantDesc,
 		arg.TenantID,
 		arg.Status,
 		arg.AgeRating,
 		arg.LabelID,
+		arg.Query,
+		arg.QueryID,
 		arg.CursorID,
 		arg.CursorInclusive,
 		arg.CursorCreatedAt,

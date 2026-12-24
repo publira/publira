@@ -350,6 +350,12 @@ message ListSeriesRequest {
   // keeps every series, those under no label included. An id that is not one
   // of the tenant's labels keeps none.
   string label_id = 7;
+  // Keep only series whose title contains this text, ignoring case, or whose
+  // Series.id or Series.public_id it is in full, public_id in its exact case.
+  // The title is the one this list answers, in the tenant's default locale.
+  // Trimmed first; empty keeps every series, and more than 255 characters is
+  // invalid_argument. A token issued for another query is invalid_argument.
+  string query = 8;
 }
 
 message ListSeriesResponse {

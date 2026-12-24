@@ -487,6 +487,10 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 --
 -- The console's reads carry the translation in the tenant's default locale;
 -- each translation is read on its own through series_translation.sql.
+--
+-- query narrows the list in SQL, because matching only the page the handler has
+-- read would miss a series on a later one. query_id is the same text as a UUID,
+-- NULL when it is not one.
 -- name: ListSeriesByTenantDesc :many
 SELECT s.id,
     s.public_id,
@@ -531,6 +535,12 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND (
         sqlc.narg('label_id')::uuid IS NULL
         OR s.label_id = sqlc.narg('label_id')::uuid
+    )
+    AND (
+        sqlc.narg('query')::text IS NULL
+        OR strpos(lower(tr.title), lower(sqlc.narg('query')::text)) > 0
+        OR s.public_id = sqlc.narg('query')::text
+        OR s.id = sqlc.narg('query_id')::uuid
     )
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
@@ -590,6 +600,12 @@ WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND (
         sqlc.narg('label_id')::uuid IS NULL
         OR s.label_id = sqlc.narg('label_id')::uuid
+    )
+    AND (
+        sqlc.narg('query')::text IS NULL
+        OR strpos(lower(tr.title), lower(sqlc.narg('query')::text)) > 0
+        OR s.public_id = sqlc.narg('query')::text
+        OR s.id = sqlc.narg('query_id')::uuid
     )
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
