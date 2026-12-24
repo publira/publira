@@ -3,6 +3,7 @@ package platformsearch_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"log/slog"
 	"maps"
@@ -13,6 +14,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -870,6 +872,150 @@ func TestAnAnalysisTheEngineRefusesIsNotSaved(t *testing.T) {
 
 	if _, err := e.saveParams(t, platformsearch.SaveParams{Settings: platformsearch.Settings{Engine: platformsearch.EngineSQL}, AnalysisMode: platformsearch.AnalysisReplace, Analysis: koreanAnalysis}); fielderr.Field(err) != platformsearch.FieldAnalysis {
 		t.Fatalf("Save of an analysis on sql = %v, want the analysis refused", err)
+	}
+}
+
+// heldEngine is a stand-in engine that answers no analysis check until it is
+// released.
+type heldEngine struct {
+	url string
+	// asked receives once for every check that starts waiting.
+	asked   chan struct{}
+	release func()
+}
+
+func newHeldEngine(t *testing.T) heldEngine {
+	t.Helper()
+	asked := make(chan struct{}, 1)
+	released := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut {
+			asked <- struct{}{}
+			<-released
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"acknowledged":true}`))
+	}))
+	t.Cleanup(server.Close)
+	release := sync.OnceFunc(func() { close(released) })
+	t.Cleanup(release)
+	return heldEngine{url: server.URL, asked: asked, release: release}
+}
+
+type saveOutcome struct {
+	row dbmodels.PlatformSearchConfig
+	err error
+}
+
+// startHeldSave saves p on db, and returns once the engine has been asked
+// about its analysis and has not answered.
+func startHeldSave(ctx context.Context, t *testing.T, db *sql.DB, engine heldEngine, p platformsearch.SaveParams) <-chan saveOutcome {
+	t.Helper()
+	done := make(chan saveOutcome, 1)
+	go func() {
+		row, err := platformsearch.Save(ctx, db, slog.Default(), nil, auditlog.SystemPlatformActor, p)
+		done <- saveOutcome{row: row, err: err}
+	}()
+	select {
+	case <-engine.asked:
+	case outcome := <-done:
+		t.Fatalf("Save = (revision %d, %v) before the engine was asked about the analysis", outcome.row.Revision, outcome.err)
+	case <-ctx.Done():
+		t.Fatalf("the engine was never asked about the analysis: %v", ctx.Err())
+	}
+	return done
+}
+
+// While the engine is asked about an analysis, a save holds neither the row,
+// which the worker records its builds on, nor a connection of its pool. What
+// the worker records meanwhile does not move the revision, so the save goes
+// through once the engine answers.
+func TestASaveWaitingOnTheEngineBlocksNoOtherWrite(t *testing.T) {
+	pg := testutil.StartIsolatedPostgres(t)
+	t.Parallel()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	engine := newHeldEngine(t)
+	db := pg.OpenPlatformDB(t)
+	db.SetMaxOpenConns(1)
+	settings := openSearch(engine.url, "publira-catalog")
+	saved, err := platformsearch.Save(ctx, db, slog.Default(), nil, auditlog.SystemPlatformActor, platformsearch.SaveParams{Settings: settings})
+	if err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	done := startHeldSave(ctx, t, db, engine, platformsearch.SaveParams{
+		Settings: settings, AnalysisMode: platformsearch.AnalysisReplace, Analysis: koreanAnalysis, ExpectedRevision: &saved.Revision,
+	})
+
+	writeCtx, cancelWrite := context.WithTimeout(ctx, 5*time.Second)
+	defer cancelWrite()
+	if rows, err := dbmodels.New(pg.OpenContentStatsDB(t)).RecordPlatformSearchBuildFailure(writeCtx, dbmodels.RecordPlatformSearchBuildFailureParams{
+		BuildError: "refused", Revision: saved.Revision,
+	}); err != nil || rows != 1 {
+		t.Fatalf("record a build failure while the engine is asked = (%d, %v), want the row written", rows, err)
+	}
+	if _, _, err := platformsearch.Get(writeCtx, dbmodels.New(db)); err != nil {
+		t.Fatalf("read on the save's pool of one connection while the engine is asked: %v", err)
+	}
+
+	engine.release()
+	outcome := <-done
+	if outcome.err != nil || outcome.row.Revision != saved.Revision+1 || !outcome.row.Analysis.Valid {
+		t.Fatalf("Save once the engine answered = (%+v, %v), want the analysis saved at revision %d", outcome.row, outcome.err, saved.Revision+1)
+	}
+}
+
+// The engine's answer is about the row the save read, so a save whose row
+// another one wrote meanwhile is refused, whether or not it named a revision,
+// and the other one stays.
+func TestASaveIsRefusedWhenTheRowMovesWhileTheEngineIsAsked(t *testing.T) {
+	for name, test := range map[string]struct {
+		savedBefore bool
+		expected    func(revision int64) *int64
+	}{
+		"at a stated revision":        {savedBefore: true, expected: func(revision int64) *int64 { return &revision }},
+		"over whatever is stored":     {savedBefore: true, expected: func(int64) *int64 { return nil }},
+		"before anything was saved":   {expected: func(revision int64) *int64 { return &revision }},
+		"first, at no stated version": {expected: func(int64) *int64 { return nil }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pg := testutil.StartIsolatedPostgres(t)
+			t.Parallel()
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			engine := newHeldEngine(t)
+			db := pg.OpenPlatformDB(t)
+			save := func(alias string) dbmodels.PlatformSearchConfig {
+				t.Helper()
+				row, err := platformsearch.Save(ctx, db, slog.Default(), nil, auditlog.SystemPlatformActor, platformsearch.SaveParams{Settings: openSearch(engine.url, alias)})
+				if err != nil {
+					t.Fatalf("Save on %s: %v", alias, err)
+				}
+				return row
+			}
+			var revision int64
+			if test.savedBefore {
+				revision = save("publira-catalog").Revision
+			}
+
+			done := startHeldSave(ctx, t, db, engine, platformsearch.SaveParams{
+				Settings: openSearch(engine.url, "publira-catalog"), AnalysisMode: platformsearch.AnalysisReplace, Analysis: koreanAnalysis, ExpectedRevision: test.expected(revision),
+			})
+			other := save("publira-other")
+			engine.release()
+
+			if outcome := <-done; !errors.Is(outcome.err, platformsearch.ErrConflict) {
+				t.Fatalf("Save over a row that moved = (revision %d, %v), want ErrConflict", outcome.row.Revision, outcome.err)
+			}
+			row, _, err := platformsearch.Get(ctx, dbmodels.New(db))
+			if err != nil {
+				t.Fatalf("Get: %v", err)
+			}
+			if row.Revision != other.Revision || row.IndexAlias != other.IndexAlias || row.Analysis.Valid {
+				t.Fatalf("stored = revision %d on %q, want the other save's revision %d on %q", row.Revision, row.IndexAlias.String, other.Revision, other.IndexAlias.String)
+			}
+		})
 	}
 }
 

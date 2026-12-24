@@ -117,10 +117,13 @@ func (p SaveParams) Validate() error {
 // other credentials. Any other target is left for the worker to build, and the
 // search keeps answering from where it is until that build has completed.
 //
-// The row is locked first, so the password a save keeps is the one its
-// revision was compared against rather than one another session has since
-// replaced. A save that changes no stored value writes nothing and files
-// nothing.
+// The engine is asked about the analyses before the transaction begins, since
+// it can take minutes to answer and the worker writes the same row. The row is
+// then locked and p applied to it again, so the password a save keeps is the
+// one its revision was compared against rather than one another session has
+// since replaced, and a row that moved on while the engine was asked is an
+// [ErrConflict]: the answer was about the row before. A save that changes no
+// stored value writes nothing and files nothing.
 func Save(
 	ctx context.Context,
 	db *sql.DB,
@@ -132,6 +135,22 @@ func Save(
 	if err := p.Validate(); err != nil {
 		return dbmodels.PlatformSearchConfig{}, err
 	}
+	settings := Normalize(p.Settings)
+	read, _, err := Get(ctx, dbmodels.New(db))
+	if err != nil {
+		return dbmodels.PlatformSearchConfig{}, err
+	}
+	planned, err := p.changeTo(read, settings, encryptor)
+	if err != nil {
+		return dbmodels.PlatformSearchConfig{}, err
+	}
+	if planned.none {
+		return read, nil
+	}
+	if err := checkAnalyses(ctx, settings, planned, encryptor); err != nil {
+		return dbmodels.PlatformSearchConfig{}, err
+	}
+
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return dbmodels.PlatformSearchConfig{}, fmt.Errorf("begin: %w", err)
@@ -139,9 +158,24 @@ func Save(
 	defer tx.Rollback() //nolint:errcheck
 
 	q := dbmodels.New(tx)
-	saved, changed, err := write(ctx, q, encryptor, p)
-	if err != nil || !changed {
-		return saved, err
+	current, err := q.LockPlatformSearchConfig(ctx)
+	found := !errors.Is(err, sql.ErrNoRows)
+	if err != nil && found {
+		return dbmodels.PlatformSearchConfig{}, fmt.Errorf("lock platform search config: %w", err)
+	}
+	next, err := p.changeTo(current, settings, encryptor)
+	if err != nil {
+		return dbmodels.PlatformSearchConfig{}, err
+	}
+	if current.Revision != read.Revision && len(planned.checks)+len(next.checks) > 0 {
+		return dbmodels.PlatformSearchConfig{}, ErrConflict
+	}
+	if next.none {
+		return current, nil
+	}
+	saved, err := write(ctx, q, settings, current, found, next.params)
+	if err != nil {
+		return dbmodels.PlatformSearchConfig{}, err
 	}
 	if err := auditlog.WritePlatform(ctx, q, logger, actor.Entry(auditlog.PlatformEntry{
 		Action:     "platform_search_settings_updated",
@@ -157,22 +191,36 @@ func Save(
 	return saved, nil
 }
 
-func write(ctx context.Context, q *dbmodels.Queries, encryptor SecretManager, p SaveParams) (dbmodels.PlatformSearchConfig, bool, error) {
-	settings := Normalize(p.Settings)
-	current, err := q.LockPlatformSearchConfig(ctx)
-	if errors.Is(err, sql.ErrNoRows) {
-		// Any revision but zero was read from a row that has since been
-		// deleted, and creating one would resurrect values nobody confirmed.
-		if p.ExpectedRevision != nil && *p.ExpectedRevision != 0 {
-			return dbmodels.PlatformSearchConfig{}, false, ErrConflict
-		}
-		params, err := configParams(settings, p, dbmodels.PlatformSearchConfig{}, encryptor)
-		if err != nil {
-			return dbmodels.PlatformSearchConfig{}, false, err
-		}
-		if err := p.checkAnalyses(ctx, settings, params, dbmodels.PlatformSearchConfig{}, encryptor); err != nil {
-			return dbmodels.PlatformSearchConfig{}, false, err
-		}
+// change is what a save does to the row it was worked out from.
+type change struct {
+	params dbmodels.UpdatePlatformSearchConfigParams
+	checks []analysisCheck
+	// none is a save of the values the row already holds.
+	none bool
+}
+
+// changeTo works out what p does to current, the zero row when nothing is
+// saved yet, refusing a revision current is not at. Any revision but zero was
+// read from a row that has since been deleted when there is none, and creating
+// one would resurrect values nobody confirmed.
+func (p SaveParams) changeTo(current dbmodels.PlatformSearchConfig, settings Settings, encryptor SecretManager) (change, error) {
+	if p.ExpectedRevision != nil && *p.ExpectedRevision != current.Revision {
+		return change{}, ErrConflict
+	}
+	params, err := configParams(settings, p, current, encryptor)
+	if err != nil {
+		return change{}, err
+	}
+	if params == storedParams(current) {
+		return change{none: true}, nil
+	}
+	return change{params: params, checks: p.analysisChecks(settings, params, current)}, nil
+}
+
+// write saves params over current, the row the transaction of q has locked, or
+// creates the row when found is false.
+func write(ctx context.Context, q *dbmodels.Queries, settings Settings, current dbmodels.PlatformSearchConfig, found bool, params dbmodels.UpdatePlatformSearchConfigParams) (dbmodels.PlatformSearchConfig, error) {
+	if !found {
 		// Nothing saved is the SQL engine, which is all a first save can
 		// share a target with.
 		params.Serve = !settings.Engine.HasIndex()
@@ -180,28 +228,12 @@ func write(ctx context.Context, q *dbmodels.Queries, encryptor SecretManager, p 
 		// Two first saves both find nothing to lock; the primary key settles
 		// which one wins.
 		if dberr.IsUniqueViolation(err) {
-			return dbmodels.PlatformSearchConfig{}, false, ErrConflict
+			return dbmodels.PlatformSearchConfig{}, ErrConflict
 		}
 		if err != nil {
-			return dbmodels.PlatformSearchConfig{}, false, fmt.Errorf("insert platform search config: %w", err)
+			return dbmodels.PlatformSearchConfig{}, fmt.Errorf("insert platform search config: %w", err)
 		}
-		return inserted, true, nil
-	}
-	if err != nil {
-		return dbmodels.PlatformSearchConfig{}, false, fmt.Errorf("lock platform search config: %w", err)
-	}
-	if p.ExpectedRevision != nil && *p.ExpectedRevision != current.Revision {
-		return dbmodels.PlatformSearchConfig{}, false, ErrConflict
-	}
-	params, err := configParams(settings, p, current, encryptor)
-	if err != nil {
-		return dbmodels.PlatformSearchConfig{}, false, err
-	}
-	if params == storedParams(current) {
-		return current, false, nil
-	}
-	if err := p.checkAnalyses(ctx, settings, params, current, encryptor); err != nil {
-		return dbmodels.PlatformSearchConfig{}, false, err
+		return inserted, nil
 	}
 	// Another analysis of a language is another index of it, even on the
 	// target the search answers from: the one it has was built with the
@@ -210,9 +242,9 @@ func write(ctx context.Context, q *dbmodels.Queries, encryptor SecretManager, p 
 	params.Serve = !settings.Engine.HasIndex() || settings.Target() == serving.Target() && sameAnalyses(params, serving)
 	updated, err := q.UpdatePlatformSearchConfig(ctx, params)
 	if err != nil {
-		return dbmodels.PlatformSearchConfig{}, false, fmt.Errorf("update platform search config: %w", err)
+		return dbmodels.PlatformSearchConfig{}, fmt.Errorf("update platform search config: %w", err)
 	}
-	return updated, true, nil
+	return updated, nil
 }
 
 // analysis answers the definition the row ends up holding, given the one it
@@ -305,39 +337,48 @@ func sameAnalyses(params dbmodels.UpdatePlatformSearchConfigParams, serving Serv
 	return true
 }
 
-// checkAnalyses has the engine create an empty index from each analysis a save
-// writes, and drop it again, whenever the save changes that definition or takes
-// a saved one to another target: a definition the engine refuses is refused
-// here, with the engine's reason, rather than by the build that would follow.
-// The shared analysis is checked first, and then each language's own in the
-// order of IndexLocales. The default taken to a target of its own is left to
-// the connection test, which names the plugins it needs.
-func (p SaveParams) checkAnalyses(ctx context.Context, settings Settings, params dbmodels.UpdatePlatformSearchConfigParams, current dbmodels.PlatformSearchConfig, encryptor SecretManager) error {
+// analysisCheck is a definition a save writes that the engine has not built an
+// index from yet, and the field its refusal is reported on. locale is empty
+// for the shared one.
+type analysisCheck struct {
+	analysis string
+	field    string
+	locale   string
+}
+
+// analysisChecks lists each analysis a save changes, or takes from current to
+// another target: the shared analysis first, and then each language's own in
+// the order of IndexLocales. The default taken to a target of its own is left
+// to the connection test, which names the plugins it needs.
+func (p SaveParams) analysisChecks(settings Settings, params dbmodels.UpdatePlatformSearchConfigParams, current dbmodels.PlatformSearchConfig) []analysisCheck {
 	if !settings.Engine.HasIndex() {
 		return nil
 	}
 	moved := settings.Target() != FromConfig(current).Target()
-	type check struct {
-		analysis string
-		field    string
-		locale   string
-	}
-	var checks []check
+	var checks []analysisCheck
 	if analysis := params.Analysis.String; analysis != current.Analysis.String || moved && analysis != "" {
-		checks = append(checks, check{analysis: analysis, field: FieldAnalysis})
+		checks = append(checks, analysisCheck{analysis: analysis, field: FieldAnalysis})
 	}
 	own, saved := decodeLocaleAnalyses(params.LocaleAnalyses.String), decodeLocaleAnalyses(current.LocaleAnalyses.String)
 	for _, locale := range IndexLocales {
 		if analysis, ok := own[locale]; ok && (moved || analysis != saved[locale]) {
-			checks = append(checks, check{analysis: analysis, field: p.localeField(locale), locale: locale})
+			checks = append(checks, analysisCheck{analysis: analysis, field: p.localeField(locale), locale: locale})
 		}
 	}
-	if len(checks) == 0 {
+	return checks
+}
+
+// checkAnalyses has the engine create an empty index from each analysis
+// planned checks, and drop it again: a definition the engine refuses is
+// refused here, with the engine's reason, rather than by the build that would
+// follow.
+func checkAnalyses(ctx context.Context, settings Settings, planned change, encryptor SecretManager) error {
+	if len(planned.checks) == 0 {
 		return nil
 	}
 
 	cfg := opensearchbackend.Config{URL: settings.URL, Index: settings.Index, Username: settings.Username}
-	if encrypted := params.PasswordEncrypted.String; encrypted != "" {
+	if encrypted := planned.params.PasswordEncrypted.String; encrypted != "" {
 		if encryptor == nil {
 			return ErrSecretManagerUnavailable
 		}
@@ -347,7 +388,7 @@ func (p SaveParams) checkAnalyses(ctx context.Context, settings Settings, params
 		}
 		cfg.Password = password
 	}
-	for _, c := range checks {
+	for _, c := range planned.checks {
 		cfg.Analysis = c.analysis
 		checkCtx, cancel := context.WithTimeout(ctx, connectTimeout)
 		err := opensearchbackend.CheckAnalysis(checkCtx, cfg)
