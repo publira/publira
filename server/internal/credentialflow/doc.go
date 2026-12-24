@@ -50,7 +50,9 @@
 // held and queues the same notice a reset does, in one transaction, and
 // withdraws the reset links mailed before it. The session the request was made
 // on ends with the others, so the answer carries one that replaces it: whoever
-// made the change stays signed in, and every other device signs in again.
+// made the change stays signed in, and every other device signs in again. An
+// API whose console shows an audit log writes its entry in that transaction
+// too, so a change that cannot be recorded does not happen.
 //
 // # The answers
 //

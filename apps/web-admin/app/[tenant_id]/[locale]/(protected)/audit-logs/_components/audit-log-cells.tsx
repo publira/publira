@@ -998,8 +998,8 @@ const apiAccessActionName = (action: string) => {
   }
 };
 
-/** An action on a member's two-step verification. */
-const mfaActionName = (action: string) => {
+/** An action on how a member signs in. */
+const signInActionName = (action: string) => {
   switch (action) {
     case "admin_mfa_enrolled": {
       return <Message message="admin.audit.actions.admin_mfa_enrolled" />;
@@ -1043,6 +1043,10 @@ const mfaActionName = (action: string) => {
       );
     }
 
+    case "admin_password_changed": {
+      return <Message message="admin.audit.actions.admin_password_changed" />;
+    }
+
     case "admin_reauthenticated": {
       return <Message message="admin.audit.actions.admin_reauthenticated" />;
     }
@@ -1074,7 +1078,7 @@ const actionName = (action: string) =>
   brandingActionName(action) ??
   integrationActionName(action) ??
   apiAccessActionName(action) ??
-  mfaActionName(action);
+  signInActionName(action);
 
 /** The name of a catalog, community, or reader target type. */
 const catalogTargetName = (targetType: string) => {

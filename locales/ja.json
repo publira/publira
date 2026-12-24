@@ -744,6 +744,7 @@
         "admin_mfa_passkey_registered": "パスキーの登録",
         "admin_mfa_passkey_renamed": "パスキーの名前の変更",
         "admin_mfa_passkey_removed": "パスキーの削除",
+        "admin_password_changed": "パスワードの変更",
         "admin_reauthenticated": "本人確認",
         "other": "その他の操作"
       },
@@ -8633,6 +8634,7 @@
         "operator_mfa_recovery_codes_regenerated": "リカバリーコードを再発行",
         "operator_mfa_reset": "オペレーターの2段階認証を解除",
         "operator_mfa_verified": "ログイン時の2段階認証",
+        "operator_password_changed": "パスワードを変更",
         "operator_reauthenticated": "本人確認",
         "operator_suspended": "オペレーターを停止",
         "operator_unsuspended": "オペレーターの停止を解除",

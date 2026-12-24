@@ -161,3 +161,35 @@ func TestDBChangePasswordRefusesPastThePasswordAllowance(t *testing.T) {
 	}
 	requirePasswordUnchanged(t, ts, pg, operator)
 }
+
+// The entry lands with nothing from the recorder.
+func TestDBChangePasswordWritesItsAuditEntryWithTheChange(t *testing.T) {
+	t.Parallel()
+
+	env := newChangeAuditEnv(t)
+
+	if _, err := changePassword(env.mfa.server, env.superAdmin, testutil.SeededPassword, "a-brand-new-password"); err != nil {
+		t.Fatalf("ChangePassword: %v", err)
+	}
+	if got := countRows(t, env.pg, `
+		SELECT count(*) FROM platform_audit_logs
+		WHERE actor_platform_user_id = $1 AND action = 'operator_password_changed' AND outcome = 'success'
+			AND target_type = 'operator' AND target_id = $2
+	`, env.superAdmin.ID, env.superAdmin.ID.String()); got != 1 {
+		t.Fatalf("operator_password_changed entries = %d, want 1", got)
+	}
+}
+
+// A change whose entry cannot be written leaves the old password in place.
+func TestDBChangePasswordRollsBackWhenItsAuditEntryCannotBeWritten(t *testing.T) {
+	t.Parallel()
+
+	env := newChangeAuditEnv(t)
+	env.refuseAuditEntries(t)
+
+	_, err := changePassword(env.mfa.server, env.superAdmin, testutil.SeededPassword, "a-brand-new-password")
+	if connect.CodeOf(err) != connect.CodeInternal {
+		t.Fatalf("ChangePassword code = %v, want internal (err=%v)", connect.CodeOf(err), err)
+	}
+	requirePasswordUnchanged(t, env.mfa.server, env.pg, env.superAdmin)
+}

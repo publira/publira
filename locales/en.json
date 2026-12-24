@@ -744,6 +744,7 @@
         "admin_mfa_passkey_registered": "Passkey added",
         "admin_mfa_passkey_renamed": "Passkey renamed",
         "admin_mfa_passkey_removed": "Passkey removed",
+        "admin_password_changed": "Password changed",
         "admin_reauthenticated": "Identity confirmed",
         "other": "Other action"
       },
@@ -8633,6 +8634,7 @@
         "operator_mfa_recovery_codes_regenerated": "Regenerated recovery codes",
         "operator_mfa_reset": "Removed an operator's two-step verification",
         "operator_mfa_verified": "Verified a sign-in with two-step verification",
+        "operator_password_changed": "Changed the password",
         "operator_reauthenticated": "Identity confirmed",
         "operator_suspended": "Suspended an operator",
         "operator_unsuspended": "Lifted an operator's suspension",

@@ -12,7 +12,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
@@ -365,6 +367,18 @@ func (s *adminServer) ChangePassword(
 				return nil, s.internalError(ctx, "failed to issue an admin session token", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 			}
 			return &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
+		},
+		RecordChange: func(ctx context.Context, q dbmodels.Querier) error {
+			return s.writeChangeAudit(ctx, q, auditlog.TenantEntry{
+				TenantID:    tenant.ID,
+				ActorUserID: user.ID,
+				ActorRole:   role,
+				Action:      "admin_password_changed",
+				TargetType:  "user",
+				TargetID:    user.PublicID,
+				Outcome:     auditlog.OutcomeSuccess,
+				ClientIP:    clientip.FromContext(ctx),
+			})
 		},
 	})
 	if err != nil {

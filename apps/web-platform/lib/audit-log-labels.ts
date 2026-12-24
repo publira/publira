@@ -50,6 +50,10 @@ export const getAuditActionOptions = async (
       value: "operator_mfa_verified",
     },
     {
+      label: t("platform.audit.actions.operator_password_changed"),
+      value: "operator_password_changed",
+    },
+    {
       label: t("platform.audit.actions.operator_reauthenticated"),
       value: "operator_reauthenticated",
     },

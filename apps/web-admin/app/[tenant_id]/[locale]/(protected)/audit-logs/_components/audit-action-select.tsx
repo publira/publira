@@ -769,6 +769,10 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "admin_mfa_passkey_removed",
             },
             {
+              label: t("admin.audit.actions.admin_password_changed"),
+              value: "admin_password_changed",
+            },
+            {
               label: t("admin.audit.actions.admin_reauthenticated"),
               value: "admin_reauthenticated",
             },

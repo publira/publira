@@ -405,6 +405,9 @@ func (s *platformServer) ChangePassword(
 			}
 			return &publirattypesv1.AccessToken{Token: token, ExpiresAt: auth.FormatExpiresAt(expiresAt)}, nil
 		},
+		RecordChange: func(ctx context.Context, q dbmodels.Querier) error {
+			return s.writeOperatorEntry(ctx, q, platformActor{UserID: platformUser.ID, Role: role}, "operator_password_changed", platformUser.ID, "")
+		},
 	})
 	if err != nil {
 		return nil, err

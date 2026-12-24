@@ -156,3 +156,29 @@ func TestDBAdminChangePasswordRefusesPastThePasswordAllowance(t *testing.T) {
 	}
 	env.requirePasswordUnchanged(t, tenant)
 }
+
+// The entry lands with nothing from the recorder.
+func TestDBAdminChangePasswordWritesItsAuditEntryWithTheChange(t *testing.T) {
+	t.Parallel()
+
+	env := newChangeAuditDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+
+	if _, err := env.changePassword(tenant, testutil.SeededPassword, "a-brand-new-password"); err != nil {
+		t.Fatalf("ChangePassword: %v", err)
+	}
+	env.wantChangeAuditEntry(t, tenant, "admin_password_changed", tenant.User.PublicID)
+}
+
+// A change whose entry cannot be written leaves the old password in place.
+func TestDBAdminChangePasswordRollsBackWhenItsAuditEntryCannotBeWritten(t *testing.T) {
+	t.Parallel()
+
+	env := newChangeAuditDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	env.refuseAuditEntries(t)
+
+	_, err := env.changePassword(tenant, testutil.SeededPassword, "a-brand-new-password")
+	wantInternalWithoutEntry(t, "ChangePassword", err)
+	env.requirePasswordUnchanged(t, tenant)
+}
