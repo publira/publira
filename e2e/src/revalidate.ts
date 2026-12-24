@@ -80,6 +80,9 @@ export const platformEmailSettingsTag = "platform:email-settings";
 /** The tag web-platform holds the search settings under. */
 export const platformSearchSettingsTag = "platform:search-settings";
 
+/** The tag web-platform holds the providers its sign-in screen offers under. */
+export const platformSignInProvidersTag = "platform:sign-in-providers";
+
 /** The tag web-platform holds the storage settings under. */
 export const platformStorageSettingsTag = "platform:storage-settings";
 

@@ -1,6 +1,7 @@
 /** The clients the platform registered with Google and Microsoft for its operators to sign in with. */
 
 import {
+  isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
@@ -19,12 +20,8 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
-import {
-  apiClient,
-  SHARED_READ_CACHE_LIFE,
-  withServiceHeaders,
-} from "./api-client";
-import { verifyPlatformSession } from "./auth-session";
+import { apiClient, buildSessionHeaders } from "./api-client";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
@@ -61,19 +58,35 @@ const toPlatformSignInSettings = (
 
 export type GetPlatformSignInSettingsResult =
   | { ok: true; settings: PlatformSignInSettings }
-  | { message: string; ok: false };
+  | { message: string; ok: false; requiresSignIn: boolean };
 
-const getPlatformSignInSettingsForLocale = async (
-  locale: Locale
+/**
+ * Read with the operator's own token: the server answers these settings to an
+ * operator alone, not to the console's service credential.
+ */
+const getPlatformSignInSettingsForSession = async (
+  locale: Locale,
+  accessToken: string
 ): Promise<CachedRead<GetPlatformSignInSettingsResult>> => {
-  "use cache";
-  cacheLife(SHARED_READ_CACHE_LIFE);
+  "use cache: private";
   cacheTag(platformSignInSettingsCacheTag);
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
+
+  if (!accessToken) {
+    dropFailedCacheEntry();
+    const t = await getMessagesFor(locale);
+
+    return {
+      message: t("errors.rpc.unauthenticated"),
+      ok: false,
+      requiresSignIn: true,
+    };
+  }
 
   try {
     const response = await apiClient.signInSettings.getPlatformSignInSettings(
       {},
-      withServiceHeaders()
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true, settings: toPlatformSignInSettings(response.settings) };
@@ -88,6 +101,7 @@ const getPlatformSignInSettingsForLocale = async (
         t("platform.sign_in.load_failed")
       ),
       ok: false,
+      requiresSignIn: isUnauthenticatedRpcError(error),
       unexpected: rpcErrorDisposition(error) === "unexpected",
     };
   }
@@ -96,10 +110,13 @@ const getPlatformSignInSettingsForLocale = async (
 /** The registered clients, which are the same for every operator. */
 export const getPlatformSignInSettings =
   async (): Promise<GetPlatformSignInSettingsResult> => {
-    await verifyPlatformSession();
+    const [locale, accessToken] = await Promise.all([
+      getLocale(),
+      resolveAccessToken(),
+    ]);
 
     return settleCachedRead(
-      await getPlatformSignInSettingsForLocale(await getLocale())
+      await getPlatformSignInSettingsForSession(locale, accessToken)
     );
   };
 

@@ -54,7 +54,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 publiractl policy set --mfa-required-for-platform-operator
 ```
 
-`--mfa-required-for-platform-operator=false`會停止要求。它會在營運人員登入時檢查，因此從每個人的下次登入起適用，而不影響已開啟的工作階段，包括您自己的；尚未設定的營運人員會看到什麼，請參閱[平台預設值與政策](../9-platform-policies.md#平台營運人員的兩步驟驗證)。請在要求之前先設定好自己的驗證器，免得您成為第一個發現登入會要求什麼的人。
+`--mfa-required-for-platform-operator=false`會停止要求。它會在營運人員登入時檢查，因此從每個人的下次登入起適用，而不影響已開啟的工作階段，包括您自己的；尚未設定的營運人員會看到什麼，請參閱[平台預設值與政策](../9-platform-policies.md#平台營運人員的兩步驟驗證)。這項要求針對的是以密碼登入。透過[Google或Microsoft](../1-platform-console.md#透過google或microsoft登入)登入時從不要求驗證碼，因此也請在Google或Microsoft端要求這些帳戶使用第二道驗證。請在要求之前先設定好自己的驗證器，免得您成為第一個發現登入會要求什麼的人。
 
 同時遺失了驗證器和所有復原碼的營運人員，無法再次登入，其他營運人員也無法在平台主控台中從其帳戶移除它。您可以使用`publiractl operator reset-mfa`來移除，如[遺失兩步驟驗證](../1-platform-console.md#遺失兩步驟驗證)所述。它不需要任何帳戶，因此即使遺失的營運人員是安裝實例唯一的**超級管理員**也能使用。
 

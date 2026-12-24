@@ -103,10 +103,6 @@ export const getOperatorProofOptions = async (
   };
 };
 
-/** Whether there is anything to type, rather than only a provider to sign in to. */
-export const hasTypedProof = (proof: OperatorProofOptions): boolean =>
-  proof.password || proof.authenticator;
-
 const passwordFieldSchema = z.string().max(1024).catch("");
 
 /**

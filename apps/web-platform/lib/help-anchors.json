@@ -14,6 +14,12 @@
         "zh-Hans": "运营人员自己的账户",
         "zh-Hant": "營運人員自己的帳戶"
       },
+      "confirming-its-you": {
+        "ja": "本人確認",
+        "ko": "본인-확인",
+        "zh-Hans": "确认身份",
+        "zh-Hant": "確認身分"
+      },
       "managing-operators": {
         "ja": "オペレーターの管理",
         "ko": "운영자-관리",
@@ -25,6 +31,12 @@
         "ko": "알림",
         "zh-Hans": "通知",
         "zh-Hant": "通知"
+      },
+      "signing-in-with-google-or-microsoft": {
+        "ja": "googleやmicrosoftでログインする",
+        "ko": "google이나-microsoft로-로그인",
+        "zh-Hans": "通过google或microsoft登录",
+        "zh-Hant": "透過google或microsoft登入"
       },
       "the-first-operator": {
         "ja": "最初のオペレーター",

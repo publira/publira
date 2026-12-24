@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getConsoleOrigin } from "#lib/console-origin";
 import { getMessages } from "#lib/get-messages";
 import { signInCallbackPath } from "#lib/sign-in-provider";
@@ -54,6 +55,8 @@ const SignInClients = async () => {
     getPlatformSignInSettings(),
     getConsoleOrigin(),
   ]);
+
+  await redirectToLoginIfSessionRejected(result);
 
   if (!result.ok) {
     return (

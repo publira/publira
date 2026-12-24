@@ -337,6 +337,29 @@ FROM (
 ) AS r (id, public_id, role)
 JOIN platform_users pu ON pu.public_id = r.public_id;
 
+-- The Google account Account settings shows linked to the Operator.
+INSERT INTO platform_user_identities (
+    id,
+    platform_user_id,
+    provider,
+    subject,
+    email_at_link,
+    created_at
+)
+SELECT
+    '018f1090-0007-7000-8000-000000000047'::uuid,
+    pu.id,
+    'google',
+    'google-docs-operator',
+    pu.email,
+    TIMESTAMPTZ '2026-02-10 09:00:00+00'
+FROM platform_users pu
+WHERE pu.public_id = 'PdocPFUSAAA1'
+ON CONFLICT (platform_user_id, provider) DO UPDATE
+SET subject = EXCLUDED.subject,
+    email_at_link = EXCLUDED.email_at_link,
+    created_at = EXCLUDED.created_at;
+
 -- The tenant's history in the platform's audit log: created and given an
 -- administrator from the command line, then worked on by two operators.
 INSERT INTO platform_audit_logs (
