@@ -158,9 +158,6 @@ type Change struct {
 	domain      *string
 	adminDomain *sql.NullString
 	imageDomain *sql.NullString
-	// The hosts as they were given, trimmed, which [Update] compares with the
-	// stored ones.
-	domainAsGiven, adminDomainAsGiven, imageDomainAsGiven string
 }
 
 // Validate normalizes p, or refuses it with a [*fielderr.Invalid], without
@@ -182,21 +179,21 @@ func (p UpdateParams) Validate() (Change, error) {
 		if err != nil {
 			return Change{}, err
 		}
-		c.domain, c.domainAsGiven = &domain, strings.TrimSpace(*p.Domain)
+		c.domain = &domain
 	}
 	if p.AdminDomain != nil {
 		adminDomain, err := optionalHost(FieldAdminDomain, *p.AdminDomain)
 		if err != nil {
 			return Change{}, err
 		}
-		c.adminDomain, c.adminDomainAsGiven = &adminDomain, strings.TrimSpace(*p.AdminDomain)
+		c.adminDomain = &adminDomain
 	}
 	if p.ImageDomain != nil {
 		imageDomain, err := optionalHost(FieldImageDomain, *p.ImageDomain)
 		if err != nil {
 			return Change{}, err
 		}
-		c.imageDomain, c.imageDomainAsGiven = &imageDomain, strings.TrimSpace(*p.ImageDomain)
+		c.imageDomain = &imageDomain
 	}
 	if c.name == nil && c.domain == nil && c.adminDomain == nil && c.imageDomain == nil {
 		return Change{}, ErrNoChange
@@ -232,21 +229,23 @@ func Update(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog
 	if c.name != nil {
 		params.Name = *c.name
 	}
-	// A host given exactly as it is stored keeps its stored form. The console
-	// sends every host back with any one of them changed, and a row stored
-	// before hosts were normalized can hold one that requests reach only in
-	// that form, such as a name with a trailing dot.
-	if c.domain != nil && c.domainAsGiven != current.Domain {
-		params.Domain = *c.domain
-	}
-	if c.adminDomain != nil && !storedAs(current.AdminDomain, c.adminDomainAsGiven) {
-		params.AdminDomain = *c.adminDomain
-	}
-	if c.imageDomain != nil && !storedAs(current.ImageDomain, c.imageDomainAsGiven) {
-		params.ImageDomain = *c.imageDomain
-	}
-	// A rename alone moves no host name, so it is not judged by them.
+	// A rename alone moves no host name, so it is not judged by them. Any other
+	// change is judged by all of them, so the ones it keeps are written in the
+	// form they were judged in: a host left in another form because two tenants
+	// claimed it is brought into it once one of them has given it up.
 	if c.domain != nil || c.adminDomain != nil || c.imageDomain != nil {
+		params.Domain = undotted(params.Domain)
+		params.AdminDomain.String = undotted(params.AdminDomain.String)
+		params.ImageDomain.String = undotted(params.ImageDomain.String)
+		if c.domain != nil {
+			params.Domain = *c.domain
+		}
+		if c.adminDomain != nil {
+			params.AdminDomain = *c.adminDomain
+		}
+		if c.imageDomain != nil {
+			params.ImageDomain = *c.imageDomain
+		}
 		if err := checkHosts(ctx, q, c.id, params.Domain, params.AdminDomain, params.ImageDomain); err != nil {
 			return dbmodels.Tenant{}, err
 		}
@@ -390,9 +389,4 @@ func Sole(ctx context.Context, q dbmodels.Querier) (dbmodels.Tenant, bool, error
 		return dbmodels.Tenant{}, false, nil
 	}
 	return tenants[0], true, nil
-}
-
-// storedAs reports whether stored holds given exactly.
-func storedAs(stored sql.NullString, given string) bool {
-	return stored.Valid && stored.String == given
 }

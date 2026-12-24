@@ -2,8 +2,8 @@
 title: 업그레이드
 description: 실행 중인 설치 환경을 새 릴리스로 올리는 과정을, 업그레이드 전의 백업부터 새 릴리스의 프로세스가 서비스를 시작할 때까지 설명합니다.
 published: 2026-11-03
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 릴리스는 프로세스가 기대하는 데이터베이스 스키마를 바꿀 수 있으므로, 설치 환경의 업그레이드는 새 이미지로 재시작하는 것만으로 끝나지 않습니다. 데이터베이스가 먼저입니다. 새 릴리스의 `publiractl` 이미지가 스키마와 데이터베이스 역할을 앞으로 진행시키고, 그다음에야 새 릴리스의 프로세스가 그 위에서 시작됩니다. 이 페이지에서는 그 순서와 각 단계를 확인하는 방법, 마이그레이션이 실패했을 때 할 일을 설명합니다.
@@ -115,6 +115,53 @@ docker run --rm -e PUBLIRA_DB_URL ghcr.io/publira/publiractl:<new version> db ro
   버전은 새 태그의 `db/migrations/`에 있는 가장 새로운 파일 이름 앞부분의 타임스탬프입니다.
 
 - 테넌트 콘솔에 로그인할 수 있고, 테넌트의 사이트가 열립니다.
+
+### 중복된 호스트 정리하기
+
+테넌트의 도메인, 콘솔 호스트, 이미지 호스트는 소문자로, 정규화된 전체 도메인 이름 끝의 점 없이 저장됩니다. `v0.9.1` 이전의 릴리스는 입력한 그대로 저장했으며, 남아 있는 호스트는 `db migrate`가 이 형식으로 바꿉니다. 다만 바꾸면 두 테넌트가, 또는 한 테넌트의 두 호스트가 같은 이름을 쓰게 되는 호스트는 바꾸지 않습니다. 한 호스트에 응답할 수 있는 것은 그중 하나뿐이므로, `db migrate`는 저장된 그대로 두며 어느 쪽에 남길지는 운영자가 결정합니다. `v0.9.1` 이전의 릴리스를 실행한 적이 없는 설치 환경에는 이런 호스트가 없습니다.
+
+관리용 로그인으로 다음과 같이 목록을 확인합니다.
+
+```sql
+WITH claims AS (
+  SELECT t.public_id, t.name, c.field, c.stored,
+    lower(regexp_replace(c.stored, '\.+(:[0-9]+)?$', '\1') COLLATE "C") AS host
+  FROM tenants t
+  CROSS JOIN LATERAL (VALUES
+    ('domain', t.domain),
+    ('admin domain', COALESCE(t.admin_domain, 'admin.' || t.domain)),
+    ('image domain', t.image_domain)
+  ) AS c(field, stored)
+  WHERE c.stored IS NOT NULL
+)
+SELECT c.public_id, c.name, c.field, c.stored, c.host,
+  string_agg(o.public_id || ' (' || o.field || ')', ', ') AS also_claimed_by
+FROM claims c
+LEFT JOIN claims o ON o.host = c.host AND (o.public_id, o.field) <> (c.public_id, c.field)
+WHERE c.stored <> c.host
+GROUP BY c.public_id, c.name, c.field, c.stored, c.host
+ORDER BY c.host, c.public_id;
+```
+
+각 행은 아직 형식이 바뀌지 않은 호스트입니다. `stored`는 지금 저장된 호스트, `host`는 바뀐 뒤의 형식이고, `also_claimed_by`는 같은 호스트를 쓰는 다른 테넌트의 공개 ID, 또는 그 테넌트 자신의 공개 ID와 어떤 호스트로 쓰는지를 나타냅니다. 행이 없으면 정리할 것이 없습니다. 행이 있으면 다음과 같이 정리합니다.
+
+1. `also_claimed_by`에 값이 있는 호스트마다 어느 쪽에 남길지 정하고, 나머지에는 다른 호스트를 지정합니다. 순서는 [테넌트를 다른 호스트 이름으로 옮기기](../3-operations/2-tenants.md#테넌트를-다른-호스트-이름으로-옮기기)를 따릅니다.
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <another host>
+   ```
+
+   콘솔 호스트는 `--admin-domain`으로, 이미지 호스트는 `--image-domain`으로 같은 방식으로 바꾸며, `admin.<domain>`에 있는 콘솔 호스트는 도메인과 함께 옮겨집니다. 같은 테넌트의 다른 호스트가 아직 중복되어 있으면 명령은 해당 플래그를 알리며 거부됩니다. 그럴 때는 그 호스트에도 같은 명령에서 다른 호스트를 지정합니다.
+
+2. 목록을 다시 확인합니다. `also_claimed_by`가 비게 된 호스트는 이제 그 테넌트가 바뀐 형식으로 쓸 수 있습니다. `field`에 맞는 플래그인 `--domain`, `--admin-domain`, `--image-domain` 중 하나로 테넌트에 지정합니다.
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <host>
+   ```
+
+   이 명령은 그 테넌트의 다른 호스트도 함께 바꾸므로, 한 테넌트가 여러 번 나와도 한 번만 실행하면 됩니다. 그중에 `domain` 행이 있으면 `--domain`을 사용합니다. `admin.<domain>`에 있는 콘솔 호스트는 도메인을 따라 바뀌기 때문입니다.
+
+3. 목록이 빌 때까지 반복합니다.
 
 ## 마이그레이션이 실패했을 때
 

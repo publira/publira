@@ -115,7 +115,8 @@ func lockHosts(ctx context.Context, q *dbmodels.Queries) error {
 // them, as its domain, as its console host, or as its image host. The proxy
 // sends a host name to one app, and image delivery answers it as one tenant,
 // so a name two tenants claim reaches one of them and never the other. The
-// caller holds [lockHosts].
+// hosts are in the form [normalizeHost] answers, and the caller holds
+// [lockHosts].
 //
 // A console host or an image host equal to another of the tenant's own hosts
 // is refused too, for the same reason. Every collision is a
@@ -123,14 +124,7 @@ func lockHosts(ctx context.Context, q *dbmodels.Queries) error {
 // is only implied is reported on [FieldAdminDomain] all the same, because
 // giving the tenant an admin domain of its own is what resolves it.
 func checkHosts(ctx context.Context, q *dbmodels.Queries, id uuid.UUID, domain string, adminDomain, imageDomain sql.NullString) error {
-	// A host a row stored before hosts were normalized keeps, which Update
-	// writes back as it is, is compared in the form GetTenantHostsTaken
-	// compares the stored ones in.
-	console := hostKey(consoleHost(domain, adminDomain))
-	domain = hostKey(domain)
-	if imageDomain.Valid {
-		imageDomain.String = hostKey(imageDomain.String)
-	}
+	console := consoleHost(domain, adminDomain)
 	if console == domain {
 		return &fielderr.Conflict{Field: FieldAdminDomain}
 	}
@@ -158,10 +152,16 @@ func checkHosts(ctx context.Context, q *dbmodels.Queries, id uuid.UUID, domain s
 	}
 }
 
-// hostKey is host as the hosts of two tenants are compared: without letter
-// case or a trailing dot.
-func hostKey(host string) string {
-	return strings.TrimSuffix(strings.ToLower(host), ".")
+// undotted is a stored host in the form [normalizeHost] answers: in lower case
+// and without a trailing dot, before its port when it has one. A host stored
+// before hosts were normalized stays in another form for as long as another
+// host is the same as it but for that.
+func undotted(host string) string {
+	name, port := strings.ToLower(host), ""
+	if i := strings.LastIndexByte(name, ':'); i >= 0 {
+		name, port = name[:i], name[i:]
+	}
+	return strings.TrimRight(name, ".") + port
 }
 
 // hostsMoved reports whether before and after differ in any of the tenant's

@@ -472,9 +472,9 @@ SELECT COALESCE(
     )::boolean AS image_host_taken
 FROM tenants t
 CROSS JOIN LATERAL (
-    SELECT lower(rtrim(t.domain, '.')) AS domain,
-        lower(rtrim(COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), '.')) AS console_host,
-        lower(rtrim(t.image_domain, '.')) AS image_host
+    SELECT lower(regexp_replace(t.domain, '\.+(:[0-9]+)?$', '\1')) AS domain,
+        lower(regexp_replace(COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), '\.+(:[0-9]+)?$', '\1')) AS console_host,
+        lower(regexp_replace(t.image_domain, '\.+(:[0-9]+)?$', '\1')) AS image_host
 ) h
 WHERE t.id <> $4
 `
@@ -499,9 +499,9 @@ type GetTenantHostsTakenRow struct {
 // its own, so this sees every write that held it before.
 //
 // The arguments are normalized hosts, and a stored host is compared in that
-// form too, without letter case or a trailing dot: a row written before hosts
-// were normalized, or by the previous release during an upgrade, names the
-// same host in another form.
+// form too, without letter case or a trailing dot, before a port as well: a
+// host two tenants claimed when hosts were normalized is stored in another form
+// until an operator gives one of them another.
 func (q *Queries) GetTenantHostsTaken(ctx context.Context, arg GetTenantHostsTakenParams) (GetTenantHostsTakenRow, error) {
 	row := q.db.QueryRowContext(ctx, GetTenantHostsTaken,
 		arg.Domain,
