@@ -19,7 +19,6 @@ interface AppLinksFormProps {
   ) => Promise<ActionForm.State>;
   /** The stored identities, absent when the read failed. */
   association?: TenantMobileAppAssociation;
-  canEdit: boolean;
   loadErrorMessage?: string;
   tenantId: string;
 }
@@ -27,15 +26,12 @@ interface AppLinksFormProps {
 /** The fields of both platforms, opening on the stored identities. */
 const AppLinksFields = ({
   association: { android, ios },
-  canEdit,
 }: {
   association: TenantMobileAppAssociation;
-  canEdit: boolean;
 }) => (
   <ActionForm.Fieldset className="grid gap-5">
     {/* Keyed by what is stored, so a save the API normalized reseeds it. */}
     <AppLinksPlatform.Root
-      disabled={!canEdit}
       initialEnabled={android !== undefined}
       key={`android:${JSON.stringify(android ?? null)}`}
     >
@@ -106,7 +102,6 @@ const AppLinksFields = ({
     </AppLinksPlatform.Root>
 
     <AppLinksPlatform.Root
-      disabled={!canEdit}
       initialEnabled={ios !== undefined}
       key={`ios:${JSON.stringify(ios ?? null)}`}
     >
@@ -179,7 +174,6 @@ const AppLinksFields = ({
 export const AppLinksForm = ({
   action,
   association,
-  canEdit,
   loadErrorMessage,
   tenantId,
 }: AppLinksFormProps) => (
@@ -203,21 +197,11 @@ export const AppLinksForm = ({
     <ActionForm.Root action={action} className="grid gap-5 sm:max-w-3xl">
       <input name="tenant_id" type="hidden" value={tenantId} />
 
-      {association ? (
-        <AppLinksFields association={association} canEdit={canEdit} />
-      ) : null}
-
-      {canEdit ? null : (
-        <FormMessage variant="destructive">
-          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.settings.admin_only" />
-          </Suspense>
-        </FormMessage>
-      )}
+      {association ? <AppLinksFields association={association} /> : null}
 
       <div className="flex justify-end">
         <Suspense fallback={<SkeletonButton className="w-36" />}>
-          <ActionForm.Submit disabled={!canEdit || association === undefined}>
+          <ActionForm.Submit disabled={association === undefined}>
             <ActionForm.Idle>
               <Message message="admin.settings.app_links.submit" />
             </ActionForm.Idle>

@@ -28,12 +28,6 @@ vi.mock("#lib/tenant-id", () => ({
   getTenantId: () => Promise.resolve("TENANT001"),
 }));
 
-vi.mock("#lib/admin-auth", () => ({
-  getAdminCurrentUser: () =>
-    Promise.resolve({ ok: true, user: { role: "TENANT_ADMIN" } }),
-  isTenantAdminRole: () => true,
-}));
-
 vi.mock("#lib/auth-session", () => ({
   isSignedInTenantAdmin: () => Promise.resolve(true),
   redirectToLoginIfSessionRejected: () => Promise.resolve(),

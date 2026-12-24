@@ -116,7 +116,6 @@ const ReadOnlyValue = ({ value }: { value: string }) =>
   );
 
 interface TenantStorePaymentSettingsFormProps {
-  canEdit: boolean;
   /** The saved settings, absent when the read failed. */
   initialSettings?: TenantStorePaymentSettings;
   loadErrorMessage?: string;
@@ -134,17 +133,12 @@ interface TenantStorePaymentSettingsFormProps {
 }
 
 export const TenantStorePaymentSettingsForm = ({
-  canEdit,
   googlePlayNotificationUrl,
   initialSettings: settings,
   loadErrorMessage,
   notificationUrl,
   tenantId,
 }: TenantStorePaymentSettingsFormProps) => {
-  // A failed read leaves nothing to seed the fields with, and a save from that
-  // state would write over what is stored.
-  const fieldsDisabled = !canEdit || settings === undefined;
-
   // The store route needs a store that is ready as saved; one being set up in
   // this same save becomes selectable once it is.
   const storeRouteAvailable =
@@ -180,9 +174,9 @@ export const TenantStorePaymentSettingsForm = ({
           // A save refreshes the settings; keying on them remounts the fields
           // on what the API stored instead of changing a mounted default.
           // What the operator copies into a store's console sits outside the
-          // fieldsets, which are disabled for one without edit access.
+          // fieldsets, which close while a save is in flight.
           <div className="grid gap-8" key={JSON.stringify(settings)}>
-            <ActionForm.Fieldset disabled={fieldsDisabled}>
+            <ActionForm.Fieldset>
               <Field.Root>
                 <Field.Label>
                   <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
@@ -261,10 +255,7 @@ export const TenantStorePaymentSettingsForm = ({
                     ready: settings.appStore.ready,
                   })}
                 />
-                <ActionForm.Fieldset
-                  className="grid gap-5"
-                  disabled={fieldsDisabled}
-                >
+                <ActionForm.Fieldset className="grid gap-5">
                   <CredentialsEnabled.Checkbox name="app_store_enabled">
                     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
                       <Message message="admin.settings.store_payment.app_store.enabled" />
@@ -503,10 +494,7 @@ export const TenantStorePaymentSettingsForm = ({
                     ready: settings.googlePlay.ready,
                   })}
                 />
-                <ActionForm.Fieldset
-                  className="grid gap-5"
-                  disabled={fieldsDisabled}
-                >
+                <ActionForm.Fieldset className="grid gap-5">
                   <CredentialsEnabled.Checkbox name="google_play_enabled">
                     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
                       <Message message="admin.settings.store_payment.google_play.enabled" />
@@ -715,21 +703,15 @@ export const TenantStorePaymentSettingsForm = ({
           </div>
         )}
 
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
         {loadErrorMessage ? (
           <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
         ) : null}
 
         <div className="flex flex-wrap gap-3">
           <Suspense fallback={<SkeletonButton className="w-56" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
+            {/* A failed read leaves nothing to seed the fields with, and a save
+                from that state would write over what is stored. */}
+            <ActionForm.Submit disabled={settings === undefined}>
               <ActionForm.Idle>
                 <Message message="admin.settings.store_payment.submit" />
               </ActionForm.Idle>

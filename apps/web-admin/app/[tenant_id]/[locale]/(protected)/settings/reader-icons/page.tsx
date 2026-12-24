@@ -12,8 +12,10 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { getAdminCurrentUser, isTenantAdminRole } from "#lib/admin-auth";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
+import {
+  isSignedInTenantAdmin,
+  redirectToLoginIfSessionRejected,
+} from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import {
@@ -54,21 +56,13 @@ const ReaderIconSettingsSkeleton = () => (
 const ReaderIconSettings = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
-  const [policyResult, presetsResult, currentUserResult] = await Promise.all([
+  const [policyResult, presetsResult, canEdit] = await Promise.all([
     getTenantReaderIconPolicy(tenantId, locale),
     listReaderIconPresets(tenantId, locale),
-    getAdminCurrentUser(tenantId),
+    isSignedInTenantAdmin(tenantId),
   ]);
 
-  await redirectToLoginIfSessionRejected(
-    policyResult,
-    presetsResult,
-    currentUserResult
-  );
-
-  const canEdit = isTenantAdminRole(
-    currentUserResult.ok ? currentUserResult.user.role : undefined
-  );
+  await redirectToLoginIfSessionRejected(policyResult, presetsResult);
 
   return (
     <ConsoleSection.Stack>

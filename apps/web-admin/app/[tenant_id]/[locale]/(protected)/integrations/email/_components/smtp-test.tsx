@@ -24,14 +24,14 @@ import * as SmtpOverride from "./smtp-override";
  * fields too, which a save in flight has closed and so left out of the form.
  */
 const SmtpTestTrigger = ({ children }: { children: ReactNode }) => {
-  const { interactive } = SmtpOverride.useState();
+  const { enabled } = SmtpOverride.useState();
   const { pending } = useFormStatus();
 
   return (
     <Dialog.Trigger
       render={
         <Button
-          disabled={!interactive || pending}
+          disabled={!enabled || pending}
           type="button"
           variant="outline"
         />

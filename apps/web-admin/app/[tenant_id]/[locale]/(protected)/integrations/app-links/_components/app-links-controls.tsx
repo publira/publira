@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { createContext, useContext, useMemo, useState } from "react";
 
 interface AppLinksPlatformState {
-  disabled: boolean;
   enabled: boolean;
   setEnabled: (enabled: boolean) => void;
 }
@@ -30,8 +29,6 @@ const useAppLinksPlatform = (): AppLinksPlatformState => {
 interface AppLinksPlatformProps {
   /** `AppLinksPlatformLegend`, `AppLinksPlatformToggle`, and `AppLinksPlatformFields`. */
   children: ReactNode;
-  /** No edit rights. */
-  disabled: boolean;
   initialEnabled: boolean;
 }
 
@@ -41,15 +38,11 @@ interface AppLinksPlatformProps {
  */
 const AppLinksPlatform = ({
   children,
-  disabled,
   initialEnabled,
 }: AppLinksPlatformProps) => {
   const [enabled, setEnabled] = useState(() => initialEnabled);
 
-  const state = useMemo(
-    () => ({ disabled, enabled, setEnabled }),
-    [disabled, enabled]
-  );
+  const state = useMemo(() => ({ enabled, setEnabled }), [enabled]);
 
   return (
     <AppLinksPlatformContext value={state}>
@@ -74,16 +67,11 @@ const AppLinksPlatformToggle = ({
   children: ReactNode;
   name: string;
 }) => {
-  const { disabled, enabled, setEnabled } = useAppLinksPlatform();
+  const { enabled, setEnabled } = useAppLinksPlatform();
 
   return (
     <Field.Root className="flex items-center gap-2">
-      <Checkbox
-        checked={enabled}
-        disabled={disabled}
-        name={name}
-        onCheckedChange={setEnabled}
-      />
+      <Checkbox checked={enabled} name={name} onCheckedChange={setEnabled} />
       <Field.Label>{children}</Field.Label>
     </Field.Root>
   );
@@ -91,10 +79,10 @@ const AppLinksPlatformToggle = ({
 
 /** The platform's own fields, disabled while the toggle is unticked. */
 const AppLinksPlatformFields = ({ children }: { children: ReactNode }) => {
-  const { disabled, enabled } = useAppLinksPlatform();
+  const { enabled } = useAppLinksPlatform();
 
   return (
-    <fieldset className="grid min-w-0 gap-4" disabled={disabled || !enabled}>
+    <fieldset className="grid min-w-0 gap-4" disabled={!enabled}>
       {children}
     </fieldset>
   );

@@ -18,11 +18,9 @@ import { z } from "zod";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { isTenantAdminRole } from "#lib/admin-auth";
-import type { AdminCurrentUser } from "#lib/admin-auth";
 import {
+  isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
-  verifyAdminSession,
 } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -191,14 +189,9 @@ const SettingsFormsSkeleton = () => (
 const readEmailRejectionSettings = async (
   tenantId: string,
   locale: Locale,
-  currentUser: Promise<AdminCurrentUser>
-): Promise<TenantEmailRejectionSettingsResult | null> => {
-  const { role } = await currentUser;
-
-  return isTenantAdminRole(role)
-    ? getTenantEmailRejectionSettings(tenantId, locale)
-    : null;
-};
+  canEdit: Promise<boolean>
+): Promise<TenantEmailRejectionSettingsResult | null> =>
+  (await canEdit) ? getTenantEmailRejectionSettings(tenantId, locale) : null;
 
 /** The card's saved state, or what it says about the read that failed. */
 const emailRejectionFormState = (
@@ -218,14 +211,9 @@ const emailRejectionFormState = (
 const readSiteVerification = async (
   tenantId: string,
   locale: Locale,
-  currentUser: Promise<AdminCurrentUser>
-): Promise<TenantSiteVerificationResult | null> => {
-  const { role } = await currentUser;
-
-  return isTenantAdminRole(role)
-    ? getTenantSiteVerification(tenantId, locale)
-    : null;
-};
+  canEdit: Promise<boolean>
+): Promise<TenantSiteVerificationResult | null> =>
+  (await canEdit) ? getTenantSiteVerification(tenantId, locale) : null;
 
 /** The card's saved codes, or what it says about the read that failed. */
 const siteVerificationFormState = (
@@ -248,7 +236,7 @@ const taxSettingsFormState = (result: TenantTaxSettingsResult) =>
 
 const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-  const currentUserPromise = verifyAdminSession(tenantId);
+  const canEditPromise = isSignedInTenantAdmin(tenantId);
   const localesPromise = getTenantLocales(tenantId, locale);
 
   const [
@@ -261,7 +249,7 @@ const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
     ageVerificationResult,
     legalPagesResult,
     publishedPagesResult,
-    currentUser,
+    canEdit,
     signUpSettingsResult,
     emailRejectionResult,
     crawlerSettingsResult,
@@ -278,11 +266,11 @@ const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
     getTenantAgeVerification(tenantId, locale),
     getTenantLegalPages(tenantId, locale),
     listPublishedPages(tenantId, locale),
-    currentUserPromise,
+    canEditPromise,
     getTenantSignUpSettings(tenantId, locale),
-    readEmailRejectionSettings(tenantId, locale, currentUserPromise),
+    readEmailRejectionSettings(tenantId, locale, canEditPromise),
     getTenantCrawlerSettings(tenantId, locale),
-    readSiteVerification(tenantId, locale, currentUserPromise),
+    readSiteVerification(tenantId, locale, canEditPromise),
     getTenantTaxSettings(tenantId, locale),
     getTenantDisplayTimeZone(tenantId),
   ]);
@@ -303,8 +291,6 @@ const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
       (result) => result !== null
     )
   );
-
-  const canEdit = isTenantAdminRole(currentUser.role);
 
   return (
     <ConsoleSection.Stack>

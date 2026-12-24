@@ -12,7 +12,6 @@ import { updateRoyaltyCloseSettingsAction } from "../_lib/actions";
 import * as RoyaltyCloseMode from "./royalty-close-mode-fields";
 
 interface RoyaltyCloseSettingsFormProps {
-  canEdit: boolean;
   /** The saved policy, absent when the read failed. */
   initialPolicy?: RoyaltyClosePolicy;
   loadErrorMessage?: string;
@@ -20,14 +19,13 @@ interface RoyaltyCloseSettingsFormProps {
 }
 
 export const RoyaltyCloseSettingsForm = ({
-  canEdit,
   initialPolicy,
   loadErrorMessage,
   tenantId,
 }: RoyaltyCloseSettingsFormProps) => {
   // Saving after a failed read would replace the stored policy with whatever
   // happened to be picked, so editing stays closed until the read succeeds.
-  const fieldsDisabled = !canEdit || Boolean(loadErrorMessage);
+  const fieldsDisabled = Boolean(loadErrorMessage);
 
   return (
     <ConsoleSection.Root>
@@ -122,14 +120,6 @@ export const RoyaltyCloseSettingsForm = ({
             </RoyaltyCloseMode.AutoCloseDayField>
           </RoyaltyCloseMode.Root>
         </ActionForm.Fieldset>
-
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
 
         {loadErrorMessage ? (
           <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>

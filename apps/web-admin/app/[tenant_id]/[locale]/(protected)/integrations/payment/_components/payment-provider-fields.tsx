@@ -338,11 +338,9 @@ export const PaymentEnabledField = ({
  * it. Rendered inside `ProviderEnabled.Root`, which says which are required.
  */
 export const PaymentCredentialFields = ({
-  disabled,
   provider,
   stored,
 }: {
-  disabled: boolean;
   provider: PaymentProvider;
   /** What is stored for the provider's fields; empty for one not saved yet. */
   stored: readonly PaymentCredentialFieldState[];
@@ -353,7 +351,6 @@ export const PaymentCredentialFields = ({
     return (
       <ProviderCredential.Root
         configured={Boolean(state?.configured)}
-        disabled={disabled}
         hint={state?.hint ?? ""}
         key={field.name}
         name={field.name}
@@ -389,7 +386,7 @@ export const PaymentCredentialFields = ({
 /**
  * The URL to register with `provider` as where it sends its notifications. It
  * is copied into the provider's dashboard rather than saved here, so a form
- * places it outside the fieldset an operator without edit access sees disabled.
+ * places it outside the fieldset, which closes while a save is in flight.
  */
 export const PaymentWebhookUrlField = ({
   provider,

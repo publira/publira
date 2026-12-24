@@ -203,13 +203,11 @@ const ProviderCurrency = ({
  * the card beside it.
  */
 const RemoveProviderForm = ({
-  disabled,
   name,
   provider,
   retired,
   tenantId,
 }: {
-  disabled: boolean;
   /** What the confirmation calls the provider. */
   name: string;
   /** The provider's ID. */
@@ -231,7 +229,7 @@ const RemoveProviderForm = ({
       <input name="provider" type="hidden" value={provider} />
       {retired ? <input name="retired" type="hidden" value="1" /> : null}
       <SettledToast />
-      <ActionForm.Fieldset disabled={disabled}>
+      <ActionForm.Fieldset>
         <ConfirmDialog.Root>
           <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
             <ConfirmDialog.Trigger
@@ -301,8 +299,6 @@ const RemoveProviderForm = ({
 };
 
 interface ProviderCardProps {
-  canEdit: boolean;
-  disabled: boolean;
   held: TenantPaymentProviders;
   locale: Locale;
   planProvider?: PaymentProvider;
@@ -315,8 +311,6 @@ interface ProviderCardProps {
 
 /** One provider the tenant holds: where it stands, what it sells, its form. */
 const ProviderCard = ({
-  canEdit,
-  disabled,
   held,
   locale,
   planProvider,
@@ -366,15 +360,12 @@ const ProviderCard = ({
               </p>
             )}
           </div>
-          {canEdit ? (
-            <RemoveProviderForm
-              disabled={disabled}
-              name={provider.displayName}
-              provider={provider.id}
-              retired={settings.retired}
-              tenantId={tenantId}
-            />
-          ) : null}
+          <RemoveProviderForm
+            name={provider.displayName}
+            provider={provider.id}
+            retired={settings.retired}
+            tenantId={tenantId}
+          />
         </Card.Header>
         <Card.Content>
           <ActionForm.Root
@@ -393,7 +384,6 @@ const ProviderCard = ({
                 remounts the fields on it, behind the new hints. */}
             <ActionForm.Fieldset
               className="grid gap-5"
-              disabled={disabled}
               key={[
                 held.currency,
                 held.currencyLocked,
@@ -418,7 +408,6 @@ const ProviderCard = ({
                   }
                 />
                 <PaymentCredentialFields
-                  disabled={disabled}
                   provider={provider}
                   stored={settings.fields}
                 />
@@ -433,7 +422,7 @@ const ProviderCard = ({
 
             <div className="flex flex-wrap gap-3">
               <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ActionForm.Submit disabled={disabled}>
+                <ActionForm.Submit>
                   <ActionForm.Idle>
                     {settings.retired ? (
                       <Message message="admin.settings.payment.restore" />
@@ -455,8 +444,6 @@ const ProviderCard = ({
 };
 
 interface UnavailableProviderCardProps {
-  canEdit: boolean;
-  disabled: boolean;
   settings: TenantPaymentProviderSettings;
   tenantId: string;
 }
@@ -468,8 +455,6 @@ interface UnavailableProviderCardProps {
  * which the server still does.
  */
 const UnavailableProviderCard = ({
-  canEdit,
-  disabled,
   settings,
   tenantId,
 }: UnavailableProviderCardProps) => {
@@ -506,15 +491,12 @@ const UnavailableProviderCard = ({
               </p>
             </div>
           </div>
-          {canEdit ? (
-            <RemoveProviderForm
-              disabled={disabled}
-              name={settings.provider}
-              provider={settings.provider}
-              retired={settings.retired}
-              tenantId={tenantId}
-            />
-          ) : null}
+          <RemoveProviderForm
+            name={settings.provider}
+            provider={settings.provider}
+            retired={settings.retired}
+            tenantId={tenantId}
+          />
         </Card.Header>
       </Card.Root>
     </section>
@@ -523,7 +505,6 @@ const UnavailableProviderCard = ({
 
 interface AddProviderFormProps {
   addable: readonly PaymentProvider[];
-  disabled: boolean;
   held: TenantPaymentProviders;
   locale: Locale;
   registered: readonly PaymentProvider[];
@@ -534,7 +515,6 @@ interface AddProviderFormProps {
 /** Adds one of the providers the tenant does not hold beside the others. */
 const AddProviderForm = ({
   addable,
-  disabled,
   held,
   locale,
   registered,
@@ -573,7 +553,7 @@ const AddProviderForm = ({
         initialProvider={addable[0]?.id ?? ""}
         key={addable.map((provider) => provider.id).join(":")}
       >
-        <ActionForm.Fieldset className="grid gap-5" disabled={disabled}>
+        <ActionForm.Fieldset className="grid gap-5">
           <Field.Root>
             <Field.Label>
               <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
@@ -604,11 +584,7 @@ const AddProviderForm = ({
             />
             {addable.map((provider) => (
               <ProviderChoice.Panel key={provider.id} provider={provider.id}>
-                <PaymentCredentialFields
-                  disabled={disabled}
-                  provider={provider}
-                  stored={[]}
-                />
+                <PaymentCredentialFields provider={provider} stored={[]} />
               </ProviderChoice.Panel>
             ))}
           </ProviderEnabled.Root>
@@ -628,7 +604,7 @@ const AddProviderForm = ({
 
       <div className="flex flex-wrap gap-3">
         <Suspense fallback={<SkeletonButton className="w-32" />}>
-          <ActionForm.Submit disabled={disabled}>
+          <ActionForm.Submit>
             <ActionForm.Idle>
               <Message message="admin.settings.payment.add_submit" />
             </ActionForm.Idle>
@@ -643,7 +619,6 @@ const AddProviderForm = ({
 );
 
 interface HeldProvidersProps {
-  canEdit: boolean;
   held: TenantPaymentProviders;
   /** The operator's locale, which the currencies are named in. */
   locale: Locale;
@@ -656,7 +631,6 @@ interface HeldProvidersProps {
 
 /** A card per provider the tenant holds, and the form that adds another. */
 const HeldProviders = ({
-  canEdit,
   held,
   locale,
   providers,
@@ -699,8 +673,6 @@ const HeldProviders = ({
           {cards.map(({ provider, settings }) =>
             provider ? (
               <ProviderCard
-                canEdit={canEdit}
-                disabled={!canEdit}
                 held={held}
                 key={settings.provider}
                 locale={locale}
@@ -713,8 +685,6 @@ const HeldProviders = ({
               />
             ) : (
               <UnavailableProviderCard
-                canEdit={canEdit}
-                disabled={!canEdit}
                 key={settings.provider}
                 settings={settings}
                 tenantId={tenantId}
@@ -726,7 +696,6 @@ const HeldProviders = ({
       {addable.length > 0 ? (
         <AddProviderForm
           addable={addable}
-          disabled={!canEdit}
           held={held}
           locale={locale}
           registered={providers}
@@ -739,7 +708,6 @@ const HeldProviders = ({
 };
 
 interface TenantPaymentProviderListProps {
-  canEdit: boolean;
   /** What the tenant holds, absent when it or `providers` could not be read. */
   held?: TenantPaymentProviders;
   loadErrorMessage?: string;
@@ -758,7 +726,6 @@ interface TenantPaymentProviderListProps {
  * tenant's credentials, so it keeps a card, one that can only remove it.
  */
 export const TenantPaymentProviderList = ({
-  canEdit,
   held,
   loadErrorMessage,
   locale,
@@ -782,21 +749,12 @@ export const TenantPaymentProviderList = ({
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
 
-    {canEdit ? null : (
-      <FormMessage variant="destructive">
-        <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-          <Message message="admin.settings.admin_only" />
-        </Suspense>
-      </FormMessage>
-    )}
-
     {loadErrorMessage ? (
       <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
     ) : null}
 
     {held ? (
       <HeldProviders
-        canEdit={canEdit}
         held={held}
         locale={locale}
         providers={providers}

@@ -165,15 +165,6 @@ afterEach(() => {
   action.current = () => Promise.resolve(null);
 });
 
-/**
- * Whether a control refuses input, whichever way it says so. A native control
- * its `<fieldset>` closes keeps `disabled` false and matches `:disabled`, and
- * the checkbox is a Base UI one that says so with `aria-disabled`.
- */
-const isClosed = (element: HTMLElement) =>
-  element.matches(":disabled") ||
-  element.getAttribute("aria-disabled") === "true";
-
 const inboundCheckbox = () =>
   screen.getByRole("checkbox", { name: "Receive replies in the console" });
 
@@ -193,7 +184,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("is off by default and says readers' replies go to the answering staff member", () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
@@ -214,7 +204,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("says replies still go to the staff member while it is off or incomplete", () => {
     const { rerender } = render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={disabledSettings}
         providers={providers}
         tenantId="TENANT001"
@@ -226,7 +215,6 @@ describe("TenantInboundEmailSettingsForm", () => {
 
     rerender(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={{
           ...readySettings,
           fields: resendFields("re_••••••••KLMN", ""),
@@ -244,7 +232,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("shows the webhook URL and the reply address to register once it is ready", () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={readySettings}
         providers={providers}
         tenantId="TENANT001"
@@ -275,7 +262,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("names SendGrid's token and puts it in the webhook URL as the basic auth password", async () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
@@ -307,7 +293,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("names Mailgun's signing key and has a route forward to the webhook URL as it is", async () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
@@ -341,7 +326,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("names the raw MIME token and says how a mail is posted to the webhook URL", async () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
@@ -373,7 +357,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("names every Amazon SES field and says how the topic is subscribed to the webhook URL", async () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
@@ -415,7 +398,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("warns that switching provider deletes the stored credentials", async () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={readySettings}
         providers={providers}
         tenantId="TENANT001"
@@ -440,7 +422,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("renders every field another provider declares under its declared name", () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={{
           domain: "",
           enabled: false,
@@ -473,7 +454,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("requires the domain only while inbound email is on", () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={unsetSettings}
         providers={providers}
         tenantId="TENANT001"
@@ -496,7 +476,6 @@ describe("TenantInboundEmailSettingsForm", () => {
 
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={readySettings}
         providers={providers}
         tenantId="TENANT001"
@@ -528,7 +507,6 @@ describe("TenantInboundEmailSettingsForm", () => {
   it("shows only the hint and never the plaintext of a stored secret", () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={readySettings}
         providers={providers}
         tenantId="TENANT001"
@@ -551,7 +529,6 @@ describe("TenantInboundEmailSettingsForm", () => {
 
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         initialSettings={readySettings}
         providers={providers}
         tenantId="TENANT001"
@@ -565,32 +542,9 @@ describe("TenantInboundEmailSettingsForm", () => {
     ).toBeDefined();
   });
 
-  it("stays read-only for someone who is not a tenant admin", () => {
-    render(
-      <TenantInboundEmailSettingsForm
-        canEdit={false}
-        initialSettings={readySettings}
-        providers={providers}
-        tenantId="TENANT001"
-      />
-    );
-
-    expect(isClosed(inboundCheckbox())).toBe(true);
-    expect(isClosed(screen.getByLabelText(/^Inbound domain/u))).toBe(true);
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled
-    ).toBe(true);
-    expect(
-      screen.getByText(
-        "Only a tenant administrator can change this setting. You have read-only access."
-      )
-    ).toBeDefined();
-  });
-
   it("shows the reason and no field when the read fails", () => {
     render(
       <TenantInboundEmailSettingsForm
-        canEdit
         loadErrorMessage="Could not load the inbound email settings. Please try again later."
         providers={[resend]}
         tenantId="TENANT001"

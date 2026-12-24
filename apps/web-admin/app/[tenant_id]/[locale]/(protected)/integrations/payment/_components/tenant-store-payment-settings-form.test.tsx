@@ -119,7 +119,6 @@ describe("TenantStorePaymentSettingsForm", () => {
   it("keeps the store route closed until a store is ready", async () => {
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
         tenantId="TENANT001"
         initialSettings={unsetSettings}
       />
@@ -154,12 +153,11 @@ describe("TenantStorePaymentSettingsForm", () => {
       "Copy the Google Play real-time developer notifications URL",
       "https://shop.example.com/api/v1/webhook/payment/google-play",
     ],
-  ])("offers %s to an operator who is not an admin", async (name, value) => {
+  ])("offers %s", async (name, value) => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit={false}
         googlePlayNotificationUrl="https://shop.example.com/api/v1/webhook/payment/google-play"
         tenantId="TENANT001"
         initialSettings={readySettings}
@@ -180,7 +178,6 @@ describe("TenantStorePaymentSettingsForm", () => {
   it("leaves the notification URLs out while the tenant has no domain", async () => {
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
       />
@@ -195,7 +192,6 @@ describe("TenantStorePaymentSettingsForm", () => {
   it("asks for a key as a file or pasted text where none is stored", async () => {
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
         tenantId="TENANT001"
         initialSettings={unsetSettings}
       />
@@ -216,7 +212,6 @@ describe("TenantStorePaymentSettingsForm", () => {
   it("shows stored keys masked and the apps each store sells in", async () => {
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
       />
@@ -250,7 +245,6 @@ describe("TenantStorePaymentSettingsForm", () => {
   it("posts a removal until the operator keeps the key again", async () => {
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
       />
@@ -273,7 +267,6 @@ describe("TenantStorePaymentSettingsForm", () => {
   it("posts each store's switch as the operator leaves it", async () => {
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
       />
@@ -304,7 +297,6 @@ describe("TenantStorePaymentSettingsForm", () => {
     );
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
         tenantId="TENANT001"
         initialSettings={readySettings}
       />
@@ -332,7 +324,6 @@ describe("TenantStorePaymentSettingsForm", () => {
   it("keeps saving closed when the settings could not be read", async () => {
     await renderForm(
       <TenantStorePaymentSettingsForm
-        canEdit
         tenantId="TENANT001"
         loadErrorMessage="Could not load the in-app purchase settings. Please try again later."
       />
@@ -344,40 +335,6 @@ describe("TenantStorePaymentSettingsForm", () => {
       )
     ).toBeDefined();
     expect(screen.queryByRole("radio")).toBeNull();
-    expect(submitButton().disabled).toBe(true);
-  });
-
-  it("leaves the settings read-only for an operator who is not an admin", async () => {
-    await renderForm(
-      <TenantStorePaymentSettingsForm
-        canEdit={false}
-        tenantId="TENANT001"
-        initialSettings={readySettings}
-      />
-    );
-
-    expect(
-      screen
-        .getByRole<HTMLInputElement>("textbox", { name: /Issuer ID/u })
-        .matches(":disabled")
-    ).toBe(true);
-
-    for (const replace of screen.getAllByRole<HTMLButtonElement>("button", {
-      name: "Replace",
-    })) {
-      expect(replace.matches(":disabled")).toBe(true);
-    }
-
-    // The store switches are Base UI checkboxes, which say so with
-    // `aria-disabled` instead.
-    for (const store of ["Use the App Store", "Use Google Play"]) {
-      expect(
-        screen
-          .getByRole("checkbox", { name: store })
-          .getAttribute("aria-disabled")
-      ).toBe("true");
-    }
-
     expect(submitButton().disabled).toBe(true);
   });
 });

@@ -76,7 +76,6 @@ describe("TenantPurchaseSettingsForm", () => {
   it("opens on the stored default and store addresses", async () => {
     await renderCard(
       <TenantPurchaseSettingsForm
-        canEdit
         initialSettings={storedSettings}
         tenantId="TENANT001"
       />
@@ -116,7 +115,6 @@ describe("TenantPurchaseSettingsForm", () => {
     action.current = refuse;
     await renderCard(
       <TenantPurchaseSettingsForm
-        canEdit
         initialSettings={storedSettings}
         tenantId="TENANT001"
       />
@@ -151,7 +149,6 @@ describe("TenantPurchaseSettingsForm", () => {
   it("keeps saving closed when the settings could not be read", async () => {
     await renderCard(
       <TenantPurchaseSettingsForm
-        canEdit
         loadErrorMessage="Could not load where episodes are sold. Please try again later."
         tenantId="TENANT001"
       />
@@ -163,25 +160,6 @@ describe("TenantPurchaseSettingsForm", () => {
       )
     ).toBeDefined();
     expect(screen.queryByRole("combobox", { name: "Sold on" })).toBeNull();
-    expect(submitButton().disabled).toBe(true);
-  });
-
-  it("leaves the settings read-only for an operator who is not an admin", async () => {
-    await renderCard(
-      <TenantPurchaseSettingsForm
-        canEdit={false}
-        initialSettings={storedSettings}
-        tenantId="TENANT001"
-      />
-    );
-
-    expect(
-      screen
-        .getByRole<HTMLInputElement>("textbox", {
-          name: "App Store address",
-        })
-        .matches(":disabled")
-    ).toBe(true);
     expect(submitButton().disabled).toBe(true);
   });
 });

@@ -87,7 +87,6 @@ const PaymentStatusDescription = ({
 };
 
 interface PaymentSettingsFieldsProps {
-  canEdit: boolean;
   locale: Locale;
   providers: PaymentProvider[];
   settings: TenantPaymentSettings;
@@ -97,7 +96,6 @@ interface PaymentSettingsFieldsProps {
 
 /** Where the stored settings stand, and the fields that open on them. */
 const PaymentSettingsFields = ({
-  canEdit,
   locale,
   providers,
   settings,
@@ -149,7 +147,7 @@ const PaymentSettingsFields = ({
           ),
         ].join(":")}
       >
-        <ActionForm.Fieldset className="grid gap-5" disabled={!canEdit}>
+        <ActionForm.Fieldset className="grid gap-5">
           <Field.Root>
             <Field.Label>
               <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
@@ -200,7 +198,6 @@ const PaymentSettingsFields = ({
             {providers.map((provider) => (
               <ProviderChoice.Panel key={provider.id} provider={provider.id}>
                 <PaymentCredentialFields
-                  disabled={!canEdit}
                   provider={provider}
                   stored={
                     provider.id === settings.provider ? settings.fields : []
@@ -227,7 +224,6 @@ const PaymentSettingsFields = ({
 };
 
 interface TenantPaymentSettingsFormProps {
-  canEdit: boolean;
   /** The saved settings, absent when they or the providers could not be read. */
   initialSettings?: TenantPaymentSettings;
   loadErrorMessage?: string;
@@ -245,7 +241,6 @@ interface TenantPaymentSettingsFormProps {
  * provider there takes the stored one's place and deletes its credentials.
  */
 export const TenantPaymentSettingsForm = ({
-  canEdit,
   initialSettings,
   loadErrorMessage,
   locale,
@@ -277,7 +272,6 @@ export const TenantPaymentSettingsForm = ({
 
       {initialSettings ? (
         <PaymentSettingsFields
-          canEdit={canEdit}
           locale={locale}
           providers={providers}
           settings={initialSettings}
@@ -285,23 +279,13 @@ export const TenantPaymentSettingsForm = ({
         />
       ) : null}
 
-      {canEdit ? null : (
-        <FormMessage variant="destructive">
-          <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-            <Message message="admin.settings.admin_only" />
-          </Suspense>
-        </FormMessage>
-      )}
-
       {loadErrorMessage ? (
         <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
       ) : null}
 
       <div className="flex flex-wrap gap-3">
         <Suspense fallback={<SkeletonButton className="w-20" />}>
-          <ActionForm.Submit
-            disabled={!canEdit || initialSettings === undefined}
-          >
+          <ActionForm.Submit disabled={initialSettings === undefined}>
             <ActionForm.Idle>
               <Message message="admin.settings.save" />
             </ActionForm.Idle>

@@ -13,7 +13,6 @@ import type { TenantPurchaseSettings } from "#lib/tenant-purchase-settings";
 import { updateTenantPurchaseSettingsAction } from "../_lib/actions";
 
 interface TenantPurchaseSettingsFormProps {
-  canEdit: boolean;
   /** The saved settings, absent when the read failed. */
   initialSettings?: TenantPurchaseSettings;
   loadErrorMessage?: string;
@@ -21,14 +20,13 @@ interface TenantPurchaseSettingsFormProps {
 }
 
 export const TenantPurchaseSettingsForm = ({
-  canEdit,
   initialSettings,
   loadErrorMessage,
   tenantId,
 }: TenantPurchaseSettingsFormProps) => {
   // A failed read leaves nothing to seed the fields with, and a save from that
   // state would write whatever they happened to hold over the stored default.
-  const fieldsDisabled = !canEdit || initialSettings === undefined;
+  const unread = initialSettings === undefined;
 
   return (
     <ConsoleSection.Root>
@@ -52,12 +50,11 @@ export const TenantPurchaseSettingsForm = ({
       >
         <input name="tenant_id" type="hidden" value={tenantId} />
 
-        {initialSettings === undefined ? null : (
+        {unread ? null : (
           // A save refreshes the settings; keying on them remounts the fields
           // on what the API stored instead of changing a mounted default.
           <ActionForm.Fieldset
             className="grid gap-5"
-            disabled={fieldsDisabled}
             key={[
               initialSettings.purchaseAvailability,
               initialSettings.appStoreUrl,
@@ -159,21 +156,13 @@ export const TenantPurchaseSettingsForm = ({
           </ActionForm.Fieldset>
         )}
 
-        {canEdit ? null : (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-              <Message message="admin.settings.admin_only" />
-            </Suspense>
-          </FormMessage>
-        )}
-
         {loadErrorMessage ? (
           <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
         ) : null}
 
         <div className="flex flex-wrap gap-3">
           <Suspense fallback={<SkeletonButton className="w-48" />}>
-            <ActionForm.Submit disabled={fieldsDisabled}>
+            <ActionForm.Submit disabled={unread}>
               <ActionForm.Idle>
                 <Message message="admin.settings.purchase.submit" />
               </ActionForm.Idle>

@@ -27,7 +27,6 @@ const formId = "tenant-smtp-settings";
 const ZERO = 0n;
 
 interface TenantEmailSettingsFormProps {
-  canEdit: boolean;
   /** The sender name used when none is set: the tenant's, or a generic one. */
   fromNamePlaceholder: string;
   /** The stored settings, or nothing when they could not be read. */
@@ -37,7 +36,6 @@ interface TenantEmailSettingsFormProps {
 }
 
 export const TenantEmailSettingsForm = ({
-  canEdit,
   fromNamePlaceholder,
   initialSettings,
   loadErrorMessage,
@@ -47,7 +45,7 @@ export const TenantEmailSettingsForm = ({
   // turn the override off, or clear the stored username and password, on the
   // strength of fields that only looked empty. The form stays closed, with no
   // fields, until the read succeeds.
-  const editable = canEdit && initialSettings !== undefined;
+  const editable = initialSettings !== undefined;
 
   return (
     <ConsoleSection.Root>
@@ -83,7 +81,6 @@ export const TenantEmailSettingsForm = ({
         {/* A save refreshes the settings; keying on them remounts the fields
           on what the API stored instead of changing a mounted default. */}
         <SmtpOverride.Root
-          canEdit={editable}
           initialEnabled={initialSettings?.smtpOverrideEnabled ?? false}
           key={
             initialSettings
@@ -342,14 +339,6 @@ export const TenantEmailSettingsForm = ({
               </SmtpOverride.Fieldset>
             </ActionForm.Fieldset>
           ) : null}
-
-          {canEdit ? null : (
-            <FormMessage variant="destructive">
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="admin.settings.admin_only" />
-              </Suspense>
-            </FormMessage>
-          )}
 
           {loadErrorMessage ? (
             <FormMessage variant="destructive">{loadErrorMessage}</FormMessage>
