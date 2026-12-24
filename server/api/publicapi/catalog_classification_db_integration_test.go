@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -19,8 +20,9 @@ import (
 // are handed, so these cases run against a real PostgreSQL.
 
 // classifiedCatalog is the catalogue every case below reads: three published
-// series, two genres, two tags, and one series left out of the classification
-// entirely.
+// series, two genres, and two tags, beside a draft, a scheduled, and an app-only
+// series that carry the same genre and tag and that no web read may list or
+// count.
 type classifiedCatalog struct {
 	tenant  testutil.Tenant
 	fantasy testutil.Genre
@@ -74,6 +76,40 @@ func seedClassifiedCatalog(t *testing.T, env *publicDBEnv) classifiedCatalog {
 		ScheduleWeekdays: []int32{1},
 	})
 	env.PG.SeedSeriesGenre(t, tenant.ID, third.ID, mystery.ID)
+
+	// The tag only the hidden series carry, which no web read may name.
+	unreleased := env.PG.SeedTag(t, tenant.ID, testutil.TagSeed{Name: "Unreleased"})
+	seedHidden := func(seed testutil.SeriesSeed) testutil.Series {
+		seed.Published = true
+		series := env.PG.SeedSeries(t, tenant.ID, seed)
+		env.PG.SeedSeriesGenre(t, tenant.ID, series.ID, fantasy.ID)
+		env.PG.SeedSeriesTag(t, tenant.ID, series.ID, swords.ID)
+		env.PG.SeedSeriesTag(t, tenant.ID, series.ID, unreleased.ID)
+		return series
+	}
+	// The draft and the app-only series sort between the two fantasy series, so
+	// a page read in either direction meets them.
+	draft := seedHidden(testutil.SeriesSeed{
+		PublicID:    "SERIESDRAFT1",
+		Title:       "Draft Series",
+		PublishedAt: now.Add(-60 * time.Hour),
+	})
+	// The draft keeps a past publication time, so is_published alone hides it.
+	if _, err := env.PG.DB.ExecContext(context.Background(),
+		"UPDATE series SET is_published = false WHERE id = $1", draft.ID); err != nil {
+		t.Fatalf("turn the series into a draft: %v", err)
+	}
+	seedHidden(testutil.SeriesSeed{
+		PublicID:    "SERIESSCHED1",
+		Title:       "Scheduled Series",
+		PublishedAt: now.Add(24 * time.Hour),
+	})
+	seedHidden(testutil.SeriesSeed{
+		PublicID:     "SERIESAPPON1",
+		Title:        "App Only Series",
+		PublishedAt:  now.Add(-54 * time.Hour),
+		Availability: "app",
+	})
 
 	return classifiedCatalog{tenant: tenant, fantasy: fantasy, mystery: mystery, swords: swords, rivals: rivals}
 }
@@ -328,6 +364,9 @@ func TestDBListPublishedSeriesPagesTheGenreFilteredListAndBindsItsToken(t *testi
 	if got := seriesPublicIDs(backAgain.Series); len(got) != 1 || got[0] != "SERIESSECON1" {
 		t.Fatalf("genre page 1 revisited = %v, want the newer fantasy series again", got)
 	}
+	if backAgain.PreviousToken != "" {
+		t.Fatalf("genre page 1 revisited previous_token = %q, want empty at the start of the list", backAgain.PreviousToken)
+	}
 
 	// Every one of these names a different list, so the boundary the token
 	// carries sits somewhere else in each of them.
@@ -478,6 +517,9 @@ func TestDBListPublishedGenresCountsThePublishedSeriesOfEachGenre(t *testing.T) 
 	if resp.Genres[0].PublishedSeriesCount != 2 {
 		t.Fatalf("Fantasy published_series_count = %d, want 2", resp.Genres[0].PublishedSeriesCount)
 	}
+	if got, want := featuredSeriesPublicIDs(resp.Genres[0]), []string{"SERIESSECON1", "SERIESFIRST1"}; !slices.Equal(got, want) {
+		t.Fatalf("Fantasy featured_series = %v, want %v", got, want)
+	}
 	if resp.Genres[2].PublishedSeriesCount != 0 {
 		t.Fatalf("Empty published_series_count = %d, want 0", resp.Genres[2].PublishedSeriesCount)
 	}
@@ -614,6 +656,9 @@ func TestDBListPublishedGenresPagesForwardAndBack(t *testing.T) {
 	if len(backAgain.Genres) != 1 || backAgain.Genres[0].Name != "Fantasy" {
 		t.Fatalf("genre list page 1 revisited = %v, want Fantasy again", backAgain.Genres)
 	}
+	if got := backAgain.Genres[0].PublishedSeriesCount; got != 2 {
+		t.Fatalf("genre list page 1 revisited published_series_count = %d, want 2", got)
+	}
 }
 
 func TestDBListPublishedTagsRanksTheTagsByHowManySeriesCarryThem(t *testing.T) {
@@ -622,7 +667,8 @@ func TestDBListPublishedTagsRanksTheTagsByHowManySeriesCarryThem(t *testing.T) {
 	env := newPublicDBEnv(t)
 	catalog := seedClassifiedCatalog(t, env)
 	// A tag no published series carries has no page to keep working, so it is
-	// not in the list at all.
+	// not in the list at all, whether nothing carries it or, as with the
+	// catalogue's "Unreleased", only series the web does not show do.
 	env.PG.SeedTag(t, catalog.tenant.ID, testutil.TagSeed{Name: "Unused"})
 
 	resp, err := env.catalogClient().ListPublishedTags(context.Background(), &publirav1.ListPublishedTagsRequest{
@@ -688,6 +734,9 @@ func TestDBListPublishedTagsPagesForwardAndBack(t *testing.T) {
 	}
 	if len(backAgain.Tags) != 1 || backAgain.Tags[0].Name != "Swordplay" {
 		t.Fatalf("tag list page 1 revisited = %v, want Swordplay again", backAgain.Tags)
+	}
+	if got := backAgain.Tags[0].PublishedSeriesCount; got != 2 {
+		t.Fatalf("tag list page 1 revisited published_series_count = %d, want 2", got)
 	}
 }
 
