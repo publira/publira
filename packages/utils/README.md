@@ -51,13 +51,12 @@ const className = cn(
 
 ```ts
 import {
-  DEFAULT_TIME_ZONE,
   formatDateTime,
   fromDateTimeLocalValue,
   toDateTimeLocalValue,
 } from "@publira/utils";
 
-// Display (for a tenant, pass the value from getTenantDisplayTimeZone; the default is DEFAULT_TIME_ZONE)
+// Display (timeZone is required: for a tenant, the value from getTenantDisplayTimeZone; with no tenant zone, DEFAULT_TIME_ZONE)
 formatDateTime(iso, { locale, timeZone: tenantTimeZone, fallback: "-" });
 
 // An absolute time ↔ a datetime-local wall clock (independent of the host's local TZ)

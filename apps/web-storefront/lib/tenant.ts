@@ -675,8 +675,7 @@ export const getTenantSiteLabel = async (
 
 /**
  * Display zone for every date the public site shows a reader. One entry
- * point, so a page never falls back to the fixed `DEFAULT_TIME_ZONE` by
- * omission and the site agrees with the admin console about what the tenant's
+ * point, so the site agrees with the admin console about what the tenant's
  * wall clock is.
  *
  * An unavailable tenant read degrades to {@link DEFAULT_TIME_ZONE} rather than

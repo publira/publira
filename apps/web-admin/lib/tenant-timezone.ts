@@ -58,9 +58,9 @@ export const readTenantTimeZone = async (
 };
 
 /**
- * Display zone for every stored date the admin console shows. One entry point, so a screen never falls back to the fixed
- * `DEFAULT_TIME_ZONE` by omission and the console agrees with the public site
- * about what the tenant's wall clock is.
+ * Display zone for every stored date the admin console shows. One entry point,
+ * so the console agrees with the public site about what the tenant's wall
+ * clock is.
  *
  * An unavailable tenant read degrades to {@link DEFAULT_TIME_ZONE} rather than
  * to the host's zone, so the rendered wall clock never depends on where the
