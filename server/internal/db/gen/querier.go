@@ -1840,9 +1840,9 @@ type Querier interface {
 	// its own, so this sees every write that held it before.
 	//
 	// The arguments are normalized hosts, and a stored host is compared in that
-	// form too, without letter case or a trailing dot: a row written before hosts
-	// were normalized, or by the previous release during an upgrade, names the
-	// same host in another form.
+	// form too, without letter case or a trailing dot, before a port as well: a
+	// host two tenants claimed when hosts were normalized is stored in another form
+	// until an operator gives one of them another.
 	GetTenantHostsTaken(ctx context.Context, arg GetTenantHostsTakenParams) (GetTenantHostsTakenRow, error)
 	GetTenantImageVariantByTypeForTenant(ctx context.Context, arg GetTenantImageVariantByTypeForTenantParams) (GetTenantImageVariantByTypeForTenantRow, error)
 	// A tenant's inbound email settings. Only internal/inboundemail calls these:

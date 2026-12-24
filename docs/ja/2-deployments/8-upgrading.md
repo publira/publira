@@ -2,8 +2,8 @@
 title: アップグレード
 description: 稼働中のPubliraを新しいリリースに上げる手順を、事前のバックアップから新しいリリースのプロセスが動き出すまで説明します。
 published: 2026-10-29
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 リリースによって、プロセスが前提にするデータベースのスキーマが変わることがあります。そのため、Publiraのアップグレードは新しいイメージで再起動するだけでは済みません。先にデータベースを進めます。新しいリリースの`publiractl`イメージでスキーマとデータベースのロールを更新し、そのあとで新しいリリースのプロセスを起動します。このページでは、この順序と各手順の確かめ方、マイグレーションが失敗したときの対処を説明します。
@@ -121,6 +121,51 @@ docker run --rm -e PUBLIRA_DB_URL ghcr.io/publira/publiractl:<new version> db ro
   このバージョンは、新しいタグの`db/migrations/`でいちばん新しいファイルの、先頭のタイムスタンプです。
 
 - テナント管理画面にログインでき、テナントのサイトが開きます。
+
+### 重複しているホスト名を解消する
+
+テナントのドメイン、管理画面のホスト名、画像ホストは、小文字で、完全修飾名の末尾のドットを付けずに保存されます。`v0.9.1`より前のリリースは入力されたとおりに保存していたため、その形になっていないホスト名を`db migrate`が直します。ただし、直すと2つのテナントのホスト名が同じになる場合や、1つのテナントの2つのホスト名が同じになる場合は直しません。1つのホスト名に応答できるのはどちらか一方だけで、どちらに残すかは運用者が決めることだからです。`v0.9.1`より前のリリースを動かしたことがなければ、該当するホスト名はありません。
+
+該当するホスト名は、管理用ログインで次のSQLを実行すると一覧できます。
+
+```sql
+WITH claims AS (
+  SELECT t.public_id, t.name, c.field, c.stored,
+    lower(regexp_replace(c.stored, '\.+(:[0-9]+)?$', '\1') COLLATE "C") AS host
+  FROM tenants t
+  CROSS JOIN LATERAL (VALUES
+    ('domain', t.domain),
+    ('admin domain', COALESCE(t.admin_domain, 'admin.' || t.domain)),
+    ('image domain', t.image_domain)
+  ) AS c(field, stored)
+  WHERE c.stored IS NOT NULL
+)
+SELECT c.public_id, c.name, c.field, c.stored, c.host,
+  string_agg(o.public_id || ' (' || o.field || ')', ', ') AS also_claimed_by
+FROM claims c
+LEFT JOIN claims o ON o.host = c.host AND (o.public_id, o.field) <> (c.public_id, c.field)
+WHERE c.stored <> c.host
+GROUP BY c.public_id, c.name, c.field, c.stored, c.host
+ORDER BY c.host, c.public_id;
+```
+
+1行が、まだ直っていないホスト名1つにあたります。`stored`は今保存されているホスト名、`host`は直したあとのホスト名です。`also_claimed_by`には、同じホスト名を使っているテナントの公開IDと、それを何のホスト名として使っているかが表示されます。同じテナントの別のホスト名と重複しているときは、そのテナント自身の公開IDが表示されます。1行も表示されなければ、対応は不要です。表示されたときは、次の手順で解消します。
+
+1. `also_claimed_by`に値があるホスト名ごとに、どれに残すかを決め、残りには別のホスト名を割り当てます。作業の順序は[テナントを別のホスト名に移す](../3-operations/2-tenants.md#テナントを別のホスト名に移す)のとおりです。
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <another host>
+   ```
+
+   管理画面のホスト名は`--admin-domain`で、画像ホストは`--image-domain`で同じように置き換えます。管理画面が`admin.<domain>`にあるテナントでは、ドメインを変えると管理画面のホスト名も変わります。同じテナントの別のホスト名がまだ重複していると、コマンドはそのフラグの名前を示して失敗します。その場合は、そのホスト名の変更も同じコマンドで指定します。
+
+2. もう一度一覧します。`also_claimed_by`が空になったホスト名は、ほかと重複しなくなっています。そのテナントに`host`の値を指定すると、同じテナントのほかのホスト名もまとめて直ります。
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <host>
+   ```
+
+3. 1行も表示されなくなるまで繰り返します。
 
 ## マイグレーションが失敗したとき
 

@@ -2,8 +2,8 @@
 title: 升级
 description: 把运行中的安装实例升级到新版本，从升级前的备份到新版本的进程开始提供服务。
 published: 2026-11-03
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 一个版本可能会改变其进程所期望的数据库结构，因此升级安装实例不只是用新镜像重启它。数据库要先行：由新版本的`publiractl`镜像把数据库结构和数据库角色向前推进，之后新版本的进程才在其上启动。本页按这个顺序逐步说明，并介绍如何检查每一步，以及迁移失败时该怎么做。
@@ -115,6 +115,51 @@ docker run --rm -e PUBLIRA_DB_URL ghcr.io/publira/publiractl:<new version> db ro
   这个版本是新标签下`db/migrations/`中最新文件开头的时间戳。
 
 - 可以登录租户控制台，并且租户的网站可以打开。
+
+### 处理被重复占用的主机
+
+租户的域名、控制台主机和图片主机以小写形式保存，并且不带完全限定域名末尾的点。`v0.9.1`之前的版本按输入的原样保存它们，`db migrate`会把遗留的主机改成这种形式，但改动后会被重复占用的主机除外，无论是被两个租户占用，还是被同一个租户用作自己的两个主机。一个主机只能由其中一个来响应，所以`db migrate`会让它保持原样，由您决定留给哪一个。从未运行过`v0.9.1`之前版本的安装实例没有这样的主机。
+
+以管理登录列出它们：
+
+```sql
+WITH claims AS (
+  SELECT t.public_id, t.name, c.field, c.stored,
+    lower(regexp_replace(c.stored, '\.+(:[0-9]+)?$', '\1') COLLATE "C") AS host
+  FROM tenants t
+  CROSS JOIN LATERAL (VALUES
+    ('domain', t.domain),
+    ('admin domain', COALESCE(t.admin_domain, 'admin.' || t.domain)),
+    ('image domain', t.image_domain)
+  ) AS c(field, stored)
+  WHERE c.stored IS NOT NULL
+)
+SELECT c.public_id, c.name, c.field, c.stored, c.host,
+  string_agg(o.public_id || ' (' || o.field || ')', ', ') AS also_claimed_by
+FROM claims c
+LEFT JOIN claims o ON o.host = c.host AND (o.public_id, o.field) <> (c.public_id, c.field)
+WHERE c.stored <> c.host
+GROUP BY c.public_id, c.name, c.field, c.stored, c.host
+ORDER BY c.host, c.public_id;
+```
+
+每一行是一个尚未改成这种形式的主机：`stored`是当前保存的主机，`host`是改动后的形式，`also_claimed_by`是同样占用该主机的其他租户的公开ID，或该租户自己的公开ID，并注明它被用作哪一种主机。没有任何行就表示不需要处理。否则：
+
+1. 对于`also_claimed_by`有值的每个主机，选择由谁保留它，并为其余的各指定另一个主机，顺序按照[把租户迁移到另一个主机名](../3-operations/2-tenants.md#把租户迁移到另一个主机名)的说明：
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <another host>
+   ```
+
+   `--admin-domain`和`--image-domain`以同样的方式替换控制台主机和图片主机，而位于`admin.<domain>`的控制台主机会随域名一起迁移。如果同一租户的另一个主机仍被重复占用，该命令会被拒绝，并指出对应的标志：请在同一条命令中也为那个主机指定另一个主机。
+
+2. 再次列出它们。`also_claimed_by`已经变为空的主机，现在可以由其租户以改动后的形式使用，这样做也会把该租户的其他主机改成这种形式：
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <host>
+   ```
+
+3. 重复以上步骤，直到列表为空。
 
 ## 迁移失败时
 

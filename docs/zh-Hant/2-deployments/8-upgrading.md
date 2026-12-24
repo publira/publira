@@ -2,8 +2,8 @@
 title: 升級
 description: 把執行中的安裝實例升級到新版本，從升級前的備份一路到新版本的處理程序開始提供服務。
 published: 2026-11-03
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-24
+source_updated: 2026-12-24
 ---
 
 版本可能會變更其處理程序所預期的資料庫結構描述，因此升級安裝實例不只是換上新映像檔重新啟動。資料庫要先處理：由新版本的`publiractl`映像檔把結構描述與資料庫角色更新到新版本，之後才在其上啟動新版本的處理程序。本頁依序說明這些步驟、如何確認每個步驟，以及遷移失敗時該怎麼做。
@@ -115,6 +115,51 @@ docker run --rm -e PUBLIRA_DB_URL ghcr.io/publira/publiractl:<new version> db ro
   這個版本號是新標籤中`db/migrations/`最新檔案開頭的時間戳記。
 
 - 可以登入租戶主控台，租戶的網站也能開啟。
+
+### 處理被重複占用的主機
+
+租戶的網域、主控台主機與圖片主機以小寫儲存，而且不帶完整網域名稱結尾的點。`v0.9.1`之前的版本依輸入的原樣儲存它們，`db migrate`會把遺留的主機改成這種形式，但改動後會被重複占用的主機除外，無論是被兩個租戶占用，還是被同一個租戶當作自己的兩個主機。一個主機只能由其中一個回應，因此`db migrate`會讓它保持原樣，由您決定留給哪一個。從未執行過`v0.9.1`之前版本的安裝實例沒有這樣的主機。
+
+以管理用登入列出它們：
+
+```sql
+WITH claims AS (
+  SELECT t.public_id, t.name, c.field, c.stored,
+    lower(regexp_replace(c.stored, '\.+(:[0-9]+)?$', '\1') COLLATE "C") AS host
+  FROM tenants t
+  CROSS JOIN LATERAL (VALUES
+    ('domain', t.domain),
+    ('admin domain', COALESCE(t.admin_domain, 'admin.' || t.domain)),
+    ('image domain', t.image_domain)
+  ) AS c(field, stored)
+  WHERE c.stored IS NOT NULL
+)
+SELECT c.public_id, c.name, c.field, c.stored, c.host,
+  string_agg(o.public_id || ' (' || o.field || ')', ', ') AS also_claimed_by
+FROM claims c
+LEFT JOIN claims o ON o.host = c.host AND (o.public_id, o.field) <> (c.public_id, c.field)
+WHERE c.stored <> c.host
+GROUP BY c.public_id, c.name, c.field, c.stored, c.host
+ORDER BY c.host, c.public_id;
+```
+
+每一列是一個尚未改成這種形式的主機：`stored`是目前儲存的主機，`host`是改動後的形式，`also_claimed_by`是同樣占用該主機的其他租戶的公開ID，或該租戶自己的公開ID，並註明它被當作哪一種主機。沒有任何一列就表示不需要處理。否則：
+
+1. 對於`also_claimed_by`有值的每個主機，選擇由誰保留它，並為其餘的各指定另一個主機，順序依照[把租戶移到其他主機名稱](../3-operations/2-tenants.md#把租戶移到其他主機名稱)的說明：
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <another host>
+   ```
+
+   `--admin-domain`與`--image-domain`以同樣的方式取代主控台主機與圖片主機，而位於`admin.<domain>`的主控台主機會隨網域一起搬移。若同一租戶的另一個主機仍被重複占用，這個指令會被拒絕，並指出對應的旗標：請在同一個指令中也為那個主機指定另一個主機。
+
+2. 再次列出它們。`also_claimed_by`已經變成空白的主機，現在可以由其租戶以改動後的形式使用，這麼做也會把該租戶的其他主機改成這種形式：
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <host>
+   ```
+
+3. 重複以上步驟，直到清單為空。
 
 ## 遷移失敗時
 

@@ -227,50 +227,75 @@ func TestUpdateChangesOnlyTheFieldsItIsGiven(t *testing.T) {
 	}
 }
 
-// The console sends every host back when one of them changes, so a host given
-// exactly as a row stored before hosts were normalized holds it keeps that
-// form: requests for a name with a trailing dot reach it only with the dot.
-func TestUpdateKeepsAHostGivenAsItIsStored(t *testing.T) {
+// A host two tenants claimed when hosts were normalized is stored in the form
+// it was given in. Any change to such a tenant's hosts brings every one of them
+// into the form a request names it in, the ones it does not give included.
+func TestUpdateBringsEveryStoredHostIntoForm(t *testing.T) {
 	t.Parallel()
 	pg := testutil.StartIsolatedPostgres(t)
 	created, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
-		Name: "Dotted", Domain: "dotted.example.com", AdminDomain: "console.dotted.example.com", DefaultLocale: "en",
+		Name: "Dotted", Domain: "dotted.example.com", DefaultLocale: "en",
 	})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	id := created.Tenant.ID
-	if _, err := pg.DB.ExecContext(context.Background(),
-		`UPDATE tenants SET domain = 'dotted.example.com.' WHERE id = $1`, id); err != nil {
-		t.Fatalf("store the legacy domain: %v", err)
-	}
-	update := func(p UpdateParams) dbmodels.Tenant {
-		t.Helper()
-		p.ID = id
-		c, err := p.Validate()
-		if err != nil {
-			t.Fatalf("Validate: %v", err)
-		}
-		var tenant dbmodels.Tenant
-		if err := inPlatformTx(t, pg, func(tx *sql.Tx) error {
-			tenant, err = Update(context.Background(), tx, nil, auditlog.SystemPlatformActor, c)
-			return err
-		}); err != nil {
-			t.Fatalf("Update: %v", err)
-		}
-		return tenant
-	}
+	host := func(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
 
-	tenant := update(UpdateParams{Domain: ptr("dotted.example.com."), AdminDomain: ptr("Other.Dotted.example.com"), ImageDomain: ptr("")})
-	if tenant.Domain != "dotted.example.com." {
-		t.Fatalf("domain = %q, want it kept as stored", tenant.Domain)
-	}
-	if want := (sql.NullString{String: "other.dotted.example.com", Valid: true}); tenant.AdminDomain != want {
-		t.Fatalf("admin domain = %+v, want %+v", tenant.AdminDomain, want)
-	}
-
-	if tenant := update(UpdateParams{Domain: ptr("Dotted.example.com.")}); tenant.Domain != "dotted.example.com" {
-		t.Fatalf("domain = %q, want a changed one normalized", tenant.Domain)
+	for _, tc := range []struct {
+		name               string
+		domain, admin, img string
+		params             UpdateParams
+		wantDomain         string
+		wantAdmin, wantImg string
+	}{
+		{
+			name:   "a host given exactly as it is stored",
+			domain: "dotted.example.com.", admin: "console.dotted.example.com",
+			params:     UpdateParams{Domain: ptr("dotted.example.com."), AdminDomain: ptr("Other.Dotted.example.com"), ImageDomain: ptr("")},
+			wantDomain: "dotted.example.com", wantAdmin: "other.dotted.example.com",
+		},
+		{
+			name:   "hosts the change does not give",
+			domain: "Dotted.example.com.:3080", admin: "Console.Dotted.example.com.",
+			params:     UpdateParams{ImageDomain: ptr("images.dotted.example.com")},
+			wantDomain: "dotted.example.com:3080", wantAdmin: "console.dotted.example.com", wantImg: "images.dotted.example.com",
+		},
+		{
+			name:   "hosts the tenant does not have",
+			domain: "dotted.example.com", img: "Images.Dotted.example.com",
+			params:     UpdateParams{Domain: ptr("dotted.example.com")},
+			wantDomain: "dotted.example.com", wantImg: "images.dotted.example.com",
+		},
+		{
+			name:   "a rename alone",
+			domain: "Dotted.example.com.", img: "Images.Dotted.example.com.",
+			params:     UpdateParams{Name: ptr("Renamed")},
+			wantDomain: "Dotted.example.com.", wantImg: "Images.Dotted.example.com.",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := pg.DB.ExecContext(context.Background(),
+				`UPDATE tenants SET domain = $2, admin_domain = $3, image_domain = $4 WHERE id = $1`,
+				created.Tenant.ID, tc.domain, host(tc.admin), host(tc.img)); err != nil {
+				t.Fatalf("store the hosts: %v", err)
+			}
+			tc.params.ID = created.Tenant.ID
+			c, err := tc.params.Validate()
+			if err != nil {
+				t.Fatalf("Validate: %v", err)
+			}
+			var tenant dbmodels.Tenant
+			if err := inPlatformTx(t, pg, func(tx *sql.Tx) error {
+				tenant, err = Update(context.Background(), tx, nil, auditlog.SystemPlatformActor, c)
+				return err
+			}); err != nil {
+				t.Fatalf("Update: %v", err)
+			}
+			if tenant.Domain != tc.wantDomain || tenant.AdminDomain != host(tc.wantAdmin) || tenant.ImageDomain != host(tc.wantImg) {
+				t.Fatalf("hosts = %q, %+v, %+v, want %q, %q, %q",
+					tenant.Domain, tenant.AdminDomain, tenant.ImageDomain, tc.wantDomain, tc.wantAdmin, tc.wantImg)
+			}
+		})
 	}
 }
 
