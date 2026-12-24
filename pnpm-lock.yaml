@@ -183,11 +183,13 @@ settings:
   ghReleaseTools:
     aquasecurity/trivy: sha256-lwnpKzaAq6TZKMa/RIPBEUwSA6n8KZg+vlKbxXHXU/4=
     bufbuild/buf: sha256-K59AVXO0QPKG/Bhh2ERwRe1QTN2gvlxIMiDXpKNSmEo=
+    connectrpc/connect-go: sha256-ogE5W0oJkKnprzU+wfarScYn7SaAvHfzv98TD8fm9/k=
     golang-migrate/migrate: sha256-su+rI1+fP2ULKwEIahxhcOilJOBF5uicoFHVQFoka6M=
     golangci/golangci-lint: sha256-/XBbesCAda1tNFypGn2cvvN0/dqk2sznhcuTBt8kfEQ=
     google/osv-scanner: sha256-mFfBKubQIYwBBH1d9bgID+6w+2LaJHZY57M/T/Bw4lA=
     koalaman/shellcheck: sha256-kx9uC6KVBMzKowuI6l+uvbAid+ryOnuupNLz+fTr6Dw=
     mvdan/sh: sha256-gbr71k3vVZc9mmemw2UIiGSGseoBKXq4JbPRKsQ5kw4=
+    protocolbuffers/protobuf-go: sha256-v1+tmDTYjLykQ9nsTFVbH02TmBBdNzrFQ7Z3sGoEqz8=
     sqlc-dev/sqlc: sha256-/gGt6aO3oPeiGs/30WBWOWAIjoBbRJSO/9+NpX/b4vs=
     wait4x/wait4x: sha256-VAreBWWRr0AMPj1/yBUAYwmvRcNbjgi32hbgsgK6f+k=
 
@@ -348,6 +350,12 @@ importers:
       oxlint-plugin-react-doctor:
         specifier: 0.9.23
         version: 0.9.23
+      protoc-gen-connect-go:
+        specifier: gh-release:connectrpc/connect-go@2.2.0
+        version: gh-release:connectrpc/connect-go@2.2.0
+      protoc-gen-go:
+        specifier: gh-release:protocolbuffers/protobuf-go@1.36.12
+        version: gh-release:protocolbuffers/protobuf-go@1.36.12
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)
@@ -854,6 +862,9 @@ importers:
         specifier: workspace:*
         version: link:../utils
     devDependencies:
+      '@bufbuild/protoc-gen-es':
+        specifier: 2.17.0
+        version: 2.17.0(@bufbuild/protobuf@2.17.0)(supports-color@7.2.0)
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
@@ -1496,6 +1507,19 @@ packages:
 
   '@bufbuild/protobuf@2.17.0':
     resolution: {integrity: sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw==}
+
+  '@bufbuild/protoc-gen-es@2.17.0':
+    resolution: {integrity: sha512-Uk8Hx145z76lDOEPhWChy53jtKITUnqG0vASuOiRybbZbBbx4oho9JDqt8QZsHemeTCNl6q4yy4Qpc2iV5outQ==}
+    engines: {node: '>=22'}
+    hasBin: true
+    peerDependencies:
+      '@bufbuild/protobuf': 2.17.0
+    peerDependenciesMeta:
+      '@bufbuild/protobuf':
+        optional: true
+
+  '@bufbuild/protoplugin@2.17.0':
+    resolution: {integrity: sha512-4ExU8AGygKkwIx3U8D5kyBOn9rcCM1qnj4wCP95RbP1CRe73QvVGHQ/lOp6IQiyvQMh9BGrYGht+ZDa8gwC2fg==}
 
   '@clack/core@1.6.0':
     resolution: {integrity: sha512-4GZynIB2IIe431odxesswvWTCP6orvqd6e2b07b3VFWBQRqUqIHc/EPIZwFoKS692QBp+ooPuXKaJV8g4kXuYA==}
@@ -3523,6 +3547,11 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
+
+  '@typescript/vfs@1.6.6':
+    resolution: {integrity: sha512-gXw0+tpchiQUjTcbnNIPnyLFIhbwJ7M1VaxLQ1vXhjQxtTBK3sdDLY1ih0jxCu1I5K3V0dDxq8CkVZtIMspC3A==}
+    peerDependencies:
+      typescript: '*'
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -5838,6 +5867,112 @@ packages:
   prosemirror-view@1.44.4:
     resolution: {integrity: sha512-en23VTenVnc5O2Mes9akMWcwuzVBSP32RLqRVH9n/aHqiVuz1dkQdDBPuE+S20HLVe7C2n66rrCgFBoHzJ7fOg==}
 
+  protoc-gen-connect-go@gh-release:connectrpc/connect-go@2.2.0:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin:
+              protoc-gen-connect-go: protoc-gen-connect-go
+            integrity: sha256-rYJ/6OMjumeHg/zPp+rxpPFnGtdNXJDHaGtNyWVwc8Q=
+            type: binary
+            url: https://github.com/connectrpc/connect-go/releases/download/v2.2.0/protoc-gen-connect-go-v2.2.0-Linux-x86_64.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              protoc-gen-connect-go: protoc-gen-connect-go
+            integrity: sha256-GnEZtQeOpmSji0xc/gwtmv9Qh5MuAj8W054Dr8eptMA=
+            type: binary
+            url: https://github.com/connectrpc/connect-go/releases/download/v2.2.0/protoc-gen-connect-go-v2.2.0-Linux-aarch64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              protoc-gen-connect-go: protoc-gen-connect-go
+            integrity: sha256-TO+6uB+ZZQP/H/a7juvWs/929v6tRQLufy7YnU3l65g=
+            type: binary
+            url: https://github.com/connectrpc/connect-go/releases/download/v2.2.0/protoc-gen-connect-go-v2.2.0-Darwin-x86_64.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin:
+              protoc-gen-connect-go: protoc-gen-connect-go
+            integrity: sha256-TQjrUXlOmwKAkrLW5rw+qmqwqfjLHN18BHesqEhi+aw=
+            type: binary
+            url: https://github.com/connectrpc/connect-go/releases/download/v2.2.0/protoc-gen-connect-go-v2.2.0-Darwin-arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 2.2.0
+    hasBin: true
+
+  protoc-gen-go@gh-release:protocolbuffers/protobuf-go@1.36.12:
+    resolution:
+      type: variations
+      variants:
+        - resolution:
+            archive: tarball
+            bin:
+              protoc-gen-go: protoc-gen-go
+            integrity: sha256-FKvnDRVXAm09zmZ2t6RNOtqR15kCxxywdfu40xWUMyA=
+            type: binary
+            url: https://github.com/protocolbuffers/protobuf-go/releases/download/v1.36.12/protoc-gen-go.v1.36.12.linux.amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: linux
+            - cpu: x64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              protoc-gen-go: protoc-gen-go
+            integrity: sha256-vzheIuGGYbBE97luwoOE8/dqptoQ6Va0UP+5STBnaN4=
+            type: binary
+            url: https://github.com/protocolbuffers/protobuf-go/releases/download/v1.36.12/protoc-gen-go.v1.36.12.linux.arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: linux
+            - cpu: arm64
+              os: linux
+              libc: musl
+        - resolution:
+            archive: tarball
+            bin:
+              protoc-gen-go: protoc-gen-go
+            integrity: sha256-HfWvSgR6VPsVsfnEoXRWKmkvVcqxPpS4+/J052aAAxQ=
+            type: binary
+            url: https://github.com/protocolbuffers/protobuf-go/releases/download/v1.36.12/protoc-gen-go.v1.36.12.darwin.amd64.tar.gz
+          targets:
+            - cpu: x64
+              os: darwin
+        - resolution:
+            archive: tarball
+            bin:
+              protoc-gen-go: protoc-gen-go
+            integrity: sha256-lR0dJVi7vIxmgNy20wImP6NTAstuH8ytKXpQ0h2Cfys=
+            type: binary
+            url: https://github.com/protocolbuffers/protobuf-go/releases/download/v1.36.12/protoc-gen-go.v1.36.12.darwin.arm64.tar.gz
+          targets:
+            - cpu: arm64
+              os: darwin
+    version: 1.36.12
+    hasBin: true
+
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
     engines: {node: '>=6'}
@@ -6565,6 +6700,11 @@ packages:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
       typescript: '>=4.8.4 <6.1.0'
 
+  typescript@5.4.5:
+    resolution: {integrity: sha512-vcI4UpRgg81oIRUFwR0WSIHKt11nJ7SAVlYNIu+QpqeyXP+gpQJy/Z4+F0aGxSE4MqwjyXvW/TzgkLAx2AGHwQ==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
   typescript@6.0.3:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
@@ -7018,6 +7158,22 @@ snapshots:
       '@types/react': 19.3.4
 
   '@bufbuild/protobuf@2.17.0': {}
+
+  '@bufbuild/protoc-gen-es@2.17.0(@bufbuild/protobuf@2.17.0)(supports-color@7.2.0)':
+    dependencies:
+      '@bufbuild/protoplugin': 2.17.0(supports-color@7.2.0)
+    optionalDependencies:
+      '@bufbuild/protobuf': 2.17.0
+    transitivePeerDependencies:
+      - supports-color
+
+  '@bufbuild/protoplugin@2.17.0(supports-color@7.2.0)':
+    dependencies:
+      '@bufbuild/protobuf': 2.17.0
+      '@typescript/vfs': 1.6.6(supports-color@7.2.0)(typescript@5.4.5)
+      typescript: 5.4.5
+    transitivePeerDependencies:
+      - supports-color
 
   '@clack/core@1.6.0':
     dependencies:
@@ -8565,6 +8721,13 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
+
+  '@typescript/vfs@1.6.6(supports-color@7.2.0)(typescript@5.4.5)':
+    dependencies:
+      debug: 4.4.3(supports-color@7.2.0)
+      typescript: 5.4.5
+    transitivePeerDependencies:
+      - supports-color
 
   '@ungap/structured-clone@1.4.0': {}
 
@@ -10937,6 +11100,10 @@ snapshots:
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.13.0
 
+  protoc-gen-connect-go@gh-release:connectrpc/connect-go@2.2.0: {}
+
+  protoc-gen-go@gh-release:protocolbuffers/protobuf-go@1.36.12: {}
+
   punycode@2.3.1: {}
 
   quansync@1.0.0: {}
@@ -11600,6 +11767,8 @@ snapshots:
       - '@typescript/native'
       - supports-color
       - tsrs
+
+  typescript@5.4.5: {}
 
   typescript@6.0.3: {}
 

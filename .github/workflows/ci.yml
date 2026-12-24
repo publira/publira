@@ -142,6 +142,12 @@ jobs:
               # it out, so a hand edit to it is caught.
               - 'mobile/lib/api/gen/**'
               - 'mobile/lib/l10n/gen/**'
+              # The version of the plugin that generates mobile/lib/api/gen/, and
+              # the SDK it runs on.
+              - 'mobile/pubspec.yaml'
+              - 'mobile/pubspec.lock'
+              - 'scripts/setup-flutter.sh'
+              - '.github/actions/flutter-setup/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
               - '.github/actions/pnpm-setup/**'
@@ -710,6 +716,12 @@ jobs:
       - name: Setup / Go
         id: go
         uses: ./.github/actions/go-setup
+
+      # Flutter rather than Dart alone: the plugin that generates the app's API
+      # code is a dependency of mobile/, which only resolves with the Flutter SDK.
+      - name: Setup / Flutter
+        uses: ./.github/actions/flutter-setup
+        timeout-minutes: 10
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup

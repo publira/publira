@@ -145,6 +145,8 @@
     "oxfmt": "0.83.0",
     "oxlint": "catalog:",
     "oxlint-plugin-react-doctor": "0.9.23",
+    "protoc-gen-connect-go": "gh-release:connectrpc/connect-go@2.2.0",
+    "protoc-gen-go": "gh-release:protocolbuffers/protobuf-go@1.36.12",
     "sharp": "0.35.6",
     "shellcheck": "gh-release:koalaman/shellcheck@0.12.0",
     "shfmt": "gh-release:mvdan/sh@3.15.0",

@@ -35,7 +35,7 @@ dependencies:
   intl: 0.20.3
   path_provider: 2.1.7
   # The runtime of the API messages buf generates into lib/api/gen/ from
-  # proto/; buf.gen.yaml pins the plugin that writes them.
+  # proto/; protoc_plugin below is what writes them.
   protobuf: 6.1.0
   # Compares the release the app was built from with the ones the install
   # serves (see lib/tenant/app_support.dart).
@@ -75,6 +75,8 @@ dev_dependencies:
   flutter_lints: 6.0.0
   # The platform a test stands the photo library picker in for.
   image_picker_platform_interface: 2.11.2
+  # Writes lib/api/gen/ from proto/ (see ../buf.gen.yaml); never shipped.
+  protoc_plugin: 25.1.0
   # The platform a test stands Sign in with Apple's sheet or web flow in for.
   sign_in_with_apple_platform_interface: 2.0.0
   # Reads the app manifest (scripts/app_manifest/) before a build; never shipped.

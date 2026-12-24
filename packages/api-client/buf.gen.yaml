@@ -11,12 +11,12 @@ version: v2
 #
 # The module is pinned to a commit so the output is reproducible; move it when
 # `src/errors.ts` needs something the pinned commit does not have. The plugin
-# pin follows the root template's, and Renovate raises both together.
+# is the one the root template runs.
 inputs:
   - module: buf.build/googleapis/googleapis:8ac61b9e502343289c8c42b17aa5b245
     paths:
       - google/rpc/error_details.proto
 plugins:
-  - remote: buf.build/bufbuild/es:v2.17.0
+  - local: packages/api-client/node_modules/.bin/protoc-gen-es
     out: packages/api-client/src/gen
     opt: target=ts

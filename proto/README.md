@@ -1,6 +1,6 @@
 # proto
 
-This directory contains Protobuf definitions and contract decisions shared by multiple RPCs. As specified in [buf.gen.yaml](../buf.gen.yaml), generated output goes to `server/internal/proto/gen` (Go / Connect) and `packages/api-client/src/gen` (TypeScript); regenerate both with `pnpm generate`.
+This directory contains Protobuf definitions and contract decisions shared by multiple RPCs. As specified in [buf.gen.yaml](../buf.gen.yaml), generated output goes to `server/internal/proto/gen` (Go / Connect), `packages/api-client/src/gen` (TypeScript), and `mobile/lib/api/gen` (Dart); regenerate all three with `pnpm generate`, which runs every plugin locally and needs the Flutter SDK for the Dart one.
 
 ## Lint, format, and comments
 

@@ -6,20 +6,21 @@ version: v2
 # a regeneration that cannot fix it. Every `out` directory holds nothing but buf
 # output, so there is nothing else to lose.
 clean: true
-# Remote plugin versions are pinned so `buf generate` is reproducible: without a
-# pin, buf resolves the latest plugin at run time, so the same proto produces a
-# different stamp depending on who ran `pnpm generate` and when. A pin must not be
-# newer than the runtime library the generated code is compiled against. The org
-# Renovate preset raises each pin once the Buf Schema Registry publishes the
-# plugin, in the same PR as that library when the registry already serves it.
+# Every plugin runs locally, at the version the repository's own dependencies pin:
+# the two Go plugins in the root package.json, protoc-gen-es in
+# packages/api-client/package.json, and protoc_plugin in mobile/pubspec.yaml. A
+# pin must not be newer than the runtime library the generated code is compiled
+# against, which server/go.mod holds for Go and the same manifest for the others.
+#
+# Run buf through pnpm, which puts the Go plugins on PATH.
 plugins:
-  - remote: buf.build/protocolbuffers/go:v1.36.12
+  - local: protoc-gen-go
     out: server/internal/proto/gen
     opt: paths=source_relative
-  - remote: buf.build/connectrpc/go:v2.2.0
+  - local: protoc-gen-connect-go
     out: server/internal/proto/gen
     opt: paths=source_relative
-  - remote: buf.build/bufbuild/es:v2.17.0
+  - local: packages/api-client/node_modules/.bin/protoc-gen-es
     out: packages/api-client/src/gen
     opt: target=ts
   # The mobile app speaks the public API alone, so it is given the messages and
@@ -27,7 +28,10 @@ plugins:
   # of the consoles' APIs. None of them imports a well-known type. `types` keeps
   # the files that only define the types `publira.v1` reaches as imports, so
   # `include_imports` is what generates them.
-  - remote: buf.build/protocolbuffers/dart:v25.1.0
+  #
+  # `dart run` finds the plugin only from inside the package that depends on it,
+  # and resolves that package's dependencies first when nothing has yet.
+  - local: [sh, -c, cd mobile && exec dart run protoc_plugin]
     out: mobile/lib/api/gen
     include_imports: true
     types:

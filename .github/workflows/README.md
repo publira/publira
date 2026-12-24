@@ -298,7 +298,7 @@ For **every job**, changes to `.github/workflows/ci.yml` and `scripts/ci-plan-jo
 | Job | Watched paths |
 | --- | --- |
 | `Lint and Format` | Every path (including documentation); oxfmt ignores unsupported and configured-ignored files. |
-| `Check` | `apps/**`, `locales/**`, `packages/**`, `e2e/**`, `server/**`, `db/**`, `proto/**`, generator config, package / lock / turbo config, every TypeScript file under `scripts/` and its `tsconfig.json`, and the generated code the job compares under `mobile/lib/api/gen/` and `mobile/lib/l10n/gen/`; and, through the separate `check_docs` filter, `docs/**`, every Markdown file, `scripts/check-docs.ts` and every module it imports, every shell script, which may hold commands a page quotes, and a deletion or a rename of any file |
+| `Check` | `apps/**`, `locales/**`, `packages/**`, `e2e/**`, `server/**`, `db/**`, `proto/**`, generator config, package / lock / turbo config, every TypeScript file under `scripts/` and its `tsconfig.json`, the generated code the job compares under `mobile/lib/api/gen/` and `mobile/lib/l10n/gen/`, and what generates the former: `mobile/pubspec.yaml` and `mobile/pubspec.lock`, `scripts/setup-flutter.sh`, and the Flutter setup action; and, through the separate `check_docs` filter, `docs/**`, every Markdown file, `scripts/check-docs.ts` and every module it imports, every shell script, which may hold commands a page quotes, and a deletion or a rename of any file |
 | `Lint / Go` | `server/**`, `scripts/check-go-mod-tidy.sh` |
 | `Lint / Rust` | `image-server/**` except its fixtures |
 | `Scan / Go` | `server/**`, `scripts/check-go-vulns.sh`, `scripts/go-vulns.ts` and the `scripts/json-value.ts` it imports, and `scan.yml`, which defines the job |
@@ -350,7 +350,7 @@ The `Path filter` step runs on all three events, so a merge-group run selects it
 
 Separate Go, TypeScript, migration, mobile, mobile E2E, mobile iOS, E2E, E2E search, restore, bootstrap, routing, and deploy jobs prevent unrelated toolchain setup for a focused PR; `Summary` keeps the required-check count unchanged. `sqlc diff` reads schema and query files and needs no live database, so it remains in `Check`.
 
-`Validate / buf Generated Diff` runs `buf generate` with `buf.gen.yaml` and then with `packages/api-client/buf.gen.yaml`, as `pnpm generate` does, then compares `server/internal/proto/gen/**` and `packages/api-client/src/gen/**` against the committed tree. `buf.gen.yaml` sets `clean: true` so stale output is visible; when it fails, run `pnpm generate` and commit the result. CI stages before comparing so untracked generated files are included.
+`Validate / buf Generated Diff` runs `buf generate` with `buf.gen.yaml` and then with `packages/api-client/buf.gen.yaml`, as `pnpm generate` does, then compares `server/internal/proto/gen/**`, `packages/api-client/src/gen/**`, and `mobile/lib/api/gen/**` against the committed tree. The plugins run on the runner, at the versions the root `package.json`, `packages/api-client/package.json`, and `mobile/pubspec.yaml` pin; the last is why the job sets up Flutter. `buf.gen.yaml` sets `clean: true` so stale output is visible; when it fails, run `pnpm generate` and commit the result. CI stages before comparing so untracked generated files are included.
 
 ## Lint, migrations, and Docker
 
