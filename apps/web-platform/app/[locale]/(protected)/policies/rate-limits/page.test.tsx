@@ -18,6 +18,8 @@ vi.mock("#lib/locale", async () => {
   return { getLocale: () => Promise.resolve("en"), loadPlatformMessages };
 });
 
+vi.mock("#lib/auth-session", () => ({ verifyPlatformSession: vi.fn() }));
+
 vi.mock("#lib/platform-policy", () => ({
   getPlatformPolicy: vi.fn(),
 }));

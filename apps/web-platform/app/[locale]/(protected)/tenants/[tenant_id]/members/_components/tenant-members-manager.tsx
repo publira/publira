@@ -39,6 +39,8 @@ import * as TenantMemberRemovals from "./tenant-member-removals";
 import * as TenantMemberRoleDialog from "./tenant-member-role-dialog";
 
 interface TenantMembersManagerProps {
+  /** Whether the operator's role may change members and invitations. */
+  canWrite: boolean;
   /** Where the tenant's console is served, or `null` for no host at all. */
   consoleOrigin: string | null;
   invitationErrorMessage?: string;
@@ -484,11 +486,13 @@ const TenantInvitationActions = ({
 };
 
 const TenantInvitationsTable = ({
+  canWrite,
   invitations,
   locale,
   tenantId,
   timeZone,
 }: {
+  canWrite: boolean;
   invitations: PlatformTenantAdminInvitation[];
   locale: Locale;
   tenantId: string;
@@ -522,17 +526,22 @@ const TenantInvitationsTable = ({
             <Message message="platform.tenants.members_columns_expires" />
           </Suspense>
         </Table.Head>
-        <Table.Head className="w-56">
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-            <Message message="platform.tenants.members_columns_actions" />
-          </Suspense>
-        </Table.Head>
+        {canWrite ? (
+          <Table.Head className="w-56">
+            <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+              <Message message="platform.tenants.members_columns_actions" />
+            </Suspense>
+          </Table.Head>
+        ) : null}
       </Table.Row>
     </Table.Header>
     <Table.Body>
       {invitations.length === 0 ? (
         <Table.Row>
-          <Table.Cell className="text-muted-foreground" colSpan={6}>
+          <Table.Cell
+            className="text-muted-foreground"
+            colSpan={canWrite ? 6 : 5}
+          >
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
               <Message message="platform.tenants.invitations_empty" />
             </Suspense>
@@ -565,12 +574,14 @@ const TenantInvitationsTable = ({
               timeZone,
             })}
           </Table.Cell>
-          <Table.Cell>
-            <TenantInvitationActions
-              invitation={invitation}
-              tenantId={tenantId}
-            />
-          </Table.Cell>
+          {canWrite ? (
+            <Table.Cell>
+              <TenantInvitationActions
+                invitation={invitation}
+                tenantId={tenantId}
+              />
+            </Table.Cell>
+          ) : null}
         </Table.Row>
       ))}
     </Table.Body>
@@ -597,6 +608,7 @@ const consoleNotice = (t: PlatformMessageAccessor, consoleOrigin: string) =>
   );
 
 export const TenantMembersManager = async ({
+  canWrite,
   consoleOrigin,
   invitationErrorMessage,
   invitations,
@@ -614,62 +626,64 @@ export const TenantMembersManager = async ({
 
   return (
     <ConsoleSection.Stack>
-      <ConsoleSection.Root>
-        <ConsoleSection.Header>
-          <ConsoleSection.Heading>
-            <ConsoleSection.Title>
-              <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
-                <Message message="platform.tenants.invite_admin_title" />
-              </Suspense>
-            </ConsoleSection.Title>
-            <ConsoleSection.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="platform.tenants.invite_admin_description" />
-              </Suspense>
-            </ConsoleSection.Description>
-          </ConsoleSection.Heading>
-        </ConsoleSection.Header>
-        {consoleOrigin ? (
-          <p className="text-sm text-muted-foreground">
-            {consoleNotice(t, consoleOrigin)}
-          </p>
-        ) : null}
-        <ActionForm.Root
-          action={createTenantAdminInvitationAction}
-          className="grid gap-4"
-        >
-          <Reauthentication.Request />
-          <input name="tenant_id" type="hidden" value={tenantId} />
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="platform.tenants.invite_admin_email" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Input
-                name="invite_email"
-                placeholder="admin@example.com"
-                required
-                type="email"
-              />
-            </Field.Content>
-          </Field.Root>
+      {canWrite ? (
+        <ConsoleSection.Root>
+          <ConsoleSection.Header>
+            <ConsoleSection.Heading>
+              <ConsoleSection.Title>
+                <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
+                  <Message message="platform.tenants.invite_admin_title" />
+                </Suspense>
+              </ConsoleSection.Title>
+              <ConsoleSection.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                  <Message message="platform.tenants.invite_admin_description" />
+                </Suspense>
+              </ConsoleSection.Description>
+            </ConsoleSection.Heading>
+          </ConsoleSection.Header>
+          {consoleOrigin ? (
+            <p className="text-sm text-muted-foreground">
+              {consoleNotice(t, consoleOrigin)}
+            </p>
+          ) : null}
+          <ActionForm.Root
+            action={createTenantAdminInvitationAction}
+            className="grid gap-4"
+          >
+            <Reauthentication.Request />
+            <input name="tenant_id" type="hidden" value={tenantId} />
+            <Field.Root>
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="platform.tenants.invite_admin_email" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Input
+                  name="invite_email"
+                  placeholder="admin@example.com"
+                  required
+                  type="email"
+                />
+              </Field.Content>
+            </Field.Root>
 
-          <div className="flex justify-end">
-            <Suspense fallback={<SkeletonButton className="w-28" />}>
-              <ActionForm.Submit variant="outline">
-                <ActionForm.Idle>
-                  <Message message="platform.tenants.invite_admin" />
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Message message="platform.tenants.invite_admin_pending" />
-                </ActionForm.Pending>
-              </ActionForm.Submit>
-            </Suspense>
-          </div>
-        </ActionForm.Root>
-      </ConsoleSection.Root>
+            <div className="flex justify-end">
+              <Suspense fallback={<SkeletonButton className="w-28" />}>
+                <ActionForm.Submit variant="outline">
+                  <ActionForm.Idle>
+                    <Message message="platform.tenants.invite_admin" />
+                  </ActionForm.Idle>
+                  <ActionForm.Pending>
+                    <Message message="platform.tenants.invite_admin_pending" />
+                  </ActionForm.Pending>
+                </ActionForm.Submit>
+              </Suspense>
+            </div>
+          </ActionForm.Root>
+        </ConsoleSection.Root>
+      ) : null}
 
       <ConsoleSection.Root>
         <ConsoleSection.Header>
@@ -740,23 +754,32 @@ export const TenantMembersManager = async ({
                         <Message message="platform.tenants.members_columns_created" />
                       </Suspense>
                     </Table.Head>
-                    <Table.Head className="w-56">
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-16" />}
-                      >
-                        <Message message="platform.tenants.members_columns_actions" />
-                      </Suspense>
-                    </Table.Head>
+                    {canWrite ? (
+                      <Table.Head className="w-56">
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-16" />}
+                        >
+                          <Message message="platform.tenants.members_columns_actions" />
+                        </Suspense>
+                      </Table.Head>
+                    ) : null}
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
                   {members.length === 0 ? (
                     <Table.Row>
-                      <Table.Cell className="text-muted-foreground" colSpan={6}>
+                      <Table.Cell
+                        className="text-muted-foreground"
+                        colSpan={canWrite ? 6 : 5}
+                      >
                         <Suspense
                           fallback={<SkeletonLine className="h-4 w-48" />}
                         >
-                          <Message message="platform.tenants.members_empty" />
+                          {canWrite ? (
+                            <Message message="platform.tenants.members_empty" />
+                          ) : (
+                            <Message message="platform.tenants.members_empty_read_only" />
+                          )}
                         </Suspense>
                       </Table.Cell>
                     </Table.Row>
@@ -784,18 +807,20 @@ export const TenantMembersManager = async ({
                           timeZone,
                         })}
                       </Table.Cell>
-                      <Table.Cell>
-                        <div className="flex flex-wrap items-start gap-2">
-                          <TenantMemberRoleForm
-                            member={member}
-                            tenantId={tenantId}
-                          />
-                          <TenantMemberDeleteButton
-                            tenantId={tenantId}
-                            userId={member.userId}
-                          />
-                        </div>
-                      </Table.Cell>
+                      {canWrite ? (
+                        <Table.Cell>
+                          <div className="flex flex-wrap items-start gap-2">
+                            <TenantMemberRoleForm
+                              member={member}
+                              tenantId={tenantId}
+                            />
+                            <TenantMemberDeleteButton
+                              tenantId={tenantId}
+                              userId={member.userId}
+                            />
+                          </div>
+                        </Table.Cell>
+                      ) : null}
                     </Table.Row>
                   ))}
                 </Table.Body>
@@ -810,99 +835,104 @@ export const TenantMembersManager = async ({
         </TenantMemberRemovals.Root>
       </ConsoleSection.Root>
 
-      <ConsoleSection.Root>
-        <ConsoleSection.Header>
-          <ConsoleSection.Heading>
-            <ConsoleSection.Title>
-              <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
-                <Message message="platform.tenants.add_member" />
+      {canWrite ? (
+        <ConsoleSection.Root>
+          <ConsoleSection.Header>
+            <ConsoleSection.Heading>
+              <ConsoleSection.Title>
+                <Suspense fallback={<SkeletonLine className="h-5 w-32" />}>
+                  <Message message="platform.tenants.add_member" />
+                </Suspense>
+              </ConsoleSection.Title>
+              <ConsoleSection.Description>
+                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                  <Message message="platform.tenants.add_member_description" />
+                </Suspense>
+              </ConsoleSection.Description>
+            </ConsoleSection.Heading>
+          </ConsoleSection.Header>
+          <ActionForm.Root
+            action={addTenantMemberAction}
+            className="grid gap-4"
+          >
+            <Reauthentication.Request />
+            <input name="tenant_id" type="hidden" value={tenantId} />
+            <Field.Root>
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+                  <Message message="platform.tenants.add_member_email" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Input
+                  name="member_email"
+                  placeholder="member@example.com"
+                  required
+                  type="email"
+                />
+              </Field.Content>
+            </Field.Root>
+            <Field.Root>
+              <Field.Label required>
+                <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
+                  <Message message="platform.common.role" />
+                </Suspense>
+              </Field.Label>
+              <Field.Content>
+                <Select
+                  defaultValue="tenant_admin"
+                  items={[
+                    {
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-12" />}
+                        >
+                          <Message message="platform.common.roles.tenant_admin" />
+                        </Suspense>
+                      ),
+                      value: "tenant_admin",
+                    },
+                    {
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-12" />}
+                        >
+                          <Message message="platform.common.roles.tenant_editor" />
+                        </Suspense>
+                      ),
+                      value: "tenant_editor",
+                    },
+                    {
+                      label: (
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-12" />}
+                        >
+                          <Message message="platform.common.roles.tenant_auditor" />
+                        </Suspense>
+                      ),
+                      value: "tenant_auditor",
+                    },
+                  ]}
+                  name="member_role"
+                  required
+                />
+              </Field.Content>
+            </Field.Root>
+            <div className="flex justify-end">
+              <Suspense fallback={<SkeletonButton className="w-20" />}>
+                <ActionForm.Submit variant="outline">
+                  <ActionForm.Idle>
+                    <Message message="platform.tenants.add_member_submit" />
+                  </ActionForm.Idle>
+                  <ActionForm.Pending>
+                    <Message message="platform.tenants.add_member_pending" />
+                  </ActionForm.Pending>
+                </ActionForm.Submit>
               </Suspense>
-            </ConsoleSection.Title>
-            <ConsoleSection.Description>
-              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message message="platform.tenants.add_member_description" />
-              </Suspense>
-            </ConsoleSection.Description>
-          </ConsoleSection.Heading>
-        </ConsoleSection.Header>
-        <ActionForm.Root action={addTenantMemberAction} className="grid gap-4">
-          <Reauthentication.Request />
-          <input name="tenant_id" type="hidden" value={tenantId} />
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <Message message="platform.tenants.add_member_email" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Input
-                name="member_email"
-                placeholder="member@example.com"
-                required
-                type="email"
-              />
-            </Field.Content>
-          </Field.Root>
-          <Field.Root>
-            <Field.Label required>
-              <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-                <Message message="platform.common.role" />
-              </Suspense>
-            </Field.Label>
-            <Field.Content>
-              <Select
-                defaultValue="tenant_admin"
-                items={[
-                  {
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
-                        <Message message="platform.common.roles.tenant_admin" />
-                      </Suspense>
-                    ),
-                    value: "tenant_admin",
-                  },
-                  {
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
-                        <Message message="platform.common.roles.tenant_editor" />
-                      </Suspense>
-                    ),
-                    value: "tenant_editor",
-                  },
-                  {
-                    label: (
-                      <Suspense
-                        fallback={<SkeletonLine className="h-4 w-12" />}
-                      >
-                        <Message message="platform.common.roles.tenant_auditor" />
-                      </Suspense>
-                    ),
-                    value: "tenant_auditor",
-                  },
-                ]}
-                name="member_role"
-                required
-              />
-            </Field.Content>
-          </Field.Root>
-          <div className="flex justify-end">
-            <Suspense fallback={<SkeletonButton className="w-20" />}>
-              <ActionForm.Submit variant="outline">
-                <ActionForm.Idle>
-                  <Message message="platform.tenants.add_member_submit" />
-                </ActionForm.Idle>
-                <ActionForm.Pending>
-                  <Message message="platform.tenants.add_member_pending" />
-                </ActionForm.Pending>
-              </ActionForm.Submit>
-            </Suspense>
-          </div>
-        </ActionForm.Root>
-      </ConsoleSection.Root>
+            </div>
+          </ActionForm.Root>
+        </ConsoleSection.Root>
+      ) : null}
 
       <ConsoleSection.Root>
         <ConsoleSection.Header>
@@ -938,6 +968,7 @@ export const TenantMembersManager = async ({
         ) : (
           <>
             <TenantInvitationsTable
+              canWrite={canWrite}
               invitations={invitations}
               locale={locale}
               tenantId={tenantId}

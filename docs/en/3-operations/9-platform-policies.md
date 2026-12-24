@@ -26,7 +26,7 @@ Each group can be set from the Platform Console or from `publiractl`, run the wa
 
 Both write through the same code. A `set` command changes only the values its flags name and keeps the rest, and a page in the Platform Console saves every value on it at once. A save that changes nothing is not recorded; any other save is recorded in **Audit logs** as **Updated platform settings**, **Updated the platform policy**, or **Updated the retention defaults**. The **Security**, **Rate limits**, **Community**, and **Retention** pages do not overwrite a save they have not seen: if someone saved that page after you opened it, the Platform Console refuses with "Another operator changed these settings, so nothing was saved. Reload and try again." **Security**, **Rate limits**, and **Community** are saved as one policy, so a save of any one of them refuses a stale copy of the others too, and keeps the values the other two show as they are stored. The four forms on **General settings** do not check this: each saves its own value over whatever is stored, and keeps the other values as stored. `publiractl` reads the stored values just before it writes them, and if another save lands between the two, it exits `1`, after which running the same command again applies its flags over that save.
 
-An Operator or a Super admin can save these pages. An Auditor sees the same forms and has the save refused.
+An Operator or a Super admin can save these pages; an Auditor sees them read-only.
 
 Until a policy is saved, the **Setup status** card on the Platform Console's dashboard reads "The built-in sign-in, abuse-control, and data retention limits apply." That is a working install, not an unfinished one: change a value only when the built-in one does not suit the platform.
 

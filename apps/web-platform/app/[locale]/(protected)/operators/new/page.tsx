@@ -1,5 +1,6 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import { LinkButton } from "@publira/ui-components/button";
+import { FormMessage } from "@publira/ui-components/form-message";
 import {
   Skeleton,
   SkeletonButton,
@@ -11,7 +12,9 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
+import { isPlatformSuperAdmin } from "#lib/roles";
 
 import { CreateOperatorForm } from "./_components/create-operator-form";
 
@@ -19,6 +22,22 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
 
   return { title: t("platform.operators.add_title") };
+};
+
+const OperatorNewContent = async () => {
+  const { role } = await verifyPlatformSession();
+
+  if (!isPlatformSuperAdmin(role)) {
+    return (
+      <FormMessage variant="info">
+        <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+          <Message message="platform.operators.add_super_admin_only" />
+        </Suspense>
+      </FormMessage>
+    );
+  }
+
+  return <CreateOperatorForm />;
 };
 
 const OperatorNewPage = () => (
@@ -53,7 +72,7 @@ const OperatorNewPage = () => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-        <CreateOperatorForm />
+        <OperatorNewContent />
       </Suspense>
     </ConsolePage.Content>
   </ConsolePage.Root>

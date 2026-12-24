@@ -60,7 +60,7 @@ source_updated: 2026-12-24
 | **运营人员** | 审计员可以做的一切，以及更改租户、其成员和邀请、读者的账户，以及平台的设置和服务 |
 | **超级管理员** | 运营人员可以做的一切，以及添加运营人员、更改他们的角色、暂停或永久停用他们，并注册通过Google和Microsoft登录所用的客户端 |
 
-平台控制台向审计员显示与运营人员相同的页面。**存储**页面对审计员是只读的，并注明哪些角色可以更改；**登录**页面除超级管理员外对所有人都是只读的；在其他设置页面上，审计员可以填写表单，但提交时更改会被拒绝。完整的表格见[`publira server`参考](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)。
+所有角色都可以打开相同的页面。您的角色无权进行的更改，其按钮不会显示；您的角色无权更改的设置，其表单是只读的，只显示已保存的值，并注明哪些角色可以更改。因此，所有设置页面对审计员都是只读的；**登录**页面除超级管理员外对所有人都是只读的。完整的表格见[`publira server`参考](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)。
 
 ## 管理运营人员
 

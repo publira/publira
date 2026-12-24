@@ -21,10 +21,12 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
+import { hasPlatformWriteRole } from "#lib/roles";
 import { getTenantStatusLabel, getTenantStatusTone } from "#lib/tenant-labels";
 import { listPlatformTenants } from "#lib/tenants";
 
@@ -244,6 +246,20 @@ const TenantsContent = async ({
   );
 };
 
+const CreateTenantLink = async () => {
+  const { role } = await verifyPlatformSession();
+
+  if (!hasPlatformWriteRole(role)) {
+    return null;
+  }
+
+  return (
+    <LinkButton render={<Link href="/tenants/new" />}>
+      <Message message="platform.tenants.new_tenant" />
+    </LinkButton>
+  );
+};
+
 const TenantsPage = ({ searchParams }: TenantsPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
@@ -268,9 +284,7 @@ const TenantsPage = ({ searchParams }: TenantsPageProps) => (
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-40" />}>
-          <LinkButton render={<Link href="/tenants/new" />}>
-            <Message message="platform.tenants.new_tenant" />
-          </LinkButton>
+          <CreateTenantLink />
         </Suspense>
       </ConsolePage.Actions>
     </ConsolePage.Header>

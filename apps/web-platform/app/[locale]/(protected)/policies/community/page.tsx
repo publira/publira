@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
 import { getPlatformPolicy } from "#lib/platform-policy";
@@ -48,11 +49,13 @@ const Content = async () => {
   const result = await getPlatformPolicy();
 
   return (
-    <CommunityLimitsForm
-      loadErrorMessage={result.ok ? undefined : result.message}
-      revision={result.ok ? result.revision : NO_REVISION}
-      values={result.ok ? result.values.community : emptyValues}
-    />
+    <PlatformOperatorFieldset>
+      <CommunityLimitsForm
+        loadErrorMessage={result.ok ? undefined : result.message}
+        revision={result.ok ? result.revision : NO_REVISION}
+        values={result.ok ? result.values.community : emptyValues}
+      />
+    </PlatformOperatorFieldset>
   );
 };
 

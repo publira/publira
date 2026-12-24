@@ -60,7 +60,7 @@ source_updated: 2026-12-24
 | **營運人員** | 稽核員可以做的所有事，以及變更租戶、其成員與邀請、讀者的帳戶，以及平台的設定與服務 |
 | **超級管理員** | 營運人員可以做的所有事，以及新增營運人員、變更他們的角色、暫停或永久停用他們，並註冊透過Google與Microsoft登入所用的用戶端 |
 
-平台主控台會向稽核員顯示與營運人員相同的畫面。**儲存**畫面對稽核員是唯讀的，並註明哪些角色可以變更；**登入**畫面除了超級管理員之外，對所有人都是唯讀的；在其他設定畫面上，稽核員可以填寫表單，但送出時變更會被拒絕。完整的表格見[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)。
+所有角色都可以開啟相同的畫面。您的角色無權進行的變更，其按鈕不會顯示；您的角色無權變更的設定，其表單是唯讀的，只顯示已儲存的值，並註明哪些角色可以變更。因此，所有設定畫面對稽核員都是唯讀的；**登入**畫面除了超級管理員之外，對所有人都是唯讀的。完整的表格見[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)。
 
 ## 管理營運人員
 

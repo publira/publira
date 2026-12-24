@@ -2,7 +2,7 @@
 --
 -- `platform.security-policy.spec.ts` turns the platform's allowance for
 -- tenant-issued coins on and off from the Platform Console's Security page as
--- an Operator, and has an Auditor's save of the same page refused. Both are
+-- an Operator, and shows an Auditor the same page read-only. Both are
 -- accounts of their own, so the suite counts the audit entries of the one it
 -- saved as without another suite's saves among them.
 --

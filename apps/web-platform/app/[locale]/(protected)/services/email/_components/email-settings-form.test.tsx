@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import type { MessageProps } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
+import { verifyPlatformSession } from "#lib/auth-session";
 import type { PlatformSmtpSettings } from "#lib/email-settings-shared";
 import { TEST_EMAIL_RECIPIENT_TYPE_CUSTOM } from "#lib/email-settings-shared";
 import { getMessagesFor } from "#lib/messages";
@@ -42,6 +44,8 @@ const state = vi.hoisted((): CatalogState => ({}));
 vi.mock("#components/message", () => ({
   Message: ({ message, values }: MessageProps) => state.t?.(message, values),
 }));
+
+vi.mock("#lib/auth-session", () => ({ verifyPlatformSession: vi.fn() }));
 
 const storedSettings: PlatformSmtpSettings = {
   encryption: "starttls",
@@ -99,6 +103,52 @@ afterEach(() => {
 });
 
 describe("EmailSettingsForm", () => {
+  it("shows an auditor the stored settings with every control disabled", async () => {
+    vi.mocked(verifyPlatformSession).mockResolvedValue({
+      name: "Avery Quinn",
+      publicId: "operator_001",
+      role: "platform_auditor",
+    });
+
+    render(
+      await PlatformOperatorFieldset({
+        children: (
+          <EmailSettingsForm
+            initialSettings={storedSettings}
+            saveAction={idleSaveAction}
+            testAction={idleTestAction}
+          />
+        ),
+      })
+    );
+
+    expect(screen.getByLabelText(/^Host/u)).toHaveProperty(
+      "value",
+      "smtp.platform.example"
+    );
+
+    const controls = ["button", "combobox", "radio", "textbox"].flatMap(
+      (role) => screen.queryAllByRole(role)
+    );
+
+    expect(controls).toContain(screen.getByRole("button", { name: "Save" }));
+    expect(controls).toContain(
+      screen.getByRole("button", { name: "Test connection" })
+    );
+    expect(
+      controls.filter(
+        (control) =>
+          !control.matches(":disabled") &&
+          control.getAttribute("aria-disabled") !== "true"
+      )
+    ).toEqual([]);
+    expect(
+      screen.getByText(
+        "Only an Operator or a Super admin can change this. You have read-only access."
+      )
+    ).toBeTruthy();
+  });
+
   // Without the stored settings there is no revision to save against, so a
   // form filled in from blank stand-ins could only be refused as a conflict.
   it("closes the save and the connection test while the settings could not be read", () => {

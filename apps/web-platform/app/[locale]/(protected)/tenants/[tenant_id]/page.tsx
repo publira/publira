@@ -30,6 +30,7 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { ImageDomainPreview } from "#components/image-domain-preview";
 import { Message } from "#components/message";
+import { PlatformOperatorNotice } from "#components/platform-operator-notice";
 import * as Reauthentication from "#components/reauthentication";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { TenantDomainCautions } from "#components/tenant-domain-cautions";
@@ -38,7 +39,7 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
-import { isPlatformSuperAdmin } from "#lib/roles";
+import { hasPlatformWriteRole, isPlatformSuperAdmin } from "#lib/roles";
 import { getTenantStatusLabel, getTenantStatusTone } from "#lib/tenant-labels";
 import { getPlatformTenant } from "#lib/tenants";
 
@@ -251,6 +252,10 @@ const TenantDetailContent = async ({
   // its forms would save is about to be erased.
   const isDeleting = tenant.status === "deleting";
 
+  const canWrite = hasPlatformWriteRole(currentOperator.role);
+  const canResume = canWrite && (tenant.status === "suspended" || isDeleting);
+  const canSuspend = canWrite && !canResume;
+
   const canDelete =
     tenant.status === "suspended" && isPlatformSuperAdmin(currentOperator.role);
 
@@ -304,7 +309,7 @@ const TenantDetailContent = async ({
               <Message message="platform.tenants.update_audit" />
             </LinkButton>
           </Suspense>
-          {tenant.status === "suspended" || isDeleting ? (
+          {canResume ? (
             <ActionForm.Root
               action={resumeTenantAction}
               className="grid max-w-sm justify-items-end gap-2"
@@ -317,7 +322,8 @@ const TenantDetailContent = async ({
                 </ActionForm.Submit>
               </Suspense>
             </ActionForm.Root>
-          ) : (
+          ) : null}
+          {canSuspend ? (
             <DangerConfirmButton.Root action={suspendTenantAction}>
               <input name="tenant_id" type="hidden" value={tenant.id} />
               <Suspense fallback={<SkeletonButton className="w-40" />}>
@@ -355,7 +361,7 @@ const TenantDetailContent = async ({
                 </ConfirmDialog.Footer>
               </ConfirmDialog.Content>
             </DangerConfirmButton.Root>
-          )}
+          ) : null}
           {canDelete ? (
             <DeleteTenantForm tenantId={tenant.id} tenantName={tenant.name} />
           ) : null}
@@ -376,7 +382,9 @@ const TenantDetailContent = async ({
             </output>
           ) : null}
 
-          <Fieldset disabled={isDeleting}>
+          {canWrite || isDeleting ? null : <PlatformOperatorNotice />}
+
+          <Fieldset disabled={isDeleting || !canWrite}>
             <ConsoleSection.Stack>
               <ConsoleSection.Root>
                 <ConsoleSection.Header>

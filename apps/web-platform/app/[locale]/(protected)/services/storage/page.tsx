@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
 import {
@@ -17,7 +18,6 @@ import {
   toPlatformStorageSettings,
 } from "#lib/storage-settings";
 
-import { PlatformOperatorFieldset } from "./_components/platform-operator-fieldset";
 import { StorageSettingsForm } from "./_components/storage-settings-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {

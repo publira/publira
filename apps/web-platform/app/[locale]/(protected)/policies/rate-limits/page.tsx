@@ -13,6 +13,7 @@ import { Fragment, Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
 import * as Reauthentication from "#components/reauthentication";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
@@ -167,31 +168,33 @@ const Content = async () => {
   const disabled = !result.ok;
 
   return (
-    <RateLimitsForm.Root>
-      <Reauthentication.Request />
-      <input name="revision" type="hidden" value={String(revision)} />
-      <GroupLinks />
-      {/* A save refreshes the policy; the new revision remounts the fields
-          instead of changing a mounted field's default. */}
-      <Fragment key={revision}>
-        <SignInLimits disabled={disabled} limits={limits} />
-        <ReaderActivityLimits disabled={disabled} limits={limits} />
-        <PurchaseLimits disabled={disabled} limits={limits} />
-        <EmailLimits disabled={disabled} limits={limits} />
-        <ApiLimits disabled={disabled} limits={limits} />
-        <AnonymousReadLimits disabled={disabled} limits={limits} />
-      </Fragment>
-      {result.ok ? null : (
-        <FormMessage variant="destructive">{result.message}</FormMessage>
-      )}
-      <RateLimitsForm.SaveBar>
-        <Suspense fallback={<SkeletonButton className="w-32" />}>
-          <ActionForm.Submit disabled={disabled}>
-            <Message message="platform.policy.rate_limits.save" />
-          </ActionForm.Submit>
-        </Suspense>
-      </RateLimitsForm.SaveBar>
-    </RateLimitsForm.Root>
+    <PlatformOperatorFieldset>
+      <RateLimitsForm.Root>
+        <Reauthentication.Request />
+        <input name="revision" type="hidden" value={String(revision)} />
+        <GroupLinks />
+        {/* A save refreshes the policy; the new revision remounts the fields
+            instead of changing a mounted field's default. */}
+        <Fragment key={revision}>
+          <SignInLimits disabled={disabled} limits={limits} />
+          <ReaderActivityLimits disabled={disabled} limits={limits} />
+          <PurchaseLimits disabled={disabled} limits={limits} />
+          <EmailLimits disabled={disabled} limits={limits} />
+          <ApiLimits disabled={disabled} limits={limits} />
+          <AnonymousReadLimits disabled={disabled} limits={limits} />
+        </Fragment>
+        {result.ok ? null : (
+          <FormMessage variant="destructive">{result.message}</FormMessage>
+        )}
+        <RateLimitsForm.SaveBar>
+          <Suspense fallback={<SkeletonButton className="w-32" />}>
+            <ActionForm.Submit disabled={disabled}>
+              <Message message="platform.policy.rate_limits.save" />
+            </ActionForm.Submit>
+          </Suspense>
+        </RateLimitsForm.SaveBar>
+      </RateLimitsForm.Root>
+    </PlatformOperatorFieldset>
   );
 };
 

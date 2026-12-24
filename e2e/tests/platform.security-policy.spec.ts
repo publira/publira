@@ -290,7 +290,7 @@ test.describe("tenant coin allowance on Security", () => {
     expect(storedLimits()).toEqual(limits);
   });
 
-  test("an Auditor sees the allowance and has the save refused", async ({
+  test("an Auditor sees the allowance and cannot change it", async ({
     page,
   }) => {
     await signInAsPlatformOperator(
@@ -299,14 +299,15 @@ test.describe("tenant coin allowance on Security", () => {
       SECURITY_POLICY_PATH
     );
     await expect(allowanceCheckbox(page)).not.toBeChecked();
-
-    await allowanceCheckbox(page).setChecked(true);
-    await saveSecurityPolicy(page);
-    await expect(formMessage(page)).toContainText(
-      "You do not have permission to perform this action."
-    );
-
-    expect(storedAllowance()).toBe("false");
+    await expect(allowanceCheckbox(page)).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Save security policy" })
+    ).toBeDisabled();
+    await expect(
+      page.getByText(
+        "Only an Operator or a Super admin can change this. You have read-only access."
+      )
+    ).toBeVisible();
   });
 });
 

@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
@@ -42,10 +43,12 @@ const WebPushSettingsSection = async () => {
   await redirectToLoginIfSessionRejected(result);
 
   return (
-    <WebPushSettingsForm
-      loadErrorMessage={result.ok ? undefined : result.message}
-      settings={result.ok ? result.settings : toPlatformWebPushSettings()}
-    />
+    <PlatformOperatorFieldset>
+      <WebPushSettingsForm
+        loadErrorMessage={result.ok ? undefined : result.message}
+        settings={result.ok ? result.settings : toPlatformWebPushSettings()}
+      />
+    </PlatformOperatorFieldset>
   );
 };
 

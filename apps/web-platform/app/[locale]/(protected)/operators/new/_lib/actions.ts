@@ -10,7 +10,10 @@ import { z } from "zod";
 
 import { platformAuditLogsCacheTag } from "#lib/audit-logs";
 import { emailFormSchema } from "#lib/auth-input";
-import { withPlatformSessionReauth } from "#lib/auth-session";
+import {
+  verifyPlatformSession,
+  withPlatformSessionReauth,
+} from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { platformDashboardCacheTag } from "#lib/dashboard";
 import { requiredTrimmedString } from "#lib/form-schemas";
@@ -24,6 +27,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { isPlatformSuperAdmin } from "#lib/roles";
 
 const createOperatorFormSchema = async (locale: Locale) => {
   const [t, email] = await Promise.all([
@@ -64,6 +68,14 @@ export const createOperatorAction = async (
       message: toFormErrorMessage(parsed.error, { locale }),
       ok: false,
     };
+  }
+
+  const { role } = await verifyPlatformSession();
+
+  if (!isPlatformSuperAdmin(role)) {
+    const t = await getMessagesFor(locale);
+
+    return { message: t("errors.rpc.forbidden"), ok: false };
   }
 
   const result = await withPlatformSessionReauth(() =>

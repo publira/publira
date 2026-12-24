@@ -60,7 +60,7 @@ source_updated: 2026-12-24
 | **운영자** | 감사 담당이 할 수 있는 모든 일에 더해, 테넌트, 그 멤버와 초대, 독자의 계정, 플랫폼의 설정과 서비스를 바꿀 수 있습니다 |
 | **슈퍼 관리자** | 운영자가 할 수 있는 모든 일에 더해, 운영자를 추가하고, 그 역할을 바꾸고, 정지하거나 비활성화하고, Google과 Microsoft 로그인에 쓰는 클라이언트를 등록할 수 있습니다 |
 
-플랫폼 콘솔은 감사 담당에게도 운영자와 같은 화면을 보여 줍니다. **스토리지** 화면은 감사 담당에게 읽기 전용이며 변경할 수 있는 역할을 안내합니다. **로그인** 화면은 슈퍼 관리자가 아니면 읽기 전용입니다. 다른 설정 화면에서는 양식을 입력할 수 있지만, 변경을 제출하면 거부됩니다. 전체 표는 [`publira server` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)에 있습니다.
+어떤 역할이든 같은 화면을 열 수 있습니다. 자신의 역할로 할 수 없는 변경의 버튼은 표시되지 않습니다. 자신의 역할로 바꿀 수 없는 설정의 양식은 저장된 값을 보여 주기만 하는 읽기 전용이 되며, 변경할 수 있는 역할이 화면에 안내됩니다. 따라서 감사 담당에게는 모든 설정 화면이 읽기 전용입니다. **로그인** 화면은 슈퍼 관리자가 아니면 읽기 전용입니다. 전체 표는 [`publira server` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions)에 있습니다.
 
 ## 운영자 관리
 

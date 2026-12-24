@@ -81,15 +81,17 @@ const invitation = (
 });
 
 const renderManager = async (
-  invitations: PlatformTenantAdminInvitation[] = []
+  invitations: PlatformTenantAdminInvitation[] = [],
+  { canWrite = true, members = [member] } = {}
 ) =>
   render(
     await TenantMembersManager({
+      canWrite,
       invitations,
+      members,
       tenantId,
       consoleOrigin: "https://admin.tenant.example",
       locale: "en",
-      members: [member],
       timeZone: "UTC",
     })
   );
@@ -122,6 +124,32 @@ const isDisabled = (element: HTMLElement) =>
   element.getAttribute("aria-disabled") === "true";
 
 describe("TenantMembersManager", () => {
+  it("shows an auditor the members and the invitations without a control that changes them", async () => {
+    await renderManager([invitation("pending", "pending@tenant.example")], {
+      canWrite: false,
+    });
+
+    expect(membersRow()).toBeTruthy();
+    expect(
+      screen.getByRole("row", { name: /pending@tenant\.example/u })
+    ).toBeTruthy();
+    // What is left turns the pages of the two lists.
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+        .filter((name) => name !== "Previous" && name !== "Next")
+    ).toEqual([]);
+    expect(screen.queryAllByRole("textbox")).toEqual([]);
+    expect(screen.queryByRole("columnheader", { name: "Actions" })).toBeNull();
+  });
+
+  it("does not ask an auditor to add a member to an empty list", async () => {
+    await renderManager([], { canWrite: false, members: [] });
+
+    expect(screen.getByText("No members yet.")).toBeTruthy();
+  });
+
   it("links to the tenant's console beside the invitation form", async () => {
     await renderManager();
 

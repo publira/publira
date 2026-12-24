@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getPlatformEmailSettings } from "#lib/email-settings";
 import { getMessages } from "#lib/get-messages";
@@ -40,13 +41,15 @@ const EmailSettingsSection = async () => {
   const settingsResult = await getPlatformEmailSettings();
 
   return (
-    <EmailSettingsForm
-      {...(settingsResult.ok
-        ? { initialSettings: settingsResult.settings }
-        : { loadErrorMessage: settingsResult.message })}
-      saveAction={updatePlatformEmailSettingsAction}
-      testAction={sendPlatformSmtpTestEmailAction}
-    />
+    <PlatformOperatorFieldset>
+      <EmailSettingsForm
+        {...(settingsResult.ok
+          ? { initialSettings: settingsResult.settings }
+          : { loadErrorMessage: settingsResult.message })}
+        saveAction={updatePlatformEmailSettingsAction}
+        testAction={sendPlatformSmtpTestEmailAction}
+      />
+    </PlatformOperatorFieldset>
   );
 };
 

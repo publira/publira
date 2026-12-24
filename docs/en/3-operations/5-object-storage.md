@@ -96,7 +96,7 @@ Choose **Storage** under **Services** in the sidebar. The screen shows the saved
 
 Choosing the other store under **Storage service** and saving replaces the whole configuration: a save keeps only the values the chosen store uses, and drops the other store's saved key or secret.
 
-An Operator or a Super admin can test the connection and save. An Auditor sees the saved settings read-only, under a notice naming the roles that can change them.
+An Operator or a Super admin can test the connection and save; an Auditor sees the screen read-only.
 
 ### From publiractl
 

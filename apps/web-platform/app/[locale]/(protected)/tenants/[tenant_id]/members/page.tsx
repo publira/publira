@@ -21,9 +21,11 @@ import { z } from "zod";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
+import { hasPlatformWriteRole } from "#lib/roles";
 import {
   getPlatformTenant,
   listPlatformTenantAdminInvitations,
@@ -125,10 +127,11 @@ const TenantMembersContent = async ({
   const { tenant_id: tenantId } = parsedParams;
   const pageFilters = parseMemberInvitationFilters(await searchParams);
 
-  const [locale, tenantResult, timeZone] = await Promise.all([
+  const [locale, tenantResult, timeZone, currentOperator] = await Promise.all([
     getLocale(),
     getPlatformTenant(tenantId),
     getPlatformDisplayTimeZone(),
+    verifyPlatformSession(),
   ]);
 
   if (!tenantResult.ok) {
@@ -222,6 +225,7 @@ const TenantMembersContent = async ({
           <TenantSectionNav current="members" tenantId={tenant.publicId} />
 
           <TenantMembersManager
+            canWrite={hasPlatformWriteRole(currentOperator.role)}
             consoleOrigin={tenantConsoleOrigin(tenant)}
             invitationErrorMessage={
               invitationsResult.ok ? undefined : invitationsResult.message

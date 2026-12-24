@@ -11,6 +11,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
 import { getPlatformSettings } from "#lib/platform-settings";
@@ -76,45 +77,47 @@ const GeneralSettingsContent = async () => {
 
   return (
     <div className="grid gap-6">
-      <Suspense fallback={<SettingsFormSkeleton />}>
-        <DefaultLocaleSection
-          initialDefaultLocale={
-            settingsResult.ok ? settingsResult.defaultLocale : undefined
-          }
-          loadErrorMessage={
-            settingsResult.ok ? undefined : settingsResult.message
-          }
-        />
-      </Suspense>
-      <Suspense fallback={<SettingsFormSkeleton />}>
-        <TimezoneSection
-          initialTimezone={settingsResult.defaultTimezone}
-          loadErrorMessage={
-            settingsResult.ok ? undefined : settingsResult.message
-          }
-        />
-      </Suspense>
-      <Suspense fallback={<SettingsFormSkeleton />}>
-        <PlatformDefaultCurrencyForm
-          initialDefaultCurrency={
-            settingsResult.ok ? settingsResult.defaultCurrency : undefined
-          }
-          loadErrorMessage={
-            settingsResult.ok ? undefined : settingsResult.message
-          }
-          locked={settingsResult.ok && settingsResult.defaultCurrencyLocked}
-        />
-      </Suspense>
-      <Suspense fallback={<SettingsFormSkeleton />}>
-        <PlatformHelpLinksForm
-          initialHelpLinkPolicy={
-            settingsResult.ok ? settingsResult.helpLinkPolicy : undefined
-          }
-          loadErrorMessage={
-            settingsResult.ok ? undefined : settingsResult.message
-          }
-        />
-      </Suspense>
+      <PlatformOperatorFieldset>
+        <Suspense fallback={<SettingsFormSkeleton />}>
+          <DefaultLocaleSection
+            initialDefaultLocale={
+              settingsResult.ok ? settingsResult.defaultLocale : undefined
+            }
+            loadErrorMessage={
+              settingsResult.ok ? undefined : settingsResult.message
+            }
+          />
+        </Suspense>
+        <Suspense fallback={<SettingsFormSkeleton />}>
+          <TimezoneSection
+            initialTimezone={settingsResult.defaultTimezone}
+            loadErrorMessage={
+              settingsResult.ok ? undefined : settingsResult.message
+            }
+          />
+        </Suspense>
+        <Suspense fallback={<SettingsFormSkeleton />}>
+          <PlatformDefaultCurrencyForm
+            initialDefaultCurrency={
+              settingsResult.ok ? settingsResult.defaultCurrency : undefined
+            }
+            loadErrorMessage={
+              settingsResult.ok ? undefined : settingsResult.message
+            }
+            locked={settingsResult.ok && settingsResult.defaultCurrencyLocked}
+          />
+        </Suspense>
+        <Suspense fallback={<SettingsFormSkeleton />}>
+          <PlatformHelpLinksForm
+            initialHelpLinkPolicy={
+              settingsResult.ok ? settingsResult.helpLinkPolicy : undefined
+            }
+            loadErrorMessage={
+              settingsResult.ok ? undefined : settingsResult.message
+            }
+          />
+        </Suspense>
+      </PlatformOperatorFieldset>
     </div>
   );
 };

@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
 import { getPlatformRetentionDefaults } from "#lib/platform-policy";
@@ -44,11 +45,13 @@ const Content = async () => {
   const result = await getPlatformRetentionDefaults();
 
   return (
-    <RetentionDefaultsForm
-      loadErrorMessage={result.ok ? undefined : result.message}
-      revision={result.ok ? result.revision : NO_REVISION}
-      values={result.ok ? result.values : emptyValues}
-    />
+    <PlatformOperatorFieldset>
+      <RetentionDefaultsForm
+        loadErrorMessage={result.ok ? undefined : result.message}
+        revision={result.ok ? result.revision : NO_REVISION}
+        values={result.ok ? result.values : emptyValues}
+      />
+    </PlatformOperatorFieldset>
   );
 };
 

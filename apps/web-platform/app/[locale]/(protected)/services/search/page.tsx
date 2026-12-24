@@ -1,5 +1,6 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
+import { Fieldset } from "@publira/ui-components/fieldset";
 import {
   Skeleton,
   SkeletonButton,
@@ -10,10 +11,13 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorNotice } from "#components/platform-operator-notice";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
+import { hasPlatformWriteRole } from "#lib/roles";
 import {
   getPlatformSearchSettingsForRootLocale,
   toPlatformSearchSettings,
@@ -45,18 +49,26 @@ const SectionsSkeleton = () => (
 );
 
 const SearchSettingsSections = async () => {
-  const [result, locale, timeZone] = await Promise.all([
+  const [result, locale, timeZone, currentOperator] = await Promise.all([
     getPlatformSearchSettingsForRootLocale(),
     getLocale(),
     getPlatformDisplayTimeZone(),
+    verifyPlatformSession(),
   ]);
+
+  const readOnly = !hasPlatformWriteRole(currentOperator.role);
 
   if (!result.ok) {
     return (
-      <SearchSettingsForm
-        loadErrorMessage={result.message}
-        settings={toPlatformSearchSettings()}
-      />
+      <>
+        {readOnly ? <PlatformOperatorNotice /> : null}
+        <Fieldset className="contents" disabled={readOnly}>
+          <SearchSettingsForm
+            loadErrorMessage={result.message}
+            settings={toPlatformSearchSettings()}
+          />
+        </Fieldset>
+      </>
     );
   }
 
@@ -67,10 +79,17 @@ const SearchSettingsSections = async () => {
         settings={result.settings}
         timeZone={timeZone}
       />
-      <SearchSettingsForm settings={result.settings} />
+      {readOnly ? <PlatformOperatorNotice /> : null}
+      <Fieldset className="contents" disabled={readOnly}>
+        <SearchSettingsForm settings={result.settings} />
+      </Fieldset>
       {/* The SQL engine keeps no index, so it has no analysis to edit. */}
       {result.settings.engine === "sql" ? null : (
-        <SearchAnalysisForm locale={locale} settings={result.settings} />
+        <SearchAnalysisForm
+          locale={locale}
+          readOnly={readOnly}
+          settings={result.settings}
+        />
       )}
     </>
   );

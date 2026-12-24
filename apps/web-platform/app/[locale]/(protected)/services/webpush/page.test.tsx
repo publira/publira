@@ -24,6 +24,7 @@ vi.mock("#lib/webpush-settings", () => ({
 
 vi.mock("#lib/auth-session", () => ({
   redirectToLoginIfSessionRejected: () => Promise.resolve(),
+  verifyPlatformSession: vi.fn(),
 }));
 
 vi.mock("#components/message", () => ({
