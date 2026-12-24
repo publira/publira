@@ -717,8 +717,9 @@ GRANT UPDATE (tenant_id) ON tenant_coin_config TO publira_public;
 -- series, windows, pinned and campaign banners, campaign prices, the
 -- free-after-publication rules, the catalog rows the log lines name, the
 -- recipients each notification fans out to and the preferences that decide
--- whether it is listed in their inbox, and the views that decide whether a
--- published episode is announced at all. A security_invoker view reads its
+-- whether it is listed in their inbox, and the views that decide which episodes
+-- a free-after-publication rule covers and whether a published episode is
+-- announced at all. A security_invoker view reads its
 -- tables with this role's own rights, so the views it is built on are granted
 -- alongside it.
 GRANT SELECT ON
@@ -737,6 +738,7 @@ GRANT SELECT ON
     platform_config,
     episode_free_windows,
     series_free_after_settings,
+    series_free_after_episodes,
     campaign_banners,
     episode_campaign_prices,
     episode_follows,

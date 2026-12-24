@@ -12,7 +12,8 @@
 // window scheduled by hand which has since been deleted, and removes the ones
 // on episodes the rule no longer covers — an episode reordered among the
 // newest, taken down, or made free. Saving the rule removes those at once as
-// well, so turning it off does not wait for a pass.
+// well, so turning it off does not wait for a pass. A pass neither locks nor
+// writes a series whose windows are already in line.
 package freeafter
 
 import (
@@ -71,7 +72,9 @@ func KeptEpisodeIDs(covered []dbmodels.ListSeriesFreeAfterEpisodesRow) []uuid.UU
 }
 
 // RunOnce brings the windows of every rule that is on in line with it, one
-// series at a time.
+// series at a time. One read finds the series with something to change, and
+// only those are locked: a row lock writes to the row, and the console's saves
+// of the same series wait for it.
 //
 // The cycle runs under one span so the queries it issues hang off a single
 // trace instead of arriving as one root span per statement.
@@ -79,12 +82,12 @@ func (r *Runner) RunOnce(ctx context.Context) {
 	ctx, span := tracer.Start(ctx, "freeafter.RunOnce")
 	defer span.End()
 
-	rules, err := r.queries.ListEnabledSeriesFreeAfterSettingsAcrossTenants(ctx)
+	rules, err := r.queries.ListSeriesFreeAfterRulesOutOfLineAcrossTenants(ctx)
 	if err != nil {
-		r.logger.ErrorContext(ctx, "failed to list free-after-publication rules", "error", err)
+		r.logger.ErrorContext(ctx, "failed to list free-after-publication rules out of line", "error", err)
 		return
 	}
-	span.SetAttributes(attribute.Int("publira.free_after.rules", len(rules)))
+	span.SetAttributes(attribute.Int("publira.free_after.due", len(rules)))
 
 	for _, rule := range rules {
 		if ctx.Err() != nil {
@@ -159,12 +162,7 @@ func (r *Runner) applySeries(ctx context.Context, tenantID, seriesID uuid.UUID) 
 		return done, nil
 	}
 
-	covered, err := q.ListSeriesFreeAfterEpisodes(ctx, dbmodels.ListSeriesFreeAfterEpisodesParams{
-		TenantID:             tenantID,
-		SeriesID:             seriesID,
-		DaysAfterPublication: rule.DaysAfterPublication,
-		ExcludedLatestCount:  rule.ExcludedLatestCount,
-	})
+	covered, err := q.ListSeriesFreeAfterEpisodes(ctx, dbmodels.ListSeriesFreeAfterEpisodesParams{TenantID: tenantID, SeriesID: seriesID})
 	if err != nil {
 		return done, fmt.Errorf("list covered episodes: %w", err)
 	}

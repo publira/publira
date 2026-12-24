@@ -630,6 +630,7 @@ var tickerTableGrants = map[string][]string{
 	"published_episode_surfaces": {"SELECT"},
 	"series":                     {"SELECT"},
 	"series_follows":             {"SELECT"},
+	"series_free_after_episodes": {"SELECT"},
 	"series_free_after_settings": {"SELECT"},
 	"series_surfaces":            {"SELECT"},
 	"series_translations":        {"SELECT"},
