@@ -1,4 +1,4 @@
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { unstable_doesMiddlewareMatch as doesMiddlewareMatch } from "next/experimental/testing/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockResolveTenantRouting } = vi.hoisted(() => ({
@@ -174,9 +174,7 @@ describe("web-admin proxy", () => {
 
     // The branch below only runs for a path the matcher covers; excluding
     // `/favicon.ico` again would send it back into the `[tenant_id]` tree.
-    expect(unstable_doesMiddlewareMatch({ config, url: "/favicon.ico" })).toBe(
-      true
-    );
+    expect(doesMiddlewareMatch({ config, url: "/favicon.ico" })).toBe(true);
 
     const response = await proxy(
       new NextRequest("https://admin.example.com/favicon.ico")
@@ -395,28 +393,28 @@ describe("web-admin proxy", () => {
   it("keeps the revalidation path out of the proxy matcher", async () => {
     const { config } = await import("./proxy");
 
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/revalidate" })
-    ).toBe(false);
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/revalidate/" })
-    ).toBe(false);
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/revalidate" })).toBe(
+      false
+    );
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/revalidate/" })).toBe(
+      false
+    );
   });
 
   it("keeps the upload routes out of the proxy matcher", async () => {
     const { config } = await import("./proxy");
 
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/episode-pages" })).toBe(
+      false
+    );
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/series-import" })).toBe(
+      false
+    );
+    expect(doesMiddlewareMatch({ config, url: "/api/v1/series-importx" })).toBe(
+      true
+    );
     expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/episode-pages" })
-    ).toBe(false);
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/series-import" })
-    ).toBe(false);
-    expect(
-      unstable_doesMiddlewareMatch({ config, url: "/api/v1/series-importx" })
-    ).toBe(true);
-    expect(
-      unstable_doesMiddlewareMatch({
+      doesMiddlewareMatch({
         config,
         url: "/api/v1/episode-pagesx",
       })

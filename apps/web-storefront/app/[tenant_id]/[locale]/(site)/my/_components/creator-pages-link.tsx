@@ -1,6 +1,6 @@
 import { LinkButton } from "@publira/ui-components/button";
 import { SkeletonButton } from "@publira/ui-components/skeleton";
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow as rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { LocaleLink } from "#components/locale-link";
@@ -40,7 +40,7 @@ export const CreatorPagesLink = async () => {
   try {
     result = await listMyCreators(tenantId, await getLocale());
   } catch (error) {
-    unstable_rethrow(error);
+    rethrow(error);
     console.warn("[web-storefront] listMyCreators failed", error);
 
     return null;
