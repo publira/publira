@@ -6,6 +6,7 @@
 //! bounding how many it runs at once.
 
 mod avif;
+mod cancellation;
 mod color;
 mod error;
 mod gif;
@@ -20,6 +21,7 @@ mod webp;
 
 use std::num::NonZeroU32;
 
+pub use cancellation::Cancellation;
 pub use error::{Error, Limit};
 pub use limits::Limits;
 
@@ -148,6 +150,11 @@ pub struct Converted {
 /// to the pixels. An RGB color profile is carried over; CMYK is converted to
 /// sRGB. An animation is not converted: [`Error::Animated`].
 ///
+/// A conversion `cancellation` stops ends with [`Error::Cancelled`] once the
+/// step it is in is over. Encoding a WebP stops partway; decoding, resizing,
+/// and encoding an AVIF each run to their end, because the libraries offer no
+/// way to interrupt them.
+///
 /// # Errors
 ///
 /// Every refusal and failure is an [`Error`], and none of them leaves memory
@@ -157,7 +164,9 @@ pub fn convert(
     content_type: &str,
     transform: &Transform,
     limits: &Limits,
+    cancellation: &Cancellation,
 ) -> Result<Converted, Error> {
+    cancellation.check()?;
     limits.check(Limit::InputBytes, original.len() as u64)?;
 
     let sniffed = InputFormat::sniffed(original);
@@ -183,15 +192,17 @@ pub fn convert(
         InputFormat::Png => png::decode(original, orientation, transform, limits)?,
         InputFormat::Gif => gif::decode(original, transform, limits)?,
     };
-    let raster = raster
-        .resized(plan.width, plan.height)?
-        .oriented(orientation);
+    cancellation.check()?;
+    let raster = raster.resized(plan.width, plan.height)?;
+    cancellation.check()?;
+    let raster = raster.oriented(orientation);
+    cancellation.check()?;
 
     let quality = transform
         .quality
         .unwrap_or_else(|| transform.format.default_quality());
     let bytes = match transform.format {
-        OutputFormat::WebP => webp::encode(&raster, quality, limits)?,
+        OutputFormat::WebP => webp::encode(&raster, quality, limits, cancellation)?,
         OutputFormat::Avif => avif::encode(&raster, quality, limits)?,
     };
     Ok(Converted {

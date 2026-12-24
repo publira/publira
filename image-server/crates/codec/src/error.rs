@@ -38,6 +38,8 @@ pub enum Error {
     },
     /// The encoder, the resizer, or the color conversion failed.
     Processing { reason: String },
+    /// The [`Cancellation`](crate::Cancellation) stopped the conversion.
+    Cancelled,
 }
 
 /// The bound an [`Error::LimitExceeded`] names.
@@ -114,6 +116,7 @@ impl fmt::Display for Error {
                 format.content_type()
             ),
             Self::Processing { reason } => write!(f, "image processing failed: {reason}"),
+            Self::Cancelled => f.write_str("the conversion was cancelled"),
         }
     }
 }

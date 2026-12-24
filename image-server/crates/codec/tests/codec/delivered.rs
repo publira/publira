@@ -4,7 +4,7 @@
 use std::num::NonZeroU32;
 
 use crate::support::{decode, fixture};
-use publira_image_codec::{Limits, OutputFormat, Quality, Transform, convert};
+use publira_image_codec::{Cancellation, Limits, OutputFormat, Quality, Transform, convert};
 use serde_json::Value;
 
 /// The mean difference a channel may have from the delivered rendition, of 255.
@@ -44,6 +44,7 @@ fn conversions_match_what_image_delivery_makes() {
             text("contentType"),
             &transform,
             &Limits::default(),
+            &Cancellation::default(),
         )
         .unwrap_or_else(|error| panic!("{delivered}: {error}"));
 

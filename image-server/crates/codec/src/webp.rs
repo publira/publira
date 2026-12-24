@@ -9,7 +9,7 @@ use libwebp_sys as native;
 
 use crate::raster::{Channels, Raster};
 use crate::sink::Sink;
-use crate::{Error, Limit, Limits, OutputFormat, Quality};
+use crate::{Cancellation, Error, Limit, Limits, OutputFormat, Quality};
 
 struct Picture(native::WebPPicture);
 
@@ -21,7 +21,12 @@ impl Drop for Picture {
     }
 }
 
-pub(crate) fn encode(raster: &Raster, quality: Quality, limits: &Limits) -> Result<Vec<u8>, Error> {
+pub(crate) fn encode(
+    raster: &Raster,
+    quality: Quality,
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Vec<u8>, Error> {
     let unencodable = Error::UnencodableSize {
         format: OutputFormat::WebP,
         width: raster.width,
@@ -59,10 +64,14 @@ pub(crate) fn encode(raster: &Raster, quality: Quality, limits: &Limits) -> Resu
 
     picture.0.writer = Some(write);
     picture.0.custom_ptr = (&raw mut sink).cast();
-    // SAFETY: the configuration and the picture are initialized, and `write`
-    // casts `custom_ptr` back to the sink, which outlives the call and is not
-    // used elsewhere during it.
+    picture.0.progress_hook = Some(proceed);
+    picture.0.user_data = ptr::from_ref(cancellation).cast_mut().cast();
+    // SAFETY: the configuration and the picture are initialized. `write` casts
+    // `custom_ptr` back to the sink, which is not used elsewhere during the
+    // call, `proceed` only reads the cancellation `user_data` points to, and
+    // both outlive the call.
     let encoded = unsafe { native::WebPEncode(&raw const config, &raw mut picture.0) } != 0;
+    cancellation.check()?;
     let error = (!encoded).then(|| failure(&format!("failed: {:?}", picture.0.error_code)));
     let webp = sink.finish(error)?;
     match &raster.profile {
@@ -86,6 +95,16 @@ unsafe extern "C" fn write(
     // SAFETY: libwebp hands over `size` initialized bytes for this call.
     let chunk = unsafe { slice::from_raw_parts(data, size) };
     c_int::from(sink.write(chunk))
+}
+
+/// Whether libwebp goes on encoding, which it asks as it progresses.
+unsafe extern "C" fn proceed(_percent: c_int, picture: *const native::WebPPicture) -> c_int {
+    // SAFETY: libwebp calls with the picture being encoded.
+    let cancellation = unsafe { (*picture).user_data }.cast::<Cancellation>();
+    // SAFETY: `encode` points `user_data` at a cancellation that outlives the
+    // encoding, and nothing writes to it through a unique reference.
+    let cancellation = unsafe { &*cancellation };
+    c_int::from(!cancellation.is_cancelled())
 }
 
 struct Mux(NonNull<native::WebPMux>);
@@ -143,4 +162,27 @@ fn attach_profile(webp: &[u8], profile: &[u8], limits: &Limits) -> Result<Vec<u8
     // SAFETY: the bytes are libwebp's own, handed over to be freed.
     unsafe { native::WebPFree(assembled.bytes.cast_mut().cast::<c_void>()) };
     sink.finish(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cancellation_stops_the_encoder() {
+        let raster = Raster {
+            width: 64,
+            height: 64,
+            channels: Channels::Rgb,
+            pixels: vec![0; 64 * 64 * 3],
+            profile: None,
+        };
+        let quality = Quality::new(90).expect("a quality");
+        let cancellation = Cancellation::default();
+        let encode = || encode(&raster, quality, &Limits::default(), &cancellation);
+
+        assert!(encode().is_ok());
+        cancellation.cancel();
+        assert_eq!(encode(), Err(Error::Cancelled));
+    }
 }

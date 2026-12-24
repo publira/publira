@@ -5,7 +5,7 @@ use std::num::NonZeroU32;
 
 use crate::support::{decode, fixture};
 use publira_image_codec::{
-    Converted, Error, InputFormat, Limit, Limits, OutputFormat, Transform, convert,
+    Cancellation, Converted, Error, InputFormat, Limit, Limits, OutputFormat, Transform, convert,
 };
 
 const ORIGINALS: [(&str, &str); 6] = [
@@ -27,6 +27,7 @@ fn to_webp(bytes: &[u8], content_type: &str, limits: &Limits) -> Result<Converte
         content_type,
         &Transform::new(OutputFormat::WebP),
         limits,
+        &Cancellation::default(),
     )
 }
 
@@ -48,6 +49,7 @@ fn an_avif_of_a_rotated_original_is_upright() {
         "image/jpeg",
         &Transform::new(OutputFormat::Avif),
         &limits,
+        &Cancellation::default(),
     )
     .expect("an AVIF");
     let webp = to_webp(&stored, "image/jpeg", &limits).expect("a WebP");
@@ -124,6 +126,7 @@ fn avif_is_made_of_a_jpeg_only() {
             content_type,
             &Transform::new(OutputFormat::Avif),
             &Limits::default(),
+            &Cancellation::default(),
         );
         assert_eq!(
             refused,
@@ -178,7 +181,14 @@ fn a_damaged_image_returns() {
                 damaged[index] ^= 1 << random(8);
             }
             refused += usize::from(
-                convert(&damaged, content_type, &transform, &Limits::default()).is_err(),
+                convert(
+                    &damaged,
+                    content_type,
+                    &transform,
+                    &Limits::default(),
+                    &Cancellation::default(),
+                )
+                .is_err(),
             );
         }
     }
@@ -247,7 +257,13 @@ fn an_original_past_a_limit_is_refused() {
         ..default
     };
     let avif = Transform::new(OutputFormat::Avif);
-    let refused = convert(&original("photo.jpg"), "image/jpeg", &avif, &limits);
+    let refused = convert(
+        &original("photo.jpg"),
+        "image/jpeg",
+        &avif,
+        &limits,
+        &Cancellation::default(),
+    );
     assert_eq!(exceeded(refused), Some(Limit::OutputBytes));
 }
 
@@ -364,10 +380,38 @@ fn an_image_too_wide_for_webp_is_refused() {
         width: NonZeroU32::new(10_000),
         ..Transform::new(OutputFormat::WebP)
     };
-    let scaled = convert(&wide, "image/jpeg", &scaled, &Limits::default()).expect("a WebP");
+    let scaled = convert(
+        &wide,
+        "image/jpeg",
+        &scaled,
+        &Limits::default(),
+        &Cancellation::default(),
+    )
+    .expect("a WebP");
     assert_eq!((scaled.width, scaled.height), (10_000, 4));
 
     let avif = Transform::new(OutputFormat::Avif);
-    let avif = convert(&wide, "image/jpeg", &avif, &Limits::default()).expect("an AVIF");
+    let avif = convert(
+        &wide,
+        "image/jpeg",
+        &avif,
+        &Limits::default(),
+        &Cancellation::default(),
+    )
+    .expect("an AVIF");
     assert_eq!((avif.width, avif.height), (20_000, 8));
+}
+
+#[test]
+fn a_cancelled_conversion_does_not_start() {
+    let cancellation = Cancellation::default();
+    cancellation.clone().cancel();
+    let refused = convert(
+        &original("photo.jpg"),
+        "image/jpeg",
+        &Transform::new(OutputFormat::WebP),
+        &Limits::default(),
+        &cancellation,
+    );
+    assert_eq!(refused, Err(Error::Cancelled));
 }
