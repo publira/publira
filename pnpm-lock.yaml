@@ -300,6 +300,9 @@ importers:
       '@types/mdast':
         specifier: 4.0.4
         version: 4.0.4
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       buf:
         specifier: gh-release:bufbuild/buf@1.76.0
         version: gh-release:bufbuild/buf@1.76.0

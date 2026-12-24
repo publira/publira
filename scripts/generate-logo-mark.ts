@@ -31,6 +31,7 @@ import { writeFile } from "node:fs/promises";
 // named exports; the ES module build its `module` field names is only found by
 // bundlers, so it is imported by path.
 import { parse } from "opentype.js/dist/opentype.mjs";
+import type { NameTable, PathCommand } from "opentype.js/dist/opentype.mjs";
 
 /** The `google/fonts` commit the font is read at. */
 const FONT_COMMIT = "d0b2d1307ad5d6b579d627a6e5abd25952484b96";
@@ -116,27 +117,6 @@ const downloadFont = async (): Promise<ArrayBuffer> => {
   return bytes;
 };
 
-/** The `name` table as opentype.js 2 parses it, one record per platform. */
-type NameTable = Record<
-  "macintosh" | "windows",
-  Record<string, Record<string, string> | undefined> | undefined
->;
-
-/** One drawing command of an opentype.js path, in absolute coordinates. */
-type PathCommand =
-  | { type: "M" | "L"; x: number; y: number }
-  | { type: "Q"; x: number; x1: number; y: number; y1: number }
-  | {
-      type: "C";
-      x: number;
-      x1: number;
-      x2: number;
-      y: number;
-      y1: number;
-      y2: number;
-    }
-  | { type: "Z" };
-
 /** An English entry of the font's `name` table, or a failure naming it. */
 const fontName = (names: NameTable, key: string): string => {
   const value = names.windows?.[key]?.en ?? names.macintosh?.[key]?.en;
@@ -185,7 +165,7 @@ const pathData = (commands: PathCommand[]): string =>
     .join("");
 
 const font = parse(await downloadFont());
-const names: NameTable = font.names;
+const { names } = font;
 
 const family = fontName(names, "preferredFamily");
 const [version] = fontName(names, "version").split(";");

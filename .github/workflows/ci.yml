@@ -130,20 +130,12 @@ jobs:
               - '.gitattributes'
               - 'scripts/check-proto-compat.sh'
               - 'scripts/ci-plan-jobs.sh'
-              # `pnpm locales:check` reruns the generator and compares its output,
-              # so the generator and every module it imports start the job: a
-              # change to them alone, left unregenerated, would otherwise reach
-              # main and fail the next pull request that touches locales/.
-              - 'scripts/generate-locale-registry.ts'
-              - 'scripts/catalog-leaves.ts'
-              - 'scripts/cjk-latin-spacing.ts'
-              - 'scripts/dart-messages.ts'
-              - 'scripts/go-currency.ts'
-              - 'scripts/go-datetime.ts'
-              - 'scripts/go-messages.ts'
-              - 'scripts/go-source.ts'
-              - 'scripts/half-width-parentheses.ts'
-              - 'scripts/json-value.ts'
+              # `pnpm typecheck` checks every script. `pnpm locales:check` also
+              # reruns the generator and compares its output: a change to it
+              # alone, left unregenerated, would otherwise reach main and fail
+              # the next pull request that touches locales/.
+              - 'scripts/**/*.ts'
+              - 'scripts/tsconfig.json'
               # The generated code the job compares, where the paths above leave
               # it out, so a hand edit to it is caught.
               - 'mobile/lib/api/gen/**'

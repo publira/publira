@@ -8,6 +8,7 @@ import {
   readIgnoreFile,
 } from "./dependency-vulns.ts";
 import type { Finding, IgnoreEntry } from "./dependency-vulns.ts";
+import type { JsonObject, JsonValue } from "./json-value.ts";
 
 const FILE = "osv-scanner.toml";
 
@@ -22,7 +23,7 @@ const advisory = (
     rating,
   }: { fixed?: string; name?: string; rating?: string } = {}
 ) => {
-  const unrated = {
+  const unrated: JsonObject = {
     id,
     affected: [
       {
@@ -38,13 +39,16 @@ const advisory = (
     : { ...unrated, database_specific: { severity: rating } };
 };
 
-const output = (packages: unknown[], sourcePath = "/repo/pnpm-lock.yaml") => ({
+const output = (
+  packages: JsonValue[],
+  sourcePath = "/repo/pnpm-lock.yaml"
+) => ({
   results: [{ packages, source: { path: sourcePath, type: "lockfile" } }],
 });
 
 const lodash = (
   groups: { aliases: string[]; ids: string[]; max_severity: string }[],
-  vulnerabilities: unknown[]
+  vulnerabilities: JsonValue[]
 ) => ({
   groups,
   vulnerabilities,
