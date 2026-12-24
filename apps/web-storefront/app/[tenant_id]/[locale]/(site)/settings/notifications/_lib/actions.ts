@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { updateNotificationSettings } from "#lib/auth";
-import { tenantIdFormSchema } from "#lib/auth-input";
+import { submittedTenantId, tenantIdFormSchema } from "#lib/auth-input";
 import {
   requirePublicSession,
   withPublicSessionReauth,
@@ -87,7 +87,7 @@ export const updateNotificationSettingsAction = async (
   if (!parsed.success) {
     const errorPath = await settingsNoticePath(
       submittedLocale,
-      String(formData.get("tenantId") ?? ""),
+      submittedTenantId(formData),
       NOTIFICATION_SETTINGS_RETURN_TO,
       settingsFormNotice(parsed.error, {}, "notification_preferences_invalid")
     );

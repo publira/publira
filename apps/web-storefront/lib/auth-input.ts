@@ -19,6 +19,7 @@
 
 import type { Locale } from "@publira/i18n";
 import { plainDateOrNull } from "@publira/utils";
+import { toFormDataInput } from "@publira/utils/form-data";
 import {
   isPasswordTooLong,
   isPasswordTooShort,
@@ -88,6 +89,16 @@ export const authTokenSearchParamSchema = searchParamString({
  * stay free of the catalog.
  */
 export const tenantIdSchema = z.string().trim().refine(isTenantIdFormat);
+
+/**
+ * The tenant a refused form names, for the path the reader is sent back to, or
+ * `null` when it names none. The schema that refused the form hands over no
+ * values, not even of the fields that passed.
+ */
+export const submittedTenantId = (formData: FormData): string | null =>
+  tenantIdSchema.safeParse(
+    toFormDataInput(formData, { tenantId: "value" }).tenantId
+  ).data ?? null;
 
 /**
  * The `PublicKeyCredential` a passkey ceremony produced, as its `toJSON()`

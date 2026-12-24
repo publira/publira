@@ -12,13 +12,20 @@ import {
   getTenantSupportedLocales,
 } from "./tenant";
 
-/** Canonical public path for a known tenant, including from Server Actions. */
+/**
+ * Canonical public path for a tenant, including from Server Actions.
+ *
+ * `null` is a refused form that named no tenant to read the default locale of.
+ * The locale prefix is then kept, which `proxy.ts` drops again where it names
+ * the default.
+ */
 export const tenantLocalePath = async (
-  tenantId: string,
+  tenantId: string | null,
   currentLocale: Locale,
   href: string
 ): Promise<string> => {
-  const defaultLocale = await getTenantDefaultLocale(tenantId);
+  const defaultLocale =
+    tenantId === null ? null : await getTenantDefaultLocale(tenantId);
 
   return withLocalePrefix(currentLocale, defaultLocale, href);
 };

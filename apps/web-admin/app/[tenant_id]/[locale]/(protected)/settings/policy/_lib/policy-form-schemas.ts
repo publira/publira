@@ -1,6 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { z } from "zod";
 
+import { tenantIdFormSchema } from "#lib/auth-input";
 import { isFormText, optionalBoundedIntFormSchema } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { TenantCommunityLimitOverrides } from "#lib/tenant-community-limits";
@@ -137,6 +138,7 @@ export const communityLimitsFormFields = {
     name: "notification_settings_per_minute",
   },
   revision: "value",
+  tenantId: { kind: "value", name: "tenant_id" },
   viewerPreferencesPerDay: {
     kind: "value",
     name: "viewer_preferences_per_day",
@@ -150,12 +152,17 @@ export const communityLimitsFormFields = {
 export interface CommunityLimitsFormValues {
   expectedRevision: bigint;
   overrides: TenantCommunityLimitOverrides;
+  tenantId: string;
 }
 
 export const communityLimitsFormSchema = async (
   locale: Locale
 ): Promise<z.ZodType<CommunityLimitsFormValues, unknown>> => {
-  const t = await getMessagesFor(locale);
+  const [t, tenantId] = await Promise.all([
+    getMessagesFor(locale),
+    tenantIdFormSchema(locale),
+  ]);
+
   const commentPost = t("admin.settings.policy.community.comment_post_legend");
 
   const commentReport = t(
@@ -195,6 +202,7 @@ export const communityLimitsFormSchema = async (
 
   return z
     .object({
+      tenantId,
       commentPostPerDay: limitSchema(t, commentPost),
       commentPostPerMinute: limitSchema(t, commentPost),
       commentReportPerDay: limitSchema(t, commentReport),
@@ -297,6 +305,7 @@ export const communityLimitsFormSchema = async (
           data.viewerPreferencesPerDay
         ),
       },
+      tenantId: data.tenantId,
     }));
 };
 
@@ -307,6 +316,7 @@ export const retentionSettingsFormFields = {
     name: "daily_ranking_snapshot_days",
   },
   revision: "value",
+  tenantId: { kind: "value", name: "tenant_id" },
   weeklyRankingSnapshotDays: {
     kind: "value",
     name: "weekly_ranking_snapshot_days",
@@ -317,12 +327,16 @@ export const retentionSettingsFormFields = {
 export interface RetentionSettingsFormValues {
   expectedRevision: bigint;
   overrides: TenantRetentionOverrides;
+  tenantId: string;
 }
 
 export const retentionSettingsFormSchema = async (
   locale: Locale
 ): Promise<z.ZodType<RetentionSettingsFormValues, unknown>> => {
-  const t = await getMessagesFor(locale);
+  const [t, tenantId] = await Promise.all([
+    getMessagesFor(locale),
+    tenantIdFormSchema(locale),
+  ]);
 
   const days = (setting: string) =>
     optionalBoundedIntFormSchema(
@@ -332,6 +346,7 @@ export const retentionSettingsFormSchema = async (
 
   return z
     .object({
+      tenantId,
       contentEventDays: optionalBoundedIntFormSchema(
         t(
           "admin.settings.policy.retention.validation.content_event_days_invalid",
@@ -352,8 +367,9 @@ export const retentionSettingsFormSchema = async (
         t("admin.settings.policy.retention.withdrawn_comment_legend")
       ),
     })
-    .transform(({ revision, ...overrides }) => ({
-      expectedRevision: revision,
+    .transform(({ revision, tenantId: tenant, ...overrides }) => ({
       overrides,
+      expectedRevision: revision,
+      tenantId: tenant,
     }));
 };

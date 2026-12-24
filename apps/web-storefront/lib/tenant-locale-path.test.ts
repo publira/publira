@@ -37,6 +37,15 @@ describe("tenantLocalePath", () => {
       tenantLocalePath(TENANT_ID, "en", "/series/SR01")
     ).resolves.toBe("/en/series/SR01");
   });
+
+  it("keeps the prefix of every locale without a tenant to read the default of", async () => {
+    getTenantDefaultLocale.mockClear();
+
+    await expect(tenantLocalePath(null, "ja", "/series/SR01")).resolves.toBe(
+      "/ja/series/SR01"
+    );
+    expect(getTenantDefaultLocale).not.toHaveBeenCalled();
+  });
 });
 
 describe("tenantLocaleUrl", () => {

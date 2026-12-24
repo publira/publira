@@ -19,6 +19,7 @@ import {
   newPasswordRefusalOf,
   passkeyCredentialFormSchema,
   passwordFormSchema,
+  submittedTenantId,
   tenantIdFormSchema,
   tenantIdSchema,
 } from "#lib/auth-input";
@@ -87,7 +88,7 @@ export const requestEmailChangeAction = async (
   if (!parsed.success) {
     const errorPath = await settingsNoticePath(
       submittedLocale,
-      String(formData.get("tenantId") ?? ""),
+      submittedTenantId(formData),
       SECURITY_SETTINGS_RETURN_TO,
       settingsFormNotice(parsed.error, {
         currentEmail: emailFieldNotice,
@@ -190,7 +191,7 @@ export const confirmEmailChangeWithProviderAction = async (
   if (!parsed.success) {
     const errorPath = await settingsNoticePath(
       submittedLocale,
-      String(formData.get("tenantId") ?? ""),
+      submittedTenantId(formData),
       SECURITY_SETTINGS_RETURN_TO,
       settingsFormNotice(parsed.error, {
         currentEmail: emailFieldNotice,
@@ -373,7 +374,7 @@ export const changePasswordAction = async (
   if (!parsed.success) {
     const errorPath = await settingsNoticePath(
       submittedLocale,
-      String(formData.get("tenantId") ?? ""),
+      submittedTenantId(formData),
       SECURITY_SETTINGS_RETURN_TO,
       settingsFormNotice(parsed.error, {
         // The two refinements above name these fields, and the new password's
@@ -482,7 +483,7 @@ export const linkIdentityAction = async (formData: FormData): Promise<void> => {
   if (!parsed.success) {
     const errorPath = await settingsNoticePath(
       submittedLocale,
-      String(formData.get("tenantId") ?? ""),
+      submittedTenantId(formData),
       SECURITY_SETTINGS_RETURN_TO,
       "linked_account_link_failed"
     );

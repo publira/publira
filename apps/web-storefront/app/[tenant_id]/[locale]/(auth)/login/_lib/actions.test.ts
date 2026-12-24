@@ -187,6 +187,18 @@ describe("loginAction", () => {
     await expect(redirectedNotice()).resolves.toBe("rate_limited");
     expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
   });
+
+  it("sends a form with a malformed tenant ID back to the sign-in page in its language", async () => {
+    const data = loginFormData();
+    data.set("tenantId", "not-a-tenant");
+
+    const { loginAction } = await import("./actions");
+
+    await expect(loginAction(data)).rejects.toThrow(
+      "NEXT_REDIRECT:/en/login?notice=login_failed&returnTo=%2Fmy"
+    );
+    expect(mockLoginPublic).not.toHaveBeenCalled();
+  });
 });
 
 const passkeyFormData = (credential = '{"id":"cred"}'): FormData => {

@@ -31,14 +31,11 @@ export const updateTenantCommunityLimitsAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
-  const tenantId = String(formData.get("tenant_id") ?? "").trim();
 
-  if (!tenantId) {
-    return { message: t("admin.settings.tenant_missing"), ok: false };
-  }
-
-  const schema = await communityLimitsFormSchema(locale);
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    communityLimitsFormSchema(locale),
+  ]);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, communityLimitsFormFields)
@@ -49,14 +46,7 @@ export const updateTenantCommunityLimitsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateTenantCommunityLimitSettings(
-      {
-        expectedRevision: parsed.data.expectedRevision,
-        overrides: parsed.data.overrides,
-        tenantId,
-      },
-      locale
-    )
+    updateTenantCommunityLimitSettings(parsed.data, locale)
   );
 
   if (!result.ok) {
@@ -65,7 +55,7 @@ export const updateTenantCommunityLimitsAction = async (
 
   // Read through a private cache: without this the screen keeps the previous
   // limits, and the revision the next save is checked against, all session.
-  updateTag(tenantCommunityLimitsCacheTag(tenantId));
+  updateTag(tenantCommunityLimitsCacheTag(parsed.data.tenantId));
 
   return {
     message: t("admin.settings.policy.community.saved"),
@@ -79,14 +69,11 @@ export const updateTenantRetentionSettingsAction = async (
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
-  const tenantId = String(formData.get("tenant_id") ?? "").trim();
 
-  if (!tenantId) {
-    return { message: t("admin.settings.tenant_missing"), ok: false };
-  }
-
-  const schema = await retentionSettingsFormSchema(locale);
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    retentionSettingsFormSchema(locale),
+  ]);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, retentionSettingsFormFields)
@@ -97,21 +84,14 @@ export const updateTenantRetentionSettingsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateTenantRetentionSettings(
-      {
-        expectedRevision: parsed.data.expectedRevision,
-        overrides: parsed.data.overrides,
-        tenantId,
-      },
-      locale
-    )
+    updateTenantRetentionSettings(parsed.data, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(tenantRetentionSettingsCacheTag(tenantId));
+  updateTag(tenantRetentionSettingsCacheTag(parsed.data.tenantId));
 
   return {
     message: t("admin.settings.policy.retention.saved"),
