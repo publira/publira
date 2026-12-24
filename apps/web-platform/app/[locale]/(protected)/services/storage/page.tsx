@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { PlatformOperatorFieldset } from "#components/platform-role-gate";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { getMessages } from "#lib/get-messages";
 import {
@@ -39,10 +40,12 @@ const StorageSettingsSection = async () => {
   const result = await getPlatformStorageSettings();
 
   return (
-    <StorageSettingsForm
-      loadErrorMessage={result.ok ? undefined : result.message}
-      settings={result.ok ? result.settings : toPlatformStorageSettings()}
-    />
+    <PlatformOperatorFieldset>
+      <StorageSettingsForm
+        loadErrorMessage={result.ok ? undefined : result.message}
+        settings={result.ok ? result.settings : toPlatformStorageSettings()}
+      />
+    </PlatformOperatorFieldset>
   );
 };
 

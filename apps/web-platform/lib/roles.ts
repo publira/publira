@@ -6,7 +6,11 @@ export const isPlatformSuperAdmin = (role: string | undefined): boolean =>
 export const isPlatformOperator = (role: string | undefined): boolean =>
   normalizePlatformRole(role ?? "") === "platform_operator";
 
-export const canManageEndUsers = (role: string | undefined): boolean => {
+/**
+ * Whether the role may change shared platform or tenant state, which the API
+ * refuses an auditor.
+ */
+export const hasPlatformWriteRole = (role: string | undefined): boolean => {
   const normalizedRole = normalizePlatformRole(role ?? "");
 
   return (

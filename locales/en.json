@@ -8887,6 +8887,7 @@
       },
       "name": "Name",
       "next": "Next",
+      "operator_only": "Only an Operator or a Super admin can change this. You have read-only access.",
       "previous": "Previous",
       "required": "Fill in the required fields.",
       "resume": "Resume",

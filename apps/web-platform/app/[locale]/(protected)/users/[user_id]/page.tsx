@@ -32,7 +32,7 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
-import { canManageEndUsers } from "#lib/roles";
+import { hasPlatformWriteRole } from "#lib/roles";
 import { getEndUserStatusLabel, getEndUserStatusTone } from "#lib/user-labels";
 import { getPlatformEndUser } from "#lib/users";
 
@@ -140,7 +140,7 @@ const UserDetailContent = async ({
   // The platform API refuses every moderation action on a tenant member, so
   // the page offers none and says where the account is managed instead.
   const canManage =
-    canManageEndUsers(currentOperator.role) && !user.tenantMember;
+    hasPlatformWriteRole(currentOperator.role) && !user.tenantMember;
 
   const canSuspend = canManage && user.status === "active";
   const canUnsuspend = canManage && user.status === "suspended";
