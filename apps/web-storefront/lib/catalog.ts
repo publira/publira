@@ -1202,15 +1202,11 @@ export const listPublishedGenres = async (
 ): Promise<CachedReadResult<PublishedGenreItem[]>> => {
   "use cache";
 
-  try {
-    // The ranking batch reorders the covers daily without a write that drops
-    // the tag, and having it drop the series list tag would rebuild every list
-    // for one module, so the entry revalidates on its own and expires after a
-    // day left idle.
-    cacheLife({ expire: 86_400, revalidate: 900 });
-  } catch {
-    // Unit tests run without the Next.js cache runtime.
-  }
+  // The ranking batch reorders the covers daily without a write that drops
+  // the tag, and having it drop the series list tag would rebuild every list
+  // for one module, so the entry revalidates on its own and expires after a
+  // day left idle.
+  cacheLife({ expire: 86_400, revalidate: 900 });
 
   const normalizedTenantId = tenantId.trim();
   // The tag the admin console drops when a genre is created, renamed,
@@ -1397,11 +1393,7 @@ export const listMyRecommendedSeries = async (
 ): Promise<CachedReadResult<MyRecommendedSeriesPage>> => {
   "use cache: private";
 
-  try {
-    cacheLife({ stale: 30 });
-  } catch {
-    // Unit tests run without the Next.js cache runtime.
-  }
+  cacheLife({ stale: 30 });
 
   const normalizedTenantId = tenantId.trim();
   // The tags `listRecommendedSeries` carries, for the same reason: they cover
@@ -1714,11 +1706,7 @@ export const listReaderRankedSeries = async (
 ): Promise<CachedReadResult<ReaderRankedSeriesPage>> => {
   "use cache: private";
 
-  try {
-    cacheLife({ stale: 30 });
-  } catch {
-    // Unit tests run without the Next.js cache runtime.
-  }
+  cacheLife({ stale: 30 });
 
   const normalizedTenantId = tenantId.trim();
   cacheTag(seriesListCacheTag(normalizedTenantId));
@@ -2128,17 +2116,13 @@ export const getEpisodeDetail = async (
 > => {
   "use cache";
 
-  try {
-    // A free episode's image URLs carry the key material its pages are
-    // encrypted under, which rotates daily and is guaranteed to be good for at
-    // least a day. This entry is shared by every reader, and the default
-    // profile would let it be served indefinitely once nothing revalidates it,
-    // so it is bounded well under that floor: no reader is handed material
-    // that has already rotated away.
-    cacheLife({ expire: 3600, revalidate: 900 });
-  } catch {
-    // Unit tests run without the Next.js cache runtime.
-  }
+  // A free episode's image URLs carry the key material its pages are
+  // encrypted under, which rotates daily and is guaranteed to be good for at
+  // least a day. This entry is shared by every reader, and the default
+  // profile would let it be served indefinitely once nothing revalidates it,
+  // so it is bounded well under that floor: no reader is handed material
+  // that has already rotated away.
+  cacheLife({ expire: 3600, revalidate: 900 });
 
   const normalizedTenantId = tenantId.trim();
   const normalizedSeriesPublicId = seriesPublicId.trim();
@@ -2259,11 +2243,7 @@ export const getEpisodeViewer = async (
 > => {
   "use cache: private";
 
-  try {
-    cacheLife({ stale: 30 });
-  } catch {
-    // Unit tests run without the Next.js cache runtime.
-  }
+  cacheLife({ stale: 30 });
 
   const normalizedTenantId = tenantId.trim();
   const normalizedSeriesPublicId = seriesPublicId.trim();

@@ -14,9 +14,5 @@ const OUTSIDE_CHANGE_CACHE_LIFE = { stale: 60 } as const;
 
 /** Declares {@link OUTSIDE_CHANGE_CACHE_LIFE} on the private read it runs in. */
 export const applyOutsideChangeCacheLife = () => {
-  try {
-    cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
-  } catch {
-    // Some unit tests run without Next cacheComponents runtime support.
-  }
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
 };
