@@ -2,6 +2,6 @@
 # Container has no rustup, so there this file selects nothing; CI installs the
 # toolchain it names.
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
 components = ["clippy", "rustfmt"]
 profile = "minimal"
