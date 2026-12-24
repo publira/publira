@@ -994,6 +994,9 @@ type Querier interface {
 	// Return the first tenant that matches admin_domain, or the admin.{domain}
 	// fallback, keeping the order of the candidate host names.
 	GetAdminTenantByDomains(ctx context.Context, domains []string) (Tenant, error)
+	// One announcement as the console lists it: the columns of
+	// ListAnnouncementsForTenantDesc, for the row named.
+	GetAnnouncementByIDForTenant(ctx context.Context, arg GetAnnouncementByIDForTenantParams) (GetAnnouncementByIDForTenantRow, error)
 	// Worker fan-out: whether the announcement answers to its readers'
 	// announcements cell ('preferred') or reaches every one of them ('everyone'),
 	// and the audience it is addressed to, which the worker validates before it

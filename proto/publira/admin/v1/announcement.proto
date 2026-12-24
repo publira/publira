@@ -177,6 +177,17 @@ message ListAnnouncementsResponse {
   string next_token = 3;
 }
 
+// Reads one announcement of the tenant, scheduled or delivered. An id the
+// tenant has no announcement under is not_found.
+message GetAnnouncementRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  string announcement_id = 2;
+}
+
+message GetAnnouncementResponse {
+  AdminAnnouncement announcement = 1;
+}
+
 message CreateAnnouncementRequest {
   // 2 and 3 held the one title and body, before an announcement carried one per
   // locale in translations.
@@ -276,6 +287,8 @@ message CountAnnouncementAudienceResponse {
 service AdminAnnouncementService {
   // Minimum role: tenant_auditor.
   rpc ListAnnouncements(ListAnnouncementsRequest) returns (ListAnnouncementsResponse) {}
+  // Minimum role: tenant_auditor.
+  rpc GetAnnouncement(GetAnnouncementRequest) returns (GetAnnouncementResponse) {}
   // Minimum role: tenant_editor.
   rpc CreateAnnouncement(CreateAnnouncementRequest) returns (CreateAnnouncementResponse) {}
   // Minimum role: tenant_editor.

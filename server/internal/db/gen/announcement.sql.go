@@ -225,6 +225,80 @@ func (q *Queries) DeleteAnnouncementTranslations(ctx context.Context, arg Delete
 	return err
 }
 
+const GetAnnouncementByIDForTenant = `-- name: GetAnnouncementByIDForTenant :one
+SELECT
+    n.id,
+    n.tenant_id,
+    n.announcement_type,
+    tr.title,
+    tr.body,
+    n.link_url,
+    n.metadata,
+    n.created_at,
+    n.pinned,
+    n.pinned_until,
+    n.delivery,
+    n.audience,
+    n.deliver_at,
+    n.delivered_at,
+    count_announcement_deliveries(n.id)::bigint AS delivered_count,
+    count_announcement_opens(n.id)::bigint AS opened_count
+FROM announcements n
+    CROSS JOIN LATERAL announcement_translation_for(n.id, '') tr
+WHERE n.id = $1
+    AND n.tenant_id = $2
+`
+
+type GetAnnouncementByIDForTenantParams struct {
+	ID       uuid.UUID `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+}
+
+type GetAnnouncementByIDForTenantRow struct {
+	ID               uuid.UUID        `json:"id"`
+	TenantID         uuid.UUID        `json:"tenant_id"`
+	AnnouncementType string           `json:"announcement_type"`
+	Title            string           `json:"title"`
+	Body             string           `json:"body"`
+	LinkUrl          sql.NullString   `json:"link_url"`
+	Metadata         json.RawMessage  `json:"metadata"`
+	CreatedAt        time.Time        `json:"created_at"`
+	Pinned           bool             `json:"pinned"`
+	PinnedUntil      sql.NullTime     `json:"pinned_until"`
+	Delivery         string           `json:"delivery"`
+	Audience         *json.RawMessage `json:"audience"`
+	DeliverAt        sql.NullTime     `json:"deliver_at"`
+	DeliveredAt      sql.NullTime     `json:"delivered_at"`
+	DeliveredCount   int64            `json:"delivered_count"`
+	OpenedCount      int64            `json:"opened_count"`
+}
+
+// One announcement as the console lists it: the columns of
+// ListAnnouncementsForTenantDesc, for the row named.
+func (q *Queries) GetAnnouncementByIDForTenant(ctx context.Context, arg GetAnnouncementByIDForTenantParams) (GetAnnouncementByIDForTenantRow, error) {
+	row := q.db.QueryRowContext(ctx, GetAnnouncementByIDForTenant, arg.ID, arg.TenantID)
+	var i GetAnnouncementByIDForTenantRow
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.AnnouncementType,
+		&i.Title,
+		&i.Body,
+		&i.LinkUrl,
+		&i.Metadata,
+		&i.CreatedAt,
+		&i.Pinned,
+		&i.PinnedUntil,
+		&i.Delivery,
+		&i.Audience,
+		&i.DeliverAt,
+		&i.DeliveredAt,
+		&i.DeliveredCount,
+		&i.OpenedCount,
+	)
+	return i, err
+}
+
 const GetAnnouncementDelivery = `-- name: GetAnnouncementDelivery :one
 SELECT delivery,
     audience

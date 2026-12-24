@@ -27,6 +27,9 @@ const (
 	// AdminAnnouncementServiceListAnnouncementsProcedure is the procedure name of the
 	// AdminAnnouncementService's ListAnnouncements RPC.
 	AdminAnnouncementServiceListAnnouncementsProcedure = "/publira.admin.v1.AdminAnnouncementService/ListAnnouncements"
+	// AdminAnnouncementServiceGetAnnouncementProcedure is the procedure name of the
+	// AdminAnnouncementService's GetAnnouncement RPC.
+	AdminAnnouncementServiceGetAnnouncementProcedure = "/publira.admin.v1.AdminAnnouncementService/GetAnnouncement"
 	// AdminAnnouncementServiceCreateAnnouncementProcedure is the procedure name of the
 	// AdminAnnouncementService's CreateAnnouncement RPC.
 	AdminAnnouncementServiceCreateAnnouncementProcedure = "/publira.admin.v1.AdminAnnouncementService/CreateAnnouncement"
@@ -50,6 +53,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     v1.File_publira_admin_v1_announcement_proto.Services().ByName("AdminAnnouncementService").Methods().ByName("ListAnnouncements"),
 			Procedure:  AdminAnnouncementServiceListAnnouncementsProcedure,
+		}
+	})
+	adminAnnouncementServiceGetAnnouncementSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_admin_v1_announcement_proto.Services().ByName("AdminAnnouncementService").Methods().ByName("GetAnnouncement"),
+			Procedure:  AdminAnnouncementServiceGetAnnouncementProcedure,
 		}
 	})
 	adminAnnouncementServiceCreateAnnouncementSpec = sync.OnceValue(func() connect.Spec {
@@ -94,6 +104,8 @@ var (
 type AdminAnnouncementServiceClient interface {
 	// Minimum role: tenant_auditor.
 	ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error)
+	// Minimum role: tenant_auditor.
+	GetAnnouncement(context.Context, *v1.GetAnnouncementRequest) (*v1.GetAnnouncementResponse, error)
 	// Minimum role: tenant_editor.
 	CreateAnnouncement(context.Context, *v1.CreateAnnouncementRequest) (*v1.CreateAnnouncementResponse, error)
 	// Minimum role: tenant_editor.
@@ -119,6 +131,8 @@ func NewAdminAnnouncementServiceClient(client *connect.Client) AdminAnnouncement
 type AdminAnnouncementServiceHandler interface {
 	// Minimum role: tenant_auditor.
 	ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error)
+	// Minimum role: tenant_auditor.
+	GetAnnouncement(context.Context, *v1.GetAnnouncementRequest) (*v1.GetAnnouncementResponse, error)
 	// Minimum role: tenant_editor.
 	CreateAnnouncement(context.Context, *v1.CreateAnnouncementRequest) (*v1.CreateAnnouncementResponse, error)
 	// Minimum role: tenant_editor.
@@ -138,6 +152,7 @@ func RegisterAdminAnnouncementServiceHandler(server *connect.Server, svc AdminAn
 	adapter := adminAnnouncementServiceHandler{svc: svc}
 	server.Register(
 		connect.Method{Spec: adminAnnouncementServiceListAnnouncementsSpec(), Handler: adapter.listAnnouncements},
+		connect.Method{Spec: adminAnnouncementServiceGetAnnouncementSpec(), Handler: adapter.getAnnouncement},
 		connect.Method{Spec: adminAnnouncementServiceCreateAnnouncementSpec(), Handler: adapter.createAnnouncement},
 		connect.Method{Spec: adminAnnouncementServiceUpdateAnnouncementSpec(), Handler: adapter.updateAnnouncement},
 		connect.Method{Spec: adminAnnouncementServiceDeleteAnnouncementSpec(), Handler: adapter.deleteAnnouncement},
@@ -151,6 +166,10 @@ type UnimplementedAdminAnnouncementServiceHandler struct{}
 
 func (UnimplementedAdminAnnouncementServiceHandler) ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAnnouncementService.ListAnnouncements is not implemented")
+}
+
+func (UnimplementedAdminAnnouncementServiceHandler) GetAnnouncement(context.Context, *v1.GetAnnouncementRequest) (*v1.GetAnnouncementResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.admin.v1.AdminAnnouncementService.GetAnnouncement is not implemented")
 }
 
 func (UnimplementedAdminAnnouncementServiceHandler) CreateAnnouncement(context.Context, *v1.CreateAnnouncementRequest) (*v1.CreateAnnouncementResponse, error) {
@@ -180,6 +199,14 @@ type adminAnnouncementServiceClient struct {
 func (c *adminAnnouncementServiceClient) ListAnnouncements(ctx context.Context, req *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error) {
 	var res v1.ListAnnouncementsResponse
 	if err := c.client.CallUnary(ctx, adminAnnouncementServiceListAnnouncementsSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *adminAnnouncementServiceClient) GetAnnouncement(ctx context.Context, req *v1.GetAnnouncementRequest) (*v1.GetAnnouncementResponse, error) {
+	var res v1.GetAnnouncementResponse
+	if err := c.client.CallUnary(ctx, adminAnnouncementServiceGetAnnouncementSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -235,6 +262,18 @@ func (h adminAnnouncementServiceHandler) listAnnouncements(ctx context.Context, 
 		return err
 	}
 	res, err := h.svc.ListAnnouncements(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h adminAnnouncementServiceHandler) getAnnouncement(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetAnnouncementRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetAnnouncement(ctx, &req)
 	if err != nil {
 		return err
 	}
