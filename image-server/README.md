@@ -1,11 +1,11 @@
 # image-server
 
-A Cargo workspace that converts images by calling each native codec directly, and serves the conversions from a process of its own. `publira server` converts through that process when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, which no stack does yet, and through Manael and libvips otherwise.
+A Cargo workspace that converts images for delivery and makes the variants an upload is stored as, by calling each native codec directly, and serves both from a process of its own. `publira server` converts through that process when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, which no stack does yet, and through Manael and libvips otherwise. Nothing asks it for the variants of an upload yet: `publira server` makes them with `server/internal/imageproc`.
 
 | Crate | What it is |
 | --- | --- |
-| [`publira-image-codec`](crates/codec) | `convert`: decodes an original, scales it down, and encodes the rendition |
-| [`publira-image-processor`](crates/processor) | [The service](#the-service): converts images over ConnectRPC |
+| [`publira-image-codec`](crates/codec) | `convert`, which makes what image delivery serves, and the operations on an [upload](#uploads) |
+| [`publira-image-processor`](crates/processor) | [The service](#the-service): both over ConnectRPC |
 | [`publira-image-native-sys`](crates/native-sys) | Builds libjpeg-turbo and libheif and generates their bindings |
 
 ## Conversions
@@ -27,11 +27,27 @@ A Cargo workspace that converts images by calling each native codec directly, an
 - A conversion runs on the calling thread and starts none.
 - `Cancellation` stops a conversion from another thread, between its steps and partway through encoding a WebP. Decoding, resizing, and encoding an AVIF each run to their end.
 
+## Uploads
+
+| Function | What it makes |
+| --- | --- |
+| `inspect` | The format and the stored size of an image, from its header alone |
+| `page_variants` | An episode page at each width it is wider than, and at its own size |
+| `crop` | A part of an image, or the whole of it, cut to the proportions of each `Shape` and scaled down to fit it |
+| `episode_preview` | A blurred JPEG of a page, no longer than 64 pixels on a side |
+
+- JPEG, PNG, GIF, and WebP are decoded, whichever image type was declared. An animated GIF or PNG is read as its first image, and an animated WebP is `Error::Animated`.
+- Variants are JPEG at quality 82, or PNG. A page is stored as PNG when it is a PNG or a GIF, and `Shape` names the format of a crop. What is transparent comes out black in a JPEG, and white in a preview.
+- A PNG is written as gray or with a palette when that loses no pixel.
+- `page_variants` applies the orientation a JPEG records. `crop` drops it, and takes its rectangle in pixels of the image as it is stored.
+- A variant carries no metadata and no color profile.
+- `Limits` and `Cancellation` work as they do for a conversion, and the limit on the output holds all the variants of one image together.
+
 ## The service
 
-`publira-image-processor` serves `publira.image.v1.ImageConverterService/ConvertImage`, defined in [`converter.proto`](../proto/publira/image/v1/converter.proto) with what it takes, what it returns, and the error each failure is answered with. Callers use the Connect protocol in binary Protobuf over HTTP/1.1, as `publira worker` calls `email-renderer`.
+`publira-image-processor` serves two Connect services: `publira.image.v1.ImageConverterService`, defined in [`converter.proto`](../proto/publira/image/v1/converter.proto), converts for delivery, and `publira.image.v1.ImageVariantService`, defined in [`variant.proto`](../proto/publira/image/v1/variant.proto), has a procedure for each operation on an upload. The two files say what each procedure takes, what it returns, and the error each failure is answered with. Callers use the Connect protocol in binary Protobuf over HTTP/1.1, as `publira worker` calls `email-renderer`.
 
-It is a process of its own so that neither the native codecs, with the [licenses](#native-libraries) they come under, nor a crash of one of them is part of `publira server`. It resolves no tenant, holds no credentials, and reaches for nothing but the trace collector: whatever a conversion needs arrives in the request. It authenticates no caller, so keep it on the network of the processes that call it, and never behind the edge.
+It is a process of its own so that neither the native codecs, with the [licenses](#native-libraries) they come under, nor a crash of one of them is part of `publira server`. It resolves no tenant, holds no credentials, and reaches for nothing but the trace collector: whatever its work needs arrives in the request. It authenticates no caller, so keep it on the network of the processes that call it, and never behind the edge.
 
 ```bash
 (cd image-server && cargo run --package publira-image-processor)
@@ -54,20 +70,22 @@ A variable that is unset or blank keeps its default. The service does not start 
 | --- | --- | --- |
 | `PUBLIRA_IMAGE_PROCESSOR_ADDR` | `0.0.0.0:8090` | The IP address and the port to listen on |
 | `PUBLIRA_IMAGE_PROCESSOR_MAX_ORIGINAL_BYTES` | `20971520` | The largest original |
-| `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` | The CPUs available | The conversions that run at once, each on a thread of its own |
+| `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` | The CPUs available | The requests worked on at once, each on a thread of its own |
 | `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH` | `32` | The requests held beyond those |
-| `PUBLIRA_IMAGE_PROCESSOR_REQUEST_TIMEOUT_SECONDS` | `30` | How long a request may take, from its headers to its rendition, and how long a caller may stop reading its answer |
+| `PUBLIRA_IMAGE_PROCESSOR_REQUEST_TIMEOUT_SECONDS` | `30` | How long a request may take, from its headers to its answer, and how long a caller may stop reading its answer |
 | `PUBLIRA_LOG_FORMAT` | `text` | `text`, or `json` for one object per line |
 | `PUBLIRA_LOG_LEVEL` | `info` | The lowest level written: `debug`, `info`, `warn`, or `error` |
 
-Tracing takes the variables [`publira server`](../server/README.md#distributed-tracing-opentelemetry) takes, `PUBLIRA_TRACING_ENABLED` first, and exports over `http/protobuf` alone. The service reports as `publira-image-processor`, continues the W3C trace context of the caller, and records a span for the request, its wait for a slot, and its conversion.
+Tracing takes the variables [`publira server`](../server/README.md#distributed-tracing-opentelemetry) takes, `PUBLIRA_TRACING_ENABLED` first, and exports over `http/protobuf` alone. The service reports as `publira-image-processor`, continues the W3C trace context of the caller, and records a span for the request, its wait for a slot, and its work.
 
 ### What a request may cost
 
-A request takes a place before its body is read, and keeps it until its rendition has been sent, so the memory of the service is at most the sum of:
+A request takes a place before its body is read, and keeps it until its answer has been sent, so the memory of the service is at most the sum of:
 
 - 1.5 GiB for each of `CONCURRENCY`, which is what the largest image accepted, 40 million pixels, takes as an AVIF of the highest qualities. A page of 6 million pixels takes about a tenth of that.
-- Twice `MAX_ORIGINAL_BYTES`, or twice a rendition of up to 20 MiB, for each of `CONCURRENCY` + `QUEUE_DEPTH`.
+- Twice `MAX_ORIGINAL_BYTES`, twice a rendition of up to 20 MiB, or twice the variants of an upload, of up to 64 MiB together, for each of `CONCURRENCY` + `QUEUE_DEPTH`.
+
+The variants of an upload are made one after the other from an image decoded once, and a request asks for 16 at most.
 
 Set `CONCURRENCY` from the memory of the container as well as from its CPUs.
 
@@ -77,7 +95,7 @@ A caller that hangs up and a request past its lifetime stop their conversion. Th
 
 On SIGTERM or SIGINT the service takes no more connections and finishes the requests it holds, the queued ones included. What is left after 24 seconds is answered `unavailable`, and the process ends within 30 seconds.
 
-A native codec that crashes ends the process. Every request it held, converting or queued, loses its connection without an answer, and the service is ready again once whatever runs it has started it again; nothing has to be recovered. A Rust panic in a conversion is caught, and fails that request alone with `internal`.
+A native codec that crashes ends the process. Every request it held, worked on or queued, loses its connection without an answer, and the service is ready again once whatever runs it has started it again; nothing has to be recovered. A Rust panic in the work on one is caught, and fails that request alone with `internal`.
 
 ### Differences from Manael
 
@@ -89,6 +107,16 @@ The tests hold the conversions to what image delivery makes of the same original
 - Colors are weighted by their alpha when an image with transparency is resized, so the color of a transparent pixel does not show at an edge.
 - A scaled-down image differs by a value or two of 255 per channel on average, because the two resize by different arithmetic.
 - An AVIF may be wider or taller than 16384 pixels, where libvips stops.
+
+### Differences from what an upload is stored as today
+
+The tests hold the variants to what `server/internal/imageproc` makes of the same uploads. These differ:
+
+- The colors of a lossy WebP are right. Go reads their limited range as the full one, which washes them out.
+- CMYK is converted through a color profile, and by a plain formula in Go.
+- The first frame of a GIF that covers a part of its canvas is drawn on the canvas. Go stores the frame alone, or stretches it.
+- A 16-bit PNG is stored with 8 bits a channel at its own size too.
+- An image wider or taller than 65,535 pixels, and one whose variants take more than 64 MiB together, is refused.
 
 ## Native libraries
 
@@ -125,3 +153,5 @@ pnpm scan:cargo-licenses # the licenses of the crates in Cargo.lock
 ### Fixtures
 
 [`fixtures/conversions.json`](fixtures/conversions.json) lists conversions of the images in `fixtures/originals/`, and `fixtures/delivered/` holds what image delivery makes of each. The Rust tests compare their own conversions to those, and `server/internal/imageserver` tests that they are still what `publira server` delivers. A conversion added to the list needs its rendition from image delivery, not from this workspace.
+
+[`fixtures/variants.json`](fixtures/variants.json) and `fixtures/variants/` do the same for uploads, with what `server/internal/imageproc` makes. After adding a row, write its variants with `go test ./internal/imageproc -run TestVariantFixturesAreWhatThisPackageMakes -update` in `server/`.

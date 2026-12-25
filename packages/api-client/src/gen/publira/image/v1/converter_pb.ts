@@ -138,8 +138,10 @@ export const ImageConverterService: GenService<{
    * - MALFORMED_IMAGE: the original is damaged or cut short
    *
    * invalid_argument without a reason is a request that asks for no conversion
-   * there is, such as a quality of 101. resource_exhausted is a request, an
-   * image, or a rendition past a limit.
+   * there is, such as a quality of 101. resource_exhausted is a rendition past a
+   * limit, or, with the reason IMAGE_TOO_LARGE, an original past one: in bytes,
+   * in pixels, or in the memory it takes decoded. A request without a
+   * Content-Length that is found too large as it is read has no reason.
    *
    * Nothing was converted when the answer is unavailable, and the same request
    * may succeed later: with the reason OVERLOADED every slot and every place in

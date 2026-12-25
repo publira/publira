@@ -12,7 +12,16 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use client::{ConvertImageRequest, OutputFormat as Format, convert, get, reply, send_held, webp};
+use buffa::Message;
+use client::proto::{
+    CropImageRequest, CropImageResponse, CropRect, GeneratePageVariantsRequest,
+    GeneratePageVariantsResponse, ImageVariant, InspectImageRequest, InspectImageResponse,
+    RenderEpisodePreviewRequest, RenderEpisodePreviewResponse, VariantFormat, VariantShape,
+};
+use client::{
+    ConvertImageRequest, OutputFormat as Format, Reply, convert, get, reply, send_head_to,
+    send_held, webp,
+};
 use publira_image_codec::{Cancellation, Limits, OutputFormat, Quality, Transform};
 use serde_json::Value;
 
@@ -197,13 +206,252 @@ fn an_image_that_cannot_be_converted_is_refused_by_its_class() {
             invalid,
             "MALFORMED_IMAGE",
         ),
-        (webp("image/png", &wide), "resource_exhausted", ""),
-        (webp("image/jpeg", &large), "resource_exhausted", ""),
+        (
+            webp("image/png", &wide),
+            "resource_exhausted",
+            "IMAGE_TOO_LARGE",
+        ),
+        (
+            webp("image/jpeg", &large),
+            "resource_exhausted",
+            "IMAGE_TOO_LARGE",
+        ),
     ] {
         let reply = convert(service.address, &request);
         let error = (code.into(), reason.into());
         assert_eq!(reply.error(), error, "{}", request.content_type);
     }
+}
+
+/// A request of `ImageVariantService`.
+trait VariantRequest: Message {
+    const PROCEDURE: &'static str;
+}
+
+impl VariantRequest for InspectImageRequest {
+    const PROCEDURE: &'static str = "/publira.image.v1.ImageVariantService/InspectImage";
+}
+
+impl VariantRequest for GeneratePageVariantsRequest {
+    const PROCEDURE: &'static str = "/publira.image.v1.ImageVariantService/GeneratePageVariants";
+}
+
+impl VariantRequest for CropImageRequest {
+    const PROCEDURE: &'static str = "/publira.image.v1.ImageVariantService/CropImage";
+}
+
+impl VariantRequest for RenderEpisodePreviewRequest {
+    const PROCEDURE: &'static str = "/publira.image.v1.ImageVariantService/RenderEpisodePreview";
+}
+
+fn make<R: VariantRequest>(address: SocketAddr, request: &R) -> Reply {
+    let body = request.encode_to_vec();
+    let headers = format!("content-length: {}\r\n", body.len());
+    let mut stream = send_head_to(address, R::PROCEDURE, &headers);
+    stream.write_all(&body).expect("the body is sent");
+    reply(stream).expect("an answer")
+}
+
+/// The variants the service answers with for a row of `variants.json`.
+fn variants(address: SocketAddr, row: &Value, image: Vec<u8>) -> Vec<ImageVariant> {
+    let content_type = row["contentType"].as_str().expect("a string").to_owned();
+    let number = |row: &Value, name: &str| {
+        let value = row.get(name).and_then(Value::as_u64).unwrap_or_default();
+        u32::try_from(value).expect("a u32")
+    };
+    match row["build"].as_str().expect("a string") {
+        "BuildVariants" => {
+            let request = GeneratePageVariantsRequest {
+                image,
+                content_type,
+                widths: vec![480, 960, 1440],
+                ..Default::default()
+            };
+            let response: GeneratePageVariantsResponse = make(address, &request).message();
+            response.variants
+        }
+        "BuildEpisodePreview" => {
+            let request = RenderEpisodePreviewRequest {
+                image,
+                ..Default::default()
+            };
+            let response: RenderEpisodePreviewResponse = make(address, &request).message();
+            vec![response.preview.into_option().expect("a preview")]
+        }
+        _ => {
+            let crop = row.get("crop").map(|crop| CropRect {
+                x: number(crop, "X"),
+                y: number(crop, "Y"),
+                width: number(crop, "Width"),
+                height: number(crop, "Height"),
+                ..Default::default()
+            });
+            let shapes = row["shapes"].as_array().expect("shapes").iter();
+            let shapes = shapes.map(|shape| VariantShape {
+                aspect_width: number(shape, "aspectWidth"),
+                aspect_height: number(shape, "aspectHeight"),
+                max_width: number(shape, "maxWidth"),
+                max_height: number(shape, "maxHeight"),
+                format: match shape["format"].as_str() {
+                    Some("image/jpeg") => VariantFormat::VARIANT_FORMAT_JPEG,
+                    Some("image/png") => VariantFormat::VARIANT_FORMAT_PNG,
+                    other => panic!("{other:?} is not a format"),
+                }
+                .into(),
+                ..Default::default()
+            });
+            let request = CropImageRequest {
+                image,
+                content_type,
+                crop: crop.into(),
+                shapes: shapes.collect(),
+                ..Default::default()
+            };
+            let response: CropImageResponse = make(address, &request).message();
+            response.variants
+        }
+    }
+}
+
+/// The codec's own tests compare the pixels; the formats and the sizes say that
+/// each part of a request reaches it.
+#[test]
+fn every_variant_of_the_codecs_is_reachable() {
+    let service = Process::start(&[]);
+    let rows: Vec<Value> =
+        serde_json::from_slice(&fixture("variants.json")).expect("variants.json");
+    assert!(!rows.is_empty());
+    for row in rows {
+        let name = row["name"].as_str().expect("a string");
+        let original = row["original"].as_str().expect("a string");
+        let original = fixture(&format!("originals/{original}"));
+        let made = variants(service.address, &row, original);
+        let expected = row["variants"].as_array().expect("variants");
+        assert_eq!(made.len(), expected.len(), "{name}");
+        for (variant, expected) in made.iter().zip(expected) {
+            let made = (&*variant.content_type, variant.width, variant.height);
+            let side = |name: &str| expected[name].as_u64().expect("a number");
+            assert_eq!(expected["contentType"], made.0, "{name}");
+            assert_eq!(
+                (made.1.into(), made.2.into()),
+                (side("width"), side("height"))
+            );
+            let signature: &[u8] = match made.0 {
+                "image/png" => b"\x89PNG",
+                _ => b"\xff\xd8\xff",
+            };
+            assert!(variant.image.starts_with(signature), "{name}");
+        }
+    }
+}
+
+#[test]
+fn an_upload_is_inspected_or_refused_by_its_class() {
+    let service = Process::start(&[("PUBLIRA_IMAGE_PROCESSOR_MAX_ORIGINAL_BYTES", "1000000")]);
+    let photo = fixture("originals/photo.jpg");
+    let inspect = |content_type: &str, image: &[u8]| {
+        let request = InspectImageRequest {
+            image: image.to_vec(),
+            content_type: content_type.into(),
+            ..Default::default()
+        };
+        make(service.address, &request)
+    };
+    let inspected: InspectImageResponse = inspect("", &photo).message();
+    let size = (inspected.width, inspected.height);
+    assert_eq!((&*inspected.content_type, size), ("image/jpeg", (480, 320)));
+
+    let (invalid, exhausted) = ("invalid_argument", "resource_exhausted");
+    let animation = fixture("originals/animation.webp");
+    for (content_type, image, code, reason) in [
+        ("text/plain", &photo[..], invalid, "UNSUPPORTED_FORMAT"),
+        ("image/bmp", b"BM", invalid, "UNSUPPORTED_FORMAT"),
+        ("image/jpeg", &photo[..99], invalid, "MALFORMED_IMAGE"),
+        ("image/webp", &animation, invalid, "ANIMATED_IMAGE"),
+        ("image/png", &png(6400), exhausted, "IMAGE_TOO_LARGE"),
+        (
+            "image/png",
+            &vec![0; 1_000_001],
+            exhausted,
+            "IMAGE_TOO_LARGE",
+        ),
+    ] {
+        let error = inspect(content_type, image).error();
+        assert_eq!(error, (code.into(), reason.into()), "{content_type}");
+    }
+}
+
+#[test]
+fn a_request_for_variants_there_are_not_is_refused() {
+    let service = Process::start(&[]);
+    let photo = fixture("originals/photo.jpg");
+    let shape = VariantShape {
+        format: VariantFormat::VARIANT_FORMAT_PNG.into(),
+        ..Default::default()
+    };
+    let crop = |crop: Option<CropRect>, shapes: Vec<VariantShape>| {
+        let request = CropImageRequest {
+            image: photo.clone(),
+            crop: crop.into(),
+            shapes,
+            ..Default::default()
+        };
+        make(service.address, &request)
+    };
+    let part = |x| CropRect {
+        x,
+        width: 480,
+        height: 320,
+        ..Default::default()
+    };
+    let invalid = |reason: &str| ("invalid_argument".to_owned(), reason.to_owned());
+
+    let made: CropImageResponse = crop(Some(part(0)), vec![shape.clone(); 16]).message();
+    assert_eq!(made.variants.len(), 16);
+    let outside = crop(Some(part(1)), vec![shape.clone()]);
+    assert_eq!(outside.error(), invalid("INVALID_CROP"));
+    for shapes in [
+        vec![],
+        vec![shape.clone(); 17],
+        vec![VariantShape::default()],
+        vec![VariantShape {
+            aspect_width: 3,
+            ..shape
+        }],
+    ] {
+        assert_eq!(crop(None, shapes).error(), invalid(""));
+    }
+    for widths in [vec![0], vec![1; 17]] {
+        let request = GeneratePageVariantsRequest {
+            image: photo.clone(),
+            widths,
+            ..Default::default()
+        };
+        assert_eq!(make(service.address, &request).error(), invalid(""));
+    }
+}
+
+/// The variants of a page are made one after the other from a page decoded
+/// once, so they take less than the bound of one conversion.
+#[test]
+fn the_variants_of_a_large_page_stay_within_the_memory_of_one_conversion() {
+    const SIDE: u32 = 5000;
+
+    let service = Process::start(&[("PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY", "1")]);
+    let request = GeneratePageVariantsRequest {
+        image: png(SIDE),
+        widths: vec![480, 960, 1440, SIDE - 1],
+        ..Default::default()
+    };
+    let made: GeneratePageVariantsResponse = make(service.address, &request).message();
+    assert_eq!(made.variants.len(), 5);
+
+    // The page, its largest variant, and what a resize holds between its two
+    // passes, at three bytes a pixel each.
+    let bound = u64::from(SIDE) * u64::from(SIDE) * 12 + (64 << 20);
+    let peak = service.peak_memory();
+    println!("peak {} MiB of {} MiB", peak >> 20, bound >> 20);
+    assert!(peak < bound, "{peak} bytes held, past {bound}");
 }
 
 /// The bound `README.md` gives an operator: what each running conversion
@@ -351,6 +599,11 @@ fn the_trace_of_the_caller_goes_on_through_the_service() {
     let photo = fixture("originals/photo.jpg");
     let reply = convert(service.address, &webp("image/jpeg", &photo));
     assert_eq!(reply.status, 200);
+    let request = InspectImageRequest {
+        image: photo,
+        ..Default::default()
+    };
+    assert_eq!(make(service.address, &request).status, 200);
     assert_eq!(get(service.address, "/readyz").status, 200);
     service.signal("TERM");
     assert!(service.wait().success());
@@ -366,10 +619,11 @@ fn the_trace_of_the_caller_goes_on_through_the_service() {
     // sampled, whatever this service would have done with a trace of its own.
     let trace = 0x0af7_6519_16cd_43dd_8448_eb21_1c80_319c_u128.to_be_bytes();
     let parent = 0xb7ad_6b71_6920_3331_u64.to_be_bytes();
-    assert_eq!(count(&trace), 3, "a request, its wait, and its conversion");
-    assert_eq!(count(&parent), 1, "the request alone is the caller's child");
+    assert_eq!(count(&trace), 6, "each request, its wait, and its work");
+    assert_eq!(count(&parent), 2, "a request alone is the caller's child");
     assert!(count(b"publira-image-processor") > 0);
     assert!(count(b"POST /publira.image.v1.ImageConverterService/ConvertImage") > 0);
+    assert!(count(b"POST /publira.image.v1.ImageVariantService/InspectImage") > 0);
     assert!(count(b"wait for a codec slot") > 0);
     assert_eq!(count(b"/readyz"), 0, "a health check is not traced");
 }

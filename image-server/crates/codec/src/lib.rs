@@ -1,11 +1,14 @@
-//! Decodes the originals image delivery converts, applies its transform, and
-//! encodes the rendition, calling each native codec directly.
+//! Decodes images, transforms them, and encodes the result, calling each native
+//! codec directly.
 //!
-//! [`convert`] is the whole API. It runs on the calling thread and starts
-//! none, so a caller bounds the CPU and the memory conversions take by
-//! bounding how many it runs at once.
+//! [`convert`] makes what image delivery serves. [`page_variants`] and [`crop`]
+//! make what is stored of an upload, [`inspect`] checks one, and
+//! [`episode_preview`] renders the preview of a page. Each runs on the calling
+//! thread and starts none, so a caller bounds the CPU and the memory they take
+//! by bounding how many it runs at once.
 
 mod avif;
+mod blur;
 mod cancellation;
 mod color;
 mod error;
@@ -17,6 +20,7 @@ mod plan;
 mod png;
 mod raster;
 mod sink;
+mod variant;
 mod webp;
 
 use std::num::NonZeroU32;
@@ -24,15 +28,22 @@ use std::num::NonZeroU32;
 pub use cancellation::Cancellation;
 pub use error::{Error, Limit};
 pub use limits::Limits;
+pub use variant::{
+    Inspected, Rect, Shape, Variant, VariantFormat, crop, episode_preview, inspect, page_variants,
+};
 
 use orientation::Orientation;
+use plan::{Bounds, Plan};
+use raster::Raster;
 
-/// A format [`convert`] decodes.
+/// A format an image is decoded from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum InputFormat {
     Jpeg,
     Png,
     Gif,
+    /// Not taken by [`convert`].
+    WebP,
 }
 
 impl InputFormat {
@@ -42,9 +53,11 @@ impl InputFormat {
             Self::Jpeg => "image/jpeg",
             Self::Png => "image/png",
             Self::Gif => "image/gif",
+            Self::WebP => "image/webp",
         }
     }
 
+    /// The format [`convert`] takes `content_type` for.
     fn declared(content_type: &str) -> Option<Self> {
         let essence = content_type.split(';').next().unwrap_or_default().trim();
         [Self::Jpeg, Self::Png, Self::Gif]
@@ -59,6 +72,8 @@ impl InputFormat {
             Some(Self::Png)
         } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
             Some(Self::Gif)
+        } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+            Some(Self::WebP)
         } else {
             None
         }
@@ -68,7 +83,7 @@ impl InputFormat {
 /// A format [`convert`] encodes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OutputFormat {
-    /// Made of every [`InputFormat`].
+    /// Made of every [`InputFormat`] that [`convert`] takes.
     WebP,
     /// Made of a JPEG only.
     Avif,
@@ -133,6 +148,36 @@ impl Transform {
     }
 }
 
+/// What becomes of an image that holds several.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Animation {
+    Refused,
+    /// The first image is read, and the others are not.
+    FirstImage,
+}
+
+/// Decodes an image, scaled down as far as its decoder does it on the way to
+/// fitting `bounds`, and plans the resize that is left.
+fn decode(
+    image: &[u8],
+    input: InputFormat,
+    orientation: Orientation,
+    bounds: Bounds,
+    animation: Animation,
+    limits: &Limits,
+) -> Result<(Raster, Plan), Error> {
+    match input {
+        InputFormat::Jpeg => jpeg::decode(image, orientation, bounds, limits),
+        InputFormat::Png => png::decode(image, orientation, bounds, animation, limits),
+        InputFormat::Gif => gif::decode(image, bounds, animation, limits),
+        InputFormat::WebP => {
+            let raster = webp::decode(image, limits)?;
+            let plan = Plan::new(raster.width, raster.height, orientation, bounds);
+            Ok((raster, plan))
+        }
+    }
+}
+
 /// A rendition [`convert`] made.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Converted {
@@ -184,14 +229,17 @@ pub fn convert(
     }
 
     let orientation = match input {
-        InputFormat::Gif => Orientation::default(),
+        InputFormat::Gif | InputFormat::WebP => Orientation::default(),
         InputFormat::Jpeg | InputFormat::Png => Orientation::read(original),
     };
-    let (raster, plan) = match input {
-        InputFormat::Jpeg => jpeg::decode(original, orientation, transform, limits)?,
-        InputFormat::Png => png::decode(original, orientation, transform, limits)?,
-        InputFormat::Gif => gif::decode(original, transform, limits)?,
-    };
+    let (raster, plan) = decode(
+        original,
+        input,
+        orientation,
+        transform.into(),
+        Animation::Refused,
+        limits,
+    )?;
     cancellation.check()?;
     let raster = raster.resized(plan.width, plan.height)?;
     cancellation.check()?;

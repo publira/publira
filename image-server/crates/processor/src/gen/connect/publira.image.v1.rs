@@ -115,8 +115,10 @@ pub trait ImageConverterService: ::std::marker::Send + ::std::marker::Sync + 'st
     /// - MALFORMED_IMAGE: the original is damaged or cut short
     ///
     /// invalid_argument without a reason is a request that asks for no conversion
-    /// there is, such as a quality of 101. resource_exhausted is a request, an
-    /// image, or a rendition past a limit.
+    /// there is, such as a quality of 101. resource_exhausted is a rendition past a
+    /// limit, or, with the reason IMAGE_TOO_LARGE, an original past one: in bytes,
+    /// in pixels, or in the memory it takes decoded. A request without a
+    /// Content-Length that is found too large as it is read has no reason.
     ///
     /// Nothing was converted when the answer is unavailable, and the same request
     /// may succeed later: with the reason OVERLOADED every slot and every place in
@@ -485,6 +487,1037 @@ where
                 &self.transport,
                 &self.config,
                 IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+}
+
+///Shorthand for `OwnedView<InspectImageRequestView<'static>>`.
+pub type OwnedInspectImageRequestView = ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::InspectImageRequestView<'static>,
+>;
+///Shorthand for `OwnedView<InspectImageResponseView<'static>>`.
+pub type OwnedInspectImageResponseView = ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::InspectImageResponseView<'static>,
+>;
+///Shorthand for `OwnedView<GeneratePageVariantsRequestView<'static>>`.
+pub type OwnedGeneratePageVariantsRequestView = ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::GeneratePageVariantsRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<GeneratePageVariantsResponseView<'static>>`.
+pub type OwnedGeneratePageVariantsResponseView = ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::GeneratePageVariantsResponseView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<CropImageRequestView<'static>>`.
+pub type OwnedCropImageRequestView = ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::CropImageRequestView<'static>,
+>;
+///Shorthand for `OwnedView<CropImageResponseView<'static>>`.
+pub type OwnedCropImageResponseView = ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::CropImageResponseView<'static>,
+>;
+///Shorthand for `OwnedView<RenderEpisodePreviewRequestView<'static>>`.
+pub type OwnedRenderEpisodePreviewRequestView = ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::RenderEpisodePreviewRequestView<
+        'static,
+    >,
+>;
+///Shorthand for `OwnedView<RenderEpisodePreviewResponseView<'static>>`.
+pub type OwnedRenderEpisodePreviewResponseView = ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::RenderEpisodePreviewResponseView<
+        'static,
+    >,
+>;
+impl ::connectrpc::Encodable<crate::proto::publira::image::v1::InspectImageResponse>
+for crate::proto::publira::image::v1::__buffa::view::InspectImageResponseView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::proto::publira::image::v1::InspectImageResponse>
+for ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::InspectImageResponseView<'static>,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::publira::image::v1::GeneratePageVariantsResponse,
+>
+for crate::proto::publira::image::v1::__buffa::view::GeneratePageVariantsResponseView<
+    '_,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::publira::image::v1::GeneratePageVariantsResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::GeneratePageVariantsResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
+impl ::connectrpc::Encodable<crate::proto::publira::image::v1::CropImageResponse>
+for crate::proto::publira::image::v1::__buffa::view::CropImageResponseView<'_> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<crate::proto::publira::image::v1::CropImageResponse>
+for ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::CropImageResponseView<'static>,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::publira::image::v1::RenderEpisodePreviewResponse,
+>
+for crate::proto::publira::image::v1::__buffa::view::RenderEpisodePreviewResponseView<
+    '_,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self, codec)
+    }
+}
+impl ::connectrpc::Encodable<
+    crate::proto::publira::image::v1::RenderEpisodePreviewResponse,
+>
+for ::buffa::view::OwnedView<
+    crate::proto::publira::image::v1::__buffa::view::RenderEpisodePreviewResponseView<
+        'static,
+    >,
+> {
+    fn encode(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::buffa::bytes::Bytes, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body(self.reborrow(), codec)
+    }
+    /// An `OwnedView` still holds the buffer it was decoded from, so
+    /// its large fields can be handed to the response body by
+    /// reference count instead of copied. The bare view impl above
+    /// cannot do this: it has borrows but no buffer to name.
+    fn encode_segments(
+        &self,
+        codec: ::connectrpc::CodecFormat,
+    ) -> ::std::result::Result<::connectrpc::EncodedBody, ::connectrpc::ConnectError> {
+        ::connectrpc::__codegen::encode_view_body_segments(
+            self.reborrow(),
+            self.bytes(),
+            codec,
+        )
+    }
+}
+/// Full service name for this service.
+pub const IMAGE_VARIANT_SERVICE_SERVICE_NAME: &str = "publira.image.v1.ImageVariantService";
+/// Static [`Spec`](::connectrpc::Spec) for the `InspectImage` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/publira.image.v1.ImageVariantService/InspectImage",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `GeneratePageVariants` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/publira.image.v1.ImageVariantService/GeneratePageVariants",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `CropImage` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/publira.image.v1.ImageVariantService/CropImage",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Static [`Spec`](::connectrpc::Spec) for the `RenderEpisodePreview` RPC, as seen by the server; the generated client passes it with [`origin`](::connectrpc::Spec::origin) `Client` (compare across sides with [`Spec::same_method`](::connectrpc::Spec::same_method)).
+pub const IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC: ::connectrpc::Spec = ::connectrpc::Spec::server(
+        "/publira.image.v1.ImageVariantService/RenderEpisodePreview",
+        ::connectrpc::StreamType::Unary,
+    )
+    .with_idempotency_level(::connectrpc::IdempotencyLevel::Unknown);
+/// Makes the images `publira server` stores of an upload, and the preview of an
+/// episode, in the process that converts images for delivery. Which sizes an
+/// upload has to have and which variants are made of it is the caller's to
+/// decide, and arrives in the request.
+///
+/// JPEG, PNG, GIF, and WebP are taken, and an animated GIF or PNG is read as its
+/// first image. A variant is encoded from the pixels alone, so it carries none
+/// of the metadata or the color profile of the upload.
+///
+/// The errors are those of ImageConverterService.ConvertImage, but
+/// UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP alone.
+/// CropImage adds INVALID_CROP, an invalid_argument for a crop that is empty or
+/// reaches outside the image.
+///
+/// # Implementing handlers
+///
+/// Implement methods with plain `async fn`; the returned future satisfies
+/// the `Send` bound automatically.
+///
+/// **Unary and server-streaming requests** arrive as
+/// [`ServiceRequest<'_, Req>`](::connectrpc::ServiceRequest): a zero-copy
+/// view of the request plus its body, valid for the duration of the call.
+/// Fields are read directly (`request.name` is a `&str` into the decoded
+/// buffer) and the borrow may be held across `.await` points. Anything
+/// that must outlive the call — `tokio::spawn`, channels, server state,
+/// or data captured by a returned response stream — takes owned data:
+/// call `request.to_owned_message()` (or copy the specific fields)
+/// first.
+///
+/// **Client-streaming and bidi requests** arrive as
+/// [`InboundStream<Req>`](::connectrpc::InboundStream) — a
+/// `ServiceStream` of [`StreamMessage`](::connectrpc::StreamMessage)s.
+/// Each item owns its decoded buffer and is `Send + 'static`, so items
+/// can be buffered or moved into spawned tasks; read fields zero-copy
+/// through the generated accessor methods (`item.name()`) or `.view()`,
+/// convert with `.to_owned_message()`, or yield an item back unchanged —
+/// `StreamMessage<M>` implements `Encodable<M>`.
+///
+/// Request types resolved through `extern_path` (e.g. well-known types
+/// from another crate) use the same wrappers; the crate that owns the
+/// type must be generated with buffa ≥ 0.9.0 and views enabled so the
+/// backing `HasMessageView` impl exists.
+///
+/// The `impl Encodable<Out>` return bound accepts the owned `Out`, the
+/// generated `OutView<'_>` / `OwnedOutView`,
+/// [`MaybeBorrowed`](::connectrpc::MaybeBorrowed), or
+/// [`PreEncoded`](::connectrpc::PreEncoded) for handlers that encode a
+/// non-`'static` view internally and pass the bytes across the handler
+/// boundary. View bodies are not emitted for output types mapped via
+/// `extern_path` (the impl would be an orphan); return owned for
+/// WKT/extern outputs.
+///
+/// Server-streaming and bidi-streaming methods return
+/// `ServiceStream<impl Encodable<Out> + Send + use<Self>>`. The
+/// `use<Self>` precise-capturing clause excludes `&self`'s lifetime and
+/// the request's lifetime (unary methods use `use<'a, Self>` and may
+/// borrow from `&self`), so stream items must be `'static` and cannot
+/// borrow from the request. To stream view-encoded data, encode each
+/// item inside the stream body and yield
+/// [`PreEncoded`](::connectrpc::PreEncoded) — see its `# Streaming
+/// example` doc.
+#[allow(clippy::type_complexity)]
+pub trait ImageVariantService: ::std::marker::Send + ::std::marker::Sync + 'static {
+    /// Checks an image and reads its size without decoding its pixels, so an image
+    /// that is damaged behind its header passes, and is refused by the others.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn inspect_image<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::publira::image::v1::InspectImageRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::publira::image::v1::InspectImageResponse,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Makes the variants of an episode page: PNG of a PNG or a GIF, and JPEG of
+    /// everything else. The orientation a JPEG records is applied to its pixels.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn generate_page_variants<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::publira::image::v1::GeneratePageVariantsRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::publira::image::v1::GeneratePageVariantsResponse,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Crops an image and scales it down to each shape. The image is taken as it is
+    /// stored: an orientation it records is dropped and not applied.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn crop_image<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::publira::image::v1::CropImageRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::publira::image::v1::CropImageResponse,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+    /// Renders the preview of a page a reader may not open: a blurred JPEG whose
+    /// longest side is at most 64 pixels, on white. The size is fixed here because
+    /// it is what keeps the page from being read.
+    ///
+    /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
+    ///
+    /// `request` is borrowed from the request body and is valid for the
+    /// duration of the call; message fields are read directly on it
+    /// (zero-copy). The response cannot borrow from `request` — use
+    /// `.to_owned_message()` (or copy the specific fields) for anything
+    /// returned, stored, or moved into `tokio::spawn`.
+    fn render_episode_preview<'a>(
+        &'a self,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::ServiceRequest<
+            '_,
+            crate::proto::publira::image::v1::RenderEpisodePreviewRequest,
+        >,
+    ) -> impl ::std::future::Future<
+        Output = ::connectrpc::ServiceResult<
+            impl ::connectrpc::Encodable<
+                crate::proto::publira::image::v1::RenderEpisodePreviewResponse,
+            > + ::std::marker::Send + use<'a, Self>,
+        >,
+    > + ::std::marker::Send;
+}
+/// Extension trait for registering a service implementation with a Router.
+///
+/// This trait is automatically implemented for all types that implement the service trait.
+/// Prefer [`Router::add_service`](::connectrpc::Router::add_service) for
+/// top-down registration; `register` remains available for compatibility
+/// and cases where the service-first call shape is more convenient.
+///
+/// # Example
+///
+/// ```rust,ignore
+/// use std::sync::Arc;
+///
+/// let service = Arc::new(MyServiceImpl);
+/// let router = service.register(Router::new());
+/// ```
+pub trait ImageVariantServiceExt: ImageVariantService {
+    /// Register this service implementation with a Router.
+    ///
+    /// Takes ownership of the `Arc<Self>` and returns a new Router with
+    /// this service's methods registered.
+    fn register(
+        self: ::std::sync::Arc<Self>,
+        router: ::connectrpc::Router,
+    ) -> ::connectrpc::Router;
+}
+impl<S: ImageVariantService> ImageVariantServiceExt for S {
+    fn register(
+        self: ::std::sync::Arc<Self>,
+        router: ::connectrpc::Router,
+    ) -> ::connectrpc::Router {
+        router
+            .route_view(
+                IMAGE_VARIANT_SERVICE_SERVICE_NAME,
+                "InspectImage",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::publira::image::v1::__buffa::view::InspectImageRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::publira::image::v1::InspectImageRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.inspect_image(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::publira::image::v1::InspectImageResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC)
+            .route_view(
+                IMAGE_VARIANT_SERVICE_SERVICE_NAME,
+                "GeneratePageVariants",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::publira::image::v1::__buffa::view::GeneratePageVariantsRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::publira::image::v1::GeneratePageVariantsRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.generate_page_variants(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::publira::image::v1::GeneratePageVariantsResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC)
+            .route_view(
+                IMAGE_VARIANT_SERVICE_SERVICE_NAME,
+                "CropImage",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::publira::image::v1::__buffa::view::CropImageRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::publira::image::v1::CropImageRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.crop_image(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::publira::image::v1::CropImageResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC)
+            .route_view(
+                IMAGE_VARIANT_SERVICE_SERVICE_NAME,
+                "RenderEpisodePreview",
+                {
+                    let svc = ::std::sync::Arc::clone(&self);
+                    ::connectrpc::view_handler_fn(move |
+                        ctx,
+                        req: ::buffa::view::OwnedView<
+                            crate::proto::publira::image::v1::__buffa::view::RenderEpisodePreviewRequestView<
+                                'static,
+                            >,
+                        >,
+                        format|
+                    {
+                        let svc = ::std::sync::Arc::clone(&svc);
+                        async move {
+                            let sreq = ::connectrpc::ServiceRequest::<
+                                crate::proto::publira::image::v1::RenderEpisodePreviewRequest,
+                            >::from_parts(req.reborrow(), req.bytes());
+                            svc.render_episode_preview(ctx, sreq)
+                                .await?
+                                .encode::<
+                                    crate::proto::publira::image::v1::RenderEpisodePreviewResponse,
+                                >(format)
+                        }
+                    })
+                },
+            )
+            .with_spec(IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC)
+    }
+}
+/// Type-inference marker used by [`Router::add_service`](::connectrpc::Router::add_service).
+#[doc(hidden)]
+pub struct ImageVariantServiceRegisterMarker;
+impl<
+    S: ImageVariantService,
+> ::connectrpc::ServiceRegister<ImageVariantServiceRegisterMarker>
+for ::std::sync::Arc<S> {
+    fn register_service(self, router: ::connectrpc::Router) -> ::connectrpc::Router {
+        <S as ImageVariantServiceExt>::register(self, router)
+    }
+}
+/// Monomorphic dispatcher for `ImageVariantService`.
+///
+/// Unlike `.register(Router)` which type-erases each method into an `Arc<dyn ErasedHandler>` stored in a `HashMap`, this struct dispatches via a compile-time `match` on method name: no vtable, no hash lookup.
+///
+/// # Example
+///
+/// ```rust,ignore
+/// use connectrpc::ConnectRpcService;
+///
+/// let server = ImageVariantServiceServer::new(MyImpl);
+/// let service = ConnectRpcService::new(server);
+/// // hand `service` to axum/hyper as a fallback_service
+/// ```
+pub struct ImageVariantServiceServer<T> {
+    inner: ::std::sync::Arc<T>,
+}
+impl<T: ImageVariantService> ImageVariantServiceServer<T> {
+    /// Wrap a service implementation in a monomorphic dispatcher.
+    pub fn new(service: T) -> Self {
+        Self {
+            inner: ::std::sync::Arc::new(service),
+        }
+    }
+    /// Wrap an already-`Arc`'d service implementation.
+    pub fn from_arc(inner: ::std::sync::Arc<T>) -> Self {
+        Self { inner }
+    }
+}
+impl<T> ::std::clone::Clone for ImageVariantServiceServer<T> {
+    fn clone(&self) -> Self {
+        Self {
+            inner: ::std::sync::Arc::clone(&self.inner),
+        }
+    }
+}
+impl<T: ImageVariantService> ::connectrpc::Dispatcher for ImageVariantServiceServer<T> {
+    #[inline]
+    fn lookup(
+        &self,
+        path: &str,
+    ) -> ::std::option::Option<::connectrpc::dispatcher::codegen::MethodDescriptor> {
+        let method = path.strip_prefix("publira.image.v1.ImageVariantService/")?;
+        match method {
+            "InspectImage" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC),
+                )
+            }
+            "GeneratePageVariants" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC),
+                )
+            }
+            "CropImage" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC),
+                )
+            }
+            "RenderEpisodePreview" => {
+                ::std::option::Option::Some(
+                    ::connectrpc::dispatcher::codegen::MethodDescriptor::unary(false)
+                        .with_spec(IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC),
+                )
+            }
+            _ => ::std::option::Option::None,
+        }
+    }
+    fn call_unary(
+        &self,
+        path: &str,
+        ctx: ::connectrpc::RequestContext,
+        request: ::connectrpc::Payload,
+        format: ::connectrpc::CodecFormat,
+    ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("publira.image.v1.ImageVariantService/") else {
+            return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
+        };
+        let _ = (&ctx, &request, &format);
+        match method {
+            "InspectImage" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::publira::image::v1::InspectImageRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::publira::image::v1::__buffa::view::InspectImageRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::publira::image::v1::InspectImageRequest,
+                    >::from_parts(&req, &body);
+                    svc.inspect_image(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::publira::image::v1::InspectImageResponse,
+                        >(format)
+                })
+            }
+            "GeneratePageVariants" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::publira::image::v1::GeneratePageVariantsRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::publira::image::v1::__buffa::view::GeneratePageVariantsRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::publira::image::v1::GeneratePageVariantsRequest,
+                    >::from_parts(&req, &body);
+                    svc.generate_page_variants(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::publira::image::v1::GeneratePageVariantsResponse,
+                        >(format)
+                })
+            }
+            "CropImage" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::publira::image::v1::CropImageRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::publira::image::v1::__buffa::view::CropImageRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::publira::image::v1::CropImageRequest,
+                    >::from_parts(&req, &body);
+                    svc.crop_image(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::publira::image::v1::CropImageResponse,
+                        >(format)
+                })
+            }
+            "RenderEpisodePreview" => {
+                let svc = ::std::sync::Arc::clone(&self.inner);
+                ::std::boxed::Box::pin(async move {
+                    let body = ::connectrpc::dispatcher::codegen::request_proto_bytes::<
+                        crate::proto::publira::image::v1::RenderEpisodePreviewRequest,
+                    >(request.encoded()?, format)?;
+                    let req: crate::proto::publira::image::v1::__buffa::view::RenderEpisodePreviewRequestView<
+                        '_,
+                    > = ::connectrpc::dispatcher::codegen::decode_borrowed_request_view(
+                        &body,
+                        ctx.decode_options(),
+                    )?;
+                    let req = ::connectrpc::ServiceRequest::<
+                        crate::proto::publira::image::v1::RenderEpisodePreviewRequest,
+                    >::from_parts(&req, &body);
+                    svc.render_episode_preview(ctx, req)
+                        .await?
+                        .encode::<
+                            crate::proto::publira::image::v1::RenderEpisodePreviewResponse,
+                        >(format)
+                })
+            }
+            _ => ::connectrpc::dispatcher::codegen::unimplemented_unary(path),
+        }
+    }
+    fn call_server_streaming(
+        &self,
+        path: &str,
+        ctx: ::connectrpc::RequestContext,
+        request: ::buffa::bytes::Bytes,
+        format: ::connectrpc::CodecFormat,
+    ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("publira.image.v1.ImageVariantService/") else {
+            return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
+        };
+        let _ = (&ctx, &request, &format);
+        match method {
+            _ => ::connectrpc::dispatcher::codegen::unimplemented_streaming(path),
+        }
+    }
+    fn call_client_streaming(
+        &self,
+        path: &str,
+        ctx: ::connectrpc::RequestContext,
+        requests: ::connectrpc::dispatcher::codegen::RequestStream,
+        format: ::connectrpc::CodecFormat,
+    ) -> ::connectrpc::dispatcher::codegen::UnaryResult {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("publira.image.v1.ImageVariantService/") else {
+            return ::connectrpc::dispatcher::codegen::unimplemented_unary(path);
+        };
+        let _ = (&ctx, &requests, &format);
+        match method {
+            _ => ::connectrpc::dispatcher::codegen::unimplemented_unary(path),
+        }
+    }
+    fn call_bidi_streaming(
+        &self,
+        path: &str,
+        ctx: ::connectrpc::RequestContext,
+        requests: ::connectrpc::dispatcher::codegen::RequestStream,
+        format: ::connectrpc::CodecFormat,
+    ) -> ::connectrpc::dispatcher::codegen::StreamingResult {
+        let ::std::option::Option::Some(method) = path
+            .strip_prefix("publira.image.v1.ImageVariantService/") else {
+            return ::connectrpc::dispatcher::codegen::unimplemented_streaming(path);
+        };
+        let _ = (&ctx, &requests, &format);
+        match method {
+            _ => ::connectrpc::dispatcher::codegen::unimplemented_streaming(path),
+        }
+    }
+}
+/// Client for this service.
+///
+/// Generic over `T: ClientTransport` whose response body error type
+/// converts into `Box<dyn std::error::Error + Send + Sync>` (both built-in
+/// transports qualify; a function generic over this client must repeat that
+/// bound as `<T::ResponseBody as connectrpc::http_body::Body>::Error:
+/// Into<Box<dyn std::error::Error + Send + Sync>>`). For
+/// **gRPC** (HTTP/2), use `Http2Connection` — it has honest `poll_ready`
+/// and composes with `tower::balance` for multi-connection load balancing.
+/// For **Connect over HTTP/1.1** (or unknown protocol), use `HttpClient`.
+///
+/// # Example (gRPC / HTTP/2)
+///
+/// ```rust,ignore
+/// use connectrpc::client::{Http2Connection, ClientConfig};
+/// use connectrpc::Protocol;
+///
+/// let uri: http::Uri = "http://localhost:8080".parse()?;
+/// let conn = Http2Connection::connect_plaintext(uri.clone()).await?.shared(1024);
+/// let config = ClientConfig::new(uri).with_protocol(Protocol::Grpc);
+///
+/// let client = ImageVariantServiceClient::new(conn, config);
+/// let response = client.inspect_image(request).await?;
+/// ```
+///
+/// # Example (Connect / HTTP/1.1 or ALPN)
+///
+/// ```rust,ignore
+/// use connectrpc::client::{HttpClient, ClientConfig};
+///
+/// let http = HttpClient::plaintext();  // cleartext http:// only
+/// let config = ClientConfig::new("http://localhost:8080".parse()?);
+///
+/// let client = ImageVariantServiceClient::new(http, config);
+/// let response = client.inspect_image(request).await?;
+/// ```
+///
+/// # Working with the response
+///
+/// Unary calls return [`UnaryResponse<OwnedView<FooView>>`](::connectrpc::client::UnaryResponse).
+/// [`view()`](::connectrpc::client::UnaryResponse::view) borrows the response
+/// message, so field access is zero-copy:
+///
+/// ```rust,ignore
+/// let resp = client.inspect_image(request).await?;
+/// let name: &str = resp.view().name;  // borrow into the response buffer
+/// ```
+///
+/// If you need the owned struct (e.g. to store or pass by value), use
+/// [`into_owned()`](::connectrpc::client::UnaryResponse::into_owned):
+///
+/// ```rust,ignore
+/// let owned = client.inspect_image(request).await?.into_owned();
+/// ```
+///
+/// [`into_view()`](::connectrpc::client::UnaryResponse::into_view) keeps the
+/// zero-copy decoded body (an `OwnedView`) without copying; field access on it
+/// goes through `.reborrow()`. Streaming responses yield one
+/// [`StreamMessage`](::connectrpc::StreamMessage) per received message from
+/// `.message().await` — read fields zero-copy through the generated accessor
+/// methods (`msg.name()`) or `.view()`, or convert with `.to_owned_message()`.
+#[derive(Clone)]
+pub struct ImageVariantServiceClient<T> {
+    transport: T,
+    config: ::connectrpc::client::ClientConfig,
+}
+impl<T> ImageVariantServiceClient<T>
+where
+    T: ::connectrpc::client::ClientTransport,
+    <T::ResponseBody as ::connectrpc::http_body::Body>::Error: ::std::convert::Into<
+        ::std::boxed::Box<
+            dyn ::std::error::Error + ::std::marker::Send + ::std::marker::Sync,
+        >,
+    >,
+{
+    /// Create a new client with the given transport and configuration.
+    pub fn new(transport: T, config: ::connectrpc::client::ClientConfig) -> Self {
+        Self { transport, config }
+    }
+    /// Get the client configuration.
+    pub fn config(&self) -> &::connectrpc::client::ClientConfig {
+        &self.config
+    }
+    /// Get a mutable reference to the client configuration.
+    pub fn config_mut(&mut self) -> &mut ::connectrpc::client::ClientConfig {
+        &mut self.config
+    }
+    /// Call the InspectImage RPC. Sends a request to /publira.image.v1.ImageVariantService/InspectImage.
+    pub async fn inspect_image(
+        &self,
+        request: crate::proto::publira::image::v1::InspectImageRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::publira::image::v1::__buffa::view::InspectImageResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.inspect_image_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the InspectImage RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn inspect_image_with_options(
+        &self,
+        request: crate::proto::publira::image::v1::InspectImageRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::publira::image::v1::__buffa::view::InspectImageResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the GeneratePageVariants RPC. Sends a request to /publira.image.v1.ImageVariantService/GeneratePageVariants.
+    pub async fn generate_page_variants(
+        &self,
+        request: crate::proto::publira::image::v1::GeneratePageVariantsRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::publira::image::v1::__buffa::view::GeneratePageVariantsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.generate_page_variants_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the GeneratePageVariants RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn generate_page_variants_with_options(
+        &self,
+        request: crate::proto::publira::image::v1::GeneratePageVariantsRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::publira::image::v1::__buffa::view::GeneratePageVariantsResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the CropImage RPC. Sends a request to /publira.image.v1.ImageVariantService/CropImage.
+    pub async fn crop_image(
+        &self,
+        request: crate::proto::publira::image::v1::CropImageRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::publira::image::v1::__buffa::view::CropImageResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.crop_image_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the CropImage RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn crop_image_with_options(
+        &self,
+        request: crate::proto::publira::image::v1::CropImageRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::publira::image::v1::__buffa::view::CropImageResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC
+                    .with_origin(::connectrpc::SpecOrigin::Client),
+                request,
+                options,
+            )
+            .await
+    }
+    /// Call the RenderEpisodePreview RPC. Sends a request to /publira.image.v1.ImageVariantService/RenderEpisodePreview.
+    pub async fn render_episode_preview(
+        &self,
+        request: crate::proto::publira::image::v1::RenderEpisodePreviewRequest,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::publira::image::v1::__buffa::view::RenderEpisodePreviewResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        self.render_episode_preview_with_options(
+                request,
+                ::connectrpc::client::CallOptions::default(),
+            )
+            .await
+    }
+    /// Call the RenderEpisodePreview RPC with explicit per-call options. Options override [`ClientConfig`](::connectrpc::client::ClientConfig) defaults.
+    pub async fn render_episode_preview_with_options(
+        &self,
+        request: crate::proto::publira::image::v1::RenderEpisodePreviewRequest,
+        options: ::connectrpc::client::CallOptions,
+    ) -> ::std::result::Result<
+        ::connectrpc::client::UnaryResponse<
+            ::buffa::view::OwnedView<
+                crate::proto::publira::image::v1::__buffa::view::RenderEpisodePreviewResponseView<
+                    'static,
+                >,
+            >,
+        >,
+        ::connectrpc::ConnectError,
+    > {
+        ::connectrpc::client::call_unary(
+                &self.transport,
+                &self.config,
+                IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC
                     .with_origin(::connectrpc::SpecOrigin::Client),
                 request,
                 options,

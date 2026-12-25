@@ -1,0 +1,908 @@
+[
+  {
+    "name": "page-orientation-6-jpg",
+    "original": "page-orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-orientation-6-jpg-w480.jpg",
+        "contentType": "image/jpeg",
+        "width": 480,
+        "height": 768
+      },
+      {
+        "file": "page-orientation-6-jpg-w960.jpg",
+        "contentType": "image/jpeg",
+        "width": 960,
+        "height": 1536
+      },
+      {
+        "file": "page-orientation-6-jpg-w1000.jpg",
+        "contentType": "image/jpeg",
+        "width": 1000,
+        "height": 1600
+      }
+    ]
+  },
+  {
+    "name": "page-strip-png",
+    "original": "strip.png",
+    "contentType": "image/png",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-strip-png-w480.png",
+        "contentType": "image/png",
+        "width": 480,
+        "height": 2
+      },
+      {
+        "file": "page-strip-png-w960.png",
+        "contentType": "image/png",
+        "width": 960,
+        "height": 3
+      },
+      {
+        "file": "page-strip-png-w1440.png",
+        "contentType": "image/png",
+        "width": 1440,
+        "height": 5
+      },
+      {
+        "file": "page-strip-png-w1600.png",
+        "contentType": "image/png",
+        "width": 1600,
+        "height": 5
+      }
+    ]
+  },
+  {
+    "name": "page-transparent-png",
+    "original": "transparent.png",
+    "contentType": "image/png",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-transparent-png-w240.png",
+        "contentType": "image/png",
+        "width": 240,
+        "height": 160
+      }
+    ]
+  },
+  {
+    "name": "page-palette-png",
+    "original": "palette.png",
+    "contentType": "image/png",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-palette-png-w240.png",
+        "contentType": "image/png",
+        "width": 240,
+        "height": 160
+      }
+    ]
+  },
+  {
+    "name": "page-gray-png",
+    "original": "gray.png",
+    "contentType": "image/png",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-gray-png-w240.png",
+        "contentType": "image/png",
+        "width": 240,
+        "height": 160
+      }
+    ]
+  },
+  {
+    "name": "page-gray-jpg",
+    "original": "gray.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-gray-jpg-w480.jpg",
+        "contentType": "image/jpeg",
+        "width": 480,
+        "height": 320
+      }
+    ]
+  },
+  {
+    "name": "page-photo-progressive-jpg",
+    "original": "photo-progressive.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-photo-progressive-jpg-w480.jpg",
+        "contentType": "image/jpeg",
+        "width": 480,
+        "height": 320
+      }
+    ]
+  },
+  {
+    "name": "page-display-p3-png",
+    "original": "display-p3.png",
+    "contentType": "image/png",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-display-p3-png-w240.png",
+        "contentType": "image/png",
+        "width": 240,
+        "height": 160
+      }
+    ]
+  },
+  {
+    "name": "page-orientation-6-png",
+    "original": "orientation-6.png",
+    "contentType": "image/png",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-orientation-6-png-w120.png",
+        "contentType": "image/png",
+        "width": 120,
+        "height": 80
+      }
+    ]
+  },
+  {
+    "name": "page-still-gif",
+    "original": "still.gif",
+    "contentType": "image/gif",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-still-gif-w120.png",
+        "contentType": "image/png",
+        "width": 120,
+        "height": 80
+      }
+    ]
+  },
+  {
+    "name": "page-transparent-gif",
+    "original": "transparent.gif",
+    "contentType": "image/gif",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-transparent-gif-w120.png",
+        "contentType": "image/png",
+        "width": 120,
+        "height": 80
+      }
+    ]
+  },
+  {
+    "name": "page-animation-gif",
+    "original": "animation.gif",
+    "contentType": "image/gif",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-animation-gif-w120.png",
+        "contentType": "image/png",
+        "width": 120,
+        "height": 80
+      }
+    ]
+  },
+  {
+    "name": "page-animation-png",
+    "original": "animation.png",
+    "contentType": "image/png",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-animation-png-w120.png",
+        "contentType": "image/png",
+        "width": 120,
+        "height": 80
+      }
+    ]
+  },
+  {
+    "name": "page-transparent-webp",
+    "original": "transparent.webp",
+    "contentType": "image/webp",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-transparent-webp-w240.jpg",
+        "contentType": "image/jpeg",
+        "width": 240,
+        "height": 160
+      }
+    ]
+  },
+  {
+    "name": "page-orientation-2-jpg",
+    "original": "orientation-2.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-orientation-2-jpg-w120.jpg",
+        "contentType": "image/jpeg",
+        "width": 120,
+        "height": 80
+      }
+    ]
+  },
+  {
+    "name": "page-orientation-3-jpg",
+    "original": "orientation-3.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-orientation-3-jpg-w120.jpg",
+        "contentType": "image/jpeg",
+        "width": 120,
+        "height": 80
+      }
+    ]
+  },
+  {
+    "name": "page-orientation-4-jpg",
+    "original": "orientation-4.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-orientation-4-jpg-w120.jpg",
+        "contentType": "image/jpeg",
+        "width": 120,
+        "height": 80
+      }
+    ]
+  },
+  {
+    "name": "page-orientation-5-jpg",
+    "original": "orientation-5.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-orientation-5-jpg-w80.jpg",
+        "contentType": "image/jpeg",
+        "width": 80,
+        "height": 120
+      }
+    ]
+  },
+  {
+    "name": "page-orientation-7-jpg",
+    "original": "orientation-7.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-orientation-7-jpg-w80.jpg",
+        "contentType": "image/jpeg",
+        "width": 80,
+        "height": 120
+      }
+    ]
+  },
+  {
+    "name": "page-orientation-8-jpg",
+    "original": "orientation-8.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildVariants",
+    "variants": [
+      {
+        "file": "page-orientation-8-jpg-w80.jpg",
+        "contentType": "image/jpeg",
+        "width": 80,
+        "height": 120
+      }
+    ]
+  },
+  {
+    "name": "eye-catch-portrait",
+    "original": "cover.png",
+    "contentType": "image/png",
+    "build": "BuildEyeCatchAspectVariants",
+    "aspect": "portrait",
+    "crop": {
+      "X": 800,
+      "Y": 1500,
+      "Width": 1303,
+      "Height": 1700
+    },
+    "shapes": [
+      {
+        "aspectHeight": 4,
+        "aspectWidth": 3,
+        "format": "image/png",
+        "maxWidth": 600
+      },
+      {
+        "aspectHeight": 4,
+        "aspectWidth": 3,
+        "format": "image/png",
+        "maxWidth": 900
+      },
+      {
+        "aspectHeight": 4,
+        "aspectWidth": 3,
+        "format": "image/png",
+        "maxWidth": 1200
+      }
+    ],
+    "variants": [
+      {
+        "file": "eye-catch-portrait-portrait_600w.png",
+        "contentType": "image/png",
+        "width": 600,
+        "height": 800
+      },
+      {
+        "file": "eye-catch-portrait-portrait_900w.png",
+        "contentType": "image/png",
+        "width": 900,
+        "height": 1200
+      },
+      {
+        "file": "eye-catch-portrait-portrait_1200w.png",
+        "contentType": "image/png",
+        "width": 1200,
+        "height": 1600
+      }
+    ]
+  },
+  {
+    "name": "eye-catch-square",
+    "original": "cover.png",
+    "contentType": "image/png",
+    "build": "BuildEyeCatchAspectVariants",
+    "aspect": "square",
+    "crop": {
+      "X": 1100,
+      "Y": 0,
+      "Width": 1300,
+      "Height": 1201
+    },
+    "shapes": [
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/png",
+        "maxWidth": 600
+      },
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/png",
+        "maxWidth": 900
+      },
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/png",
+        "maxWidth": 1200
+      }
+    ],
+    "variants": [
+      {
+        "file": "eye-catch-square-square_600w.png",
+        "contentType": "image/png",
+        "width": 600,
+        "height": 600
+      },
+      {
+        "file": "eye-catch-square-square_900w.png",
+        "contentType": "image/png",
+        "width": 900,
+        "height": 900
+      },
+      {
+        "file": "eye-catch-square-square_1200w.png",
+        "contentType": "image/png",
+        "width": 1200,
+        "height": 1200
+      }
+    ]
+  },
+  {
+    "name": "eye-catch-landscape",
+    "original": "cover.png",
+    "contentType": "image/png",
+    "build": "BuildEyeCatchAspectVariants",
+    "aspect": "landscape",
+    "crop": {
+      "X": 0,
+      "Y": 2200,
+      "Width": 1701,
+      "Height": 1000
+    },
+    "shapes": [
+      {
+        "aspectHeight": 9,
+        "aspectWidth": 16,
+        "format": "image/png",
+        "maxWidth": 800
+      },
+      {
+        "aspectHeight": 9,
+        "aspectWidth": 16,
+        "format": "image/png",
+        "maxWidth": 1200
+      },
+      {
+        "aspectHeight": 9,
+        "aspectWidth": 16,
+        "format": "image/png",
+        "maxWidth": 1600
+      }
+    ],
+    "variants": [
+      {
+        "file": "eye-catch-landscape-landscape_800w.png",
+        "contentType": "image/png",
+        "width": 800,
+        "height": 450
+      },
+      {
+        "file": "eye-catch-landscape-landscape_1200w.png",
+        "contentType": "image/png",
+        "width": 1200,
+        "height": 675
+      },
+      {
+        "file": "eye-catch-landscape-landscape_1600w.png",
+        "contentType": "image/png",
+        "width": 1600,
+        "height": 900
+      }
+    ]
+  },
+  {
+    "name": "eye-catch-og",
+    "original": "cover.png",
+    "contentType": "image/png",
+    "build": "BuildEyeCatchAspectVariants",
+    "aspect": "og",
+    "crop": {
+      "X": 37,
+      "Y": 41,
+      "Width": 1220,
+      "Height": 900
+    },
+    "shapes": [
+      {
+        "aspectHeight": 630,
+        "aspectWidth": 1200,
+        "format": "image/png",
+        "maxWidth": 600
+      },
+      {
+        "aspectHeight": 630,
+        "aspectWidth": 1200,
+        "format": "image/png",
+        "maxWidth": 900
+      },
+      {
+        "aspectHeight": 630,
+        "aspectWidth": 1200,
+        "format": "image/png",
+        "maxWidth": 1200
+      }
+    ],
+    "variants": [
+      {
+        "file": "eye-catch-og-og_600w.png",
+        "contentType": "image/png",
+        "width": 600,
+        "height": 315
+      },
+      {
+        "file": "eye-catch-og-og_900w.png",
+        "contentType": "image/png",
+        "width": 900,
+        "height": 473
+      },
+      {
+        "file": "eye-catch-og-og_1200w.png",
+        "contentType": "image/png",
+        "width": 1200,
+        "height": 630
+      }
+    ]
+  },
+  {
+    "name": "eye-catch-jpg",
+    "original": "page-orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildEyeCatchAspectVariants",
+    "aspect": "landscape",
+    "shapes": [
+      {
+        "aspectHeight": 9,
+        "aspectWidth": 16,
+        "format": "image/jpeg",
+        "maxWidth": 800
+      },
+      {
+        "aspectHeight": 9,
+        "aspectWidth": 16,
+        "format": "image/jpeg",
+        "maxWidth": 1200
+      },
+      {
+        "aspectHeight": 9,
+        "aspectWidth": 16,
+        "format": "image/jpeg",
+        "maxWidth": 1600
+      }
+    ],
+    "variants": [
+      {
+        "file": "eye-catch-jpg-landscape_800w.jpg",
+        "contentType": "image/jpeg",
+        "width": 800,
+        "height": 450
+      },
+      {
+        "file": "eye-catch-jpg-landscape_1200w.jpg",
+        "contentType": "image/jpeg",
+        "width": 1200,
+        "height": 675
+      },
+      {
+        "file": "eye-catch-jpg-landscape_1600w.jpg",
+        "contentType": "image/jpeg",
+        "width": 1600,
+        "height": 900
+      }
+    ]
+  },
+  {
+    "name": "eye-catch-transparent",
+    "original": "cover-transparent.png",
+    "contentType": "image/png",
+    "build": "BuildEyeCatchAspectVariants",
+    "aspect": "og",
+    "shapes": [
+      {
+        "aspectHeight": 630,
+        "aspectWidth": 1200,
+        "format": "image/png",
+        "maxWidth": 600
+      },
+      {
+        "aspectHeight": 630,
+        "aspectWidth": 1200,
+        "format": "image/png",
+        "maxWidth": 900
+      },
+      {
+        "aspectHeight": 630,
+        "aspectWidth": 1200,
+        "format": "image/png",
+        "maxWidth": 1200
+      }
+    ],
+    "variants": [
+      {
+        "file": "eye-catch-transparent-og_600w.png",
+        "contentType": "image/png",
+        "width": 600,
+        "height": 315
+      },
+      {
+        "file": "eye-catch-transparent-og_900w.png",
+        "contentType": "image/png",
+        "width": 900,
+        "height": 473
+      },
+      {
+        "file": "eye-catch-transparent-og_1200w.png",
+        "contentType": "image/png",
+        "width": 1200,
+        "height": 630
+      }
+    ]
+  },
+  {
+    "name": "icon",
+    "original": "transparent.png",
+    "contentType": "image/png",
+    "build": "BuildIcon",
+    "shapes": [
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/png",
+        "maxHeight": 512,
+        "maxWidth": 512
+      }
+    ],
+    "variants": [
+      {
+        "file": "icon-original.png",
+        "contentType": "image/png",
+        "width": 160,
+        "height": 160
+      }
+    ]
+  },
+  {
+    "name": "icon-jpg",
+    "original": "page-orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildIcon",
+    "shapes": [
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/png",
+        "maxHeight": 512,
+        "maxWidth": 512
+      }
+    ],
+    "variants": [
+      {
+        "file": "icon-jpg-original.png",
+        "contentType": "image/png",
+        "width": 512,
+        "height": 512
+      }
+    ]
+  },
+  {
+    "name": "icon-webp",
+    "original": "transparent.webp",
+    "contentType": "image/webp",
+    "build": "BuildIcon",
+    "shapes": [
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/png",
+        "maxHeight": 512,
+        "maxWidth": 512
+      }
+    ],
+    "variants": [
+      {
+        "file": "icon-webp-original.png",
+        "contentType": "image/png",
+        "width": 160,
+        "height": 160
+      }
+    ]
+  },
+  {
+    "name": "user-icon",
+    "original": "photo.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildUserIcon",
+    "crop": {
+      "X": 13,
+      "Y": 7,
+      "Width": 151,
+      "Height": 150
+    },
+    "shapes": [
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/jpeg",
+        "maxHeight": 512,
+        "maxWidth": 512
+      }
+    ],
+    "variants": [
+      {
+        "file": "user-icon-original.jpg",
+        "contentType": "image/jpeg",
+        "width": 150,
+        "height": 150
+      }
+    ]
+  },
+  {
+    "name": "user-icon-edge",
+    "original": "transparent.webp",
+    "contentType": "image/webp",
+    "build": "BuildUserIcon",
+    "crop": {
+      "X": 110,
+      "Y": 30,
+      "Width": 130,
+      "Height": 130
+    },
+    "shapes": [
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/png",
+        "maxHeight": 512,
+        "maxWidth": 512
+      }
+    ],
+    "variants": [
+      {
+        "file": "user-icon-edge-original.png",
+        "contentType": "image/png",
+        "width": 130,
+        "height": 130
+      }
+    ]
+  },
+  {
+    "name": "user-icon-scaled",
+    "original": "page-orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildUserIcon",
+    "shapes": [
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/jpeg",
+        "maxHeight": 512,
+        "maxWidth": 512
+      }
+    ],
+    "variants": [
+      {
+        "file": "user-icon-scaled-original.jpg",
+        "contentType": "image/jpeg",
+        "width": 512,
+        "height": 512
+      }
+    ]
+  },
+  {
+    "name": "logo",
+    "original": "cover-transparent.png",
+    "contentType": "image/png",
+    "build": "BuildLogo",
+    "shapes": [
+      {
+        "format": "image/png",
+        "maxHeight": 1024,
+        "maxWidth": 1024
+      }
+    ],
+    "variants": [
+      {
+        "file": "logo-original.png",
+        "contentType": "image/png",
+        "width": 1024,
+        "height": 597
+      }
+    ]
+  },
+  {
+    "name": "logo-tall",
+    "original": "cover.png",
+    "contentType": "image/png",
+    "build": "BuildLogo",
+    "shapes": [
+      {
+        "format": "image/png",
+        "maxHeight": 1024,
+        "maxWidth": 1024
+      }
+    ],
+    "variants": [
+      {
+        "file": "logo-tall-original.png",
+        "contentType": "image/png",
+        "width": 768,
+        "height": 1024
+      }
+    ]
+  },
+  {
+    "name": "brand-mark",
+    "original": "strip.png",
+    "contentType": "image/png",
+    "build": "BuildBrandMark",
+    "shapes": [
+      {
+        "format": "image/png",
+        "maxHeight": 1024,
+        "maxWidth": 1024
+      }
+    ],
+    "variants": [
+      {
+        "file": "brand-mark-original.png",
+        "contentType": "image/png",
+        "width": 1024,
+        "height": 3
+      }
+    ]
+  },
+  {
+    "name": "sign-in",
+    "original": "page-orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildSignInImage",
+    "shapes": [
+      {
+        "format": "image/jpeg",
+        "maxHeight": 2560,
+        "maxWidth": 2560
+      }
+    ],
+    "variants": [
+      {
+        "file": "sign-in-original.jpg",
+        "contentType": "image/jpeg",
+        "width": 1600,
+        "height": 1000
+      }
+    ]
+  },
+  {
+    "name": "preview-page-orientation-6-jpg",
+    "original": "page-orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildEpisodePreview",
+    "variants": [
+      {
+        "file": "preview-page-orientation-6-jpg-preview.jpg",
+        "contentType": "image/jpeg",
+        "width": 64,
+        "height": 40
+      }
+    ]
+  },
+  {
+    "name": "preview-transparent-png",
+    "original": "transparent.png",
+    "contentType": "image/png",
+    "build": "BuildEpisodePreview",
+    "variants": [
+      {
+        "file": "preview-transparent-png-preview.jpg",
+        "contentType": "image/jpeg",
+        "width": 64,
+        "height": 43
+      }
+    ]
+  },
+  {
+    "name": "preview-strip-png",
+    "original": "strip.png",
+    "contentType": "image/png",
+    "build": "BuildEpisodePreview",
+    "variants": [
+      {
+        "file": "preview-strip-png-preview.jpg",
+        "contentType": "image/jpeg",
+        "width": 64,
+        "height": 1
+      }
+    ]
+  },
+  {
+    "name": "preview-palette-png",
+    "original": "palette.png",
+    "contentType": "image/png",
+    "build": "BuildEpisodePreview",
+    "variants": [
+      {
+        "file": "preview-palette-png-preview.jpg",
+        "contentType": "image/jpeg",
+        "width": 64,
+        "height": 43
+      }
+    ]
+  }
+]

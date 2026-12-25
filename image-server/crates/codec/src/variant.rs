@@ -1,0 +1,424 @@
+//! Makes what is stored of an upload, with the geometry
+//! `server/internal/imageproc` has.
+
+use std::num::NonZeroU32;
+
+use crate::blur::blurred;
+use crate::orientation::Orientation;
+use crate::plan::Bounds;
+use crate::raster::Raster;
+use crate::{Animation, Cancellation, Error, InputFormat, Limit, Limits, Quality, decode};
+use crate::{gif, jpeg, png, webp};
+
+/// The quality of a stored JPEG.
+const JPEG_QUALITY: Quality = Quality(82);
+
+/// The longest side of an episode preview. It is what makes the preview safe to
+/// hand to anyone: the lettering of a page this small is about a pixel tall,
+/// while a blur alone can be sharpened again.
+const PREVIEW_SIDE: NonZeroU32 = NonZeroU32::new(64).expect("not zero");
+
+/// What a preview is blurred by, in its own pixels, so that one drawn larger
+/// looks soft and not like a mosaic.
+const PREVIEW_SIGMA: f64 = 1.2;
+
+/// A preview is blurred, so a lower quality costs nothing visible.
+const PREVIEW_QUALITY: Quality = Quality(70);
+
+const BLACK: u8 = 0;
+const WHITE: u8 = 255;
+
+/// A format a variant is stored in.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum VariantFormat {
+    /// Has no transparency: what is transparent comes out on black.
+    Jpeg,
+    Png,
+}
+
+impl VariantFormat {
+    #[must_use]
+    pub fn content_type(self) -> &'static str {
+        match self {
+            Self::Jpeg => InputFormat::Jpeg.content_type(),
+            Self::Png => InputFormat::Png.content_type(),
+        }
+    }
+}
+
+/// One image made of an upload.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Variant {
+    pub bytes: Vec<u8>,
+    pub format: VariantFormat,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// What [`inspect`] reads from the header of an image.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Inspected {
+    pub format: InputFormat,
+    /// The size as it is stored, before any orientation the image records.
+    pub width: u32,
+    pub height: u32,
+}
+
+/// A part of an image, in pixels of it as it is stored.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Rect {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// What [`crop`] makes of the part of an image that is kept.
+///
+/// The part is cut to `aspect`, a width and a height, around its centre, and
+/// scaled down to fit `width` and `height`. A side left out does not limit it,
+/// and a cut that fits already keeps its size.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Shape {
+    pub aspect: Option<(NonZeroU32, NonZeroU32)>,
+    pub width: Option<NonZeroU32>,
+    pub height: Option<NonZeroU32>,
+    pub format: VariantFormat,
+}
+
+/// Checks an upload and reads its size without decoding its pixels, so damage
+/// behind its header goes unnoticed.
+///
+/// The bytes name the format of an upload, and `content_type` only has to be
+/// that of an image, or empty.
+///
+/// # Errors
+///
+/// An upload that is not decoded, or is past one of `limits`.
+pub fn inspect(image: &[u8], content_type: &str, limits: &Limits) -> Result<Inspected, Error> {
+    let format = recognized(image, content_type, limits)?;
+    let (width, height) = match format {
+        InputFormat::Jpeg => jpeg::size(image, limits)?,
+        InputFormat::Png => png::size(image, limits)?,
+        InputFormat::Gif => gif::size(image, limits)?,
+        InputFormat::WebP => webp::size(image, limits)?,
+    };
+    Ok(Inspected {
+        format,
+        width,
+        height,
+    })
+}
+
+/// Makes the variants of an episode page: one for each of `widths` the page is
+/// wider than, and last the page at its own size.
+///
+/// A PNG or a GIF is stored as PNG and everything else as JPEG. The orientation
+/// a JPEG records is applied to its pixels, and no other format's is read.
+/// `limits.output_bytes` bounds the variants together.
+///
+/// # Errors
+///
+/// Every refusal and failure is an [`Error`], as those of
+/// [`convert`](crate::convert) are.
+pub fn page_variants(
+    image: &[u8],
+    content_type: &str,
+    widths: &[NonZeroU32],
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Vec<Variant>, Error> {
+    let input = recognized(image, content_type, limits)?;
+    let orientation = match input {
+        InputFormat::Jpeg => Orientation::read(image),
+        InputFormat::Png | InputFormat::Gif | InputFormat::WebP => Orientation::default(),
+    };
+    let page = pixels(image, input, orientation, limits, cancellation)?.oriented(orientation);
+    let (page, format) = match input {
+        InputFormat::Png | InputFormat::Gif => (page, VariantFormat::Png),
+        InputFormat::Jpeg | InputFormat::WebP => (page.flattened(BLACK), VariantFormat::Jpeg),
+    };
+
+    let mut output = Output::new(limits, cancellation);
+    let whole = page.bounds();
+    for width in widths.iter().filter(|width| width.get() < page.width) {
+        let height = proportional(page.height, page.width, width.get());
+        output.encode(&page.cut(whole, width.get(), height)?, format)?;
+    }
+    output.encode(&page, format)?;
+    Ok(output.variants)
+}
+
+/// Makes one variant of `part` of an image, or of the whole of it, for each of
+/// `shapes`.
+///
+/// The image is taken as it is stored: an orientation it records is dropped and
+/// not applied. `limits.output_bytes` bounds the variants together.
+///
+/// # Errors
+///
+/// [`Error::InvalidCrop`] when `part` is empty or reaches outside the image, and
+/// those of [`convert`](crate::convert).
+pub fn crop(
+    image: &[u8],
+    content_type: &str,
+    part: Option<Rect>,
+    shapes: &[Shape],
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Vec<Variant>, Error> {
+    let input = recognized(image, content_type, limits)?;
+    let source = pixels(image, input, Orientation::default(), limits, cancellation)?;
+    let whole = source.bounds();
+    let part = match part {
+        Some(part) if !part.lies_within(whole) => {
+            return Err(Error::InvalidCrop {
+                crop: part,
+                width: whole.width,
+                height: whole.height,
+            });
+        }
+        part => part.unwrap_or(whole),
+    };
+
+    let mut output = Output::new(limits, cancellation);
+    for shape in shapes {
+        let cut = match shape.aspect {
+            Some((width, height)) => part.fitted(width, height),
+            None => part,
+        };
+        let bounds = Bounds {
+            width: shape.width,
+            height: shape.height,
+        };
+        let (width, height) = scaled_down(cut.width, cut.height, bounds);
+        let variant = source.cut(cut, width, height)?;
+        cancellation.check()?;
+        let variant = match shape.format {
+            VariantFormat::Jpeg => variant.flattened(BLACK),
+            VariantFormat::Png => variant,
+        };
+        output.encode(&variant, shape.format)?;
+    }
+    Ok(output.variants)
+}
+
+/// Renders the preview of a stored episode page: too small to be read, blurred,
+/// on white, and a JPEG.
+///
+/// # Errors
+///
+/// Every refusal and failure is an [`Error`], as those of
+/// [`convert`](crate::convert) are.
+pub fn episode_preview(
+    page: &[u8],
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Variant, Error> {
+    let input = recognized(page, "", limits)?;
+    let page = pixels(page, input, Orientation::default(), limits, cancellation)?;
+    let bounds = Bounds {
+        width: Some(PREVIEW_SIDE),
+        height: Some(PREVIEW_SIDE),
+    };
+    let (width, height) = scaled_down(page.width, page.height, bounds);
+    let reduced = page.cut(page.bounds(), width, height)?.flattened(WHITE);
+    let preview = blurred(&reduced, PREVIEW_SIGMA);
+    Ok(Variant {
+        bytes: jpeg::encode(&preview, PREVIEW_QUALITY, limits, 0)?,
+        format: VariantFormat::Jpeg,
+        width,
+        height,
+    })
+}
+
+fn recognized(image: &[u8], content_type: &str, limits: &Limits) -> Result<InputFormat, Error> {
+    limits.check(Limit::InputBytes, image.len() as u64)?;
+    let declared = content_type.trim();
+    let sniffed = InputFormat::sniffed(image);
+    sniffed
+        .filter(|_| declared.is_empty() || declared.starts_with("image/"))
+        .ok_or_else(|| Error::UnsupportedFormat {
+            declared: content_type.to_owned(),
+            sniffed,
+        })
+}
+
+/// Decodes the image, or the first one of an animation, at its own size. Its
+/// color profile is dropped with the rest of its metadata, and its samples are
+/// kept as they are.
+fn pixels(
+    image: &[u8],
+    input: InputFormat,
+    orientation: Orientation,
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Raster, Error> {
+    cancellation.check()?;
+    let (raster, _) = decode(
+        image,
+        input,
+        orientation,
+        Bounds::default(),
+        Animation::FirstImage,
+        limits,
+    )?;
+    cancellation.check()?;
+    Ok(Raster {
+        profile: None,
+        ..raster
+    })
+}
+
+/// The variants made so far, which share one output limit.
+struct Output<'a> {
+    limits: &'a Limits,
+    cancellation: &'a Cancellation,
+    used: u64,
+    variants: Vec<Variant>,
+}
+
+impl<'a> Output<'a> {
+    fn new(limits: &'a Limits, cancellation: &'a Cancellation) -> Self {
+        Self {
+            limits,
+            cancellation,
+            used: 0,
+            variants: Vec::new(),
+        }
+    }
+
+    fn encode(&mut self, raster: &Raster, format: VariantFormat) -> Result<(), Error> {
+        self.cancellation.check()?;
+        let bytes = match format {
+            VariantFormat::Jpeg => jpeg::encode(raster, JPEG_QUALITY, self.limits, self.used)?,
+            VariantFormat::Png => png::encode(raster, self.limits, self.used, self.cancellation)?,
+        };
+        self.used += bytes.len() as u64;
+        self.variants.push(Variant {
+            bytes,
+            format,
+            width: raster.width,
+            height: raster.height,
+        });
+        Ok(())
+    }
+}
+
+impl Rect {
+    fn lies_within(self, whole: Self) -> bool {
+        let ends_within = |start: u32, length: u32, end: u32| {
+            length > 0 && start.checked_add(length).is_some_and(|last| last <= end)
+        };
+        ends_within(self.x, self.width, whole.width)
+            && ends_within(self.y, self.height, whole.height)
+    }
+
+    /// Cuts the largest part with the proportions of `width` to `height` from
+    /// the centre.
+    ///
+    /// The arithmetic is that of `centerCropToAspect` in
+    /// `server/internal/imageproc`, down to its floating point: a side that
+    /// comes to half a pixel is rounded by the last bit of the ratio.
+    fn fitted(self, width: NonZeroU32, height: NonZeroU32) -> Self {
+        let target = f64::from(width.get()) / f64::from(height.get());
+        let (own_width, own_height) = (f64::from(self.width), f64::from(self.height));
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a side no longer than the u32 it is cut from, give or take a rounding"
+        )]
+        let (width, height) = if own_width / own_height > target {
+            ((own_height * target).round() as u32, self.height)
+        } else {
+            (self.width, (own_width / target).round() as u32)
+        };
+        let width = width.clamp(1, self.width);
+        let height = height.clamp(1, self.height);
+        Self {
+            x: self.x + (self.width - width) / 2,
+            y: self.y + (self.height - height) / 2,
+            width,
+            height,
+        }
+    }
+}
+
+/// The size an image is scaled down to so that it fits `bounds`. The side that
+/// limits the fit is exactly the bound, and the other is [`proportional`].
+fn scaled_down(width: u32, height: u32, bounds: Bounds) -> (u32, u32) {
+    let limit_width = bounds.width.map_or(width, NonZeroU32::get).min(width);
+    let limit_height = bounds.height.map_or(height, NonZeroU32::get).min(height);
+    let by_width = u64::from(width) * u64::from(limit_height);
+    let by_height = u64::from(height) * u64::from(limit_width);
+    if by_width >= by_height {
+        (limit_width, proportional(height, width, limit_width))
+    } else {
+        (proportional(width, height, limit_height), limit_height)
+    }
+}
+
+/// `side` scaled as `other` is when it becomes `target`, rounded half up, and a
+/// pixel at least.
+fn proportional(side: u32, other: u32, target: u32) -> u32 {
+    let (side, other, target) = (u64::from(side), u64::from(other), u64::from(target));
+    let scaled = (2 * side * target + other) / (2 * other);
+    u32::try_from(scaled).unwrap_or(u32::MAX).max(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn side(length: u32) -> NonZeroU32 {
+        NonZeroU32::new(length).expect("not zero")
+    }
+
+    /// Each cut is the one `centerCropToAspect` in `server/internal/imageproc`
+    /// makes.
+    #[test]
+    fn a_part_is_cut_to_its_proportions_as_the_server_cuts_it() {
+        for (part, aspect, expected) in [
+            ((1220, 900), (1200, 630), (0, 129, 1220, 641)),
+            ((1260, 900), (1200, 630), (0, 119, 1260, 662)),
+            ((1300, 900), (1200, 630), (0, 108, 1300, 683)),
+            ((1340, 900), (1200, 630), (0, 98, 1340, 704)),
+            ((1380, 900), (1200, 630), (0, 87, 1380, 725)),
+            ((901, 1602), (3, 4), (0, 200, 901, 1201)),
+            ((2000, 1602), (3, 4), (399, 0, 1202, 1602)),
+            ((2000, 1598), (3, 4), (400, 0, 1199, 1598)),
+            ((1601, 2000), (16, 9), (0, 549, 1601, 901)),
+            ((2000, 901), (16, 9), (199, 0, 1602, 901)),
+            ((1301, 1202), (1, 1), (49, 0, 1202, 1202)),
+            ((1, 1000), (16, 9), (0, 499, 1, 1)),
+        ] {
+            let whole = Rect {
+                x: 10,
+                y: 20,
+                width: part.0,
+                height: part.1,
+            };
+            let cut = whole.fitted(side(aspect.0), side(aspect.1));
+            let cut = (cut.x - 10, cut.y - 20, cut.width, cut.height);
+            assert_eq!(cut, expected, "{part:?} to {aspect:?}");
+        }
+    }
+
+    #[test]
+    fn a_side_is_rounded_half_up_and_never_grows() {
+        let fit = |size: (u32, u32), limits: (u32, u32)| {
+            let bounds = Bounds {
+                width: NonZeroU32::new(limits.0),
+                height: NonZeroU32::new(limits.1),
+            };
+            scaled_down(size.0, size.1, bounds)
+        };
+        assert_eq!(fit((1600, 5), (480, 0)), (480, 2));
+        assert_eq!(fit((1600, 5), (1024, 1024)), (1024, 3));
+        assert_eq!(fit((5, 1600), (480, 480)), (2, 480));
+        assert_eq!(fit((2400, 3200), (1024, 1024)), (768, 1024));
+        assert_eq!(fit((100, 80), (1024, 0)), (100, 80));
+        assert_eq!(fit((40_000, 10), (64, 64)), (64, 1));
+        assert_eq!(fit((65_535, 65_535), (65_534, 0)), (65_534, 65_534));
+    }
+}

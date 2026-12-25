@@ -1,13 +1,13 @@
 use std::fmt;
 
-use crate::{InputFormat, OutputFormat};
+use crate::{InputFormat, OutputFormat, Rect};
 
-/// Why [`convert`](crate::convert) made no rendition.
+/// Why an image was refused, or nothing was made of it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum Error {
-    /// The declared type is not one of the formats decoded, or the bytes are
-    /// not in the format it names.
+    /// The bytes are not in a format that is decoded, or not in one the declared
+    /// type allows.
     UnsupportedFormat {
         declared: String,
         sniffed: Option<InputFormat>,
@@ -17,8 +17,9 @@ pub enum Error {
         input: InputFormat,
         output: OutputFormat,
     },
-    /// The image is an animation. Image delivery serves one as it is stored,
-    /// which is left to the caller.
+    /// The image is an animation, which [`convert`](crate::convert) leaves to
+    /// the caller to serve as it is stored. The other operations read the first
+    /// image of one, but of a WebP, whose animations are not decoded.
     Animated { format: InputFormat },
     /// The image is valid, and uses a part of its format that is not decoded.
     UnsupportedFeature {
@@ -32,10 +33,12 @@ pub enum Error {
     LimitExceeded { limit: Limit, maximum: u64 },
     /// The output format cannot hold an image of this size.
     UnencodableSize {
-        format: OutputFormat,
+        content_type: &'static str,
         width: u32,
         height: u32,
     },
+    /// The part of the image to keep is empty, or reaches outside the image.
+    InvalidCrop { crop: Rect, width: u32, height: u32 },
     /// The encoder, the resizer, or the color conversion failed.
     Processing { reason: String },
     /// The [`Cancellation`](crate::Cancellation) stopped the conversion.
@@ -107,13 +110,18 @@ impl fmt::Display for Error {
                 write!(f, "the image exceeds the limit of {maximum} {name}")
             }
             Self::UnencodableSize {
-                format,
+                content_type,
+                width,
+                height,
+            } => write!(f, "{content_type} cannot hold an image of {width}x{height}"),
+            Self::InvalidCrop {
+                crop,
                 width,
                 height,
             } => write!(
                 f,
-                "{} cannot hold an image of {width}x{height}",
-                format.content_type()
+                "the crop of {}x{} at ({}, {}) is not a part of the {width}x{height} image",
+                crop.width, crop.height, crop.x, crop.y
             ),
             Self::Processing { reason } => write!(f, "image processing failed: {reason}"),
             Self::Cancelled => f.write_str("the conversion was cancelled"),
