@@ -1,5 +1,7 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { z } from "zod";
 
@@ -9,13 +11,17 @@ import {
   passkeyCredentialFormSchema,
   tenantIdFormSchema,
 } from "./auth-input";
-import { withAdminSessionReauth } from "./auth-session";
+import { requireAdminSession, withAdminSessionReauth } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { getMessagesFor } from "./messages";
 import { beginAdminPasskeyConfirmation } from "./mfa";
 import type { PasskeyCeremonyStartState } from "./mfa-action-state";
+import { startProviderSignIn } from "./provider-sign-in";
 import { reauthenticateAdmin } from "./reauthentication";
 import type { ReauthenticateAdminInput } from "./reauthentication";
+import { CONSOLE_SIGN_IN_PROVIDERS } from "./sign-in-provider";
+import type { ConsoleSignInProvider } from "./sign-in-provider";
+import { isTenantIdFormat } from "./tenant-id-format";
 
 const proofFieldSchema = z.string().max(1024).catch("");
 
@@ -75,6 +81,11 @@ export const reauthenticateAction = async (
   const proof = parseProof(formData);
 
   if (!proof) {
+    // A field the form does not show is not posted.
+    if (!formData.has("password")) {
+      return { message: t("admin.auth.mfa.code_required"), ok: false };
+    }
+
     const required = t("admin.reauthentication.errors.password_required");
 
     return {
@@ -129,4 +140,38 @@ export const beginReauthenticationPasskeyAction = async (
   }
 
   return { message: "", ok: true, optionsJson: result.optionsJson };
+};
+
+const startReauthenticationSchema = z.object({
+  provider: z.enum(CONSOLE_SIGN_IN_PROVIDERS),
+  tenantId: z.string().refine(isTenantIdFormat),
+});
+
+/**
+ * Where the dialog's window goes to confirm the operator with a sign-in, and
+ * the attempt its outcome is reported under. `null` when the provider cannot
+ * be signed in to right now.
+ */
+export const startReauthenticationAction = async (
+  tenantId: string,
+  provider: ConsoleSignInProvider
+): Promise<{ attempt: string; url: string } | null> => {
+  await assertSameOrigin();
+
+  const parsed = startReauthenticationSchema.safeParse({ provider, tenantId });
+
+  if (!parsed.success) {
+    return null;
+  }
+
+  const accessToken = await requireAdminSession();
+  const attempt = randomUUID();
+
+  const url = await startProviderSignIn(
+    parsed.data.tenantId,
+    parsed.data.provider,
+    { accessToken, attempt, intent: "reauthenticate" }
+  );
+
+  return url ? { attempt, url } : null;
 };

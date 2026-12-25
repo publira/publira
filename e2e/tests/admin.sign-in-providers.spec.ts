@@ -227,7 +227,9 @@ test.describe("sign-in providers", () => {
     await fillField(page.getByLabel("Web client ID"), WEB_CLIENT_ID);
     await toggle(page, "Microsoft").click();
     await fillField(
-      page.getByLabel("Application (client) ID"),
+      page
+        .getByRole("group", { exact: true, name: "Microsoft" })
+        .getByLabel("Application (client) ID"),
       MICROSOFT_CLIENT_ID
     );
     await fillField(page.getByLabel("Client secret"), MICROSOFT_CLIENT_SECRET);

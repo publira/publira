@@ -2,8 +2,8 @@
 title: 租户控制台
 description: 出版社工作人员用来运营网站的控制台、谁可以使用其中哪些部分，以及如何登录。
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 每个租户都有自己的控制台，出版社的工作人员在这里管理网站上的作品、读者和网站设置。本章面向这些工作人员，前提是租户已经存在，并且您已获得访问权限，具体如[租户的工作人员](../3-operations/3-tenant-staff.md)从运营人员一侧所述。
@@ -19,6 +19,10 @@ source_updated: 2026-12-24
 如果您的账户开启了两步验证，控制台接下来会要求输入身份验证器应用中的验证码。运营人员可以要求安装实例上的每位租户管理员都启用两步验证，此时尚未注册身份验证器应用的租户管理员必须先注册一个，才能继续。如何开启两步验证以及手机丢失时该怎么办，请参阅[您的账户](./3-setup/9-your-account.md)。
 
 ![输入密码后，控制台要求输入身份验证器应用中的验证码：验证码字段、验证按钮和“返回登录”。](./index-two-step-code.png)
+
+如果租户[提供了这些方式](./7-sign-in.md#登录控制台)，您可以选择表单下方的**通过Google继续**或**通过Microsoft继续**，用关联到您账户的账户登录。此时控制台不会再要求输入自己的验证码。只在租户网站上关联的账户无法在此登录：请先用密码登录，再在[账户设置](./3-setup/9-your-account.md#关联账户)中关联它。
+
+![同时提供两种方式的租户的控制台登录界面：登录按钮下方有“通过Google继续”和“通过Microsoft继续”。](./index-sign-in-providers.png)
 
 您的控制台账户同时也是租户网站上的账户：您可以用同一邮箱地址和密码在网站上阅读和购买，控制台只是您的角色在此之上附加的功能。
 
@@ -44,7 +48,7 @@ source_updated: 2026-12-24
 - [销售章节](./4-selling-episodes.md)：为章节定价、通过Stripe、PAY.JP、PayPay或Paidy收款、章节在哪里销售、应用内购买、退款，以及正式上线前测试配置。
 - [订阅方案](./5-subscription-plans.md)：通过Stripe向读者销售按周期计费的方案，开放整个作品目录、部分书系或部分系列，它在Stripe中所需的Price和webhook事件，以及订阅者在网站上的操作。
 - [报表与版税](./6-reports-and-royalties.md)：仪表盘和分析界面统计的内容、每位作者的版税如何计算、将一个月结算为结算单，以及将其导出为CSV。
-- [通过Apple、Google和Microsoft登录](./7-sign-in.md)：让读者用Apple、Google或Microsoft账户登录网站和应用，以及为此需要在各服务商的控制台中创建什么。
+- [通过Apple、Google和Microsoft登录](./7-sign-in.md)：让读者用Apple、Google或Microsoft账户登录网站和应用，让工作人员用Google或Microsoft登录控制台，以及为此需要在各服务商的控制台中创建什么。
 - [Google代码](./8-google-tag.md)：用Google Analytics或Google Tag Manager统计网站数据、可以加载代码的三个位置，以及为网关在Google Tag Manager中需要设置的内容。
 - [代币](./9-coins.md)：为读者预先购买的代币命名、代币附带的说明事项、出售代币的套餐，以及开启、停止销售和关闭代币。
 - [API密钥与Webhook](./10-api-keys-and-webhooks.md)：为租户自己的系统提供只读的管理API密钥，向它们发送关于销售、退款、注册和订阅的签名事件，验证签名，以及重新发送已被放弃的发送。

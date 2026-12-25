@@ -5,6 +5,7 @@ import { expect } from "@playwright/test";
 import { test } from "../src/console-sessions";
 import {
   DOCS_LOCALES,
+  docsSection,
   docsText,
   expectDocsScreenshot,
   setDocsLocale,
@@ -16,7 +17,9 @@ import { WEB_ADMIN_SIGN_IN_PROVIDERS_BASE_URL } from "../src/urls";
 /**
  * The tenant console's sign-in providers, as
  * `docs/<locale>/4-console/7-sign-in.md` shows them: Apple, Google, and
- * Microsoft, each offered, with where readers see its button.
+ * Microsoft, each offered, with where readers see its button, and the clients
+ * the console's own sign-in uses. Then what those clients put on the console's
+ * sign-in screen and on a member's account settings.
  *
  * Saving them changes the sign-in screens of the tenant's site, so they are
  * saved on the tenant of `db/seeds/scenarios/340_sign_in_providers.sql`,
@@ -167,6 +170,77 @@ for (const locale of DOCS_LOCALES) {
         element: microsoft,
         page: "console/sign-in",
         subject: "microsoft",
+      });
+    });
+
+    test("the console's own clients, the sign-in screen, and linked accounts", async ({
+      consoleSessions,
+      page,
+    }) => {
+      await consoleSessions.signIn(
+        page,
+        SIGN_IN_PROVIDERS_ADMIN,
+        WEB_ADMIN_SIGN_IN_PROVIDERS_BASE_URL
+      );
+      await setDocsLocale(page, WEB_ADMIN_SIGN_IN_PROVIDERS_BASE_URL, locale);
+      await page.goto(SIGN_IN_PATH);
+
+      const section = docsSection(
+        page,
+        t("admin.settings.console_sign_in.title")
+      );
+
+      await fillField(
+        section.getByRole("textbox", {
+          name: t("admin.settings.sign_in.microsoft.client_id"),
+        }),
+        "11111111-2222-3333-4444-666666666666"
+      );
+      await fillField(
+        section.getByRole("textbox", {
+          name: t("admin.settings.console_sign_in.directory_id"),
+        }),
+        "66666666-7777-8888-9999-000000000000"
+      );
+      // One form per provider, Google's first.
+      await section
+        .getByRole("button", {
+          name: t("admin.settings.console_sign_in.submit"),
+        })
+        .last()
+        .click();
+      await expect(
+        page.getByText(t("admin.settings.console_sign_in.saved"))
+      ).toBeVisible();
+      await page.reload();
+      await expectDocsScreenshot(page, {
+        locale,
+        element: section,
+        page: "console/sign-in",
+        subject: "console-clients",
+      });
+
+      await page.goto("/settings/account");
+      await expectDocsScreenshot(page, {
+        locale,
+        element: docsSection(page, t("admin.settings.linked.title")),
+        page: "console/setup/your-account",
+        subject: "linked-accounts",
+      });
+
+      // Signed out, to be shown the sign-in screen.
+      await page.context().clearCookies();
+      await setDocsLocale(page, WEB_ADMIN_SIGN_IN_PROVIDERS_BASE_URL, locale);
+      await page.goto("/login");
+      await expect(page.getByRole("button", { name: /Google/u })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /Microsoft/u })
+      ).toBeVisible();
+      await expectDocsScreenshot(page, {
+        locale,
+        element: page.getByRole("main"),
+        page: "console",
+        subject: "sign-in-providers",
       });
     });
   });

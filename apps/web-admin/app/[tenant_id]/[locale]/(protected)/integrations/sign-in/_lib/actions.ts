@@ -26,6 +26,7 @@ import {
   secretKeySchema,
   toSecretKeyUpdate,
 } from "#lib/secret-key-form";
+import { consoleSignInProvidersCacheTag } from "#lib/sign-in-providers";
 import {
   tenantSignInSettingsCacheTag,
   updateTenantSignInSettings,
@@ -269,6 +270,7 @@ export const updateTenantSignInSettingsAction = async (
 
   // The public site's tenant read is revalidated by the API as the save lands.
   updateTag(tenantSignInSettingsCacheTag(data.tenantId));
+  updateTag(consoleSignInProvidersCacheTag(data.tenantId));
 
   return { message: t("admin.settings.sign_in.saved"), ok: true };
 };

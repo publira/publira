@@ -244,6 +244,12 @@
         "zh-Hans": "更改电子邮件地址",
         "zh-Hant": "變更電子郵件地址"
       },
+      "confirming-its-you": {
+        "ja": "本人確認",
+        "ko": "본인-확인",
+        "zh-Hans": "确认身份",
+        "zh-Hant": "確認身分"
+      },
       "notifications": {
         "ja": "通知",
         "ko": "알림",

@@ -11,14 +11,19 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
+import { ContinueWithProvider } from "#components/continue-with-provider";
 import { Message } from "#components/message";
 import { getTenantAdminInvitationState } from "#lib/auth";
 import type { TenantAdminInvitationState } from "#lib/auth";
 import { getMessages } from "#lib/get-messages";
+import { getSignInClients } from "#lib/sign-in-providers";
 import { getTenantId } from "#lib/tenant-id";
 
 import { AcceptInviteForm } from "./_components/accept-invite-form";
+import { InvitationNoticeMessage } from "./_components/invitation-notice";
+import { startProviderAcceptAction } from "./_lib/provider-actions";
 import { parseAcceptInviteSearchParams } from "./_lib/search-params";
+import type { AcceptInviteSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -29,6 +34,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
 interface AcceptInvitePageProps {
   params: Promise<{ tenant_id: string }>;
   searchParams: Promise<{
+    notice?: string;
+    provider?: string;
     token?: string;
   }>;
 }
@@ -79,7 +86,51 @@ const AcceptInviteUnusable = ({
   }
 };
 
-const AcceptInviteFormContent = async ({ token }: { token: string }) => {
+/** The provider accounts the invitation can be accepted with, if any. */
+const ProviderButtons = async ({
+  accountExists,
+  tenantId,
+  token,
+}: {
+  accountExists: boolean;
+  tenantId: string;
+  token: string;
+}) => {
+  const clients = await getSignInClients(tenantId);
+
+  if (clients.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-3">
+      <p className="text-sm text-muted-foreground">
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          {accountExists ? (
+            <Message message="admin.auth.accept_invite.provider_description_existing" />
+          ) : (
+            <Message message="admin.auth.accept_invite.provider_description" />
+          )}
+        </Suspense>
+      </p>
+      {clients.map(({ provider }) => (
+        <ContinueWithProvider
+          action={startProviderAcceptAction}
+          key={provider}
+          provider={provider}
+        >
+          <input name="tenant_id" type="hidden" value={tenantId} />
+          <input name="token" type="hidden" value={token} />
+        </ContinueWithProvider>
+      ))}
+    </div>
+  );
+};
+
+const AcceptInviteFormContent = async ({
+  providerNotice,
+  token,
+}: AcceptInviteSearchParams) => {
   const tenantId = await getTenantId();
   const invitation = await getTenantAdminInvitationState(tenantId, token);
 
@@ -105,6 +156,13 @@ const AcceptInviteFormContent = async ({ token }: { token: string }) => {
 
   return (
     <AuthScreen.Body>
+      {providerNotice ? (
+        <FormMessage variant="destructive">
+          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+            <InvitationNoticeMessage {...providerNotice} />
+          </Suspense>
+        </FormMessage>
+      ) : null}
       <AuthScreen.Note>
         <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
           <Message
@@ -119,6 +177,14 @@ const AcceptInviteFormContent = async ({ token }: { token: string }) => {
         tenantId={tenantId}
         token={token}
       />
+
+      <Suspense fallback={null}>
+        <ProviderButtons
+          accountExists={invitation.accountExists}
+          tenantId={tenantId}
+          token={token}
+        />
+      </Suspense>
     </AuthScreen.Body>
   );
 };
@@ -126,9 +192,9 @@ const AcceptInviteFormContent = async ({ token }: { token: string }) => {
 const AcceptInvitePageContent = async ({
   searchParams,
 }: Pick<AcceptInvitePageProps, "searchParams">) => {
-  const { token } = parseAcceptInviteSearchParams(await searchParams);
+  const parsed = parseAcceptInviteSearchParams(await searchParams);
 
-  if (!token) {
+  if (!parsed.token) {
     return (
       <AcceptInviteDeadEnd>
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
@@ -138,7 +204,7 @@ const AcceptInvitePageContent = async ({
     );
   }
 
-  return <AcceptInviteFormContent token={token} />;
+  return <AcceptInviteFormContent {...parsed} />;
 };
 
 const AcceptInviteFallback = () => (

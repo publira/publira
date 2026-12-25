@@ -27,6 +27,10 @@ import {
   buildReturnToPath,
   hasActiveAdminSessionCookie,
 } from "./lib/auth-shared";
+import {
+  CONSOLE_SIGN_IN_PROVIDERS,
+  consoleSignInCallbackPath,
+} from "./lib/sign-in-provider";
 import { resolveTenantRouting, SUSPENDED_TENANT } from "./lib/tenant";
 
 const CHANGE_PASSWORD_PATH = "/.well-known/change-password";
@@ -47,6 +51,8 @@ const PUBLIC_PATHS = new Set([
   "/mfa",
   "/readyz",
   "/theme.css",
+  // A provider posts its answer from its own site, without the session cookie.
+  ...CONSOLE_SIGN_IN_PROVIDERS.map(consoleSignInCallbackPath),
 ]);
 
 const serviceUnavailableResponse = () =>

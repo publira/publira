@@ -1144,7 +1144,11 @@
         "password_mismatch": "The passwords do not match. Enter the same password in both fields.",
         "submit": "Accept invitation",
         "title": "Accept invitation",
-        "description": "Accept the invitation to access this tenant's admin console."
+        "description": "Accept the invitation to access this tenant's admin console.",
+        "provider_description": "Or accept with an account you already have, and set no password.",
+        "provider_description_existing": "Or accept with one of these accounts, and sign in to this console with it from then on.",
+        "provider_already_linked": "The invited account already has a different {$provider} account linked. Accept with that one, or use the form below.",
+        "provider_link_after_sign_in": "The invited account uses two-step verification. Accept the invitation with the form below, sign in, and then link the account from your account settings."
       },
       "confirm_email": {
         "changed": "Your email address has been changed.",
@@ -1218,6 +1222,15 @@
         "session_revoked": "Your session has expired. Please sign in again.",
         "submit": "Sign in",
         "title": "Sign in"
+      },
+      "providers": {
+        "accepted": "The invitation is accepted. Sign in with {$provider}.",
+        "continue": "Continue with {$provider}",
+        "divider": "or",
+        "failed": "Could not confirm your sign-in with {$provider}. Please try again.",
+        "linked_elsewhere": "This {$provider} account is already linked to another account on this site. Use a different account.",
+        "not_linked": "This {$provider} account can't sign in to this console. If your account has a password, sign in with it and link the {$provider} account from your account settings.",
+        "unavailable": "Signing in with {$provider} is not available right now."
       },
       "mfa": {
         "title": "Two-step verification",
@@ -4182,7 +4195,8 @@
         "email_disposable_domain": "This tenant does not accept addresses from disposable email services. Use another email address.",
         "email_refused": "This tenant does not accept this email address. Use another email address.",
         "password_incorrect": "That password is not correct.",
-        "failed": "Could not request the email address change. Please try again later."
+        "failed": "Could not request the email address change. Please try again later.",
+        "needs_password": "Changing the email address asks for your password, and your account has none. Set one first."
       },
       "password_change": {
         "title": "Change password",
@@ -4195,7 +4209,30 @@
         "changed": "Your password has been changed. Your other devices have been signed out.",
         "password_incorrect": "That password is not correct.",
         "password_unchanged": "Enter a new password that is different from your current one.",
-        "failed": "Could not change your password. Please try again later."
+        "failed": "Could not change your password. Please try again later.",
+        "needs_password": "Your account has no password to change. Set one to sign in with a password as well."
+      },
+      "set_password_link": "Set a password",
+      "linked": {
+        "title": "Linked accounts",
+        "description": "The Google and Microsoft accounts linked to you, and whether you can sign in to this console with them.",
+        "load_failed": "Could not read your linked accounts. Please try again later.",
+        "not_linked": "Not linked",
+        "site_only": "Linked on the site only. Link it here to sign in to this console with it.",
+        "linked_at": "Linked on {$date}",
+        "link": "Link",
+        "link_aria": "Link {$provider}",
+        "link_title": "Link your {$provider} account",
+        "link_description": "Confirm it's you to link {$email}. You can then sign in to this console with it.",
+        "link_description_no_email": "Confirm it's you to link the {$provider} account you just signed in to. You can then sign in to this console with it.",
+        "confirmation_help_totp": "Linking an account also asks for your second factor. Enter the 6-digit code from your authenticator app, or one of your recovery codes.",
+        "confirmation_help_totp_or_passkey": "Linking an account also asks for your second factor. Enter the 6-digit code from your authenticator app or a recovery code, or leave this empty to confirm with one of your passkeys.",
+        "confirmation_help_passkey": "Linking an account also asks for your second factor. Leave this empty to confirm with one of your passkeys, or enter a recovery code if you no longer have them.",
+        "link_expired": "Linking took too long, so nothing was linked. Please start again.",
+        "linked": "Your {$provider} account was linked. You can now sign in with it.",
+        "already_linked": "Your account already has a different {$provider} account linked. Unlink it in your account settings on the site first to link another one.",
+        "unconfirmed": "It could not be confirmed that it's you. Sign in with an account that already signs you in to this console.",
+        "failed": "Could not link the account. Please try again later."
       },
       "mfa": {
         "title": "Two-step verification",
@@ -4875,6 +4912,36 @@
           "client_secret_too_large": "That is too large to be a client secret."
         }
       },
+      "console_sign_in": {
+        "title": "Sign-in to this console",
+        "description": "Members can sign in to this console with Google and Microsoft as well as with a password. The console uses the clients set for readers above, unless you register clients of its own here.",
+        "source": {
+          "own": "Console's own client",
+          "own_description": "Members sign in with {$provider} through the client registered here.",
+          "site": "Readers' client",
+          "site_description": "Members sign in with {$provider} through the client readers use. Register the callback URL below with that client.",
+          "none": "Not offered",
+          "none_description": "There is no {$provider} client, so the console's sign-in screen does not show {$provider}."
+        },
+        "google_callback_url_description": "Add this address to the Authorized redirect URIs of the Web application OAuth client the console uses, in the Google Cloud console. Google sends a member back only to an address listed there.",
+        "microsoft_callback_url_description": "Add this address to the Redirect URIs of a Web platform under Authentication of the app registration the console uses, in the Microsoft Entra admin center, and select ID tokens under Implicit grant and hybrid flows there. Microsoft sends a member back only to an address listed there.",
+        "google_client_id": "Client ID",
+        "google_client_id_description": "The client ID of a Web application OAuth client in the Google Cloud console that only this console uses.",
+        "microsoft_client_id_description": "The application (client) ID in the Overview of an app registration in the Microsoft Entra admin center that only this console uses.",
+        "directory_id": "Directory (tenant) ID",
+        "directory_id_description": "The directory (tenant) ID in the same Overview. Only accounts of this directory can sign in to the console, so a member whose linked account is in another one has to link again.",
+        "directory_id_invalid": "Enter the directory (tenant) ID as the Microsoft Entra admin center shows it, such as 66666666-7777-8888-9999-000000000000.",
+        "submit": "Save the client",
+        "saved": "The client was saved.",
+        "removed": "The client was removed.",
+        "remove": "Remove",
+        "remove_title": "Remove the {$provider} client?",
+        "remove_description": "The console goes back to the {$provider} client readers use. Without one, members can no longer sign in to this console with {$provider}, and anyone who has no password has to set one from the sign-in screen first.",
+        "load_failed": "Could not load the console's sign-in clients. Please try again later.",
+        "save_failed": "Could not save the console's sign-in clients. Please try again later.",
+        "save_conflict": "These settings were changed elsewhere while this page was open, so nothing was saved. Reload the page and try again.",
+        "revision_invalid": "Reload the page before saving."
+      },
       "google_tag": {
         "description": "The site loads the Google tag for the IDs entered here on its pages, except those where readers sign in or pay. Leave both IDs empty to load no tag.",
         "measurement_id": "GA4 measurement ID",
@@ -5142,7 +5209,7 @@
       "app_links_description": "Manage the Android and iOS apps this tenant's links open in.",
       "app_links_error": "Could not display the app link settings",
       "sign_in_title": "Sign-in",
-      "sign_in_description": "Manage the Apple, Google, and Microsoft accounts readers of this tenant can sign in with.",
+      "sign_in_description": "Manage the Apple, Google, and Microsoft accounts readers of this tenant can sign in with, and the Google and Microsoft accounts its members can sign in to this console with.",
       "sign_in_error": "Could not display the sign-in providers",
       "google_tag_title": "Google tag",
       "google_tag_description": "Manage the Google Analytics and Google Tag Manager tag this tenant's site loads.",
@@ -6180,7 +6247,7 @@
     },
     "reauthentication": {
       "title": "Confirm it's you",
-      "description": "Enter your password to continue. A change like this one asks for it again while you are signed in, so that someone else using your session cannot make it.",
+      "description": "A change like this one asks you to confirm it's you while you are signed in, so that someone else using your session cannot make it.",
       "required": "Confirm it's you to make this change.",
       "password_label": "Password",
       "code_label": "Or a code from your authenticator app",
@@ -6192,6 +6259,18 @@
         "password_required": "Enter your password.",
         "invalid_password": "The password is not correct.",
         "failed": "It could not be confirmed that it's you. Try again."
+      },
+      "code_only_label": "Code from your authenticator app",
+      "code_only_description": "A recovery code works too.",
+      "no_proof": "Your account has no password, and this console no longer offers the account you sign in with, so there is no way to confirm it's you. Set a password from the sign-in screen, then try again.",
+      "provider": {
+        "waiting": "Finish signing in with {$provider} in the window that opened.",
+        "blocked": "Your browser blocked the window. Allow pop-ups for this site, then try again.",
+        "unconfirmed": "That is not the {$provider} account linked to yours. Sign in with the linked account."
+      },
+      "window": {
+        "confirmed": "It is confirmed that it's you. Close this window and go back to the console.",
+        "unconfirmed": "It was not confirmed that it's you. Close this window and try again in the console."
       }
     },
     "translations": {

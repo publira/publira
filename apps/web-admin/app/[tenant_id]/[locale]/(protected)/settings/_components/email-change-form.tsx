@@ -4,7 +4,9 @@ import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
+import Link from "next/link";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 
@@ -14,7 +16,8 @@ interface EmailChangeFormProps {
   tenantId: string;
 }
 
-export const EmailChangeForm = ({ tenantId }: EmailChangeFormProps) => (
+/** The section and its heading, around the form or what stands in its place. */
+const EmailChangeSection = ({ children }: { children: ReactNode }) => (
   <ConsoleSection.Root>
     <ConsoleSection.Header>
       <ConsoleSection.Heading>
@@ -30,6 +33,36 @@ export const EmailChangeForm = ({ tenantId }: EmailChangeFormProps) => (
         </ConsoleSection.Description>
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
+    {children}
+  </ConsoleSection.Root>
+);
+
+/**
+ * Stands where the form would for an operator without a password, which the
+ * change is asked for with.
+ */
+export const EmailChangeNeedsPassword = () => (
+  <EmailChangeSection>
+    <p className="text-sm text-muted-foreground">
+      <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
+        <Message message="admin.settings.email_change.needs_password" />
+      </Suspense>
+    </p>
+    <p className="text-sm">
+      <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+        <Link
+          className="text-primary underline underline-offset-4"
+          href="/forgot-password"
+        >
+          <Message message="admin.settings.set_password_link" />
+        </Link>
+      </Suspense>
+    </p>
+  </EmailChangeSection>
+);
+
+export const EmailChangeForm = ({ tenantId }: EmailChangeFormProps) => (
+  <EmailChangeSection>
     <ActionForm.Root action={requestEmailChangeAction} className="grid gap-4">
       <input name="tenant_id" type="hidden" value={tenantId} />
 
@@ -110,5 +143,5 @@ export const EmailChangeForm = ({ tenantId }: EmailChangeFormProps) => (
         </Suspense>
       </div>
     </ActionForm.Root>
-  </ConsoleSection.Root>
+  </EmailChangeSection>
 );

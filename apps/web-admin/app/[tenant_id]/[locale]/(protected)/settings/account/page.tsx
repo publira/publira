@@ -12,16 +12,36 @@ import { Suspense } from "react";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
+import {
+  redirectToLoginIfSessionRejected,
+  requireAdminSession,
+} from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
+import { confirmingProviders, getMyIdentities } from "#lib/identities";
 import { getLocale } from "#lib/locale";
 import { getAdminMfaStatus } from "#lib/mfa";
+import { readPendingLink } from "#lib/pending-link";
+import { CONSOLE_SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
+import { getSignInClients } from "#lib/sign-in-providers";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
-import { EmailChangeForm } from "../_components/email-change-form";
+import {
+  EmailChangeForm,
+  EmailChangeNeedsPassword,
+} from "../_components/email-change-form";
+import { LinkAccountForm } from "../_components/link-account-form";
+import { LinkedAccountNotice } from "../_components/linked-account-notice";
+import {
+  LinkedAccountRow,
+  LinkedAccountsCard,
+} from "../_components/linked-accounts-card";
 import { MfaSettingsCard } from "../_components/mfa-settings-card";
-import { PasswordChangeForm } from "../_components/password-change-form";
+import {
+  PasswordChangeForm,
+  PasswordChangeNeedsPassword,
+} from "../_components/password-change-form";
+import { parseAccountNotice } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -59,16 +79,125 @@ const PasswordChangeFormSkeleton = () => (
   </div>
 );
 
+/**
+ * Changing the address asks for the password, so an operator without one is
+ * told to set it instead. A read that failed leaves the form, whose Action
+ * says what is wrong.
+ */
 const EmailChangeSection = async () => {
   const tenantId = await getTenantId();
+  const result = await getMyIdentities(tenantId);
 
-  return <EmailChangeForm tenantId={tenantId} />;
+  return result.ok && !result.hasPassword ? (
+    <EmailChangeNeedsPassword />
+  ) : (
+    <EmailChangeForm tenantId={tenantId} />
+  );
 };
 
+/** Changing the password asks for the current one, like {@link EmailChangeSection}. */
 const PasswordChangeSection = async () => {
   const tenantId = await getTenantId();
+  const result = await getMyIdentities(tenantId);
 
-  return <PasswordChangeForm tenantId={tenantId} />;
+  return result.ok && !result.hasPassword ? (
+    <PasswordChangeNeedsPassword />
+  ) : (
+    <PasswordChangeForm tenantId={tenantId} />
+  );
+};
+
+const LinkedAccountsError = () => (
+  <SectionError.Root>
+    <SectionError.Heading>
+      <SectionError.Title>
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="admin.settings.section_error" />
+        </Suspense>
+      </SectionError.Title>
+      <SectionError.Description>
+        <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+          <Message message="admin.settings.linked.load_failed" />
+        </Suspense>
+      </SectionError.Description>
+    </SectionError.Heading>
+  </SectionError.Root>
+);
+
+/**
+ * The provider accounts the operator can sign in to the console with, left out
+ * on a tenant that has no client for any provider unless one is still linked.
+ */
+const LinkedAccountsSection = async ({
+  searchParams,
+}: Pick<
+  PageProps<"/[tenant_id]/[locale]/settings/account">,
+  "searchParams"
+>) => {
+  const [tenantId, accessToken] = await Promise.all([
+    getTenantId(),
+    requireAdminSession(),
+  ]);
+
+  const [result, mfa, clients, pending, notice] = await Promise.all([
+    getMyIdentities(tenantId),
+    getAdminMfaStatus(tenantId),
+    getSignInClients(tenantId),
+    readPendingLink(accessToken),
+    searchParams.then(parseAccountNotice),
+  ]);
+
+  if (!result.ok || !mfa.ok) {
+    await redirectToLoginIfSessionRejected(
+      ...[result, mfa].flatMap((read) => (read.ok ? [] : [read]))
+    );
+
+    return <LinkedAccountsError />;
+  }
+
+  const { hasPassword, identities } = result;
+  const offered = new Set(clients.map(({ provider }) => provider));
+
+  const rows = CONSOLE_SIGN_IN_PROVIDERS.flatMap((provider) => {
+    const identity = identities.find((linked) => linked.provider === provider);
+
+    return identity?.consoleLinkedAt || offered.has(provider)
+      ? [{ identity, provider }]
+      : [];
+  });
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return (
+    <LinkedAccountsCard>
+      {notice ? <LinkedAccountNotice {...notice} /> : null}
+      {pending ? (
+        <LinkAccountForm
+          email={pending.email}
+          factors={{
+            authenticator: mfa.status.enabled,
+            passkey: mfa.status.passkeys.length > 0,
+          }}
+          hasPassword={hasPassword}
+          providers={confirmingProviders(identities, clients)}
+          target={pending.identity.provider}
+          tenantId={tenantId}
+        />
+      ) : null}
+      <ul className="divide-y divide-border">
+        {rows.map(({ identity, provider }) => (
+          <LinkedAccountRow
+            identity={identity}
+            key={provider}
+            provider={provider}
+            tenantId={tenantId}
+          />
+        ))}
+      </ul>
+    </LinkedAccountsCard>
+  );
 };
 
 const MfaSection = async () => {
@@ -111,7 +240,9 @@ const MfaSection = async () => {
   );
 };
 
-const AccountSettingsPage = () => (
+const AccountSettingsPage = ({
+  searchParams,
+}: PageProps<"/[tenant_id]/[locale]/settings/account">) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
       <ConsolePage.Heading>
@@ -146,6 +277,17 @@ const AccountSettingsPage = () => (
             <PasswordChangeSection />
           </Suspense>
         </div>
+        <SectionErrorBoundary
+          title={
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="admin.settings.linked.title" />
+            </Suspense>
+          }
+        >
+          <Suspense fallback={null}>
+            <LinkedAccountsSection searchParams={searchParams} />
+          </Suspense>
+        </SectionErrorBoundary>
         <SectionErrorBoundary
           title={
             <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

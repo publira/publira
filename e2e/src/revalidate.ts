@@ -143,3 +143,7 @@ export const tenantSeriesTag = (
   tenantId: string,
   seriesPublicId: string
 ): string => `tenant:${tenantId}:series:${seriesPublicId}`;
+
+/** The tag web-admin holds the providers a tenant's sign-in screen offers under. */
+export const consoleSignInProvidersTag = (tenantId: string): string =>
+  `tenant:${tenantId}:console-sign-in-providers`;

@@ -2,8 +2,8 @@
 title: 租户
 description: 创建租户，选择它的域名、控制台主机和图片主机，之后更改它们，以及暂停或删除租户。
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 安装实例服务的每个出版社都是一个租户，它在自己的域名上拥有公开网站，并在第二个主机名上拥有控制台。`publiractl setup`创建了第一个租户。本页添加下一个租户，并介绍租户创建之后可以更改的内容。
@@ -127,7 +127,7 @@ publiractl tenant update --tenant comics.example.com --name "Example Comics Ltd.
 - 读者和工作人员是在一个主机名上登录的，因此他们需要在新的主机名上重新登录。
 - 工作人员的通行密钥属于控制台的主机，因此改变控制台主机的迁移——新的管理域名，或控制台位于`admin.<domain>`上的租户的新域名——会使它们无法使用，详见[两步验证](./12-security/2-two-step-verification.md#租户工作人员)。
 - 租户的移动应用是为一个主机构建的，并且只打开该主机上的链接。请在其[应用清单](../5-mobile-app/1-app-manifest.md)中填入新的主机，重新构建并提交。
-- 租户控制台为支付显示的**Webhook URL**，以及为使用Apple、Google和Microsoft登录显示的返回URL，都位于该域名上。请向每个服务商注册新的URL。
+- 租户控制台为支付显示的**Webhook URL**，以及为使用Apple、Google和Microsoft登录显示的返回URL，都位于该域名上。请向每个服务商注册新的URL。工作人员用[Google或Microsoft](../4-console/7-sign-in.md#登录控制台)登录控制台所用的**回调URL**位于控制台的主机上，因此请在控制台的主机更改时重新注册。
 - 更改之前发送的邮件链接到旧的主机。
 
 ## 暂停租户

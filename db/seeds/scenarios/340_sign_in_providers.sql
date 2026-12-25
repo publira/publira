@@ -7,8 +7,10 @@
 -- another suite reads can absorb them.
 --
 -- Applying it is also how the suite puts the tenant back: every provider's
--- settings and the brand marks it uploads are deleted, and the tenant keeps
--- the iOS app its app links name.
+-- settings, the console's own clients, and the brand marks it uploads are
+-- deleted, and the tenant keeps the iOS app its app links name. Its admin has a
+-- Google account linked for the console, for the documentation's screenshot of
+-- their linked accounts, which prints the date it was linked.
 -- public_id values are hard-coded in e2e/src/scenarios/sign-in-providers.ts.
 --   tenant SgnnTNNTAAA1 (sign-in.localhost / admin.sign-in.localhost)
 --   admin  SgnnADMNAAA1 (sign-in-admin@example.com)
@@ -98,6 +100,9 @@ WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SgnnTNNTAAA1');
 DELETE FROM tenant_microsoft_sign_in_config
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SgnnTNNTAAA1');
 
+DELETE FROM tenant_console_sign_in_config
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SgnnTNNTAAA1');
+
 DELETE FROM tenant_brand_marks
 WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SgnnTNNTAAA1');
 
@@ -109,3 +114,28 @@ WHERE t.public_id = 'SgnnTNNTAAA1'
 ON CONFLICT (tenant_id) DO UPDATE
 SET ios_team_id = EXCLUDED.ios_team_id,
     ios_bundle_identifier = EXCLUDED.ios_bundle_identifier;
+
+DELETE FROM user_identities
+WHERE user_id IN (SELECT id FROM users WHERE public_id = 'SgnnADMNAAA1');
+
+INSERT INTO user_identities (
+    id,
+    tenant_id,
+    user_id,
+    provider,
+    subject,
+    email_at_link,
+    created_at,
+    console_linked_at
+)
+SELECT
+    '018f1040-0004-7000-8000-000000000001'::uuid,
+    u.tenant_id,
+    u.id,
+    'google',
+    'google-sign-in-admin',
+    'sign-in-admin@example.com',
+    '2026-05-12T03:00:00Z',
+    '2026-05-12T03:00:00Z'
+FROM users u
+WHERE u.public_id = 'SgnnADMNAAA1';

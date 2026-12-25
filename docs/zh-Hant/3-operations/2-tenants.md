@@ -2,8 +2,8 @@
 title: 租戶
 description: 建立租戶、選擇它的網域、主控台主機與圖片主機、之後變更它們，以及暫停或刪除租戶。
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 安裝實例服務的每個出版社都是一個租戶，在自己的網域上有一個公開網站，並在第二個主機名稱上有一個主控台。第一個租戶是由`publiractl setup`建立的。本頁說明如何新增下一個租戶，以及之後可以變更租戶的哪些內容。
@@ -127,7 +127,7 @@ publiractl tenant update --tenant comics.example.com --name "Example Comics Ltd.
 - 讀者與工作人員是在單一主機名稱上登入的，因此他們要在新的主機名稱上重新登入。
 - 工作人員的通行金鑰屬於主控台的主機，因此會變更它的移動（新的管理網域，或主控台位於`admin.<domain>`的租戶換了新網域）會讓這些通行金鑰無法使用，詳見[兩步驟驗證](./12-security/2-two-step-verification.md#租戶工作人員)。
 - 租戶的行動應用程式是為單一主機建置的，而且只會開啟該主機上的連結。請在它的[應用程式資訊清單](../5-mobile-app/1-app-manifest.md)中指定新的主機，重新建置並提交。
-- 租戶主控台為付款顯示的**Webhook URL**，以及它為Apple、Google與Microsoft登入顯示的返回URL，都位於網域上。請向各服務商註冊新的URL。
+- 租戶主控台為付款顯示的**Webhook URL**，以及它為Apple、Google與Microsoft登入顯示的返回URL，都位於網域上。請向各服務商註冊新的URL。工作人員以[Google或Microsoft](../4-console/7-sign-in.md#登入主控台)登入主控台所用的**回呼URL**位於主控台的主機上，因此請在主控台的主機變更時重新註冊。
 - 變更前寄出的郵件會連結到舊的主機。
 
 ## 暫停租戶
