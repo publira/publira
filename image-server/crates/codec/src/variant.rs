@@ -252,7 +252,7 @@ fn recognized(image: &[u8], content_type: &str, limits: &Limits) -> Result<Input
 fn upload_orientation(image: &[u8], input: InputFormat) -> Orientation {
     match input {
         InputFormat::Jpeg => Orientation::read(image),
-        InputFormat::Png | InputFormat::Gif | InputFormat::WebP => Orientation::default(),
+        _ => Orientation::default(),
     }
 }
 
