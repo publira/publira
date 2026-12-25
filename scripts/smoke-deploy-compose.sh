@@ -7,9 +7,10 @@
 # through the edge, that every Publira process passes its healthcheck, that
 # `server` hosts the worker, that neither `server` nor a web app carries a
 # secret in its environment, that the proxy cannot reach the database or
-# Valkey, that only `server` reaches the image processing service, and that
-# image delivery converts an image to WebP and to AVIF and resizes it through
-# libvips.
+# Valkey, and that image delivery converts an image to WebP and to AVIF and
+# resizes it through libvips. Then turn the image processing service on in the
+# install that is already serving, and check that only `server` reaches it and
+# that the same conversions go through it.
 #
 # The stack runs under its own project name, so an install on the same host is
 # left alone, and is always removed with its volumes.
@@ -84,7 +85,7 @@ set_env PUBLIRA_EDGE_SITE_HOSTS "${domain}"
 set_env PUBLIRA_EDGE_ADMIN_HOSTS "admin.${domain}"
 set_env PUBLIRA_EDGE_PLATFORM_HOSTS platform.localhost
 set_env PUBLIRA_TENANT_URL_SCHEME http
-set_env COMPOSE_PROFILES web-platform,email-renderer,image-processor
+set_env COMPOSE_PROFILES web-platform,email-renderer
 set_env PUBLIRA_WEB_PLATFORM_INTERNAL_URL http://web-platform:4100
 set_env PUBLIRA_PLATFORM_APP_URL "http://platform.localhost:${edge_port}"
 set_env PUBLIRA_EMAIL_RENDERER_URL http://email-renderer:8080
@@ -141,21 +142,25 @@ expect_page "Platform Console" "platform.localhost"
 # not pass: `docker compose ps` is where the install's README tells the
 # operator to look. The proxy has no healthcheck of its own. Nothing waits on
 # an optional process, so each may still be starting here.
-for service in server web-storefront web-admin web-platform email-renderer image-processor proxy; do
-  deadline=$((SECONDS + timeout))
-  while health="$(compose ps --all --format '{{.Health}}' "${service}")" &&
-    [ "${health}" = starting ] && [ "${SECONDS}" -lt "${deadline}" ]; do
-    sleep 2
+expect_running() {
+  local service deadline health state restarts want_health
+  for service in "$@"; do
+    deadline=$((SECONDS + timeout))
+    while health="$(compose ps --all --format '{{.Health}}' "${service}")" &&
+      [ "${health}" = starting ] && [ "${SECONDS}" -lt "${deadline}" ]; do
+      sleep 2
+    done
+    state="$(compose ps --all --format '{{.State}}' "${service}")"
+    restarts="$(docker inspect --format '{{.RestartCount}}' "$(compose ps --all -q "${service}")")"
+    want_health=healthy
+    [ "${service}" = proxy ] && want_health=""
+    if [ "${state}" != running ] || [ "${health}" != "${want_health}" ] || [ "${restarts}" != 0 ]; then
+      echo "[deploy-smoke] ERROR: ${service} is ${state}${health:+ (${health})} after ${restarts} restarts" >&2
+      return 1
+    fi
   done
-  state="$(compose ps --all --format '{{.State}}' "${service}")"
-  restarts="$(docker inspect --format '{{.RestartCount}}' "$(compose ps --all -q "${service}")")"
-  want_health=healthy
-  [ "${service}" = proxy ] && want_health=""
-  if [ "${state}" != running ] || [ "${health}" != "${want_health}" ] || [ "${restarts}" != 0 ]; then
-    echo "[deploy-smoke] ERROR: ${service} is ${state}${health:+ (${health})} after ${restarts} restarts" >&2
-    exit 1
-  fi
-done
+}
+expect_running server web-storefront web-admin web-platform email-renderer proxy
 echo "[deploy-smoke] ok: every long-lived process is running, and every Publira process is healthy"
 
 # `server` runs with the worker hosted in it, so it is the one container of the
@@ -248,32 +253,6 @@ if [ "${proxy_networks}" != "${project}_edge " ]; then
 fi
 echo "[deploy-smoke] ok: the proxy reaches server and the web apps, and not the database or Valkey"
 
-# The image processing service is reached from `server` alone: it is on a
-# network with nothing else, and the host publishes no port of it.
-# shellcheck disable=SC2016 # expanded inside the container
-if ! compose exec -T server bash -c '
-  exec 3<>/dev/tcp/image-processor/8090 &&
-    printf "GET /readyz HTTP/1.0\r\nHost: image-processor\r\n\r\n" >&3 &&
-    read -r _ status _ <&3 && [ "${status}" = 200 ]'; then
-  echo "[deploy-smoke] ERROR: server cannot reach image-processor" >&2
-  exit 1
-fi
-image_processor="$(compose ps -q image-processor)"
-image_processor_networks="$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "${image_processor}")"
-image_processor_address="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${image_processor}")"
-image_processor_ports="$(docker port "${image_processor}")"
-if [ "${image_processor_networks}" != "${project}_image-processor " ] || [ -n "${image_processor_ports}" ]; then
-  echo "[deploy-smoke] ERROR: image-processor is on ${image_processor_networks}and publishes ${image_processor_ports:-nothing}, want ${project}_image-processor alone and no port" >&2
-  exit 1
-fi
-for host in image-processor "${image_processor_address}"; do
-  if from_proxy "http://${host}:8090/livez"; then
-    echo "[deploy-smoke] ERROR: the proxy reaches image-processor at ${host}" >&2
-    exit 1
-  fi
-done
-echo "[deploy-smoke] ok: server reaches the image processing service, and the proxy does not"
-
 # Image delivery converts and resizes through libvips, which the server binary
 # links with CGO, so a server image whose runtime libvips does not match the
 # one it was built against fails here and nowhere above, and so does one
@@ -321,15 +300,6 @@ webp_width() {
   esac
 }
 
-answer="$(curl -sS -o "${work}/logo.webp" -w '%{http_code} %{content_type}' -H 'Accept: image/webp' \
-  --resolve "${domain}:${edge_port}:127.0.0.1" "http://${domain}:${edge_port}/images/tenants/${image_id}/logo?w=16&fit=scale-down" || true)"
-width="$(webp_width "${work}/logo.webp")"
-if [ "${answer}" != "200 image/webp" ] || [ "${width}" != 16 ]; then
-  echo "[deploy-smoke] ERROR: image delivery answered ${answer:-nothing} at width ${width:-unknown}, want 200 image/webp at width 16" >&2
-  exit 1
-fi
-echo "[deploy-smoke] ok: image delivery resized a 64px PNG to a 16px WebP"
-
 # Prints the width of an AVIF file, from the first image spatial extents
 # (`ispe`) property it carries, or nothing for anything else.
 avif_width() {
@@ -360,19 +330,85 @@ label_image_id="$(compose exec -T postgres psql -U postgres -d publira -v ON_ERR
   FROM image
   RETURNING label_image_id")"
 
-# The `Accept` Chromium sends for an image; Firefox and Safari list image/avif
-# too.
-answer="$(curl -sS -o "${work}/label.avif" -w '%{http_code} %{content_type}' \
-  -H 'Accept: image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8' \
-  --resolve "${domain}:${edge_port}:127.0.0.1" "http://${domain}:${edge_port}/images/labels/${label_image_id}/landscape/64?w=16&fit=scale-down" || true)"
-width="$(avif_width "${work}/label.avif")"
-if [ "${answer}" != "200 image/avif" ] || [ "${width}" != 16 ]; then
-  echo "[deploy-smoke] ERROR: image delivery answered ${answer:-nothing} at width ${width:-unknown}, want 200 image/avif at width 16" >&2
+# Requests an image through the edge into the file given, and prints the status
+# and the content type it is answered with.
+fetch_image() {
+  local file="$1" accept="$2" path="$3"
+  curl -sS -o "${file}" -w '%{http_code} %{content_type}' -H "Accept: ${accept}" \
+    --resolve "${domain}:${edge_port}:127.0.0.1" "http://${domain}:${edge_port}/images/${path}" || true
+}
+
+# Requests the logo as a WebP and the label image as an AVIF at the width
+# given, which no earlier request asked for, so that neither is answered from
+# the conversion cache.
+expect_converted() {
+  local converter="$1" want="$2" answer width failures
+  answer="$(fetch_image "${work}/logo.webp" image/webp "tenants/${image_id}/logo?w=${want}&fit=scale-down")"
+  width="$(webp_width "${work}/logo.webp")"
+  if [ "${answer}" != "200 image/webp" ] || [ "${width}" != "${want}" ]; then
+    echo "[deploy-smoke] ERROR: image delivery through ${converter} answered ${answer:-nothing} at width ${width:-unknown}, want 200 image/webp at width ${want}" >&2
+    return 1
+  fi
+  # The `Accept` Chromium sends for an image; Firefox and Safari list
+  # image/avif too.
+  answer="$(fetch_image "${work}/label.avif" 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8' \
+    "labels/${label_image_id}/landscape/64?w=${want}&fit=scale-down")"
+  width="$(avif_width "${work}/label.avif")"
+  if [ "${answer}" != "200 image/avif" ] || [ "${width}" != "${want}" ]; then
+    echo "[deploy-smoke] ERROR: image delivery through ${converter} answered ${answer:-nothing} at width ${width:-unknown}, want 200 image/avif at width ${want}" >&2
+    return 1
+  fi
+  if failures="$(compose logs --no-color server | grep -E 'failed to convert|the image processing service refused')"; then
+    echo "[deploy-smoke] ERROR: server logged a failed conversion:" >&2
+    echo "${failures}" >&2
+    return 1
+  fi
+  echo "[deploy-smoke] ok: image delivery through ${converter} resized a 64px PNG to a ${want}px WebP and a 64px JPEG to a ${want}px AVIF"
+}
+expect_converted libvips 16
+
+# The image processing service, turned on in the install that is already
+# serving, the way docs/en/2-deployments/3-docker-compose.md describes.
+echo "[deploy-smoke] turning the image processing service on"
+set_env COMPOSE_PROFILES web-platform,email-renderer,image-processor
+set_env PUBLIRA_IMAGE_PROCESSOR_URL http://image-processor:8090
+compose up -d
+expect_running server image-processor
+
+# The image processing service is reached from `server` alone: it is on a
+# network with nothing else, and the host publishes no port of it.
+# shellcheck disable=SC2016 # expanded inside the container
+if ! compose exec -T server bash -c '
+  exec 3<>/dev/tcp/image-processor/8090 &&
+    printf "GET /readyz HTTP/1.0\r\nHost: image-processor\r\n\r\n" >&3 &&
+    read -r _ status _ <&3 && [ "${status}" = 200 ]'; then
+  echo "[deploy-smoke] ERROR: server cannot reach image-processor" >&2
   exit 1
 fi
-if failures="$(compose logs --no-color server | grep -F 'failed to convert image')"; then
-  echo "[deploy-smoke] ERROR: server logged a failed conversion:" >&2
-  echo "${failures}" >&2
+image_processor="$(compose ps -q image-processor)"
+image_processor_networks="$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "${image_processor}")"
+image_processor_address="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${image_processor}")"
+image_processor_ports="$(docker port "${image_processor}")"
+if [ "${image_processor_networks}" != "${project}_image-processor " ] || [ -n "${image_processor_ports}" ]; then
+  echo "[deploy-smoke] ERROR: image-processor is on ${image_processor_networks}and publishes ${image_processor_ports:-nothing}, want ${project}_image-processor alone and no port" >&2
   exit 1
 fi
-echo "[deploy-smoke] ok: image delivery resized a 64px JPEG to a 16px AVIF"
+for host in image-processor "${image_processor_address}"; do
+  if from_proxy "http://${host}:8090/livez"; then
+    echo "[deploy-smoke] ERROR: the proxy reaches image-processor at ${host}" >&2
+    exit 1
+  fi
+done
+echo "[deploy-smoke] ok: server reaches the image processing service, and the proxy does not"
+
+expect_converted image-processor 24
+
+# With the service stopped, `server` delivers the image as it is stored, so a
+# conversion it still made itself would be answered here as a WebP.
+compose stop image-processor > /dev/null
+answer="$(fetch_image "${work}/logo.original" image/webp "tenants/${image_id}/logo?w=32&fit=scale-down")"
+if [ "${answer}" != "200 image/png" ] || ! cmp -s "${work}/logo.png" "${work}/logo.original"; then
+  echo "[deploy-smoke] ERROR: image delivery answered ${answer:-nothing} with image-processor stopped, want the stored PNG" >&2
+  exit 1
+fi
+echo "[deploy-smoke] ok: image delivery converts through the image processing service alone, and answers the original without it"

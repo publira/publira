@@ -523,4 +523,4 @@ kubectl logs job/publiractl-setup
 
 ## 后续步骤
 
-[边缘](../4-edge/index.md)完整说明了Gateway或Ingress必须做的事情，[监控](../../3-operations/11-monitoring.md)说明了安装实例开始提供服务后要关注什么。每个进程读取的变量见[部署参考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)；可选进程按照[启用可选进程](../2-installing.md#启用可选进程)的说明开启，每个都像上面那样作为一个Deployment和一个Service运行。不要给`image-processor`任何Secret，也不要从边缘路由到它；[按它同时处理的图片数量](../2-installing.md#使用image-processor提供图片处理服务)设置内存限制，并用一个NetworkPolicy只允许来自`publira-server`的Pod访问端口`8090`。
+[边缘](../4-edge/index.md)完整说明了Gateway或Ingress必须做的事情，[监控](../../3-operations/11-monitoring.md)说明了安装实例开始提供服务后要关注什么。每个进程读取的变量见[部署参考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)；可选进程按照[启用可选进程](../2-installing.md#启用可选进程)的说明开启，每个都像上面那样作为一个Deployment和一个Service运行。`image-processor`就绪后，将`publira-server`的`PUBLIRA_IMAGE_PROCESSOR_URL`设为`http://image-processor:8090`。不要给它任何Secret，也不要从边缘路由到它；[按它同时处理的图片数量](../2-installing.md#使用image-processor提供图片处理服务)设置内存限制，并用一个NetworkPolicy只允许来自`publira-server`的Pod访问端口`8090`。如果您还运行[在Kubernetes上运维](./2-operating.md)中的`publira-storefront`和`publira-images`，请在它们上面也设置该变量，并允许它们的Pod访问。

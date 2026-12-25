@@ -149,7 +149,7 @@ The optional processes run when `COMPOSE_PROFILES` names them, as a comma-separa
 | --- | --- | --- |
 | `email-renderer` | An HTML part in every mail | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
 | `web-platform` | The Platform Console | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`, `PUBLIRA_PLATFORM_APP_URL` set to the address operators open it at, such as `https://platform.example.com`, and `PUBLIRA_EDGE_PLATFORM_HOSTS` set to the host name in that address, such as `platform.example.com`. `env generate` already filled in its session key, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, and its service token, `PUBLIRA_PLATFORM_SERVICE_TOKEN` |
-| `image-processor` | The image processing service, a process that converts images apart from `server` | Nothing it needs. `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` and `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH` bound its memory, which grows with the CPUs of the host while the first is empty |
+| `image-processor` | The image processing service, a process that converts images apart from `server` | `PUBLIRA_IMAGE_PROCESSOR_URL=http://image-processor:8090`. `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` and `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH` bound its memory, which grows with the CPUs of the host while `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` is empty |
 
 For example, to run the first two:
 
@@ -159,7 +159,7 @@ COMPOSE_PROFILES=web-platform,email-renderer
 
 `docker compose` does not stop on an empty `PUBLIRA_WEB_PLATFORM_AUTH_SECRET` or `PUBLIRA_PLATFORM_SERVICE_TOKEN`, since they only matter when the profile runs, but no operator can sign in to the Platform Console without the first, and `web-platform` does not start without the second, so keep the values `env generate` wrote. Its host name also needs DNS pointing at the host, and with `PUBLIRA_EDGE_ACME_EMAIL` set the proxy obtains its certificate with the others.
 
-Running `image-processor` changes nothing about how images are delivered: `server` converts them itself. Before you run it on a host with little memory for its CPUs, set the two variables as [The image processing service with `image-processor`](./2-installing.md#the-image-processing-service-with-image-processor) works out.
+Images go through `image-processor` only with both its profile and `PUBLIRA_IMAGE_PROCESSOR_URL`. With the profile alone, `server` goes on converting them itself; with the variable alone, it delivers them as they are stored, neither converted nor resized. Before you run it on a host with little memory for its CPUs, set the two variables that bound its memory as [The image processing service with `image-processor`](./2-installing.md#the-image-processing-service-with-image-processor) works out.
 
 You can choose these now or later. To turn one on in an install that is already running, add it to `COMPOSE_PROFILES`, set its variables, and run `docker compose up -d` again: it starts the new process and restarts the ones whose variables changed. What each process does once it runs is in [Turning on the optional processes](./2-installing.md#turning-on-the-optional-processes).
 

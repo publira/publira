@@ -17,6 +17,7 @@
 #   rolled-back     the published web apps again, as an operator rolls one back
 #   server-first    the candidate's server, called by the published web apps
 #   candidate       every process of the candidate
+#   image-processor the candidate with the image processing service turned on
 #   restored        the published release again, on the backup restored the
 #                   way "Go back to the release you ran" does
 #
@@ -187,7 +188,9 @@ in_dir "${previous_dir}" up -d
 # process passes its healthcheck; the proxy has none.
 wait_healthy() {
   local dir="$1" service deadline health state restarts want
-  for service in server web-storefront web-admin proxy; do
+  local services=(server web-storefront web-admin proxy)
+  [ -z "$(in_dir "${dir}" ps --all -q image-processor 2> /dev/null)" ] || services+=(image-processor)
+  for service in "${services[@]}"; do
     deadline=$((SECONDS + timeout))
     while health="$(in_dir "${dir}" ps --all --format '{{.Health}}' "${service}")" &&
       [ "${health}" != healthy ] && [ "${service}" != proxy ] && [ "${SECONDS}" -lt "${deadline}" ]; do
@@ -319,6 +322,20 @@ if [[ -n "$(in_dir "${candidate_dir}" ps --all -q image-processor)" ]]; then
   fail "the upgrade started image-processor, which the install's .env does not name"
 fi
 log "ok: images are delivered without the image processing service"
+
+# The service turned on in the upgraded install. `server` answers a conversion
+# the service fails with the original, which the check sees as an image too, so
+# its log is what tells the two apart. That a conversion goes through the
+# service at all is `pnpm smoke:deploy`'s to check.
+set_env "${candidate_dir}/.env" COMPOSE_PROFILES image-processor
+set_env "${candidate_dir}/.env" PUBLIRA_IMAGE_PROCESSOR_URL http://image-processor:8090
+in_dir "${candidate_dir}" up -d
+check "${candidate_dir}" image-processor "$(joined "${steps_done[@]}")"
+if failures="$(in_dir "${candidate_dir}" logs --no-color server | grep 'level=ERROR.*the image processing service')"; then
+  echo "${failures}" >&2
+  fail "server logged a failure of the image processing service"
+fi
+log "ok: images are delivered with the image processing service turned on"
 
 version="$(in_dir "${candidate_dir}" run --rm publiractl db version)"
 migrations=(db/migrations/*.up.sql)

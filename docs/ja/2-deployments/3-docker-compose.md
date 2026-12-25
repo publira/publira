@@ -156,7 +156,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 | --- | --- | --- |
 | `email-renderer` | すべてのメールに付くHTMLパート | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
 | `web-platform` | プラットフォーム管理画面 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`と、オペレーターがプラットフォーム管理画面を開くアドレス (`https://platform.example.com`など) を入れた`PUBLIRA_PLATFORM_APP_URL`と、そのアドレスのホスト名 (`platform.example.com`など) を入れた`PUBLIRA_EDGE_PLATFORM_HOSTS`。セッションキーの`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`とサービストークンの`PUBLIRA_PLATFORM_SERVICE_TOKEN`は`env generate`が設定済みです |
-| `image-processor` | 画像処理サービス。`server`とは別のプロセスで画像を変換します | 必須のものはありません。使うメモリの上限は`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`と`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`で決まり、`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`が空の間はホストのCPUの数に応じて増えます |
+| `image-processor` | 画像処理サービス。`server`とは別のプロセスで画像を変換します | `PUBLIRA_IMAGE_PROCESSOR_URL=http://image-processor:8090`。使うメモリの上限は`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`と`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`で決まり、`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`が空の間はホストのCPUの数に応じて増えます |
 
 たとえば上の2つを動かすなら、次のように設定します。
 
@@ -166,7 +166,7 @@ COMPOSE_PROFILES=web-platform,email-renderer
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`と`PUBLIRA_PLATFORM_SERVICE_TOKEN`はこのプロファイルを動かすときにしか使わないので、空でも`docker compose`は止まりません。ただ、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`がないとどのオペレーターもプラットフォーム管理画面にログインできず、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がないと`web-platform`が起動しません。`env generate`が書いた値を残しておいてください。プラットフォーム管理画面のホスト名にも、このホストに向けたDNSレコードが必要です。`PUBLIRA_EDGE_ACME_EMAIL`を設定していれば、プロキシはほかのホスト名と一緒にこのホスト名の証明書も取得します。
 
-`image-processor`を動かしても、画像の配信は変わりません。画像は`server`が自分で変換します。CPUの数の割にメモリが少ないホストでは、動かす前に2つの変数を設定してください。値の決め方は[`image-processor`による画像処理サービス](./2-installing.md#image-processorによる画像処理サービス)で説明しています。
+画像の変換が`image-processor`に移るのは、プロファイルと`PUBLIRA_IMAGE_PROCESSOR_URL`の両方を設定したときだけです。プロファイルだけなら、これまでどおり`server`が自分で変換します。環境変数だけなら、`server`は画像を変換も縮小もせず、保存されているまま配信します。CPUの数の割にメモリが少ないホストでは、動かす前に、メモリの上限を決める2つの変数を設定してください。値の決め方は[`image-processor`による画像処理サービス](./2-installing.md#image-processorによる画像処理サービス)で説明しています。
 
 追加のプロセスは、今選んでもあとから選んでも構いません。稼働中のPubliraで有効にするには、`COMPOSE_PROFILES`に加えて必要な変数を設定し、もう一度`docker compose up -d`を実行します。新しいプロセスが起動し、変数が変わったプロセスは再起動します。各プロセスが動き始めてからのことは[追加のプロセスを有効にする](./2-installing.md#追加のプロセスを有効にする)で説明しています。
 

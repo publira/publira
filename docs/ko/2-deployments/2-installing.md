@@ -159,12 +159,13 @@ docker run --rm -it \
 
 ### `image-processor`로 이미지 처리 서비스 실행하기
 
-`image-processor`는 이미지를 별도의 프로세스에서 변환합니다. 업로드된 파일을 디코딩하는 네이티브 코덱을 `publira server`와 분리해 실행하기 위한 것입니다. 이 서비스를 호출하는 것은 `publira server`뿐이며, `PUBLIRA_IMAGE_PROCESSOR_URL`로 서비스의 주소를 지정하면 호출하기 시작합니다. 자세한 내용은 [`publira server` 레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)에 있습니다. 이 환경 변수가 없으면 서비스가 실행 중이든 아니든 `publira server`가 모든 이미지를 직접 변환합니다. 실행하려면 다음을 수행하세요.
+`image-processor`는 이미지를 별도의 프로세스에서 변환합니다. 업로드된 파일을 디코딩하는 네이티브 코덱을 `publira server`와 분리해 실행하기 위한 것입니다. 이 서비스를 호출하는 것은 `publira server`뿐이며, `PUBLIRA_IMAGE_PROCESSOR_URL`로 서비스의 주소를 지정하면 호출하기 시작합니다. 이 환경 변수가 없으면 서비스가 실행 중이든 아니든 `publira server`가 모든 이미지를 직접 변환합니다. 실행하려면 다음을 수행하세요.
 
 - `ghcr.io/publira/image-processor:<tag>`를 인수 없이 시작합니다. 포트 `8090`에서 요청을 받습니다.
 - `publira server`만 접근할 수 있게 합니다. 누가 보냈는지 확인하지 않고 받은 것을 모두 변환하므로, 사설 네트워크 안에 두고 엣지에서 절대 라우팅하지 마세요.
 - 시크릿도, 데이터베이스 URL도, 오브젝트 스토리지의 자격 증명도 주지 않습니다. 처리할 이미지는 모두 요청에 담겨 오고, 서비스는 아무것도 저장하지 않습니다.
 - 동시에 처리하는 이미지 수에 맞춰 메모리를 할당합니다.
+- 준비가 끝나면 `publira server`의 `PUBLIRA_IMAGE_PROCESSOR_URL`을 `http://image-processor:8090`처럼 사설 네트워크에서의 주소로 설정하고 `publira server`를 다시 시작합니다. [서버를 역할별로 나누었다면](./7-scaling-out.md#역할별로-서버-나누기) 이미지를 제공하는 모든 프로세스에 설정합니다.
 
 동시에 처리하는 이미지 수는 `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`이며, 설정하지 않으면 사용할 수 있는 CPU 수와 같습니다. 그 수를 넘어 대기시키는 요청 수는 `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`이며, 설정하지 않으면 32입니다. 둘을 모두 넘는 요청은 거부됩니다. 이 두 값이 메모리의 상한을 정합니다.
 
@@ -173,6 +174,8 @@ concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
 ```
 
 동시 처리 수(concurrency)가 2이고 대기 수(queue depth)가 8이면 상한은 4.25GiB입니다. 1.5GiB는 받아들이는 가장 큰 이미지인 4,000만 화소 이미지가 사용할 수 있는 양이며, 600만 화소의 에피소드 페이지는 그 10분의 1 정도를 사용합니다. 따라서 상한보다 적은 메모리를 할당해도 되지만, 이미지를 처리하다 할당량을 넘으면 플랫폼이 프로세스를 강제 종료하고 그 프로세스가 가지고 있던 요청은 모두 실패합니다. CPU가 많은 호스트에서 작은 컨테이너를 실행한다면 기본값으로 두지 말고 동시 처리 수를 줄이세요.
+
+이때부터 설치 환경이 전달하는 이미지는 이 서비스가 변환하고 크기를 조정합니다. 아직 에피소드를 열 수 없는 독자에게 보여 주는, 앞쪽 페이지를 흐리게 처리한 이미지도 이 서비스가 만듭니다. 브라우저와 앱이 받는 이미지의 형식과 크기는 이전과 같습니다. 누가 이미지를 볼 수 있는지 판단하고, 변환된 이미지를 캐시에 보관하고, 업로드된 이미지를 처리하는 일은 계속 `publira server`가 합니다. 이제 이미지 전달은 이 서비스에 의존합니다. 서비스가 응답하지 않는 동안 `publira server`는 캐시에 없는 이미지를 변환하거나 크기를 조정하지 않고 저장된 그대로 전달하며, 흐리게 처리한 이미지는 표시하지 않습니다. 서비스가 다시 응답하면 곧바로 변환도 재개됩니다. 실패의 종류별 응답은 [`publira server` 레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)에 정리되어 있습니다.
 
 같은 포트에서 `/livez`와 `/readyz`에 응답하고 트레이스도 내보내며, 이는 [모니터링](../3-operations/11-monitoring.md)에서 설명합니다. 포트 등 그 밖의 환경 변수는 [서비스 레퍼런스](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)에 있습니다.
 

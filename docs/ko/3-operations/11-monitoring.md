@@ -108,6 +108,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | `auditlog: queue is full; dropping entry`, `auditlog: failed to persist; dropping entry` | `publira server` | 테넌트나 플랫폼의 감사 로그 항목을 잃었습니다 |
 | `readiness check failed` | `publira server`, `publira worker` | 이름이 표시된 확인 항목이 실패했습니다. 이유는 `error` 필드에 있습니다 |
 | `opentelemetry error` | `publira server`, `publira worker` | 메트릭이나 트레이스를 내보내지 못했습니다. 대개 수집기에 접근할 수 없기 때문입니다 |
+| `failed to convert through the image processing service`의 반복 | `publira server` | `image-processor`에 접근할 수 없거나, 과부하 상태이거나, 실패하고 있습니다. 다시 응답할 때까지 이미지는 변환이나 크기 조정 없이 저장된 그대로 전달됩니다 |
 | `failed to initialize …` | `publira server`, `publira worker` | 프로세스가 시작하지 못하고 종료되었습니다. 오케스트레이터가 재시작하지만, 원인이 해결될 때까지 같은 줄이 다시 나타납니다 |
 
 워커의 예약 작업이 로그와 `river_job` 테이블에 실패를 기록하는 방식은 [작업의 실패가 기록되는 곳](./10-scheduled-jobs.md#작업의-실패가-기록되는-곳)에 있습니다.
