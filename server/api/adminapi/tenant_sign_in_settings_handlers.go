@@ -10,6 +10,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
+	"github.com/publira/publira/server/internal/consolesignin"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -143,6 +144,11 @@ func (s *adminServer) UpdateTenantSignInSettings(
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
 
+	// The console signs staff in with these clients too, so the save may not
+	// take the last one from a console that takes no password.
+	if err := consolesignin.Lock(ctx, txq, tenant.ID); err != nil {
+		return nil, s.internalDBError(ctx, "failed to lock the console sign-in for the tenant sign-in settings", err, "tenant_id", tenant.ID.String())
+	}
 	cfg, changed, err := signin.NewSettings(txq, s.encryptor).Update(ctx, tenant.ID, input)
 	if err != nil {
 		if mapped := mapSignInSettingsUpdateError(err); mapped != nil {
@@ -152,6 +158,12 @@ func (s *adminServer) UpdateTenantSignInSettings(
 	}
 	if !changed {
 		return &publiraadminv1.UpdateTenantSignInSettingsResponse{Settings: tenantSignInSettingsToProto(cfg)}, nil
+	}
+	if err := consolesignin.KeepAClient(ctx, txq, tenant.ID); err != nil {
+		if errors.Is(err, consolesignin.ErrClientRequired) {
+			return nil, signInClientRequiredError(err)
+		}
+		return nil, s.internalDBError(ctx, "failed to check the clients the console signs in with", err, "tenant_id", tenant.ID.String())
 	}
 	if err := auditlog.WriteTenant(ctx, txq, s.logger, auditlog.TenantEntry{
 		TenantID:    tenant.ID,

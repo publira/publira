@@ -104,7 +104,7 @@ Place an RPC there by asking whether, made by someone holding nothing but the se
 | What it does | What is placed there |
 | --- | --- |
 | Gives someone a way into the tenant that outlasts the session | Giving a console role at once or by invitation, changing one, issuing an API key |
-| Points the tenant's money, mail, events, or sign-ins somewhere else, or replaces a credential the tenant holds with another service | The payment providers and the app store settings, the SMTP, inbound mail, and mail event settings, push credentials, the Apple, Google, and Microsoft sign-in settings of the site and of the console, a webhook endpoint's address and its signing secret |
+| Points the tenant's money, mail, events, or sign-ins somewhere else, or replaces a credential the tenant holds with another service | The payment providers and the app store settings, the SMTP, inbound mail, and mail event settings, push credentials, the Apple, Google, and Microsoft sign-in settings of the site and of the console, whether the console takes a password, a webhook endpoint's address and its signing secret |
 | Moves money out | Refunds |
 | Takes a reader's account, or what protects it, away from its owner | Deleting a reader, removing a reader's two-step verification |
 

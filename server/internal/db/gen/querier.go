@@ -4751,6 +4751,12 @@ type Querier interface {
 	// A locale with no row has nothing to lock, and its first save inserts it
 	// through the upsert.
 	LockTenantConfigTranslation(ctx context.Context, arg LockTenantConfigTranslationParams) (TenantConfigTranslation, error)
+	// Serializes, for the rest of the transaction, the writes that decide whether
+	// a tenant's staff can sign in to its console: turning the password sign-in
+	// off, and removing a client, the site's included. Each checks what the other
+	// writes in another table, so two of them at once would both pass and leave the
+	// console with no way in.
+	LockTenantConsoleSignIn(ctx context.Context, tenantID uuid.UUID) error
 	// Reads the row for update, so the revision a save compares against, and the
 	// stored secrets it carries forward, cannot change before the write.
 	LockTenantConsoleSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantConsoleSignInConfig, error)

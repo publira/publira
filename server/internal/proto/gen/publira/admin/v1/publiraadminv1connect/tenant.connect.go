@@ -538,7 +538,8 @@ type TenantSettingsServiceClient interface {
 	// Minimum role: tenant_admin.
 	GetTenantConsoleSignInSettings(context.Context, *v1.GetTenantConsoleSignInSettingsRequest) (*v1.GetTenantConsoleSignInSettingsResponse, error)
 	// Whoever holds the client a member signs in through is handed ID tokens that
-	// sign in as them.
+	// sign in as them, and turning the password sign-in off decides who can sign
+	// in at all.
 	//
 	// Requires a recent re-authentication.
 	// Minimum role: tenant_admin.
@@ -652,7 +653,8 @@ type TenantSettingsServiceHandler interface {
 	// Minimum role: tenant_admin.
 	GetTenantConsoleSignInSettings(context.Context, *v1.GetTenantConsoleSignInSettingsRequest) (*v1.GetTenantConsoleSignInSettingsResponse, error)
 	// Whoever holds the client a member signs in through is handed ID tokens that
-	// sign in as them.
+	// sign in as them, and turning the password sign-in off decides who can sign
+	// in at all.
 	//
 	// Requires a recent re-authentication.
 	// Minimum role: tenant_admin.

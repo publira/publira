@@ -691,6 +691,18 @@ export const AuditActionSelect = ({ defaultValue }: AuditActionSelectProps) => {
               value: "tenant_console_sign_in_settings_updated",
             },
             {
+              label: t(
+                "admin.audit.actions.tenant_console_password_sign_in_disabled"
+              ),
+              value: "tenant_console_password_sign_in_disabled",
+            },
+            {
+              label: t(
+                "admin.audit.actions.tenant_console_password_sign_in_enabled"
+              ),
+              value: "tenant_console_password_sign_in_enabled",
+            },
+            {
               label: t("admin.audit.actions.api_key_created"),
               value: "api_key_created",
             },

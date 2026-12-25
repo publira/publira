@@ -13,7 +13,7 @@ import (
 )
 
 const GetTenantConsoleSignInConfig = `-- name: GetTenantConsoleSignInConfig :one
-SELECT tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at
+SELECT tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
 FROM tenant_console_sign_in_config
 WHERE tenant_id = $1
 `
@@ -35,6 +35,7 @@ func (q *Queries) GetTenantConsoleSignInConfig(ctx context.Context, tenantID uui
 		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordSignInDisabled,
 	)
 	return i, err
 }
@@ -48,6 +49,7 @@ INSERT INTO tenant_console_sign_in_config (
         microsoft_directory_id,
         microsoft_client_secret_encrypted,
         microsoft_client_secret_hint,
+        password_sign_in_disabled,
         tenant_id
     )
 VALUES (
@@ -58,9 +60,10 @@ VALUES (
         $5,
         $6,
         $7,
-        $8
+        $8,
+        $9
     )
-RETURNING tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at
+RETURNING tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
 `
 
 type InsertTenantConsoleSignInConfigParams struct {
@@ -71,6 +74,7 @@ type InsertTenantConsoleSignInConfigParams struct {
 	MicrosoftDirectoryID           sql.NullString `json:"microsoft_directory_id"`
 	MicrosoftClientSecretEncrypted sql.NullString `json:"microsoft_client_secret_encrypted"`
 	MicrosoftClientSecretHint      sql.NullString `json:"microsoft_client_secret_hint"`
+	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
 	TenantID                       uuid.UUID      `json:"tenant_id"`
 }
 
@@ -86,6 +90,7 @@ func (q *Queries) InsertTenantConsoleSignInConfig(ctx context.Context, arg Inser
 		arg.MicrosoftDirectoryID,
 		arg.MicrosoftClientSecretEncrypted,
 		arg.MicrosoftClientSecretHint,
+		arg.PasswordSignInDisabled,
 		arg.TenantID,
 	)
 	var i TenantConsoleSignInConfig
@@ -101,12 +106,27 @@ func (q *Queries) InsertTenantConsoleSignInConfig(ctx context.Context, arg Inser
 		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordSignInDisabled,
 	)
 	return i, err
 }
 
+const LockTenantConsoleSignIn = `-- name: LockTenantConsoleSignIn :exec
+SELECT pg_advisory_xact_lock(hashtextextended('tenant-console-sign-in:' || $1::uuid::text, 0))
+`
+
+// Serializes, for the rest of the transaction, the writes that decide whether
+// a tenant's staff can sign in to its console: turning the password sign-in
+// off, and removing a client, the site's included. Each checks what the other
+// writes in another table, so two of them at once would both pass and leave the
+// console with no way in.
+func (q *Queries) LockTenantConsoleSignIn(ctx context.Context, tenantID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, LockTenantConsoleSignIn, tenantID)
+	return err
+}
+
 const LockTenantConsoleSignInConfig = `-- name: LockTenantConsoleSignInConfig :one
-SELECT tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at
+SELECT tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
 FROM tenant_console_sign_in_config
 WHERE tenant_id = $1
 FOR UPDATE
@@ -129,6 +149,7 @@ func (q *Queries) LockTenantConsoleSignInConfig(ctx context.Context, tenantID uu
 		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordSignInDisabled,
 	)
 	return i, err
 }
@@ -142,10 +163,11 @@ SET google_client_id = $1,
     microsoft_directory_id = $5,
     microsoft_client_secret_encrypted = $6,
     microsoft_client_secret_hint = $7,
+    password_sign_in_disabled = $8,
     revision = revision + 1,
     updated_at = NOW()
-WHERE tenant_id = $8
-RETURNING tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at
+WHERE tenant_id = $9
+RETURNING tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, microsoft_client_id, microsoft_directory_id, microsoft_client_secret_encrypted, microsoft_client_secret_hint, revision, created_at, updated_at, password_sign_in_disabled
 `
 
 type UpdateTenantConsoleSignInConfigParams struct {
@@ -156,6 +178,7 @@ type UpdateTenantConsoleSignInConfigParams struct {
 	MicrosoftDirectoryID           sql.NullString `json:"microsoft_directory_id"`
 	MicrosoftClientSecretEncrypted sql.NullString `json:"microsoft_client_secret_encrypted"`
 	MicrosoftClientSecretHint      sql.NullString `json:"microsoft_client_secret_hint"`
+	PasswordSignInDisabled         bool           `json:"password_sign_in_disabled"`
 	TenantID                       uuid.UUID      `json:"tenant_id"`
 }
 
@@ -170,6 +193,7 @@ func (q *Queries) UpdateTenantConsoleSignInConfig(ctx context.Context, arg Updat
 		arg.MicrosoftDirectoryID,
 		arg.MicrosoftClientSecretEncrypted,
 		arg.MicrosoftClientSecretHint,
+		arg.PasswordSignInDisabled,
 		arg.TenantID,
 	)
 	var i TenantConsoleSignInConfig
@@ -185,6 +209,7 @@ func (q *Queries) UpdateTenantConsoleSignInConfig(ctx context.Context, arg Updat
 		&i.Revision,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PasswordSignInDisabled,
 	)
 	return i, err
 }

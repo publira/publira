@@ -384,3 +384,38 @@ func TestTenantListHelpNamesBothFormats(t *testing.T) {
 		}
 	}
 }
+
+func TestTenantEnablePasswordSignIn(t *testing.T) {
+	pg := startPlatformDB(t)
+	tenant := pg.SeedTenant(t, "TENANTAAAAAA", "tenant-a.example.com", "Tenant A")
+	other := pg.SeedTenant(t, "TENANTBBBBBB", "tenant-b.example.com", "Tenant B")
+	enable := func(want string) {
+		t.Helper()
+		if got := tenantCommand(t, "", "enable-password-sign-in", "--tenant", tenant.Domain); got != want+"\n" {
+			t.Fatalf("tenant enable-password-sign-in = %q, want %q", got, want)
+		}
+	}
+	const already = "The password sign-in to the console of tenant TENANTAAAAAA is on already"
+	enable(already)
+
+	for _, id := range []uuid.UUID{tenant.ID, other.ID} {
+		if _, err := pg.DB.ExecContext(t.Context(), `
+			INSERT INTO tenant_console_sign_in_config (tenant_id, google_client_id, google_client_secret_encrypted, google_client_secret_hint, password_sign_in_disabled)
+			VALUES ($1, '123-console.apps.googleusercontent.com', 'enc:v1:k1:nonce:ciphertext', '••••••••', true)
+		`, id); err != nil {
+			t.Fatalf("insert tenant_console_sign_in_config: %v", err)
+		}
+	}
+	enable("Turned the password sign-in to the console of tenant TENANTAAAAAA on")
+	if got := countPlatformRows(t, pg, `
+		SELECT count(*) FROM tenant_console_sign_in_config
+		JOIN tenants ON tenants.id = tenant_id
+		WHERE (public_id = 'TENANTAAAAAA') <> password_sign_in_disabled AND google_client_id IS NOT NULL AND google_client_secret_encrypted = 'enc:v1:k1:nonce:ciphertext'
+	`); got != 2 {
+		t.Fatal("the password sign-in is still off, another tenant's changed, or a client was not kept")
+	}
+	enable(already)
+	if got := platformActions(t, pg); got != "tenant_console_password_sign_in_enabled" {
+		t.Fatalf("audit actions = %s", got)
+	}
+}

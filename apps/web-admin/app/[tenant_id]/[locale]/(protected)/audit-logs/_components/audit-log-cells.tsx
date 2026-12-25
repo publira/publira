@@ -969,6 +969,18 @@ const integrationActionName = (action: string) => {
       );
     }
 
+    case "tenant_console_password_sign_in_disabled": {
+      return (
+        <Message message="admin.audit.actions.tenant_console_password_sign_in_disabled" />
+      );
+    }
+
+    case "tenant_console_password_sign_in_enabled": {
+      return (
+        <Message message="admin.audit.actions.tenant_console_password_sign_in_enabled" />
+      );
+    }
+
     default: {
       return null;
     }

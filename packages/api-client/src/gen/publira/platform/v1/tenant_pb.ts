@@ -794,7 +794,9 @@ export type CreateTenantAdminInvitationResponse = Message<"publira.platform.v1.C
   /**
    * True when the address belongs to an active user of the tenant whose owner
    * confirmed it, who is given the role on the spot instead of being mailed an
-   * invitation.
+   * invitation. False for one with no Google or Microsoft account to sign in to
+   * the tenant's console with while the tenant has its password sign-in turned
+   * off.
    *
    * @generated from field: bool role_granted_immediately = 2;
    */

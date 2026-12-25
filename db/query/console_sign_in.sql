@@ -5,6 +5,14 @@ SELECT *
 FROM tenant_console_sign_in_config
 WHERE tenant_id = sqlc.arg('tenant_id');
 
+-- name: LockTenantConsoleSignIn :exec
+-- Serializes, for the rest of the transaction, the writes that decide whether
+-- a tenant's staff can sign in to its console: turning the password sign-in
+-- off, and removing a client, the site's included. Each checks what the other
+-- writes in another table, so two of them at once would both pass and leave the
+-- console with no way in.
+SELECT pg_advisory_xact_lock(hashtextextended('tenant-console-sign-in:' || sqlc.arg('tenant_id')::uuid::text, 0));
+
 -- name: LockTenantConsoleSignInConfig :one
 -- Reads the row for update, so the revision a save compares against, and the
 -- stored secrets it carries forward, cannot change before the write.
@@ -25,6 +33,7 @@ INSERT INTO tenant_console_sign_in_config (
         microsoft_directory_id,
         microsoft_client_secret_encrypted,
         microsoft_client_secret_hint,
+        password_sign_in_disabled,
         tenant_id
     )
 VALUES (
@@ -35,6 +44,7 @@ VALUES (
         sqlc.narg('microsoft_directory_id'),
         sqlc.narg('microsoft_client_secret_encrypted'),
         sqlc.narg('microsoft_client_secret_hint'),
+        sqlc.arg('password_sign_in_disabled'),
         sqlc.arg('tenant_id')
     )
 RETURNING *;
@@ -50,6 +60,7 @@ SET google_client_id = sqlc.narg('google_client_id'),
     microsoft_directory_id = sqlc.narg('microsoft_directory_id'),
     microsoft_client_secret_encrypted = sqlc.narg('microsoft_client_secret_encrypted'),
     microsoft_client_secret_hint = sqlc.narg('microsoft_client_secret_hint'),
+    password_sign_in_disabled = sqlc.arg('password_sign_in_disabled'),
     revision = revision + 1,
     updated_at = NOW()
 WHERE tenant_id = sqlc.arg('tenant_id')

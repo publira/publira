@@ -161,6 +161,24 @@ func (s *adminServer) spendProviderNonce(ctx context.Context, q dbmodels.Querier
 	return nil
 }
 
+// refusePasswordSignIn refuses every sign-in to the tenant's console with a
+// password while a Tenant admin has that way in turned off.
+func (s *adminServer) refusePasswordSignIn(ctx context.Context, tenantID uuid.UUID) error {
+	config, err := consolesignin.Get(ctx, s.queriesFor(ctx), tenantID)
+	if err != nil {
+		return s.internalDBError(ctx, "failed to read the console sign-in settings", err, "tenant_id", tenantID.String())
+	}
+	if config.PasswordSignInDisabled {
+		return refused("password_sign_in_disabled", passwordSignInDisabledError())
+	}
+	return nil
+}
+
+func passwordSignInDisabledError() error {
+	return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition,
+		errors.New("the console's password sign-in is turned off"), rpcerrors.ReasonPasswordSignInDisabled)
+}
+
 func (s *adminServer) ListSignInProviders(
 	ctx context.Context,
 	req *publiraadminv1.AdminAuthServiceListSignInProvidersRequest,
@@ -169,11 +187,15 @@ func (s *adminServer) ListSignInProviders(
 	if err != nil {
 		return nil, err
 	}
+	config, err := consolesignin.Get(ctx, s.queriesFor(ctx), tenant.ID)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to read the console sign-in settings", err, "tenant_id", tenant.ID.String())
+	}
 	clients, err := consolesignin.Clients(ctx, s.queriesFor(ctx), tenant.ID)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read the clients the console signs in with", err, "tenant_id", tenant.ID.String())
 	}
-	resp := &publiraadminv1.AdminAuthServiceListSignInProvidersResponse{}
+	resp := &publiraadminv1.AdminAuthServiceListSignInProvidersResponse{PasswordSignInDisabled: config.PasswordSignInDisabled}
 	for _, client := range clients {
 		resp.Providers = append(resp.Providers, &publiraadminv1.AdminAuthServiceSignInProvider{
 			Provider:    identityProviderToProto(client.Provider),

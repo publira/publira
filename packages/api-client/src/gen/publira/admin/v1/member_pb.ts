@@ -365,7 +365,8 @@ export const ListTenantAdminInvitationsResponseSchema: GenMessage<ListTenantAdmi
 
 /**
  * An address that already belongs to a user of the tenant is given the role at
- * once. For tenant_admin any role the user held is replaced; any other role is
+ * once, except where role_granted_immediately says it is mailed an invitation.
+ * For tenant_admin any role the user held is replaced; any other role is
  * refused with already_exists when the user already holds one, since changing
  * it is UpdateTenantMemberRole's. Inviting an address that has a pending
  * invitation sends it again, granting the role this request names.
@@ -416,6 +417,9 @@ export type CreateTenantAdminInvitationResponse = Message<"publira.admin.v1.Crea
    * mailed an invitation. Any other account is mailed one: a password chosen
    * on a sign-up form was chosen by whoever signed up with the address, and
    * following the sign-up's confirmation link does not change who that was.
+   * While the console's password sign-in is turned off, so is an account that
+   * LoginWithIdToken does not sign in to, a member's included: accepting the
+   * invitation with a provider account is what gives it a way in.
    *
    * @generated from field: bool role_granted_immediately = 2;
    */

@@ -18,6 +18,10 @@ describe("getAuditActionOptions", () => {
     ["tenant_admin_invite_canceled", "Canceled a tenant member invitation"],
     ["tenant_admin_invite_resent", "Resent a tenant member invitation"],
     ["tenant_admin_invited", "Invited a tenant member"],
+    [
+      "tenant_console_password_sign_in_enabled",
+      "Turned on password sign-in to a tenant's console",
+    ],
     ["tenant_member_added", "Added a tenant member"],
     ["tenant_member_created", "Created a tenant member account"],
     ["tenant_member_mfa_reset", "Removed a member's two-step verification"],

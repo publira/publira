@@ -3156,7 +3156,11 @@ type AdminAuthServiceAcceptTenantAdminInvitationRequest struct {
 	// handed over with a new password, is refused with
 	// LINK_IDENTITY_AFTER_SIGN_IN unless LoginWithIdToken signs in to it with the
 	// provider account already: its owner accepts without an identity, and links
-	// one with LinkIdentity.
+	// one with LinkIdentity. While the password sign-in is turned off, accepting
+	// without an identity is failed_precondition with the ErrorInfo reason
+	// PASSWORD_SIGN_IN_DISABLED, and leaves the invitation as it was, unless
+	// LoginWithIdToken signs in to the invited account already: the member would
+	// have no way in. One who holds a second factor has it removed first.
 	Identity      *AdminAuthServiceIdToken `protobuf:"bytes,5,opt,name=identity,proto3" json:"identity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3959,9 +3963,11 @@ func (x *AdminAuthServiceSignInProvider) GetDirectoryId() string {
 type AdminAuthServiceListSignInProvidersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The providers the console has a client for, and no others.
-	Providers     []*AdminAuthServiceSignInProvider `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Providers []*AdminAuthServiceSignInProvider `protobuf:"bytes,1,rep,name=providers,proto3" json:"providers,omitempty"`
+	// Whether Login is turned off, so that the providers are the only ways in.
+	PasswordSignInDisabled bool `protobuf:"varint,2,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *AdminAuthServiceListSignInProvidersResponse) Reset() {
@@ -3999,6 +4005,13 @@ func (x *AdminAuthServiceListSignInProvidersResponse) GetProviders() []*AdminAut
 		return x.Providers
 	}
 	return nil
+}
+
+func (x *AdminAuthServiceListSignInProvidersResponse) GetPasswordSignInDisabled() bool {
+	if x != nil {
+		return x.PasswordSignInDisabled
+	}
+	return false
 }
 
 type AdminAuthServiceLoginWithIdTokenRequest struct {
@@ -4635,9 +4648,10 @@ const file_publira_admin_v1_auth_proto_rawDesc = "" +
 	"\x1eAdminAuthServiceSignInProvider\x12>\n" +
 	"\bprovider\x18\x01 \x01(\x0e2\".publira.admin.v1.IdentityProviderR\bprovider\x12\x1b\n" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12!\n" +
-	"\fdirectory_id\x18\x03 \x01(\tR\vdirectoryId\"}\n" +
+	"\fdirectory_id\x18\x03 \x01(\tR\vdirectoryId\"\xb8\x01\n" +
 	"+AdminAuthServiceListSignInProvidersResponse\x12N\n" +
-	"\tproviders\x18\x01 \x03(\v20.publira.admin.v1.AdminAuthServiceSignInProviderR\tproviders\"\xa9\x01\n" +
+	"\tproviders\x18\x01 \x03(\v20.publira.admin.v1.AdminAuthServiceSignInProviderR\tproviders\x129\n" +
+	"\x19password_sign_in_disabled\x18\x02 \x01(\bR\x16passwordSignInDisabled\"\xa9\x01\n" +
 	"'AdminAuthServiceLoginWithIdTokenRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12E\n" +
 	"\bidentity\x18\x02 \x01(\v2).publira.admin.v1.AdminAuthServiceIdTokenR\bidentity\"\x98\x01\n" +
