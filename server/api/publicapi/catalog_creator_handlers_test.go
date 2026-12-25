@@ -52,7 +52,6 @@ func TestCatalogListPublishedCreatorsSuccess(t *testing.T) {
 	iconID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedCreatorIDsByNameAsc)).
 		WithArgs(tenantID, "web", nil, false, nil, int32(21)).
 		WillReturnRows(seriesIDRows(creatorID))
@@ -102,7 +101,6 @@ func TestCatalogListPublishedCreatorsFirstPageReportsNextToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(3)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedCreatorIDsByNameAsc)).
 		WithArgs(tenantID, "web", nil, false, nil, int32(3)).
@@ -137,7 +135,6 @@ func TestCatalogListPublishedCreatorsDropsCreatorsWhoseSeriesWentUnpublished(t *
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	keptID := uuid.Must(uuid.NewV7())
 	droppedID := uuid.Must(uuid.NewV7())
 	extraID := uuid.Must(uuid.NewV7())
@@ -179,7 +176,6 @@ func TestCatalogListPublishedCreatorsFollowsNextToken(t *testing.T) {
 	token := webToken(pagination.Forward, "Mika", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(1)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedCreatorIDsByNameAsc)).
 		WithArgs(tenantID, "web", boundaryID, false, "Mika", int32(3)).
@@ -218,7 +214,6 @@ func TestCatalogListPublishedCreatorsFollowsPreviousTokenBackwards(t *testing.T)
 	token := webToken(pagination.Backward, "Yuki", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	akiraID := uuid.Must(uuid.NewV7())
 	mikaID := uuid.Must(uuid.NewV7())
 	// A backward page scans descending names, so Yuki's predecessor Mika comes
@@ -287,7 +282,6 @@ func TestCatalogListPublishedCreatorsEmptyPageKeepsAWayBack(t *testing.T) {
 			token := webToken(test.direction, "Mika", boundaryID.String())
 
 			expectTenantScope(mock, tenantID, now)
-			expectTenantLookup(mock, tenantID, "TENANT", now)
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
 				WithArgs(tenantID, "web", boundaryID, false, "Mika", int32(21)).
 				WillReturnRows(seriesIDRows())
@@ -332,7 +326,6 @@ func TestCatalogListPublishedCreatorsEmptyRecoveryPageDropsBothTokens(t *testing
 	token := webToken(pagination.Forward, "Mika", boundaryID.String(), creatorInclusiveKey)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedCreatorIDsByNameAsc)).
 		WithArgs(tenantID, "web", boundaryID, true, "Mika", int32(21)).
 		WillReturnRows(seriesIDRows())
@@ -356,7 +349,6 @@ func TestCatalogListPublishedCreatorsRejectsBrokenToken(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListPublishedCreators(context.Background(), &publirav1.ListPublishedCreatorsRequest{
@@ -377,7 +369,6 @@ func TestCatalogListPublishedCreatorsRejectsUnknownFourthKey(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	token := webToken(pagination.Forward, "Mika", uuid.Must(uuid.NewV7()).String(), "nope")
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -397,7 +388,6 @@ func TestCatalogListPublishedCreatorsLimitOutOfRangeUsesDefault(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedCreatorIDsByNameAsc)).
 		WithArgs(tenantID, "web", nil, false, nil, int32(21)).
 		WillReturnRows(seriesIDRows())
@@ -421,7 +411,6 @@ func TestCatalogGetPublishedCreatorDetailSuccess(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "CREATOR00001").
 		WillReturnRows(creatorListColumns().
@@ -467,7 +456,6 @@ func TestCatalogGetPublishedCreatorDetailFirstPageReportsNextToken(t *testing.T)
 	creatorID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(3)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "CREATOR00001").
@@ -517,7 +505,6 @@ func TestCatalogGetPublishedCreatorDetailFollowsNextToken(t *testing.T) {
 	token := webToken(pagination.Forward, "title_asc+locale:ja", "Beta", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(1)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "CREATOR00001").
@@ -563,7 +550,6 @@ func TestCatalogGetPublishedCreatorDetailFollowsPreviousTokenBackwards(t *testin
 	token := webToken(pagination.Backward, "title_asc+locale:ja", "Zeta", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	alphaID := uuid.Must(uuid.NewV7())
 	betaID := uuid.Must(uuid.NewV7())
 	// A backward page scans descending titles, so Zeta's predecessor Beta
@@ -638,7 +624,6 @@ func TestCatalogGetPublishedCreatorDetailEmptyPageKeepsAWayBack(t *testing.T) {
 			token := webToken(test.direction, "title_asc+locale:ja", "Beta", boundaryID.String())
 
 			expectTenantScope(mock, tenantID, now)
-			expectTenantLookup(mock, tenantID, "TENANT", now)
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 				WithArgs("web", tenantID, nil, "CREATOR00001").
 				WillReturnRows(creatorListColumns().
@@ -689,7 +674,6 @@ func TestCatalogGetPublishedCreatorDetailEmptyRecoveryPageDropsBothTokens(t *tes
 	token := webToken(pagination.Forward, "title_asc+locale:ja", "Beta", boundaryID.String(), seriesInclusiveKey)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "CREATOR00001").
 		WillReturnRows(creatorListColumns().
@@ -719,7 +703,6 @@ func TestCatalogGetPublishedCreatorDetailRejectsBrokenToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	creatorID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "CREATOR00001").
 		WillReturnRows(creatorListColumns().
@@ -747,7 +730,6 @@ func TestCatalogGetPublishedCreatorDetailRejectsTokenFromAnotherOrder(t *testing
 	creatorID := uuid.Must(uuid.NewV7())
 	token := webToken(pagination.Forward, "published_at_desc", time.Now().UTC().Format(time.RFC3339Nano), uuid.Must(uuid.NewV7()).String())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "CREATOR00001").
 		WillReturnRows(creatorListColumns().
@@ -772,7 +754,6 @@ func TestCatalogGetPublishedCreatorDetailLimitOutOfRangeUsesDefault(t *testing.T
 	creatorID := uuid.Must(uuid.NewV7())
 	now := time.Now()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "CREATOR00001").
 		WillReturnRows(creatorListColumns().
@@ -799,7 +780,6 @@ func TestCatalogGetPublishedCreatorDetailNotFound(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "MISSING00001").
 		WillReturnError(sql.ErrNoRows)
@@ -824,7 +804,6 @@ func TestCatalogGetPublishedCreatorDetailDatabaseErrorIsHidden(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).
 		WithArgs("web", tenantID, nil, "CREATOR00001").
 		WillReturnError(errors.New(`pq: relation "creators" does not exist`))

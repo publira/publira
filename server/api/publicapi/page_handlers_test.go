@@ -28,7 +28,6 @@ func TestPagesListPublishedPagesSuccess(t *testing.T) {
 	now := time.Now().UTC()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedPagesForTenant)).
 		WithArgs("en", tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{
@@ -77,7 +76,6 @@ func TestPagesListPublishedPageSlugsSuccess(t *testing.T) {
 	now := time.Now().UTC()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedPageSlugsForTenant)).
 		WithArgs(tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{"slug"}).
@@ -112,7 +110,6 @@ func TestPagesGetPublishedPageSuccess(t *testing.T) {
 	retitledAt := now.Add(time.Hour)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// Lookup normalizes client slug "privacy" → "/privacy" to match admin storage.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedPageBySlugForTenant)).
 		WithArgs("ja", tenantID, "/privacy").
@@ -175,7 +172,6 @@ func TestPagesGetPublishedPageValidationAndNotFound(t *testing.T) {
 
 		tenantID := uuid.Must(uuid.NewV7())
 		expectTenantScope(mock, tenantID, time.Now())
-		expectTenantLookup(mock, tenantID, "TENANT", time.Now().UTC())
 
 		client := publirav1connect.NewPublicPagesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.GetPublishedPage(context.Background(), &publirav1.GetPublishedPageRequest{
@@ -195,7 +191,6 @@ func TestPagesGetPublishedPageValidationAndNotFound(t *testing.T) {
 		tenantID := uuid.Must(uuid.NewV7())
 		now := time.Now().UTC()
 		expectTenantScope(mock, tenantID, now)
-		expectTenantLookup(mock, tenantID, "TENANT", now)
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedPageBySlugForTenant)).
 			WithArgs("ja", tenantID, "/missing").
 			WillReturnRows(sqlmock.NewRows([]string{
@@ -221,7 +216,6 @@ func TestPagesGetPublishedPageDatabaseErrorIsHidden(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedPageBySlugForTenant)).
 		WithArgs("ja", tenantID, "/privacy").
 		WillReturnError(errors.New(`pq: relation "pages" does not exist`))
@@ -246,7 +240,6 @@ func TestPagesGetPublishedPagePreservesContextCanceled(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedPageBySlugForTenant)).
 		WithArgs("ja", tenantID, "/privacy").
 		WillReturnError(context.Canceled)

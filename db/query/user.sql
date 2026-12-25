@@ -67,6 +67,14 @@ FROM users
 WHERE tenant_id = sqlc.arg('tenant_id')::uuid
     AND id = sqlc.arg('id');
 
+-- name: GetUserByPublicID :one
+-- The whole row of the account a token names by its public ID, so that checking
+-- the token takes one read of the account.
+SELECT *
+FROM users
+WHERE tenant_id = sqlc.arg('tenant_id')::uuid
+    AND public_id = sqlc.arg('public_id');
+
 -- name: GetUserByIDAcrossTenants :one
 -- The Platform Console's read of an account it is given the ID of, whichever
 -- tenant holds it. What the console then writes to the account names the

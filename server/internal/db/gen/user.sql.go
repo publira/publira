@@ -760,6 +760,47 @@ func (q *Queries) GetUserByIDForUpdate(ctx context.Context, arg GetUserByIDForUp
 	return i, err
 }
 
+const GetUserByPublicID = `-- name: GetUserByPublicID :one
+SELECT id, public_id, email, password_hash, name, created_at, status, tenant_id, email_verified_at, credentials_version, birth_date, icon_image_id, icon_preset_id, last_locale, password_proven_at, email_undeliverable_at, email_complained_at, email_proven_at, email_changed_at
+FROM users
+WHERE tenant_id = $1::uuid
+    AND public_id = $2
+`
+
+type GetUserByPublicIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	PublicID string    `json:"public_id"`
+}
+
+// The whole row of the account a token names by its public ID, so that checking
+// the token takes one read of the account.
+func (q *Queries) GetUserByPublicID(ctx context.Context, arg GetUserByPublicIDParams) (User, error) {
+	row := q.db.QueryRowContext(ctx, GetUserByPublicID, arg.TenantID, arg.PublicID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.PublicID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.Name,
+		&i.CreatedAt,
+		&i.Status,
+		&i.TenantID,
+		&i.EmailVerifiedAt,
+		&i.CredentialsVersion,
+		&i.BirthDate,
+		&i.IconImageID,
+		&i.IconPresetID,
+		&i.LastLocale,
+		&i.PasswordProvenAt,
+		&i.EmailUndeliverableAt,
+		&i.EmailComplainedAt,
+		&i.EmailProvenAt,
+		&i.EmailChangedAt,
+	)
+	return i, err
+}
+
 const GetUserByPublicIDAcrossTenants = `-- name: GetUserByPublicIDAcrossTenants :one
 SELECT u.id,
     u.public_id,

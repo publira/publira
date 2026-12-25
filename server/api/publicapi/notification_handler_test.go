@@ -61,7 +61,6 @@ func newNotificationClient(
 	t.Helper()
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	return publirav1connect.NewNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL))), mock
 }
@@ -334,7 +333,6 @@ func TestNotificationListNamesTheCallingSurface(t *testing.T) {
 	}
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	expectMemberScope(mock, userID)
 	_, err = client.ListNotifications(testutil.WithBearer(context.Background(), issueTestPublicToken(tenantID.String())), &publirav1.ListNotificationsRequest{

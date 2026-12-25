@@ -81,7 +81,6 @@ func TestCatalogListRecommendedSeriesLeadsWithTheRanking(t *testing.T) {
 	now := time.Now().UTC()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(rankedFirst, rankedSecond))
 	// The snapshot items go to the query as they are stored: the order is
 	// decided in SQL, so a ranked series that has since been unpublished is
@@ -146,7 +145,6 @@ func TestCatalogListRecommendedSeriesPagesPastTheRanking(t *testing.T) {
 	)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(ranked))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDs)).
 		WithArgs(boundary, unrankedSortRank, false, sqlmock.AnyArg(), int32(3), rankingItemsJSON(ranked), tenantID, "web").
@@ -187,7 +185,6 @@ func TestCatalogListRecommendedSeriesFallsBackToNewArrivals(t *testing.T) {
 	now := time.Now().UTC()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// A tenant whose signals have never been ranked has no snapshot row at all.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetLatestContentRankingSnapshot)).
 		WithArgs(tenantID, "web", "weekly", "series").
@@ -225,7 +222,6 @@ func TestCatalogListRecommendedSeriesFallsBackWhenTheSnapshotIsMalformed(t *test
 	now := time.Now().UTC()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	// An object where the batch writes an array. The order is advisory, so the
 	// storefront gets the same series in publication order rather than a 500.
 	expectRankingSnapshotLookup(mock, tenantID, now, []byte(`{"broken":true}`))
@@ -266,7 +262,6 @@ func TestCatalogListRecommendedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(boundary))
 	// Everything past the boundary was unpublished after the token was issued.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDs)).
@@ -301,7 +296,6 @@ func TestCatalogListRecommendedSeriesRejectsABrokenToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListRecommendedSeries(context.Background(), &publirav1.ListRecommendedSeriesRequest{

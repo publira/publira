@@ -186,7 +186,6 @@ func TestListEpisodeCommentsReadsTheCreatorMarkWithThePage(t *testing.T) {
 
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("", tenantID, sqlmock.AnyArg(), nil, "web").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}).

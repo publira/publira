@@ -42,7 +42,6 @@ func newEpisodeReadFixture(t *testing.T) *episodeReadFixture {
 		now:      time.Now().UTC().Truncate(time.Microsecond),
 	}
 	expectTenantScope(mock, fixture.tenantID, fixture.now)
-	expectTenantLookup(mock, fixture.tenantID, "TENANT", fixture.now)
 	expectAuthSession(mock, fixture.tenantID, fixture.userID, fixture.now)
 	return fixture
 }
@@ -120,7 +119,6 @@ func TestMarkEpisodeAsReadRequiresASession(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now().UTC())
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 	_, err := client.MarkEpisodeAsRead(context.Background(), &publirav1.MarkEpisodeAsReadRequest{

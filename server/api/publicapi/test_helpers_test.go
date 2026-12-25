@@ -222,7 +222,9 @@ func expectEpisodeCreditsLookup(mock sqlmock.Sqlmock, credits ...episodeCredit) 
 // expectTenantScope expects the tenant lookup tenantScopedQuerierInterceptor
 // makes on the request's connection before anything else a request to a
 // tenant-scoped RPC reads, answering an active tenant: the lookup that refuses
-// a suspended tenant.
+// a suspended tenant, and whose row the handler goes on with. A test that turns
+// on the tenant's own settings expects one of the expectTenantLookup variants
+// in its place.
 func expectTenantScope(mock sqlmock.Sqlmock, tenantID uuid.UUID, now time.Time) {
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 }

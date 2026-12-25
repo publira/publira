@@ -114,22 +114,12 @@ func (s *apiServer) verifyAccessToken(
 			return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
 		}
 	}
-	userRef, err := s.queriesFor(ctx).GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
-		PublicID: claims.Subject,
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
-	})
+	user, err := s.queriesFor(ctx).GetUserByPublicID(ctx, dbmodels.GetUserByPublicIDParams{TenantID: tenant.ID, PublicID: claims.Subject})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
 		}
 		return rpcmiddleware.SessionContext{}, nil, s.internalDBError(ctx, "failed to get user by public id", err, "tenant_id", tenant.ID.String(), "public_id", claims.Subject)
-	}
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: userRef.ID})
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return rpcmiddleware.SessionContext{}, nil, invalidSessionError()
-		}
-		return rpcmiddleware.SessionContext{}, nil, s.internalDBError(ctx, "failed to get user", err, "tenant_id", tenant.ID.String(), "user_id", userRef.ID.String())
 	}
 	if user.Status != "active" || user.CredentialsVersion != claims.CredentialsVersion {
 		return rpcmiddleware.SessionContext{}, nil, invalidSessionError()

@@ -50,7 +50,6 @@ func TestCatalogListPublishedLabelsFirstPageReportsNextToken(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	ids := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	// The handler over-fetches by one row; that extra row is what says another
 	// page exists, and it must not reach the response.
@@ -92,7 +91,6 @@ func TestCatalogListPublishedLabelsCarriesPublishedSeriesCount(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := labelColumns().
 		AddRow(uuid.Must(uuid.NewV7()), "LABEL001", "Busy", now, nil, nil, int32(4)).
@@ -128,7 +126,6 @@ func TestCatalogListPublishedLabelsFollowsPreviousTokenBackwards(t *testing.T) {
 	olderAt := now.Add(-2 * time.Minute)
 	newerAt := now.Add(-time.Minute)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := addLabelRow(addLabelRow(labelColumns(), olderID, "LABEL002", "Older", olderAt), newerID, "LABEL001", "Newer", newerAt)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsAsc)).
@@ -168,7 +165,6 @@ func TestCatalogListPublishedLabelsEmptyPageKeepsAWayBack(t *testing.T) {
 	boundaryID := uuid.Must(uuid.NewV7())
 	boundaryAt := now.Add(-time.Minute)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsDesc)).
 		WithArgs("web", tenantID, false, uuid.NullUUID{UUID: boundaryID, Valid: true}, false, sqlmock.AnyArg(), defaultLabelPageSize+1).
@@ -204,7 +200,6 @@ func TestCatalogListPublishedLabelsRejectsBrokenToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := newLabelListRequest(tenantID)
@@ -223,7 +218,6 @@ func TestCatalogListPublishedLabelsReadsTheAppSurface(t *testing.T) {
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := addLabelRow(addLabelRow(labelColumns(), labelID, "LABEL001", "App Label", now), uuid.Must(uuid.NewV7()), "LABEL002", "Older", now.Add(-time.Minute))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsDesc)).
@@ -255,7 +249,6 @@ func TestCatalogListPublishedLabelsRejectsATokenFromAnotherSurface(t *testing.T)
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	req := newLabelListRequest(tenantID)
@@ -275,7 +268,6 @@ func TestCatalogListPublishedLabelsBindsTheTokenToHasPublishedSeries(t *testing.
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	rows := addLabelRow(addLabelRow(labelColumns(), labelID, "LABEL001", "Busy", now), uuid.Must(uuid.NewV7()), "LABEL002", "Older", now.Add(-time.Minute))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsDesc)).
@@ -328,7 +320,6 @@ func TestCatalogListPublishedLabelsRejectsATokenFromTheOtherFilter(t *testing.T)
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
 			expectTenantScope(mock, tenantID, now)
-			expectTenantLookup(mock, tenantID, "TENANT", now)
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			req := newLabelListRequest(tenantID)
@@ -363,7 +354,6 @@ func TestCatalogGetPublishedLabelDetailSuccess(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "LABEL000001").
 		WillReturnRows(labelDetailColumns().
@@ -412,7 +402,6 @@ func TestCatalogGetPublishedLabelDetailReturnsLabelWithNoSeries(t *testing.T) {
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "LABELEMPTY1").
 		WillReturnRows(labelDetailColumns().
@@ -444,7 +433,6 @@ func TestCatalogGetPublishedLabelDetailNotFound(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "MISSING00001").
 		WillReturnRows(labelDetailColumns())
@@ -467,7 +455,6 @@ func TestCatalogGetPublishedLabelDetailFirstPageReportsNextToken(t *testing.T) {
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(3)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "LABEL000001").
@@ -511,7 +498,6 @@ func TestCatalogGetPublishedLabelDetailRejectsInvalidToken(t *testing.T) {
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedLabelByPublicID)).
 		WithArgs("web", tenantID, "LABEL000001").
 		WillReturnRows(labelDetailColumns().
