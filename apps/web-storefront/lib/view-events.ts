@@ -1,3 +1,4 @@
+import { isRejectedRequestRpcError } from "@publira/api-client/errors";
 import { ContentViewTargetType } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
 import { profileCookieName } from "@publira/web-session/cookie-name";
@@ -182,8 +183,8 @@ const storeViewActorId = async (value: string): Promise<void> => {
  * beacon.
  *
  * Nothing is reported back. A page must not fail, change, or slow down over
- * its own instrumentation, so an unreachable API or a rejected call is
- * swallowed here the same way the API swallows a failed insert.
+ * its own instrumentation, so an unreachable API or a rejected call stops
+ * here the same way the API swallows a failed insert.
  */
 export const recordContentView = async ({
   id,
@@ -207,10 +208,13 @@ export const recordContentView = async ({
         },
       }
     );
-  } catch {
+  } catch (error) {
     // An episode that has since been unpublished, a tenant that no longer
-    // resolves, an API that is down, a client past its allowance: none of
-    // them are the reader's problem.
+    // resolves, a client past its allowance: ordinary refusals of a beacon,
+    // which a log line each would bury an outage under.
+    if (!isRejectedRequestRpcError(error)) {
+      console.warn("[web-storefront] recordContentView failed", error);
+    }
   }
 
   // The API mints nothing for a call that carried a bearer, so an identifier

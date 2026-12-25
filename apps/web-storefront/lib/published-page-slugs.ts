@@ -69,7 +69,11 @@ export const createPublishedPageSlugResolver = (
       cache.set(tenantId, entry);
 
       return entry;
-    } catch {
+    } catch (error) {
+      // The proxy runs this on every page request, so a throw would take the
+      // whole site down over the few paths a published page serves.
+      console.warn("[web-storefront] listPublishedPageSlugs failed", error);
+
       return null;
     }
   };

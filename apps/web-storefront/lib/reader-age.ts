@@ -1,3 +1,5 @@
+import { unstable_rethrow as rethrow } from "next/navigation";
+
 import {
   ageRatingConfirmedBy,
   ageRatingSatisfiedBy,
@@ -29,7 +31,10 @@ export const getReaderProvenAgeRating = async (
     }
 
     return provenAgeRating(birthDate, Temporal.Now.plainDateISO(timeZone));
-  } catch {
+  } catch (error) {
+    rethrow(error);
+    console.warn("[web-storefront] getReaderProvenAgeRating failed", error);
+
     return undefined;
   }
 };
@@ -46,7 +51,10 @@ export const readerHasBirthDate = async (
     const me = await getMe(tenantId);
 
     return Boolean(me?.birthDate.trim());
-  } catch {
+  } catch (error) {
+    rethrow(error);
+    console.warn("[web-storefront] readerHasBirthDate failed", error);
+
     return false;
   }
 };

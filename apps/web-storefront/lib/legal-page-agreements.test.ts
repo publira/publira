@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockAgreeToLegalPages,
@@ -85,6 +85,44 @@ describe("getOwedLegalPages", () => {
 
     await expect(getOwedLegalPages(tenantId, "en")).resolves.toEqual([]);
     expect(mockGetMyLegalPageAgreements).not.toHaveBeenCalled();
+  });
+});
+
+describe("readLegalPageAgreementExemptPaths", () => {
+  beforeEach(() => {
+    mockResolveAccessToken.mockResolvedValue("access-token");
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("asks nothing and logs the failure when the read fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    const failure = new ConnectError("database is down", Code.Internal);
+    mockGetMyLegalPageAgreements.mockRejectedValueOnce(failure);
+    const { readLegalPageAgreementExemptPaths } = await importModule();
+
+    await expect(
+      readLegalPageAgreementExemptPaths(tenantId, "en", "access-token")
+    ).resolves.toBeNull();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("getMyLegalPageAgreements"),
+      failure
+    );
+  });
+
+  it("leaves a session the API turned away to the page, unlogged", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    mockGetMyLegalPageAgreements.mockRejectedValueOnce(
+      new ConnectError("session revoked", Code.Unauthenticated)
+    );
+    const { readLegalPageAgreementExemptPaths } = await importModule();
+
+    await expect(
+      readLegalPageAgreementExemptPaths(tenantId, "en", "access-token")
+    ).resolves.toBeNull();
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 
