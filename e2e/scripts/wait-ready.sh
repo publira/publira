@@ -66,6 +66,10 @@ wait_http "server/readyz" \
   "http://127.0.0.1:${PUBLIRA_E2E_PUBLIC_API_PORT}/readyz" \
   --expect-body-regex "${JSON_OK_REGEX}"
 
+wait_http "image-processor/readyz" \
+  "http://127.0.0.1:${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}/readyz" \
+  --expect-body-regex "${JSON_OK_REGEX}"
+
 wait_http "email-renderer/readyz" \
   "http://127.0.0.1:${PUBLIRA_E2E_EMAIL_RENDERER_PORT}/readyz" \
   --expect-body-regex "${JSON_OK_REGEX}"

@@ -71,7 +71,8 @@ export AWS_REGION="${AWS_REGION:-us-east-1}"
 export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-publira}"
 export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-publirapass}"
 
-# Readiness budget for `pnpm dev:all` (Turbopack cold start + `go run` of five cmds).
+# Readiness budget for `pnpm dev:all` (Turbopack cold start, `go run`, and
+# `cargo run`, which compiles the native codecs in a tree that has not yet).
 PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC="${PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC:-600}"
 PUBLIRA_BOOTSTRAP_DEV_INTERVAL_SEC="${PUBLIRA_BOOTSTRAP_DEV_INTERVAL_SEC:-2}"
 
@@ -81,7 +82,7 @@ PUBLIRA_BOOTSTRAP_STOP_INTERVAL_SEC="${PUBLIRA_BOOTSTRAP_STOP_INTERVAL_SEC:-1}"
 
 # Ports `pnpm dev:all` listens on. Fixed, not configurable: the Next.js apps carry
 # their port in the `dev` script of each apps/*/package.json.
-PUBLIRA_BOOTSTRAP_DEV_PORTS=(3000 4000 4100 8000)
+PUBLIRA_BOOTSTRAP_DEV_PORTS=(3000 4000 4100 8000 8090)
 
 bootstrap_log() {
   printf '[bootstrap] %s\n' "$*"
@@ -182,6 +183,7 @@ assert_equals() {
 bootstrap_probes() {
   cat << 'EOF'
 server	http://127.0.0.1:8000/readyz	json
+image-processor	http://127.0.0.1:8090/readyz	json
 web-storefront/livez	http://localhost:3000/livez	text
 web-storefront/readyz	http://localhost:3000/readyz	json
 web-admin/livez	http://localhost:4000/livez	text

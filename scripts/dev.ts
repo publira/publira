@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { constants } from "node:os";
 import { setTimeout } from "node:timers/promises";
 
-const scripts = ["dev:api", "dev:worker"];
+const scripts = ["dev:api", "dev:worker", "dev:image-processor"];
 
 if (process.argv[2] === "all") {
   scripts.unshift("dev");

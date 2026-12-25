@@ -26,6 +26,7 @@ cleanup() {
   e2e_log "teardown (always)"
   bash "${PUBLIRA_E2E_SCRIPTS_DIR}/worker.sh" stop || true
   bash "${PUBLIRA_E2E_SCRIPTS_DIR}/server.sh" stop || true
+  bash "${PUBLIRA_E2E_SCRIPTS_DIR}/image-processor.sh" stop || true
   bash "${PUBLIRA_E2E_SCRIPTS_DIR}/down.sh" || true
 }
 trap cleanup EXIT
@@ -34,7 +35,7 @@ trap 'exit 143' TERM
 
 e2e_log "=== Mobile E2E run start (project=${COMPOSE_PROJECT_NAME}) ==="
 
-(cd "${REPO_ROOT}" && pnpm build:server)
+(cd "${REPO_ROOT}" && pnpm build:server && pnpm build:image-server)
 
 bash "${MOBILE_DIR}/scripts/e2e-up.sh"
 

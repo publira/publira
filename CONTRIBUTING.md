@@ -119,7 +119,7 @@ Outside the Dev Container you install the toolchain yourself. Install the versio
 | Node.js | `devEngines.runtime` in [`package.json`](package.json) | Downloaded by pnpm on demand (`onFail: download`); nothing to install by hand |
 | Go | `go-version` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`server/go.mod`](server/go.mod) states the minimum the module accepts | The Go backend |
 | libvips (`libvips-dev` and `pkg-config`) | Not pinned; installed by the Go jobs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Building and testing the Go backend, whose image delivery in `publira server` links libvips through Manael |
-| Rust | [`image-server/rust-toolchain.toml`](image-server/rust-toolchain.toml), which rustup reads | `image-server/` |
+| Rust | [`image-server/rust-toolchain.toml`](image-server/rust-toolchain.toml), which rustup reads | `image-server/`, whose service `pnpm dev:all`, `pnpm start:dev-env`, and the E2E stacks build and start |
 | `cmake`, `curl`, libclang, and, on x86-64, `nasm` | Not pinned | Building the native codecs of `image-server/`, whose releases are pinned in [its README](image-server/README.md#native-libraries) |
 | PostgreSQL client (`psql`) | Not pinned | `pnpm setup:db` (the seeds) and `pnpm console:db` |
 | AWS CLI | Not pinned | `pnpm init:storage`, `pnpm seed:storage` |
@@ -132,7 +132,7 @@ With the SDKs and system dependencies installed:
 1. Start the dependency services with `docker compose up -d` from the repository root.
 2. Export the variables under [Environment variables on the host](#environment-variables-on-the-host). The defaults name the Compose services, which resolve only inside the Dev Container.
 3. Run `pnpm install --frozen-lockfile`, then `pnpm run setup`. Setup installs the Go dependencies, runs `flutter pub get`, applies the migrations and the seed, and fills the storage bucket with the images that seed's rows name. Without Flutter, run the pieces you need instead: `pnpm install:server`, `pnpm setup:db`, and `pnpm seed:storage`.
-4. Run `pnpm dev:all` to start every server and web app, or choose a script from `pnpm run`, and open them through the edge on `localhost:3080`.
+4. Run `pnpm dev:all` to start every server and web app (the first run compiles the native codecs of `image-server/`, which takes a few minutes), or choose a script from `pnpm run`, and open them through the edge on `localhost:3080`.
 
 The local checks use `pnpm install --frozen-lockfile` and `pnpm install:server`, followed by the commands in [Verifying a change](#verifying-a-change).
 
@@ -195,8 +195,9 @@ PUBLIRA_DEV_ENV_PROFILE=issue-1178 pnpm create:dev-env
 # Database migration/seed and creation of the dedicated bucket. Safe to re-run.
 pnpm init:dev-env
 
-# Start publira server (the API and images), the worker, email-renderer, and
-# the three Next.js apps together, behind an edge of this profile's own
+# Start publira server (the API and images), the worker, the image processing
+# service, email-renderer, and the three Next.js apps together, behind an edge
+# of this profile's own
 pnpm start:dev-env
 
 # Show the URLs, the logs, and the assigned DB/Redis/bucket

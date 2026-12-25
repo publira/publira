@@ -9,9 +9,12 @@ import { test } from "node:test";
 
 const repository = path.dirname(import.meta.dirname);
 
-const fakeGo = `#!/usr/bin/env bash
+// Stands in for both `go` and `cargo`: what a service leaves behind is named
+// after the subcommand of publira, or after the one service cargo runs.
+const fakeTool = `#!/usr/bin/env bash
 set -eu
 service="$3"
+if [[ "\${0##*/}" == cargo ]]; then service=image-processor; fi
 sleep 60 &
 child=$!
 cleanup() {
@@ -22,7 +25,9 @@ trap 'cleanup; exit 0' INT TERM
 printf '%s\n%s\n' "$PWD" "$child" > "$PUBLIRA_DEV_TEST_STATE/$service.tmp"
 mv "$PUBLIRA_DEV_TEST_STATE/$service.tmp" "$PUBLIRA_DEV_TEST_STATE/$service"
 if [[ "$service" == worker && "$PUBLIRA_DEV_TEST_FAIL" == 1 ]]; then
-  while [[ ! -s "$PUBLIRA_DEV_TEST_STATE/server" ]]; do sleep 0.01; done
+  for other in server image-processor; do
+    while [[ ! -s "$PUBLIRA_DEV_TEST_STATE/$other" ]]; do sleep 0.01; done
+  done
   cleanup
   exit 39
 fi
@@ -31,11 +36,11 @@ wait "$child"
 
 for (const scenario of [
   {
-    name: "preserves a service failure and stops the other service",
+    name: "preserves a service failure and stops the other services",
     status: 39,
   },
-  { name: "stops both services on a terminal interrupt", signal: "SIGINT" },
-  { name: "stops both services when bootstrap sends TERM", signal: "SIGTERM" },
+  { name: "stops every service on a terminal interrupt", signal: "SIGINT" },
+  { name: "stops every service when bootstrap sends TERM", signal: "SIGTERM" },
 ] as const) {
   test(
     scenario.name,
@@ -45,7 +50,11 @@ for (const scenario of [
 
       context.after(() => rm(directory, { recursive: true, force: true }));
 
-      await writeFile(path.join(directory, "go"), fakeGo, { mode: 0o755 });
+      await Promise.all(
+        ["go", "cargo"].map((tool) =>
+          writeFile(path.join(directory, tool), fakeTool, { mode: 0o755 })
+        )
+      );
 
       // Use the entry point itself so the test covers pnpm's shell and cwd too.
       // oxlint-disable-next-line sonarjs/no-os-command-from-path
@@ -73,20 +82,28 @@ for (const scenario of [
         }
       });
 
-      const files = ["server", "worker"].map((name) =>
-        path.join(directory, name)
+      const services = [
+        { cwd: "server", name: "server" },
+        { cwd: "server", name: "worker" },
+        { cwd: "image-server", name: "image-processor" },
+      ].map((service) => ({
+        cwd: path.join(repository, service.cwd),
+        file: path.join(directory, service.name),
+      }));
+
+      await context.waitFor(
+        () => assert.ok(services.every(({ file }) => existsSync(file))),
+        {
+          timeout: 10_000,
+        }
       );
 
-      await context.waitFor(() => assert.ok(files.every(existsSync)), {
-        timeout: 10_000,
-      });
-
       const descendants = await Promise.all(
-        files.map(async (file) => {
-          const record = await readFile(file, "utf-8");
+        services.map(async (service) => {
+          const record = await readFile(service.file, "utf-8");
           const [cwd, pid] = record.trimEnd().split("\n");
 
-          assert.equal(cwd, path.join(repository, "server"));
+          assert.equal(cwd, service.cwd);
 
           return Number(pid);
         })

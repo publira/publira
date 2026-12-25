@@ -11,7 +11,7 @@ This check therefore starts the repository-root **`compose.yaml` itself** — th
 ## Prerequisites
 
 - Docker with Compose v2 that supports `!override`
-- Node.js, pnpm, Go, `psql`, and the AWS CLI for the S3 bucket. Run `pnpm install --frozen-lockfile` from the repository root to install migrate and wait4x before starting the check.
+- Node.js, pnpm, Go, what [building `image-server/`](../../image-server/README.md#building-and-testing) needs, `psql`, and the AWS CLI for the S3 bucket. Run `pnpm install --frozen-lockfile` from the repository root to install migrate and wait4x before starting the check.
 - The following ports must be free:
 
 | Use | Port | Notes |
@@ -19,7 +19,7 @@ This check therefore starts the repository-root **`compose.yaml` itself** — th
 | Bootstrap Postgres | `5434` | Change with `PUBLIRA_BOOTSTRAP_POSTGRES_PORT`. |
 | Bootstrap Redis | `6381` | Change with `PUBLIRA_BOOTSTRAP_REDIS_PORT`. |
 | Bootstrap RustFS (S3) | `9002` | Change with `PUBLIRA_BOOTSTRAP_RUSTFS_PORT`. |
-| All services from `pnpm dev:all` | `3000` `4000` `4100` `8000` | The check runs `pnpm dev:all` on its default ports, so these are not overridden here. |
+| All services from `pnpm dev:all` | `3000` `4000` `4100` `8000` `8090` | The check runs `pnpm dev:all` on its default ports, so these are not overridden here. |
 
 The data-store ports differ from Playwright E2E (`5433` / `6380` / `9003`), so both can run together. Phase 4 starts `pnpm dev:all` on its default ports, however, so it cannot run while another development `pnpm dev:all` is listening on them; the check detects the collision before startup.
 
@@ -55,7 +55,7 @@ To preserve a local development `pnpm dev:all`, run `PUBLIRA_BOOTSTRAP_SKIP_DEV=
 | 1 | Start `db`, `redis`, and `rustfs` in dedicated project `publira-bootstrap`. | `publira-bootstrap_postgres-data` mounts at `/var/lib/postgresql`; `data_directory` is below it (for PG 18, `/var/lib/postgresql/18/docker`, and for PG 19, `/var/lib/postgresql/19/docker`); `PG_VERSION` exists; `schema_migrations` does not yet exist; teardown removes the Postgres and RustFS volumes. |
 | 2 | Run `pnpm run setup` (or `pnpm install:server` + `pnpm setup:db` + `pnpm seed:storage` without Flutter). | `schema_migrations` is current and clean; seed tenant `localhost` exists; main tables are non-empty; a second `PUBLIRA_DB_SEED=dev pnpm seed:db` leaves counts unchanged; a second `pnpm seed:storage` succeeds, proving the bucket and the images it names are both idempotent. |
 | 3 | `compose stop db rustfs`, wait until neither is up any more, then `compose up --wait db rustfs`. | Data directory, migration state, and all seed counts match before restart; a sentinel object and its contents remain in the bucket before rerunning the storage seed; subsequent `pnpm setup:db` and `pnpm seed:storage` stay clean. |
-| 4 | Run `pnpm dev:all`. | `publira server` and three Next.js apps return 200 from `/livez` and `/readyz`; all 4 ports listen; the bootstrap Redis has application connections. |
+| 4 | Run `pnpm dev:all`. | `publira server` and three Next.js apps return 200 from `/livez` and `/readyz`, and the image processing service from `/readyz`; all 5 ports listen; the bootstrap Redis has application connections. |
 
 `scripts/lib.sh` exports `PUBLIRA_DB_URL`, `PUBLIRA_*_DB_URL`, `PUBLIRA_REDIS_URL` and `PNCH_REDIS_URL`, `PUBLIRA_S3_*`, `AWS_*`, `PUBLIRA_AUTH_SECRET`, `PUBLIRA_AUTH_JWT_SECRET`, `PUBLIRA_WEB_SERVICE_TOKEN`, and `PUBLIRA_PLATFORM_SERVICE_TOKEN` so `pnpm dev:all` uses the bootstrap stack. Storage uses Dev-Container path style, with `PUBLIRA_S3_ENDPOINT` fixed to bootstrap RustFS at `http://127.0.0.1:${PUBLIRA_BOOTSTRAP_RUSTFS_PORT}`. API targets keep their usual localhost ports.
 
@@ -89,7 +89,7 @@ Teardown leaves `.run/logs/dev-all.log` whenever phase 4 ran, and writes `compos
 
 Job: **Test / Bootstrap** (`.github/workflows/ci.yml`), run once on each PostgreSQL major as `Test / Bootstrap (PostgreSQL 18)` and `Test / Bootstrap (PostgreSQL 19)`
 
-- Path filter: `compose.yaml`, `db/**`, `e2e/bootstrap/**`, `apps/**`, `packages/**`, `server/**`, `package.json`, lockfiles, and related paths. Because `pnpm dev:all` starts every application and server, any of these sources can break it. `.devcontainer/**` is not among them: the check reads the root `compose.yaml`, and CI runs `pnpm run setup` / `pnpm dev:all` on the runner rather than inside the Dev Container.
+- Path filter: `compose.yaml`, `db/**`, `e2e/bootstrap/**`, `apps/**`, `packages/**`, `server/**`, `image-server/**`, `package.json`, lockfiles, and related paths. Because `pnpm dev:all` starts every application and server, any of these sources can break it. `.devcontainer/**` is not among them: the check reads the root `compose.yaml`, and CI runs `pnpm run setup` / `pnpm dev:all` on the runner rather than inside the Dev Container.
 - It also runs nightly (`schedule`) because `compose.yaml` changes are rare in ordinary PRs.
 - Failure artifact: `bootstrap-artifacts-postgres-<major>` (`.run/logs/`).
 
