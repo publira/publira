@@ -873,15 +873,27 @@ func (s *apiServer) ProcessPaymentWebhook(
 			return nil, err
 		}
 	case paymentprovider.SubscriptionChanged:
-		if err := s.recordSubscription(ctx, tenant.ID, provider, credentials, event, nil); err != nil {
+		subscriptions, err := s.subscriptionReporter(ctx, tenant.ID, provider, event)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.recordSubscription(ctx, tenant.ID, subscriptions, credentials, event, nil); err != nil {
 			return nil, err
 		}
 	case paymentprovider.SubscriptionPaid:
-		if err := s.recordSubscriptionPayment(ctx, tenant.ID, provider, credentials, event); err != nil {
+		subscriptions, err := s.subscriptionReporter(ctx, tenant.ID, provider, event)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.recordSubscriptionPayment(ctx, tenant.ID, subscriptions, credentials, event); err != nil {
 			return nil, err
 		}
 	case paymentprovider.SubscriptionPaymentFailed:
-		if err := s.recordSubscriptionPaymentFailure(ctx, tenant.ID, provider, credentials, event); err != nil {
+		subscriptions, err := s.subscriptionReporter(ctx, tenant.ID, provider, event)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.recordSubscriptionPaymentFailure(ctx, tenant.ID, subscriptions, credentials, event); err != nil {
 			return nil, err
 		}
 	}
@@ -1132,6 +1144,7 @@ func (s *apiServer) recordRefund(
 			// notification as a purchase is.
 			payment, err := queries.RecordRefundOnSubscriptionPayment(ctx, dbmodels.RecordRefundOnSubscriptionPaymentParams{
 				TenantID:              tenantID,
+				Provider:              providerID,
 				StripePaymentIntentID: event.PaymentID,
 				RefundedAmount:        refundedAmount,
 				Currency:              currency,
@@ -1374,6 +1387,7 @@ func (s *apiServer) recordFailedRefund(
 		return s.withProviderPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries Querier) error {
 			payment, err := queries.RecordFailedRefundOnSubscriptionPayment(ctx, dbmodels.RecordFailedRefundOnSubscriptionPaymentParams{
 				TenantID:              tenantID,
+				Provider:              providerID,
 				StripePaymentIntentID: event.PaymentID,
 				RefundedAmount:        int32(event.AmountRefunded),
 				Currency:              event.Currency,
@@ -1463,6 +1477,7 @@ func (s *apiServer) recordDispute(
 		return s.withProviderPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries Querier) error {
 			paymentID, err := queries.GetSubscriptionPaymentIDByPaymentIntent(ctx, dbmodels.GetSubscriptionPaymentIDByPaymentIntentParams{
 				TenantID:              tenantID,
+				Provider:              providerID,
 				StripePaymentIntentID: event.PaymentID,
 			})
 			if err == nil {
@@ -1535,6 +1550,7 @@ func (s *apiServer) recordLostDispute(
 		return s.withProviderPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries Querier) error {
 			payment, err := queries.RecordLostDisputeOnSubscriptionPayment(ctx, dbmodels.RecordLostDisputeOnSubscriptionPaymentParams{
 				TenantID:              tenantID,
+				Provider:              providerID,
 				StripePaymentIntentID: event.PaymentID,
 			})
 			if err == nil {

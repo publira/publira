@@ -83,8 +83,7 @@ func QueueSubscriptionCancellationsForUser(ctx context.Context, queries dbmodels
 // What the tenant alone can put right is [Blocked] rather than spent against
 // the retry budget, and waits however long that takes: payments switched off,
 // credentials missing, refused, or naming an account that holds no such
-// subscription, a provider this build does not register or that sells no
-// subscriptions. The subscription bills the reader all the while, and a
+// subscription. The subscription bills the reader all the while, and a
 // deleted reader has no other way to end it.
 func NewSubscriptionCancelHandler(cfg SubscriptionCancelHandlerConfig) Handler {
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
@@ -104,31 +103,22 @@ func NewSubscriptionCancelHandler(cfg SubscriptionCancelHandlerConfig) Handler {
 			return Permanent(errors.New("subscription cancel payload names no subscription"))
 		}
 
-		// The subscription is billed by the provider the tenant's plans are
-		// sold through, or were until the tenant retired it.
+		// Stripe goes on billing the subscription after the tenant retired it.
 		store := paymentsettings.New(dbmodels.New(cfg.DB), cfg.Encryptor, cfg.Providers, nil, cfg.Logger)
 		held, err := store.Held(ctx, tenantID)
 		if err != nil {
 			return fmt.Errorf("list the payment providers: %w", err)
 		}
-		plans, _, ok := store.PlanProvider(held, true)
+		plans, subscriptions, ok := store.PlanProvider(held, true)
 		if !ok {
-			return Blocked(errors.New("the tenant holds no ready provider that takes recurring payments"))
+			return Blocked(errors.New("the tenant does not hold Stripe ready to cancel through"))
 		}
-		config, credentials, err := store.LoadProvider(ctx, tenantID, plans.Provider)
+		_, credentials, err := store.LoadProvider(ctx, tenantID, plans.Provider)
 		if paymentsettings.IsUnavailable(err) {
 			return Blocked(fmt.Errorf("load the payment settings: %w", err))
 		}
 		if err != nil {
 			return fmt.Errorf("load the payment settings: %w", err)
-		}
-		provider, ok := cfg.Providers.Lookup(config.Provider)
-		if !ok {
-			return Blocked(fmt.Errorf("the tenant's payment provider %q is not registered", config.Provider))
-		}
-		subscriptions, ok := provider.(paymentprovider.Subscriptions)
-		if !ok {
-			return Blocked(fmt.Errorf("the tenant's payment provider %q sells no subscriptions", config.Provider))
 		}
 
 		subscription, err := subscriptions.RetrieveSubscription(ctx, credentials, subscriptionID)

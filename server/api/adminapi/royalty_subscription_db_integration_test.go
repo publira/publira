@@ -10,6 +10,7 @@ import (
 
 	"github.com/publira/publira/server/internal/contentevents"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/retention"
 	"github.com/publira/publira/server/internal/testutil"
@@ -665,6 +666,7 @@ func TestDBAdminRoyaltyStatementPutsBackAFailedSubscriptionRefund(t *testing.T) 
 		RefundedAmount:        400,
 		TenantID:              tenantID,
 		StripePaymentIntentID: "pi_" + payment.String(),
+		Provider:              stripe.ID,
 		Currency:              env.PG.TenantCurrency(t, tenantID),
 	}); err != nil {
 		t.Fatalf("fail the refund of subscription payment %s down to 400: %v", payment, err)

@@ -23,6 +23,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 )
 
 // Checkout is a completed checkout a fixture signs a notification for.
@@ -83,8 +84,8 @@ type SubscriptionPayment struct {
 	Started bool
 }
 
-// SubscriptionFixture is the fixture of a provider that sells subscription
-// plans, which also signs the notification of a plan's paid invoice.
+// SubscriptionFixture is the fixture of the provider that sells subscription
+// plans, Stripe, which also signs the notification of a plan's paid invoice.
 type SubscriptionFixture interface {
 	Fixture
 	// SubscriptionPaid answers the notification of a paid invoice, and makes
@@ -1403,7 +1404,7 @@ func isIgnored(event paymentprovider.Event) bool {
 	return ok
 }
 
-// runParseSubscriptionPayments checks that a provider that sells subscription
+// runParseSubscriptionPayments checks that the provider that sells subscription
 // plans reads the notification of a plan's paid invoice.
 func runParseSubscriptionPayments(t *testing.T, fixture SubscriptionFixture, currency string) {
 	provider := fixture.Provider()
@@ -1424,9 +1425,9 @@ func runParseSubscriptionPayments(t *testing.T, fixture SubscriptionFixture, cur
 
 	t.Run("the provider tells an invoice's payment from a purchase's", func(t *testing.T) {
 		_, _ = fixture.SubscriptionPaid(t, credentials, payment)
-		subscriptions, ok := provider.(paymentprovider.Subscriptions)
+		subscriptions, ok := provider.(*stripe.Provider)
 		if !ok {
-			t.Fatal("a provider with a subscription fixture sells no subscriptions")
+			t.Fatalf("%s has a subscription fixture, but Stripe alone sells subscriptions", provider.Declaration().ID)
 		}
 		paid, err := subscriptions.PaidInvoice(t.Context(), credentials, payment.PaymentID)
 		if err != nil || !paid {

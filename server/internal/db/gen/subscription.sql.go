@@ -14,8 +14,7 @@ import (
 )
 
 const GetLatestStripeCustomerIDForUser = `-- name: GetLatestStripeCustomerIDForUser :one
-SELECT stripe_customer_id::text,
-    provider
+SELECT stripe_customer_id::text
 FROM subscriptions
 WHERE tenant_id = $1
     AND user_id = $2
@@ -30,21 +29,15 @@ type GetLatestStripeCustomerIDForUserParams struct {
 	UserID   uuid.NullUUID `json:"user_id"`
 }
 
-type GetLatestStripeCustomerIDForUserRow struct {
-	StripeCustomerID string `json:"stripe_customer_id"`
-	Provider         string `json:"provider"`
-}
-
-// The Stripe customer the reader last subscribed as, and the provider that
-// bills it, which a later checkout and the billing portal name, so the
-// reader's invoices stay on one customer.
-// A subscription billed by another provider names no Stripe customer, so it is
-// passed over rather than answered as the latest.
-func (q *Queries) GetLatestStripeCustomerIDForUser(ctx context.Context, arg GetLatestStripeCustomerIDForUserParams) (GetLatestStripeCustomerIDForUserRow, error) {
+// The Stripe customer the reader last subscribed as, which a later checkout
+// and the billing portal name, so the reader's invoices stay on one customer.
+// A subscription a store bills names no Stripe customer, so it is passed over
+// rather than answered as the latest.
+func (q *Queries) GetLatestStripeCustomerIDForUser(ctx context.Context, arg GetLatestStripeCustomerIDForUserParams) (string, error) {
 	row := q.db.QueryRowContext(ctx, GetLatestStripeCustomerIDForUser, arg.TenantID, arg.UserID)
-	var i GetLatestStripeCustomerIDForUserRow
-	err := row.Scan(&i.StripeCustomerID, &i.Provider)
-	return i, err
+	var stripe_customer_id string
+	err := row.Scan(&stripe_customer_id)
+	return stripe_customer_id, err
 }
 
 const GetMySubscription = `-- name: GetMySubscription :one

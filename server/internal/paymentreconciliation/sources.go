@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/appstore"
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
 )
 
@@ -105,9 +106,10 @@ func (s providerSource) readable(purchases []Purchase) []Purchase {
 
 // excludeInvoicePayments adds to excluded every payment of records that no
 // purchase names and that paid a subscription's invoice, as the provider's
-// records tell it. A provider that sells no subscriptions takes no invoice.
+// records tell it. Stripe alone sells subscriptions, so no other provider
+// takes an invoice.
 func (s providerSource) excludeInvoicePayments(ctx context.Context, records []Record, purchases []Purchase, excluded map[string]bool) error {
-	subscriptions, ok := s.provider.(paymentprovider.Subscriptions)
+	subscriptions, ok := s.provider.(*stripe.Provider)
 	if !ok {
 		return nil
 	}

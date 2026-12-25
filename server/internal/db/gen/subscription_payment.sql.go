@@ -16,10 +16,14 @@ import (
 const ApplyUnappliedDisputeToSubscriptionPayment = `-- name: ApplyUnappliedDisputeToSubscriptionPayment :one
 UPDATE subscription_payments sp
 SET dispute_lost_at = COALESCE(sp.dispute_lost_at, d.lost_at)
-FROM unapplied_disputes d
+FROM unapplied_disputes d,
+    subscriptions s
 WHERE d.tenant_id = sp.tenant_id
     AND d.provider = $1::text
     AND d.provider_payment_id = sp.stripe_payment_intent_id
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = d.provider
     AND sp.tenant_id = $2
     AND sp.stripe_payment_intent_id = $3::text
 RETURNING sp.id, sp.tenant_id, sp.subscription_id, sp.plan_id, sp.stripe_invoice_id, sp.stripe_payment_intent_id, sp.amount, sp.currency, sp.period_start, sp.period_end, sp.paid_at, sp.refunded_amount, sp.is_test, sp.created_at, sp.dispute_lost_at, sp.tax_rate_bps, sp.tax_amount
@@ -64,7 +68,8 @@ func (q *Queries) ApplyUnappliedDisputeToSubscriptionPayment(ctx context.Context
 
 const ApplyUnappliedRefundToSubscriptionPayment = `-- name: ApplyUnappliedRefundToSubscriptionPayment :one
 WITH held AS (
-    SELECT r.refunded_amount,
+    SELECT r.provider,
+        r.refunded_amount,
         r.currency
     FROM unapplied_refunds r
     WHERE r.tenant_id = $1
@@ -84,9 +89,13 @@ SET refunded_amount = LEAST(
             )
         )
     )
-FROM held
+FROM held,
+    subscriptions s
 WHERE sp.tenant_id = $1
     AND sp.stripe_payment_intent_id = $2::text
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = held.provider
 RETURNING sp.id, sp.tenant_id, sp.subscription_id, sp.plan_id, sp.stripe_invoice_id, sp.stripe_payment_intent_id, sp.amount, sp.currency, sp.period_start, sp.period_end, sp.paid_at, sp.refunded_amount, sp.is_test, sp.created_at, sp.dispute_lost_at, sp.tax_rate_bps, sp.tax_amount
 `
 
@@ -127,22 +136,28 @@ func (q *Queries) ApplyUnappliedRefundToSubscriptionPayment(ctx context.Context,
 }
 
 const GetSubscriptionPaymentIDByPaymentIntent = `-- name: GetSubscriptionPaymentIDByPaymentIntent :one
-SELECT id
-FROM subscription_payments
-WHERE tenant_id = $1
-    AND stripe_payment_intent_id = $2::text
+SELECT sp.id
+FROM subscription_payments sp
+JOIN subscriptions s
+    ON s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+WHERE sp.tenant_id = $1
+    AND sp.stripe_payment_intent_id = $2::text
+    AND s.provider = $3::text
 `
 
 type GetSubscriptionPaymentIDByPaymentIntentParams struct {
 	TenantID              uuid.UUID `json:"tenant_id"`
 	StripePaymentIntentID string    `json:"stripe_payment_intent_id"`
+	Provider              string    `json:"provider"`
 }
 
 // The subscription payment paid through a PaymentIntent. No row is a
-// PaymentIntent no payment here was paid through, which is an open dispute
-// the caller holds until the payment is recorded.
+// PaymentIntent no payment of a subscription the provider sold was paid
+// through, which is an open dispute the caller holds until the payment is
+// recorded.
 func (q *Queries) GetSubscriptionPaymentIDByPaymentIntent(ctx context.Context, arg GetSubscriptionPaymentIDByPaymentIntentParams) (uuid.UUID, error) {
-	row := q.db.QueryRowContext(ctx, GetSubscriptionPaymentIDByPaymentIntent, arg.TenantID, arg.StripePaymentIntentID)
+	row := q.db.QueryRowContext(ctx, GetSubscriptionPaymentIDByPaymentIntent, arg.TenantID, arg.StripePaymentIntentID, arg.Provider)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
@@ -237,9 +252,13 @@ func (q *Queries) LockProviderPayment(ctx context.Context, arg LockProviderPayme
 const RecordFailedRefundOnSubscriptionPayment = `-- name: RecordFailedRefundOnSubscriptionPayment :one
 UPDATE subscription_payments sp
 SET refunded_amount = LEAST(sp.amount, $1::integer)
+FROM subscriptions s
 WHERE sp.tenant_id = $2
     AND sp.stripe_payment_intent_id = $3::text
     AND sp.currency = $4::text
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = $5::text
 RETURNING sp.id, sp.tenant_id, sp.subscription_id, sp.plan_id, sp.stripe_invoice_id, sp.stripe_payment_intent_id, sp.amount, sp.currency, sp.period_start, sp.period_end, sp.paid_at, sp.refunded_amount, sp.is_test, sp.created_at, sp.dispute_lost_at, sp.tax_rate_bps, sp.tax_amount
 `
 
@@ -248,6 +267,7 @@ type RecordFailedRefundOnSubscriptionPaymentParams struct {
 	TenantID              uuid.UUID `json:"tenant_id"`
 	StripePaymentIntentID string    `json:"stripe_payment_intent_id"`
 	Currency              string    `json:"currency"`
+	Provider              string    `json:"provider"`
 }
 
 // Records that a refund of a subscription payment failed after Stripe
@@ -256,13 +276,15 @@ type RecordFailedRefundOnSubscriptionPaymentParams struct {
 // still recorded as an amount, so that royalty_uncarried_subscription_refunds
 // finds the payment and the next close puts back what a closed statement took
 // off for the refund. Nothing matches a PaymentIntent no payment here was paid
-// through, or a total in a currency other than the payment's.
+// through, a payment of a subscription another provider sold, or a total in a
+// currency other than the payment's.
 func (q *Queries) RecordFailedRefundOnSubscriptionPayment(ctx context.Context, arg RecordFailedRefundOnSubscriptionPaymentParams) (SubscriptionPayment, error) {
 	row := q.db.QueryRowContext(ctx, RecordFailedRefundOnSubscriptionPayment,
 		arg.RefundedAmount,
 		arg.TenantID,
 		arg.StripePaymentIntentID,
 		arg.Currency,
+		arg.Provider,
 	)
 	var i SubscriptionPayment
 	err := row.Scan(
@@ -288,25 +310,31 @@ func (q *Queries) RecordFailedRefundOnSubscriptionPayment(ctx context.Context, a
 }
 
 const RecordLostDisputeOnSubscriptionPayment = `-- name: RecordLostDisputeOnSubscriptionPayment :one
-UPDATE subscription_payments
-SET dispute_lost_at = COALESCE(dispute_lost_at, NOW())
-WHERE tenant_id = $1
-    AND stripe_payment_intent_id = $2::text
-RETURNING id, tenant_id, subscription_id, plan_id, stripe_invoice_id, stripe_payment_intent_id, amount, currency, period_start, period_end, paid_at, refunded_amount, is_test, created_at, dispute_lost_at, tax_rate_bps, tax_amount
+UPDATE subscription_payments sp
+SET dispute_lost_at = COALESCE(sp.dispute_lost_at, NOW())
+FROM subscriptions s
+WHERE sp.tenant_id = $1
+    AND sp.stripe_payment_intent_id = $2::text
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = $3::text
+RETURNING sp.id, sp.tenant_id, sp.subscription_id, sp.plan_id, sp.stripe_invoice_id, sp.stripe_payment_intent_id, sp.amount, sp.currency, sp.period_start, sp.period_end, sp.paid_at, sp.refunded_amount, sp.is_test, sp.created_at, sp.dispute_lost_at, sp.tax_rate_bps, sp.tax_amount
 `
 
 type RecordLostDisputeOnSubscriptionPaymentParams struct {
 	TenantID              uuid.UUID `json:"tenant_id"`
 	StripePaymentIntentID string    `json:"stripe_payment_intent_id"`
+	Provider              string    `json:"provider"`
 }
 
 // Records that the dispute of the subscription payment was lost: the reader's
 // bank has returned the money, so the payment counts as refunded in full and
 // is no longer a sale on a royalty statement. A repeated delivery leaves the
 // instant already stored. Nothing matches a PaymentIntent no payment here was
-// paid through. The subscription itself is left as Stripe holds it.
+// paid through, or a payment of a subscription another provider sold. The
+// subscription itself is left as Stripe holds it.
 func (q *Queries) RecordLostDisputeOnSubscriptionPayment(ctx context.Context, arg RecordLostDisputeOnSubscriptionPaymentParams) (SubscriptionPayment, error) {
-	row := q.db.QueryRowContext(ctx, RecordLostDisputeOnSubscriptionPayment, arg.TenantID, arg.StripePaymentIntentID)
+	row := q.db.QueryRowContext(ctx, RecordLostDisputeOnSubscriptionPayment, arg.TenantID, arg.StripePaymentIntentID, arg.Provider)
 	var i SubscriptionPayment
 	err := row.Scan(
 		&i.ID,
@@ -344,8 +372,12 @@ SET refunded_amount = LEAST(
             )
         )
     )
+FROM subscriptions s
 WHERE sp.tenant_id = $3
     AND sp.stripe_payment_intent_id = $4::text
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = $5::text
 RETURNING sp.id, sp.tenant_id, sp.subscription_id, sp.plan_id, sp.stripe_invoice_id, sp.stripe_payment_intent_id, sp.amount, sp.currency, sp.period_start, sp.period_end, sp.paid_at, sp.refunded_amount, sp.is_test, sp.created_at, sp.dispute_lost_at, sp.tax_rate_bps, sp.tax_amount
 `
 
@@ -354,6 +386,7 @@ type RecordRefundOnSubscriptionPaymentParams struct {
 	RefundedAmount        sql.NullInt32  `json:"refunded_amount"`
 	TenantID              uuid.UUID      `json:"tenant_id"`
 	StripePaymentIntentID string         `json:"stripe_payment_intent_id"`
+	Provider              string         `json:"provider"`
 }
 
 // Records what Stripe has refunded against one subscription payment, matched
@@ -361,13 +394,14 @@ type RecordRefundOnSubscriptionPaymentParams struct {
 // RecordRefundOnPurchase applies to a purchase: the total only grows, and one
 // reported with no amount or in another currency than the payment's is a
 // refund of all of it. Nothing matches a PaymentIntent no payment here was
-// paid through.
+// paid through, or a payment of a subscription another provider sold.
 func (q *Queries) RecordRefundOnSubscriptionPayment(ctx context.Context, arg RecordRefundOnSubscriptionPaymentParams) (SubscriptionPayment, error) {
 	row := q.db.QueryRowContext(ctx, RecordRefundOnSubscriptionPayment,
 		arg.Currency,
 		arg.RefundedAmount,
 		arg.TenantID,
 		arg.StripePaymentIntentID,
+		arg.Provider,
 	)
 	var i SubscriptionPayment
 	err := row.Scan(

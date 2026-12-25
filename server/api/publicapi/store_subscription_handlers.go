@@ -129,7 +129,7 @@ func (s *apiServer) settleSubscriptionCheckoutBeforeStore(
 	tenantID uuid.UUID,
 	previous dbmodels.GetSubscriptionCheckoutForUserRow,
 ) error {
-	_, subscriptions, credentials, err := s.loadBillingProvider(ctx, tenantID)
+	subscriptions, credentials, err := s.loadBillingProvider(ctx, tenantID)
 	if connect.CodeOf(err) == connect.CodeFailedPrecondition {
 		return nil
 	}

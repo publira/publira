@@ -13,6 +13,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 )
 
 // ErrProviderNotHeld reports a provider the tenant does not hold.
@@ -357,23 +358,19 @@ func (s *Store) LoadProvider(ctx context.Context, tenantID uuid.UUID, provider s
 	return config, credentials, nil
 }
 
-// PlanProvider answers the provider of held the tenant's subscription plans
-// are sold through: the first one that takes recurring payments and sells, or,
-// with retired, the first one that takes recurring payments at all, which is
-// the one that went on billing the subscriptions it sold. A plan's price is a
-// price on that provider's account, so there is one such provider at a time.
-func (s *Store) PlanProvider(held []ProviderConfig, retired bool) (ProviderConfig, paymentprovider.Subscriptions, bool) {
+// PlanProvider answers Stripe when held has it ready, which is the one
+// provider that sells the tenant's subscription plans: a plan's price is a
+// Stripe Price, and a subscription is recorded under Stripe's ids. A retired
+// Stripe is answered only with retired, since it went on billing the
+// subscriptions it sold and sells no more.
+func (s *Store) PlanProvider(held []ProviderConfig, retired bool) (ProviderConfig, *stripe.Provider, bool) {
 	for _, config := range held {
-		if !config.Ready || (config.Retired && !retired) {
+		if config.Provider != stripe.ID || !config.Ready || (config.Retired && !retired) {
 			continue
 		}
-		provider, ok := s.providers.Lookup(config.Provider)
-		if !ok {
-			continue
-		}
-		if subscriptions, ok := provider.(paymentprovider.Subscriptions); ok {
-			return config, subscriptions, true
-		}
+		registered, _ := s.providers.Lookup(stripe.ID)
+		provider, ok := registered.(*stripe.Provider)
+		return config, provider, ok
 	}
 	return ProviderConfig{}, nil, false
 }
