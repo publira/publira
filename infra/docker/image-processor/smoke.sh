@@ -33,6 +33,8 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 grep -q '"status":"ok"' <<< "${ready}" || fail "/readyz did not report status ok"
+docker exec "${container_name}" /app/publira-image-processor healthcheck ||
+  fail "did not pass its own healthcheck"
 
 # convert <WEBP|AVIF>: the first 12 bytes of the rendition, in hex.
 convert() {
