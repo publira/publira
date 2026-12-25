@@ -6,6 +6,9 @@ import {
   writePendingLink,
 } from "./pending-link";
 
+/** What a browser keeps of one cookie, its name and value together. */
+const BROWSER_COOKIE_BYTES = 4096;
+
 const { cookieJar } = vi.hoisted(() => ({
   cookieJar: new Map<string, string>(),
 }));
@@ -67,10 +70,50 @@ describe("the account waiting to be linked", () => {
     }
   );
 
-  it("is gone once cleared", async () => {
-    await writePendingLink(identityWith("token"), "session-a");
-    await clearPendingLink();
+  it("is kept when its token outgrows a single cookie", async () => {
+    const identity = identityWith(
+      idTokenOf({ email: "op@example.com", groups: "g".repeat(2400) })
+    );
 
-    await expect(readPendingLink("session-a")).resolves.toBeNull();
+    await expect(writePendingLink(identity, "session-a")).resolves.toBe(true);
+
+    expect(cookieJar.size).toBe(2);
+
+    for (const [name, value] of cookieJar) {
+      expect(name.length + value.length).toBeLessThan(BROWSER_COOKIE_BYTES);
+    }
+
+    await expect(readPendingLink("session-a")).resolves.toEqual({
+      identity,
+      email: "op@example.com",
+    });
   });
+
+  it("leaves nothing of a larger account kept before it", async () => {
+    await writePendingLink(identityWith("t".repeat(3200)), "session-a");
+    await writePendingLink(identityWith("token"), "session-a");
+
+    await expect(readPendingLink("session-a")).resolves.toMatchObject({
+      identity: { idToken: "token" },
+    });
+  });
+
+  it("is refused when its token is too large to keep", async () => {
+    await expect(
+      writePendingLink(identityWith("t".repeat(8000)), "session-a")
+    ).resolves.toBe(false);
+
+    expect(cookieJar.size).toBe(0);
+  });
+
+  it.each([["token"], ["t".repeat(3200)]])(
+    "is gone once cleared (%#)",
+    async (idToken) => {
+      await writePendingLink(identityWith(idToken), "session-a");
+      await clearPendingLink();
+
+      expect(cookieJar.size).toBe(0);
+      await expect(readPendingLink("session-a")).resolves.toBeNull();
+    }
+  );
 });

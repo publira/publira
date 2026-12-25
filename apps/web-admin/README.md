@@ -91,7 +91,7 @@ The [change-password URL](https://www.w3.org/TR/change-password-url/) a password
 
 The buttons follow the clients the console signs members in with: the console's own, registered under **Sign-in to this console** on `/integrations/sign-in`, or else the one the tenant's readers use. No environment variable configures them, and the callback URL a provider is given is the request host under `PUBLIRA_TENANT_URL_SCHEME`. Each provider answers with an ID token the API verifies, so no client secret is used.
 
-Two cookies carry a sign-in through, both sealed and expiring within minutes: `__Host-publira_web_admin_sign_in`, the state, the nonce, and the purpose of a sign-in at a provider, which is `SameSite=None` because the provider posts the member back from its own site, and `__Host-publira_web_admin_pending_link`, the ID token of an account waiting for the member to confirm it's them before it is linked.
+Two values carry a sign-in through, each in a cookie, sealed and expiring within minutes: `__Host-publira_web_admin_sign_in`, the state, the nonce, and the purpose of a sign-in at a provider, which is `SameSite=None` because the provider posts the member back from its own site, and `__Host-publira_web_admin_pending_link`, the ID token of an account waiting for the member to confirm it's them before it is linked. A token too large for one cookie continues in `__Host-publira_web_admin_pending_link_2`, and one too large for both is not linked.
 
 | Part | Where it lives |
 | --- | --- |

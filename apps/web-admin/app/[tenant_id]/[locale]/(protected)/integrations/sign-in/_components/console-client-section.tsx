@@ -7,7 +7,6 @@ import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
-import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
 import { SIGN_IN_PROVIDER_NAMES } from "#lib/sign-in-provider";
@@ -15,6 +14,7 @@ import type { ConsoleSignInProvider } from "#lib/sign-in-provider";
 
 import { removeConsoleClientAction } from "../_lib/console-client-actions";
 import { CallbackUrlCopy } from "./callback-url-copy";
+import * as DangerConfirmButton from "./danger-confirm-button";
 
 /**
  * Which client the console signs in with at a provider: one of its own, the

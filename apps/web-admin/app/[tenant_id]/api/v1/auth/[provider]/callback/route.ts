@@ -186,9 +186,16 @@ const finish = async (
     }
 
     case "link": {
-      await writePendingLink(identity, purpose.accessToken);
+      if (await writePendingLink(identity, purpose.accessToken)) {
+        return ACCOUNT_PATH;
+      }
 
-      return ACCOUNT_PATH;
+      // Trying again brings the same token, so only fewer claims help.
+      console.warn(
+        `[web-admin] the ID token from ${identity.provider} is too large to link; have the client add fewer claims to it`
+      );
+
+      return accountNoticePath("failed", identity.provider);
     }
 
     case "link_confirm": {

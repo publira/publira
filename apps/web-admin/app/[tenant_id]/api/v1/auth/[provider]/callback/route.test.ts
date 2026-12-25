@@ -365,6 +365,21 @@ describe("linking an account", () => {
     expect(mockLinkIdentity).not.toHaveBeenCalled();
   });
 
+  it("says the link failed when the account's token is too large to keep", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+
+    const { state } = await start("microsoft", {
+      accessToken: ACCESS_TOKEN,
+      intent: "link",
+    });
+
+    await expect(
+      answerWith("microsoft", { state, id_token: "t".repeat(8000) })
+    ).resolves.toBe("/settings/account?notice=failed&provider=microsoft");
+    expect(cookieJar.has(PENDING_LINK_COOKIE_NAME)).toBe(false);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
   it("links the waiting account with a sign-in to a linked one as the proof", async () => {
     mockLinkIdentity.mockResolvedValueOnce({});
     await writePendingLink(google, ACCESS_TOKEN);
