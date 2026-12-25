@@ -4101,6 +4101,69 @@
           "credentials_too_short": "请输入符合入站邮件服务商最短长度要求的凭据。"
         }
       },
+      "mail_events": {
+        "title": "退信与垃圾邮件举报",
+        "description": "由该租户自己的SMTP服务器所用的邮件服务商，报告被退回的通知邮件，以及被读者标记为垃圾邮件的通知邮件。支持Mailgun、SendGrid和Amazon SES，此后将不再向这些读者发送通知邮件。密钥为只写：再次进入时，您只能看到它的状态和掩码，看不到具体的值。",
+        "section_error": "无法显示退信与垃圾邮件举报设置",
+        "own_smtp_only": "这些设置仅适用于通过该租户自己的SMTP服务器发送的邮件。目前该租户的邮件由平台的发件方发送，因此在“发件”中启用租户自己的服务器之前，这些设置不起作用。",
+        "provider": "邮件服务商",
+        "provider_description": "投递上方SMTP设置所发送邮件的服务商。",
+        "provider_change_warning": "以其他服务商保存时，为{$provider}保存的凭据将被删除。",
+        "enabled": "接收退信与垃圾邮件举报",
+        "enabled_checkbox": "启用",
+        "enabled_description": "关闭时，收到的报告会被忽略，仍会继续向邮件被退回或将邮件标记为垃圾邮件的读者发送通知邮件。",
+        "fields": {
+          "mailgun": {
+            "webhook_signing_key": "HTTP Webhook签名密钥"
+          },
+          "sendgrid": {
+            "verification_key": "验证密钥"
+          },
+          "ses": {
+            "webhook_token": "Webhook令牌",
+            "topic_arn": "SNS主题ARN"
+          }
+        },
+        "field_sources": {
+          "mailgun": {
+            "webhook_signing_key": "Mailgun控制台Settings → API Security中显示的HTTP webhook signing key。Mailgun发送每份报告时都会用它签名，签名不匹配的报告将被拒绝。"
+          },
+          "sendgrid": {
+            "verification_key": "在SendGrid中开启Enable Signed Event Webhook并保存事件webhook后显示的公钥。SendGrid发送每份报告时都会用对应的私钥签名，签名不匹配的报告将被拒绝。"
+          },
+          "ses": {
+            "webhook_token": "由您自行决定的至少32个字符的随机字符串。SNS每次发送报告时都会将它作为下方webhook URL中的密码发回，不带此值的报告将被拒绝。",
+            "topic_arn": "Amazon SES发布反馈的SNS主题的ARN，例如arn:aws:sns:us-east-1:123456789012:publira-mail-events。来自其他主题的报告将被拒绝。"
+          }
+        },
+        "webhook_url": "Webhook URL",
+        "webhook_url_description": "请在{$provider}中将此URL登记为退信与垃圾邮件举报的发送地址。",
+        "webhook_url_mailgun_description": "请在Mailgun中为发件域名添加此URL，作为永久失败（Permanent Failure）和垃圾邮件举报（Spam Complaints）的webhook。",
+        "webhook_url_sendgrid_description": "请在SendGrid的Settings → Mail Settings → Event Webhooks中创建以此URL为Post URL的webhook，选择退信和垃圾邮件举报事件，并开启Enable Signed Event Webhook。然后将保存后显示的验证密钥填写到上方。",
+        "webhook_url_ses_description": "请在Amazon SNS中为该主题创建HTTPS订阅，将此URL指定为终端节点，并把<token>替换为上方保存的webhook令牌。请保持raw message delivery关闭。订阅会在SNS向此处发送确认时得到确认，因此请先保存这些设置。在Amazon SES中，请为发件身份的退信和投诉反馈通知选择该主题，并为两者都开启Include original email headers。",
+        "copy_webhook_url": "复制退信与垃圾邮件举报的webhook URL",
+        "saved": "退信与垃圾邮件举报设置已保存。",
+        "load_failed": "无法加载退信与垃圾邮件举报设置。请稍后再试。",
+        "save_failed": "无法保存退信与垃圾邮件举报设置。请稍后再试。",
+        "save_conflict": "此页面打开期间，退信与垃圾邮件举报设置已在别处被更改，因此未保存。请重新加载页面后再次输入。",
+        "status": {
+          "disabled": "已停用",
+          "disabled_description": "设置已保存，但处于关闭状态，收到的报告会被忽略。",
+          "incomplete": "未完成",
+          "incomplete_description": "接收已开启，但缺少必需的凭据，因此收到的报告仍会被忽略。",
+          "ready": "就绪",
+          "ready_description": "邮件被永久退回或将邮件标记为垃圾邮件的读者，将不再收到通知邮件。",
+          "unset": "未设置",
+          "unset_description": "未接收任何报告。选择服务商并开启接收后，即可停止向邮件被退回或将邮件标记为垃圾邮件的读者发送通知邮件。"
+        },
+        "validation": {
+          "field_required": "要接收报告，请输入此值。",
+          "provider_invalid": "请选择邮件服务商。",
+          "credentials_required": "请输入邮件服务商要求的凭据。",
+          "credentials_invalid": "请检查邮件服务商凭据后重试。",
+          "credentials_too_short": "请输入符合邮件服务商最短长度要求的凭据。"
+        }
+      },
       "email_change": {
         "title": "变更邮箱地址",
         "description": "变更该管理员账户的邮箱地址。当前邮箱地址和新邮箱地址都需要确认此变更。",

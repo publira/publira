@@ -4101,6 +4101,69 @@
           "credentials_too_short": "수신 메일 제공자의 최소 길이 요건을 충족하는 자격 증명을 입력하세요."
         }
       },
+      "mail_events": {
+        "title": "반송 및 스팸 신고",
+        "description": "이 테넌트 전용 SMTP 서버로 메일을 보내는 메일 제공자에게서, 반송된 알림 메일과 독자가 스팸으로 신고한 알림 메일의 보고를 받습니다. Mailgun, SendGrid, Amazon SES를 지원하며, 보고된 독자에게는 알림 메일을 더 이상 보내지 않습니다. 시크릿은 쓰기 전용이므로 다시 열면 상태와 마스킹만 보이고 값은 보이지 않습니다.",
+        "section_error": "반송 및 스팸 신고 설정을 표시할 수 없습니다",
+        "own_smtp_only": "이 설정은 이 테넌트 전용 SMTP 서버로 보내는 메일에만 적용됩니다. 지금은 이 테넌트의 메일이 플랫폼의 발신 주소로 전송되므로, 발신 메일에서 전용 서버를 켜기 전까지는 효과가 없습니다.",
+        "provider": "메일 제공자",
+        "provider_description": "위의 SMTP 설정으로 보내는 메일을 배달하는 제공자입니다.",
+        "provider_change_warning": "다른 제공자로 저장하면 {$provider}에 저장된 인증 정보가 삭제됩니다.",
+        "enabled": "반송 및 스팸 신고 보고 받기",
+        "enabled_checkbox": "사용",
+        "enabled_description": "꺼 두면 도착한 보고는 무시되며, 메일이 반송되거나 스팸으로 신고한 독자에게도 알림 메일을 계속 보냅니다.",
+        "fields": {
+          "mailgun": {
+            "webhook_signing_key": "HTTP 웹훅 서명 키"
+          },
+          "sendgrid": {
+            "verification_key": "검증 키"
+          },
+          "ses": {
+            "webhook_token": "웹훅 토큰",
+            "topic_arn": "SNS 토픽 ARN"
+          }
+        },
+        "field_sources": {
+          "mailgun": {
+            "webhook_signing_key": "Mailgun 대시보드의 Settings → API Security에 표시되는 HTTP webhook signing key입니다. Mailgun은 보고마다 이 키로 서명하며, 서명이 일치하지 않는 보고는 거부됩니다."
+          },
+          "sendgrid": {
+            "verification_key": "SendGrid에서 Enable Signed Event Webhook을 켜고 이벤트 웹훅을 저장하면 표시되는 공개 키입니다. SendGrid는 짝이 되는 개인 키로 보고마다 서명하며, 서명이 일치하지 않는 보고는 거부됩니다."
+          },
+          "ses": {
+            "webhook_token": "직접 정하는 32자 이상의 임의의 문자열입니다. SNS는 아래 웹훅 URL의 비밀번호로 보고마다 이 값을 돌려보내며, 이 값이 없는 보고는 거부됩니다.",
+            "topic_arn": "Amazon SES가 피드백을 게시하는 SNS 토픽의 ARN입니다(예: arn:aws:sns:us-east-1:123456789012:publira-mail-events). 다른 토픽에서 온 보고는 거부됩니다."
+          }
+        },
+        "webhook_url": "웹훅 URL",
+        "webhook_url_description": "{$provider}에 반송과 스팸 신고를 보고할 곳으로 이 URL을 등록해 주세요.",
+        "webhook_url_mailgun_description": "Mailgun에서 발신 도메인의 영구 실패(Permanent Failure)와 스팸 신고(Spam Complaints) 웹훅으로 이 URL을 추가해 주세요.",
+        "webhook_url_sendgrid_description": "SendGrid의 Settings → Mail Settings → Event Webhooks에서 이 URL을 Post URL로 지정한 웹훅을 만들어 주세요. 이벤트는 반송과 스팸 신고를 선택하고 Enable Signed Event Webhook을 켭니다. 저장한 뒤 표시되는 검증 키를 위에 등록해 주세요.",
+        "webhook_url_ses_description": "Amazon SNS에서 토픽에 HTTPS 구독을 만들고 이 URL을 엔드포인트로 지정해 주세요. <token> 부분은 위에 저장한 웹훅 토큰으로 바꿉니다. raw message delivery는 끈 상태로 둡니다. 구독은 SNS가 이곳으로 확인 요청을 보낼 때 승인되므로 이 설정을 먼저 저장해 주세요. Amazon SES에서는 발신 자격 증명의 반송 메일과 수신 거부 피드백 알림에 이 토픽을 선택하고, 둘 다 Include original email headers를 켭니다.",
+        "copy_webhook_url": "반송 및 스팸 신고 웹훅 URL 복사",
+        "saved": "반송 및 스팸 신고 설정을 저장했습니다.",
+        "load_failed": "반송 및 스팸 신고 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "save_failed": "반송 및 스팸 신고 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "save_conflict": "이 페이지를 열어 둔 사이에 다른 곳에서 반송 및 스팸 신고 설정이 변경되어 저장하지 않았습니다. 페이지를 새로 고친 뒤 다시 입력해 주세요.",
+        "status": {
+          "disabled": "사용 안 함",
+          "disabled_description": "설정은 저장되어 있지만 꺼져 있어 도착한 보고는 무시됩니다.",
+          "incomplete": "설정 부족",
+          "incomplete_description": "보고 받기는 켜져 있지만 필수 인증 정보가 빠져 있어 도착한 보고는 계속 무시됩니다.",
+          "ready": "사용 가능",
+          "ready_description": "메일이 영구적으로 반송되거나 스팸으로 신고한 독자에게는 알림 메일을 더 이상 보내지 않습니다.",
+          "unset": "미설정",
+          "unset_description": "보고를 받지 않습니다. 제공자를 선택하고 보고 받기를 켜면 메일이 반송되거나 스팸으로 신고한 독자에게 보내는 알림 메일을 멈출 수 있습니다."
+        },
+        "validation": {
+          "field_required": "보고를 받으려면 이 값을 입력해 주세요.",
+          "provider_invalid": "메일 제공자를 선택해 주세요.",
+          "credentials_required": "메일 제공자의 필수 인증 정보를 입력해 주세요.",
+          "credentials_invalid": "메일 제공자의 인증 정보를 확인한 뒤 다시 시도해 주세요.",
+          "credentials_too_short": "메일 제공자의 최소 길이 요건을 충족하는 인증 정보를 입력해 주세요."
+        }
+      },
       "email_change": {
         "title": "이메일 주소 변경",
         "description": "이 관리자 계정의 이메일 주소를 변경합니다. 변경하려면 현재 주소와 새 주소 양쪽에서 확인이 필요합니다.",

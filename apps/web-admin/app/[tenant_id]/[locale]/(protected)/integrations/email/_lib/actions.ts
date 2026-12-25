@@ -36,6 +36,11 @@ import {
   tenantInboundEmailSettingsCacheTag,
   updateTenantInboundEmailSettings,
 } from "#lib/inbound-email-settings";
+import {
+  getMailEventProvider,
+  tenantMailEventSettingsCacheTag,
+  updateTenantMailEventSettings,
+} from "#lib/mail-event-settings";
 import { getMessagesFor } from "#lib/messages";
 import {
   isReauthenticationRequired,
@@ -45,6 +50,7 @@ import {
 import type {
   TenantEmailSettingsFormState,
   TenantInboundEmailSettingsFormState,
+  TenantMailEventSettingsFormState,
   TenantSmtpTestFormState,
 } from "../email-types";
 
@@ -364,4 +370,105 @@ export const updateTenantInboundEmailSettingsAction = async (
     message: t("admin.settings.inbound_email.saved"),
     ok: true,
   };
+};
+
+const tenantMailEventSettingsSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
+    enabled: checkboxOnFormSchema,
+    provider: requiredTrimmedString(
+      t("admin.settings.mail_events.validation.provider_invalid")
+    ),
+    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
+  });
+};
+
+export const updateTenantMailEventSettingsAction = async (
+  _prevState: TenantMailEventSettingsFormState,
+  formData: FormData
+): Promise<TenantMailEventSettingsFormState> => {
+  await assertSameOrigin();
+  const locale = await getActionLocale(formData);
+
+  const [t, schema, revision] = await Promise.all([
+    getMessagesFor(locale),
+    tenantMailEventSettingsSchema(locale),
+    parseExpectedRevision(formData, locale),
+  ]);
+
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, {
+      enabled: "value",
+      provider: "value",
+      tenantId: { kind: "value", name: "tenant_id" },
+    })
+  );
+
+  if (!parsed.success) {
+    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+  }
+
+  if (!revision.success) {
+    return {
+      message: toFormErrorMessage(revision.error, { locale }),
+      ok: false,
+    };
+  }
+
+  const { enabled, tenantId } = parsed.data;
+
+  const declared = await withAdminSessionReauth(() =>
+    getMailEventProvider(tenantId, parsed.data.provider, locale)
+  );
+
+  if (!declared.ok) {
+    return { message: declared.message, ok: false };
+  }
+
+  const credentials = toProviderCredentialUpdates(
+    formData,
+    declared.provider.fields,
+    {
+      enabled,
+      requiredMessage: t(
+        "admin.settings.mail_events.validation.field_required"
+      ),
+    }
+  );
+
+  if (!credentials.ok) {
+    return {
+      fieldErrors: credentials.fieldErrors,
+      message: t("errors.validation"),
+      ok: false,
+    };
+  }
+
+  const result = await withAdminSessionReauth(() =>
+    withReauthentication(tenantId, locale, () =>
+      updateTenantMailEventSettings(
+        {
+          enabled,
+          tenantId,
+          expectedRevision: revision.data.revision,
+          fields: credentials.fields,
+          provider: declared.provider.id,
+        },
+        locale
+      )
+    )
+  );
+
+  if (isReauthenticationRequired(result)) {
+    return result;
+  }
+
+  if (!result.ok) {
+    return { message: result.message, ok: false };
+  }
+
+  updateTag(tenantMailEventSettingsCacheTag(tenantId));
+
+  return { message: t("admin.settings.mail_events.saved"), ok: true };
 };

@@ -4101,6 +4101,69 @@
           "credentials_too_short": "Enter an inbound email credential that meets the provider’s minimum length."
         }
       },
+      "mail_events": {
+        "title": "Bounces and complaints",
+        "description": "Have the mail provider behind this tenant's own SMTP server report the notification mail that bounces or that readers mark as spam, through Mailgun, SendGrid, or Amazon SES. Publira then stops sending notification mail to those readers. A secret is write-only: coming back, you see its state and a mask, never the value.",
+        "section_error": "Could not display the bounce and complaint settings",
+        "own_smtp_only": "These settings apply only to mail sent through this tenant's own SMTP server. This tenant's mail goes through the platform's sender now, so they have no effect until you turn on the tenant's own server under Outgoing email.",
+        "provider": "Mail provider",
+        "provider_description": "The provider that delivers the mail your SMTP server settings send.",
+        "provider_change_warning": "Saving with a different provider deletes the credentials stored for {$provider}.",
+        "enabled": "Accept bounce and complaint reports",
+        "enabled_checkbox": "Enable",
+        "enabled_description": "Left off, a report that arrives is ignored, and notification mail keeps going to readers whose mail bounces or who marked it as spam.",
+        "fields": {
+          "mailgun": {
+            "webhook_signing_key": "HTTP webhook signing key"
+          },
+          "sendgrid": {
+            "verification_key": "Verification key"
+          },
+          "ses": {
+            "webhook_token": "Webhook token",
+            "topic_arn": "SNS topic ARN"
+          }
+        },
+        "field_sources": {
+          "mailgun": {
+            "webhook_signing_key": "The HTTP webhook signing key shown under Settings → API Security in the Mailgun dashboard. Mailgun signs every report with it, and a report whose signature does not match is refused."
+          },
+          "sendgrid": {
+            "verification_key": "The public key SendGrid shows for the event webhook once it is saved with Enable Signed Event Webhook turned on. SendGrid signs every report with the matching private key, and a report whose signature does not match is refused."
+          },
+          "ses": {
+            "webhook_token": "A random string of at least 32 characters you choose yourself. SNS sends it back with every report as the password in the webhook URL below, and a report that does not carry it is refused.",
+            "topic_arn": "The ARN of the SNS topic Amazon SES publishes its feedback to, such as arn:aws:sns:us-east-1:123456789012:publira-mail-events. A report from any other topic is refused."
+          }
+        },
+        "webhook_url": "Webhook URL",
+        "webhook_url_description": "Register this URL with {$provider} as where it reports bounces and complaints.",
+        "webhook_url_mailgun_description": "In Mailgun, add this URL to the sending domain as the webhook for permanent failures and for spam complaints.",
+        "webhook_url_sendgrid_description": "In SendGrid, create an event webhook under Settings → Mail Settings → Event Webhooks with this URL as the Post URL, choose the bounce and spam report events, and turn on Enable Signed Event Webhook. Then store the verification key it shows above.",
+        "webhook_url_ses_description": "In Amazon SNS, create an HTTPS subscription to the topic with this URL as its endpoint and the webhook token stored above in place of <token>. Leave raw message delivery off. Save these settings first: the subscription is confirmed when SNS posts its confirmation here. In Amazon SES, choose the topic for the sending identity's bounce and complaint feedback, and turn on Include original email headers for both.",
+        "copy_webhook_url": "Copy the bounce and complaint webhook URL",
+        "saved": "The bounce and complaint settings were saved.",
+        "load_failed": "Could not load the bounce and complaint settings. Please try again later.",
+        "save_failed": "Could not save the bounce and complaint settings. Please try again later.",
+        "save_conflict": "Another operator changed the bounce and complaint settings while this page was open, so nothing was saved. Reload the page and enter the change again.",
+        "status": {
+          "disabled": "Disabled",
+          "disabled_description": "The settings are stored, but reports are ignored while this is off.",
+          "incomplete": "Incomplete",
+          "incomplete_description": "Reports are turned on, but a required credential is missing, so they are still ignored.",
+          "ready": "Ready",
+          "ready_description": "A reader whose mail bounces for good, or who marks it as spam, gets no more notification mail.",
+          "unset": "Not set",
+          "unset_description": "No reports are accepted. Choose a provider and turn reports on to stop mailing readers whose mail bounces or who marked it as spam."
+        },
+        "validation": {
+          "field_required": "Enter this value to accept reports.",
+          "provider_invalid": "Choose a mail provider.",
+          "credentials_required": "Enter the credentials the mail provider requires.",
+          "credentials_invalid": "Check the mail provider credentials and try again.",
+          "credentials_too_short": "Enter a mail provider credential that meets the provider’s minimum length."
+        }
+      },
       "email_change": {
         "title": "Change the email address",
         "description": "Change this administrator account's email address. Both the current and the new address must confirm the change.",

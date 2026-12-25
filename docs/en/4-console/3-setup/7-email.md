@@ -1,8 +1,8 @@
 ---
 title: Email
-description: Send the tenant's mail through the publisher's own SMTP server, and receive readers' replies to contact messages back in the console.
+description: Send the tenant's mail through the publisher's own SMTP server, stop mailing readers whose mail bounces, and receive readers' replies to contact messages back in the console.
 published: 2026-10-07
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 The tenant sends mail to its readers and its staff: address confirmations, password resets, purchase receipts, invitations, replies to contact messages. Until a Tenant admin sets up a server of the tenant's own, all of it goes out through the platform's mail server, from the platform's address, which the operator chooses. **Integrations** › **Email** sends it through the publisher's own SMTP server instead, from an address on the publisher's domain.
@@ -60,6 +60,61 @@ Once the tenant's own server is on, its mail does not fall back to the platform'
 To go back to the platform's mail server, clear **Enable the override** and choose **Save**. The rest of the settings are kept for when you turn it on again.
 
 Every save is recorded in the [audit log](./8-audit-log.md) as **Email settings updated**, and every test, successful or not, as **SMTP connection tested**. The operator's side of the tenant's mail is described in [Email](../../3-operations/6-email.md#a-tenants-own-smtp-account).
+
+## Bounces and complaints
+
+A mail provider can accept a mail and learn only later that the mailbox does not exist, or that the reader marked the mail as spam. Mailing such addresses again and again hurts how mail services treat everything the tenant sends. With **Bounces and complaints** set up, the provider reports both to the site, and the site stops sending that reader notification mail: new episodes of what they follow, announcements, those sent to everyone included, and approvals of their comments.
+
+The reports come from Amazon SES, SendGrid, or Mailgun, so the section is of use when the SMTP server above is one of theirs. It applies only to mail sent through the tenant's own server, and says so while the tenant's mail goes out through the platform's.
+
+| What is reported | Until when the reader gets no notification mail |
+| --- | --- |
+| The mail bounced for good, because the mailbox does not exist or refuses it | Until they follow a password reset link mailed to that address, or change to another address |
+| The reader marked the mail as spam | Until they confirm a different email address |
+
+A temporary failure, such as a full mailbox, changes nothing. Neither do these reports change the reader's notification settings, the notifications they see on the site, or push notifications, and mail the reader asks for themselves, such as a password reset, is still sent.
+
+### Setting up the reports
+
+The provider posts its reports to the site's own domain, so the site has to be reachable from the internet, as [Webhooks](../../2-deployments/4-edge/index.md#webhooks) describes for the operator.
+
+1. Open **Integrations** › **Email**. In the **Bounces and complaints** section, choose the provider under **Mail provider**, and tick **Enable** under **Accept bounce and complaint reports**. The section shows the **Webhook URL** to register with that provider, with a button to copy it.
+2. Follow the steps for the provider below, which say what to enter in the section and what to set up on the provider's side.
+3. Once the section is saved, it turns **Ready**.
+
+![The Bounces and complaints section with Enable ticked: Mail provider, the provider's credentials, the Webhook URL with a button to copy it, and Save.](./email-bounces.png)
+
+**Not set** means nothing is stored; **Disabled** means the settings are stored but **Enable** is cleared; **Incomplete** means it is enabled but a credential the provider needs is missing. In each of the three, reports are ignored.
+
+A webhook token or signing key is never shown again once saved: the field shows a mask, and **Change** replaces it. Saving with another provider chosen deletes the credentials stored for the previous one. If someone else saved the section after you opened the page, your save is refused, and you reload the page and enter the change again.
+
+To stop accepting reports, clear **Enable** and choose **Save**. The settings are kept for when you turn it back on, and readers already reported stay without notification mail. Every save is recorded in the [audit log](./8-audit-log.md) as **Bounce and complaint settings updated**.
+
+### Reports from Amazon SES
+
+Amazon SES publishes its feedback to an Amazon SNS topic, and the topic delivers it to the **Webhook URL** through an HTTPS subscription. SNS signs every delivery, but any AWS account could subscribe a topic of its own to the URL, so the site also checks the token in the URL and the topic the delivery comes from.
+
+1. In SNS, create a standard topic in the region SES sends from, such as `publira-mail-events`.
+2. In the console, make up a random string of at least 32 characters and enter it as **Webhook token**, and enter the topic's ARN as **SNS topic ARN**. Choose **Save** before you go on: the subscription in step 4 is confirmed only for the token and the topic the site has stored.
+3. In SES, under **Identities**, open the identity the sender address belongs to. On its **Notifications** tab, choose **Edit** under **Feedback notifications**, choose the topic for both bounce and complaint feedback, and tick **Include original email headers** for each. SES gives a mail an ID of its own, and the original headers are the only part of a report that carries the `Message-ID` the site knows the mail by: without them, every report is ignored.
+4. In SNS, create a subscription to the topic with the protocol **HTTPS** and the **Webhook URL** as its endpoint, the token in place of `<token>`. Leave **Enable raw message delivery** cleared: a delivery without SNS's signature around it is refused. The subscription turns **Confirmed** within a minute. If it stays **Pending confirmation**, check the token and the topic in the console, save, and choose **Request confirmation** on the subscription.
+
+A configuration set whose event destination publishes bounces and complaints to the topic works as well, in place of step 3: its events carry the original headers already.
+
+### Reports from SendGrid
+
+1. In SendGrid, under **Settings** › **Mail Settings** › **Event Webhooks**, create a webhook with the **Webhook URL** as its **Post URL**, and choose the events **Bounced** and **Spam Reports**.
+2. Turn on **Enable Signed Event Webhook** and save the webhook. SendGrid makes the key when it is saved, so open the webhook again to see it.
+3. In the console, enter that key as **Verification key** and choose **Save**. SendGrid signs every report with the matching private key, and a report whose signature does not match is refused.
+
+Nothing has to be set for a report to name its mail: the site sends the mail's `Message-ID` along with each mail as a SendGrid unique argument, and SendGrid returns it in the report.
+
+### Reports from Mailgun
+
+1. In the console, enter the **HTTP webhook signing key** shown in Mailgun under **Settings** › **API Security**, and choose **Save**. Mailgun signs every report with it, and a report whose signature does not match is refused. For a domain on a subaccount, the subaccount's key and the primary account's key both work.
+2. In Mailgun, open the webhooks of the domain the tenant sends from, and add the **Webhook URL** for **Permanent Failure** and for **Spam Complaints**.
+
+Nothing has to be set for a report to name its mail: the site sends the mail's `Message-ID` along with each mail as a Mailgun variable, and Mailgun returns it in the report. The same steps apply to an account in Mailgun's EU region.
 
 ## Readers' replies to contact messages
 

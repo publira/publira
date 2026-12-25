@@ -63,6 +63,11 @@ export type {
 } from "../gen/publira/admin/v1/inbound_email_pb.js";
 
 export type {
+  MailEventProvider,
+  MailEventSettings,
+} from "../gen/publira/types/v1/mail_event_pb.js";
+
+export type {
   TenantAdminInvitation,
   TenantMember,
 } from "../gen/publira/admin/v1/member_pb.js";

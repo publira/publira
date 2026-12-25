@@ -12,6 +12,10 @@ import { EMAIL_REJECTION_READER } from "./scenarios/email-rejection";
 import { SEED_MEMBER } from "./scenarios/member-announcements";
 import { MEMBER_SETTINGS_NEW_PASSWORD } from "./scenarios/member-settings";
 import {
+  ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY,
+  ADMIN_OPERATOR_SETTINGS_SES_WEBHOOK_TOKEN,
+} from "./scenarios/operator-settings";
+import {
   MAILGUN_SIGNING_KEY,
   SES_WEBHOOK_TOKEN,
 } from "./scenarios/platform-mail-events";
@@ -149,6 +153,14 @@ export const knownSecrets = async (): Promise<KnownSecret[]> => {
     { name: "the SMTP password", value: SAVED_SMTP_PASSWORD },
     { name: "the Mailgun webhook signing key", value: MAILGUN_SIGNING_KEY },
     { name: "the Amazon SES webhook token", value: SES_WEBHOOK_TOKEN },
+    {
+      name: "the tenant's Mailgun webhook signing key",
+      value: ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY,
+    },
+    {
+      name: "the tenant's Amazon SES webhook token",
+      value: ADMIN_OPERATOR_SETTINGS_SES_WEBHOOK_TOKEN,
+    },
     {
       name: "the storage secret key",
       value: exported("AWS_SECRET_ACCESS_KEY"),

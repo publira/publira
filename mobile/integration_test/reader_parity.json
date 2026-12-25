@@ -1091,6 +1091,13 @@
       "exception": "The inbound email provider's servers call it with a reader's emailed reply; no reader reaches it."
     },
     {
+      "name": "The mail providers' bounce and complaint webhooks",
+      "web": {
+        "rpcs": ["ProcessMailEventWebhook"]
+      },
+      "exception": "The mail provider's servers call it with the bounces and complaints of a tenant's mail; no reader reaches it."
+    },
+    {
       "name": "The tenant's registered apps: the files that hand the site's links to them, and the providers each can sign in with",
       "web": { "rpcs": ["GetTenantMobileAppAssociation"] },
       "mobile": {

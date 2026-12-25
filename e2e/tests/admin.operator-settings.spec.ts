@@ -1,17 +1,29 @@
+import { createHmac, randomBytes } from "node:crypto";
+
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { openAdminUserMenu, signInAsAdmin } from "../src/admin";
 import { applyScenarioSql, querySql, runSql } from "../src/db";
 import { fillField, statusMessage } from "../src/forms";
-import { clearMessagesTo, linkFrom, waitForMessageTo } from "../src/mail";
+import {
+  clearMessagesTo,
+  countArrivedMessagesTo,
+  linkFrom,
+  waitForMessageTo,
+} from "../src/mail";
+import { outboxCheckpoint, waitForWorker } from "../src/outbox";
+import { uniqueSuffix } from "../src/scenarios/admin-publish";
 import {
   ADMIN_OPERATOR_SETTINGS_ADMIN,
   ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL,
   ADMIN_OPERATOR_SETTINGS_FROM_NAME,
+  ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY,
+  ADMIN_OPERATOR_SETTINGS_MEMBER,
   ADMIN_OPERATOR_SETTINGS_NEW_EMAIL,
   ADMIN_OPERATOR_SETTINGS_NEW_PASSWORD,
   ADMIN_OPERATOR_SETTINGS_SCENARIO,
+  ADMIN_OPERATOR_SETTINGS_SES_WEBHOOK_TOKEN,
   ADMIN_OPERATOR_SETTINGS_TENANT,
 } from "../src/scenarios/operator-settings";
 import {
@@ -62,6 +74,71 @@ const INBOUND_DISABLED_MESSAGE =
 
 const INBOUND_DOMAIN = "reply.aset.example";
 const INBOUND_WEBHOOK_TOKEN = "e2e-inbound-webhook-token-0123456789";
+
+const MAIL_EVENT_SAVED_MESSAGE =
+  "The bounce and complaint settings were saved.";
+
+const MAIL_EVENT_OWN_SMTP_ONLY =
+  /^These settings apply only to mail sent through this tenant's own SMTP server\./u;
+
+const MAIL_EVENT_ENABLED_LABEL = "Accept bounce and complaint reports";
+
+interface MailEventProviderCase {
+  readonly fields: readonly [
+    { label: RegExp; value: string },
+    { label: RegExp; value: string }?,
+  ];
+  readonly id: string;
+  readonly name: string;
+  /** What no answer may carry; SendGrid's verification key is a public one. */
+  readonly secret: string;
+  readonly url: RegExp;
+}
+
+const MAIL_EVENT_PROVIDERS: readonly MailEventProviderCase[] = [
+  {
+    fields: [
+      {
+        label: /^HTTP webhook signing key/u,
+        value: ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY,
+      },
+    ],
+    id: "mailgun",
+    name: "Mailgun",
+    secret: ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY,
+    url: /^http:\/\/aset\.localhost(?::\d+)?\/api\/v1\/webhook\/mail-events\/mailgun$/u,
+  },
+  {
+    fields: [
+      {
+        label: /^Verification key/u,
+        value:
+          "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE83T4O/n84iotIvIW4mdBgQ/7dAfSmpqIM8kF9mN1flpVKS3GRqe62gw+2fNNRaINXvVpiglSI8eNEc6wEA3F+g==",
+      },
+    ],
+    id: "sendgrid",
+    name: "SendGrid",
+    // Saved for Mailgun by the test before, and deleted with the provider.
+    secret: ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY,
+    url: /^http:\/\/aset\.localhost(?::\d+)?\/api\/v1\/webhook\/mail-events\/sendgrid$/u,
+  },
+  {
+    fields: [
+      {
+        label: /^Webhook token/u,
+        value: ADMIN_OPERATOR_SETTINGS_SES_WEBHOOK_TOKEN,
+      },
+      {
+        label: /^SNS topic ARN/u,
+        value: "arn:aws:sns:us-east-1:123456789012:publira-mail-events",
+      },
+    ],
+    id: "ses",
+    name: "Amazon SES",
+    secret: ADMIN_OPERATOR_SETTINGS_SES_WEBHOOK_TOKEN,
+    url: /^http:\/\/events:<token>@aset\.localhost(?::\d+)?\/api\/v1\/webhook\/mail-events\/ses$/u,
+  },
+];
 
 const signIn = (page: Page, nextPath: string): Promise<void> =>
   signInAsAdmin(
@@ -133,6 +210,109 @@ const clearInboundEmailSettings = (): void => {
       WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
     );
   `);
+};
+
+const mailEventSettings = (): string =>
+  querySql(`
+    SELECT COALESCE((
+      SELECT provider || '|' || enabled::text
+      FROM tenant_mail_event_config
+      WHERE tenant_id = (
+        SELECT id FROM tenants
+        WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+      )
+    ), 'none');
+  `);
+
+/** Drop this tenant's bounce and complaint settings, as for inbound email. */
+const clearMailEventSettings = (): void => {
+  runSql(`
+    DELETE FROM tenant_mail_event_config
+    WHERE tenant_id = (
+      SELECT id FROM tenants
+      WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+    );
+  `);
+};
+
+/** The bounce and complaint section, opened by the renamed administrator. */
+const openMailEventSettings = async (page: Page) => {
+  await signInAsAdmin(
+    page,
+    {
+      email: ADMIN_OPERATOR_SETTINGS_NEW_EMAIL,
+      password: ADMIN_OPERATOR_SETTINGS_ADMIN.password,
+    },
+    "/integrations/email",
+    WEB_ADMIN_OPERATOR_SETTINGS_BASE_URL
+  );
+
+  return settingsSection(page, "Bounces and complaints");
+};
+
+const chooseMailEventProvider = async (
+  page: Page,
+  name: string
+): Promise<void> => {
+  await page
+    .getByRole("combobox", { exact: true, name: "Mail provider" })
+    .click();
+  await page.getByRole("option", { name }).click();
+};
+
+/** The `Message-ID` of the newest notification mail sent to the reader. */
+const lastNotificationMessageId = (): string =>
+  querySql(`
+    SELECT d.message_id
+    FROM notification_email_deliveries d
+    JOIN users u ON u.id = d.user_id
+    WHERE u.public_id = '${ADMIN_OPERATOR_SETTINGS_MEMBER.publicId}'
+    ORDER BY d.sent_at DESC
+    LIMIT 1;
+  `);
+
+/** Mailgun's report of a permanent bounce, signed with `signingKey`. */
+const mailgunBounce = (
+  messageId: string,
+  recipient: string,
+  signingKey: string
+) => {
+  const timestamp = querySql(
+    "SELECT extract(epoch FROM clock_timestamp())::bigint;"
+  );
+
+  const token = randomBytes(25).toString("hex");
+
+  return {
+    "event-data": {
+      recipient,
+      event: "failed",
+      message: { headers: { "message-id": messageId, to: recipient } },
+      reason: "bounce",
+      severity: "permanent",
+      "user-variables": { publira_message_id: messageId },
+    },
+    signature: {
+      timestamp,
+      token,
+      signature: createHmac("sha256", signingKey)
+        .update(`${timestamp}${token}`)
+        .digest("hex"),
+    },
+  };
+};
+
+/** Post an announcement every reader of this tenant is mailed. */
+const announceToEveryone = async (page: Page, title: string): Promise<void> => {
+  await page.goto(adminUrl("/announcements/new"));
+  await fillField(page.getByRole("textbox", { name: /Title/u }), title);
+  await fillField(
+    page.getByRole("textbox", { name: /Body/u }),
+    `${title} body`
+  );
+  await page.getByRole("checkbox", { name: "Send to everyone" }).check();
+  await page.getByRole("button", { name: "Deliver the announcement" }).click();
+  await expect(page).toHaveURL(/\/announcements\/?$/u);
 };
 
 /**
@@ -220,14 +400,14 @@ const confirmFromLink = async (page: Page, link: string): Promise<void> => {
  * The administrator's own account and this tenant's SMTP settings.
  *
  * `/settings/account` is the email address change and the password change.
- * `/integrations/email` is the tenant SMTP override and the inbound email
- * settings. Tokens are stored as hashes, so every confirmation below opens a
+ * `/integrations/email` is the tenant SMTP override, the bounce and complaint
+ * settings, and the inbound email settings. Tokens are stored as hashes, so every confirmation below opens a
  * link this suite read out of Mailpit.
  *
  * The suite owns the account and the tenant it rewrites —
  * `130_admin_operator_settings.sql` — and re-applies that scenario afterwards
  * to put the original address, password, and SMTP row back, and deletes the
- * inbound email row it saves. `mode: "serial"` keeps the
+ * bounce and complaint row and the inbound email row it saves. `mode: "serial"` keeps the
  * confirmation of a request in the same order as the request, and keeps the
  * SMTP save after the mail-sending tests so an enabled override cannot reroute
  * them.
@@ -238,17 +418,20 @@ test.describe("web-admin operator settings", () => {
   test.beforeAll(async () => {
     applyScenarioSql(ADMIN_OPERATOR_SETTINGS_SCENARIO);
     clearInboundEmailSettings();
+    clearMailEventSettings();
     pointTenantSmtpAtMailpit();
     await Promise.all([
       clearMessagesTo(ADMIN_OPERATOR_SETTINGS_ADMIN.email),
       clearMessagesTo(ADMIN_OPERATOR_SETTINGS_NEW_EMAIL),
       clearMessagesTo(ADMIN_OPERATOR_SETTINGS_EXPIRED_EMAIL),
+      clearMessagesTo(ADMIN_OPERATOR_SETTINGS_MEMBER.email),
     ]);
   });
 
   test.afterAll(() => {
     applyScenarioSql(ADMIN_OPERATOR_SETTINGS_SCENARIO);
     clearInboundEmailSettings();
+    clearMailEventSettings();
   });
 
   for (const settingsPath of SETTINGS_PATHS) {
@@ -442,6 +625,14 @@ test.describe("web-admin operator settings", () => {
     await waitForMessageTo(ADMIN_OPERATOR_SETTINGS_NEW_EMAIL);
   });
 
+  test("the bounce and complaint settings say they need the tenant's own relay while the platform's sends the mail", async ({
+    page,
+  }) => {
+    const events = await openMailEventSettings(page);
+    await expect(events.getByText("Not set")).toBeVisible();
+    await expect(events.getByText(MAIL_EVENT_OWN_SMTP_ONLY)).toBeVisible();
+  });
+
   test("the email settings screen saves a sender name that survives a reload", async ({
     page,
   }) => {
@@ -488,6 +679,145 @@ test.describe("web-admin operator settings", () => {
         name: "Use this tenant's own SMTP server",
       })
     ).toBeChecked();
+  });
+
+  for (const { fields, id, name, secret, url } of MAIL_EVENT_PROVIDERS) {
+    test(`${name}'s bounce and complaint settings are saved, turned off, and never show a stored secret`, async ({
+      page,
+    }) => {
+      const events = await openMailEventSettings(page);
+
+      const enabled = events.getByRole("checkbox", {
+        name: MAIL_EVENT_ENABLED_LABEL,
+      });
+
+      // The tenant's own relay is on from the test above.
+      await expect(events.getByText(MAIL_EVENT_OWN_SMTP_ONLY)).toHaveCount(0);
+
+      await chooseMailEventProvider(page, name);
+      await expect(events.getByText(url)).toBeVisible();
+      await fillField(events.getByLabel(fields[0].label), fields[0].value);
+
+      if (fields[1]) {
+        await fillField(events.getByLabel(fields[1].label), fields[1].value);
+      }
+
+      await enabled.check();
+
+      const answered = page.waitForResponse(
+        (response) => response.request().method() === "POST"
+      );
+
+      await events.getByRole("button", { exact: true, name: "Save" }).click();
+      const response = await answered;
+      const saved = await response.text();
+      await expect(events.getByText(MAIL_EVENT_SAVED_MESSAGE)).toBeVisible();
+      await expect(events.getByText("Ready", { exact: true })).toBeVisible();
+      expect(mailEventSettings()).toBe(`${id}|true`);
+
+      const reloaded = await page.goto(adminUrl("/integrations/email"));
+      const html = (await reloaded?.text()) ?? "";
+      await expect(events.getByText("Ready", { exact: true })).toBeVisible();
+
+      for (const shown of [saved, html, await page.content()]) {
+        expect(shown).not.toContain(secret);
+      }
+
+      await enabled.uncheck();
+      await events.getByRole("button", { exact: true, name: "Save" }).click();
+      await expect(events.getByText("Disabled", { exact: true })).toBeVisible();
+      expect(mailEventSettings()).toBe(`${id}|false`);
+    });
+  }
+
+  test("a save over settings another operator changed is refused until a reload", async ({
+    page,
+  }) => {
+    const events = await openMailEventSettings(page);
+    await expect(events.getByText("Disabled", { exact: true })).toBeVisible();
+
+    runSql(`
+      UPDATE tenant_mail_event_config
+      SET revision = revision + 1
+      WHERE tenant_id = (
+        SELECT id FROM tenants
+        WHERE public_id = '${ADMIN_OPERATOR_SETTINGS_TENANT.publicId}'
+      );
+    `);
+
+    await events
+      .getByRole("checkbox", { name: MAIL_EVENT_ENABLED_LABEL })
+      .check();
+    await events.getByRole("button", { exact: true, name: "Save" }).click();
+
+    await expect(
+      events.getByText(
+        "Another operator changed the bounce and complaint settings while this page was open, so nothing was saved. Reload the page and enter the change again."
+      )
+    ).toBeVisible();
+    expect(mailEventSettings()).toBe("ses|false");
+  });
+
+  test("a bounce reported to the storefront stops the reader's notification mail, and one signed with another key is refused", async ({
+    page,
+  }) => {
+    const events = await openMailEventSettings(page);
+    await chooseMailEventProvider(page, "Mailgun");
+    await fillField(
+      events.getByLabel(/^HTTP webhook signing key/u),
+      ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY
+    );
+    await events
+      .getByRole("checkbox", { name: MAIL_EVENT_ENABLED_LABEL })
+      .check();
+    await events.getByRole("button", { exact: true, name: "Save" }).click();
+    await expect(events.getByText("Ready", { exact: true })).toBeVisible();
+
+    const webhookUrl =
+      (await events
+        .getByText(/\/api\/v1\/webhook\/mail-events\/mailgun$/u)
+        .textContent()) ?? "";
+
+    const reader = ADMIN_OPERATOR_SETTINGS_MEMBER.email;
+    const first = `E2E before the bounce ${uniqueSuffix()}`;
+    await announceToEveryone(page, first);
+    await waitForMessageTo(reader, (message) => message.text.includes(first));
+
+    const messageId = lastNotificationMessageId();
+
+    const forged = await page.request.post(webhookUrl, {
+      data: mailgunBounce(messageId, reader, "e2e-another-signing-key"),
+    });
+
+    expect(forged.status()).toBe(401);
+    expect(forged.headers()["www-authenticate"]).toMatch(/^Basic /u);
+
+    const reported = await page.request.post(webhookUrl, {
+      data: mailgunBounce(
+        messageId,
+        reader,
+        ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY
+      ),
+    });
+
+    expect(reported.status()).toBe(200);
+
+    await clearMessagesTo(reader);
+
+    const checkpoint = outboxCheckpoint(
+      ADMIN_OPERATOR_SETTINGS_TENANT.publicId
+    );
+
+    const second = `E2E after the bounce ${uniqueSuffix()}`;
+    await announceToEveryone(page, second);
+    // The administrator is mailed the same announcement, so the worker did
+    // send it.
+    await waitForMessageTo(ADMIN_OPERATOR_SETTINGS_NEW_EMAIL, (message) =>
+      message.text.includes(second)
+    );
+    await waitForWorker(checkpoint);
+
+    expect(await countArrivedMessagesTo(reader)).toBe(0);
   });
 
   test("the email settings screen sets up SendGrid for readers' replies from its own copy, then turns it off", async ({

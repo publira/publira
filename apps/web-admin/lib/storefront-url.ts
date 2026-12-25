@@ -14,6 +14,26 @@ export const tenantWebhookUrl = (
   return origin ? `${origin}/api/v1/webhook/payment/${provider}` : undefined;
 };
 
+/**
+ * What stands in a webhook URL for the token the tenant stores, which the
+ * console never shows back.
+ */
+const WEBHOOK_TOKEN_PLACEHOLDER = "<token>";
+
+/**
+ * The URL of a webhook whose sender proves itself with the stored token, sent
+ * back as the password of the URL's basic auth under the name `user`.
+ */
+export const basicAuthWebhookUrl = (
+  origin: string,
+  path: string,
+  user: string
+): string => {
+  const url = new URL(path, origin);
+
+  return `${url.protocol}//${user}:${WEBHOOK_TOKEN_PLACEHOLDER}@${url.host}${url.pathname}`;
+};
+
 /** A provider a reader signs in to the storefront with. */
 export type SignInProvider = "apple" | "google" | "microsoft";
 
