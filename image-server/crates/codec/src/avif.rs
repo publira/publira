@@ -12,8 +12,22 @@ use crate::raster::{Channels, Raster};
 use crate::sink::Sink;
 use crate::{Error, Limits, Quality};
 
-/// libaom's `cpu-used`, which Manael sets.
+/// libaom's `cpu-used`, as Manael has it. 9 takes about half the time, but
+/// made a page in color a sixth larger and no closer to its original.
 const SPEED: c_int = 8;
+
+/// How many threads libaom encodes on. In `pnpm bench:image-delivery`, four idle
+/// CPUs make an AVIF in down to half the time of one, and four conversions at once
+/// on four CPUs finish no later than with a thread each. libaom writes the same
+/// bytes on any number above 1, so a fixed number keeps a rendition the same
+/// wherever it is made.
+const THREADS: c_int = 4;
+
+/// What libaom optimizes for, as Manael has it. Left to itself, libheif picks a
+/// tune by the libaom it is linked with, and each reads a quality on a scale of
+/// its own. With `iq`, the one it picks here, the quality that kept a page of
+/// screentone as it is today made a page in color almost twice as large.
+const TUNE: &CStr = c"ssim";
 
 /// Owns a libheif object and releases it with the function it is paired with.
 struct Owned<T> {
@@ -126,8 +140,7 @@ fn encoder(
     check(unsafe {
         native::heif_encoder_set_lossy_quality(encoder.as_ptr(), quality.get().into())
     })?;
-    // One thread, so that the caller's bound on conversions bounds the CPU.
-    for (name, value) in [(c"speed", SPEED), (c"threads", 1)] {
+    for (name, value) in [(c"speed", SPEED), (c"threads", THREADS)] {
         // SAFETY: the encoder is live, and the name is a C string.
         check(unsafe {
             native::heif_encoder_set_parameter_integer(encoder.as_ptr(), name.as_ptr(), value)
@@ -135,14 +148,26 @@ fn encoder(
     }
     // Where libvips stops subsampling the chroma.
     let chroma = if quality.get() >= 90 { c"444" } else { c"420" };
-    // SAFETY: the encoder is live, and both arguments are C strings.
-    check(unsafe {
-        native::heif_encoder_set_parameter_string(
-            encoder.as_ptr(),
-            c"chroma".as_ptr(),
-            chroma.as_ptr(),
-        )
-    })?;
+    for (name, value) in [
+        (c"tune", TUNE),
+        (c"chroma", chroma),
+        // Choosing the coefficients to drop, a fifth to a third of the time, is
+        // left to the final encoding: doing it for every candidate as well
+        // brought a rendition no closer to its original.
+        (c"aom:disable-trellis-quant", c"2"),
+        // libaom takes some photographs for screen content, and spent a quarter
+        // of the time of one on palettes it hardly used.
+        (c"aom:enable-palette", c"0"),
+    ] {
+        // SAFETY: the encoder is live, and both arguments are C strings.
+        check(unsafe {
+            native::heif_encoder_set_parameter_string(
+                encoder.as_ptr(),
+                name.as_ptr(),
+                value.as_ptr(),
+            )
+        })?;
+    }
     Ok(encoder)
 }
 

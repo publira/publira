@@ -98,7 +98,11 @@ impl OutputFormat {
         }
     }
 
-    /// What Manael encodes at when a request names no quality.
+    /// What a request that names no quality gets: Manael's defaults. In `pnpm
+    /// bench:image-delivery` they bring a page of a manga or in color as close to
+    /// its original as Manael's, at the same size. A large photograph as an AVIF
+    /// is half the size instead, with an SSIM 0.002 lower: 67 makes up for that,
+    /// and makes a page in color a third larger.
     fn default_quality(self) -> Quality {
         match self {
             Self::WebP => Quality(90),

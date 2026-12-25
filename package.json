@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "analyze:mobile": "cd mobile && flutter analyze --fatal-infos",
+    "bench:image-delivery": "node scripts/bench-image-delivery.ts",
     "build": "turbo run build",
     "build:docker:image-processor": "bash infra/docker/build.sh image-processor",
     "build:docker:node": "bash infra/docker/build.sh node",

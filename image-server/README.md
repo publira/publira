@@ -24,7 +24,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 - An RGB color profile is carried over. CMYK is converted to sRGB, through the embedded profile or, without one, through [`cmyk.icm`](crates/codec/profiles/cmyk.icm), the public domain profile libvips falls back to.
 - An animated GIF or PNG is not converted: it is `Error::Animated`, and image delivery serves such an original as it is stored.
 - `Limits` bounds the size of the original, its width, height, and pixel count, the memory it is decoded into, and the size of the rendition. The defaults follow the upload limits of the server.
-- A conversion runs on the calling thread and starts none.
+- A conversion runs on the calling thread. Only libaom starts others, four for as long as it encodes an AVIF.
 - `Cancellation` stops a conversion from another thread, between its steps and partway through encoding a WebP. Decoding, resizing, and encoding an AVIF each run to their end.
 
 ## Uploads
@@ -90,7 +90,7 @@ A request takes a place before its body is read, and keeps it until its answer h
 
 The variants of an upload are made one after the other from an image decoded once, and a request asks for 16 at most.
 
-Set `CONCURRENCY` from the memory of the container as well as from its CPUs.
+Set `CONCURRENCY` from the memory of the container as well as from its CPUs. It does not bound the CPUs in use, because an AVIF is encoded on up to four of them: limit those of the container instead.
 
 A caller that hangs up and a request past its lifetime stop their conversion. The slot is free once the step the conversion is in is over, which for an AVIF of the largest images takes several seconds: until then the conversion still counts against `CONCURRENCY`.
 
@@ -162,6 +162,18 @@ pnpm scan:cargo-licenses # the licenses of the crates in Cargo.lock
 ```
 
 `unsafe` is denied across the workspace and allowed only in the modules that wrap a native codec, where Clippy requires every block to state why it is sound.
+
+### Benchmark
+
+```bash
+pnpm bench:image-delivery page.jpg cover.png
+```
+
+builds the release images of `publira server` and of the service, has both convert the images it is given with the same transforms on the same four CPUs, and prints what each took as Markdown tables: the latency of a conversion, the size of its rendition and how close that is to the original, the peak RSS, and the throughput under load. It then prints what the service takes with another `CONCURRENCY` and with a full queue. It needs Docker. `--widths` sets the widths each image is converted at besides its own, `--cpus` and `--rounds` how many CPUs a converter gets and how many times each conversion is timed, `--renditions <dir>` keeps the images both made, and `--no-build` measures the images of the run before.
+
+No image comes with it. Give it JPEG and PNG files like those a site will hold, a page of screentone, one in color, and a photograph: what a converter makes of one kind says little about another.
+
+`publira server` is measured without its database, its object store, and its cache, as every request being a cache miss. The defaults of the service are set from such measurements, and the doc comment of each says what was measured.
 
 ### Fixtures
 
