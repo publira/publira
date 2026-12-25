@@ -995,7 +995,7 @@ jobs:
           - arch: amd64
             runner: ubuntu-26.04
           - arch: arm64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
     defaults:
       run:
         working-directory: image-server
@@ -1459,7 +1459,7 @@ jobs:
     name: Test / Mobile iOS (${{ matrix.part }})
     needs: changes
     if: needs.changes.outputs.test_mobile_ios == 'true'
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 45
     permissions:
       contents: read
@@ -1487,7 +1487,7 @@ jobs:
         run: pnpm install:mobile
 
       # What Xcode fetched, which it clones under the BUILD_DIR `flutter build`
-      # sets for it. Measured on macos-latest with Xcode 26.6: fetching took 42 to
+      # sets for it. Measured on macos-26 with Xcode 26.6: fetching took 42 to
       # 136 seconds a part, and restoring this 454 MB entry takes 12 to 21.
       #
       # Compile time is left as it was, 94 to 280 seconds an Xcode build with or
