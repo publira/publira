@@ -7,7 +7,8 @@ import {
   readIgnoreFile,
   splitJsonStream,
 } from "./go-vulns.ts";
-import type { Finding, IgnoreEntry } from "./go-vulns.ts";
+import type { Finding } from "./go-vulns.ts";
+import type { IgnoreEntry } from "./vuln-ignore.ts";
 
 const FILE = "server/govulncheck-ignore.json";
 
@@ -279,18 +280,20 @@ describe("evaluate", () => {
     assert.deepEqual(report.ignored, [reachable]);
   });
 
-  it("fails from the day after the expiry, even with the finding gone", () => {
-    for (const findings of [[reachable], []]) {
-      const report = evaluate(findings, [entry("GO-2026-6865", "2026-11-07")], {
-        file: FILE,
-        today,
-      });
+  it("fails on an expired entry, and on its finding while that is still there", () => {
+    const expired = entry("GO-2026-6865", "2026-11-07");
+    const options = { file: FILE, today };
+    const report = evaluate([reachable], [expired], options);
 
-      assert.equal(report.errors.length, 1);
-      assert.equal(report.errors[0]?.file, FILE);
-      assert.match(report.errors[0]?.message ?? "", /expired on 2026-11-07/u);
-      assert.deepEqual(report.ignored, []);
-    }
+    assert.deepEqual(
+      report.errors.map(({ file, message }) => [file, message.split(":")[0]]),
+      [
+        [FILE, "GO-2026-6865 expired on 2026-11-07"],
+        [undefined, "GO-2026-6865"],
+      ]
+    );
+    assert.deepEqual(report.ignored, []);
+    assert.equal(evaluate([], [expired], options).errors.length, 1);
   });
 
   it("warns about an entry no finding needs any more", () => {
@@ -334,7 +337,7 @@ describe("evaluate", () => {
     );
   });
 
-  it("fails on an expired entry even when the base branch reaches its finding", () => {
+  it("fails on an expired entry but only warns about its finding when the base branch reaches it", () => {
     const report = evaluate(
       [reachable],
       [entry("GO-2026-6865", "2026-11-07")],
@@ -347,6 +350,8 @@ describe("evaluate", () => {
 
     assert.equal(report.errors.length, 1);
     assert.match(report.errors[0]?.message ?? "", /expired on 2026-11-07/u);
+    assert.equal(report.warnings.length, 1);
+    assert.match(report.warnings[0]?.message ?? "", /base branch reaches it/u);
   });
 
   it("passes when nothing is reached and nothing is listed", () => {

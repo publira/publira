@@ -17,7 +17,8 @@
  *
  * The run also fails on an entry whose expiry has passed, whether or not the
  * finding is still there, and on an ignore file that does not hold to its
- * shape. An entry no image needs any more is a warning, left to delete.
+ * shape. A finding whose entry has expired is judged as if it had none. An
+ * entry no image needs any more is a warning, left to delete.
  *
  * With `GITHUB_STEP_SUMMARY` set, the findings are appended to it as
  * Markdown, in three tables: what holds the release, what the base images
@@ -27,8 +28,14 @@
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { isJsonObject, isJsonString } from "./json-value.ts";
+import { isJsonObject, isJsonString, stringField } from "./json-value.ts";
 import type { JsonObject, JsonValue } from "./json-value.ts";
+import {
+  judgeEntries,
+  printProblem,
+  readJsonIgnoreFile,
+} from "./vuln-ignore.ts";
+import type { IgnoreEntry, IgnoreFile, Problem } from "./vuln-ignore.ts";
 
 /** One layer of an image, as a finding names it. */
 export interface Layer {
@@ -74,21 +81,6 @@ export interface Scan {
   readonly layers: number;
 }
 
-/** One accepted finding in the ignore file. */
-export interface IgnoreEntry {
-  /** The last day the entry suppresses the finding, `YYYY-MM-DD` in UTC. */
-  readonly expires: Temporal.PlainDate;
-  readonly id: string;
-  /** Why the finding is accepted, and what lifts it. */
-  readonly reason: string;
-}
-
-export interface Problem {
-  /** The file the problem is in, when it is in a file. */
-  readonly file?: string;
-  readonly message: string;
-}
-
 /** A finding an unexpired entry suppresses, with that entry. */
 export interface Ignored {
   readonly entry: IgnoreEntry;
@@ -104,12 +96,6 @@ export interface Report {
   readonly ignored: readonly Ignored[];
   readonly warnings: readonly Problem[];
 }
-
-const stringField = (object: JsonObject, key: string): string | undefined => {
-  const value = object[key];
-
-  return isJsonString(value) && value !== "" ? value : undefined;
-};
 
 const stringArray = (value: JsonValue | undefined): string[] | undefined =>
   Array.isArray(value) && value.every(isJsonString) ? [...value] : undefined;
@@ -294,116 +280,15 @@ export const readScan = (source: string, image: string, base: Base): Scan => {
   return { base, findings, image, layers: diffIds.length };
 };
 
-/** What the ignore file holds, or the problems that keep it from being read. */
-export interface IgnoreFile {
-  readonly entries: readonly IgnoreEntry[];
-  readonly problems: readonly Problem[];
-}
-
 const ADVISORY_ID = /^[A-Z][A-Z0-9]*-[A-Za-z0-9][\w.:-]*$/u;
-const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
-/** `value` as a calendar date, or `undefined` when it is not one. */
-const parseDate = (
-  value: string | undefined
-): Temporal.PlainDate | undefined => {
-  if (value === undefined || !DATE.test(value)) {
-    return undefined;
-  }
-
-  try {
-    return Temporal.PlainDate.from(value, { overflow: "reject" });
-  } catch {
-    return undefined;
-  }
-};
-
-/**
- * The entries of the ignore file: an object whose `ignore` is an array of
- * entries, each with an advisory `id`, a `reason`, and an `expires` date.
- */
-export const readIgnoreFile = (source: string, file: string): IgnoreFile => {
-  let parsed: JsonValue;
-
-  try {
-    parsed = JSON.parse(source);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-
-    return {
-      entries: [],
-      problems: [{ file, message: `not JSON: ${reason}` }],
-    };
-  }
-
-  const list = isJsonObject(parsed) ? parsed.ignore : undefined;
-
-  if (!Array.isArray(list)) {
-    return {
-      entries: [],
-      problems: [
-        { file, message: "expected an object with an `ignore` array" },
-      ],
-    };
-  }
-
-  const entries: IgnoreEntry[] = [];
-  const problems: Problem[] = [];
-  const seen = new Set<string>();
-
-  for (const [index, value] of list.entries()) {
-    const label = `entry ${index + 1}`;
-
-    if (!isJsonObject(value)) {
-      problems.push({ file, message: `${label} is not an object` });
-      continue;
-    }
-
-    const id = stringField(value, "id");
-    const reason = stringField(value, "reason")?.trim();
-    const expires = parseDate(stringField(value, "expires"));
-    const name = id ?? label;
-    const before = problems.length;
-
-    if (id === undefined || !ADVISORY_ID.test(id)) {
-      problems.push({
-        file,
-        message: `${label} needs an \`id\`, the advisory as Trivy reports it, such as CVE-YYYY-NNNN`,
-      });
-    } else if (seen.has(id)) {
-      problems.push({ file, message: `${id} is listed twice` });
-    }
-
-    if (reason === undefined || reason === "") {
-      problems.push({
-        file,
-        message: `${name} needs a \`reason\` saying why it is accepted`,
-      });
-    }
-
-    if (expires === undefined) {
-      problems.push({
-        file,
-        message: `${name} needs an \`expires\` date, YYYY-MM-DD`,
-      });
-    }
-
-    if (id !== undefined) {
-      seen.add(id);
-    }
-
-    if (
-      problems.length === before &&
-      id !== undefined &&
-      reason !== undefined &&
-      expires !== undefined
-    ) {
-      entries.push({ expires, id, reason });
-    }
-  }
-
-  return { entries, problems };
-};
+/** The entries of the ignore file, each named by the ID Trivy reports. */
+export const readIgnoreFile = (source: string, file: string): IgnoreFile =>
+  readJsonIgnoreFile(source, file, {
+    idNeeded:
+      "an `id`, the advisory as Trivy reports it, such as CVE-YYYY-NNNN",
+    idPattern: ADVISORY_ID,
+  });
 
 const shortDigest = (digest: string): string =>
   digest.startsWith("sha256:") && digest.length > 19
@@ -447,47 +332,36 @@ export interface EvaluateOptions {
 }
 
 /**
- * The findings of every scan held to the ignore file's entries on `today`. An
- * entry suppresses its advisory in every image through the day it expires;
- * from the day after, it is an error whether or not the advisory is still
- * found.
+ * The findings of every scan held to the entries of the ignore file that
+ * `judgeEntries` still counts on `today`. An entry suppresses its advisory in
+ * every image.
  */
 export const evaluate = (
   scans: readonly Scan[],
   entries: readonly IgnoreEntry[],
   { file, today }: EvaluateOptions
 ): Report => {
-  const errors: Problem[] = [];
-  const warnings: Problem[] = [];
+  const findings = scans.flatMap((scan) => scan.findings);
+
+  const judged = judgeEntries(entries, {
+    file,
+    today,
+    found: new Set(findings.map(({ id }) => id)),
+    gone: "is no longer found in any image",
+  });
+
+  const errors = [...judged.errors];
+  const warnings = [...judged.warnings];
   const held: Finding[] = [];
   const base: Finding[] = [];
   const ignored: Ignored[] = [];
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  const findings = scans.flatMap((scan) => scan.findings);
-  const found = new Set(findings.map(({ id }) => id));
-
-  for (const entry of entries) {
-    if (Temporal.PlainDate.compare(entry.expires, today) < 0) {
-      errors.push({
-        file,
-        message: `${entry.id} expired on ${entry.expires}: fix it, or judge it again and set a new expiry. Accepted because: ${entry.reason}`,
-      });
-    } else if (!found.has(entry.id)) {
-      warnings.push({
-        file,
-        message: `${entry.id} is no longer found in any image; delete its entry`,
-      });
-    }
-  }
+  const active = new Map(judged.active.map((entry) => [entry.id, entry]));
 
   for (const scan of scans) {
     for (const finding of scan.findings) {
-      const entry = byId.get(finding.id);
+      const entry = active.get(finding.id);
 
-      if (
-        entry !== undefined &&
-        Temporal.PlainDate.compare(entry.expires, today) >= 0
-      ) {
+      if (entry !== undefined) {
         ignored.push({ entry, finding });
       } else if (finding.inBase) {
         base.push(finding);
@@ -623,18 +497,6 @@ export const renderSummary = (
   return lines.join("\n");
 };
 
-const print = (level: "error" | "warning", problem: Problem): void => {
-  if (process.env.GITHUB_ACTIONS) {
-    const file = problem.file === undefined ? "" : ` file=${problem.file}`;
-
-    console.error(`::${level}${file}::${problem.message}`);
-  } else {
-    const file = problem.file === undefined ? "" : `${problem.file}: `;
-
-    console.error(`${level}: ${file}${problem.message}`);
-  }
-};
-
 /** Every `<image>/<arch>/` directory under `root`, read as one scan. */
 const readScans = (root: string): Scan[] =>
   readdirSync(root, { withFileTypes: true })
@@ -697,11 +559,11 @@ if (import.meta.main) {
   }
 
   for (const warning of report.warnings) {
-    print("warning", warning);
+    printProblem("warning", warning);
   }
 
   for (const error of [...problems, ...report.errors]) {
-    print("error", error);
+    printProblem("error", error);
   }
 
   const summaryPath = process.env.GITHUB_STEP_SUMMARY;

@@ -149,7 +149,10 @@ const section = (
   const rest = result.findings.length - shown.length;
   const more = rest > 0 ? `\n- …and ${rest} more in [the run](${runUrl}).` : "";
 
-  const list = shown.map((finding) => `- ${finding}`).join("\n");
+  // Indented, a line break inside a finding stays in its list item.
+  const list = shown
+    .map((finding) => `- ${finding.replaceAll("\n", "\n  ")}`)
+    .join("\n");
 
   return `## ${scan.heading}\n\nHandle each one as [the workflows README](${scan.handling}) describes.\n\n${list}${more}`;
 };

@@ -103,7 +103,7 @@ The build and publish jobs hold `packages: write` through `GITHUB_TOKEN`, `Image
 The job fails on:
 
 - a critical finding in a layer the Dockerfile adds — a package `apt-get install` brings, or a module or a binary a `COPY` puts in — that [`infra/docker/trivy-ignore.json`](../../infra/docker/trivy-ignore.json) does not list. The log names the image and the platform, the advisory, the package and the version that fixes it, and the layer, by its position, its digest, and the instruction that made it;
-- an entry whose `expires` date has passed, whether or not any image still carries the finding;
+- an entry whose `expires` date has passed, whether or not any image still carries the finding. The finding itself is then judged as if it had no entry;
 - an entry without an `id`, a `reason`, or an `expires` date, or an `id` listed twice;
 - an image that does not start with the layers of the base its annotations name.
 
@@ -240,13 +240,13 @@ For **every job**, changes to `.github/workflows/ci.yml` and `scripts/ci-plan-jo
 | `Check` | `apps/**`, `locales/**`, `packages/**`, `e2e/**`, `server/**`, `db/**`, `proto/**`, generator config, package / lock / turbo config, every TypeScript file under `scripts/` and its `tsconfig.json`, the generated code the job compares under `mobile/lib/api/gen/` and `mobile/lib/l10n/gen/`, and what generates the former: `mobile/pubspec.yaml` and `mobile/pubspec.lock`, `scripts/setup-flutter.sh`, and the Flutter setup action; and, through the separate `check_docs` filter, `docs/**`, every Markdown file, `scripts/check-docs.ts` and every module it imports, every shell script, which may hold commands a page quotes, and a deletion or a rename of any file |
 | `Lint / Go` | `server/**`, `scripts/check-go-mod-tidy.sh` |
 | `Lint / Rust` | `image-server/**` except its fixtures |
-| `Scan / Go` | `server/**`, `scripts/check-go-vulns.sh`, `scripts/go-vulns.ts` and the `scripts/json-value.ts` it imports, and `scan.yml`, which defines the job |
-| `Scan / Dependencies` | `pnpm-lock.yaml`, `mobile/pubspec.lock`, `image-server/Cargo.lock`, `osv-scanner.toml`, `scripts/check-cargo-licenses.sh`, `scripts/check-dependency-vulns.sh`, `scripts/dependency-vulns.ts` and the `scripts/json-value.ts` it imports, the root `package.json`, which pins the TOML parser the script uses, and `scan.yml`, which defines the job |
+| `Scan / Go` | `server/**`, `scripts/check-go-vulns.sh`, `scripts/go-vulns.ts` and every module it imports, and `scan.yml`, which defines the job |
+| `Scan / Dependencies` | `pnpm-lock.yaml`, `mobile/pubspec.lock`, `image-server/Cargo.lock`, `osv-scanner.toml`, `scripts/check-cargo-licenses.sh`, `scripts/check-dependency-vulns.sh`, `scripts/dependency-vulns.ts` and every module it imports, the root `package.json`, which pins the TOML parser the script uses, and `scan.yml`, which defines the job |
 | `Test / Go` | `server/**`, `db/**`, `proto/**`, generator config, `infra/docker/opensearch/**` and `infra/docker/elasticsearch/**`, `scripts/go-test-share.sh`, `image-server/fixtures/**`, whose renditions a server test holds image delivery to, and `apps/web-admin/lib/episode-pages-upload.ts`, whose limit a server test holds to `episodeimages.MaxUploadBytes`; and, through the separate `test_go_docs` filter, the routing contract `infra/proxy/README.md`, whose allowances the server's read limits are tested against, and `server/cmd/publira/README.md`, whose tables of event types are tested against what the worker registers |
 | `Test / Rust` | `image-server/**` |
 | `Test / TypeScript` | apps, locales, packages, `scripts/*.ts`, `buf.gen.yaml`, which the path filter test reads, package / lock / turbo config; and, through the separate `test_ts_docs` filter, `packages/email-templates/README.md`, whose table of templates is tested against their schemas |
 | `Test / Bash` | Every tracked Bash file, `scripts/dev-env.sh`, `scripts/dev-env/**`, `e2e/scripts/**`, and the root `package.json` |
-| `Test / DB Migrations` | `db/**`, `sqlc.yaml` |
+| `Test / DB Migrations` | `db/**`, `sqlc.yaml`, `scripts/check-migration-order.sh`, `scripts/check-migration-locks.ts` and every module it imports |
 | `Test / Mobile`, `Test / Mobile Android` | `mobile/**`, `package.json`, `scripts/setup-flutter.sh`, the Flutter and Android setup actions |
 | `Test / Mobile iOS (<part>)` | The inputs of the Xcode build: `mobile/ios/**`, `mobile/pubspec.yaml` and `mobile/pubspec.lock`, `mobile/config/**`, the app manifest and build scripts (`mobile/scripts/app_manifest.dart`, `mobile/scripts/app_manifest/**`, `mobile/scripts/build.dart`), `mobile/scripts/ios-check-app-config.sh`, `mobile/scripts/ios-build-test.sh`, `package.json`, `scripts/setup-flutter.sh`, the Flutter setup action. Dart under `mobile/lib/` is left to `Test / Mobile` and `Test / Mobile Android` |
 | `Test / Mobile E2E Build`, `Test / Mobile E2E (<group>)` | mobile, E2E lifecycle scripts and the image the server runs in (`e2e/server/**`), domain proto, server, migrations/seeds, `package.json`, storage init and seed, `scripts/setup-flutter.sh`, the Flutter and Android setup actions |
@@ -320,7 +320,7 @@ The job then runs against its own Postgres service and must succeed through `mig
 The job fails on:
 
 - a reachable finding that the base does not reach and [`server/govulncheck-ignore.json`](../../server/govulncheck-ignore.json) does not list: a module added or moved to a vulnerable version, or a vulnerable function newly called. The log names the advisory, the module and the version the build selects, the version that fixes it, and the calls from the server's code down to the vulnerable function;
-- an entry whose `expires` date has passed, whether or not the finding is still reached;
+- an entry whose `expires` date has passed, whether or not the finding is still reached. The finding itself is then judged as if it had no entry;
 - an entry without a `GO-YYYY-NNNN` `id`, a `reason`, or an `expires` date, or an `id` listed twice.
 
 An entry that nothing reaches any more is a warning, not a failure: delete it. So is an unlisted finding the base reaches too, which is how an advisory published after its module merged shows up: the pull request did not bring it, so it is not held to it. Fix or accept such a finding in a pull request of its own. A manual run of `CI` has no base, and holds every finding to the ignore file, and so does [Weekly scan](#weekly-scan), which files what it finds on `main` as an Issue.
@@ -354,7 +354,7 @@ An entry that nothing reaches any more is a warning, not a failure: delete it. S
 A finding is one advisory against one version of one package, and its severity is the highest CVSS base score the advisory gives, or, for an advisory with no score, GitHub's rating. The job fails on:
 
 - a finding of high or critical severity — a score of 7.0 or more, or a `HIGH` or `CRITICAL` rating — that the base does not carry and [`osv-scanner.toml`](../../osv-scanner.toml) does not list. An advisory with neither a score nor a rating cannot be shown to be below high, and fails the same way. The log names the advisory, the package and its version, the lock file, the severity, the versions that fix it, and the advisory's page on osv.dev;
-- an entry whose `ignoreUntil` date has passed, whether or not the finding is still there;
+- an entry whose `ignoreUntil` date has passed, whether or not the finding is still there. The finding itself is then judged as if it had no entry;
 - an entry without an `id`, a `reason`, or an `ignoreUntil` date, an `id` listed twice, or a key that osv-scanner would act on but the scan does not apply.
 
 A finding below high is printed in the log as `below high:` and passes. An entry that no finding needs any more is a warning, not a failure: delete it. So is a high finding the base carries too — the same advisory against the same package, at whatever version — which is how an advisory published after its package merged shows up: the pull request did not bring it, so it is not held to it. Fix or accept such a finding in a pull request of its own. A manual run of `CI` has no base, and holds every finding to the ignore file, and so does [Weekly scan](#weekly-scan), which files what it finds on `main` as an Issue.

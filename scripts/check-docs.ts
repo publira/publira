@@ -59,6 +59,7 @@ import { parse as parseYaml } from "yaml";
 import { gluedParentheses } from "./half-width-parentheses.ts";
 import { isJsonObject, isJsonString } from "./json-value.ts";
 import type { JsonObject, JsonValue } from "./json-value.ts";
+import { annotationCommand } from "./workflow-command.ts";
 
 /** The directory every locale's tree sits in, relative to the repository root. */
 const DOCS = "docs";
@@ -1836,8 +1837,7 @@ export const scan = async (repository = process.cwd()): Promise<Finding[]> => {
 
 const report = (finding: Finding): void => {
   if (process.env.GITHUB_ACTIONS) {
-    const line = finding.line === undefined ? "" : `,line=${finding.line}`;
-    console.error(`::error file=${finding.file}${line}::${finding.message}`);
+    console.error(annotationCommand("error", finding));
 
     return;
   }

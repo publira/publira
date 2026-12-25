@@ -29,6 +29,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { annotationCommand } from "./workflow-command.ts";
+
 const WEB_APP_ROOT = "apps/web-storefront/app/[tenant_id]";
 const WEB_SOURCE_ROOT = "apps/web-storefront";
 const PUBLIC_CLIENT_PATH = "packages/api-client/src/public/client.ts";
@@ -332,7 +334,7 @@ const main = async (): Promise<void> => {
     for (const problem of problems) {
       console.error(
         process.env.GITHUB_ACTIONS
-          ? `::error file=${MATRIX_PATH}::${problem}`
+          ? annotationCommand("error", { file: MATRIX_PATH, message: problem })
           : `${MATRIX_PATH}: ${problem}`
       );
     }
