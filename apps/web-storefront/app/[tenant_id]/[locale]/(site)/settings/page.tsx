@@ -30,7 +30,7 @@ import { getTenantId } from "#lib/tenant-id";
 import { AccountIconField } from "./_components/account-icon-field";
 import { DeleteAccountConsequences } from "./_components/delete-account-consequences";
 import { SettingsFlash } from "./_components/settings-flash";
-import { deleteAccountAction, updateProfileAction } from "./_lib/actions";
+import { updateProfileAction } from "./_lib/actions";
 import { requestDataExportAction } from "./_lib/data-export-actions";
 import { DeleteAccountModal } from "./delete-account-modal";
 
@@ -221,7 +221,6 @@ const DeleteAccountControl = async () => {
         linked.has("microsoft") && Boolean(clients.microsoft)
       }
       canConfirmWithPasskey={mine?.hasPasskey ?? false}
-      deleteAction={deleteAccountAction}
       hasPassword={mine?.hasPassword ?? true}
     >
       {/* No boundary of its own: a confirmation opened before they arrive

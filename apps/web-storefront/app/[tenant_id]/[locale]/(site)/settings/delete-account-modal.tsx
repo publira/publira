@@ -1,7 +1,9 @@
 "use client";
 
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Button, buttonVariants } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
+import { FormMessageRegion } from "@publira/ui-components/form-message";
 import * as PasswordInput from "@publira/ui-components/password-input";
 import { cn } from "@publira/utils";
 import type { ReactNode } from "react";
@@ -12,7 +14,10 @@ import { startSocialSignInAction } from "#lib/social-sign-in-actions";
 import { useTenantId } from "#lib/use-tenant-id";
 
 import * as PasskeyConfirmation from "./_components/passkey-confirmation";
-import { deleteAccountWithPasskeyAction } from "./_lib/actions";
+import {
+  deleteAccountAction,
+  deleteAccountWithPasskeyAction,
+} from "./_lib/actions";
 import { beginPasskeyConfirmationAction } from "./_lib/passkey-confirmation-actions";
 
 interface DeleteAccountModalProps {
@@ -24,7 +29,6 @@ interface DeleteAccountModalProps {
   canConfirmWithPasskey: boolean;
   /** What deleting the account takes from the reader, shown under the title. */
   children: ReactNode;
-  deleteAction: (formData: FormData) => Promise<void>;
   /**
    * False for an account a provider sign-in created, which confirms with a
    * passkey or a fresh sign-in to a linked provider instead of a password.
@@ -60,7 +64,6 @@ export const DeleteAccountModal = ({
   canConfirmWithMicrosoft,
   canConfirmWithPasskey,
   children,
-  deleteAction,
   hasPassword,
 }: DeleteAccountModalProps) => {
   const tenantId = useTenantId();
@@ -91,38 +94,49 @@ export const DeleteAccountModal = ({
             </Dialog.Description>
 
             {hasPassword ? (
-              <form action={deleteAction} className="mt-5 space-y-4">
-                <LocaleField />
-                <input name="tenantId" type="hidden" value={tenantId} />
+              <ActionForm.Root
+                action={deleteAccountAction}
+                className="mt-5 grid gap-4"
+              >
+                {({ state }) => (
+                  <>
+                    <LocaleField />
+                    <input name="tenantId" type="hidden" value={tenantId} />
 
-                <div className="space-y-2">
-                  <label
-                    htmlFor="deletePassword"
-                    className="text-sm font-medium"
-                  >
-                    <ClientMessage message="storefront.settings.current_password_label" />
-                  </label>
-                  <PasswordInput.Root>
-                    <PasswordInput.Control
-                      autoComplete="current-password"
-                      id="deletePassword"
-                      name="password"
-                      placeholder="********"
-                      required
-                    />
-                    <PasswordInput.Toggle>
-                      <ClientMessage message="storefront.common.show_password" />
-                    </PasswordInput.Toggle>
-                  </PasswordInput.Root>
-                </div>
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="deletePassword"
+                        className="text-sm font-medium"
+                      >
+                        <ClientMessage message="storefront.settings.current_password_label" />
+                      </label>
+                      <PasswordInput.Root>
+                        <PasswordInput.Control
+                          autoComplete="current-password"
+                          id="deletePassword"
+                          name="password"
+                          placeholder="********"
+                          required
+                        />
+                        <PasswordInput.Toggle>
+                          <ClientMessage message="storefront.common.show_password" />
+                        </PasswordInput.Toggle>
+                      </PasswordInput.Root>
+                    </div>
 
-                <Dialog.Footer>
-                  <CancelButton />
-                  <Button type="submit" variant="destructive">
-                    <ClientMessage message="storefront.settings.delete_submit" />
-                  </Button>
-                </Dialog.Footer>
-              </form>
+                    <FormMessageRegion variant="destructive">
+                      {state?.message}
+                    </FormMessageRegion>
+
+                    <Dialog.Footer>
+                      <CancelButton />
+                      <ActionForm.Submit variant="destructive">
+                        <ClientMessage message="storefront.settings.delete_submit" />
+                      </ActionForm.Submit>
+                    </Dialog.Footer>
+                  </>
+                )}
+              </ActionForm.Root>
             ) : (
               <div className="mt-5 space-y-3">
                 {canConfirmWithPasskey ? (

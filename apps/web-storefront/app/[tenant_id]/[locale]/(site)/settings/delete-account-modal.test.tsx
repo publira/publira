@@ -1,12 +1,23 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import type * as ActionForm from "@publira/ui-components/action-form";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithClientMessages } from "#lib/render-with-client-messages";
 
 import { DeleteAccountModal } from "./delete-account-modal";
+
+const { deleteAccountAction } = vi.hoisted(() => ({
+  deleteAccountAction:
+    vi.fn<
+      (
+        prevState: ActionForm.State,
+        formData: FormData
+      ) => Promise<ActionForm.State>
+    >(),
+}));
 
 vi.mock("#lib/use-tenant-id", () => ({
   useTenantId: () => "TENANT001",
@@ -23,6 +34,7 @@ vi.mock("#lib/social-sign-in-actions", () => ({
 }));
 
 vi.mock("./_lib/actions", () => ({
+  deleteAccountAction,
   deleteAccountWithPasskeyAction: vi.fn(),
 }));
 
@@ -35,7 +47,10 @@ vi.mock("@simplewebauthn/browser", () => ({
   startAuthentication: vi.fn(),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 const renderModal = (
   props: Partial<ComponentProps<typeof DeleteAccountModal>> = {}
@@ -46,7 +61,6 @@ const renderModal = (
       canConfirmWithGoogle={false}
       canConfirmWithMicrosoft={false}
       canConfirmWithPasskey={false}
-      deleteAction={vi.fn()}
       hasPassword
       {...props}
     >
@@ -108,6 +122,55 @@ describe("DeleteAccountModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await expectClosedOntoTrigger();
+  });
+
+  it("keeps a refused password in the open dialog with the reason", async () => {
+    deleteAccountAction.mockResolvedValueOnce({
+      message: "The password is incorrect.",
+      ok: false,
+    });
+    await renderModal();
+    const dialog = await openDialog();
+
+    const password = screen.getByLabelText("Current password");
+    fireEvent.change(password, { target: { value: "not-the-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+
+    expect(
+      await within(dialog).findByText("The password is incorrect.")
+    ).toBeDefined();
+    expect(password).toHaveProperty("value", "not-the-password");
+    const submitted = deleteAccountAction.mock.calls[0]?.[1];
+    expect(Object.fromEntries(submitted ?? [])).toEqual({
+      locale: "en",
+      password: "not-the-password",
+      tenantId: "TENANT001",
+    });
+  });
+
+  it("opens without the refusal it was closed on", async () => {
+    deleteAccountAction.mockResolvedValueOnce({
+      message: "The password is incorrect.",
+      ok: false,
+    });
+    await renderModal();
+    const dialog = await openDialog();
+
+    fireEvent.change(screen.getByLabelText("Current password"), {
+      target: { value: "not-the-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+    await within(dialog).findByText("The password is incorrect.");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await expectClosedOntoTrigger();
+
+    await openDialog();
+
+    expect(screen.queryByText("The password is incorrect.")).toBeNull();
+    expect(screen.getByLabelText("Current password")).toHaveProperty(
+      "value",
+      ""
+    );
   });
 
   it("offers an account without a password its passkey and linked providers", async () => {
