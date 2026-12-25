@@ -225,6 +225,20 @@ describe("web-storefront auth", () => {
     });
   });
 
+  it("loginPublic: Refuses a session whose expiry names no instant", async () => {
+    const { loginPublic } = await importAuth();
+    mockLogin.mockResolvedValueOnce({
+      accessToken: { expiresAt: "2030-01-01T00:00:00", token: "tok" },
+    });
+
+    await expect(
+      loginPublic("a@b.com", "pw", "TENANT001", "")
+    ).resolves.toEqual({
+      ok: false,
+      refusal: "credentials",
+    });
+  });
+
   it("loginPublic: Refuses the credentials on a wrong email or password", async () => {
     const { loginPublic } = await importAuth();
     mockLogin.mockRejectedValueOnce(
@@ -292,7 +306,7 @@ describe("web-storefront auth", () => {
       ok: true,
       session: {
         accessToken: "tok",
-        expiresAt: new Date("2030-01-01T00:00:00Z"),
+        expiresAt: Temporal.Instant.from("2030-01-01T00:00:00Z"),
       },
     });
     expect(mockLogin).toHaveBeenCalledWith(
@@ -392,7 +406,7 @@ describe("web-storefront auth", () => {
       remainingRecoveryCodes: 9,
       session: {
         accessToken: "tok",
-        expiresAt: new Date("2030-01-01T00:00:00Z"),
+        expiresAt: Temporal.Instant.from("2030-01-01T00:00:00Z"),
       },
     });
     expect(mockVerifyMfa).toHaveBeenCalledWith(
@@ -499,7 +513,7 @@ describe("web-storefront auth", () => {
       ok: true,
       session: {
         accessToken: "tok",
-        expiresAt: new Date("2030-01-01T00:00:00Z"),
+        expiresAt: Temporal.Instant.from("2030-01-01T00:00:00Z"),
       },
     });
     expect(mockFinishPasskeyLogin).toHaveBeenCalledWith(
@@ -572,7 +586,7 @@ describe("web-storefront auth", () => {
       kind: "signed_in",
       session: {
         accessToken: "tok",
-        expiresAt: new Date("2030-01-01T00:00:00Z"),
+        expiresAt: Temporal.Instant.from("2030-01-01T00:00:00Z"),
       },
     });
   });
@@ -1306,7 +1320,7 @@ describe("web-storefront auth", () => {
       ok: true,
       session: {
         accessToken: "replacement",
-        expiresAt: new Date("2026-12-13T00:00:00Z"),
+        expiresAt: Temporal.Instant.from("2026-12-13T00:00:00Z"),
       },
     });
   });
