@@ -11,6 +11,8 @@ Publira is a platform for selling and distributing comics that a publisher runs 
 
 These pages are written for the people who run a Publira install: the operator who deploys it and keeps it running, and the publisher's staff who configure a site from its console. Each page answers one task or one question, in the order you are likely to meet it.
 
+If you publish comics and are still deciding whether to run a site on Publira, read [For publishers](./7-publishers.md) before any installation instructions. It says what a site and an app of your own take, what an outside operator can do for you, and what to agree on with them.
+
 If you want to change Publira itself, start from the repository instead. [CONTRIBUTING.md](https://github.com/publira/publira/blob/main/CONTRIBUTING.md) describes the repository layout, the toolchain, and how a pull request is reviewed.
 
 If you suspect a vulnerability, report it privately as the [security policy](https://github.com/publira/.github/blob/main/SECURITY.md) describes, never in a public Issue. Any other problem goes in an Issue, written in English, in the GitHub repository that maintains what is wrong:
