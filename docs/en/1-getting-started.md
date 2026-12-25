@@ -13,6 +13,8 @@ These pages are written for the people who run a Publira install: the operator w
 
 If you publish comics and are still deciding whether to run a site on Publira, read [For publishers](./7-publishers.md) before any installation instructions. It says what a site and an app of your own take, what an outside operator can do for you, and what to agree on with them.
 
+For a short answer to one question, go to [Questions before you adopt Publira](./8-faq.md): what the license allows, who can run an install, which costs recur, and what you can take with you when you change operators.
+
 If you want to change Publira itself, start from the repository instead. [CONTRIBUTING.md](https://github.com/publira/publira/blob/main/CONTRIBUTING.md) describes the repository layout, the toolchain, and how a pull request is reviewed.
 
 If you suspect a vulnerability, report it privately as the [security policy](https://github.com/publira/.github/blob/main/SECURITY.md) describes, never in a public Issue. Any other problem goes in an Issue, written in English, in the GitHub repository that maintains what is wrong:
