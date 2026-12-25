@@ -51,7 +51,8 @@ var errConvertedTooLarge = errors.New("converted image exceeds size limit")
 const ServiceName = "publira-image-server"
 
 // Server is the image delivery HTTP handler. Close shuts down the loopback
-// origin that Manael fetches original objects from.
+// origin that Manael fetches original objects from, which a server that
+// converts through the image processing service does not have.
 type Server struct {
 	mux    http.Handler
 	origin *http.Server
@@ -218,10 +219,14 @@ func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHo
 	if !ok {
 		return
 	}
-	key := cacheKey(storeVersion, objectKey, r)
+	key := cacheKey(h.renditions(), storeVersion, objectKey, r)
 	entryKey := imagecachekey.Entry(objectKey, key)
 	if entry, ok := h.cache.Get(r.Context(), entryKey); ok {
 		h.writeConvertedImage(w, entry.ContentType, cacheControl, "hit", http.StatusOK, entry.Data, cipher, key)
+		return
+	}
+	if h.processor != nil {
+		h.serveProcessed(w, r, h.site(adminHost).Objects, objectKey, fallbackContentType, cacheControl, cipher, key, entryKey)
 		return
 	}
 
@@ -270,15 +275,26 @@ func (h *Handler) serveConverted(w http.ResponseWriter, r *http.Request, adminHo
 // convert hands r to Manael once a conversion slot is free. It reports false,
 // having converted nothing, when r is canceled while it waits.
 func (h *Handler) convert(rec *limitedRecorder, r *http.Request) bool {
-	select {
-	case h.conversions <- struct{}{}:
-	case <-r.Context().Done():
+	if !h.takeConversionSlot(r.Context()) {
 		return false
 	}
-	defer func() { <-h.conversions }()
+	defer h.freeConversionSlot()
 	h.proxy.ServeHTTP(rec, r)
 	return true
 }
+
+// takeConversionSlot waits for a conversion slot, and reports false when ctx
+// is over before one is free.
+func (h *Handler) takeConversionSlot(ctx context.Context) bool {
+	select {
+	case h.conversions <- struct{}{}:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func (h *Handler) freeConversionSlot() { <-h.conversions }
 
 func (h *Handler) writeConvertedImage(w http.ResponseWriter, contentType, cacheControl, cacheStatus string, status int, body []byte, cipher *imageCipher, keyID string) {
 	if cipher == nil || status < http.StatusOK || status >= http.StatusMultipleChoices || len(body) == 0 {

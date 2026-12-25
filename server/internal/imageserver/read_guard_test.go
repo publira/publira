@@ -24,7 +24,7 @@ import (
 func newReadGuardedImages(t *testing.T, resolver ResolverQuerier) http.Handler {
 	t.Helper()
 	site := SiteDB{Resolver: resolver, Tenants: stubFactory{q: stubTenantQueries{}}, Objects: &countingStore{}}
-	srv, err := NewHandler(site, site, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), readguard.New(testutil.Limiter(), platformpolicy.Fixed(platformpolicy.Defaults())), 0)
+	srv, err := NewHandler(site, site, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), readguard.New(testutil.Limiter(), platformpolicy.Fixed(platformpolicy.Defaults())), 0, "")
 	if err != nil {
 		t.Fatalf("NewHandler: %v", err)
 	}

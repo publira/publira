@@ -21,6 +21,13 @@ import (
 // converted bytes as they are.
 func newCreatorImageServer(t *testing.T) (*Server, *countingStore, string) {
 	t.Helper()
+	return newCreatorImageServerThrough(t, "")
+}
+
+// newCreatorImageServerThrough converts through the image processing service
+// at processorURL, or in this process when it is empty.
+func newCreatorImageServerThrough(t *testing.T, processorURL string) (*Server, *countingStore, string) {
+	t.Helper()
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("55555555-5555-5555-5555-555555555555")
 	store := &countingStore{
@@ -28,7 +35,7 @@ func newCreatorImageServer(t *testing.T) (*Server, *countingStore, string) {
 			"creators/avatar.jpg": {data: testJPEG(), contentType: "image/jpeg"},
 		},
 	}
-	srv := newTestServer(t,
+	srv := newTestServerWithProcessor(t,
 		stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}},
 		stubFactory{q: stubTenantQueries{
 			creator: dbmodels.GetCreatorImageByIDForTenantRow{
@@ -38,6 +45,8 @@ func newCreatorImageServer(t *testing.T) (*Server, *countingStore, string) {
 			creatorKey: dbmodels.GetCreatorImageByIDForTenantParams{ID: mediaID, TenantID: tenantID},
 		}},
 		store,
+		nil,
+		processorURL,
 	)
 	return srv, store, "/images/creators/" + mediaID.String()
 }

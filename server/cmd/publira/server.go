@@ -21,6 +21,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/health"
 	"github.com/publira/publira/server/internal/httpserver"
+	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/imageserver"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailguard"
@@ -172,6 +173,9 @@ type serverConfig struct {
 	// imageCacheTTL is how long a converted image is kept, read where either
 	// site's images are served.
 	imageCacheTTL time.Duration
+	// imageProcessorURL is where images are converted, read where either
+	// site's images are served. Empty, they are converted in this process.
+	imageProcessorURL string
 	// readLimiter keeps the counters of the read limit. loadServerConfig leaves
 	// it nil, which keeps them where the environment says, in Redis when one is
 	// named. Its windows are aligned to the epoch, so a test charging a whole
@@ -231,6 +235,11 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 			return serverConfig{}, failed("failed to load config", err)
 		}
 		cfg.imageCacheTTL = ttl
+		processorURL, err := imageprocessor.URLFromEnv()
+		if err != nil {
+			return serverConfig{}, failed("failed to load config", err)
+		}
+		cfg.imageProcessorURL = processorURL
 	}
 	if roles.admin {
 		allowed, err := publicaddr.ParseAllowed(os.Getenv("PUBLIRA_SMTP_ALLOWED_ADDRESSES"))
@@ -365,6 +374,9 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 	// empty, and its hosts are refused rather than answered as the other
 	// site's login.
 	if pools.public != nil || pools.admin != nil {
+		if cfg.imageProcessorURL != "" {
+			logger.Info("images are converted by the image processing service", "image_processor_url", cfg.imageProcessorURL)
+		}
 		var storefront, console imageserver.SiteDB
 		if pools.public != nil {
 			storefront = newImageSite(pools.public, pools.publicReplica, encryptor, logger)
@@ -372,7 +384,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		if pools.admin != nil {
 			console = newImageSite(pools.admin, nil, encryptor, logger)
 		}
-		imageHandler, err := imageserver.NewHandler(storefront, console, logger, tokens, reads, cfg.imageCacheTTL)
+		imageHandler, err := imageserver.NewHandler(storefront, console, logger, tokens, reads, cfg.imageCacheTTL, cfg.imageProcessorURL)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize image handler", err)
 		}

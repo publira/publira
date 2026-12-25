@@ -1,0 +1,431 @@
+package imageserver
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+
+	"github.com/publira/publira/server/internal/imageprocessor"
+	publiraimagev1 "github.com/publira/publira/server/internal/proto/gen/publira/image/v1"
+	publiraimagev1connect "github.com/publira/publira/server/internal/proto/gen/publira/image/v1/publiraimagev1connect"
+	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/storage"
+)
+
+// stubProcessor stands in for the image processing service.
+type stubProcessor struct {
+	publiraimagev1connect.UnimplementedImageConverterServiceHandler
+	convert func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error)
+
+	mu       sync.Mutex
+	requests []*publiraimagev1.ConvertImageRequest
+}
+
+func (s *stubProcessor) ConvertImage(ctx context.Context, req *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+	s.mu.Lock()
+	s.requests = append(s.requests, req)
+	s.mu.Unlock()
+	if s.convert != nil {
+		return s.convert(ctx, req)
+	}
+	return &publiraimagev1.ConvertImageResponse{Image: []byte("rendition"), ContentType: "image/webp"}, nil
+}
+
+func (s *stubProcessor) received() []*publiraimagev1.ConvertImageRequest {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.requests
+}
+
+func (s *stubProcessor) start(t *testing.T) string {
+	t.Helper()
+	rpc := connect.NewServer()
+	publiraimagev1connect.RegisterImageConverterServiceHandler(rpc, s)
+	mux := http.NewServeMux()
+	connecthttp.Mount(mux, rpc, connecthttp.WithReadMaxBytes(0))
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	return server.URL
+}
+
+const processedKey = "creators/avatar.jpg"
+
+// newProcessingHandler converts through the service at url, over a store that
+// holds one JPEG under processedKey.
+func newProcessingHandler(url string, logs *syncBuffer) (*Handler, *countingStore) {
+	store := &countingStore{objects: map[string]storedObject{
+		processedKey: {data: testJPEG(), contentType: "image/jpeg"},
+	}}
+	return &Handler{
+		public:           SiteDB{Objects: store},
+		logger:           slog.New(slog.NewTextHandler(logs, nil)),
+		cache:            newMemoryCache(time.Hour, defaultMemoryMaxBytes),
+		processor:        imageprocessor.NewClient(url, maxProcessorRequests, defaultMaxConvertedBytes),
+		processorTimeout: 10 * time.Second,
+		conversions:      make(chan struct{}, 1),
+	}, store
+}
+
+func serveProcessedKey(ctx context.Context, h *Handler, query, contentType string, cipher *imageCipher) *httptest.ResponseRecorder {
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/images/creators/x"+query, nil)
+	req.Header.Set("Accept", "image/avif,image/webp,*/*")
+	rec := httptest.NewRecorder()
+	h.serveConverted(rec, req, false, processedKey, contentType, publicImageCacheControl, cipher)
+	return rec
+}
+
+func cachedEntries(h *Handler) int { return len(h.cache.(*memoryCache).items) }
+
+func TestProcessorConvertsAMissAndIsNotAskedForAHit(t *testing.T) {
+	processor := &stubProcessor{}
+	srv, store, path := newCreatorImageServerThrough(t, processor.start(t))
+
+	for i, want := range []string{"miss", "hit"} {
+		rec := getImageAccepting(srv, path+"?w=16&h=12&q=webp:70", "image/webp")
+		if rec.Code != http.StatusOK || rec.Body.String() != "rendition" {
+			t.Fatalf("request %d: status = %d, body = %q", i, rec.Code, rec.Body.String())
+		}
+		for name, value := range map[string]string{
+			"Content-Type":   "image/webp",
+			"Cache-Control":  publicImageCacheControl,
+			"Vary":           "Accept",
+			imageCacheHeader: want,
+		} {
+			if got := rec.Header().Get(name); got != value {
+				t.Errorf("request %d: %s = %q, want %q", i, name, got, value)
+			}
+		}
+	}
+
+	requests := processor.received()
+	if len(requests) != 1 {
+		t.Fatalf("the service was asked %d times, want 1", len(requests))
+	}
+	if got := store.getCount(); got != 1 {
+		t.Fatalf("the original was read %d times, want 1", got)
+	}
+	req := requests[0]
+	if !bytes.Equal(req.GetOriginal(), testJPEG()) || req.GetContentType() != "image/jpeg" ||
+		req.GetFormat() != publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP ||
+		req.GetWidth() != 16 || req.GetHeight() != 12 || req.GetQuality() != 70 {
+		t.Fatalf("the service was asked for %s %v %dx%d q=%d of %d bytes", req.GetContentType(), req.GetFormat(), req.GetWidth(), req.GetHeight(), req.GetQuality(), len(req.GetOriginal()))
+	}
+}
+
+// The type decides the format, and only the object store knows the type here.
+func TestProcessorNegotiatesByTheStoredTypeWhenTheRowNamesNone(t *testing.T) {
+	for stored, want := range map[string]publiraimagev1.OutputFormat{
+		"image/jpeg": publiraimagev1.OutputFormat_OUTPUT_FORMAT_AVIF,
+		"image/png":  publiraimagev1.OutputFormat_OUTPUT_FORMAT_WEBP,
+	} {
+		processor := &stubProcessor{}
+		h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
+		store.objects[processedKey] = storedObject{data: testJPEG(), contentType: stored}
+		if rec := serveProcessedKey(t.Context(), h, "?q=avif:40,webp:80", "", nil); rec.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d", stored, rec.Code)
+		}
+		requests := processor.received()
+		if len(requests) != 1 || requests[0].GetFormat() != want {
+			t.Fatalf("%s: requests = %v, want one for %v", stored, requests, want)
+		}
+		quality := map[string]uint32{"image/jpeg": 40, "image/png": 80}[stored]
+		if got := requests[0].GetQuality(); got != quality {
+			t.Fatalf("%s: quality = %d, want %d", stored, got, quality)
+		}
+	}
+}
+
+func TestProcessorIsNotAskedForAnOriginalNothingConverts(t *testing.T) {
+	processor := &stubProcessor{}
+	h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
+	store.objects[processedKey] = storedObject{data: []byte("RIFF-stored"), contentType: "image/webp"}
+	for _, want := range []string{"miss", "hit"} {
+		rec := serveProcessedKey(t.Context(), h, "?w=16", "image/webp", nil)
+		if rec.Code != http.StatusOK || rec.Body.String() != "RIFF-stored" || rec.Header().Get("Content-Type") != "image/webp" {
+			t.Fatalf("status = %d, headers = %v, body = %q", rec.Code, rec.Header(), rec.Body.String())
+		}
+		if got := rec.Header().Get(imageCacheHeader); got != want {
+			t.Fatalf("%s = %q, want %q", imageCacheHeader, got, want)
+		}
+	}
+	if n := len(processor.received()); n != 0 {
+		t.Fatalf("the service was asked %d times, want 0", n)
+	}
+}
+
+// A console host's original is read from the console's store.
+func TestProcessorIsSentTheOriginalOfTheSiteAsked(t *testing.T) {
+	processor := &stubProcessor{}
+	h, public := newProcessingHandler(processor.start(t), &syncBuffer{})
+	admin := &countingStore{objects: map[string]storedObject{
+		processedKey: {data: []byte("console original"), contentType: "image/jpeg"},
+	}}
+	h.admin = SiteDB{Objects: admin}
+	req := httptest.NewRequest(http.MethodGet, "/images/creators/x", nil)
+	req.Header.Set("Accept", "image/webp")
+	rec := httptest.NewRecorder()
+	h.serveConverted(rec, req, true, processedKey, "image/jpeg", "private, max-age=60", nil)
+
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "private, max-age=60" || rec.Header().Get("Vary") != "Accept, Authorization" {
+		t.Fatalf("status = %d, headers = %v", rec.Code, rec.Header())
+	}
+	requests := processor.received()
+	if len(requests) != 1 || string(requests[0].GetOriginal()) != "console original" || public.getCount() != 0 {
+		t.Fatalf("requests = %v, originals read from the storefront's store = %d", requests, public.getCount())
+	}
+}
+
+// Two servers that convert differently and share one Redis answer from their
+// own renditions alone.
+func TestConvertersDoNotAnswerFromEachOthersCache(t *testing.T) {
+	processed, _ := newProcessingHandler((&stubProcessor{}).start(t), &syncBuffer{})
+	inProcess := &Handler{
+		cache:       processed.cache,
+		logger:      slog.Default(),
+		conversions: newConversionSlots(),
+		proxy: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "image/webp")
+			_, _ = w.Write([]byte("in-process"))
+		}),
+	}
+	keyIDs := map[string]bool{}
+	for _, status := range []string{"miss", "hit"} {
+		for h, body := range map[*Handler]string{processed: "rendition", inProcess: "in-process"} {
+			cipher := &imageCipher{rawToken: "token", subject: "reader"}
+			rec := serveProcessedKey(t.Context(), h, "", "image/jpeg", cipher)
+			keyID := rec.Header().Get(imageKeyIDHeader)
+			plain, err := cipher.xor(rec.Body.Bytes(), keyID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := rec.Header().Get(imageCacheHeader); got != status || string(plain) != body {
+				t.Fatalf("%s = %q with %q, want %q with %q", imageCacheHeader, got, plain, status, body)
+			}
+			keyIDs[keyID] = true
+		}
+	}
+	if len(keyIDs) != 2 {
+		t.Fatalf("key ids = %v, want one per converter, since each names other bytes", keyIDs)
+	}
+}
+
+func TestProcessorFailures(t *testing.T) {
+	failing := func(err error) func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+		return func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+			return nil, err
+		}
+	}
+	reason := func(code connect.Code, reason string) error {
+		return rpcerrors.NewErrorInfoError(code, errors.New("refused"), reason)
+	}
+	const refusedLog = `level=ERROR msg="the image processing service refused an image"`
+	const failedLog = `level=ERROR msg="failed to convert through the image processing service"`
+
+	for _, tc := range []struct {
+		name         string
+		processor    *stubProcessor
+		timeout      time.Duration
+		cacheControl string
+		cached       int
+		log          string
+	}{
+		{
+			name:         "unreachable",
+			cacheControl: noStore,
+			log:          failedLog,
+		},
+		{
+			name:         "overloaded",
+			processor:    &stubProcessor{convert: failing(reason(connect.CodeUnavailable, "OVERLOADED"))},
+			cacheControl: noStore,
+			log:          failedLog,
+		},
+		{
+			name: "timed out",
+			processor: &stubProcessor{convert: func(ctx context.Context, _ *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+				<-ctx.Done()
+				return nil, ctx.Err()
+			}},
+			timeout:      100 * time.Millisecond,
+			cacheControl: noStore,
+			log:          failedLog,
+		},
+		{
+			name:         "failed",
+			processor:    &stubProcessor{convert: failing(connect.NewError(connect.CodeInternal, "panicked"))},
+			cacheControl: noStore,
+			log:          failedLog,
+		},
+		{
+			name:         "malformed",
+			processor:    &stubProcessor{convert: failing(reason(connect.CodeInvalidArgument, "MALFORMED_IMAGE"))},
+			cacheControl: publicImageCacheControl,
+			log:          refusedLog,
+		},
+		{
+			name:         "oversized",
+			processor:    &stubProcessor{convert: failing(connect.NewError(connect.CodeResourceExhausted, "too many pixels"))},
+			cacheControl: publicImageCacheControl,
+			log:          refusedLog,
+		},
+		{
+			name:         "unsupported",
+			processor:    &stubProcessor{convert: failing(reason(connect.CodeInvalidArgument, "UNSUPPORTED_FEATURE"))},
+			cacheControl: publicImageCacheControl,
+			log:          refusedLog,
+		},
+		{
+			name: "oversized rendition",
+			processor: &stubProcessor{convert: func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+				return &publiraimagev1.ConvertImageResponse{Image: make([]byte, defaultMaxConvertedBytes+1<<20), ContentType: "image/webp"}, nil
+			}},
+			cacheControl: publicImageCacheControl,
+			log:          refusedLog,
+		},
+		{
+			name:         "animated",
+			processor:    &stubProcessor{convert: failing(reason(connect.CodeInvalidArgument, "ANIMATED_IMAGE"))},
+			cacheControl: publicImageCacheControl,
+			cached:       1,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			url := "http://" + unusedAddress(t)
+			if tc.processor != nil {
+				url = tc.processor.start(t)
+			}
+			logs := &syncBuffer{}
+			h, _ := newProcessingHandler(url, logs)
+			if tc.timeout != 0 {
+				h.processorTimeout = tc.timeout
+			}
+			rec := serveProcessedKey(t.Context(), h, "?w=16", "image/jpeg", nil)
+			if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), testJPEG()) || rec.Header().Get("Content-Type") != "image/jpeg" {
+				t.Fatalf("status = %d, Content-Type = %q, %d bytes, want the original", rec.Code, rec.Header().Get("Content-Type"), rec.Body.Len())
+			}
+			if got := rec.Header().Get("Cache-Control"); got != tc.cacheControl {
+				t.Errorf("Cache-Control = %q, want %q", got, tc.cacheControl)
+			}
+			if got := cachedEntries(h); got != tc.cached {
+				t.Errorf("cached entries = %d, want %d", got, tc.cached)
+			}
+			if len(h.conversions) != 0 {
+				t.Error("the conversion slot was not given back")
+			}
+			got := logs.String()
+			if tc.log == "" && got != "" || !strings.Contains(got, tc.log) {
+				t.Errorf("logs = %q, want %q", got, tc.log)
+			}
+		})
+	}
+}
+
+// unusedAddress is a loopback address nothing listens on any more.
+func unusedAddress(t *testing.T) string {
+	t.Helper()
+	server := httptest.NewServer(http.NotFoundHandler())
+	defer server.Close()
+	return server.Listener.Addr().String()
+}
+
+// A reader who hangs up takes the conversion with them, and is no failure of
+// the server.
+func TestProcessorStopsConvertingForAReaderWhoHungUp(t *testing.T) {
+	converting, stopped := make(chan struct{}), make(chan struct{})
+	processor := &stubProcessor{convert: func(ctx context.Context, _ *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
+		close(converting)
+		<-ctx.Done()
+		close(stopped)
+		return nil, ctx.Err()
+	}}
+	logs := &syncBuffer{}
+	h, _ := newProcessingHandler(processor.start(t), logs)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	go func() {
+		<-converting
+		cancel()
+	}()
+
+	rec := serveProcessedKey(ctx, h, "", "image/jpeg", nil)
+	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Cache-Control") != noStore {
+		t.Fatalf("status = %d, Cache-Control = %q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+	select {
+	case <-stopped:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the service went on converting")
+	}
+	if got := cachedEntries(h); got != 0 {
+		t.Fatalf("cached entries = %d, want 0", got)
+	}
+	if got := logs.String(); got != "" {
+		t.Fatalf("a reader who hung up was logged:\n%s", got)
+	}
+}
+
+// The slots bound the originals in memory, so a request that gets none in
+// time is refused with its original unread.
+func TestProcessorRequestWithoutASlotIsRefused(t *testing.T) {
+	processor := &stubProcessor{}
+	h, store := newProcessingHandler(processor.start(t), &syncBuffer{})
+	h.processorTimeout = 50 * time.Millisecond
+	h.conversions <- struct{}{}
+
+	rec := serveProcessedKey(t.Context(), h, "", "image/jpeg", nil)
+	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Cache-Control") != noStore {
+		t.Fatalf("status = %d, Cache-Control = %q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+	if store.getCount() != 0 || len(processor.received()) != 0 || cachedEntries(h) != 0 {
+		t.Fatalf("originals read = %d, requests = %d, cached = %d, want none", store.getCount(), len(processor.received()), cachedEntries(h))
+	}
+}
+
+func TestProcessorIsNotAskedWithoutAnOriginal(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		store  ObjectStore
+		status int
+		log    string
+	}{
+		{"missing", failingStore{err: ErrObjectNotFound}, http.StatusNotFound, ""},
+		{"no store configured", failingStore{err: storage.ErrNotConfigured}, http.StatusServiceUnavailable, "level=WARN"},
+		{"unreadable", failingStore{err: errors.New("AccessDenied")}, http.StatusInternalServerError, "level=ERROR"},
+		{"cut off", streamStore{data: testJPEG(), err: errors.New("connection reset by peer")}, http.StatusInternalServerError, "level=ERROR"},
+		{"stalled", stallingStore{head: make([]byte, 16)}, http.StatusInternalServerError, "level=ERROR"},
+		{
+			"past the size limit",
+			&countingStore{objects: map[string]storedObject{processedKey: {data: make([]byte, maxOriginalBytes+1), contentType: "image/jpeg"}}},
+			http.StatusInternalServerError,
+			"level=ERROR",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			processor, logs := &stubProcessor{}, &syncBuffer{}
+			h, _ := newProcessingHandler(processor.start(t), logs)
+			h.public.Objects = tc.store
+			h.processorTimeout = 500 * time.Millisecond
+
+			rec := serveProcessedKey(t.Context(), h, "", "image/jpeg", nil)
+			if rec.Code != tc.status || rec.Header().Get("Cache-Control") != noStore {
+				t.Fatalf("status = %d, Cache-Control = %q, want %d and no-store", rec.Code, rec.Header().Get("Cache-Control"), tc.status)
+			}
+			if len(processor.received()) != 0 || cachedEntries(h) != 0 {
+				t.Fatalf("requests = %d, cached = %d, want none", len(processor.received()), cachedEntries(h))
+			}
+			if got := logs.String(); tc.log == "" && got != "" || !strings.Contains(got, tc.log) {
+				t.Fatalf("logs = %q, want %q", got, tc.log)
+			}
+		})
+	}
+}

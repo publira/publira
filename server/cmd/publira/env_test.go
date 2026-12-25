@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/imageserver"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -192,6 +193,24 @@ func TestServerRefusesAnImageCacheTTLItCannotUse(t *testing.T) {
 	_, err := loadServerConfig(serverRoles{platform: true})
 	var startup *startupError
 	if errors.As(err, &startup) && startup.msg == "failed to load config" && strings.Contains(err.Error(), imageserver.CacheTTLEnv) {
+		t.Fatalf("loadServerConfig(platform) error = %v, want the variable left unread", err)
+	}
+}
+
+// An address the image routes cannot use stops a server that serves either
+// site's images before it opens a pool, and is not read by one that serves
+// neither.
+func TestServerRefusesAnImageProcessorURLItCannotUse(t *testing.T) {
+	t.Setenv(imageprocessor.URLEnv, "image-processor:8090")
+
+	for _, roles := range []serverRoles{{storefront: true}, {admin: true}} {
+		_, err := loadServerConfig(roles)
+		var startup *startupError
+		if !errors.As(err, &startup) || startup.msg != "failed to load config" || !strings.Contains(err.Error(), imageprocessor.URLEnv+" ") {
+			t.Fatalf("loadServerConfig(%+v) error = %v, want a config failure naming the variable", roles, err)
+		}
+	}
+	if _, err := loadServerConfig(serverRoles{platform: true}); err != nil && strings.Contains(err.Error(), imageprocessor.URLEnv) {
 		t.Fatalf("loadServerConfig(platform) error = %v, want the variable left unread", err)
 	}
 }
