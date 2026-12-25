@@ -16,11 +16,8 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
-	"github.com/publira/publira/server/internal/locale"
-	"github.com/publira/publira/server/internal/platformconfig"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantorigin"
-	"github.com/publira/publira/server/internal/tenanttz"
 )
 
 // EventTypeTenantAdminInvitationEmail sends a tenant administrator invitation.
@@ -50,13 +47,6 @@ func NewTenantAdminInvitationHandler(cfg EmailHandlerConfig) Handler {
 			return Permanent(err)
 		}
 
-		tenant, err := queries.GetTenantByID(ctx, tenantID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("tenant admin invitation tenant %s no longer exists", tenantID))
-		}
-		if err != nil {
-			return fmt.Errorf("load invitation tenant: %w", err)
-		}
 		invitation, err := queries.GetTenantAdminInvitationByIDForTenant(ctx, dbmodels.GetTenantAdminInvitationByIDForTenantParams{
 			TenantID: tenantID,
 			ID:       invitationID,
@@ -88,23 +78,15 @@ func NewTenantAdminInvitationHandler(cfg EmailHandlerConfig) Handler {
 			return nil
 		}
 
-		// Before the SMTP settings, which fail retriably: a tenant locale no
-		// catalog covers cannot become renderable on a later attempt, and an
-		// unrelated outage must not disguise it as one that can.
-		tenantLocale, err := locale.Resolve(tenant.DefaultLocale)
+		delivery, err := resolveTenantDelivery(ctx, queries, tenantID, cfg.Encryptor)
 		if err != nil {
-			return Permanent(fmt.Errorf("resolve default locale of tenant %s: %w", tenantID, err))
+			return err
 		}
-
-		settings, err := resolveSMTPSettings(ctx, queries, tenant, cfg.Encryptor)
-		if err != nil {
-			return fmt.Errorf("resolve smtp settings: %w", err)
-		}
-		request, err := tenantAdminInvitationRequest(ctx, queries, tenant, invitation, payload.Token, tenantLocale)
+		request, err := tenantAdminInvitationRequest(delivery, invitation, payload.Token)
 		if err != nil {
 			return fmt.Errorf("build tenant admin invitation email: %w", err)
 		}
-		return deliverEmail(ctx, cfg, settings, invitation.Email, request)
+		return deliverEmail(ctx, cfg, delivery.settings, invitation.Email, request)
 	}
 }
 
@@ -186,20 +168,19 @@ func platformSMTPSettings(config dbmodels.PlatformSmtpConfig, password string) e
 	return settings
 }
 
-// tenantAdminInvitationRequest takes the locale rather than resolving it, so
-// the caller can fail on an unusable one before anything retriable is
-// attempted. It is the tenant's saved language and no other: mailing the
-// invitee in a language their tenant never chose is not a fallback.
-func tenantAdminInvitationRequest(ctx context.Context, queries *dbmodels.Queries, tenant dbmodels.Tenant, invitation dbmodels.TenantAdminInvitation, token, tenantLocale string) (emailrenderer.Request, error) {
-	inviteURL, err := tenantAdminConsoleURL(tenant, "/accept-invite", token)
+// tenantAdminInvitationRequest writes the mail in the tenant's saved language
+// and no other: mailing the invitee in a language their tenant never chose is
+// not a fallback.
+func tenantAdminInvitationRequest(delivery tenantDelivery, invitation dbmodels.TenantAdminInvitation, token string) (emailrenderer.Request, error) {
+	inviteURL, err := tenantAdminConsoleURL(delivery.tenant, "/accept-invite", token)
 	if err != nil {
 		return emailrenderer.Request{}, err
 	}
 	return emailrenderer.Request{
 		Template: "tenant_admin_invitation",
-		Locale:   tenantLocale,
-		Data:     map[string]any{"expires_at": invitation.ExpiresAt.UTC().Format(time.RFC3339Nano), "invite_url": inviteURL, "role": invitation.Role, "tenant_name": tenantDisplayName(tenant.Name)},
-		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
+		Locale:   delivery.locale,
+		Data:     map[string]any{"expires_at": invitation.ExpiresAt.UTC().Format(time.RFC3339Nano), "invite_url": inviteURL, "role": invitation.Role, "tenant_name": delivery.tenantName},
+		TimeZone: delivery.timeZone,
 	}, nil
 }
 

@@ -14,9 +14,6 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
-	"github.com/publira/publira/server/internal/locale"
-	"github.com/publira/publira/server/internal/platformconfig"
-	"github.com/publira/publira/server/internal/tenanttz"
 )
 
 // EventTypeContactMessageStaffEmail tells a tenant's staff that a reader wrote
@@ -81,13 +78,6 @@ func NewContactMessageStaffEmailHandler(cfg EmailHandlerConfig) Handler {
 			return Permanent(err)
 		}
 
-		tenant, err := queries.GetTenantByID(ctx, tenantID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("contact message tenant %s no longer exists", tenantID))
-		}
-		if err != nil {
-			return fmt.Errorf("load contact message tenant: %w", err)
-		}
 		message, err := queries.GetContactMessageByIDForTenant(ctx, dbmodels.GetContactMessageByIDForTenantParams{
 			TenantID: tenantID,
 			ID:       messageID,
@@ -118,14 +108,10 @@ func NewContactMessageStaffEmailHandler(cfg EmailHandlerConfig) Handler {
 			writing = contactMessageWriting{body: entry.Body, receivedAt: entry.CreatedAt}
 		}
 
-		// Before the SMTP settings, which fail retriably: a tenant locale no
-		// catalog covers cannot become renderable on a later attempt, and an
-		// unrelated outage must not disguise it as one that can.
-		tenantLocale, err := locale.Resolve(tenant.DefaultLocale)
+		tenant, err := resolveMailTenant(ctx, queries, tenantID)
 		if err != nil {
-			return Permanent(fmt.Errorf("resolve default locale of tenant %s: %w", tenantID, err))
+			return err
 		}
-
 		recipients, err := queries.ListTenantAdminContactRecipients(ctx, tenantID)
 		if err != nil {
 			return fmt.Errorf("list tenant admins: %w", err)
@@ -139,21 +125,21 @@ func NewContactMessageStaffEmailHandler(cfg EmailHandlerConfig) Handler {
 			return nil
 		}
 
-		settings, err := resolveSMTPSettings(ctx, queries, tenant, cfg.Encryptor)
+		delivery, err := tenant.withSMTPSettings(ctx, queries, cfg.Encryptor)
 		if err != nil {
-			return fmt.Errorf("resolve smtp settings: %w", err)
+			return err
 		}
 		var cursor contactMessageStaffEmailCursor
 		if err := parseFanOutCursor(event, &cursor); err != nil {
 			return Permanent(err)
 		}
-		request := contactMessageStaffEmailRequest(ctx, queries, tenant, message, writing, tenantLocale)
+		request := contactMessageStaffEmailRequest(tenant, message, writing)
 		var failures []error
 		for _, recipient := range recipients {
 			if slices.Contains(cursor.Settled, recipient.ID) {
 				continue
 			}
-			err := deliverEmail(ctx, cfg, settings, recipient.Email, request)
+			err := deliverEmail(ctx, cfg, delivery.settings, recipient.Email, request)
 			switch {
 			case IsUndeliverable(err):
 				if cfg.Logger != nil {
@@ -225,25 +211,22 @@ type contactMessageWriting struct {
 // subject reach it as the empty string when the message carries neither, which
 // is what the template leaves the matching line out on.
 func contactMessageStaffEmailRequest(
-	ctx context.Context,
-	queries *dbmodels.Queries,
-	tenant dbmodels.Tenant,
+	tenant mailTenant,
 	message dbmodels.GetContactMessageByIDForTenantRow,
 	writing contactMessageWriting,
-	tenantLocale string,
 ) emailrenderer.Request {
 	return emailrenderer.Request{
 		Template: "staff_contact_message_notice",
-		Locale:   tenantLocale,
+		Locale:   tenant.locale,
 		Data: map[string]any{
 			"body":           writing.body,
 			"received_at":    writing.receivedAt.UTC().Format(time.RFC3339Nano),
 			"reply_to_email": message.ReplyToEmail,
 			"sender_name":    strings.TrimSpace(message.SenderName.String),
 			"subject":        contactMessageSubjectLine(message.Subject.String),
-			"tenant_name":    tenantDisplayName(tenant.Name),
+			"tenant_name":    tenant.tenantName,
 		},
-		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
+		TimeZone: tenant.timeZone,
 	}
 }
 

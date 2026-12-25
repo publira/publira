@@ -17,10 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/inboundemail"
 	inboundproviders "github.com/publira/publira/server/internal/inboundprovider/providers"
-	"github.com/publira/publira/server/internal/locale"
-	"github.com/publira/publira/server/internal/platformconfig"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
-	"github.com/publira/publira/server/internal/tenanttz"
 )
 
 // EventTypeContactMessageReplyEmail takes an answer staff wrote in the console
@@ -96,12 +93,9 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 			return Permanent(err)
 		}
 
-		tenant, err := queries.GetTenantByID(ctx, tenantID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("contact message reply tenant %s no longer exists", tenantID))
-		}
+		tenant, err := resolveMailTenant(ctx, queries, tenantID)
 		if err != nil {
-			return fmt.Errorf("load contact message reply tenant: %w", err)
+			return err
 		}
 		entry, err := queries.GetContactMessageEntryForTenant(ctx, dbmodels.GetContactMessageEntryForTenantParams{
 			TenantID: tenantID,
@@ -127,13 +121,6 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 		}
 		if err != nil {
 			return fmt.Errorf("load contact message: %w", err)
-		}
-
-		// Before the SMTP settings, which fail retriably, for the reason the
-		// staff notice gives.
-		tenantLocale, err := locale.Resolve(tenant.DefaultLocale)
-		if err != nil {
-			return Permanent(fmt.Errorf("resolve default locale of tenant %s: %w", tenantID, err))
 		}
 
 		earlier, err := queries.ListContactMessageEntryMessageIDsBefore(ctx, dbmodels.ListContactMessageEntryMessageIDsBeforeParams{
@@ -169,12 +156,12 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 			headers.References = earlier
 		}
 
-		settings, err := resolveSMTPSettings(ctx, queries, tenant, cfg.Encryptor)
+		delivery, err := tenant.withSMTPSettings(ctx, queries, cfg.Encryptor)
 		if err != nil {
-			return fmt.Errorf("resolve smtp settings: %w", err)
+			return err
 		}
-		request := contactMessageReplyEmailRequest(ctx, queries, tenant, message, entry, tenantLocale)
-		return deliverEmailWithHeaders(ctx, cfg, settings, message.ReplyToEmail, request, headers)
+		request := contactMessageReplyEmailRequest(tenant, message, entry)
+		return deliverEmailWithHeaders(ctx, cfg, delivery.settings, message.ReplyToEmail, request, headers)
 	}
 }
 
@@ -222,24 +209,21 @@ func contactMessageReplyEmailIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UU
 // what the copy picks its other subject line on, and so does the reference of
 // a message answered by the previous release, which leaves its line out.
 func contactMessageReplyEmailRequest(
-	ctx context.Context,
-	queries *dbmodels.Queries,
-	tenant dbmodels.Tenant,
+	tenant mailTenant,
 	message dbmodels.GetContactMessageByIDForTenantRow,
 	entry dbmodels.GetContactMessageEntryForTenantRow,
-	tenantLocale string,
 ) emailrenderer.Request {
 	return emailrenderer.Request{
 		Template: "staff_contact_reply",
-		Locale:   tenantLocale,
+		Locale:   tenant.locale,
 		Data: map[string]any{
 			"body":                 entry.Body,
 			"original_body":        message.Body,
 			"original_received_at": message.CreatedAt.UTC().Format(time.RFC3339Nano),
 			"original_subject":     contactMessageSubjectLine(message.Subject.String),
 			"reference":            message.Reference.String,
-			"tenant_name":          tenantDisplayName(tenant.Name),
+			"tenant_name":          tenant.tenantName,
 		},
-		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
+		TimeZone: tenant.timeZone,
 	}
 }

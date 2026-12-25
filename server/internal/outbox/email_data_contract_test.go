@@ -48,7 +48,7 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 
 	at := time.Date(2030, time.January, 15, 12, 0, 0, 0, time.UTC)
 	tenant := dbmodels.Tenant{Domain: "aoto.example.test", Name: "  Aoto Press  ", Timezone: "Asia/Tokyo"}
-	delivery := tenantDelivery{locale: "en", tenant: tenant, tenantName: tenantDisplayName(tenant.Name), timeZone: tenant.Timezone}
+	delivery := tenantDelivery{mailTenant: mailTenant{locale: "en", tenant: tenant, tenantName: tenantDisplayName(tenant.Name), timeZone: tenant.Timezone}}
 	unnamed := delivery
 	unnamed.tenantName = tenantDisplayName("   ")
 	platform := platformDelivery{locale: "en", timeZone: "UTC"}
@@ -91,7 +91,7 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	}
 
 	for _, role := range []string{"tenant_admin", "tenant_editor", "tenant_auditor"} {
-		request, err := tenantAdminInvitationRequest(t.Context(), nil, tenant, dbmodels.TenantAdminInvitation{ExpiresAt: at, Role: role}, "t", "en")
+		request, err := tenantAdminInvitationRequest(delivery, dbmodels.TenantAdminInvitation{ExpiresAt: at, Role: role}, "t")
 		if err != nil {
 			t.Fatalf("tenantAdminInvitationRequest: %v", err)
 		}
@@ -110,22 +110,22 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	anonymous.Reference = sql.NullString{}
 	anonymous.Subject = sql.NullString{}
 	anonymous.SenderName = sql.NullString{}
-	requests["staff_contact_message_notice"] = contactMessageStaffEmailRequest(t.Context(), nil, tenant, message, contactMessageWriting{body: message.Body, receivedAt: at}, "en")
-	requests["staff_contact_message_notice with no name or subject"] = contactMessageStaffEmailRequest(t.Context(), nil, tenant, anonymous, contactMessageWriting{body: "?", receivedAt: at}, "en")
+	requests["staff_contact_message_notice"] = contactMessageStaffEmailRequest(delivery.mailTenant, message, contactMessageWriting{body: message.Body, receivedAt: at})
+	requests["staff_contact_message_notice with no name or subject"] = contactMessageStaffEmailRequest(delivery.mailTenant, anonymous, contactMessageWriting{body: "?", receivedAt: at})
 	reply := dbmodels.GetContactMessageEntryForTenantRow{Body: "Thank you.\nI found it."}
-	requests["staff_contact_reply"] = contactMessageReplyEmailRequest(t.Context(), nil, tenant, message, reply, "en")
-	requests["staff_contact_reply to a message with no subject or reference"] = contactMessageReplyEmailRequest(t.Context(), nil, tenant, anonymous, reply, "en")
+	requests["staff_contact_reply"] = contactMessageReplyEmailRequest(delivery.mailTenant, message, reply)
+	requests["staff_contact_reply to a message with no subject or reference"] = contactMessageReplyEmailRequest(delivery.mailTenant, anonymous, reply)
 
 	notice := dbmodels.GetReturnedEpisodeReviewNoticeRow{
 		Comment:      sql.NullString{String: "Page 3 is upside down.\nPlease upload it again.", Valid: true},
 		EpisodeTitle: "Chapter 1\nThe Shore",
 		SeriesTitle:  "The Lighthouse Keeper",
 	}
-	requests["staff_episode_review_returned"] = staffEpisodeReviewReturnedEmailRequest(t.Context(), nil, tenant, notice, "https://admin.aoto.example.test/series/S/episodes/E", "en")
+	requests["staff_episode_review_returned"] = staffEpisodeReviewReturnedEmailRequest(delivery.mailTenant, notice, "https://admin.aoto.example.test/series/S/episodes/E")
 	// The console takes a comment of up to 2000 characters, counted as code
 	// points, which is more UTF-16 code units than that once it holds emoji.
 	notice.Comment = sql.NullString{String: strings.Repeat("📖", 2000), Valid: true}
-	requests["staff_episode_review_returned with the longest comment"] = staffEpisodeReviewReturnedEmailRequest(t.Context(), nil, tenant, notice, "https://admin.aoto.example.test/series/S/episodes/E", "en")
+	requests["staff_episode_review_returned with the longest comment"] = staffEpisodeReviewReturnedEmailRequest(delivery.mailTenant, notice, "https://admin.aoto.example.test/series/S/episodes/E")
 
 	for name, purchase := range emailDataContractPurchases(at) {
 		requests["purchase_receipt of "+name] = purchaseReceiptEmailRequest(delivery, purchase, "https://aoto.example.test/library")

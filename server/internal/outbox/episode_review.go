@@ -12,9 +12,6 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
-	"github.com/publira/publira/server/internal/locale"
-	"github.com/publira/publira/server/internal/platformconfig"
-	"github.com/publira/publira/server/internal/tenanttz"
 )
 
 // EventTypeEpisodeReviewReturnedNotification tells the member of staff who
@@ -68,13 +65,6 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 			return Permanent(err)
 		}
 
-		tenant, err := queries.GetTenantByID(ctx, tenantID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return Permanent(fmt.Errorf("episode review tenant %s no longer exists", tenantID))
-		}
-		if err != nil {
-			return fmt.Errorf("load episode review tenant: %w", err)
-		}
 		notice, err := queries.GetReturnedEpisodeReviewNotice(ctx, dbmodels.GetReturnedEpisodeReviewNoticeParams{
 			TenantID: tenantID,
 			ID:       reviewID,
@@ -92,11 +82,9 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 			return nil
 		}
 
-		// Before the SMTP settings, which fail retriably, for the reason the
-		// contact message mail gives.
-		tenantLocale, err := locale.Resolve(tenant.DefaultLocale)
+		tenant, err := resolveMailTenant(ctx, queries, tenantID)
 		if err != nil {
-			return Permanent(fmt.Errorf("resolve default locale of tenant %s: %w", tenantID, err))
+			return err
 		}
 
 		var filed dbmodels.GetStaffNotificationEmailedRow
@@ -116,15 +104,15 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 			return nil
 		}
 
-		episodeURL, err := tenantAdminConsolePageURL(tenant, "/series/"+notice.SeriesPublicID+"/episodes/"+notice.EpisodePublicID)
+		episodeURL, err := tenantAdminConsolePageURL(tenant.tenant, "/series/"+notice.SeriesPublicID+"/episodes/"+notice.EpisodePublicID)
 		if err != nil {
 			return err
 		}
-		settings, err := resolveSMTPSettings(ctx, queries, tenant, cfg.Encryptor)
+		delivery, err := tenant.withSMTPSettings(ctx, queries, cfg.Encryptor)
 		if err != nil {
-			return fmt.Errorf("resolve smtp settings: %w", err)
+			return err
 		}
-		if err := deliverEmail(ctx, cfg, settings, notice.RecipientEmail.String, staffEpisodeReviewReturnedEmailRequest(ctx, queries, tenant, notice, episodeURL, tenantLocale)); err != nil {
+		if err := deliverEmail(ctx, cfg, delivery.settings, notice.RecipientEmail.String, staffEpisodeReviewReturnedEmailRequest(tenant, notice, episodeURL)); err != nil {
 			return err
 		}
 		if err := queries.MarkNotificationEmailed(ctx, dbmodels.MarkNotificationEmailedParams{
@@ -140,24 +128,21 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 // staffEpisodeReviewReturnedEmailRequest fills the notice in. The console
 // refuses to return a round without a comment, so every notice quotes one.
 func staffEpisodeReviewReturnedEmailRequest(
-	ctx context.Context,
-	queries *dbmodels.Queries,
-	tenant dbmodels.Tenant,
+	tenant mailTenant,
 	notice dbmodels.GetReturnedEpisodeReviewNoticeRow,
 	episodeURL string,
-	tenantLocale string,
 ) emailrenderer.Request {
 	return emailrenderer.Request{
 		Template: "staff_episode_review_returned",
-		Locale:   tenantLocale,
+		Locale:   tenant.locale,
 		Data: map[string]any{
 			"comment":       notice.Comment.String,
 			"episode_title": notice.EpisodeTitle,
 			"episode_url":   episodeURL,
 			"series_title":  notice.SeriesTitle,
-			"tenant_name":   tenantDisplayName(tenant.Name),
+			"tenant_name":   tenant.tenantName,
 		},
-		TimeZone: tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
+		TimeZone: tenant.timeZone,
 	}
 }
 
