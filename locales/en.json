@@ -9969,7 +9969,7 @@
         "turn_off": "Turn off",
         "turn_on": "Turn on",
         "turn_off_title": "Turn off password sign-in?",
-        "turn_off_description": "An operator who has no Google or Microsoft account linked can't sign in until it is turned on again. Before you turn it off, make sure you can sign in with yours. Nobody who is signed in now is signed out.",
+        "turn_off_description": "An operator who hasn't linked a Google or Microsoft account can't sign in until it is turned on again. Before you turn it off, make sure you can sign in with yours. Nobody who is signed in now is signed out.",
         "client_required": "Register a Google or Microsoft client to turn it off. Without one, nobody could sign in.",
         "last_client": "Password sign-in is off, so the last client can't be removed. Turn password sign-in on first."
       }
