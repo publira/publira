@@ -218,9 +218,11 @@
       ]
     },
     {
-      "name": "Related series at the end of an episode and on an author's page",
-      "web": { "rpcs": ["ListRelatedSeries"] },
-      "exception": "Not in the app yet: #2827."
+      "name": "Related series at the end of a series' last episode",
+      "web": {
+        "routes": ["[locale]/(site)/series/[series_id]/episodes/[episode_id]"]
+      },
+      "exception": "Not in the app yet: #8309."
     },
     {
       "name": "Recommended series: the reader's own order, and the shelf a tenant with no chart shows in its place",
@@ -814,7 +816,10 @@
         ],
         "rpcs": ["LoginWithIdToken"]
       },
-      "exception": "Not in the app yet: #1778."
+      "mobile": {
+        "routes": ["/sign-in", "/sign-up/continue"],
+        "rpcs": ["LoginWithIdToken"]
+      }
     },
     {
       "name": "Agreeing to a revised terms of service or privacy policy that asks every reader again",
@@ -870,7 +875,8 @@
     {
       "name": "Signing out at the API",
       "web": { "rpcs": ["Logout"] },
-      "exception": "The app drops its session without telling the API, which only audits the sign-out: #2830."
+      "mobile": { "routes": ["/account"], "rpcs": ["Logout"] },
+      "tests": ["signing out locks the paid episode again"]
     },
     {
       "name": "Signing up and confirming the address",
@@ -1044,7 +1050,17 @@
     {
       "name": "Counting what a reader opens",
       "web": { "routes": ["api/v1/views"], "rpcs": ["RecordContentView"] },
-      "exception": "Not in the app yet: #2825."
+      "mobile": {
+        "routes": [
+          "/series/:seriesId",
+          "/series/:seriesId/episodes/:episodeId"
+        ],
+        "rpcs": ["RecordContentView"]
+      },
+      "tests": [
+        "the live API takes a series and an episode view",
+        "the live API refuses a view of a work it does not show"
+      ]
     },
     {
       "name": "The App Store's server notifications",
@@ -1075,9 +1091,12 @@
       "exception": "The inbound email provider's servers call it with a reader's emailed reply; no reader reaches it."
     },
     {
-      "name": "The files that hand the tenant's links to its app",
+      "name": "The tenant's registered apps: the files that hand the site's links to them, and the providers each can sign in with",
       "web": { "rpcs": ["GetTenantMobileAppAssociation"] },
-      "exception": "The operating system reads them to open the app; the app is the other end of them rather than a reader of them."
+      "mobile": {
+        "routes": ["/sign-in", "/account/linked-accounts"],
+        "rpcs": ["GetTenantMobileAppAssociation"]
+      }
     },
     {
       "name": "The return that hands Apple's answer to the Android app",
