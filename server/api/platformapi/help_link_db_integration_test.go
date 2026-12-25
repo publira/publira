@@ -122,7 +122,7 @@ func TestDBUpdatePlatformSettingsKeepsTheRowWholeAcrossARefusedOrLostSave(t *tes
 		{DefaultTimezone: "Europe/Berlin", DefaultLocale: "ja", ExpectedRevision: shared},
 	}
 	// One request waits on the other's row lock, so both carry a deadline.
-	raceCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	raceCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	type outcome struct {
 		settings *publirasplatformv1.PlatformSettings
@@ -132,7 +132,10 @@ func TestDBUpdatePlatformSettingsKeepsTheRowWholeAcrossARefusedOrLostSave(t *tes
 	var wg sync.WaitGroup
 	for _, req := range requests {
 		wg.Go(func() {
-			resp, err := client.UpdatePlatformSettings(raceCtx, req)
+			// A context of its own per call: connect resets the CallInfo a
+			// client context carries at the start of every call, so two calls
+			// sharing ctx would write its header maps at once.
+			resp, err := client.UpdatePlatformSettings(testutil.WithBearer(raceCtx, issueDBIntegrationToken(operator)), req)
 			outcomes <- outcome{settings: resp.GetSettings(), err: err}
 		})
 	}
