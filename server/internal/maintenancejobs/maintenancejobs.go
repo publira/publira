@@ -26,8 +26,8 @@ import (
 	"github.com/publira/publira/server/internal/maintenance"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentreconciliation"
-	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformsearch"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/tenanterasure"
 	"github.com/publira/publira/server/internal/tracing"
@@ -258,7 +258,7 @@ type Config struct {
 	// Secrets and GooglePlay are what the voided purchase sync reads each
 	// tenant's Google Play refunds with. Secrets also decrypts the password
 	// the search index build connects to the engine with.
-	Secrets    paymentsettings.SecretManager
+	Secrets    secretcrypto.SecretManager
 	GooglePlay maintenance.GooglePlayReader
 	// Payments, AppStore, and AppStoreVerifier are, with Secrets and
 	// GooglePlay, what the payment reconciliations read each source with.

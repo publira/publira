@@ -269,7 +269,7 @@ func (a operatorMfaAccount) IssueSession(ctx context.Context) (*publirattypesv1.
 		nil
 }
 
-func (a operatorMfaAccount) Encryptor() mfaflow.Encryptor {
+func (a operatorMfaAccount) Encryptor() secretcrypto.SecretManager {
 	if a.s.encryptor == nil {
 		return nil
 	}

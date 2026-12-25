@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storeproduct"
 	"github.com/publira/publira/server/internal/storepurchase"
@@ -96,7 +97,7 @@ func mapPaymentSettingsUpdateError(err error) error {
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonTenantCurrencyLocked)
 	case errors.Is(err, paymentsettings.ErrProviderNotHeld):
 		return rpcerrors.NewFieldViolationError(connect.CodeNotFound, err, "provider")
-	case errors.Is(err, paymentsettings.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("payment secret encryption is not configured"), rpcerrors.ReasonSecretEncryptionUnavailable)
 	default:
 		return nil

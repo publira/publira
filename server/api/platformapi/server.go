@@ -17,7 +17,6 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/csvexport"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/health"
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailevent"
@@ -28,6 +27,7 @@ import (
 	"github.com/publira/publira/server/internal/platformstorage"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/storagesettings"
@@ -43,7 +43,7 @@ type platformServer struct {
 	queries   Querier
 	db        *sql.DB
 	recorder  auditlog.Recorder
-	encryptor emailsettings.SecretManager
+	encryptor secretcrypto.SecretManager
 	tester    internalsmtp.Tester
 	tokens    *auth.TokenManager
 	logger    *slog.Logger
@@ -125,7 +125,7 @@ type API struct {
 // New builds the platform console API over db, which must be the pool
 // connected as publira_platform, whose membership in publira_rls_bypass lets it
 // read past row-level security.
-func New(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager) *API {
+func New(db *sql.DB, queries Querier, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager) *API {
 	api := newAPI(db, queries, logger, encryptor, tester, tokens, nil, nil, nil)
 	api.server.shareLoginGuard()
 	return api
@@ -139,7 +139,7 @@ func New(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailsettin
 // every namespace it serves, as publicapi.New describes; a nil one counts on
 // its own. idTokens says where the ID tokens an operator signs in with are
 // checked against.
-func NewWithAsyncRecorder(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, login *loginguard.Guard, mail *mailguard.Guard, idTokens signin.VerifierConfig) *API {
+func NewWithAsyncRecorder(db *sql.DB, queries Querier, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, login *loginguard.Guard, mail *mailguard.Guard, idTokens signin.VerifierConfig) *API {
 	api := newAPI(db, queries, logger, encryptor, tester, tokens, recorder, mail, nil)
 	api.server.idTokens = signin.NewVerifier(idTokens)
 	api.server.serviceToken = serviceToken
@@ -169,7 +169,7 @@ func (a *API) Register(mux *http.ServeMux) {
 	registerPlatformRoutes(mux, a.server)
 }
 
-func newAPI(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, recorder auditlog.Recorder, mail *mailguard.Guard, storageTester storagesettings.Tester) *API {
+func newAPI(db *sql.DB, queries Querier, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, recorder auditlog.Recorder, mail *mailguard.Guard, storageTester storagesettings.Tester) *API {
 	if logger == nil {
 		logger = slog.Default()
 	}

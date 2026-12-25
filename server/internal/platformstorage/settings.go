@@ -12,6 +12,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storagesettings"
 )
@@ -92,7 +93,7 @@ func Save(
 	ctx context.Context,
 	db *sql.DB,
 	logger *slog.Logger,
-	encryptor storagesettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 	actor auditlog.PlatformActor,
 	p SaveParams,
 ) (dbmodels.PlatformStorageConfig, error) {
@@ -124,7 +125,7 @@ func Save(
 	return saved, nil
 }
 
-func write(ctx context.Context, q *dbmodels.Queries, encryptor storagesettings.SecretManager, p SaveParams) (dbmodels.PlatformStorageConfig, bool, error) {
+func write(ctx context.Context, q *dbmodels.Queries, encryptor secretcrypto.SecretManager, p SaveParams) (dbmodels.PlatformStorageConfig, bool, error) {
 	current, err := q.LockPlatformStorageConfig(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		// Any revision but zero was read from a row that has since been
@@ -171,7 +172,7 @@ func write(ctx context.Context, q *dbmodels.Queries, encryptor storagesettings.S
 // p as Save would. It reads without locking, so a caller that decides on it,
 // such as one that tests only a store it is about to change, can be raced by
 // another save; Save itself does not depend on it.
-func Changes(ctx context.Context, q Querier, encryptor storagesettings.SecretManager, p SaveParams) (bool, error) {
+func Changes(ctx context.Context, q Querier, encryptor secretcrypto.SecretManager, p SaveParams) (bool, error) {
 	if err := p.Validate(); err != nil {
 		return false, err
 	}
@@ -189,7 +190,7 @@ func Changes(ctx context.Context, q Querier, encryptor storagesettings.SecretMan
 // configParams resolves the secret the row ends up holding and refuses a
 // credential that is only half stated, or whose halves no longer belong
 // together. current is the zero row when nothing is saved yet.
-func configParams(p SaveParams, current dbmodels.PlatformStorageConfig, encryptor storagesettings.SecretManager) (dbmodels.UpdatePlatformStorageConfigParams, error) {
+func configParams(p SaveParams, current dbmodels.PlatformStorageConfig, encryptor secretcrypto.SecretManager) (dbmodels.UpdatePlatformStorageConfigParams, error) {
 	if storagesettings.Normalize(p.Settings).Backend == storagesettings.BackendGCS {
 		return gcsConfigParams(p, current, encryptor)
 	}
@@ -214,7 +215,7 @@ func configParams(p SaveParams, current dbmodels.PlatformStorageConfig, encrypto
 
 // gcsConfigParams is [configParams] for a Cloud Storage bucket, whose one
 // credential is the service account key.
-func gcsConfigParams(p SaveParams, current dbmodels.PlatformStorageConfig, encryptor storagesettings.SecretManager) (dbmodels.UpdatePlatformStorageConfigParams, error) {
+func gcsConfigParams(p SaveParams, current dbmodels.PlatformStorageConfig, encryptor secretcrypto.SecretManager) (dbmodels.UpdatePlatformStorageConfigParams, error) {
 	existingEncrypted := current.ServiceAccountKeyEncrypted.String
 	decrypter, _ := encryptor.(secretupdate.Decrypter)
 	mode := secretupdate.KeepIfSame(p.ServiceAccountKeyMode, strings.TrimSpace(p.ServiceAccountKey), existingEncrypted, decrypter, storagesettings.ServiceAccountKeyBinding)
@@ -271,7 +272,7 @@ type TestParams struct {
 
 // Tester runs the connection test and files an entry for every run.
 type Tester struct {
-	Encryptor storagesettings.SecretManager
+	Encryptor secretcrypto.SecretManager
 	Store     storagesettings.Tester
 	Recorder  auditlog.Recorder
 }

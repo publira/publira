@@ -12,6 +12,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/paymentsettings"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // EventTypeGooglePlayPurchaseConsume consumes a Google Play purchase the
@@ -54,7 +55,7 @@ type GooglePlayPurchases interface {
 // event.
 type GooglePlayHandlerConfig struct {
 	DB        *sql.DB
-	Encryptor paymentsettings.SecretManager
+	Encryptor secretcrypto.SecretManager
 	Purchases GooglePlayPurchases
 	Logger    *slog.Logger
 }

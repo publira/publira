@@ -44,11 +44,6 @@ type Querier interface {
 	GetPlatformStorageConfig(ctx context.Context) (dbmodels.PlatformStorageConfig, error)
 }
 
-// SecretManager decrypts the stored secret access key or service account key.
-type SecretManager interface {
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
-}
-
 // Snapshot is one saved configuration with its secret decrypted.
 type Snapshot struct {
 	Settings    storagesettings.Settings
@@ -87,7 +82,7 @@ type Config struct {
 	// Secrets decrypts a saved access key or service account key. Nil is a
 	// process started without encryption keys, which can still use a
 	// configuration that saves none.
-	Secrets SecretManager
+	Secrets secretcrypto.SecretManager
 	// Interval overrides RefreshInterval. Zero keeps the default; a negative
 	// value rereads the row on every call.
 	Interval time.Duration
@@ -106,7 +101,7 @@ type Resolved[T any] struct {
 // Resolver answers the value built from the current configuration.
 type Resolver[T any] struct {
 	queries  Querier
-	secrets  SecretManager
+	secrets  secretcrypto.SecretManager
 	build    Build[T]
 	interval time.Duration
 	now      func() time.Time

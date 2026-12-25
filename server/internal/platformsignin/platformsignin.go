@@ -4,7 +4,7 @@
 //
 // A save is refused with a [*fielderr.Invalid] naming the field at fault, with
 // [ErrConflict], with [ErrClientRequired], or with
-// [signin.ErrSecretManagerUnavailable] on a server started without the secret
+// [secretcrypto.ErrUnavailable] on a server started without the secret
 // encryption keys. Any other error of a save is the
 // database's or the encryptor's.
 package platformsignin
@@ -113,7 +113,7 @@ func Save(
 	ctx context.Context,
 	db *sql.DB,
 	logger *slog.Logger,
-	secrets signin.SecretManager,
+	secrets secretcrypto.SecretManager,
 	actor auditlog.PlatformActor,
 	p SaveParams,
 ) (dbmodels.PlatformSignInConfig, error) {
@@ -205,7 +205,7 @@ func storedParams(config dbmodels.PlatformSignInConfig) dbmodels.UpdatePlatformS
 	}
 }
 
-func configParams(p SaveParams, current dbmodels.PlatformSignInConfig, secrets signin.SecretManager) (dbmodels.UpdatePlatformSignInConfigParams, error) {
+func configParams(p SaveParams, current dbmodels.PlatformSignInConfig, secrets secretcrypto.SecretManager) (dbmodels.UpdatePlatformSignInConfigParams, error) {
 	clients, err := signin.ConsoleClientsUpdate{Google: p.Google, Microsoft: p.Microsoft}.Apply(clientsOf(current), secrets, secretBindings)
 	if err != nil {
 		return dbmodels.UpdatePlatformSignInConfigParams{}, err

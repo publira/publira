@@ -9,6 +9,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/mfa"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // Outcome says what a presented code turned out to be, so the caller can
@@ -42,7 +43,7 @@ func CheckCode(ctx context.Context, acct Account, totp *Totp, code string, allow
 		}
 		return Outcome{Reason: "code_missing"}, CodeRequiredError()
 	}
-	var encryptor Encryptor
+	var encryptor secretcrypto.SecretManager
 	if totp != nil {
 		// Checked before the attempt is counted: a server that cannot open
 		// the secret has checked nothing, and its owner should not be locked

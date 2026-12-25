@@ -85,7 +85,6 @@ func (b Backend) Known() bool {
 }
 
 var (
-	ErrSecretManagerUnavailable  = errors.New("secret manager is not configured")
 	ErrSecretAccessKeyRequired   = errors.New("secret_access_key is required to replace the stored one")
 	ErrAccessKeyIDRequired       = errors.New("access_key_id is required alongside a secret access key")
 	ErrSecretAccessKeyMissing    = errors.New("secret_access_key is required alongside an access key id")
@@ -98,12 +97,6 @@ var (
 	// which a save would otherwise drop without saying so.
 	ErrNotUsedByBackend = errors.New("is not used by this backend")
 )
-
-// SecretManager encrypts and decrypts the stored secret access key.
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
-}
 
 // Settings addresses one bucket. Nothing here is secret, so it is what a read
 // answers with and what a log line may carry. That is why [Validate] refuses
@@ -435,17 +428,17 @@ var (
 // EncryptUpdatedSecret answers what the secret column holds after a save:
 // the ciphertext already there, a newly encrypted one, or nothing at all when
 // the operator chose the ambient credential.
-func EncryptUpdatedSecret(existingEncrypted string, mode secretupdate.Mode, newSecret string, mgr SecretManager) (string, error) {
+func EncryptUpdatedSecret(existingEncrypted string, mode secretupdate.Mode, newSecret string, mgr secretcrypto.SecretManager) (string, error) {
 	return secretAccessKey.encryptUpdated(existingEncrypted, mode, newSecret, mgr)
 }
 
 // EncryptUpdatedServiceAccountKey is [EncryptUpdatedSecret] for the service
 // account key column.
-func EncryptUpdatedServiceAccountKey(existingEncrypted string, mode secretupdate.Mode, newKey string, mgr SecretManager) (string, error) {
+func EncryptUpdatedServiceAccountKey(existingEncrypted string, mode secretupdate.Mode, newKey string, mgr secretcrypto.SecretManager) (string, error) {
 	return serviceAccountKey.encryptUpdated(existingEncrypted, mode, newKey, mgr)
 }
 
-func (s sealedSecret) encryptUpdated(existingEncrypted string, mode secretupdate.Mode, newSecret string, mgr SecretManager) (string, error) {
+func (s sealedSecret) encryptUpdated(existingEncrypted string, mode secretupdate.Mode, newSecret string, mgr secretcrypto.SecretManager) (string, error) {
 	resolved, err := secretupdate.Resolve(mode, newSecret, s.required)
 	if err != nil {
 		return "", err
@@ -453,7 +446,7 @@ func (s sealedSecret) encryptUpdated(existingEncrypted string, mode secretupdate
 	switch resolved {
 	case secretupdate.Replace:
 		if mgr == nil {
-			return "", ErrSecretManagerUnavailable
+			return "", secretcrypto.ErrUnavailable
 		}
 		encrypted, err := mgr.EncryptString(s.binding, strings.TrimSpace(newSecret))
 		if err != nil {
@@ -470,17 +463,17 @@ func (s sealedSecret) encryptUpdated(existingEncrypted string, mode secretupdate
 // ResolveSecretForTest answers the secret access key a connection test signs
 // with. It and [ResolveServiceAccountKeyForTest] are the paths that return
 // stored key material in the clear, and they hand it straight to the test.
-func ResolveSecretForTest(existingEncrypted string, mode secretupdate.Mode, newSecret string, mgr SecretManager) (string, error) {
+func ResolveSecretForTest(existingEncrypted string, mode secretupdate.Mode, newSecret string, mgr secretcrypto.SecretManager) (string, error) {
 	return secretAccessKey.resolveForTest(existingEncrypted, mode, newSecret, mgr)
 }
 
 // ResolveServiceAccountKeyForTest is [ResolveSecretForTest] for the service
 // account key.
-func ResolveServiceAccountKeyForTest(existingEncrypted string, mode secretupdate.Mode, newKey string, mgr SecretManager) (string, error) {
+func ResolveServiceAccountKeyForTest(existingEncrypted string, mode secretupdate.Mode, newKey string, mgr secretcrypto.SecretManager) (string, error) {
 	return serviceAccountKey.resolveForTest(existingEncrypted, mode, newKey, mgr)
 }
 
-func (s sealedSecret) resolveForTest(existingEncrypted string, mode secretupdate.Mode, newSecret string, mgr SecretManager) (string, error) {
+func (s sealedSecret) resolveForTest(existingEncrypted string, mode secretupdate.Mode, newSecret string, mgr secretcrypto.SecretManager) (string, error) {
 	resolved, err := secretupdate.Resolve(mode, newSecret, s.required)
 	if err != nil {
 		return "", err
@@ -496,7 +489,7 @@ func (s sealedSecret) resolveForTest(existingEncrypted string, mode secretupdate
 			return "", nil
 		}
 		if mgr == nil {
-			return "", ErrSecretManagerUnavailable
+			return "", secretcrypto.ErrUnavailable
 		}
 		secret, err := mgr.DecryptString(s.binding, existingEncrypted)
 		if err != nil {

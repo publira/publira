@@ -16,8 +16,8 @@ var smtpBinding = secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassw
 
 func TestDecryptPasswordNilManagerEncryptedEnvelope(t *testing.T) {
 	_, err := DecryptPassword(encryptedSMTPPassword, nil, smtpBinding)
-	if !errors.Is(err, ErrSecretManagerUnavailable) {
-		t.Fatalf("DecryptPassword error = %v, want ErrSecretManagerUnavailable", err)
+	if !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("DecryptPassword error = %v, want secretcrypto.ErrUnavailable", err)
 	}
 }
 
@@ -26,8 +26,8 @@ var savedServer = SMTPSettings{Host: "smtp.example.com", Port: 587, Username: "m
 
 func TestResolvePasswordForTestNilManagerEncryptedEnvelope(t *testing.T) {
 	_, err := ResolvePasswordForTest(savedServer, savedServer, encryptedSMTPPassword, secretupdate.Unchanged, "", nil, smtpBinding)
-	if !errors.Is(err, ErrSecretManagerUnavailable) {
-		t.Fatalf("ResolvePasswordForTest error = %v, want ErrSecretManagerUnavailable", err)
+	if !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("ResolvePasswordForTest error = %v, want secretcrypto.ErrUnavailable", err)
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/publira/publira/server/internal/platformstorage"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storagesettings"
 )
@@ -100,7 +101,7 @@ func storageSettingsFromRequest(req storageRequest) storagesettings.Settings {
 // naming the request field when the refusal has one.
 func (s *platformServer) storageSettingsError(ctx context.Context, err error) error {
 	if errors.Is(err, platformstorage.ErrSecretManagerUnavailable) ||
-		errors.Is(err, storagesettings.ErrSecretManagerUnavailable) {
+		errors.Is(err, secretcrypto.ErrUnavailable) {
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 	}
 	if connectErr := rpcerrors.FromFieldError(err); connectErr != nil {

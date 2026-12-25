@@ -168,7 +168,7 @@ func (a *fakeAccount) IssueSession(context.Context) (*publirattypesv1.User, *pub
 	a.sessionsIssued++
 	return &publirattypesv1.User{}, &publirattypesv1.AccessToken{Token: "session"}, nil
 }
-func (a *fakeAccount) Encryptor() Encryptor { return plainEncryptor{} }
+func (a *fakeAccount) Encryptor() secretcrypto.SecretManager { return plainEncryptor{} }
 func (a *fakeAccount) SecretBinding() secretcrypto.Binding {
 	return secretcrypto.ForPlatform(secretcrypto.PurposePlatformOperatorTOTP)
 }

@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -19,7 +19,7 @@ import (
 // every admin console auth mail needs before its own row is looked at. The
 // admin rows live in the same token tables the reader handlers reload, so the
 // seeding helpers are shared with the reader tests.
-func newAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager) {
+func newAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
 	// The links asserted below are on the default origin, whatever the shell
 	// running the tests exports.
@@ -34,7 +34,7 @@ func newAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, ema
 // newIsolatedAdminEmailEnv is [newAdminEmailEnv] on a database of the test's
 // own, for a test that calls t.Parallel and asserts no link, so the scheme the
 // shell exports does not matter to it.
-func newIsolatedAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager) {
+func newIsolatedAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
 
 	pg := testutil.StartIsolatedPostgres(t)
@@ -42,7 +42,7 @@ func newIsolatedAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Ten
 	return pg, tenant, encryptor
 }
 
-func adminEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, emailsettings.SecretManager) {
+func adminEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
 
 	encryptor := newInvitationEncryptor(t)

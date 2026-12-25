@@ -22,6 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/mailevent"
 	"github.com/publira/publira/server/internal/maileventsettings"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
 
@@ -32,7 +33,7 @@ var ErrUnknownProvider = errors.New("mail event provider is not registered")
 // Receiver takes the webhook requests of the mail event providers.
 type Receiver struct {
 	Providers *mailevent.Registry
-	Secrets   maileventsettings.SecretManager
+	Secrets   secretcrypto.SecretManager
 	Logger    *slog.Logger
 }
 

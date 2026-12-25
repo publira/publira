@@ -41,8 +41,10 @@ var (
 	ErrUnknownKey        = errors.New("secretcrypto: unknown key id")
 	ErrInvalidCiphertext = errors.New("secretcrypto: invalid ciphertext envelope")
 	ErrDecryptFailed     = errors.New("secretcrypto: decrypt failed")
-	ErrUnavailable       = errors.New("secretcrypto: manager is not configured")
 	ErrNoPurpose         = errors.New("secretcrypto: a binding names no purpose")
+	// ErrUnavailable is a secret to seal or open in a process started without
+	// the encryption keys. An API handler answers a caller with its text.
+	ErrUnavailable = errors.New("secret manager is not configured")
 	// ErrUnboundRefused is a v1 envelope, which names nothing it was sealed
 	// for, so nothing tells a value stored where it is by an earlier release
 	// from one copied there from another row.
@@ -72,6 +74,21 @@ const (
 	// with no context of its caller's to bound it by.
 	refusalTimeout = 5 * time.Second
 )
+
+// SecretManager seals the secrets a package stores and opens them again.
+// [*Manager] is one, and a nil SecretManager is a process started without the
+// encryption keys, which [ErrUnavailable] reports.
+//
+// DecryptString decides whether a stored value that is no envelope opens, so
+// a package that reads one need not check it with [IsEncryptedEnvelope]: a
+// check of its own would refuse, before publiractl db reseal has sealed them,
+// the values an earlier release stored unsealed, and DecryptString refuses
+// every such value once it has. The packages that do check answer an error of
+// their own.
+type SecretManager interface {
+	EncryptString(b Binding, plaintext string) (string, error)
+	DecryptString(b Binding, value string) (string, error)
+}
 
 type Manager struct {
 	primaryKeyID string

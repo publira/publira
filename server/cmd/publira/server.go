@@ -35,6 +35,7 @@ import (
 	"github.com/publira/publira/server/internal/readguard"
 	"github.com/publira/publira/server/internal/readreplica"
 	"github.com/publira/publira/server/internal/redisurl"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretenv"
 	"github.com/publira/publira/server/internal/secretreseal"
 	"github.com/publira/publira/server/internal/signin"
@@ -551,7 +552,7 @@ func (p serverPools) close() error {
 // other site's login. replica, when not nil, is a standby of pool's cluster
 // signed in as the same login, and the rows of the images anyone may be shown
 // are read there once it has caught up.
-func newImageSite(pool, replica *sql.DB, secrets platformstorage.SecretManager, logger *slog.Logger) imageserver.SiteDB {
+func newImageSite(pool, replica *sql.DB, secrets secretcrypto.SecretManager, logger *slog.Logger) imageserver.SiteDB {
 	return imageserver.SiteDB{
 		Pool:     pool,
 		Resolver: dbmodels.New(pool),
@@ -564,7 +565,7 @@ func newImageSite(pool, replica *sql.DB, secrets platformstorage.SecretManager, 
 // newImageObjectStore reads every image from the store the platform's
 // settings name, read on pool. Both site logins are granted that one platform
 // table; the access key in it is sealed under keys only this process holds.
-func newImageObjectStore(secrets platformstorage.SecretManager, pool *sql.DB, logger *slog.Logger) imageserver.ObjectStore {
+func newImageObjectStore(secrets secretcrypto.SecretManager, pool *sql.DB, logger *slog.Logger) imageserver.ObjectStore {
 	resolver := platformstorage.New(platformstorage.Config{
 		Queries: dbmodels.New(pool),
 		Secrets: secrets,

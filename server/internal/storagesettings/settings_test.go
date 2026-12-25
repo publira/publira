@@ -213,8 +213,8 @@ func TestEncryptUpdatedSecretRefusesAReplacementWithNoSecret(t *testing.T) {
 	if !errors.Is(err, storagesettings.ErrSecretAccessKeyRequired) {
 		t.Fatalf("EncryptUpdatedSecret(replace, blank) = %v, want ErrSecretAccessKeyRequired", err)
 	}
-	if _, err := storagesettings.EncryptUpdatedSecret("", secretupdate.Replace, "secret", nil); !errors.Is(err, storagesettings.ErrSecretManagerUnavailable) {
-		t.Fatalf("EncryptUpdatedSecret(no manager) = %v, want ErrSecretManagerUnavailable", err)
+	if _, err := storagesettings.EncryptUpdatedSecret("", secretupdate.Replace, "secret", nil); !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("EncryptUpdatedSecret(no manager) = %v, want secretcrypto.ErrUnavailable", err)
 	}
 }
 

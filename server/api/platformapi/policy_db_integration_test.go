@@ -14,10 +14,10 @@ import (
 
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -29,7 +29,7 @@ func newPolicyClient(t *testing.T) (publirasplatformv1connect.PlatformPolicyServ
 	return newPolicyClientWith(t, newTestEncryptor(t))
 }
 
-func newPolicyClientWith(t *testing.T, encryptor emailsettings.SecretManager) (publirasplatformv1connect.PlatformPolicyServiceClient, *testutil.PostgresEnv, testutil.PlatformOperator) {
+func newPolicyClientWith(t *testing.T, encryptor secretcrypto.SecretManager) (publirasplatformv1connect.PlatformPolicyServiceClient, *testutil.PostgresEnv, testutil.PlatformOperator) {
 	t.Helper()
 	pg := testutil.StartIsolatedPostgres(t)
 	db := pg.OpenPlatformDB(t)

@@ -6,6 +6,7 @@ import (
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // CodeRequiredError answers a step that asks for a code and was sent none.
@@ -60,7 +61,7 @@ func alreadyEnabledError() error {
 }
 
 func secretManagerUnavailableError() error {
-	return connect.NewError(connect.CodeFailedPrecondition, "secret manager is not configured")
+	return connect.NewError(connect.CodeFailedPrecondition, secretcrypto.ErrUnavailable.Error())
 }
 
 // invalidSessionError is the answer a rejected session gets, and a challenge

@@ -10,6 +10,7 @@ import (
 	"github.com/publira/publira/server/internal/platformsignin"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/signin"
 )
@@ -41,7 +42,7 @@ func (s *platformServer) signInSettingsError(ctx context.Context, err error) err
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	case errors.Is(err, platformsignin.ErrClientRequired):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSignInClientRequired)
-	case errors.Is(err, signin.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 	}
 	return s.internalDBError(ctx, "failed to access the platform sign-in settings", err)

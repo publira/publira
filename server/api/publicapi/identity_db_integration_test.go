@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
@@ -37,7 +38,7 @@ type identityDBEnv struct {
 	*publicDBEnv
 	apple, google, microsoft *signintest.Provider
 	appleTokens              *signintest.AppleTokens
-	encryptor                signin.SecretManager
+	encryptor                secretcrypto.SecretManager
 	tenant                   testutil.Tenant
 }
 

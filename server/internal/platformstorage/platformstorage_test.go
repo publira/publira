@@ -48,6 +48,10 @@ func (q *fakeQuerier) save(bucket string, revision int64) {
 
 type fakeSecrets struct{}
 
+func (fakeSecrets) EncryptString(secretcrypto.Binding, string) (string, error) {
+	return "", errors.New("a resolver seals nothing")
+}
+
 // DecryptString opens a value only for the binding of the column it is
 // stored in, as the real manager does.
 func (fakeSecrets) DecryptString(b secretcrypto.Binding, value string) (string, error) {
@@ -78,7 +82,7 @@ type clock struct{ now time.Time }
 
 func (c *clock) advance(d time.Duration) { c.now = c.now.Add(d) }
 
-func newTestResolver(q *fakeQuerier, secrets SecretManager, rec *recorder) (*Resolver[Snapshot], *clock) {
+func newTestResolver(q *fakeQuerier, secrets secretcrypto.SecretManager, rec *recorder) (*Resolver[Snapshot], *clock) {
 	c := &clock{now: time.Date(2026, 9, 21, 12, 0, 0, 0, time.UTC)}
 	r := New(Config{Queries: q, Secrets: secrets, Interval: time.Minute}, rec.build)
 	r.now = func() time.Time { return c.now }

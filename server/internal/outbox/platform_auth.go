@@ -602,7 +602,7 @@ type platformDelivery struct {
 func resolvePlatformDelivery(
 	ctx context.Context,
 	queries *dbmodels.Queries,
-	encryptor emailsettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 ) (platformDelivery, error) {
 	timeZone, platformLocale, err := platformconfig.Defaults(ctx, queries)
 	if err != nil {
@@ -624,7 +624,7 @@ func resolvePlatformDelivery(
 func resolvePlatformSMTPSettings(
 	ctx context.Context,
 	queries *dbmodels.Queries,
-	encryptor emailsettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 ) (emailsettings.SMTPSettings, error) {
 	config, err := queries.GetPlatformSMTPConfig(ctx)
 	if errors.Is(err, sql.ErrNoRows) {

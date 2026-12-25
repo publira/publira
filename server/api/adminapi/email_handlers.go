@@ -167,7 +167,7 @@ func (s *adminServer) tenantEmailSettingsSaveError(ctx context.Context, tenantID
 	switch {
 	case errors.Is(err, tenantsmtp.ErrConflict):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonTenantSettingsChanged)
-	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("smtp password encryption is not configured"), rpcerrors.ReasonSecretEncryptionUnavailable)
 	}
 	return s.internalError(ctx, "failed to save tenant email settings", err, "tenant_id", tenantID.String())
@@ -344,7 +344,7 @@ func tenantSMTPTestPasswordError(err error) *connect.Error {
 		return fieldErr
 	}
 	switch {
-	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 	case errors.Is(err, secretupdate.ErrInvalidMode):
 		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, tenantsmtp.FieldPasswordUpdateMode)

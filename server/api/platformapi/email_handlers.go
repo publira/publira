@@ -12,6 +12,7 @@ import (
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -42,7 +43,7 @@ func (s *platformServer) emailSettingsError(ctx context.Context, err error) erro
 	switch {
 	case errors.Is(err, platformsmtp.ErrConflict):
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
-	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 	case errors.As(err, &failure):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("smtp connection test failed"), failure.Reason)

@@ -3,7 +3,7 @@
 // AdminEmailSettingsService is an adapter over it.
 //
 // A refusal of what the caller asked for is a [*fielderr.Invalid] naming the
-// field at fault or [ErrConflict]. [emailsettings.ErrSecretManagerUnavailable]
+// field at fault or [ErrConflict]. [secretcrypto.ErrUnavailable]
 // is a server started without the secret encryption keys, which no request can
 // put right; any other error is the database's or the encryptor's.
 package tenantsmtp
@@ -87,7 +87,7 @@ func (p SaveParams) Validate() error {
 // keeps is the one its revision was compared against rather than one another
 // session has since replaced. A save that changes no stored value, the
 // password included, writes nothing, and the caller files nothing for it.
-func Save(ctx context.Context, q Writer, encryptor emailsettings.SecretManager, p SaveParams) (dbmodels.TenantSmtpConfig, bool, error) {
+func Save(ctx context.Context, q Writer, encryptor secretcrypto.SecretManager, p SaveParams) (dbmodels.TenantSmtpConfig, bool, error) {
 	if err := p.Validate(); err != nil {
 		return dbmodels.TenantSmtpConfig{}, false, err
 	}
@@ -146,7 +146,7 @@ func SavedServer(config dbmodels.TenantSmtpConfig) emailsettings.SMTPSettings {
 
 // configParams resolves what the row ends up holding from the stored row,
 // which is the zero row when found is false.
-func configParams(p SaveParams, current dbmodels.TenantSmtpConfig, found bool, encryptor emailsettings.SecretManager) (dbmodels.UpdateTenantSMTPConfigParams, error) {
+func configParams(p SaveParams, current dbmodels.TenantSmtpConfig, found bool, encryptor secretcrypto.SecretManager) (dbmodels.UpdateTenantSMTPConfigParams, error) {
 	settings := p.Settings
 	settings.Password = ""
 	if !p.OverrideEnabled && found {
@@ -229,7 +229,7 @@ func passwordError(err error) error {
 		return &fielderr.Invalid{Field: FieldPasswordUpdateMode, Err: err}
 	case errors.Is(err, emailsettings.ErrPasswordRequired):
 		return &fielderr.Invalid{Field: emailsettings.FieldPassword, Err: err}
-	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return err
 	}
 	return fmt.Errorf("encrypt tenant smtp password: %w", err)

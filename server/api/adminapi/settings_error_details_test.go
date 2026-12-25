@@ -11,6 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/inboundemail"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -68,10 +69,10 @@ func TestTenantSettingsRefusalsCarryReasons(t *testing.T) {
 		reason string
 	}{
 		{"tenant currency locked", mapPaymentSettingsUpdateError(paymentsettings.ErrCurrencyLocked), connect.CodeFailedPrecondition, rpcerrors.ReasonTenantCurrencyLocked},
-		{"payment encryption unavailable", mapPaymentSettingsUpdateError(paymentsettings.ErrSecretManagerUnavailable), connect.CodeFailedPrecondition, rpcerrors.ReasonSecretEncryptionUnavailable},
-		{"inbound email encryption unavailable", mapInboundEmailSettingsUpdateError(inboundemail.ErrSecretManagerUnavailable), connect.CodeFailedPrecondition, rpcerrors.ReasonSecretEncryptionUnavailable},
-		{"SMTP save encryption unavailable", server.tenantEmailSettingsSaveError(t.Context(), uuid.Nil, emailsettings.ErrSecretManagerUnavailable), connect.CodeFailedPrecondition, rpcerrors.ReasonSecretEncryptionUnavailable},
-		{"SMTP test encryption unavailable", tenantSMTPTestPasswordError(emailsettings.ErrSecretManagerUnavailable), connect.CodeInvalidArgument, rpcerrors.ReasonSecretEncryptionUnavailable},
+		{"payment encryption unavailable", mapPaymentSettingsUpdateError(secretcrypto.ErrUnavailable), connect.CodeFailedPrecondition, rpcerrors.ReasonSecretEncryptionUnavailable},
+		{"inbound email encryption unavailable", mapInboundEmailSettingsUpdateError(secretcrypto.ErrUnavailable), connect.CodeFailedPrecondition, rpcerrors.ReasonSecretEncryptionUnavailable},
+		{"SMTP save encryption unavailable", server.tenantEmailSettingsSaveError(t.Context(), uuid.Nil, secretcrypto.ErrUnavailable), connect.CodeFailedPrecondition, rpcerrors.ReasonSecretEncryptionUnavailable},
+		{"SMTP test encryption unavailable", tenantSMTPTestPasswordError(secretcrypto.ErrUnavailable), connect.CodeInvalidArgument, rpcerrors.ReasonSecretEncryptionUnavailable},
 	}
 
 	for _, test := range tests {

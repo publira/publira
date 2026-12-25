@@ -326,8 +326,8 @@ func TestSendPlatformSmtpTestEmailWithoutSecretManagerIsAFailedPrecondition(t *t
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("SendPlatformSmtpTestEmail code = %v, want %v", connect.CodeOf(err), connect.CodeFailedPrecondition)
 	}
-	if !errors.Is(err, emailsettings.ErrSecretManagerUnavailable) {
-		t.Fatalf("SendPlatformSmtpTestEmail error = %v, want ErrSecretManagerUnavailable", err)
+	if !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("SendPlatformSmtpTestEmail error = %v, want ErrUnavailable", err)
 	}
 	assertOperatorHandlerExpectations(t, mock)
 }

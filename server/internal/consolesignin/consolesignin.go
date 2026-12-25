@@ -5,7 +5,7 @@
 //
 // A save is refused with a [*fielderr.Invalid] naming the field at fault, with
 // [ErrConflict], with [ErrClientRequired], or with
-// [signin.ErrSecretManagerUnavailable] on a server started without the secret
+// [secretcrypto.ErrUnavailable] on a server started without the secret
 // encryption keys. Any other error of a save is the database's or the
 // encryptor's.
 package consolesignin
@@ -198,7 +198,7 @@ type Change struct {
 // save that changes no stored value writes nothing and owes none. The row is
 // locked first, so a secret the save keeps is the one its revision was compared
 // against.
-func Save(ctx context.Context, q dbmodels.Querier, secrets signin.SecretManager, p SaveParams) (dbmodels.TenantConsoleSignInConfig, []Change, error) {
+func Save(ctx context.Context, q dbmodels.Querier, secrets secretcrypto.SecretManager, p SaveParams) (dbmodels.TenantConsoleSignInConfig, []Change, error) {
 	fail := func(err error) (dbmodels.TenantConsoleSignInConfig, []Change, error) {
 		return dbmodels.TenantConsoleSignInConfig{}, nil, err
 	}

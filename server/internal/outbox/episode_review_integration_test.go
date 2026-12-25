@@ -12,7 +12,6 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
@@ -22,7 +21,7 @@ import (
 // whose review round a Tenant admin sent back to submitter.
 type episodeReviewReturnedEnv struct {
 	pg        *testutil.PostgresEnv
-	encryptor emailsettings.SecretManager
+	encryptor secretcrypto.SecretManager
 	tenantID  uuid.UUID
 	reviewID  uuid.UUID
 }

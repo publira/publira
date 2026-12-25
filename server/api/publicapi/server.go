@@ -21,7 +21,6 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/disposabledomains"
 	"github.com/publira/publira/server/internal/emailrejection"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/health"
 	"github.com/publira/publira/server/internal/inboundprovider"
 	inboundproviders "github.com/publira/publira/server/internal/inboundprovider/providers"
@@ -39,6 +38,7 @@ import (
 	"github.com/publira/publira/server/internal/readreplica"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/storeclients"
@@ -58,7 +58,7 @@ type apiServer struct {
 	// request [answeredOnReplica] admits is bound to its tenant there.
 	reads     readreplica.Pools
 	queries   Querier
-	encryptor emailsettings.SecretManager
+	encryptor secretcrypto.SecretManager
 	tokens    *auth.TokenManager
 	logger    *slog.Logger
 	guards    readerGuards
@@ -271,7 +271,7 @@ type API struct {
 // besides a public address. imageProcessorURL is the address of the image
 // processing service, as imageprocessor.URLFromEnv reads it; an empty one leaves
 // the icons to this process.
-func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, logger *slog.Logger, encryptor emailsettings.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, stores storeclients.Config, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix, imageProcessorURL string) (*API, error) {
+func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, logger *slog.Logger, encryptor secretcrypto.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, stores storeclients.Config, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix, imageProcessorURL string) (*API, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -312,7 +312,7 @@ func (a *API) Register(mux *http.ServeMux) {
 func newAPIServer(
 	db *sql.DB,
 	queries Querier,
-	encryptor emailsettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 	tokens *auth.TokenManager,
 	reval *revalidate.Client,
 	logger *slog.Logger,

@@ -19,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/platformconfig"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenanttz"
@@ -691,7 +692,7 @@ func resolveTenantDelivery(
 	ctx context.Context,
 	queries *dbmodels.Queries,
 	tenantID uuid.UUID,
-	encryptor emailsettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 ) (tenantDelivery, error) {
 	tenant, err := resolveMailTenant(ctx, queries, tenantID)
 	if err != nil {
@@ -726,7 +727,7 @@ func resolveMailTenant(ctx context.Context, queries *dbmodels.Queries, tenantID 
 func (t mailTenant) withSMTPSettings(
 	ctx context.Context,
 	queries *dbmodels.Queries,
-	encryptor emailsettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 ) (tenantDelivery, error) {
 	settings, err := resolveSMTPSettings(ctx, queries, t.tenant, encryptor)
 	if err != nil {

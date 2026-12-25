@@ -30,8 +30,7 @@ const (
 )
 
 var (
-	ErrSecretManagerUnavailable = errors.New("secret manager is not configured")
-	ErrPasswordRequired         = errors.New("password is required")
+	ErrPasswordRequired = errors.New("password is required")
 	// ErrPasswordWithoutUsername refuses a password there is no username to
 	// send it with.
 	ErrPasswordWithoutUsername = errors.New("username is required with a password")
@@ -45,11 +44,6 @@ var (
 	// than the one it was saved for.
 	ErrServerChanged = errors.New("the saved password belongs to another server; give the password as well")
 )
-
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
-}
 
 type SMTPSettings struct {
 	Host        string
@@ -194,7 +188,7 @@ func HasAnyValue(settings SMTPSettings, hasPassword bool) bool {
 // so a save that names another server has to state the password again or clear
 // it. b is what the password is sealed for: the platform's settings or a
 // tenant's.
-func EncryptUpdatedPassword(settings, saved SMTPSettings, savedEncrypted string, mode secretupdate.Mode, newPassword string, mgr SecretManager, b secretcrypto.Binding) (string, bool, error) {
+func EncryptUpdatedPassword(settings, saved SMTPSettings, savedEncrypted string, mode secretupdate.Mode, newPassword string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, bool, error) {
 	resolved, err := secretupdate.Resolve(mode, newPassword, ErrPasswordRequired)
 	if err != nil {
 		return "", false, err
@@ -206,7 +200,7 @@ func EncryptUpdatedPassword(settings, saved SMTPSettings, savedEncrypted string,
 			return savedEncrypted, true, nil
 		}
 		if mgr == nil {
-			return "", false, ErrSecretManagerUnavailable
+			return "", false, secretcrypto.ErrUnavailable
 		}
 		encrypted, err := mgr.EncryptString(b, newPassword)
 		if err != nil {
@@ -232,7 +226,7 @@ func EncryptUpdatedPassword(settings, saved SMTPSettings, savedEncrypted string,
 // refused with [ErrServerChanged] on the password until it states a password
 // of its own, and one that names no username is refused as [Validate] would
 // refuse the saved password beside it, without opening it.
-func ResolvePasswordForTest(settings, saved SMTPSettings, savedEncrypted string, mode secretupdate.Mode, newPassword string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
+func ResolvePasswordForTest(settings, saved SMTPSettings, savedEncrypted string, mode secretupdate.Mode, newPassword string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, error) {
 	resolved, err := secretupdate.Resolve(mode, newPassword, ErrPasswordRequired)
 	if err != nil {
 		return "", err
@@ -277,12 +271,12 @@ func SameServer(a, b SMTPSettings) bool {
 
 // DecryptPassword opens a stored password, sealed for b, answering an empty
 // one for none: whether the settings need one is [Validate]'s to say.
-func DecryptPassword(encrypted string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
+func DecryptPassword(encrypted string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, error) {
 	if strings.TrimSpace(encrypted) == "" {
 		return "", nil
 	}
 	if mgr == nil {
-		return "", ErrSecretManagerUnavailable
+		return "", secretcrypto.ErrUnavailable
 	}
 	return mgr.DecryptString(b, encrypted)
 }

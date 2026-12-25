@@ -175,7 +175,7 @@ func (m *recordingInvitationMailer) SendRenderedEmail(context.Context, emailsett
 	return nil
 }
 
-func newInvitationEncryptor(t *testing.T) emailsettings.SecretManager {
+func newInvitationEncryptor(t *testing.T) secretcrypto.SecretManager {
 	t.Helper()
 
 	encryptor, err := secretcrypto.NewManager(map[string][]byte{"test": make([]byte, 32)}, "test")
@@ -188,7 +188,7 @@ func newInvitationEncryptor(t *testing.T) emailsettings.SecretManager {
 // seedPlatformSMTPConfig gives the handler somewhere to send through. A test
 // that leaves it out is exercising an invitation whose delivery settings cannot
 // be resolved.
-func seedPlatformSMTPConfig(t *testing.T, pg *testutil.PostgresEnv, encryptor emailsettings.SecretManager) {
+func seedPlatformSMTPConfig(t *testing.T, pg *testutil.PostgresEnv, encryptor secretcrypto.SecretManager) {
 	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

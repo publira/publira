@@ -15,6 +15,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/platformconfig"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -94,7 +95,7 @@ func CheckPriceCurrency(ctx context.Context, q PriceCurrencyQuerier, tenantID uu
 
 type Store struct {
 	queries   PaymentQuerier
-	encryptor SecretManager
+	encryptor secretcrypto.SecretManager
 	providers *paymentprovider.Registry
 	audit     auditlog.Querier
 	logger    *slog.Logger
@@ -104,7 +105,7 @@ type Store struct {
 // registry, and writes the entry of each save on audit, which is the querier
 // of the transaction queries saves on, so that the save and the entry saying
 // who made it commit together or not at all. A nil audit writes no entry.
-func New(queries PaymentQuerier, encryptor SecretManager, registry *paymentprovider.Registry, audit auditlog.Querier, logger *slog.Logger) *Store {
+func New(queries PaymentQuerier, encryptor secretcrypto.SecretManager, registry *paymentprovider.Registry, audit auditlog.Querier, logger *slog.Logger) *Store {
 	if logger == nil {
 		logger = slog.Default()
 	}

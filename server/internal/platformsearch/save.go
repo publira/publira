@@ -45,13 +45,6 @@ type Querier interface {
 // password is a copy of a saved one, so it is sealed for the same.
 var PasswordBinding = secretcrypto.ForPlatform(secretcrypto.PurposePlatformSearchPassword)
 
-// SecretManager encrypts the password a save stores and decrypts the one a
-// process connects with.
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
-}
-
 // Get reads the saved row, reporting false when there is none.
 func Get(ctx context.Context, q Querier) (dbmodels.PlatformSearchConfig, bool, error) {
 	row, err := q.GetPlatformSearchConfig(ctx)
@@ -128,7 +121,7 @@ func Save(
 	ctx context.Context,
 	db *sql.DB,
 	logger *slog.Logger,
-	encryptor SecretManager,
+	encryptor secretcrypto.SecretManager,
 	actor auditlog.PlatformActor,
 	p SaveParams,
 ) (dbmodels.PlatformSearchConfig, error) {
@@ -203,7 +196,7 @@ type change struct {
 // saved yet, refusing a revision current is not at. Any revision but zero was
 // read from a row that has since been deleted when there is none, and creating
 // one would resurrect values nobody confirmed.
-func (p SaveParams) changeTo(current dbmodels.PlatformSearchConfig, settings Settings, encryptor SecretManager) (change, error) {
+func (p SaveParams) changeTo(current dbmodels.PlatformSearchConfig, settings Settings, encryptor secretcrypto.SecretManager) (change, error) {
 	if p.ExpectedRevision != nil && *p.ExpectedRevision != current.Revision {
 		return change{}, ErrConflict
 	}
@@ -372,7 +365,7 @@ func (p SaveParams) analysisChecks(settings Settings, params dbmodels.UpdatePlat
 // planned checks, and drop it again: a definition the engine refuses is
 // refused here, with the engine's reason, rather than by the build that would
 // follow.
-func checkAnalyses(ctx context.Context, settings Settings, planned change, encryptor SecretManager) error {
+func checkAnalyses(ctx context.Context, settings Settings, planned change, encryptor secretcrypto.SecretManager) error {
 	if len(planned.checks) == 0 {
 		return nil
 	}
@@ -410,7 +403,7 @@ func checkAnalyses(ctx context.Context, settings Settings, planned change, encry
 // p as Save would. It reads without locking, so a caller that decides on it,
 // such as one that tests only an engine it is about to change, can be raced by
 // another save; Save itself does not depend on it.
-func Changes(ctx context.Context, q Querier, encryptor SecretManager, p SaveParams) (bool, error) {
+func Changes(ctx context.Context, q Querier, encryptor secretcrypto.SecretManager, p SaveParams) (bool, error) {
 	if err := p.Validate(); err != nil {
 		return false, err
 	}
@@ -429,7 +422,7 @@ func Changes(ctx context.Context, q Querier, encryptor SecretManager, p SavePara
 // holding, and refuses a credential that is only half stated, or whose halves
 // no longer belong together. current is the zero row when nothing is saved
 // yet. Serve is left for the caller to decide.
-func configParams(settings Settings, p SaveParams, current dbmodels.PlatformSearchConfig, encryptor SecretManager) (dbmodels.UpdatePlatformSearchConfigParams, error) {
+func configParams(settings Settings, p SaveParams, current dbmodels.PlatformSearchConfig, encryptor secretcrypto.SecretManager) (dbmodels.UpdatePlatformSearchConfigParams, error) {
 	analysis, err := p.analysis(settings, current.Analysis.String)
 	if err != nil {
 		return dbmodels.UpdatePlatformSearchConfigParams{}, err
@@ -462,7 +455,7 @@ func configParams(settings Settings, p SaveParams, current dbmodels.PlatformSear
 // The one already there is kept only for the URL and the username it was saved
 // with, so a save that moves the engine has to state the password again, and
 // is refused here otherwise, before any analysis is checked at the new URL.
-func resolvePassword(settings Settings, mode secretupdate.Mode, password string, current dbmodels.PlatformSearchConfig, encryptor SecretManager) (string, error) {
+func resolvePassword(settings Settings, mode secretupdate.Mode, password string, current dbmodels.PlatformSearchConfig, encryptor secretcrypto.SecretManager) (string, error) {
 	username := settings.Username
 	resolved, err := secretupdate.Resolve(mode, password, &fielderr.Invalid{Field: FieldPassword, Err: ErrPasswordRequired})
 	if err != nil {

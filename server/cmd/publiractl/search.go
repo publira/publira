@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/platformsearch"
 	"github.com/publira/publira/server/internal/platformtenants"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -158,7 +159,7 @@ func setupSearchSet(f *commandFlags) func(context.Context, *commandEnv) error {
 		}
 		// Without a username the engine is reached without credentials, so
 		// there is no password to ask for or to encrypt.
-		var secrets platformsearch.SecretManager
+		var secrets secretcrypto.SecretManager
 		if strings.TrimSpace(settings.Username) != "" {
 			manager, err := env.secretManager()
 			if err != nil {

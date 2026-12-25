@@ -27,7 +27,7 @@ func runPurgeDataExports(ctx context.Context, logger *slog.Logger, cfg *config.C
 // runDataExportJob runs a pass over the readers' archives, against the bucket
 // saved in the platform's settings and read on the same connection.
 func runDataExportJob(ctx context.Context, logger *slog.Logger, cfg *config.Config, run func(context.Context, maintenance.Deps) error) error {
-	var secrets platformstorage.SecretManager
+	var secrets secretcrypto.SecretManager
 	if len(cfg.Encryption.Keys) > 0 {
 		manager, err := secretcrypto.NewManager(cfg.Encryption.Keys, cfg.Encryption.PrimaryKeyID)
 		if err != nil {

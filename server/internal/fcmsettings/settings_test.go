@@ -207,8 +207,8 @@ func TestStoreSaveRefusesToStoreAKeyItCannotSeal(t *testing.T) {
 	store := newFakeStore()
 	keyJSON := testutil.ServiceAccountJSON(t, "tenant-a", "push@tenant-a.iam.gserviceaccount.com")
 	_, err := New(store, nil, nil).Save(context.Background(), uuid.New(), "tenant-a", keyJSON, testAudit())
-	if !errors.Is(err, ErrSecretManagerUnavailable) {
-		t.Fatalf("Save = %v, want ErrSecretManagerUnavailable", err)
+	if !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("Save = %v, want secretcrypto.ErrUnavailable", err)
 	}
 	if len(store.rows) != 0 {
 		t.Fatal("a key was stored without being sealed")

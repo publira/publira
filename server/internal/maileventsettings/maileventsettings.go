@@ -67,12 +67,6 @@ var (
 	errNegativeRevision = errors.New("expected_revision must not be negative")
 )
 
-// SecretManager seals and opens the credentials.
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
-}
-
 // Owner is whose relay the settings are of: a tenant's own, or the platform's
 // when Tenant is [uuid.Nil].
 type Owner struct {
@@ -204,7 +198,7 @@ func Get(ctx context.Context, q Reader, registry *mailevent.Registry, owner Owne
 // LoadEnabled answers the provider owner's settings name and its credentials,
 // or [ErrNotReady] when the settings cannot verify a report. The credentials
 // are plaintext.
-func LoadEnabled(ctx context.Context, q Reader, registry *mailevent.Registry, secrets SecretManager, owner Owner) (mailevent.Provider, mailevent.Credentials, error) {
+func LoadEnabled(ctx context.Context, q Reader, registry *mailevent.Registry, secrets secretcrypto.SecretManager, owner Owner) (mailevent.Provider, mailevent.Credentials, error) {
 	stored, err := owner.get(ctx, q)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil, fmt.Errorf("%w: none are saved", ErrNotReady)
@@ -270,7 +264,7 @@ type SaveParams struct {
 // which values changed. It changed nothing when changes is empty, and there is
 // nothing to file. The row is locked first, so the credentials a save keeps
 // are the ones its revision was compared against.
-func Save(ctx context.Context, q *dbmodels.Queries, registry *mailevent.Registry, secrets SecretManager, owner Owner, p SaveParams) (saved Settings, changes string, err error) {
+func Save(ctx context.Context, q *dbmodels.Queries, registry *mailevent.Registry, secrets secretcrypto.SecretManager, owner Owner, p SaveParams) (saved Settings, changes string, err error) {
 	provider, ok := registry.Lookup(strings.TrimSpace(p.Provider))
 	if !ok {
 		return Settings{}, "", &fielderr.Invalid{Field: FieldProvider, Err: errUnknownProvider}
@@ -308,7 +302,7 @@ func Save(ctx context.Context, q *dbmodels.Queries, registry *mailevent.Registry
 
 // apply resolves what the row ends up holding, and names what differs from the
 // stored one, never with a value.
-func apply(owner Owner, declaration mailevent.Declaration, current record, secrets SecretManager, p SaveParams) (record, []string, error) {
+func apply(owner Owner, declaration mailevent.Declaration, current record, secrets secretcrypto.SecretManager, p SaveParams) (record, []string, error) {
 	next := record{provider: declaration.ID, enabled: p.Enabled, encrypted: map[string]string{}, hints: map[string]string{}}
 	var changed []string
 	if current.provider == declaration.ID {

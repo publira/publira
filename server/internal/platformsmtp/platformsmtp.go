@@ -4,7 +4,7 @@
 //
 // A refusal of what the caller asked for is a [*fielderr.Invalid] naming the
 // field at fault, [ErrConflict], [ErrNotSaved], or a [*TestFailure].
-// [emailsettings.ErrSecretManagerUnavailable] is a server started without the
+// [secretcrypto.ErrUnavailable] is a server started without the
 // secret encryption keys, which no request can put right; any other error is
 // the database's or the encryptor's.
 package platformsmtp
@@ -122,7 +122,7 @@ func Save(
 	ctx context.Context,
 	db *sql.DB,
 	logger *slog.Logger,
-	encryptor emailsettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 	actor auditlog.PlatformActor,
 	p SaveParams,
 ) (dbmodels.PlatformSmtpConfig, error) {
@@ -154,7 +154,7 @@ func Save(
 	return saved, nil
 }
 
-func write(ctx context.Context, q *dbmodels.Queries, encryptor emailsettings.SecretManager, p SaveParams) (dbmodels.PlatformSmtpConfig, bool, error) {
+func write(ctx context.Context, q *dbmodels.Queries, encryptor secretcrypto.SecretManager, p SaveParams) (dbmodels.PlatformSmtpConfig, bool, error) {
 	current, err := q.LockPlatformSMTPConfig(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		// Any revision but zero was read from a row that has since been
@@ -212,7 +212,7 @@ func storedParams(config dbmodels.PlatformSmtpConfig) dbmodels.UpdatePlatformSMT
 // configParams resolves the password the row ends up holding from the stored
 // row, which is the zero row when nothing is saved yet. The stored password is
 // kept only for the server it was saved for.
-func configParams(p SaveParams, current dbmodels.PlatformSmtpConfig, encryptor emailsettings.SecretManager) (dbmodels.UpdatePlatformSMTPConfigParams, error) {
+func configParams(p SaveParams, current dbmodels.PlatformSmtpConfig, encryptor secretcrypto.SecretManager) (dbmodels.UpdatePlatformSMTPConfigParams, error) {
 	encryptedPassword, hasPassword, err := emailsettings.EncryptUpdatedPassword(p.Settings, settingsOf(current, ""), current.PasswordEncrypted, p.PasswordMode, p.Password, encryptor, secretcrypto.ForPlatform(secretcrypto.PurposePlatformSMTPPassword))
 	if err != nil {
 		return dbmodels.UpdatePlatformSMTPConfigParams{}, passwordError(err)
@@ -246,7 +246,7 @@ func passwordError(err error) error {
 		return &fielderr.Invalid{Field: FieldPasswordUpdateMode, Err: err}
 	case errors.Is(err, emailsettings.ErrPasswordRequired):
 		return &fielderr.Invalid{Field: emailsettings.FieldPassword, Err: err}
-	case errors.Is(err, emailsettings.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return err
 	}
 	return fmt.Errorf("resolve platform smtp password: %w", err)
@@ -280,7 +280,7 @@ type TestParams struct {
 
 // Tester sends the test message and files an entry for every attempt.
 type Tester struct {
-	Encryptor emailsettings.SecretManager
+	Encryptor secretcrypto.SecretManager
 	SMTP      internalsmtp.Tester
 	Recorder  auditlog.Recorder
 }

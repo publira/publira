@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/dbroles"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentsettings"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storeproduct"
 	"github.com/publira/publira/server/internal/storepurchase"
 )
@@ -41,7 +42,7 @@ type Deps struct {
 	DB *sql.DB
 	// Secrets decrypts the credentials each source is read with, and
 	// Payments is the providers a tenant's payment settings name.
-	Secrets  paymentsettings.SecretManager
+	Secrets  secretcrypto.SecretManager
 	Payments *paymentprovider.Registry
 	// AppStore and AppStoreVerifier read the App Store's transaction
 	// histories, and GooglePlay Google Play's purchases.

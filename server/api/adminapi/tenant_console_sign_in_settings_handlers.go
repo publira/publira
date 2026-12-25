@@ -12,6 +12,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/signin"
 )
@@ -102,7 +103,7 @@ func (s *adminServer) UpdateTenantConsoleSignInSettings(
 			return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 		case errors.Is(err, consolesignin.ErrClientRequired):
 			return nil, signInClientRequiredError(err)
-		case errors.Is(err, signin.ErrSecretManagerUnavailable):
+		case errors.Is(err, secretcrypto.ErrUnavailable):
 			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 		}
 		return nil, s.internalDBError(ctx, "failed to update tenant console sign-in settings", err, "tenant_id", tenant.ID.String())

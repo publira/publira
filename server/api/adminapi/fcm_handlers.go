@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/fcmsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 func (s *adminServer) fcmStore(ctx context.Context) *fcmsettings.Store {
@@ -58,7 +59,7 @@ func mapFcmSettingsSaveError(err error) error {
 		errors.Is(err, fcmsettings.ErrProjectMismatch),
 		errors.Is(err, fcmsettings.ErrInvalidCredentials):
 		return connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
-	case errors.Is(err, fcmsettings.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return connect.NewError(connect.CodeFailedPrecondition, "secret encryption is not configured")
 	default:
 		return nil

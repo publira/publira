@@ -20,8 +20,8 @@ import (
 
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentreconciliation"
-	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/readreplica"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/tenanterasure"
 )
@@ -70,7 +70,7 @@ type Deps struct {
 	// Secrets decrypts the store credentials GooglePlayVoidedPurchaseSync
 	// calls Google Play with, and the credentials PaymentReconciliation reads
 	// each source with. GooglePlay is the API both call.
-	Secrets    paymentsettings.SecretManager
+	Secrets    secretcrypto.SecretManager
 	GooglePlay GooglePlayReader
 	// TenantCache erases a deleted tenant's entries from the cache the API
 	// processes share, for TenantErasure. Nil is an install whose processes

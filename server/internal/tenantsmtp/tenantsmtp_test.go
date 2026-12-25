@@ -66,13 +66,13 @@ func TestSaveClassifiesWhatKeepsAPasswordFromBeingSealed(t *testing.T) {
 
 	sealErr := errors.New("seal failed")
 	_, _, err := Save(context.Background(), emptyWriter{t}, failingEncryptor{err: sealErr}, overrideWithPassword())
-	if !errors.Is(err, sealErr) || fielderr.Field(err) != "" || errors.Is(err, emailsettings.ErrSecretManagerUnavailable) {
+	if !errors.Is(err, sealErr) || fielderr.Field(err) != "" || errors.Is(err, secretcrypto.ErrUnavailable) {
 		t.Fatalf("Save with a failing encryptor = %v, want %v naming no field", err, sealErr)
 	}
 
 	_, _, err = Save(context.Background(), emptyWriter{t}, nil, overrideWithPassword())
-	if !errors.Is(err, emailsettings.ErrSecretManagerUnavailable) || fielderr.Field(err) != "" {
-		t.Fatalf("Save without an encryptor = %v, want %v naming no field", err, emailsettings.ErrSecretManagerUnavailable)
+	if !errors.Is(err, secretcrypto.ErrUnavailable) || fielderr.Field(err) != "" {
+		t.Fatalf("Save without an encryptor = %v, want %v naming no field", err, secretcrypto.ErrUnavailable)
 	}
 
 	params := overrideWithPassword()
