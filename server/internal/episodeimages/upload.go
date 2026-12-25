@@ -94,6 +94,9 @@ type Querier interface {
 type Service struct {
 	Queries Querier
 	Storage storage.Provider
+	// Processor makes the renditions of a page. A nil one leaves them to
+	// imageproc, in this process.
+	Processor *Processor
 }
 
 type UploadRequest struct {
@@ -287,10 +290,9 @@ func (s Service) storeImages(
 			return nil, wrote, connect.Errorf(connect.CodeInvalidArgument, "images[%d].data is required", index)
 		}
 
-		variants, buildErr := imageproc.BuildVariants(imageInput.Data, imageInput.ContentType)
+		variants, buildErr := s.buildVariants(ctx, fmt.Sprintf("images[%d]", index), imageInput.ContentType, imageInput.Data)
 		if buildErr != nil {
-			err := fmt.Errorf("images[%d]: %w", index, buildErr)
-			return nil, wrote, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+			return nil, wrote, buildErr
 		}
 
 		// The renditions are stored before the page's rows, outside its

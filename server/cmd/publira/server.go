@@ -354,7 +354,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 			Logger:  logger,
 		}, platformstorage.NewStorage)}
 		adminRecorder := auditlog.NewAsync(dbmodels.New(pools.admin), pools.admin, logger)
-		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail, cfg.disposableAllowed, cfg.idTokens)
+		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail, cfg.disposableAllowed, cfg.idTokens, cfg.imageProcessorURL)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize admin api handler", err)
 		}

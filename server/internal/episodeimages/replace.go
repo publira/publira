@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"connectrpc.com/connect/v2"
 	"github.com/cenkalti/backoff/v7"
 	"github.com/google/uuid"
 
@@ -40,10 +39,9 @@ type stagedVariant struct {
 // Stage builds the renditions of one image and stores them as a page of the
 // episode.
 func (s Service) Stage(ctx context.Context, tenant dbmodels.Tenant, episodePublicID, contentType string, data []byte) (Staged, error) {
-	variants, err := imageproc.BuildVariants(data, contentType)
+	variants, err := s.buildVariants(ctx, "data", contentType, data)
 	if err != nil {
-		err = fmt.Errorf("data: %w", err)
-		return Staged{}, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
+		return Staged{}, err
 	}
 
 	// Every rendition goes to the one store resolved here.

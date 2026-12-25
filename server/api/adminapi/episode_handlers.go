@@ -906,7 +906,7 @@ func (s *adminServer) UploadEpisodeImages(
 	if err != nil {
 		return nil, err
 	}
-	items, episodeID, err := episodeimages.Service{Queries: s.queriesFor(ctx), Storage: s.storage}.Upload(ctx, episodeimages.UploadRequest{
+	items, episodeID, err := episodeimages.Service{Queries: s.queriesFor(ctx), Storage: s.storage, Processor: s.pageProcessor}.Upload(ctx, episodeimages.UploadRequest{
 		Tenant:          tenant,
 		SeriesID:        seriesID,
 		EpisodeID:       requestEpisodeID,
@@ -1230,7 +1230,7 @@ func (s *adminServer) ReplaceEpisodeImage(
 		return nil, connect.NewError(connect.CodeNotFound, "episode image not found")
 	}
 
-	staged, err := episodeimages.Service{Storage: s.storage}.Stage(ctx, tenant, episode.PublicID, req.ContentType, req.Data)
+	staged, err := episodeimages.Service{Storage: s.storage, Processor: s.pageProcessor}.Stage(ctx, tenant, episode.PublicID, req.ContentType, req.Data)
 	if err != nil {
 		return nil, s.episodeImageError(ctx, "failed to stage the replacing episode image", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String(), "image_id", imageID.String())
 	}

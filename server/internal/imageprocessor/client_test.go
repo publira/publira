@@ -32,16 +32,21 @@ func (s converterStub) ConvertImage(_ context.Context, req *publiraimagev1.Conve
 type variantsStub struct {
 	publiraimagev1connect.UnimplementedImageVariantServiceHandler
 	preview func(*publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error)
+	page    func(*publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error)
+}
+
+func (s variantsStub) GeneratePageVariants(_ context.Context, req *publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error) {
+	return s.page(req)
 }
 
 func (s variantsStub) RenderEpisodePreview(_ context.Context, req *publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error) {
 	return s.preview(req)
 }
 
-func newPreviewService(t *testing.T, preview func(*publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error)) string {
+func newVariantService(t *testing.T, stub variantsStub) string {
 	t.Helper()
 	rpc := connect.NewServer()
-	publiraimagev1connect.RegisterImageVariantServiceHandler(rpc, variantsStub{preview: preview})
+	publiraimagev1connect.RegisterImageVariantServiceHandler(rpc, stub)
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, rpc)
 	server := httptest.NewServer(mux)
@@ -116,10 +121,13 @@ func TestConvertTellsARefusedImageFromAFailedService(t *testing.T) {
 		{"unsupported conversion", refused(connect.CodeInvalidArgument, "UNSUPPORTED_CONVERSION"), ErrRefused},
 		{"unsupported feature", refused(connect.CodeInvalidArgument, "UNSUPPORTED_FEATURE"), ErrRefused},
 		{"malformed", refused(connect.CodeInvalidArgument, "MALFORMED_IMAGE"), ErrRefused},
-		{"past a limit", connect.NewError(connect.CodeResourceExhausted, "too large"), ErrRefused},
+		{"an original past a limit", refused(connect.CodeResourceExhausted, "IMAGE_TOO_LARGE"), ErrTooLarge},
+		{"a rendition past a limit", connect.NewError(connect.CodeResourceExhausted, "too large"), ErrOutputTooLarge},
 		{"animated", refused(connect.CodeInvalidArgument, "ANIMATED_IMAGE"), ErrAnimated},
 		{"a request that makes no sense", connect.NewError(connect.CodeInvalidArgument, "quality"), nil},
-		{"overloaded", refused(connect.CodeUnavailable, "OVERLOADED"), nil},
+		{"overloaded", refused(connect.CodeUnavailable, "OVERLOADED"), ErrNotStarted},
+		{"stopping", refused(connect.CodeUnavailable, "SHUTTING_DOWN"), ErrNotStarted},
+		{"unavailable for no stated reason", connect.NewError(connect.CodeUnavailable, "gone"), nil},
 		{"too slow", connect.NewError(connect.CodeDeadlineExceeded, "too slow"), nil},
 		{"internal", connect.NewError(connect.CodeInternal, "panicked"), nil},
 	} {
@@ -131,8 +139,8 @@ func TestConvertTellsARefusedImageFromAFailedService(t *testing.T) {
 			if err == nil {
 				t.Fatal("no error")
 			}
-			for _, sentinel := range []error{ErrRefused, ErrAnimated} {
-				if got, want := errors.Is(err, sentinel), sentinel == tc.want; got != want {
+			for _, sentinel := range []error{ErrRefused, ErrTooLarge, ErrOutputTooLarge, ErrAnimated, ErrNotStarted} {
+				if got, want := errors.Is(err, sentinel), tc.want != nil && errors.Is(tc.want, sentinel); got != want {
 					t.Errorf("errors.Is(%v, %v) = %v, want %v", err, sentinel, got, want)
 				}
 			}
@@ -182,12 +190,12 @@ func TestRenderEpisodePreview(t *testing.T) {
 		{name: "answered without a preview"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			url := newPreviewService(t, func(req *publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error) {
+			url := newVariantService(t, variantsStub{preview: func(req *publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error) {
 				if got := string(req.GetImage()); got != "page" {
 					t.Errorf("page = %q", got)
 				}
 				return &publiraimagev1.RenderEpisodePreviewResponse{Preview: tc.preview}, tc.err
-			})
+			}})
 			got, err := NewClient(url, 1, 1<<20).RenderEpisodePreview(t.Context(), []byte("page"))
 			if tc.preview == nil {
 				if err == nil || tc.want != nil && !errors.Is(err, tc.want) {
@@ -199,6 +207,65 @@ func TestRenderEpisodePreview(t *testing.T) {
 				t.Fatalf("RenderEpisodePreview() = %+v, %v", got, err)
 			}
 		})
+	}
+}
+
+func TestGeneratePageVariantsSendsThePageAndItsWidths(t *testing.T) {
+	var got *publiraimagev1.GeneratePageVariantsRequest
+	url := newVariantService(t, variantsStub{page: func(req *publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error) {
+		got = req
+		return &publiraimagev1.GeneratePageVariantsResponse{Variants: []*publiraimagev1.ImageVariant{
+			{Image: []byte("small"), ContentType: "image/png", Width: 480, Height: 720},
+			{Image: []byte("whole"), ContentType: "image/png", Width: 800, Height: 1200},
+		}}, nil
+	}})
+
+	variants, err := NewClient(url, 1, 1<<20).GeneratePageVariants(t.Context(), []byte("page"), "image/png", []int{480, 960})
+	if err != nil {
+		t.Fatalf("GeneratePageVariants: %v", err)
+	}
+	want := &publiraimagev1.GeneratePageVariantsRequest{Image: []byte("page"), ContentType: "image/png", Widths: []uint32{480, 960}}
+	if !proto.Equal(got, want) {
+		t.Fatalf("request = %v, want %v", got, want)
+	}
+	if len(variants) != 2 || string(variants[0].Data) != "small" || variants[1].Width != 800 || variants[1].Height != 1200 || variants[1].ContentType != "image/png" {
+		t.Fatalf("variants = %+v", variants)
+	}
+}
+
+func TestGeneratePageVariantsRefusesAnAnswerThatCannotBeStored(t *testing.T) {
+	whole := &publiraimagev1.ImageVariant{Image: []byte("whole"), ContentType: "image/jpeg", Width: 8, Height: 12}
+	for name, variants := range map[string][]*publiraimagev1.ImageVariant{
+		"no variant":           nil,
+		"an empty variant":     {whole, {ContentType: "image/jpeg", Width: 8, Height: 12}},
+		"another format":       {{Image: []byte("whole"), ContentType: "image/webp", Width: 8, Height: 12}},
+		"a variant of no size": {{Image: []byte("whole"), ContentType: "image/jpeg", Width: 8}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			url := newVariantService(t, variantsStub{page: func(*publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error) {
+				return &publiraimagev1.GeneratePageVariantsResponse{Variants: variants}, nil
+			}})
+			_, err := NewClient(url, 1, 1<<20).GeneratePageVariants(t.Context(), []byte("page"), "", nil)
+			if err == nil || errors.Is(err, ErrRefused) || errors.Is(err, ErrNotStarted) {
+				t.Fatalf("error = %v, want a failure of the service", err)
+			}
+		})
+	}
+}
+
+// An address nothing listens on worked on no image, and a connection that ends
+// under a request may have.
+func TestConvertTellsAServiceItCannotReachFromOneItLost(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic(http.ErrAbortHandler)
+	}))
+	client := NewClient(server.URL, 1, 1<<20)
+	if _, err := client.Convert(t.Context(), Request{Format: FormatWebP}); err == nil || errors.Is(err, ErrNotStarted) {
+		t.Fatalf("a lost connection: error = %v, want none that wraps ErrNotStarted", err)
+	}
+	server.Close()
+	if _, err := client.Convert(t.Context(), Request{Format: FormatWebP}); !errors.Is(err, ErrNotStarted) {
+		t.Fatalf("an address nothing listens on: error = %v, want ErrNotStarted", err)
 	}
 }
 

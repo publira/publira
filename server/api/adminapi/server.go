@@ -55,10 +55,13 @@ type Querier interface {
 }
 
 type adminServer struct {
-	db       *sql.DB
-	queries  Querier
-	storage  storage.Provider
-	recorder auditlog.Recorder
+	db      *sql.DB
+	queries Querier
+	storage storage.Provider
+	// pageProcessor makes the renditions of an episode's pages, nil where this
+	// process makes them itself.
+	pageProcessor *episodeimages.Processor
+	recorder      auditlog.Recorder
 	// requestScopedRecorder keeps the synchronous test recorder on the RLS
 	// connection acquired by the request. AsyncRecorder instead acquires a new
 	// tenant-scoped connection after the request finishes.
@@ -355,14 +358,17 @@ func New(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *
 //
 // disposableAllowed is where the disposable-domain list may be read from
 // besides a public address, and idTokens is where the keys of the providers
-// staff sign in with are read from.
-func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix, idTokens signin.VerifierConfig) (*API, error) {
+// staff sign in with are read from. imageProcessorURL is the address of the image
+// processing service, as imageprocessor.URLFromEnv reads it; an empty one leaves
+// the renditions of an upload to this process.
+func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix, idTokens signin.VerifierConfig, imageProcessorURL string) (*API, error) {
 	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, tokens, reval, recorder, mail)
 	if err != nil {
 		return nil, err
 	}
 	api.server.disposable = disposabledomains.New(api.server.policy, disposableAllowed, api.server.logger)
 	api.server.serviceToken = serviceToken
+	api.server.pageProcessor = episodeimages.NewProcessor(imageProcessorURL)
 	api.server.idTokens = signin.NewVerifier(idTokens)
 	api.server.apiKeyLimiter = ratelimit.NewFromEnv(api.server.logger)
 	if payments != nil {
