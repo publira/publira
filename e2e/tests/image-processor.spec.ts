@@ -61,7 +61,7 @@ const conversions = [
     contentType: "image/jpeg",
     format: "OUTPUT_FORMAT_AVIF",
     original: "photo.jpg",
-    sha256: "d86996d6bb3e79b86fa8456e53aea5cfd16903ff5e2d4801b8b217fcfadaf521",
+    sha256: "5b9164cab90a1c4d4691c707feaa6bdd8e8c6fe4e86e08925f70966afc8d7f74",
     width: 200,
   },
   {

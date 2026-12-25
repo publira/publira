@@ -27,11 +27,19 @@ impl Default for Config {
             address: (Ipv4Addr::UNSPECIFIED, 8090).into(),
             // The largest upload `server/internal/imageproc` accepts.
             max_original_bytes: NonZeroUsize::new(20 << 20).expect("not zero"),
+            // `pnpm bench:image-delivery` converts most with one conversion for
+            // each CPU: half as many leave CPUs idle, and twice as many
+            // convert no more, in a third more memory.
             concurrency: thread::available_parallelism()
                 .ok()
                 .and_then(|cpus| cpus.try_into().ok())
                 .unwrap_or(NonZeroU32::MIN),
+            // Four CPUs clear a full queue of the benchmark's conversions in
+            // five seconds, and a single one within the timeout below.
             queue_depth: 32,
+            // The largest image accepted takes up to 4 seconds on four CPUs, and
+            // one full of fine detail took 18 as a WebP on the slowest CPU
+            // measured.
             request_timeout: Duration::from_secs(30),
         }
     }

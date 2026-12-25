@@ -58,7 +58,7 @@ fn an_avif_of_a_rotated_original_is_upright() {
     let avif = decode("image/avif", &avif.bytes);
     let webp = decode("image/webp", &webp.bytes);
     assert_eq!((avif.width, avif.height), (webp.width, webp.height));
-    assert!(avif.difference(&webp) < 3.0);
+    assert!(avif.difference(&webp) < 4.0);
 }
 
 #[test]

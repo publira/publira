@@ -33,6 +33,8 @@ impl Default for Limits {
             // The most a JPEG or a GIF can state.
             width: 65_535,
             height: 65_535,
+            // As an AVIF such an image takes 1 GiB at the default quality, as
+            // through libvips, and 1.5 GiB at the highest.
             pixels: 40_000_000,
             // A progressive CMYK JPEG of 40 million pixels takes 480 MB.
             decoded_bytes: 512 << 20,
