@@ -439,11 +439,12 @@ func TestARefundSumsEveryPageOfRefunds(t *testing.T) {
 func TestParseNotificationRejectsMalformedMetadata(t *testing.T) {
 	purchase := testPurchase()
 	tests := map[string]map[string]any{
-		"a price of nothing":                    {payjp.MetadataPrice: "0"},
-		"a number price":                        {payjp.MetadataPrice: 500},
-		"a tenant that is not an id":            {payjp.MetadataTenantID: "tenant"},
-		"no reader":                             {payjp.MetadataUserID: nil},
-		"a reading period that is not a string": {payjp.MetadataReadingPeriodHours: 72},
+		"a price of nothing":                    {paymentprovider.MetadataPrice: "0"},
+		"a number price":                        {paymentprovider.MetadataPrice: 500},
+		"a tenant that is not an id":            {paymentprovider.MetadataTenantID: "tenant"},
+		"no reader":                             {paymentprovider.MetadataUserID: nil},
+		"a reading period that is not a string": {paymentprovider.MetadataReadingPeriodHours: 72},
+		"a kind that is not a string":           {paymentprovider.MetadataKind: true},
 	}
 	for name, fields := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -468,5 +469,26 @@ func TestParseNotificationRejectsMalformedMetadata(t *testing.T) {
 				t.Fatalf("ParseNotification error = %v, want ErrMalformedNotification", err)
 			}
 		})
+	}
+}
+
+func TestParseNotificationIgnoresAValueTheTenantAddedToTheMetadata(t *testing.T) {
+	purchase := testPurchase()
+	api := payjptest.NewAPI(t)
+	api.SetPaymentFlow(testSecretKey, "pfw_provider", "succeeded", 500)
+	metadata := payjptest.PurchaseMetadata(purchase)
+	metadata["order_number"] = 42
+	api.CompleteCheckoutSession(testSecretKey, "cs_provider", "pfw_provider", metadata, false)
+	payload, headers := payjptest.Event(t, testWebhookToken, "checkout.session.completed.json", map[string]any{
+		"id":              "cs_provider",
+		"payment_flow_id": "pfw_provider",
+		"metadata":        metadata,
+	})
+	event, err := payjp.New(payjp.WithBaseURL(api.URL())).ParseNotification(t.Context(), payload, headers, testCredentials)
+	if err != nil {
+		t.Fatalf("ParseNotification: %v", err)
+	}
+	if completed, ok := event.(paymentprovider.PurchaseCompleted); !ok || completed.Purchase != purchase {
+		t.Fatalf("event = %+v, want the purchase completed", event)
 	}
 }

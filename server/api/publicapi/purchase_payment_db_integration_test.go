@@ -18,8 +18,8 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
-	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -163,10 +163,10 @@ func TestDBProcessPaymentWebhookProjectsPurchaseEventIdempotently(t *testing.T) 
 		// second insert conflicts on the session rather than on that index.
 		"payment_intent": "pi_purchase_projection",
 		"metadata": map[string]string{
-			stripe.MetadataTenantID:  tenant.ID.String(),
-			stripe.MetadataUserID:    user.ID.String(),
-			stripe.MetadataEpisodeID: episode.ID.String(),
-			stripe.MetadataPrice:     "500",
+			paymentprovider.MetadataTenantID:  tenant.ID.String(),
+			paymentprovider.MetadataUserID:    user.ID.String(),
+			paymentprovider.MetadataEpisodeID: episode.ID.String(),
+			paymentprovider.MetadataPrice:     "500",
 		},
 	})
 	if _, err := client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(tenant.ID.String(), payload, signature)); err != nil {
@@ -254,10 +254,10 @@ func TestDBProcessPaymentWebhookQueuesOneReceiptPerPurchase(t *testing.T) {
 		"payment_status": "paid",
 		"payment_intent": "pi_purchase_receipt",
 		"metadata": map[string]string{
-			stripe.MetadataTenantID:  tenant.ID.String(),
-			stripe.MetadataUserID:    user.ID.String(),
-			stripe.MetadataEpisodeID: episode.ID.String(),
-			stripe.MetadataPrice:     "500",
+			paymentprovider.MetadataTenantID:  tenant.ID.String(),
+			paymentprovider.MetadataUserID:    user.ID.String(),
+			paymentprovider.MetadataEpisodeID: episode.ID.String(),
+			paymentprovider.MetadataPrice:     "500",
 		},
 	})
 	for attempt := range 3 {
@@ -345,10 +345,10 @@ func TestDBProcessPaymentWebhookRecordsEveryPaidCheckoutOfAnEpisode(t *testing.T
 			"payment_status": "paid",
 			"payment_intent": paid.paymentIntent,
 			"metadata": map[string]string{
-				stripe.MetadataTenantID:  tenant.ID.String(),
-				stripe.MetadataUserID:    user.ID.String(),
-				stripe.MetadataEpisodeID: episode.ID.String(),
-				stripe.MetadataPrice:     fmt.Sprint(paid.price),
+				paymentprovider.MetadataTenantID:  tenant.ID.String(),
+				paymentprovider.MetadataUserID:    user.ID.String(),
+				paymentprovider.MetadataEpisodeID: episode.ID.String(),
+				paymentprovider.MetadataPrice:     fmt.Sprint(paid.price),
 			},
 		})
 		if _, err := client.ProcessPaymentWebhook(context.Background(), stripeWebhookRequest(tenant.ID.String(), payload, signature)); err != nil {
@@ -426,10 +426,10 @@ func TestDBProcessPaymentWebhookCreatesADelayedPurchaseOnceItIsPaid(t *testing.T
 			"payment_status": paymentStatus,
 			"payment_intent": "pi_delayed_payment",
 			"metadata": map[string]string{
-				stripe.MetadataTenantID:  tenant.ID.String(),
-				stripe.MetadataUserID:    user.ID.String(),
-				stripe.MetadataEpisodeID: episode.ID.String(),
-				stripe.MetadataPrice:     "500",
+				paymentprovider.MetadataTenantID:  tenant.ID.String(),
+				paymentprovider.MetadataUserID:    user.ID.String(),
+				paymentprovider.MetadataEpisodeID: episode.ID.String(),
+				paymentprovider.MetadataPrice:     "500",
 			},
 		}
 	}

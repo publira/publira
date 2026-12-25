@@ -16,9 +16,10 @@ import (
 )
 
 // MetadataPlanID is the metadata key a subscription checkout carries its plan
-// in, beside MetadataTenantID and MetadataUserID. The session and the
-// subscription it starts carry the same three, so every notification about
-// the subscription names whose it is.
+// in, beside [paymentprovider.MetadataTenantID] and
+// [paymentprovider.MetadataUserID]. The session and the subscription it starts
+// carry the same three, so every notification about the subscription names
+// whose it is.
 const MetadataPlanID = "subscription_plan_id"
 
 // MetadataPriceID is the metadata key a subscription checkout carries the
@@ -79,10 +80,10 @@ func (p *Provider) StartSubscriptionCheckout(ctx context.Context, credentials pa
 		return paymentprovider.SubscriptionCheckout{}, err
 	}
 	metadata := map[string]string{
-		MetadataTenantID: req.TenantID.String(),
-		MetadataUserID:   req.ReaderID.String(),
-		MetadataPlanID:   req.PlanID.String(),
-		MetadataPriceID:  req.PriceID,
+		paymentprovider.MetadataTenantID: req.TenantID.String(),
+		paymentprovider.MetadataUserID:   req.ReaderID.String(),
+		MetadataPlanID:                   req.PlanID.String(),
+		MetadataPriceID:                  req.PriceID,
 	}
 	params := &stripego.CheckoutSessionCreateParams{
 		AllowPromotionCodes: stripego.Bool(true),
@@ -516,11 +517,11 @@ func readSubscription(subscription *stripego.Subscription) (paymentprovider.Subs
 		}
 		return id, nil
 	}
-	tenantID, err := parseID(MetadataTenantID)
+	tenantID, err := parseID(paymentprovider.MetadataTenantID)
 	if err != nil {
 		return paymentprovider.Subscription{}, err
 	}
-	readerID, err := parseID(MetadataUserID)
+	readerID, err := parseID(paymentprovider.MetadataUserID)
 	if err != nil {
 		return paymentprovider.Subscription{}, err
 	}

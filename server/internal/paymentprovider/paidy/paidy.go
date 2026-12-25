@@ -53,10 +53,6 @@ const (
 	NotificationCaptured   = "capture_success"
 	NotificationRefunded   = "refund_success"
 
-	// metadataRefundKey is the key of a refund's metadata the provider writes
-	// the refund's idempotency key under.
-	metadataRefundKey = "publira_refund_key"
-
 	// currency is the one currency Paidy charges in.
 	currency = "JPY"
 
@@ -490,7 +486,7 @@ func (p *Provider) Refund(ctx context.Context, credentials paymentprovider.Crede
 	if remaining <= 0 {
 		return false, nil
 	}
-	body := refundRequest{CaptureID: captured.ID, Amount: amount, Metadata: map[string]string{metadataRefundKey: req.IdempotencyKey}}
+	body := refundRequest{CaptureID: captured.ID, Amount: amount, Metadata: map[string]string{paymentprovider.MetadataRefundKey: req.IdempotencyKey}}
 	if err := p.do(ctx, credentials, http.MethodPost, paymentPath(req.PaymentID, "/refunds"), body, nil); err != nil {
 		return false, refundError("refund the payment", err)
 	}

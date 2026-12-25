@@ -1031,10 +1031,10 @@ func TestProcessPaymentWebhookRejectsCheckoutTenantMismatch(t *testing.T) {
 		"currency":       "jpy",
 		"payment_status": "paid",
 		"metadata": map[string]string{
-			stripe.MetadataTenantID:  metadataTenantID.String(),
-			stripe.MetadataUserID:    uuid.Must(uuid.NewV7()).String(),
-			stripe.MetadataEpisodeID: uuid.Must(uuid.NewV7()).String(),
-			stripe.MetadataPrice:     "500",
+			paymentprovider.MetadataTenantID:  metadataTenantID.String(),
+			paymentprovider.MetadataUserID:    uuid.Must(uuid.NewV7()).String(),
+			paymentprovider.MetadataEpisodeID: uuid.Must(uuid.NewV7()).String(),
+			paymentprovider.MetadataPrice:     "500",
 		},
 	})
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(env.ts.Client(), env.ts.URL)))

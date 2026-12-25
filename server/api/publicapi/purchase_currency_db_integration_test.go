@@ -15,7 +15,6 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
-	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -96,10 +95,10 @@ func TestDBATenantInADecimalCurrencySellsInIt(t *testing.T) {
 			"livemode":       true,
 			"payment_intent": "pi_" + id,
 			"metadata": map[string]string{
-				stripe.MetadataTenantID:  tenant.ID.String(),
-				stripe.MetadataUserID:    user.ID.String(),
-				stripe.MetadataEpisodeID: episode.ID.String(),
-				stripe.MetadataPrice:     strconv.Itoa(499),
+				paymentprovider.MetadataTenantID:  tenant.ID.String(),
+				paymentprovider.MetadataUserID:    user.ID.String(),
+				paymentprovider.MetadataEpisodeID: episode.ID.String(),
+				paymentprovider.MetadataPrice:     strconv.Itoa(499),
 			},
 		}
 	}
