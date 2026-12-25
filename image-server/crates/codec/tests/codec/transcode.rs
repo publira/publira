@@ -563,6 +563,63 @@ fn an_image_past_a_limit_is_refused() {
 }
 
 #[test]
+fn a_color_profile_counts_against_the_limit_on_memory() {
+    const LENGTH: u32 = 1 << 20;
+    let mut profile = vec![0; LENGTH as usize];
+    profile[..4].copy_from_slice(&LENGTH.to_be_bytes());
+    profile[16..20].copy_from_slice(b"RGB ");
+    profile[36..40].copy_from_slice(b"acsp");
+    let mut info = png::Info::with_size(1, 1);
+    info.color_type = png::ColorType::Rgb;
+    info.bit_depth = png::BitDepth::Eight;
+    info.icc_profile = Some(profile.into());
+    let mut original = Vec::new();
+    let encoder = png::Encoder::with_info(&mut original, info).expect("an encoder");
+    let mut writer = encoder.write_header().expect("a header");
+    writer.write_image_data(&[200, 100, 50]).expect("a pixel");
+    writer.finish().expect("a PNG");
+
+    let png = TranscodeFormat::Png;
+    for format in [png, TranscodeFormat::Avif, TranscodeFormat::Jpeg] {
+        let made = transcoded(&original, PNG, format, 80).expect("a transcoded image");
+        let read = |decoded_bytes| {
+            let limits = Limits {
+                decoded_bytes,
+                ..Limits::default()
+            };
+            let quality = Quality::new(80).expect("a quality");
+            let cancellation = Cancellation::default();
+            let content_type = format.content_type();
+            transcode(
+                &made.bytes,
+                content_type,
+                png,
+                quality,
+                &limits,
+                &cancellation,
+            )
+        };
+        let refused = read(u64::from(LENGTH) * 3 / 2);
+        assert!(
+            matches!(
+                refused,
+                Err(Error::LimitExceeded {
+                    limit: Limit::DecodedBytes,
+                    ..
+                })
+            ),
+            "{format:?}: {refused:?}"
+        );
+        let kept = Picture::read(&read(u64::from(LENGTH) * 8).expect("a PNG").bytes).profile;
+        assert_eq!(
+            kept.map(|kept| kept.len()),
+            Some(LENGTH as usize),
+            "{format:?}"
+        );
+    }
+}
+
+#[test]
 fn a_damaged_image_is_refused_or_read_and_never_worse() {
     for (name, content_type) in NEW {
         let whole = hdr(name);

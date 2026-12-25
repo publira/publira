@@ -233,7 +233,10 @@ pub(crate) fn decode(bytes: &[u8], format: InputFormat, limits: &Limits) -> Resu
     let samples = samples * stored.channels.count() as u64;
     // libheif's own pixels, and the copy of them this returns.
     let sample_bytes = if stored.depth > 8 { 2 } else { 1 };
-    limits.check(Limit::DecodedBytes, samples * sample_bytes * 2)?;
+    let pixels = samples * sample_bytes;
+    // libheif's own profile, the one read from it, and the copy the image keeps.
+    let profile = profile_size(&handle) as u64 * 3;
+    limits.check(Limit::DecodedBytes, pixels * 2 + profile)?;
 
     let (width, height, samples) = {
         let rgb = (native::heif_colorspace_RGB, stored.chroma());
@@ -245,7 +248,13 @@ pub(crate) fn decode(bytes: &[u8], format: InputFormat, limits: &Limits) -> Resu
     let mut color = color_description(&handle);
     if color.profile.is_none() && color.code_points.is_none() {
         // The container leaves the color space to the coded image, whose code
-        // points libheif drops when it converts the samples to RGB.
+        // points libheif drops when it converts the samples to RGB. It is decoded
+        // beside the pixels this holds already.
+        let left = Limits {
+            decoded_bytes: limits.decoded_bytes - pixels,
+            ..*limits
+        };
+        bound(&context, &left);
         let as_coded = (
             native::heif_colorspace_undefined,
             native::heif_chroma_undefined,
@@ -490,9 +499,13 @@ fn samples_of(
     Ok((width, height, samples))
 }
 
-fn color_description(handle: &Handle) -> ColorDescription {
+fn profile_size(handle: &Handle) -> usize {
     // SAFETY: the handle is live.
-    let size = unsafe { native::heif_image_handle_get_raw_color_profile_size(handle.as_ptr()) };
+    unsafe { native::heif_image_handle_get_raw_color_profile_size(handle.as_ptr()) }
+}
+
+fn color_description(handle: &Handle) -> ColorDescription {
+    let size = profile_size(handle);
     let mut profile = vec![0; size];
     let has_profile = size > 0 && {
         // SAFETY: the handle is live, and the buffer holds the whole profile.

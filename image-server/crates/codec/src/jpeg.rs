@@ -307,12 +307,16 @@ pub(crate) fn decode(
         0
     };
     let converted = if is_cmyk { pixels * 3 } else { 0 };
+    let profile = decoder.profile();
+    // Held here and as the copy the image keeps.
+    let profiles = profile
+        .as_ref()
+        .map_or(0, |profile| profile.len() as u64 * 2);
     limits.check(
         Limit::DecodedBytes,
-        copied + pixels * samples as u64 + coefficients.max(converted),
+        copied + profiles + pixels * samples as u64 + coefficients.max(converted),
     )?;
 
-    let profile = decoder.profile();
     let (width, height, pixels) =
         decoder.decode(&jpeg, (width, height), shrink, (format, samples))?;
     let (pixels, color) = if is_cmyk {
