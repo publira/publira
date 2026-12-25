@@ -10,7 +10,6 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -48,9 +47,9 @@ func (s *adminServer) UploadEpisodeEyeCatchImage(
 	}
 	// Cut before the transaction, so a refused image costs no database work
 	// and the cut does not run while the episode row is held.
-	variants, err := imageproc.BuildEyeCatchVariants(image.Data, image.ContentType)
+	variants, err := s.imageProcessor.EyeCatch(ctx, image.Data, image.ContentType)
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "image_data")
+		return nil, s.uploadedImageError(ctx, err, tenant.ID, "image_data")
 	}
 
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
@@ -127,9 +126,9 @@ func (s *adminServer) UploadEpisodeEyeCatchAspectImage(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "episode has no eye catch image yet")
 	}
 
-	variants, err := imageproc.BuildEyeCatchAspectVariants(image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
+	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
 	if err != nil {
-		return nil, eyeCatchAspectBuildError(err)
+		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
 	}
 
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {

@@ -50,7 +50,7 @@ func EpisodePreviewSize(sourceWidth, sourceHeight int) (width, height int) {
 	if sourceWidth <= 0 || sourceHeight <= 0 {
 		return 1, 1
 	}
-	return fitWithinLongestEdge(sourceWidth, sourceHeight, EpisodePreviewMaxEdge)
+	return Shape{MaxWidth: EpisodePreviewMaxEdge, MaxHeight: EpisodePreviewMaxEdge}.fit(sourceWidth, sourceHeight)
 }
 
 // BuildEpisodePreview renders the preview of one episode page from a stored

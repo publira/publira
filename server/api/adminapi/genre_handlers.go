@@ -222,7 +222,7 @@ func (s *adminServer) genreMessage(ctx context.Context, tenantID uuid.UUID, row 
 // eyeCatchVariants cuts an uploaded eye-catch into every ratio before the
 // caller opens its transaction, so a refused image costs no database work and
 // the cut does not run while the row is held. Nil means no upload.
-func (s *adminServer) eyeCatchVariants(data []byte, contentType string) ([]imageproc.Variant, error) {
+func (s *adminServer) eyeCatchVariants(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string) ([]imageproc.Variant, error) {
 	image, err := normalizeEyeCatchImage(data, contentType, "eye_catch_image_data", "eye_catch_image_content_type")
 	if err != nil || image == nil {
 		return nil, err
@@ -230,9 +230,9 @@ func (s *adminServer) eyeCatchVariants(data []byte, contentType string) ([]image
 	if s.storage == nil {
 		return nil, connect.NewError(connect.CodeInternal, "storage provider is not configured")
 	}
-	variants, err := imageproc.BuildEyeCatchVariants(image.Data, image.ContentType)
+	variants, err := s.imageProcessor.EyeCatch(ctx, image.Data, image.ContentType)
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "eye_catch_image_data")
+		return nil, s.uploadedImageError(ctx, err, tenantID, "eye_catch_image_data")
 	}
 	return variants, nil
 }
@@ -359,7 +359,7 @@ func (s *adminServer) CreateGenre(
 	if err != nil {
 		return nil, err
 	}
-	eyeCatchVariants, err := s.eyeCatchVariants(req.EyeCatchImageData, req.EyeCatchImageContentType)
+	eyeCatchVariants, err := s.eyeCatchVariants(ctx, tenant.ID, req.EyeCatchImageData, req.EyeCatchImageContentType)
 	if err != nil {
 		return nil, err
 	}
@@ -483,7 +483,7 @@ func (s *adminServer) UpdateGenre(
 	if req.ClearEyeCatchImage && len(req.EyeCatchImageData) > 0 {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("clear_eye_catch_image and eye_catch_image_data cannot be used together"), "eye_catch_image_data")
 	}
-	eyeCatchVariants, err := s.eyeCatchVariants(req.EyeCatchImageData, req.EyeCatchImageContentType)
+	eyeCatchVariants, err := s.eyeCatchVariants(ctx, tenant.ID, req.EyeCatchImageData, req.EyeCatchImageContentType)
 	if err != nil {
 		return nil, err
 	}

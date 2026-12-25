@@ -39,10 +39,11 @@ func (e *publicDBEnv) setReaderIconPolicy(t *testing.T, tenantID uuid.UUID, poli
 func (e *publicDBEnv) seedReaderIconPreset(t *testing.T, tenant testutil.Tenant) string {
 	t.Helper()
 
-	presetID, err := usericon.StorePreset(context.Background(), dbmodels.New(e.PG.DB), &iconStore{}, tenant.ID, tenant.PublicID, usericon.Upload{
-		Data:        iconPNG(t, 200, 200),
-		ContentType: "image/png",
-	})
+	icon, err := usericon.Build(context.Background(), nil, usericon.Upload{Data: iconPNG(t, 200, 200), ContentType: "image/png"})
+	if err != nil {
+		t.Fatalf("usericon.Build: %v", err)
+	}
+	presetID, err := usericon.StorePreset(context.Background(), dbmodels.New(e.PG.DB), &iconStore{}, tenant.ID, tenant.PublicID, icon)
 	if err != nil {
 		t.Fatalf("usericon.StorePreset: %v", err)
 	}

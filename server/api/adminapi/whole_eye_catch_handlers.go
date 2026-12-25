@@ -36,7 +36,7 @@ func (s *adminServer) UploadSeriesEyeCatchImage(
 	if err != nil {
 		return nil, err
 	}
-	variants, err := s.wholeEyeCatchVariants(req.ImageData, req.ImageContentType)
+	variants, err := s.wholeEyeCatchVariants(ctx, tenant.ID, req.ImageData, req.ImageContentType)
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +168,7 @@ func (s *adminServer) writeSeriesUpdated(txCtx context.Context, tenantID uuid.UU
 // wholeEyeCatchVariants cuts every ratio of a whole eye-catch out of an
 // upload, before any transaction, so a refused image costs no database work
 // and the cut does not run while the owner's row is held.
-func (s *adminServer) wholeEyeCatchVariants(data []byte, contentType string) ([]imageproc.Variant, error) {
+func (s *adminServer) wholeEyeCatchVariants(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string) ([]imageproc.Variant, error) {
 	image, err := normalizeEyeCatchImage(data, contentType, "image_data", "image_content_type")
 	if err != nil {
 		return nil, err
@@ -179,9 +179,9 @@ func (s *adminServer) wholeEyeCatchVariants(data []byte, contentType string) ([]
 	if s.storage == nil {
 		return nil, connect.NewError(connect.CodeInternal, "storage provider is not configured")
 	}
-	variants, err := imageproc.BuildEyeCatchVariants(image.Data, image.ContentType)
+	variants, err := s.imageProcessor.EyeCatch(ctx, image.Data, image.ContentType)
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "image_data")
+		return nil, s.uploadedImageError(ctx, err, tenantID, "image_data")
 	}
 	return variants, nil
 }
@@ -201,7 +201,7 @@ func (s *adminServer) UploadLabelEyeCatchImage(
 	if err != nil {
 		return nil, err
 	}
-	variants, err := s.wholeEyeCatchVariants(req.ImageData, req.ImageContentType)
+	variants, err := s.wholeEyeCatchVariants(ctx, tenant.ID, req.ImageData, req.ImageContentType)
 	if err != nil {
 		return nil, err
 	}

@@ -15,6 +15,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/ownerimages"
 	"github.com/publira/publira/server/internal/storage"
 )
@@ -63,9 +64,25 @@ type Upload struct {
 	Crop        *imageproc.CropRect
 }
 
-// Set stores upload as the account's icon and elects it, returning the id of
-// the image it was stored as. The upload is processed before anything is
-// written, so one that fails with ErrInvalidImage leaves nothing behind.
+// Build cuts upload into the icon Set and StorePreset store. One that cannot be
+// stored as an icon fails with ErrInvalidImage; any other failure is of images
+// and wraps [imageprocessor.ErrNoRenditions].
+//
+// images may ask another process for the icon, so a caller builds it before the
+// transaction it stores it in.
+func Build(ctx context.Context, images *ownerimages.Processor, upload Upload) (imageproc.Variant, error) {
+	icon, err := images.UserIcon(ctx, upload.Data, upload.ContentType, upload.Crop)
+	if errors.Is(err, imageprocessor.ErrNoRenditions) {
+		return imageproc.Variant{}, err
+	}
+	if err != nil {
+		return imageproc.Variant{}, fmt.Errorf("%w: %w", ErrInvalidImage, err)
+	}
+	return icon, nil
+}
+
+// Set stores icon, which Build made, as the account's and elects it, returning
+// the id of the image it was stored as.
 //
 // A replacement is a new image rather than a new object under the old one's
 // key, so the URL a page holds changes with it and no cache keeps answering
@@ -76,11 +93,7 @@ type Upload struct {
 // object no committed row names: run inside a transaction, the rows roll back
 // with the failure and the sweep reclaims the object, and run outside one, the
 // image row is left unelected and the sweep reclaims both.
-func Set(ctx context.Context, q Querier, store storage.Provider, account Account, upload Upload) (uuid.UUID, error) {
-	variant, err := imageproc.BuildUserIcon(upload.Data, upload.ContentType, upload.Crop)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("%w: %w", ErrInvalidImage, err)
-	}
+func Set(ctx context.Context, q Querier, store storage.Provider, account Account, icon imageproc.Variant) (uuid.UUID, error) {
 	if store == nil {
 		return uuid.Nil, storage.ErrNotConfigured
 	}
@@ -90,7 +103,7 @@ func Set(ctx context.Context, q Querier, store storage.Provider, account Account
 		TenantPublicID: account.TenantPublicID,
 		OwnerID:        account.UserID,
 		OwnerPublicID:  account.UserPublicID,
-	}, []imageproc.Variant{variant})
+	}, []imageproc.Variant{icon})
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -101,25 +114,20 @@ func Set(ctx context.Context, q Querier, store storage.Provider, account Account
 	return imageID, nil
 }
 
-// StorePreset stores upload as one of the tenant's presets, returning the id
-// of the preset it was stored as. The upload is processed before anything is
-// written, so one that fails with ErrInvalidImage leaves nothing behind, and a
-// preset is cut the way a reader's own upload is, so a reader sees the same
-// square whichever of the two they show.
+// StorePreset stores icon, which Build made, as one of the tenant's presets,
+// returning the id of the preset it was stored as. A preset is cut the way a
+// reader's own upload is, so a reader sees the same square whichever of the two
+// they show.
 //
 // The object is uploaded between two writes, with the consequences Set
 // describes: run inside a transaction, a failure after the upload leaves only
 // an object the orphan sweep reclaims.
-func StorePreset(ctx context.Context, q PresetQuerier, store storage.Provider, tenantID uuid.UUID, tenantPublicID string, upload Upload) (uuid.UUID, error) {
-	variant, err := imageproc.BuildUserIcon(upload.Data, upload.ContentType, upload.Crop)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("%w: %w", ErrInvalidImage, err)
-	}
+func StorePreset(ctx context.Context, q PresetQuerier, store storage.Provider, tenantID uuid.UUID, tenantPublicID string, icon imageproc.Variant) (uuid.UUID, error) {
 	if store == nil {
 		return uuid.Nil, storage.ErrNotConfigured
 	}
 
-	presetID, err := ownerimages.Store(ctx, q, store, presetImages, ownerimages.Ref{TenantID: tenantID, TenantPublicID: tenantPublicID}, []imageproc.Variant{variant})
+	presetID, err := ownerimages.Store(ctx, q, store, presetImages, ownerimages.Ref{TenantID: tenantID, TenantPublicID: tenantPublicID}, []imageproc.Variant{icon})
 	if err != nil {
 		return uuid.Nil, err
 	}

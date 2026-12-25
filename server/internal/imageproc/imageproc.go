@@ -115,13 +115,17 @@ func inspectUpload(raw []byte, contentType string, maxBytes int) (inspected, err
 	if err != nil {
 		return inspected{}, err
 	}
-	if sourceFormatContentType(in.format) == "image/jpeg" {
+	if in.header().ContentType == "image/jpeg" {
 		in.orientation = jpegOrientation(raw)
 		if swapsSides(in.orientation) {
 			in.config.Width, in.config.Height = in.config.Height, in.config.Width
 		}
 	}
 	return in, nil
+}
+
+func (in inspected) header() Header {
+	return Header{ContentType: "image/" + in.format, Width: in.config.Width, Height: in.config.Height}
 }
 
 // decode decodes the pixels of an image inspect or inspectUpload has accepted.
@@ -163,18 +167,21 @@ type Variant struct {
 
 // NewPageVariant names data, a page encoded at width x height in contentType.
 func NewPageVariant(contentType string, width, height int, data []byte) Variant {
-	extension := ".jpg"
-	if contentType == "image/png" {
-		extension = ".png"
-	}
 	return Variant{
 		Label:       fmt.Sprintf("w%d", width),
 		ContentType: contentType,
-		Extension:   extension,
+		Extension:   extensionOf(contentType),
 		Width:       width,
 		Height:      height,
 		Data:        data,
 	}
+}
+
+func extensionOf(contentType string) string {
+	if contentType == "image/png" {
+		return ".png"
+	}
+	return ".jpg"
 }
 
 // BuildVariants derives images at several sizes from raw.
@@ -200,7 +207,7 @@ func BuildVariants(raw []byte, contentType string) ([]Variant, error) {
 	}
 	sourceWidth, sourceHeight := srcImg.Bounds().Dx(), srcImg.Bounds().Dy()
 
-	outContentType, _ := outputFormat(in.format)
+	outContentType := outputContentType(in.header().ContentType)
 	widths := selectWidths(sourceWidth)
 
 	variants := make([]Variant, 0, len(widths))
@@ -223,29 +230,14 @@ func BuildVariants(raw []byte, contentType string) ([]Variant, error) {
 	return variants, nil
 }
 
-// outputFormat picks the output MIME type and file extension from the source
-// format. PNG and GIF stay lossless as PNG; everything else becomes JPEG.
-func outputFormat(sourceFormat string) (contentType, extension string) {
-	switch strings.ToLower(strings.TrimSpace(sourceFormat)) {
-	case "png", "gif":
-		return "image/png", ".png"
-	default:
-		return "image/jpeg", ".jpg"
-	}
-}
-
-// sourceFormatContentType turns the format name image.DecodeConfig reports
-// into a MIME type.
-func sourceFormatContentType(sourceFormat string) string {
-	switch strings.ToLower(strings.TrimSpace(sourceFormat)) {
-	case "png":
+// outputContentType picks the output MIME type from the source's. PNG and GIF
+// stay lossless as PNG; everything else becomes JPEG.
+func outputContentType(source string) string {
+	switch source {
+	case "image/png", "image/gif":
 		return "image/png"
-	case "jpeg", "jpg":
-		return "image/jpeg"
-	case "gif":
-		return "image/gif"
 	default:
-		return ""
+		return "image/jpeg"
 	}
 }
 
@@ -433,65 +425,9 @@ var ErrInvalidCrop = errors.New("invalid crop rectangle")
 //   - crop, when given, lies within the upload
 //   - at least the ratio's MinWidth x MinHeight after cropping
 func BuildEyeCatchAspectVariants(raw []byte, contentType string, variantType string, crop *CropRect) ([]Variant, error) {
-	spec, ok := lookupEyeCatchAspectSpec(variantType)
-	if !ok {
-		return nil, fmt.Errorf("unknown eye_catch aspect ratio %q", variantType)
-	}
-	in, err := inspectUpload(raw, contentType, EyeCatchMaxBytes)
-	if err != nil {
-		return nil, err
-	}
-	src, err := in.decode()
-	if err != nil {
-		return nil, err
-	}
-
-	region := src
-	if crop != nil {
-		region, err = CropImage(src, *crop)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	aspect := spec.aspect()
-	cropped := centerCropToAspect(region, spec.aspectW, spec.aspectH)
-	cropBounds := cropped.Bounds()
-	cropW := cropBounds.Dx()
-	cropH := cropBounds.Dy()
-	if cropW < aspect.MinWidth || cropH < aspect.MinHeight {
-		if crop != nil {
-			return nil, fmt.Errorf("%w: %s crop must be at least %dx%d after fitting to %d:%d", ErrInvalidCrop, spec.ratio, aspect.MinWidth, aspect.MinHeight, spec.aspectW, spec.aspectH)
-		}
-		return nil, fmt.Errorf("%s image must be at least %dx%d after cropping to %d:%d", spec.ratio, aspect.MinWidth, aspect.MinHeight, spec.aspectW, spec.aspectH)
-	}
-
-	outContentType, outExt := outputFormat(in.format)
-
-	variants := make([]Variant, 0, len(spec.widthSteps))
-	for _, targetW := range spec.widthSteps {
-		w := targetW
-		if w > cropW {
-			w = cropW
-		}
-		h := scaledHeight(cropW, cropH, w)
-		label := fmt.Sprintf("%s_%dw", spec.ratio, w)
-
-		encoded, encErr := encode(cropped, w, h, outContentType)
-		if encErr != nil {
-			return nil, fmt.Errorf("encode %s: %w", label, encErr)
-		}
-		variants = append(variants, Variant{
-			VariantType: spec.ratio,
-			Label:       label,
-			ContentType: outContentType,
-			Extension:   outExt,
-			Width:       w,
-			Height:      h,
-			Data:        encoded,
-		})
-	}
-	return variants, nil
+	return build(raw, contentType, EyeCatchMaxBytes, func(upload Header) (Plan, error) {
+		return PlanEyeCatchAspect(upload, variantType, crop)
+	})
 }
 
 func lookupEyeCatchAspectSpec(variantType string) (eyeCatchAspectSpec, bool) {
@@ -501,62 +437,6 @@ func lookupEyeCatchAspectSpec(variantType string) (eyeCatchAspectSpec, bool) {
 		}
 	}
 	return eyeCatchAspectSpec{}, false
-}
-
-func centerCropToAspect(src image.Image, aspectW, aspectH int) image.Image {
-	bounds := src.Bounds()
-	srcW := bounds.Dx()
-	srcH := bounds.Dy()
-
-	targetRatio := float64(aspectW) / float64(aspectH)
-	srcRatio := float64(srcW) / float64(srcH)
-
-	var cropW, cropH int
-	if srcRatio > targetRatio {
-		cropH = srcH
-		cropW = int(math.Round(float64(srcH) * targetRatio))
-	} else {
-		cropW = srcW
-		cropH = int(math.Round(float64(srcW) / targetRatio))
-	}
-	if cropW > srcW {
-		cropW = srcW
-	}
-	if cropH > srcH {
-		cropH = srcH
-	}
-
-	offsetX := (srcW - cropW) / 2
-	offsetY := (srcH - cropH) / 2
-
-	return subImage(src, image.Rect(
-		bounds.Min.X+offsetX,
-		bounds.Min.Y+offsetY,
-		bounds.Min.X+offsetX+cropW,
-		bounds.Min.Y+offsetY+cropH,
-	))
-}
-
-// CropImage cuts rect out of src. rect is stated in pixels of the upright
-// image, so it is offset by the source bounds rather than taken as it stands:
-// src can be a sub-image whose bounds do not start at the origin.
-//
-// A rectangle the image cannot hold fails with ErrInvalidCrop, so a caller can
-// report the selection rather than the image the editor picked.
-func CropImage(src image.Image, rect CropRect) (image.Image, error) {
-	bounds := src.Bounds()
-	if rect.Width <= 0 || rect.Height <= 0 {
-		return nil, fmt.Errorf("%w: crop size must be positive, got %dx%d", ErrInvalidCrop, rect.Width, rect.Height)
-	}
-	if rect.X < 0 || rect.Y < 0 || rect.X+rect.Width > bounds.Dx() || rect.Y+rect.Height > bounds.Dy() {
-		return nil, fmt.Errorf("%w: crop %dx%d at (%d,%d) falls outside the %dx%d image", ErrInvalidCrop, rect.Width, rect.Height, rect.X, rect.Y, bounds.Dx(), bounds.Dy())
-	}
-	return subImage(src, image.Rect(
-		bounds.Min.X+rect.X,
-		bounds.Min.Y+rect.Y,
-		bounds.Min.X+rect.X+rect.Width,
-		bounds.Min.Y+rect.Y+rect.Height,
-	)), nil
 }
 
 // subImage returns the part of src inside rect, sharing its pixels when the
@@ -588,51 +468,7 @@ func subImage(src image.Image, rect image.Rectangle) image.Image {
 // It returns the portrait, square, landscape, and og ratios, each at several
 // widths, labelled "{ratio}_{width}w" (for example "portrait_1200w").
 func BuildEyeCatchVariants(raw []byte, contentType string) ([]Variant, error) {
-	in, err := inspectUpload(raw, contentType, EyeCatchMaxBytes)
-	if err != nil {
-		return nil, err
-	}
-	if in.config.Width < EyeCatchMinWidth || in.config.Height < EyeCatchMinHeight {
-		return nil, fmt.Errorf("eye_catch image must be at least %dx%d", EyeCatchMinWidth, EyeCatchMinHeight)
-	}
-	src, err := in.decode()
-	if err != nil {
-		return nil, err
-	}
-
-	outContentType, outExt := outputFormat(in.format)
-
-	variants := make([]Variant, 0, 12)
-	for _, spec := range eyeCatchAspectSpecs {
-		cropped := centerCropToAspect(src, spec.aspectW, spec.aspectH)
-		cropBounds := cropped.Bounds()
-		cropW := cropBounds.Dx()
-		cropH := cropBounds.Dy()
-
-		for _, targetW := range spec.widthSteps {
-			w := targetW
-			if w > cropW {
-				w = cropW
-			}
-			h := scaledHeight(cropW, cropH, w)
-			label := fmt.Sprintf("%s_%dw", spec.ratio, w)
-
-			encoded, encErr := encode(cropped, w, h, outContentType)
-			if encErr != nil {
-				return nil, fmt.Errorf("encode %s: %w", label, encErr)
-			}
-			variants = append(variants, Variant{
-				VariantType: spec.ratio,
-				Label:       label,
-				ContentType: outContentType,
-				Extension:   outExt,
-				Width:       w,
-				Height:      h,
-				Data:        encoded,
-			})
-		}
-	}
-	return variants, nil
+	return build(raw, contentType, EyeCatchMaxBytes, PlanEyeCatch)
 }
 
 // TenantVariantTypeLogo, TenantVariantTypeIcon, and TenantVariantTypeSignIn
@@ -645,6 +481,9 @@ const (
 	TenantVariantTypeIcon   = "icon"
 	TenantVariantTypeSignIn = "sign_in"
 )
+
+// originalLabel is the label of an image stored in one size.
+const originalLabel = "original"
 
 // IconMaxBytes, IconMinDimension, and IconMaxDimension constrain a tenant icon
 // upload. The 32 px floor is what a 32x32 rendering needs; the 512 px ceiling
@@ -666,38 +505,7 @@ const (
 // intact, and encoding it as JPEG would fill that transparency with a
 // background.
 func BuildIcon(raw []byte, contentType string) (Variant, error) {
-	in, err := inspectUpload(raw, contentType, IconMaxBytes)
-	if err != nil {
-		return Variant{}, err
-	}
-	src, err := in.decode()
-	if err != nil {
-		return Variant{}, err
-	}
-
-	cropped := centerCropToAspect(src, 1, 1)
-	size := cropped.Bounds().Dx()
-	if size < IconMinDimension {
-		return Variant{}, fmt.Errorf("icon image must be at least %dx%d", IconMinDimension, IconMinDimension)
-	}
-	if size > IconMaxDimension {
-		size = IconMaxDimension
-	}
-
-	encoded, err := encode(cropped, size, size, "image/png")
-	if err != nil {
-		return Variant{}, fmt.Errorf("encode icon: %w", err)
-	}
-
-	return Variant{
-		VariantType: TenantVariantTypeIcon,
-		Label:       "original",
-		ContentType: "image/png",
-		Extension:   ".png",
-		Width:       size,
-		Height:      size,
-		Data:        encoded,
-	}, nil
+	return buildOne(raw, contentType, IconMaxBytes, PlanIcon)
 }
 
 // UserIconMaxBytes, UserIconMinDimension, and UserIconMaxDimension constrain
@@ -726,7 +534,9 @@ const (
 // A JPEG upload stays JPEG and anything else is stored as PNG, so an icon
 // with transparency keeps it and a photograph is not stored losslessly.
 func BuildUserIcon(raw []byte, contentType string, crop *CropRect) (Variant, error) {
-	return buildSquareIcon(raw, contentType, crop, UserIconMaxBytes, UserIconMinDimension, UserIconMaxDimension, "user icon")
+	return buildOne(raw, contentType, UserIconMaxBytes, func(upload Header) (Plan, error) {
+		return PlanUserIcon(upload, crop)
+	})
 }
 
 // CreatorIconMaxBytes, CreatorIconMinDimension, and CreatorIconMaxDimension
@@ -747,56 +557,9 @@ const (
 // CreatorIcon limits. A JPEG upload stays JPEG and anything else is stored as
 // PNG.
 func BuildCreatorIcon(raw []byte, contentType string, crop *CropRect) (Variant, error) {
-	return buildSquareIcon(raw, contentType, crop, CreatorIconMaxBytes, CreatorIconMinDimension, CreatorIconMaxDimension, "creator icon")
-}
-
-// buildSquareIcon cuts and encodes a square icon the way BuildUserIcon
-// describes, against the given limits. name says which icon an encoding
-// error is about.
-func buildSquareIcon(raw []byte, contentType string, crop *CropRect, maxBytes, minDimension, maxDimension int, name string) (Variant, error) {
-	in, err := inspectUpload(raw, contentType, maxBytes)
-	if err != nil {
-		return Variant{}, err
-	}
-	src, err := in.decode()
-	if err != nil {
-		return Variant{}, err
-	}
-	region := src
-	if crop != nil {
-		region, err = CropImage(src, *crop)
-		if err != nil {
-			return Variant{}, err
-		}
-	}
-
-	square := centerCropToAspect(region, 1, 1)
-	size := min(square.Bounds().Dx(), square.Bounds().Dy())
-	if size < minDimension {
-		if crop != nil {
-			return Variant{}, fmt.Errorf("%w: icon crop must be at least %dx%d after fitting to a square", ErrInvalidCrop, minDimension, minDimension)
-		}
-		return Variant{}, fmt.Errorf("icon image must be at least %dx%d", minDimension, minDimension)
-	}
-	size = min(size, maxDimension)
-
-	outContentType, outExt := "image/png", ".png"
-	if sourceFormatContentType(in.format) == "image/jpeg" {
-		outContentType, outExt = "image/jpeg", ".jpg"
-	}
-	encoded, err := encode(square, size, size, outContentType)
-	if err != nil {
-		return Variant{}, fmt.Errorf("encode %s: %w", name, err)
-	}
-
-	return Variant{
-		Label:       "original",
-		ContentType: outContentType,
-		Extension:   outExt,
-		Width:       size,
-		Height:      size,
-		Data:        encoded,
-	}, nil
+	return buildOne(raw, contentType, CreatorIconMaxBytes, func(upload Header) (Plan, error) {
+		return PlanCreatorIcon(upload, crop)
+	})
 }
 
 // LogoMaxBytes, LogoMinDimension, and LogoMaxDimension constrain a tenant logo
@@ -823,7 +586,7 @@ const (
 // background colors, so encoding it as JPEG would drop its transparency and
 // leave a rectangle around it.
 func BuildLogo(raw []byte, contentType string) (Variant, error) {
-	return buildLogoLike(raw, contentType, TenantVariantTypeLogo, "logo", LogoMinDimension)
+	return buildOne(raw, contentType, LogoMaxBytes, PlanLogo)
 }
 
 // BuildBrandMark derives the single variant of a tenant's brand mark from an
@@ -835,50 +598,9 @@ func BuildLogo(raw []byte, contentType string) (Variant, error) {
 // The output is PNG for the logo's reason: a mark sits on backgrounds of the
 // tenant's colors.
 func BuildBrandMark(raw []byte, contentType string, variantType string) (Variant, error) {
-	return buildLogoLike(raw, contentType, variantType, "brand mark", 0)
-}
-
-// buildLogoLike validates and encodes an upload the way BuildLogo describes,
-// holding its shortest edge to minShortEdge, both on upload and after
-// scaling. name says which image an error is about.
-func buildLogoLike(raw []byte, contentType string, variantType string, name string, minShortEdge int) (Variant, error) {
-	in, err := inspectUpload(raw, contentType, LogoMaxBytes)
-	if err != nil {
-		return Variant{}, err
-	}
-	cfg := in.config
-	if cfg.Width < minShortEdge || cfg.Height < minShortEdge {
-		return Variant{}, fmt.Errorf("%s image must be at least %dx%d", name, minShortEdge, minShortEdge)
-	}
-
-	src, err := in.decode()
-	if err != nil {
-		return Variant{}, err
-	}
-
-	// The floor on the shortest edge applies after scaling too. Both edges can
-	// clear 32 px on upload and still fail here: bringing the longest edge of
-	// something like 20000x40 within 1024 px crushes the short edge to a few
-	// pixels, storing an image no longer usable as a logo.
-	width, height := fitWithinLongestEdge(cfg.Width, cfg.Height, LogoMaxDimension)
-	if width < minShortEdge || height < minShortEdge {
-		return Variant{}, fmt.Errorf("%s image aspect ratio is too extreme: %dx%d after scaling is below %dpx", name, width, height, minShortEdge)
-	}
-
-	encoded, err := encode(src, width, height, "image/png")
-	if err != nil {
-		return Variant{}, fmt.Errorf("encode %s: %w", name, err)
-	}
-
-	return Variant{
-		VariantType: variantType,
-		Label:       "original",
-		ContentType: "image/png",
-		Extension:   ".png",
-		Width:       width,
-		Height:      height,
-		Data:        encoded,
-	}, nil
+	return buildOne(raw, contentType, LogoMaxBytes, func(upload Header) (Plan, error) {
+		return PlanBrandMark(upload, variantType)
+	})
 }
 
 // SignInImageMaxBytes, SignInImageMinDimension, and SignInImageMaxDimension
@@ -907,49 +629,5 @@ const (
 // A JPEG upload stays JPEG and anything else is stored as PNG, so artwork with
 // transparency keeps it and a photograph is not stored losslessly.
 func BuildSignInImage(raw []byte, contentType string) (Variant, error) {
-	in, err := inspectUpload(raw, contentType, SignInImageMaxBytes)
-	if err != nil {
-		return Variant{}, err
-	}
-	width, height := fitWithinLongestEdge(in.config.Width, in.config.Height, SignInImageMaxDimension)
-	if width < SignInImageMinDimension || height < SignInImageMinDimension {
-		return Variant{}, fmt.Errorf("sign-in image must be at least %dx%d after scaling to %dpx on its longest edge, got %dx%d", SignInImageMinDimension, SignInImageMinDimension, SignInImageMaxDimension, width, height)
-	}
-
-	src, err := in.decode()
-	if err != nil {
-		return Variant{}, err
-	}
-
-	outContentType, outExt := "image/png", ".png"
-	if sourceFormatContentType(in.format) == "image/jpeg" {
-		outContentType, outExt = "image/jpeg", ".jpg"
-	}
-	encoded, err := encode(src, width, height, outContentType)
-	if err != nil {
-		return Variant{}, fmt.Errorf("encode sign-in image: %w", err)
-	}
-
-	return Variant{
-		VariantType: TenantVariantTypeSignIn,
-		Label:       "original",
-		ContentType: outContentType,
-		Extension:   outExt,
-		Width:       width,
-		Height:      height,
-		Data:        encoded,
-	}, nil
-}
-
-// fitWithinLongestEdge returns the dimensions that bring the longest edge
-// within maxEdge while keeping the aspect ratio. A source already within
-// maxEdge is returned unchanged; nothing is ever enlarged.
-func fitWithinLongestEdge(sourceWidth, sourceHeight, maxEdge int) (width, height int) {
-	if sourceWidth <= maxEdge && sourceHeight <= maxEdge {
-		return sourceWidth, sourceHeight
-	}
-	if sourceWidth >= sourceHeight {
-		return maxEdge, scaledHeight(sourceWidth, sourceHeight, maxEdge)
-	}
-	return scaledHeight(sourceHeight, sourceWidth, maxEdge), maxEdge
+	return buildOne(raw, contentType, SignInImageMaxBytes, PlanSignInImage)
 }

@@ -13,6 +13,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/ownerimages"
 	"github.com/publira/publira/server/internal/storage"
 )
 
@@ -80,6 +81,16 @@ func iconPNG(t *testing.T, width, height int) []byte {
 	return buf.Bytes()
 }
 
+func builtIcon(t *testing.T, width, height int) imageproc.Variant {
+	t.Helper()
+
+	icon, err := Build(t.Context(), nil, Upload{Data: iconPNG(t, width, height), ContentType: "image/png"})
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	return icon
+}
+
 var testAccount = Account{
 	TenantID:       uuid.MustParse("11111111-1111-1111-1111-111111111111"),
 	TenantPublicID: "TENANT001",
@@ -94,7 +105,7 @@ func TestSetStoresTheIconUnderTheTenantPrefixAndElectsIt(t *testing.T) {
 	q := &recordingQuerier{accounts: []uuid.UUID{testAccount.UserID}}
 	store := &recordingStore{calls: &q.calls}
 
-	imageID, err := Set(t.Context(), q, store, testAccount, Upload{Data: iconPNG(t, 400, 300), ContentType: "image/png"})
+	imageID, err := Set(t.Context(), q, store, testAccount, builtIcon(t, 400, 300))
 	if err != nil {
 		t.Fatalf("Set: %v", err)
 	}
@@ -127,34 +138,39 @@ func TestSetStoresTheIconUnderTheTenantPrefixAndElectsIt(t *testing.T) {
 	}
 }
 
-func TestSetRefusesAnUploadThatIsNoIconBeforeWritingAnything(t *testing.T) {
+func TestBuildRefusesAnUploadThatIsNoIcon(t *testing.T) {
 	for name, upload := range map[string]Upload{
 		"undecodable":            {Data: []byte("not an image"), ContentType: "image/png"},
 		"too small":              {Data: iconPNG(t, 64, 64), ContentType: "image/png"},
 		"crop outside the image": {Data: iconPNG(t, 300, 300), ContentType: "image/png", Crop: &imageproc.CropRect{X: 200, Y: 0, Width: 300, Height: 300}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			q := &recordingQuerier{accounts: []uuid.UUID{testAccount.UserID}}
-			store := &recordingStore{calls: &q.calls}
-
-			_, err := Set(t.Context(), q, store, testAccount, upload)
+			_, err := Build(t.Context(), nil, upload)
 			if !errors.Is(err, ErrInvalidImage) {
 				t.Fatalf("err = %v, want ErrInvalidImage", err)
 			}
 			if upload.Crop != nil && !errors.Is(err, imageproc.ErrInvalidCrop) {
 				t.Fatalf("err = %v, want the crop named as well", err)
 			}
-			if len(q.calls) != 0 {
-				t.Fatalf("calls = %v, want nothing written", q.calls)
-			}
 		})
+	}
+}
+
+// A service that cannot be reached says nothing about the image, so whoever
+// sent it is not told to send another.
+func TestBuildDoesNotLayAnOutageOnTheImage(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err := Build(ctx, ownerimages.NewProcessor("http://127.0.0.1:1"), Upload{Data: iconPNG(t, 300, 300), ContentType: "image/png"})
+	if err == nil || errors.Is(err, ErrInvalidImage) {
+		t.Fatalf("err = %v, want one that is not ErrInvalidImage", err)
 	}
 }
 
 func TestSetWithoutAStoreIsNotConfigured(t *testing.T) {
 	q := &recordingQuerier{accounts: []uuid.UUID{testAccount.UserID}}
 
-	_, err := Set(t.Context(), q, nil, testAccount, Upload{Data: iconPNG(t, 300, 300), ContentType: "image/png"})
+	_, err := Set(t.Context(), q, nil, testAccount, builtIcon(t, 300, 300))
 	if !errors.Is(err, storage.ErrNotConfigured) {
 		t.Fatalf("err = %v, want storage.ErrNotConfigured", err)
 	}
@@ -169,7 +185,7 @@ func TestSetStopsAtAFailedUpload(t *testing.T) {
 	q := &recordingQuerier{accounts: []uuid.UUID{testAccount.UserID}}
 	store := &recordingStore{calls: &q.calls, err: storage.ErrNotConfigured}
 
-	_, err := Set(t.Context(), q, store, testAccount, Upload{Data: iconPNG(t, 300, 300), ContentType: "image/png"})
+	_, err := Set(t.Context(), q, store, testAccount, builtIcon(t, 300, 300))
 	if !errors.Is(err, storage.ErrNotConfigured) {
 		t.Fatalf("err = %v, want the storage error", err)
 	}

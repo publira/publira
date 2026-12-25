@@ -4,13 +4,16 @@ import (
 	"context"
 	"errors"
 
+	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/ownerimages"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
 // Each aggregate an admin RPC stores an image for is an ownerimages.Owner over
@@ -287,4 +290,14 @@ func (s *adminServer) ownerImageError(ctx context.Context, msg string, err error
 		return s.storageUploadError(ctx, msg, uploadErr.Unwrap(), keyvals...)
 	}
 	return s.internalDBError(ctx, msg, err, keyvals...)
+}
+
+// uploadedImageError reports an upload no variants were made of against field,
+// the one that caused it, or as internal when the image processing service is
+// what failed.
+func (s *adminServer) uploadedImageError(ctx context.Context, err error, tenantID uuid.UUID, field string) error {
+	if errors.Is(err, imageprocessor.ErrNoRenditions) {
+		return s.internalError(ctx, "failed to make the variants of an uploaded image", err, "tenant_id", tenantID.String())
+	}
+	return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, field)
 }

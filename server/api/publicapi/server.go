@@ -29,6 +29,7 @@ import (
 	"github.com/publira/publira/server/internal/mailevent"
 	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	"github.com/publira/publira/server/internal/mailguard"
+	"github.com/publira/publira/server/internal/ownerimages"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/platformpolicy"
@@ -90,6 +91,9 @@ type apiServer struct {
 	// storage stores the icons readers upload. A nil one refuses every upload
 	// as an object store not yet configured.
 	storage storage.Provider
+	// imageProcessor makes the icon stored of an upload, nil where this process
+	// makes it itself.
+	imageProcessor *ownerimages.Processor
 	// objects reads the readers' archives back out of the same bucket. A nil
 	// one refuses every download as an object store not yet configured.
 	objects storage.Opener
@@ -264,8 +268,10 @@ type API struct {
 // the process hands image delivery as well. A nil one counts on its own.
 //
 // disposableAllowed is where the disposable-domain list may be read from
-// besides a public address.
-func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, encryptor emailsettings.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, stores storeclients.Config, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix) (*API, error) {
+// besides a public address. imageProcessorURL is the address of the image
+// processing service, as imageprocessor.URLFromEnv reads it; an empty one leaves
+// the icons to this process.
+func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, encryptor emailsettings.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, stores storeclients.Config, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix, imageProcessorURL string) (*API, error) {
 	logger := slog.Default()
 	policy := platformpolicy.NewResolver(dbmodels.New(db), platformpolicy.CacheTTL, logger)
 	guards := newReaderGuards(policy, logger)
@@ -288,6 +294,7 @@ func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider,
 		server.paymentProviders = payments
 	}
 	server.storage = storageProvider
+	server.imageProcessor = ownerimages.NewProcessor(imageProcessorURL)
 	server.objects = objects
 	server.reads.Replica = replica
 	return &API{server: server}, nil
@@ -376,8 +383,8 @@ var readLimits = map[string]int{
 
 const (
 	// iconUploadDeadline is how long UploadMyIcon may run: decoding the
-	// icon, building each of its variants within imageproc's own bound, and
-	// storing every variant.
+	// icon, building each of its variants within imageproc's own bound or by the
+	// image processing service, and storing every variant.
 	iconUploadDeadline = 2 * time.Minute
 	// dataExportDownloadDeadline is how long DownloadMyDataExport may stream
 	// the archive for. The reader's own connection sets the pace, and an

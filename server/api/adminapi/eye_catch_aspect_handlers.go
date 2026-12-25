@@ -67,12 +67,12 @@ func imageCropRect(crop *publirattypesv1.ImageCropRect) *imageproc.CropRect {
 // caused it: the rectangle when the rectangle is at fault, and the image
 // otherwise. Blaming image_data for a bad selection would ask an editor to
 // replace a file that is fine.
-func eyeCatchAspectBuildError(err error) error {
+func (s *adminServer) eyeCatchAspectBuildError(ctx context.Context, err error, tenantID uuid.UUID) error {
 	field := "image_data"
 	if errors.Is(err, imageproc.ErrInvalidCrop) {
 		field = "crop"
 	}
-	return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, field)
+	return s.uploadedImageError(ctx, err, tenantID, field)
 }
 
 func (s *adminServer) UploadSeriesEyeCatchAspectImage(
@@ -119,9 +119,9 @@ func (s *adminServer) UploadSeriesEyeCatchAspectImage(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "series has no eye catch image yet")
 	}
 
-	variants, err := imageproc.BuildEyeCatchAspectVariants(image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
+	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
 	if err != nil {
-		return nil, eyeCatchAspectBuildError(err)
+		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
 	}
 
 	tx, err := s.beginTenantTx(ctx)
@@ -240,9 +240,9 @@ func (s *adminServer) UploadLabelEyeCatchAspectImage(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "label has no eye catch image yet")
 	}
 
-	variants, err := imageproc.BuildEyeCatchAspectVariants(image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
+	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
 	if err != nil {
-		return nil, eyeCatchAspectBuildError(err)
+		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
 	}
 
 	tx, err := s.beginTenantTx(ctx)
@@ -361,9 +361,9 @@ func (s *adminServer) UploadGenreEyeCatchAspectImage(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "genre has no eye catch image yet")
 	}
 
-	variants, err := imageproc.BuildEyeCatchAspectVariants(image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
+	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
 	if err != nil {
-		return nil, eyeCatchAspectBuildError(err)
+		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
 	}
 
 	tx, err := s.beginTenantTx(ctx)

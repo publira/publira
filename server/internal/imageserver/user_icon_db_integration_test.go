@@ -3,7 +3,6 @@ package imageserver
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"errors"
 	"image"
 	"image/png"
@@ -65,9 +64,13 @@ func TestDBUserIconIsServedWhileTheAccountElectsIt(t *testing.T) {
 		UserID:         reader.ID,
 		UserPublicID:   reader.PublicID,
 	}
+	icon, err := usericon.Build(t.Context(), nil, usericon.Upload{Data: iconPNG(t), ContentType: "image/png"})
+	if err != nil {
+		t.Fatalf("usericon.Build: %v", err)
+	}
 	set := func() uuid.UUID {
 		t.Helper()
-		imageID, err := usericon.Set(t.Context(), queries, store, account, usericon.Upload{Data: iconPNG(t), ContentType: "image/png"})
+		imageID, err := usericon.Set(t.Context(), queries, store, account, icon)
 		if err != nil {
 			t.Fatalf("usericon.Set: %v", err)
 		}
@@ -116,23 +119,4 @@ func TestDBUserIconIsServedWhileTheAccountElectsIt(t *testing.T) {
 	if err := usericon.Clear(t.Context(), queries, env.tenant.ID, stranger.ID); !errors.Is(err, usericon.ErrAccountNotFound) {
 		t.Fatalf("clearing another tenant's account: err = %v, want ErrAccountNotFound", err)
 	}
-
-	// An upload that is no icon writes nothing.
-	before := countUserImages(t, env.pg.DB)
-	if _, err := usericon.Set(t.Context(), queries, store, account, usericon.Upload{Data: []byte("not an image"), ContentType: "image/png"}); !errors.Is(err, usericon.ErrInvalidImage) {
-		t.Fatalf("usericon.Set with an undecodable upload: err = %v, want ErrInvalidImage", err)
-	}
-	if after := countUserImages(t, env.pg.DB); after != before {
-		t.Fatalf("user_images rows = %d after a refused upload, want %d", after, before)
-	}
-}
-
-func countUserImages(t *testing.T, db *sql.DB) int {
-	t.Helper()
-
-	var count int
-	if err := db.QueryRowContext(t.Context(), "SELECT count(*) FROM user_images").Scan(&count); err != nil {
-		t.Fatalf("count user_images: %v", err)
-	}
-	return count
 }

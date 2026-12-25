@@ -1,0 +1,185 @@
+package ownerimages
+
+import (
+	"bytes"
+	"context"
+	"encoding/binary"
+	"errors"
+	"hash/crc32"
+	"image"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/imageprocessor/imageprocessortest"
+)
+
+func originalFixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile("../../../image-server/fixtures/originals/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func one(variant imageproc.Variant, err error) ([]imageproc.Variant, error) {
+	return []imageproc.Variant{variant}, err
+}
+
+func decoded(t *testing.T, variant imageproc.Variant) image.Image {
+	t.Helper()
+	img, format, err := image.Decode(bytes.NewReader(variant.Data))
+	if err != nil || "image/"+format != variant.ContentType {
+		t.Fatalf("%s holds %q (%v), want %s", variant.Label, format, err, variant.ContentType)
+	}
+	if size := img.Bounds().Size(); size.X != variant.Width || size.Y != variant.Height {
+		t.Fatalf("%s is %v, want %dx%d", variant.Label, size, variant.Width, variant.Height)
+	}
+	return img
+}
+
+// meanDifference is how far apart two images of one size are, per channel, of
+// 255.
+func meanDifference(a, b image.Image) float64 {
+	var total float64
+	size := a.Bounds().Size()
+	for y := range size.Y {
+		for x := range size.X {
+			ar, ag, ab, aa := a.At(a.Bounds().Min.X+x, a.Bounds().Min.Y+y).RGBA()
+			br, bg, bb, ba := b.At(b.Bounds().Min.X+x, b.Bounds().Min.Y+y).RGBA()
+			for _, pair := range [][2]uint32{{ar, br}, {ag, bg}, {ab, bb}, {aa, ba}} {
+				total += float64(max(pair[0], pair[1])-min(pair[0], pair[1])) / 257
+			}
+		}
+	}
+	return total / float64(size.X*size.Y*4)
+}
+
+// Each kind of image comes out of the service as it does out of this process:
+// under the same names, in the same sizes and formats, and showing the same
+// part of the upload.
+func TestImageProcessorMakesWhatThisProcessMakes(t *testing.T) {
+	processor := NewProcessor(imageprocessortest.Start(t))
+	for _, tc := range []struct {
+		name, original, contentType string
+		build                       func(context.Context, *Processor, []byte, string) ([]imageproc.Variant, error)
+	}{
+		{"whole eye catch", "cover.png", "image/png", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return p.EyeCatch(ctx, data, contentType)
+		}},
+		{"transparent eye catch", "cover-transparent.png", "image/png", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return p.EyeCatchAspect(ctx, data, contentType, "og", nil)
+		}},
+		{"eye catch cropped to the left edge of a turned JPEG", "cover-orientation-8.jpg", "image/jpeg", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return p.EyeCatchAspect(ctx, data, contentType, "landscape", &imageproc.CropRect{Y: 100, Width: 1600, Height: 900})
+		}},
+		{"icon", "transparent.png", "image/png", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.Icon(ctx, data, contentType))
+		}},
+		{"icon of a GIF", "still.gif", "image/gif", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.Icon(ctx, data, contentType))
+		}},
+		{"user icon cropped to the last pixel", "page-orientation-6.jpg", "image/jpeg", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.UserIcon(ctx, data, contentType, &imageproc.CropRect{Y: 600, Width: 1000, Height: 1000}))
+		}},
+		{"creator icon of an undeclared type", "photo.jpg", "", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.CreatorIcon(ctx, data, contentType, nil))
+		}},
+		{"logo", "transparent.webp", "image/webp", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.Logo(ctx, data, contentType))
+		}},
+		{"scaled logo", "page-orientation-6.jpg", "image/jpeg", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.Logo(ctx, data, contentType))
+		}},
+		{"brand mark", "strip.png", "image/png", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.BrandMark(ctx, data, contentType, "app_store_badge"))
+		}},
+		{"sign-in image", "page-orientation-6.jpg", "image/jpeg", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.SignInImage(ctx, data, contentType))
+		}},
+		{"scaled sign-in image", "cover-transparent.png", "image/png", func(ctx context.Context, p *Processor, data []byte, contentType string) ([]imageproc.Variant, error) {
+			return one(p.SignInImage(ctx, data, contentType))
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			original := originalFixture(t, tc.original)
+			got, err := tc.build(t.Context(), processor, original, tc.contentType)
+			if err != nil {
+				t.Fatalf("through the service: %v", err)
+			}
+			want, err := tc.build(t.Context(), nil, original, tc.contentType)
+			if err != nil {
+				t.Fatalf("in this process: %v", err)
+			}
+			if len(got) != len(want) {
+				t.Fatalf("variants = %d, want %d", len(got), len(want))
+			}
+			for i := range want {
+				made, expected := decoded(t, got[i]), decoded(t, want[i])
+				gotImage, wantImage := got[i], want[i]
+				gotImage.Data, wantImage.Data = nil, nil
+				if !reflect.DeepEqual(gotImage, wantImage) {
+					t.Fatalf("variant = %+v, want %+v", gotImage, wantImage)
+				}
+				if difference := meanDifference(made, expected); difference > 3 {
+					t.Errorf("%s differs by %.1f of 255 a channel", want[i].Label, difference)
+				}
+			}
+		})
+	}
+}
+
+// pngStating is a PNG whose header states another size than its pixels have.
+func pngStating(t *testing.T, width, height uint32) []byte {
+	t.Helper()
+	data := blankPNG(t, 8, 8)
+	// The signature takes 8 bytes and the length of the header 4. The header's
+	// checksum covers its type and its 13 bytes, which start with the size.
+	header := data[12:29]
+	binary.BigEndian.PutUint32(header[4:], width)
+	binary.BigEndian.PutUint32(header[8:], height)
+	binary.BigEndian.PutUint32(data[29:], crc32.ChecksumIEEE(header))
+	return data
+}
+
+// An upload that cannot be stored is refused as it is without the service.
+func TestImageProcessorRefusesWhatThisProcessRefuses(t *testing.T) {
+	processor := NewProcessor(imageprocessortest.Start(t))
+	photo := originalFixture(t, "photo.jpg")
+	for _, tc := range []struct {
+		name, contentType string
+		data              []byte
+		crop              *imageproc.CropRect
+	}{
+		{"no image", "image/jpeg", []byte("not an image"), nil},
+		{"cut short in its header", "image/jpeg", photo[:200], nil},
+		{"cut short in its pixels", "image/jpeg", photo[:len(photo)/2], nil},
+		{"too many pixels", "image/png", pngStating(t, 10_000, 10_000), nil},
+		{"too many bytes", "image/png", make([]byte, imageproc.UserIconMaxBytes+1), nil},
+		{"too small", "image/png", blankPNG(t, 127, 400), nil},
+		{"a crop one pixel past the image", "image/png", blankPNG(t, 300, 200), &imageproc.CropRect{X: 101, Width: 200, Height: 200}},
+		{"an empty crop", "image/png", blankPNG(t, 300, 200), &imageproc.CropRect{Width: 200}},
+		{"too small a crop", "image/png", blankPNG(t, 300, 200), &imageproc.CropRect{Width: 200, Height: 127}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, got := processor.UserIcon(t.Context(), tc.data, tc.contentType, tc.crop)
+			_, want := (*Processor)(nil).UserIcon(t.Context(), tc.data, tc.contentType, tc.crop)
+			if got == nil || want == nil || !strings.HasPrefix(got.Error(), want.Error()) {
+				t.Fatalf("error = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+// An animated WebP has no one image to store. A logo may be small enough for the
+// fixture to pass every other check.
+func TestImageProcessorRefusesAnAnimatedWebP(t *testing.T) {
+	_, err := NewProcessor(imageprocessortest.Start(t)).Logo(t.Context(), originalFixture(t, "animation.webp"), "image/webp")
+	if !errors.Is(err, imageproc.ErrNotDecodable) {
+		t.Fatalf("error = %v, want ErrNotDecodable", err)
+	}
+}

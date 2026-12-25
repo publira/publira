@@ -89,9 +89,9 @@ func (s *adminServer) UploadTenantBrandMark(
 	if !req.TermsAccepted {
 		return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errBrandMarkTermsNotAccepted, rpcerrors.ReasonBrandMarkTermsNotAccepted)
 	}
-	variant, err := imageproc.BuildBrandMark(req.ImageData, req.ImageContentType, kind)
+	variant, err := s.imageProcessor.BrandMark(ctx, req.ImageData, req.ImageContentType, kind)
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "image_data")
+		return nil, s.uploadedImageError(ctx, err, tenant.ID, "image_data")
 	}
 
 	var stored *publiraadminv1.AdminTenantBrandMark

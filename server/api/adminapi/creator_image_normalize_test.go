@@ -10,6 +10,8 @@ import (
 	"image/png"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/publira/publira/server/internal/imageproc"
 )
 
@@ -61,7 +63,7 @@ func TestNormalizeCreatorIconImageCenterCropSquare(t *testing.T) {
 		t.Fatalf("png.Encode: %v", err)
 	}
 
-	variants, err := normalizeCreatorIconImage(raw.Bytes(), "image/png", nil)
+	variants, err := (&adminServer{}).normalizeCreatorIconImage(t.Context(), uuid.Nil, raw.Bytes(), "image/png", nil)
 	if err != nil {
 		t.Fatalf("normalizeCreatorIconImage: %v", err)
 	}
@@ -107,7 +109,7 @@ func TestNormalizeCreatorIconImageCutsAtTheCropRectangle(t *testing.T) {
 	// was taken where it was asked for rather than in the centre.
 	raw := halvedImage(t, 600, 400, left, right)
 
-	variants, err := normalizeCreatorIconImage(raw, "image/png", &imageproc.CropRect{X: 300, Y: 50, Width: 300, Height: 300})
+	variants, err := (&adminServer{}).normalizeCreatorIconImage(t.Context(), uuid.Nil, raw, "image/png", &imageproc.CropRect{X: 300, Y: 50, Width: 300, Height: 300})
 	if err != nil {
 		t.Fatalf("normalizeCreatorIconImage: %v", err)
 	}
@@ -136,7 +138,7 @@ func TestNormalizeCreatorIconImageFitsASquareInsideTheCropRectangle(t *testing.T
 	right := color.RGBA{B: 255, A: 255}
 	raw := halvedImage(t, 600, 400, left, right)
 
-	variants, err := normalizeCreatorIconImage(raw, "image/png", &imageproc.CropRect{X: 100, Y: 0, Width: 400, Height: 300})
+	variants, err := (&adminServer{}).normalizeCreatorIconImage(t.Context(), uuid.Nil, raw, "image/png", &imageproc.CropRect{X: 100, Y: 0, Width: 400, Height: 300})
 	if err != nil {
 		t.Fatalf("normalizeCreatorIconImage: %v", err)
 	}
@@ -152,7 +154,7 @@ func TestNormalizeCreatorIconImageFitsASquareInsideTheCropRectangle(t *testing.T
 func TestNormalizeCreatorIconImageRejectsACropOutsideTheImage(t *testing.T) {
 	raw := halvedImage(t, 600, 400, color.RGBA{R: 255, A: 255}, color.RGBA{B: 255, A: 255})
 
-	_, err := normalizeCreatorIconImage(raw, "image/png", &imageproc.CropRect{X: 400, Y: 0, Width: 300, Height: 300})
+	_, err := (&adminServer{}).normalizeCreatorIconImage(t.Context(), uuid.Nil, raw, "image/png", &imageproc.CropRect{X: 400, Y: 0, Width: 300, Height: 300})
 	if !errors.Is(err, imageproc.ErrInvalidCrop) {
 		t.Fatalf("error = %v, want an ErrInvalidCrop", err)
 	}
@@ -163,7 +165,7 @@ func TestNormalizeCreatorIconImageRejectsACropBelowTheMinimum(t *testing.T) {
 
 	// The image itself is large enough, so the rectangle is what the editor
 	// has to change.
-	_, err := normalizeCreatorIconImage(raw, "image/png", &imageproc.CropRect{X: 0, Y: 0, Width: 200, Height: 200})
+	_, err := (&adminServer{}).normalizeCreatorIconImage(t.Context(), uuid.Nil, raw, "image/png", &imageproc.CropRect{X: 0, Y: 0, Width: 200, Height: 200})
 	if !errors.Is(err, imageproc.ErrInvalidCrop) {
 		t.Fatalf("error = %v, want an ErrInvalidCrop", err)
 	}
@@ -183,7 +185,7 @@ func TestNormalizeCreatorIconImageRefusesADeclaredCanvasOverThePixelLimit(t *tes
 	raw.Write(ihdr.Bytes())
 	_ = binary.Write(&raw, binary.BigEndian, crc32.ChecksumIEEE(ihdr.Bytes()))
 
-	_, err := normalizeCreatorIconImage(raw.Bytes(), "image/png", nil)
+	_, err := (&adminServer{}).normalizeCreatorIconImage(t.Context(), uuid.Nil, raw.Bytes(), "image/png", nil)
 	if !errors.Is(err, imageproc.ErrTooManyPixels) {
 		t.Fatalf("error = %v, want an ErrTooManyPixels", err)
 	}

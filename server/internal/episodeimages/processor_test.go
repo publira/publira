@@ -17,6 +17,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/imageprocessor"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraimagev1 "github.com/publira/publira/server/internal/proto/gen/publira/image/v1"
 	publiraimagev1connect "github.com/publira/publira/server/internal/proto/gen/publira/image/v1/publiraimagev1connect"
@@ -43,7 +44,7 @@ func newStubProcessor(t *testing.T, page func(context.Context, *publiraimagev1.G
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
 	processor := NewProcessor(server.URL)
-	processor.retryBackoff = time.Millisecond
+	processor.uploads.RetryBackoff = time.Millisecond
 	return processor
 }
 
@@ -91,7 +92,7 @@ func TestProcessorFailureIsNotLaidOnThePage(t *testing.T) {
 		err      error
 		requests int32
 	}{
-		{"overloaded throughout", rpcerrors.NewErrorInfoError(connect.CodeUnavailable, errors.New("full"), "OVERLOADED"), pageRetryMax},
+		{"overloaded throughout", rpcerrors.NewErrorInfoError(connect.CodeUnavailable, errors.New("full"), "OVERLOADED"), pageTries},
 		{"lost with the page", connect.NewError(connect.CodeUnavailable, "gone"), 1},
 		{"too slow", connect.NewError(connect.CodeDeadlineExceeded, "too slow"), 1},
 		{"internal", connect.NewError(connect.CodeInternal, "panicked"), 1},
@@ -105,8 +106,8 @@ func TestProcessorFailureIsNotLaidOnThePage(t *testing.T) {
 			})
 			bucket := storagetest.NewMemory()
 			err := stagePage(t.Context(), processor, bucket, "image/png", pageImage(t))
-			if !errors.Is(err, errNoRenditions) {
-				t.Fatalf("error = %v, want errNoRenditions", err)
+			if !errors.Is(err, imageprocessor.ErrNoRenditions) {
+				t.Fatalf("error = %v, want ErrNoRenditions", err)
 			}
 			if _, ok := errors.AsType[*connect.Error](err); ok || errors.Is(err, context.DeadlineExceeded) {
 				t.Fatalf("error = %#v carries the answer of the service", err)
@@ -133,7 +134,7 @@ func TestProcessorRefusalIsLaidOnThePage(t *testing.T) {
 		{"malformed", rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "MALFORMED_IMAGE"), imageproc.ErrNotDecodable},
 		{"animated", rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "ANIMATED_IMAGE"), imageproc.ErrNotDecodable},
 		{"too large", rpcerrors.NewErrorInfoError(connect.CodeResourceExhausted, errors.New("refused"), "IMAGE_TOO_LARGE"), imageproc.ErrTooManyPixels},
-		{"renditions too large", connect.NewError(connect.CodeResourceExhausted, "refused"), errRenditionsTooLarge},
+		{"renditions too large", connect.NewError(connect.CodeResourceExhausted, "refused"), imageprocessor.ErrRenditionsTooLarge},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			processor := newStubProcessor(t, func(context.Context, *publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error) {
