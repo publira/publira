@@ -436,11 +436,13 @@ pnpm test:mobile:integration
 # The JDK an Android install an earlier run left is attached with (no device)
 pnpm test:mobile:android-install
 
-# The address and port forwarding each kind of device is given, and what a failing run collects from it (no device)
+# The address, port forwarding, and settings each kind of device is given, and what a failing run collects from it (no device)
 pnpm test:mobile:device-ports
 ```
 
 On failure, logcat and screenshots are left in `mobile/.run/artifacts/`.
+
+On an emulator, the run turns on Android's `hide_error_dialogs` setting and leaves it on: a package that stops responding is killed without a dialog, until `adb shell settings delete global hide_error_dialogs` brings the dialogs back.
 
 The app lays itself out for a tablet from a window 600 dp wide. To run the suite at a tablet's width, create a tablet AVD beside the phone one, under a name of its own, and boot it instead:
 
