@@ -180,6 +180,9 @@ const (
 	ReasonPagePublished   = "PAGE_PUBLISHED"
 	ReasonPageIsLegalPage = "PAGE_IS_LEGAL_PAGE"
 	ReasonPageAgreedTo    = "PAGE_AGREED_TO"
+	// ReasonPageLimit refuses creating a page for a tenant that holds as many
+	// as it may.
+	ReasonPageLimit = "PAGE_LIMIT"
 	// ReasonPasswordSignInDisabled refuses a sign-in to the Platform Console
 	// with a password while a Super admin has turned that way in off.
 	ReasonPasswordSignInDisabled = "PASSWORD_SIGN_IN_DISABLED"

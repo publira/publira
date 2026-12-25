@@ -2077,6 +2077,7 @@
       "unpublished": "Page taken off the public site.",
       "rolled_back": "Rolled back to the selected version.",
       "list_failed": "Could not load the page. Please try again later.",
+      "limit_reached": "This site already holds as many pages as it may. Delete one it no longer needs, then try again.",
       "save_failed": "Could not save the page. Please try again later.",
       "slug_conflict": "A page with the same slug already exists. Choose a different slug.",
       "slug_invalid": "The slug must be empty, or start with / and use only lowercase letters, digits, and hyphens.",

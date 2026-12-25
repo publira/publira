@@ -110,6 +110,56 @@ func TestDBListPublishedPageSlugsReturnsEveryPublishedPageOfTheTenant(t *testing
 	}
 }
 
+// The admin API refuses to create a page past 1000, but a tenant that already
+// held more keeps every one of them reachable. Such rows can only have been
+// written before the refusal, so they are inserted directly here.
+func TestDBPublishedPageListsNameEveryPageOfATenantPastTheCap(t *testing.T) {
+	t.Parallel()
+
+	const storedPages = 1001
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	if _, err := env.PG.DB.ExecContext(context.Background(), `
+		WITH seeded AS (
+			SELECT uuidv7() AS page_id, uuidv7() AS translation_id, uuidv7() AS version_id, '/page-' || n AS slug
+			FROM generate_series(1, $2::int) AS n
+		), inserted_pages AS (
+			INSERT INTO pages (id, tenant_id, slug, display_in_footer)
+			SELECT page_id, $1, slug, true FROM seeded
+		), inserted_translations AS (
+			INSERT INTO page_translations (id, page_id, tenant_id, locale, title, published_version_id)
+			SELECT s.translation_id, s.page_id, t.id, t.default_locale, s.slug, s.version_id
+			FROM seeded s, tenants t
+			WHERE t.id = $1
+		)
+		INSERT INTO page_versions (id, tenant_id, page_id, translation_id, version_number, content_markdown, status, published_at)
+		SELECT version_id, $1, page_id, translation_id, 1, '', 'published', NOW() FROM seeded
+	`, tenant.ID, storedPages); err != nil {
+		t.Fatalf("seed published pages past the cap: %v", err)
+	}
+
+	slugs, err := env.pagesClient().ListPublishedPageSlugs(context.Background(), &publirav1.ListPublishedPageSlugsRequest{
+		Tenant: tenantContext(tenant),
+	})
+	if err != nil {
+		t.Fatalf("ListPublishedPageSlugs: %v", err)
+	}
+	if len(slugs.Slugs) != storedPages {
+		t.Fatalf("slugs = %d, want %d", len(slugs.Slugs), storedPages)
+	}
+
+	pages, err := env.pagesClient().ListPublishedPages(context.Background(), &publirav1.ListPublishedPagesRequest{
+		Tenant: tenantContext(tenant),
+	})
+	if err != nil {
+		t.Fatalf("ListPublishedPages: %v", err)
+	}
+	if len(pages.Pages) != storedPages {
+		t.Fatalf("pages = %d, want %d", len(pages.Pages), storedPages)
+	}
+}
+
 func TestDBGetPublishedPageServesTheStoredVersion(t *testing.T) {
 	t.Parallel()
 

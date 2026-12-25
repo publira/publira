@@ -32,7 +32,15 @@ const (
 	slugMaxLen           = 255
 	defaultPageListLimit = int32(20)
 	maxPageListLimit     = int32(100)
+
+	// maxPagesPerTenant is how many pages one tenant may hold, drafts included.
+	// The public site routes paths by the whole set of published slugs, which is
+	// why the public API pages no list of them. Those lists are not cut at this
+	// number: a page stored past it is one readers already open.
+	maxPagesPerTenant = 1000
 )
+
+var errPageLimit = errors.New("the tenant holds as many pages as it may")
 
 // pageRow is a page with the translation an admin request works on.
 type pageRow struct {
@@ -322,6 +330,16 @@ func (s *adminServer) CreatePage(
 	defer tx.Rollback() //nolint:errcheck
 	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
 
+	if _, err := s.queriesFor(txCtx).LockTenantForPages(txCtx, tenant.ID); err != nil {
+		return nil, s.internalDBError(ctx, "failed to lock the tenant for a page create", err, "tenant_id", tenant.ID.String())
+	}
+	count, err := s.queriesFor(txCtx).CountPagesForTenant(txCtx, tenant.ID)
+	if err != nil {
+		return nil, s.internalDBError(ctx, "failed to count pages", err, "tenant_id", tenant.ID.String())
+	}
+	if count >= maxPagesPerTenant {
+		return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errPageLimit, rpcerrors.ReasonPageLimit)
+	}
 	page, err := s.queriesFor(txCtx).CreatePage(txCtx, dbmodels.CreatePageParams{
 		ID:              pageID,
 		TenantID:        tenant.ID,

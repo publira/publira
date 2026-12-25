@@ -42,6 +42,10 @@ export const ListPublishedPagesRequestSchema: GenMessage<ListPublishedPagesReque
   messageDesc(file_publira_v1_page, 0);
 
 /**
+ * Every published page flagged for the footer, oldest first. The admin API
+ * refuses to create a tenant's page past 1000, drafts included, so the list is
+ * never paged. A tenant that already held more has all of them listed.
+ *
  * @generated from message publira.v1.ListPublishedPagesResponse
  */
 export type ListPublishedPagesResponse = Message<"publira.v1.ListPublishedPagesResponse"> & {
@@ -78,7 +82,8 @@ export const ListPublishedPageSlugsRequestSchema: GenMessage<ListPublishedPageSl
 /**
  * Every published page's slug, footer or not, in storage form ("/privacy").
  * The public site's proxy holds the whole set to decide whether a path names a
- * page, so it is one unpaginated answer rather than a list to browse.
+ * page, so it is one unpaginated answer rather than a list to browse. It is
+ * bounded, and complete past the bound, as ListPublishedPagesResponse is.
  *
  * @generated from message publira.v1.ListPublishedPageSlugsResponse
  */

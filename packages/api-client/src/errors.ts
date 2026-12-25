@@ -68,6 +68,7 @@ export const RPC_ERROR_REASON = {
   ownAccount: "OWN_ACCOUNT",
   pageAgreedTo: "PAGE_AGREED_TO",
   pageIsLegalPage: "PAGE_IS_LEGAL_PAGE",
+  pageLimit: "PAGE_LIMIT",
   pagePublished: "PAGE_PUBLISHED",
   passwordSignInDisabled: "PASSWORD_SIGN_IN_DISABLED",
   paymentReconciliationLimit: "PAYMENT_RECONCILIATION_LIMIT",

@@ -2077,6 +2077,7 @@
       "unpublished": "页面已从公开站点下架。",
       "rolled_back": "已回滚到所选版本。",
       "list_failed": "无法加载该页面。请稍后再试。",
+      "limit_reached": "页面数量已达上限。请删除不再需要的页面后重试。",
       "save_failed": "无法保存该页面。请稍后再试。",
       "slug_conflict": "已存在相同slug的页面。请换一个slug。",
       "slug_invalid": "slug必须为空，或以 / 开头并且只包含小写字母、数字和连字符。",

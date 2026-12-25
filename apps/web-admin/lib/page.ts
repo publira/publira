@@ -269,6 +269,9 @@ const mapErrorToMessage = async (
       // spelling out, and the server identifies it in BadRequest details.
       "invalid-argument": slugInvalidMessage(cause, t),
       "not-found": t("admin.pages.not_found"),
+      precondition: rpcErrorHasReason(cause, RPC_ERROR_REASON.pageLimit)
+        ? t("admin.pages.limit_reached")
+        : undefined,
     },
   });
 };

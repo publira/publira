@@ -33,6 +33,20 @@ func (q *Queries) CountPageTranslations(ctx context.Context, arg CountPageTransl
 	return translations, err
 }
 
+const CountPagesForTenant = `-- name: CountPagesForTenant :one
+SELECT COUNT(*)::int4 AS page_count
+FROM pages
+WHERE tenant_id = $1
+`
+
+// Drafts included, since each can be published without another create.
+func (q *Queries) CountPagesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error) {
+	row := q.db.QueryRowContext(ctx, CountPagesForTenant, tenantID)
+	var page_count int32
+	err := row.Scan(&page_count)
+	return page_count, err
+}
+
 const CreatePage = `-- name: CreatePage :one
 INSERT INTO pages (id, tenant_id, slug, display_in_footer)
 VALUES ($1, $2, $3, $4)
@@ -945,6 +959,24 @@ type LockPageForTenantParams struct {
 // and those that number a new version of one of its translations.
 func (q *Queries) LockPageForTenant(ctx context.Context, arg LockPageForTenantParams) (uuid.UUID, error) {
 	row := q.db.QueryRowContext(ctx, LockPageForTenant, arg.ID, arg.TenantID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const LockTenantForPages = `-- name: LockTenantForPages :one
+SELECT id
+FROM tenants
+WHERE id = $1
+FOR NO KEY UPDATE
+`
+
+// Serializes the creates of one tenant, so two of them cannot both count one
+// short of the cap and both be stored. NO KEY UPDATE rather than UPDATE, so it
+// does not hold back the foreign key checks every write naming the tenant
+// makes.
+func (q *Queries) LockTenantForPages(ctx context.Context, tenantID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, LockTenantForPages, tenantID)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err

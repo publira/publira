@@ -2077,6 +2077,7 @@
       "unpublished": "頁面已從公開網站下架。",
       "rolled_back": "已還原到所選版本。",
       "list_failed": "無法載入該頁面。請稍後再試。",
+      "limit_reached": "頁面數量已達上限。請刪除不再需要的頁面後重試。",
       "save_failed": "無法儲存該頁面。請稍後再試。",
       "slug_conflict": "已存在相同slug的頁面。請換一個slug。",
       "slug_invalid": "slug必須為空，或以 / 開頭並且只包含小寫字母、數字與連字號。",

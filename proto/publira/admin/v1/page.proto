@@ -7,7 +7,10 @@ import "publira/types/v1/types.proto";
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
 
 // Creates the page together with its translation in the tenant's default
-// locale, titled title, so a page never exists without a translation.
+// locale, titled title, so a page never exists without a translation. A tenant
+// that already holds 1000 pages, drafts included, is refused with
+// failed_precondition and the PAGE_LIMIT reason: another page has to be deleted
+// first.
 message CreatePageRequest {
   publira.types.v1.TenantContext tenant = 1;
   string slug = 2;

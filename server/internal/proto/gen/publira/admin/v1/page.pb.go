@@ -23,7 +23,10 @@ const (
 )
 
 // Creates the page together with its translation in the tenant's default
-// locale, titled title, so a page never exists without a translation.
+// locale, titled title, so a page never exists without a translation. A tenant
+// that already holds 1000 pages, drafts included, is refused with
+// failed_precondition and the PAGE_LIMIT reason: another page has to be deleted
+// first.
 type CreatePageRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

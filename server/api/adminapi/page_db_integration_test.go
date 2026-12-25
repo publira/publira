@@ -11,11 +11,13 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
+	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -53,6 +55,88 @@ func TestDBCreatePageDuplicateSlugReturnsAlreadyExists(t *testing.T) {
 	}
 	if count := env.countRows(t, "SELECT count(*) FROM pages WHERE slug = $1", "/about"); count != 1 {
 		t.Fatalf("pages with slug /about = %d, want 1", count)
+	}
+}
+
+// seedPages stores count pages for the tenant in one statement, as drafts with
+// no translation, which is all the cap counts.
+func (e *adminDBEnv) seedPages(t *testing.T, tenantID uuid.UUID, count int) {
+	t.Helper()
+
+	if _, err := e.PG.DB.ExecContext(context.Background(), `
+		INSERT INTO pages (id, tenant_id, slug)
+		SELECT uuidv7(), $1, '/seeded-' || n
+		FROM generate_series(1, $2::int) AS n
+	`, tenantID, count); err != nil {
+		t.Fatalf("seed %d pages: %v", count, err)
+	}
+}
+
+func TestDBCreatePageRefusesATenantAtTheCap(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	other := env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBUSER01", "admin@tenant-b.example.com")
+	client := env.pagesClient()
+	env.seedPages(t, tenant.Tenant.ID, maxPagesPerTenant)
+
+	_, err := client.CreatePage(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreatePageRequest{
+		Tenant: tenant.tenantContext(),
+		Slug:   "/about",
+		Title:  "About",
+	})
+	if reason := errorInfoReason(t, err); connect.CodeOf(err) != connect.CodeFailedPrecondition || reason != rpcerrors.ReasonPageLimit {
+		t.Fatalf("CreatePage past the cap = %v (reason %q), want failed_precondition %s", err, reason, rpcerrors.ReasonPageLimit)
+	}
+	if count := env.countRows(t, "SELECT count(*) FROM pages WHERE tenant_id = $1", tenant.Tenant.ID); count != maxPagesPerTenant {
+		t.Fatalf("pages after the refused create = %d, want %d", count, maxPagesPerTenant)
+	}
+
+	// The cap is the tenant's own: another tenant's pages count for nothing.
+	if _, err := client.CreatePage(testutil.WithBearer(context.Background(), other.token()), &publiraadminv1.CreatePageRequest{
+		Tenant: other.tenantContext(),
+		Slug:   "/about",
+		Title:  "About",
+	}); err != nil {
+		t.Fatalf("CreatePage for the tenant below the cap: %v", err)
+	}
+}
+
+func TestDBCreatePageConcurrentCreatesStopAtTheCap(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
+	client := env.pagesClient()
+	env.seedPages(t, tenant.Tenant.ID, maxPagesPerTenant-1)
+
+	const creates = 5
+	errs := make([]error, creates)
+	var wg sync.WaitGroup
+	for i := range creates {
+		wg.Go(func() {
+			_, errs[i] = client.CreatePage(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreatePageRequest{
+				Tenant: tenant.tenantContext(),
+				Slug:   fmt.Sprintf("/concurrent-%d", i),
+				Title:  "Concurrent",
+			})
+		})
+	}
+	wg.Wait()
+
+	created := 0
+	for _, err := range errs {
+		if err == nil {
+			created++
+			continue
+		}
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("concurrent CreatePage error = %v, want failed_precondition", err)
+		}
+	}
+	if created != 1 {
+		t.Fatalf("concurrent creates stored = %d, want the 1 the cap had room for", created)
 	}
 }
 
