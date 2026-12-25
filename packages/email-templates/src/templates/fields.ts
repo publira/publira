@@ -56,14 +56,23 @@ export const emailAddressField = (name: string): z.ZodString =>
 /**
  * A title from the catalogue or an announcement. The console stores titles with
  * no length limit, and they reach the mail's body rather than a header, so
- * nothing here refuses one the server already stored: a mail that cannot render
- * is never sent.
+ * nothing here refuses one the server already stored: a mail whose data is
+ * refused goes out as text alone, without its HTML.
  */
 export const catalogTitleField = (name: string): z.ZodString =>
   z
     .string()
     .trim()
     .min(1, { error: `${name} is required` });
+
+/**
+ * A `catalogTitleField` of something the mail may not be about, such as the
+ * volume in the receipt of an episode. It is the empty string then.
+ */
+export const optionalCatalogTitleField = (
+  name: string
+): z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]> =>
+  z.union([z.literal(""), catalogTitleField(name)]);
 
 /** A display name the mail is branded with, such as the tenant's. */
 export const displayNameField = (name: string): z.ZodString =>

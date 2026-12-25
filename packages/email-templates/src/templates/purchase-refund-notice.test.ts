@@ -114,6 +114,27 @@ describe("purchaseRefundNoticeDataSchema", () => {
       }).success
     ).toBe(false);
   });
+
+  it("rejects a coin name longer than the server stores or over several lines", () => {
+    for (const coinName of ["A".repeat(31), "Points\nand more"]) {
+      expect(
+        purchaseRefundNoticeDataSchema.safeParse({
+          ...data,
+          ...pack,
+          coin_name: coinName,
+        }).success
+      ).toBe(false);
+    }
+  });
+
+  it("accepts any title the catalogue can hold", () => {
+    expect(
+      purchaseRefundNoticeDataSchema.safeParse({
+        ...data,
+        episode_title: "A".repeat(1000),
+      }).success
+    ).toBe(true);
+  });
 });
 
 describe("PurchaseRefundNoticeEmail", () => {

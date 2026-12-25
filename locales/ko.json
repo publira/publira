@@ -155,7 +155,7 @@
       "series": "시리즈: {$series_title}",
       "series_bundle": "남은 에피소드: {$count :integer}화",
       "subject": "{$tenant_name} 구매 완료",
-      "tax": "포함된 세금 ({$rate}%): {$amount}",
+      "tax": "포함된 세금 ({$rate}): {$amount}",
       "test_notice": "결제 제공자의 테스트 모드에서 진행된 구매입니다. 요금은 청구되지 않았습니다.",
       "tip": "작가에게 팁을 보낸 에피소드: {$episode_title}",
       "tip_amount": "팁 금액: {$amount} ({$currency})",

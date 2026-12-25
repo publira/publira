@@ -1,5 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import {
+  formatBasisPoints,
   formatDateTime,
   formatPrice,
   listSupportedCurrencies,
@@ -18,7 +19,13 @@ import {
   EmailIntro,
   EmailMeta,
 } from "../text";
-import { displayNameField, httpUrlField, instantField } from "./fields";
+import {
+  displayNameField,
+  httpUrlField,
+  instantField,
+  optionalCatalogTitleField,
+  optionalSingleLineField,
+} from "./fields";
 
 export const purchaseReceiptDataSchema: z.ZodObject<
   {
@@ -30,7 +37,9 @@ export const purchaseReceiptDataSchema: z.ZodObject<
       z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
     >;
     currency: z.ZodString;
-    episode_title: z.ZodDefault<z.ZodString>;
+    episode_title: z.ZodDefault<
+      z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
+    >;
     expires_at: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
     invoice_legal_name: z.ZodDefault<z.ZodString>;
     invoice_registration_number: z.ZodDefault<z.ZodString>;
@@ -39,11 +48,15 @@ export const purchaseReceiptDataSchema: z.ZodObject<
     library_url: z.ZodString;
     purchased_at: z.ZodString;
     series_bundle_episode_count: z.ZodDefault<z.ZodNumber>;
-    series_title: z.ZodDefault<z.ZodString>;
+    series_title: z.ZodDefault<
+      z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
+    >;
     tax_amount: z.ZodDefault<z.ZodNumber>;
     tax_rate_bps: z.ZodDefault<z.ZodNumber>;
     tenant_name: z.ZodString;
-    volume_title: z.ZodDefault<z.ZodString>;
+    volume_title: z.ZodDefault<
+      z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
+    >;
   },
   z.core.$strip
 > = z
@@ -58,7 +71,7 @@ export const purchaseReceiptDataSchema: z.ZodObject<
      * for them, and when they stop being spendable. 0 and empty on any other
      * purchase.
      */
-    coin_name: z.string().trim().default(""),
+    coin_name: optionalSingleLineField("coin_name", 30).default(""),
     coin_pack_bonus_coins: z
       .number()
       .int({ error: "coin_pack_bonus_coins must be an integer" })
@@ -84,7 +97,7 @@ export const purchaseReceiptDataSchema: z.ZodObject<
      * in, the number of episodes the rest of the series held, or the coins of
      * the pack, and the others are empty, 0, or left out.
      */
-    episode_title: z.string().trim().default(""),
+    episode_title: optionalCatalogTitleField("episode_title").default(""),
     /** Empty for a purchase with no reading period. */
     expires_at: z.union([z.literal(""), instantField("expires_at")]),
     /**
@@ -92,8 +105,14 @@ export const purchaseReceiptDataSchema: z.ZodObject<
      * under the qualified invoice system, as they stand when the receipt is
      * sent. Empty where the tenant has entered none.
      */
-    invoice_legal_name: z.string().trim().default(""),
-    invoice_registration_number: z.string().trim().default(""),
+    invoice_legal_name: optionalSingleLineField(
+      "invoice_legal_name",
+      200
+    ).default(""),
+    invoice_registration_number: optionalSingleLineField(
+      "invoice_registration_number",
+      32
+    ).default(""),
     /** Whether the purchase was paid in the payment provider's test mode. */
     is_test: z.boolean({ error: "is_test must be a boolean" }),
     /**
@@ -110,7 +129,7 @@ export const purchaseReceiptDataSchema: z.ZodObject<
       .min(0, { error: "series_bundle_episode_count must not be negative" })
       .default(0),
     /** Empty on a purchase of a pack, which is of no series. */
-    series_title: z.string().trim().default(""),
+    series_title: optionalCatalogTitleField("series_title").default(""),
     /**
      * The tax `amount` includes, in the minor unit of `currency`, at the rate
      * the purchase recorded, in basis points. Both 0 for a purchase made
@@ -128,7 +147,7 @@ export const purchaseReceiptDataSchema: z.ZodObject<
       .max(10_000, { error: "tax_rate_bps must be at most 10000" })
       .default(0),
     tenant_name: displayNameField("tenant_name"),
-    volume_title: z.string().trim().default(""),
+    volume_title: optionalCatalogTitleField("volume_title").default(""),
   })
   .refine(
     (data) =>
@@ -176,27 +195,6 @@ const purchasedTitle = (data: PurchaseReceiptData): string => {
   }
 
   return data.volume_title === "" ? data.series_title : data.volume_title;
-};
-
-/**
- * A rate in basis points as the number of a percentage, with no trailing zero:
- * 10 for 1000, 8.5 for 850, 10.21 for 1021. The copy puts the % sign after it.
- * basisPointsAsPercent in the server's outbox writes the same for the
- * plain-text part.
- */
-export const formatBasisPointsAsPercent = (bps: number): string => {
-  const whole = Math.trunc(bps / 100);
-  const fraction = bps % 100;
-
-  if (fraction === 0) {
-    return `${whole}`;
-  }
-
-  if (fraction % 10 === 0) {
-    return `${whole}.${fraction / 10}`;
-  }
-
-  return `${whole}.${String(fraction).padStart(2, "0")}`;
 };
 
 export const purchaseReceiptPreview = (
@@ -325,7 +323,7 @@ export const PurchaseReceiptEmail = ({
             currency: data.currency,
             locale,
           }),
-          rate: formatBasisPointsAsPercent(data.tax_rate_bps),
+          rate: formatBasisPoints(data.tax_rate_bps, { locale }),
         })}
       </EmailDetail>
     ) : null}

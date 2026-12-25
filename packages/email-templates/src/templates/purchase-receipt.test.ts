@@ -3,10 +3,7 @@ import type { z } from "zod";
 
 import { loadEmailMessages } from "../messages";
 import { renderEmail } from "../render";
-import {
-  formatBasisPointsAsPercent,
-  purchaseReceiptDataSchema,
-} from "./purchase-receipt";
+import { purchaseReceiptDataSchema } from "./purchase-receipt";
 
 const data = {
   amount: 500,
@@ -234,8 +231,49 @@ describe("purchaseReceiptDataSchema", () => {
     ).toBe(false);
   });
 
+  it.each([
+    ["invoice_legal_name", 200],
+    ["invoice_registration_number", 32],
+  ])("accepts %s up to the %i characters the server stores", (name, max) => {
+    expect(
+      purchaseReceiptDataSchema.safeParse({ ...data, [name]: "𠮷".repeat(max) })
+        .success
+    ).toBe(true);
+    expect(
+      purchaseReceiptDataSchema.safeParse({
+        ...data,
+        [name]: "𠮷".repeat(max + 1),
+      }).success
+    ).toBe(false);
+  });
+
+  it("accepts a coin name up to the 30 characters the server stores", () => {
+    expect(
+      purchaseReceiptDataSchema.safeParse({
+        ...pack,
+        coin_name: "A".repeat(30),
+      }).success
+    ).toBe(true);
+    expect(
+      purchaseReceiptDataSchema.safeParse({
+        ...pack,
+        coin_name: "A".repeat(31),
+      }).success
+    ).toBe(false);
+  });
+
+  it("rejects invoice details and a coin name over several lines", () => {
+    for (const refused of [
+      { ...data, invoice_legal_name: "Aoto Press\nLtd." },
+      { ...data, invoice_registration_number: "T1234\r\n567890123" },
+      { ...pack, coin_name: "Points\nand more" },
+    ]) {
+      expect(purchaseReceiptDataSchema.safeParse(refused).success).toBe(false);
+    }
+  });
+
   // The console stores titles with no length limit, and a receipt whose data
-  // the schema refuses is never sent.
+  // the schema refuses goes out without its HTML.
   it("accepts any title the catalogue can hold", () => {
     expect(
       purchaseReceiptDataSchema.safeParse({
@@ -348,6 +386,12 @@ describe("PurchaseReceiptEmail", () => {
     expect(html).toContain("Registration number: T1234567890123");
   });
 
+  it("states a tax rate with a fraction", async () => {
+    expect(await render("en", { ...taxed, tax_rate_bps: 1021 })).toContain(
+      "Tax included (10.21%): ¥50"
+    );
+  });
+
   it("states no tax and no invoice details for a tenant that set none", async () => {
     const html = await render("en");
 
@@ -370,15 +414,5 @@ describe("PurchaseReceiptEmail", () => {
     expect(html).toContain("購入価格は￥500 (JPY) です。");
     expect(html).toContain("購入日時は2030/01/15 21:00です。");
     expect(html).toContain("有効期限は2030/01/17 21:00です。");
-  });
-});
-
-describe("formatBasisPointsAsPercent", () => {
-  it("writes a rate with no trailing zero", () => {
-    expect(formatBasisPointsAsPercent(1000)).toBe("10");
-    expect(formatBasisPointsAsPercent(850)).toBe("8.5");
-    expect(formatBasisPointsAsPercent(1021)).toBe("10.21");
-    expect(formatBasisPointsAsPercent(5)).toBe("0.05");
-    expect(formatBasisPointsAsPercent(10_000)).toBe("100");
   });
 });
