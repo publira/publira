@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
@@ -17,14 +19,16 @@ import 'package:publira/purchase/purchase_repository.dart';
 /// of `TenantService`, `CatalogService`, and `SubscriptionService` a purchase
 /// is offered from.
 class HttpPurchaseRepository implements PurchaseRepository {
-  const HttpPurchaseRepository({
+  HttpPurchaseRepository({
     required this._client,
     required this._tenants,
     this.store,
+    this._now = DateTime.now,
   });
 
   final ConnectClient _client;
   final TenantResolver _tenants;
+  final DateTime Function() _now;
 
   /// The store this device buys through, or `null` where there is none.
   final InAppPurchaseStore? store;
@@ -158,7 +162,42 @@ class HttpPurchaseRepository implements PurchaseRepository {
   /// An ISO 4217 code as the API spells it.
   static final _currencyPattern = RegExp(r'^[A-Z]{3}$');
 
-  Future<pb.GetTenantResponse> _tenant() async {
+  /// How long one `GetTenant` answers for: long enough for a screen that asks
+  /// for some settings as it opens and for the rest once its episode is read,
+  /// short enough that a setting the tenant changed is followed soon after.
+  static const _tenantReadKept = Duration(seconds: 30);
+
+  ({Future<pb.GetTenantResponse> answer, DateTime startedAt})? _tenantRead;
+
+  /// The tenant's settings, from one call for every setting a screen reads, so
+  /// they all come from the same version of them. A read that failed is not
+  /// kept, so the next caller asks again.
+  Future<pb.GetTenantResponse> _tenant() {
+    final now = _now();
+    if (_tenantRead case (:final answer, :final startedAt)?) {
+      final age = now.difference(startedAt);
+      // Negative once the device's clock was set back, which would otherwise
+      // keep the answer for as long as it was set back by.
+      if (!age.isNegative && age < _tenantReadKept) {
+        return answer;
+      }
+    }
+    final answer = _readTenant();
+    _tenantRead = (answer: answer, startedAt: now);
+    unawaited(
+      answer.then<void>(
+        (_) {},
+        onError: (_) {
+          if (identical(_tenantRead?.answer, answer)) {
+            _tenantRead = null;
+          }
+        },
+      ),
+    );
+    return answer;
+  }
+
+  Future<pb.GetTenantResponse> _readTenant() async {
     try {
       final tenantId = await _tenants.resolve();
       return await pb.TenantServiceApi(_client).getTenant(
@@ -435,7 +474,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
       );
       return _checkoutUrl(body.checkoutUrl);
     } on ConnectException catch (error) {
-      throw _toFailure(error);
+      throw _toStartFailure(error);
     }
   }
 
@@ -463,7 +502,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
       );
       return _checkoutUrl(body.checkoutUrl);
     } on ConnectException catch (error) {
-      throw _toFailure(error);
+      throw _toStartFailure(error);
     }
   }
 
@@ -490,7 +529,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           );
       return _checkoutUrl(body.checkoutUrl);
     } on ConnectException catch (error) {
-      throw _toFailure(error);
+      throw _toStartFailure(error);
     }
   }
 
@@ -579,15 +618,25 @@ class HttpPurchaseRepository implements PurchaseRepository {
     }
   }
 
+  /// What the start of a sale refuses with. The offer behind it may be out of
+  /// date, and the screen reads it again, so the settings it was made from are
+  /// not kept.
+  PurchaseFailure _toStartFailure(ConnectException error) {
+    _tenantRead = null;
+    return _toFailure(error);
+  }
+
   /// What a tip start refuses with. An amount the tenant does not take is an
   /// `invalid_argument` on `amount`, and the release before answered it as a
   /// `failed_precondition`, which [_toFailure] reads as a sale the tenant is
   /// not making; both are the amount not being offered.
-  PurchaseFailure _toTipFailure(ConnectException error) =>
-      error.code == 'invalid_argument' &&
-          error.fieldViolations.contains('amount')
-      ? PurchaseFailure(PurchaseFailureKind.notSold, message: error.message)
-      : _toFailure(error);
+  PurchaseFailure _toTipFailure(ConnectException error) {
+    final failure = _toStartFailure(error);
+    return error.code == 'invalid_argument' &&
+            error.fieldViolations.contains('amount')
+        ? PurchaseFailure(PurchaseFailureKind.notSold, message: error.message)
+        : failure;
+  }
 
   /// Opens an intent for what [name] writes into the request: an episode or a
   /// pack.
@@ -614,7 +663,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
       }
       return _intent(body.intentId, body.productId);
     } on ConnectException catch (error) {
-      throw _toFailure(error);
+      throw _toStartFailure(error);
     }
   }
 
@@ -694,7 +743,7 @@ class HttpPurchaseRepository implements PurchaseRepository {
           );
       return _intent(body.intentId, body.productId);
     } on ConnectException catch (error) {
-      throw _toFailure(error);
+      throw _toStartFailure(error);
     }
   }
 

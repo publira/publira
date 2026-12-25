@@ -28,7 +28,10 @@ void main() {
 
   /// The repository as a reader holding [accessToken] — empty for a guest —
   /// on a device that buys through [store].
-  HttpPurchaseRepository repository({InAppPurchaseStore? store}) {
+  HttpPurchaseRepository repository({
+    InAppPurchaseStore? store,
+    DateTime Function() now = DateTime.now,
+  }) {
     final client = ConnectClient(
       baseUrl: server.baseUrl,
       accessToken: () => accessToken,
@@ -37,6 +40,7 @@ void main() {
       client: client,
       tenants: TenantResolver(client: client, tenantHost: 'localhost'),
       store: store,
+      now: now,
     );
   }
 
@@ -55,6 +59,76 @@ void main() {
 
   tearDown(() async {
     await server.close();
+  });
+
+  group('the tenant settings', () {
+    test('asked for together come from one read', () async {
+      server
+        ..acceptsPayments = true
+        ..acceptsPromotionCodes = true;
+      final purchases = repository();
+
+      await (
+        purchases.acceptsPayments(),
+        purchases.appPurchaseRoute(),
+        purchases.currency(),
+        purchases.invoice(),
+        purchases.paymentProviders(),
+        purchases.acceptsPromotionCodes(),
+      ).wait;
+
+      expect(server.requestsTo('GetTenant'), hasLength(1));
+    });
+
+    test('are read again half a minute later', () async {
+      var now = DateTime.utc(2026, 1, 1);
+      final purchases = repository(now: () => now);
+      expect(await purchases.currency(), 'JPY');
+
+      server.currency = 'USD';
+      now = now.add(const Duration(seconds: 29));
+      expect(await purchases.currency(), 'JPY');
+
+      now = now.add(const Duration(seconds: 1));
+      expect(await purchases.currency(), 'USD');
+      expect(server.requestsTo('GetTenant'), hasLength(2));
+    });
+
+    test('are read again once the clock was set back', () async {
+      var now = DateTime.utc(2026, 1, 2);
+      final purchases = repository(now: () => now);
+      expect(await purchases.currency(), 'JPY');
+
+      server.currency = 'USD';
+      now = DateTime.utc(2026, 1, 1);
+      expect(await purchases.currency(), 'USD');
+    });
+
+    test('are asked for again after a read that failed', () async {
+      final purchases = repository();
+      server.tenantStatus = HttpStatus.serviceUnavailable;
+      await expectLater(purchases.currency(), throwsA(isA<PurchaseFailure>()));
+
+      server.tenantStatus = HttpStatus.ok;
+      expect(await purchases.currency(), 'JPY');
+    });
+
+    test('are read again after the API refused a sale', () async {
+      accessToken = ConnectFixtureServer.memberAccessToken;
+      server.acceptsPayments = true;
+      final purchases = repository();
+      expect(await purchases.acceptsPayments(), isTrue);
+
+      server
+        ..acceptsPayments = false
+        ..checkoutStatus = HttpStatus.badRequest;
+      await expectLater(
+        purchases.startEpisodeCheckout(paidEpisodeId, locale: 'en'),
+        throwsA(isA<PurchaseFailure>()),
+      );
+
+      expect(await purchases.acceptsPayments(), isFalse);
+    });
   });
 
   test('the tenant names the currency it sells in', () async {
