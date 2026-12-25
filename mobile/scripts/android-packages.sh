@@ -10,11 +10,12 @@
 #   android-packages.sh install [--emulator]  installs them
 #
 # Both write to GITHUB_OUTPUT:
-#   plan     sdk-root; ndk and cmake, the versions, and ndk-installed and
-#            cmake-installed, whether the runner image already has them; with
-#            --emulator, system-image-dir, where the image lives under the
-#            SDK, system-image-key, a cache key part naming it, and its
-#            api-level, target, and arch for the emulator runner to boot
+#   plan     jdk, the Corretto release to set up; sdk-root; ndk and cmake, the
+#            versions, and ndk-installed and cmake-installed, whether the
+#            runner image already has them; with --emulator, system-image-dir,
+#            where the image lives under the SDK, system-image-key, a cache key
+#            part naming it, and its api-level, target, and arch for the
+#            emulator runner to boot
 #   install  with --emulator, emulator-revisions: the revisions of the
 #            emulator and the system image now installed
 set -euo pipefail
@@ -58,6 +59,7 @@ plan() {
   local emulator="$1" ndk
   ndk="$(flutter_ndk_version)"
   {
+    echo "jdk=${ANDROID_JDK_VERSION}"
     echo "sdk-root=${ANDROID_HOME}"
     echo "ndk=${ndk}"
     echo "ndk-installed=$(installed "ndk;${ndk}" && echo true || echo false)"
