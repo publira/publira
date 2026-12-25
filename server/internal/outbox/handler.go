@@ -8,7 +8,10 @@ import (
 	"log/slog"
 	"maps"
 	"slices"
+	"strings"
 	"sync"
+
+	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
@@ -117,6 +120,18 @@ type undeliverableError struct {
 func (e *undeliverableError) Error() string { return e.err.Error() }
 
 func (e *undeliverableError) Unwrap() error { return e.err }
+
+// eventTenant answers the tenant event belongs to, and a [Permanent] error when
+// its payload names another one or none. outbox_events_tenant_payload_check
+// already holds the two together, so a disagreement is a row written around the
+// producer, which no retry mends.
+func eventTenant(event dbmodels.OutboxEvent, payloadTenantID string) (uuid.UUID, error) {
+	tenantID, err := uuid.Parse(strings.TrimSpace(payloadTenantID))
+	if err != nil || !event.TenantID.Valid || tenantID != event.TenantID.UUID {
+		return uuid.Nil, Permanent(fmt.Errorf("%s payload does not name the tenant of its event", event.EventType))
+	}
+	return tenantID, nil
+}
 
 // logDroppedEvent records an event its handler completes without doing what it
 // was queued for, because what the event is about was deleted, or no longer

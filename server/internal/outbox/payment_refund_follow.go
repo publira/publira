@@ -52,12 +52,12 @@ func DecodePaymentRefundFollow(event dbmodels.OutboxEvent) (uuid.UUID, PaymentRe
 	if err := json.Unmarshal(event.Payload, &payload); err != nil {
 		return uuid.Nil, PaymentRefundFollowPayload{}, Permanent(fmt.Errorf("decode payment refund follow payload: %w", err))
 	}
-	if strings.TrimSpace(payload.Provider) == "" || strings.TrimSpace(payload.PaymentID) == "" {
-		return uuid.Nil, PaymentRefundFollowPayload{}, Permanent(errors.New("payment refund follow payload names no provider or payment"))
-	}
 	tenantID, err := eventTenant(event, payload.TenantID)
 	if err != nil {
 		return uuid.Nil, PaymentRefundFollowPayload{}, err
+	}
+	if strings.TrimSpace(payload.Provider) == "" || strings.TrimSpace(payload.PaymentID) == "" {
+		return uuid.Nil, PaymentRefundFollowPayload{}, Permanent(errors.New("payment refund follow payload names no provider or payment"))
 	}
 	return tenantID, payload, nil
 }

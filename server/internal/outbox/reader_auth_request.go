@@ -104,7 +104,7 @@ func NewReaderSignupRequestHandler(cfg EmailHandlerConfig) Handler {
 }
 
 func parseReaderSignup(event dbmodels.OutboxEvent, payload ReaderSignupRequestPayload) (readerSignup, error) {
-	tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+	tenantID, err := eventTenant(event, payload.TenantID)
 	if err != nil {
 		return readerSignup{}, err
 	}
@@ -243,9 +243,9 @@ func NewReaderPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode reader password reset request payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 
 		outcome, err := processUserPasswordReset(ctx, cfg.DB, event, tenantID, payload.Email, false,
@@ -343,9 +343,9 @@ func NewReaderEmailVerificationRequestHandler(cfg EmailHandlerConfig) Handler {
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode reader email verification request payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 
 		outcome, err := processReaderEmailVerification(ctx, cfg.DB, event, tenantID, payload.Email)

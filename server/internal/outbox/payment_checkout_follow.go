@@ -65,12 +65,12 @@ func DecodePaymentCheckoutFollow(event dbmodels.OutboxEvent) (uuid.UUID, Payment
 	if err := json.Unmarshal(event.Payload, &payload); err != nil {
 		return uuid.Nil, PaymentCheckoutFollowPayload{}, Permanent(fmt.Errorf("decode payment checkout follow payload: %w", err))
 	}
-	if strings.TrimSpace(payload.Provider) == "" || strings.TrimSpace(payload.CheckoutID) == "" {
-		return uuid.Nil, PaymentCheckoutFollowPayload{}, Permanent(errors.New("payment checkout follow payload names no provider or checkout"))
-	}
 	tenantID, err := eventTenant(event, payload.TenantID)
 	if err != nil {
 		return uuid.Nil, PaymentCheckoutFollowPayload{}, err
+	}
+	if strings.TrimSpace(payload.Provider) == "" || strings.TrimSpace(payload.CheckoutID) == "" {
+		return uuid.Nil, PaymentCheckoutFollowPayload{}, Permanent(errors.New("payment checkout follow payload names no provider or checkout"))
 	}
 	return tenantID, payload, nil
 }

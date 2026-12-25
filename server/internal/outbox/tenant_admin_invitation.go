@@ -45,12 +45,10 @@ func NewTenantAdminInvitationHandler(cfg EmailHandlerConfig) Handler {
 			return err
 		}
 
-		payload, err := decodeTenantAdminInvitationPayload(event)
+		payload, tenantID, invitationID, err := decodeTenantAdminInvitationPayload(event)
 		if err != nil {
 			return Permanent(err)
 		}
-		tenantID, _ := uuid.Parse(payload.TenantID)
-		invitationID, _ := uuid.Parse(payload.InvitationID)
 
 		tenant, err := queries.GetTenantByID(ctx, tenantID)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -110,22 +108,23 @@ func NewTenantAdminInvitationHandler(cfg EmailHandlerConfig) Handler {
 	}
 }
 
-func decodeTenantAdminInvitationPayload(event dbmodels.OutboxEvent) (TenantAdminInvitationPayload, error) {
+func decodeTenantAdminInvitationPayload(event dbmodels.OutboxEvent) (TenantAdminInvitationPayload, uuid.UUID, uuid.UUID, error) {
 	var payload TenantAdminInvitationPayload
 	if err := json.Unmarshal(event.Payload, &payload); err != nil {
-		return TenantAdminInvitationPayload{}, fmt.Errorf("decode tenant admin invitation payload: %w", err)
+		return TenantAdminInvitationPayload{}, uuid.Nil, uuid.Nil, fmt.Errorf("decode tenant admin invitation payload: %w", err)
 	}
-	tenantID, err := uuid.Parse(payload.TenantID)
-	if err != nil || !event.TenantID.Valid || tenantID != event.TenantID.UUID {
-		return TenantAdminInvitationPayload{}, errors.New("tenant admin invitation payload has an invalid tenant_id")
+	tenantID, err := eventTenant(event, payload.TenantID)
+	if err != nil {
+		return TenantAdminInvitationPayload{}, uuid.Nil, uuid.Nil, err
 	}
-	if _, err := uuid.Parse(payload.InvitationID); err != nil {
-		return TenantAdminInvitationPayload{}, errors.New("tenant admin invitation payload has an invalid invitation_id")
+	invitationID, err := uuid.Parse(payload.InvitationID)
+	if err != nil {
+		return TenantAdminInvitationPayload{}, uuid.Nil, uuid.Nil, errors.New("tenant admin invitation payload has an invalid invitation_id")
 	}
 	if strings.TrimSpace(payload.Token) == "" {
-		return TenantAdminInvitationPayload{}, errors.New("tenant admin invitation payload has an empty token")
+		return TenantAdminInvitationPayload{}, uuid.Nil, uuid.Nil, errors.New("tenant admin invitation payload has an empty token")
 	}
-	return payload, nil
+	return payload, tenantID, invitationID, nil
 }
 
 // resolveSMTPSettings answers the server a tenant's mail goes through: the

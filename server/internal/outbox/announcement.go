@@ -207,9 +207,9 @@ func announcementNotificationHandler(
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode announcement notification payload: %w", err))
 		}
-		tenantID, err := announcementTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		announcementID, err := uuid.Parse(strings.TrimSpace(payload.AnnouncementID))
 		if err != nil {
@@ -397,23 +397,6 @@ func announcementCategory(delivery string) (string, error) {
 	default:
 		return "", fmt.Errorf("announcement delivery %q is not one the fan-out knows", delivery)
 	}
-}
-
-// announcementTenantID takes the tenant from the event row and checks the
-// payload agrees. The table already enforces the pair, so a disagreement is a
-// row written around the producer.
-func announcementTenantID(event dbmodels.OutboxEvent, payloadTenantID string) (uuid.UUID, error) {
-	if !event.TenantID.Valid {
-		return uuid.Nil, errors.New("announcement notification event carries no tenant")
-	}
-	parsed, err := uuid.Parse(strings.TrimSpace(payloadTenantID))
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("announcement notification payload tenant_id is invalid: %w", err)
-	}
-	if parsed != event.TenantID.UUID {
-		return uuid.Nil, errors.New("announcement notification payload tenant_id does not match the event")
-	}
-	return event.TenantID.UUID, nil
 }
 
 func logAnnouncement(ctx context.Context, logger *slog.Logger, message string, event dbmodels.OutboxEvent, attrs ...any) {

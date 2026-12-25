@@ -431,9 +431,9 @@ func NewReaderPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler 
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode reader password changed notice email payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		readerID, err := uuid.Parse(payload.UserID)
 		if err != nil {
@@ -491,9 +491,9 @@ func NewReaderSignInMethodChangedNoticeEmailHandler(cfg EmailHandlerConfig) Hand
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode reader sign-in method changed notice email payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		readerID, err := uuid.Parse(payload.UserID)
 		if err != nil {
@@ -584,9 +584,9 @@ func NewReaderSignupAttemptNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode reader signup attempt notice email payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		readerID, err := uuid.Parse(payload.UserID)
 		if err != nil {
@@ -657,7 +657,7 @@ func readerSignupAttemptNoticeEmailRequest(delivery tenantDelivery, accountState
 // by both the event and its payload — the table's own check constraint requires
 // them to agree — and its token_id points at a row the handler can reload.
 func tenantAuthEventIDs(event dbmodels.OutboxEvent, tenantID, tokenID string) (uuid.UUID, uuid.UUID, error) {
-	parsedTenant, err := tenantAuthEventTenantID(event, tenantID)
+	parsedTenant, err := eventTenant(event, tenantID)
 	if err != nil {
 		return uuid.Nil, uuid.Nil, err
 	}
@@ -666,17 +666,6 @@ func tenantAuthEventIDs(event dbmodels.OutboxEvent, tenantID, tokenID string) (u
 		return uuid.Nil, uuid.Nil, fmt.Errorf("%s payload has an invalid token_id", event.EventType)
 	}
 	return parsedTenant, parsedToken, nil
-}
-
-// tenantAuthEventTenantID is the half of the check above that an event naming
-// no token row still owes: the tenant is named by the event and by its payload
-// alike, which is what the table's own check constraint requires.
-func tenantAuthEventTenantID(event dbmodels.OutboxEvent, tenantID string) (uuid.UUID, error) {
-	parsedTenant, err := uuid.Parse(tenantID)
-	if err != nil || !event.TenantID.Valid || parsedTenant != event.TenantID.UUID {
-		return uuid.Nil, fmt.Errorf("%s payload has an invalid tenant_id", event.EventType)
-	}
-	return parsedTenant, nil
 }
 
 // tenantDelivery is what every tenant-scoped auth mail needs beyond its own

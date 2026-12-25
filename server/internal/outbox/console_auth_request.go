@@ -51,9 +51,9 @@ func NewAdminPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode admin password reset request payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 
 		outcome, err := processUserPasswordReset(ctx, cfg.DB, event, tenantID, payload.Email, true,

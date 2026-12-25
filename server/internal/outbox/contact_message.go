@@ -189,16 +189,15 @@ type contactMessageStaffEmailCursor struct {
 }
 
 // contactMessageStaffEmailIDs takes the tenant from the event row and checks
-// the payload agrees. The table already enforces the pair, so a disagreement is
-// a row written around the producer.
+// the payload agrees, as every tenant-scoped mail does.
 func contactMessageStaffEmailIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UUID, uuid.NullUUID, error) {
 	var payload ContactMessageStaffEmailPayload
 	if err := json.Unmarshal(event.Payload, &payload); err != nil {
 		return uuid.Nil, uuid.Nil, uuid.NullUUID{}, fmt.Errorf("decode contact message staff email payload: %w", err)
 	}
-	tenantID, err := uuid.Parse(strings.TrimSpace(payload.TenantID))
-	if err != nil || !event.TenantID.Valid || tenantID != event.TenantID.UUID {
-		return uuid.Nil, uuid.Nil, uuid.NullUUID{}, errors.New("contact message staff email payload has an invalid tenant_id")
+	tenantID, err := eventTenant(event, payload.TenantID)
+	if err != nil {
+		return uuid.Nil, uuid.Nil, uuid.NullUUID{}, err
 	}
 	messageID, err := uuid.Parse(strings.TrimSpace(payload.MessageID))
 	if err != nil {
