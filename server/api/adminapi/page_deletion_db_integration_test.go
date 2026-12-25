@@ -93,6 +93,8 @@ func (f *pageDeletionFixture) delete(as adminDBTenant, page testutil.Page) error
 // refresh, and is named in the audit log by its title and its slug. Another
 // page stays as it was.
 func TestDBDeletePageTakesItsTranslationsAndVersions(t *testing.T) {
+	t.Parallel()
+
 	f := newPageDeletionFixture(t, newReaderIconDBEnv(t))
 	tenantID := f.admin.Tenant.ID
 	page := f.page(t, "Old campaign", false)

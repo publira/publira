@@ -637,6 +637,8 @@ func TestDBUpdateTenantCoinSettingsKeepsWhatBalancesAreCountedIn(t *testing.T) {
 // changes the settings drops the cached series and episode reads, and one that
 // changes nothing drops nothing.
 func TestDBUpdateTenantCoinSettingsDropsTheCachedEpisodePrices(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	f := &coinFixture{env: env, admin: env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")}
 	f.allowCoins(t, true)
@@ -662,6 +664,8 @@ func TestDBUpdateTenantCoinSettingsDropsTheCachedEpisodePrices(t *testing.T) {
 // write that changes what readers are offered drops that read, and an update
 // that stores nothing new drops nothing.
 func TestDBCoinPackWritesDropTheCachedCoins(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	f := &coinFixture{env: env, admin: env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")}
 	want := []string{"tenant:" + f.admin.Tenant.ID.String() + ":series:detail"}

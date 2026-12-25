@@ -38,6 +38,8 @@ func assertCreatorPageSettings(t *testing.T, got *publiraadminv1.GetTenantCreato
 // what the columns would store, and a save that turns sales on while the
 // pages stay off is kept.
 func TestDBTenantCreatorPageSettingsRoundTrip(t *testing.T) {
+	t.Parallel()
+
 	// newReaderIconDBEnv sets the revalidation URL, which is process-wide, so
 	// this test stays serial.
 	env := newReaderIconDBEnv(t)

@@ -89,7 +89,6 @@ func expectTenantCurrencyLock(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 
 func newPaymentAdminServer(t *testing.T, logs *bytes.Buffer) (*httptest.Server, sqlmock.Sqlmock) {
 	t.Helper()
-	disableRevalidationUnlessRecorded(t)
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatalf("sqlmock.New: %v", err)

@@ -701,6 +701,8 @@ func TestDBUploadCampaignBannerAspectImageReplacesOnlyThatRatio(t *testing.T) {
 // The band a site caches holds published banners only, so a write owes it a
 // drop when the banner was published before it or is after it, and only then.
 func TestDBCampaignBannerWritesDropTheBandOnlyForAPublishedBanner(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	client := env.campaignBannerClient()

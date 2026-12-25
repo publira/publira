@@ -91,6 +91,8 @@ func (f *seriesDeletionFixture) indexSyncsQueued(t *testing.T, kind string, id u
 // storefront's cached pages owing a refresh, and is named in the audit log by
 // its title. Another series and the deleted series' label stay as they were.
 func TestDBDeleteSeriesTakesWhatIsItsOwn(t *testing.T) {
+	t.Parallel()
+
 	f := newSeriesDeletionFixture(t, newReaderIconDBEnv(t))
 	tenantID := f.admin.Tenant.ID
 	series := f.series(t, "Series to delete")

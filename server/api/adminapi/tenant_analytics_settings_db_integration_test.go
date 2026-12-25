@@ -412,6 +412,8 @@ func TestDBTenantAnalyticsSettingsRequireTenantAdmin(t *testing.T) {
 // Every change drops the storefront's cache of the tag, and saving what the
 // tenant already has changes nothing and drops nothing.
 func TestDBTenantAnalyticsSettingsRevalidateTheStorefrontTag(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TASTENANT01", "analytics-revalidate.example.com", "Revalidate", "TASADMIN001", "admin@analytics-revalidate.example.com")
 	tag := "tenant:" + tenant.Tenant.ID.String() + ":analytics-settings"

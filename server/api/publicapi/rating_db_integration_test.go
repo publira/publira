@@ -97,6 +97,8 @@ func TestDBRateEpisodeStoresTheWholeRatingInSingleMode(t *testing.T) {
 // details of every other series the tenant has stay cached, and a press that
 // raises nothing drops nothing at all.
 func TestDBRateEpisodeRevalidatesOnlyTheRatedSeries(t *testing.T) {
+	t.Parallel()
+
 	env := newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, db *sql.DB) {
 		api.reval = recordingRequester(t, db)
 	})

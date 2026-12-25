@@ -81,6 +81,8 @@ func (f *labelDeletionFixture) promotionCode(t *testing.T, labelID uuid.UUID, de
 // label pages owing a refresh, and is named in the audit log by its name.
 // Another label stays as it was.
 func TestDBDeleteLabelTakesWhatIsItsOwn(t *testing.T) {
+	t.Parallel()
+
 	f := newLabelDeletionFixture(t, newReaderIconDBEnv(t))
 	tenantID := f.admin.Tenant.ID
 	label := f.label(t, "Label with a typo")

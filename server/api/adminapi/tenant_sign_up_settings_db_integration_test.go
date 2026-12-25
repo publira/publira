@@ -30,6 +30,8 @@ func updateDBSignUpSettings(env *adminDBEnv, tenant adminDBTenant, settings *pub
 }
 
 func TestDBSignUpSettingsAreStoredTrimmedAuditedAndRevalidated(t *testing.T) {
+	t.Parallel()
+
 	env := newReaderIconDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 

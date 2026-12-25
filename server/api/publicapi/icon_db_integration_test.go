@@ -120,6 +120,8 @@ func iconURL(t *testing.T, variants []*publirattypesv1.UserIconVariant) string {
 }
 
 func TestDBUploadMyIconSetsReplacesAndRemovesTheReadersIcon(t *testing.T) {
+	t.Parallel()
+
 	store := &iconStore{}
 	env := newIconDBEnv(t, openReaderGuards(), store)
 	tenant := env.seedTenant(t, "ICONTENANT", "icon.example.com", "Icon Tenant")
@@ -188,6 +190,8 @@ func TestDBUploadMyIconSetsReplacesAndRemovesTheReadersIcon(t *testing.T) {
 }
 
 func TestDBMyIconRefusesACallerWithNoSession(t *testing.T) {
+	t.Parallel()
+
 	env := newIconDBEnv(t, openReaderGuards(), &iconStore{})
 	tenant := env.seedTenant(t, "ICONANON", "icon-anon.example.com", "Icon Tenant")
 
@@ -212,6 +216,8 @@ func TestDBMyIconRefusesACallerWithNoSession(t *testing.T) {
 // request names another, so one reader's upload or removal leaves every other
 // reader's icon as it was.
 func TestDBMyIconLeavesEveryOtherReadersIconAlone(t *testing.T) {
+	t.Parallel()
+
 	env := newIconDBEnv(t, openReaderGuards(), &iconStore{})
 	tenant := env.seedTenant(t, "ICONPAIR", "icon-pair.example.com", "Icon Tenant")
 	owner := env.PG.SeedEndUser(t, tenant.ID, "ICONOWNER", "icon-owner@example.com", "Icon Owner")
@@ -234,6 +240,8 @@ func TestDBMyIconLeavesEveryOtherReadersIconAlone(t *testing.T) {
 // included, so a client that keeps the icon in its session has it from the
 // sign-in on rather than from the next GetMe.
 func TestDBLoginAnswersWithTheReadersIcon(t *testing.T) {
+	t.Parallel()
+
 	env := newIconDBEnv(t, openReaderGuards(), &iconStore{})
 	tenant := env.seedTenant(t, "ICONLOGIN", "icon-login.example.com", "Icon Tenant")
 	withIcon := env.PG.SeedEndUser(t, tenant.ID, "ICONSIGNIN", "icon-login-with@example.com", "Icon Reader")
@@ -259,6 +267,8 @@ func TestDBLoginAnswersWithTheReadersIcon(t *testing.T) {
 }
 
 func TestDBUploadMyIconRefusesAnUploadItCannotStore(t *testing.T) {
+	t.Parallel()
+
 	env := newIconDBEnv(t, openReaderGuards(), &iconStore{})
 	tenant := env.seedTenant(t, "ICONBAD", "icon-bad.example.com", "Icon Tenant")
 	reader := env.PG.SeedEndUser(t, tenant.ID, "ICONBADUSER", "icon-bad@example.com", "Icon Reader")
@@ -292,6 +302,8 @@ func TestDBUploadMyIconRefusesAnUploadItCannotStore(t *testing.T) {
 }
 
 func TestDBUploadMyIconRefusesWhileThePlatformHasNoObjectStore(t *testing.T) {
+	t.Parallel()
+
 	env := newIconDBEnv(t, openReaderGuards(), nil)
 	tenant := env.seedTenant(t, "ICONNOST", "icon-nostore.example.com", "Icon Tenant")
 	reader := env.PG.SeedEndUser(t, tenant.ID, "ICONNOSTUSER", "icon-nostore@example.com", "Icon Reader")
@@ -305,6 +317,8 @@ func TestDBUploadMyIconRefusesWhileThePlatformHasNoObjectStore(t *testing.T) {
 // An upload and a removal spend the same allowance, so alternating the two is
 // no way around it.
 func TestDBMyIconChargesTheIconChangeLimit(t *testing.T) {
+	t.Parallel()
+
 	guards := guardsWith(func(policy *platformpolicy.Policy) {
 		policy.IconChange = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 2}
 	})
@@ -324,6 +338,8 @@ func TestDBMyIconChargesTheIconChangeLimit(t *testing.T) {
 }
 
 func TestDBListEpisodeCommentsCarriesTheAuthorsIcon(t *testing.T) {
+	t.Parallel()
+
 	env := newIconDBEnv(t, openReaderGuards(), &iconStore{})
 	tenant := env.seedTenant(t, "ICONCMT", "icon-comment.example.com", "Icon Tenant")
 	withIcon := env.PG.SeedEndUser(t, tenant.ID, "ICONCMTWITH", "icon-with@example.com", "Reader With Icon")

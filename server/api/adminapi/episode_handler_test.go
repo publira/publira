@@ -1361,7 +1361,7 @@ func TestUpdateEpisodePublishSchedulePublishesAtOnceWhenTheTimeHasPassed(t *test
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	scheduledAt := now.Add(-time.Hour).Truncate(time.Second)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	mock.ExpectBegin()
 	expectEpisodeReviewNotRequired(mock, tenantID)
@@ -1399,12 +1399,12 @@ func TestUpdateEpisodePublishSchedulePublishesAtOnceWhenTheTimeHasPassed(t *test
 // publishing it, so its followers are not told about an episode with nothing
 // to read: the scheduled publication job publishes it once a page is there.
 func TestUpdateEpisodePublishScheduleSchedulesAnEpisodeWithNoPagesWhenTheTimeHasPassed(t *testing.T) {
-	newRevalidateRecorder(t)
+	revalidations := newRevalidateRecorder(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	scheduledAt := now.Add(-time.Hour).Truncate(time.Second)
-	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now)
+	client, mock, sessionToken := newEpisodeClient(t, tenantID, userID, now, revalidations.attach)
 
 	mock.ExpectBegin()
 	expectEpisodeReviewNotRequired(mock, tenantID)
@@ -1552,9 +1552,10 @@ func newEpisodeClient(
 	t *testing.T,
 	tenantID, userID uuid.UUID,
 	now time.Time,
+	configure ...func(*adminServer),
 ) (publiraadminv1connect.AdminSeriesServiceClient, sqlmock.Sqlmock, string) {
 	t.Helper()
-	testServer, mock := newTestAdminServer(t)
+	testServer, mock := newTestAdminServer(t, configure...)
 	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)

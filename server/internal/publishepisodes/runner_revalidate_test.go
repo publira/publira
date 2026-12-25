@@ -18,15 +18,16 @@ import (
 // order by latest update sorts on the newest published episode, and the
 // free-episode counts count the published ones.
 func TestPublishRecordsTheDropOfTheSeriesDetailAndLists(t *testing.T) {
-	pg, env := newPublishTestEnv(t)
+	t.Parallel()
+
+	pg, env := newIsolatedPublishTestEnv(t)
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 
 	// The requester only records here: it has no pool to mark a send done on,
 	// which is how the worker runs it, so the target is never called.
-	t.Setenv("PUBLIRA_WEB_STOREFRONT_INTERNAL_URL", "http://web-storefront.invalid")
-	client, err := revalidate.NewClient("test-revalidate-token-at-least-32-bytes", logger)
+	client, err := revalidate.NewClientWithTargets("test-revalidate-token-at-least-32-bytes", revalidate.Targets{WebStorefrontURL: "http://web-storefront.invalid"}, logger)
 	if err != nil {
-		t.Fatalf("revalidate.NewClient: %v", err)
+		t.Fatalf("revalidate.NewClientWithTargets: %v", err)
 	}
 	reval := revalidate.NewRequester(revalidate.RequesterConfig{
 		Client:  client,

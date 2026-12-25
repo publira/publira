@@ -11,11 +11,9 @@ import (
 	"image/color"
 	"image/jpeg"
 	"log/slog"
-	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -44,9 +42,9 @@ const (
 	testUserPublicID = "USER001"
 )
 
-func newTestAdminServer(t *testing.T) (*httptest.Server, sqlmock.Sqlmock) {
+func newTestAdminServer(t *testing.T, configure ...func(*adminServer)) (*httptest.Server, sqlmock.Sqlmock) {
 	t.Helper()
-	return newTestAdminServerWithStorage(t, &testStorageProvider{})
+	return newTestAdminServerWithStorage(t, &testStorageProvider{}, configure...)
 }
 
 // newTestAdminServerWithStorage builds the same server against a chosen
@@ -55,7 +53,6 @@ func newTestAdminServer(t *testing.T) (*httptest.Server, sqlmock.Sqlmock) {
 // serving.
 func newTestAdminServerWithStorage(t *testing.T, provider storage.Provider, configure ...func(*adminServer)) (*httptest.Server, sqlmock.Sqlmock) {
 	t.Helper()
-	disableRevalidationUnlessRecorded(t)
 	db, mock, err := sqlmock.New()
 	if err != nil {
 		t.Fatalf("sqlmock.New: %v", err)
@@ -63,14 +60,7 @@ func newTestAdminServerWithStorage(t *testing.T, provider storage.Provider, conf
 	t.Cleanup(func() {
 		_ = db.Close()
 	})
-	completions, _, err := sqlmock.New()
-	if err != nil {
-		t.Fatalf("sqlmock.New: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = completions.Close()
-	})
-	api, err := newTestAPI(db, completions, dbmodels.New(db), provider, slog.Default(), nil, nil)
+	api, err := newTestAPI(db, dbmodels.New(db), provider, slog.Default(), nil, nil)
 	if err != nil {
 		t.Fatalf("new admin handler: %v", err)
 	}
@@ -93,53 +83,28 @@ func newTestHandler(
 	encryptor emailsettings.SecretManager,
 	tester internalsmtp.Tester,
 ) (http.Handler, error) {
-	api, err := newTestAPI(db, nil, queries, storageProvider, logger, encryptor, tester)
+	api, err := newTestAPI(db, queries, storageProvider, logger, encryptor, tester)
 	if err != nil {
 		return nil, err
 	}
 	return handlerFromServer(api.server), nil
 }
 
-// newTestAPI is newTestHandler's server, with completions as the database the
-// revalidate requester marks a sent invalidation done on; nil leaves it on db.
-//
-// The completion runs on the requester's own goroutine once the recorder has
-// answered, while the handler goes on with what it does after its commit on
-// db, whose sqlmock expectations are ordered. Sharing db, whichever of the two
-// reaches it first takes the expectation the other was owed, so a test that
-// expects a statement after the commit passes or fails on scheduling alone.
-// On a database of its own the completion finds no expectation and gives up,
-// which costs nothing: marking an invalidation done is tested where the
-// requester is defined. Its logger is silenced so the failure is not mistaken
-// for the handler's.
+// newTestAPI is newTestHandler's server. Revalidation is off in it until a test
+// turns it on with [revalidateRecorder.attach].
 func newTestAPI(
 	db *sql.DB,
-	completions *sql.DB,
 	queries Querier,
 	storageProvider storage.Provider,
 	logger *slog.Logger,
 	encryptor emailsettings.SecretManager,
 	tester internalsmtp.Tester,
 ) (*API, error) {
-	// The client is built from the environment the way the process builds its
-	// own, which is what lets newRevalidateRecorder turn it on.
-	reval, err := revalidate.NewClient(os.Getenv("PUBLIRA_REVALIDATE_TOKEN"), logger)
-	if err != nil {
-		return nil, err
-	}
-	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, testutil.TokenManager(), reval, nil, openMailGuard())
+	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, testutil.TokenManager(), nil, nil, openMailGuard())
 	if err != nil {
 		return nil, err
 	}
 	api.server.acquireTenantConn = acquireMockTenantConn
-	if completions != nil {
-		api.server.reval = revalidate.NewRequester(revalidate.RequesterConfig{
-			Client:  reval,
-			Queries: queries,
-			DB:      completions,
-			Logger:  slog.New(slog.DiscardHandler),
-		})
-	}
 	return api, nil
 }
 
@@ -164,21 +129,19 @@ func openMailGuard() *mailguard.Guard {
 	return mailGuardWith(platformpolicy.HourDay{PerHour: 1000, PerDay: 1000}, platformpolicy.HourDay{PerHour: 1000, PerDay: 1000})
 }
 
-// testRevalidateToken is what tells a server built for a test that revalidates
-// from one that does not.
+// testRevalidateToken is long enough for [revalidate.NewClientWithTargets] to
+// accept.
 const testRevalidateToken = "test-revalidate-token-at-least-32-bytes"
 
-// revalidateTargets maps each web app a write is sent to onto the variable
-// that points the client at it.
-var revalidateTargets = map[string]string{
-	"web-storefront": "PUBLIRA_WEB_STOREFRONT_INTERNAL_URL",
-	"web-admin":      "PUBLIRA_WEB_ADMIN_INTERNAL_URL",
-	"web-platform":   "PUBLIRA_WEB_PLATFORM_INTERNAL_URL",
-}
+// revalidatedApps names each web app a write is sent to.
+var revalidatedApps = []string{"web-admin", "web-platform", "web-storefront"}
 
 // revalidateRecorder stands in for the Next.js apps and collects the tags the
 // handlers ask each of them to drop.
 type revalidateRecorder struct {
+	client      *revalidate.Client
+	completions *sql.DB
+
 	mu   sync.Mutex
 	tags map[string][]string
 }
@@ -211,11 +174,11 @@ func (r *revalidateRecorder) waitForTags(t *testing.T, want []string) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("revalidated tags = %v, want %v for each of %v", got, want, slices.Sorted(maps.Keys(revalidateTargets)))
+	t.Fatalf("revalidated tags = %v, want %v for each of %v", got, want, revalidatedApps)
 }
 
 func everyTargetGot(got map[string][]string, want []string) bool {
-	for app := range revalidateTargets {
+	for _, app := range revalidatedApps {
 		if !slices.Equal(got[app], want) {
 			return false
 		}
@@ -223,28 +186,15 @@ func everyTargetGot(got map[string][]string, want []string) bool {
 	return true
 }
 
-// disableRevalidationUnlessRecorded turns revalidation off for every test that
-// did not ask for it with [newRevalidateRecorder]. The development environment
-// sets PUBLIRA_REVALIDATE_TOKEN, and a server that picked it up would record an
-// outbox event no expectation covers — so the same test would pass in CI and
-// fail on a developer's machine.
-func disableRevalidationUnlessRecorded(t *testing.T) {
-	t.Helper()
-	if os.Getenv("PUBLIRA_REVALIDATE_TOKEN") != testRevalidateToken {
-		t.Setenv("PUBLIRA_REVALIDATE_TOKEN", "")
-	}
-}
-
-// newRevalidateRecorder points the three revalidate targets at one recording
-// server, each under a path of its own so the recorder can tell them apart, and
-// configures the token that turns the client on. The handler reads this
-// environment when it is built, so call this before newTestAdminServer.
+// newRevalidateRecorder stands one recording server in for the three web apps,
+// each under a path of its own so the recorder can tell them apart. A server
+// sends to it once it is given [revalidateRecorder.attach].
 func newRevalidateRecorder(t *testing.T) *revalidateRecorder {
 	t.Helper()
 	recorder := &revalidateRecorder{tags: map[string][]string{}}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		app, _, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
-		if _, ok := revalidateTargets[app]; !ok {
+		if !slices.Contains(revalidatedApps, app) {
 			t.Errorf("revalidate request to %s, which names no web app", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -262,11 +212,45 @@ func newRevalidateRecorder(t *testing.T) *revalidateRecorder {
 		recorder.mu.Unlock()
 	}))
 	t.Cleanup(server.Close)
-	t.Setenv("PUBLIRA_REVALIDATE_TOKEN", testRevalidateToken)
-	for app, env := range revalidateTargets {
-		t.Setenv(env, server.URL+"/"+app)
+	client, err := revalidate.NewClientWithTargets(testRevalidateToken, revalidate.Targets{
+		WebStorefrontURL: server.URL + "/web-storefront",
+		WebAdminURL:      server.URL + "/web-admin",
+		WebPlatformURL:   server.URL + "/web-platform",
+	}, slog.Default())
+	if err != nil {
+		t.Fatalf("revalidate.NewClientWithTargets: %v", err)
 	}
+	recorder.client = client
+	completions, _, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("sqlmock.New: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = completions.Close()
+	})
+	recorder.completions = completions
 	return recorder
+}
+
+// attach turns revalidation on in server, with the recorder as the web apps its
+// writes are sent to. It is a configure argument of newTestAdminServer.
+//
+// The requester marks a sent invalidation done on its own goroutine once the
+// recorder has answered, while the handler goes on with what it does after its
+// commit on the server's database, whose sqlmock expectations are ordered.
+// Sharing that database, whichever of the two reaches it first takes the
+// expectation the other was owed, so a test that expects a statement after the
+// commit passes or fails on scheduling alone. On a database of its own the
+// completion finds no expectation and gives up, which costs nothing: marking an
+// invalidation done is tested where the requester is defined. Its logger is
+// silenced so the failure is not mistaken for the handler's.
+func (r *revalidateRecorder) attach(server *adminServer) {
+	server.reval = revalidate.NewRequester(revalidate.RequesterConfig{
+		Client:  r.client,
+		Queries: dbmodels.New(server.db),
+		DB:      r.completions,
+		Logger:  slog.New(slog.DiscardHandler),
+	})
 }
 
 type testStorageProvider struct{}

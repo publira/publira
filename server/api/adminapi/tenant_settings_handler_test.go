@@ -107,7 +107,7 @@ func TestUpdateTenantTimezonePersistsIANAName(t *testing.T) {
 // between them.
 func TestUpdateTenantTimezoneRecordsItsInvalidationBeforeCommitting(t *testing.T) {
 	revalidations := newRevalidateRecorder(t)
-	ts, mock := newTestAdminServer(t)
+	ts, mock := newTestAdminServer(t, revalidations.attach)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
@@ -141,8 +141,8 @@ func TestUpdateTenantTimezoneRecordsItsInvalidationBeforeCommitting(t *testing.T
 // A save whose cache drop cannot be recorded is rolled back rather than
 // committed with nothing owing the drop.
 func TestUpdateTenantTimezoneRollsBackWhenItsInvalidationCannotBeRecorded(t *testing.T) {
-	newRevalidateRecorder(t)
-	ts, mock := newTestAdminServer(t)
+	revalidations := newRevalidateRecorder(t)
+	ts, mock := newTestAdminServer(t, revalidations.attach)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())

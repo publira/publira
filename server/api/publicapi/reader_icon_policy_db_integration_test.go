@@ -85,6 +85,8 @@ func requireReaderIconNotAllowed(t *testing.T, rpc string, err error) {
 // upload, a preset under preset, neither under disabled, and a removal under
 // all three.
 func TestDBEachReaderIconPolicyAcceptsExactlyItsIconOperations(t *testing.T) {
+	t.Parallel()
+
 	env := newIconDBEnv(t, openReaderGuards(), &iconStore{})
 
 	for _, tc := range []struct {
@@ -139,6 +141,8 @@ func TestDBEachReaderIconPolicyAcceptsExactlyItsIconOperations(t *testing.T) {
 // place of an upload they showed; a preset the tenant does not hold is not
 // found; and once the preset is deleted the reader is left with the fallback.
 func TestDBSelectMyIconShowsThePresetUntilItIsDeleted(t *testing.T) {
+	t.Parallel()
+
 	env := newIconDBEnv(t, openReaderGuards(), &iconStore{})
 	tenant := env.seedTenant(t, "RISTENANT", "reader-icon-select.example.com", "Icon Select")
 	other := env.seedTenant(t, "RISOTHER", "reader-icon-select-other.example.com", "Other")
