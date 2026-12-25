@@ -111,6 +111,14 @@ func workerConfigWithoutDependencies() outbox.Config {
 		nil, nil, nil, nil)
 }
 
+// The test event's payload can tell its handler to fail, so only a test
+// registers it.
+func TestWorkerHandlesNoTestEvent(t *testing.T) {
+	if _, ok := workerConfigWithoutDependencies().Handlers.Lookup(outbox.EventTypeTest); ok {
+		t.Fatalf("%s has a handler, want it registered by tests alone", outbox.EventTypeTest)
+	}
+}
+
 // The worker drops an event registered as a message while its tenant is
 // suspended, and runs every other one. Moving a type between the two lists is
 // a decision about what a suspended tenant's readers and staff receive, so it
@@ -218,9 +226,6 @@ func TestReadmeListsTheRegisteredEventTypes(t *testing.T) {
 	}
 
 	for _, eventType := range workerConfigWithoutDependencies().Handlers.EventTypes() {
-		if eventType == outbox.EventTypeTest {
-			continue
-		}
 		if n := listed[eventType]; n != 1 {
 			t.Errorf("%s is registered and listed %d times in the README, want once", eventType, n)
 		}
@@ -242,9 +247,6 @@ func TestWorkerWithoutItsDependenciesBlocksEveryEvent(t *testing.T) {
 
 	switchedOff := []string{outbox.EventTypeNextCacheRevalidation, outbox.EventTypeCatalogIndexSync}
 	for _, eventType := range cfg.Handlers.EventTypes() {
-		if eventType == outbox.EventTypeTest {
-			continue
-		}
 		t.Run(eventType, func(t *testing.T) {
 			handle, _ := cfg.Handlers.Lookup(eventType)
 			err := handle(t.Context(), dbmodels.OutboxEvent{

@@ -85,7 +85,7 @@ func TestWorkerRetriesTenantAdminInvitationEmail(t *testing.T) {
 	}
 
 	mailer := &retryingInvitationMailer{}
-	handlers := outbox.DefaultRegistry()
+	handlers := outbox.NewRegistry()
 	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: invitationRendererStub{},
 	}))

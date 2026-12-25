@@ -16,8 +16,10 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
 
-// EventTypeTest exists so the queue, retries, and restart recovery can be
-// tested without a business handler.
+// EventTypeTest is a test fixture: the queue, retries, and restart recovery
+// are tested with it instead of a business event. Nothing in production writes
+// it and `publira worker` has no handler for it, so a test that wants it run
+// registers [HandleTestEvent] itself.
 const EventTypeTest = "outbox_test"
 
 // Handler runs the side effect for one claimed outbox event. It must be
@@ -203,14 +205,6 @@ type Registry struct {
 
 func NewRegistry() *Registry {
 	return &Registry{handlers: make(map[string]Handler), messages: make(map[string]bool)}
-}
-
-// DefaultRegistry registers the test event used by the worker's own
-// tests.
-func DefaultRegistry() *Registry {
-	r := NewRegistry()
-	r.Register(EventTypeTest, HandleTestEvent)
-	return r
 }
 
 // Register installs handler for eventType, which the worker runs whatever

@@ -99,7 +99,8 @@ func tracer() trace.Tracer {
 // minute.
 type Config struct {
 	Logger *slog.Logger
-	// Handlers maps event_type to work. Nil becomes [DefaultRegistry].
+	// Handlers maps event_type to work. Nil handles no type, so every event is
+	// left for a worker that does.
 	Handlers *Registry
 	// DrainInterval is how often the leader enqueues an outbox.drain job.
 	DrainInterval time.Duration
@@ -175,7 +176,7 @@ func (c Config) withDefaults() Config {
 		c.Logger = slog.Default()
 	}
 	if c.Handlers == nil {
-		c.Handlers = DefaultRegistry()
+		c.Handlers = NewRegistry()
 	}
 	if c.DrainInterval <= 0 {
 		c.DrainInterval = defaultDrainInterval

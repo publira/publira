@@ -876,8 +876,14 @@ func insertTestEvent(
 	return event
 }
 
+// startTestWorker starts a worker that polls fast enough for a test. One given
+// no handlers handles [outbox.EventTypeTest] alone.
 func startTestWorker(t *testing.T, db *sql.DB, cfg outbox.Config) *outbox.Worker {
 	t.Helper()
+	if cfg.Handlers == nil {
+		cfg.Handlers = outbox.NewRegistry()
+		cfg.Handlers.Register(outbox.EventTypeTest, outbox.HandleTestEvent)
+	}
 	cfg.DrainInterval = 50 * time.Millisecond
 	if cfg.ReclaimInterval == 0 {
 		cfg.ReclaimInterval = 50 * time.Millisecond

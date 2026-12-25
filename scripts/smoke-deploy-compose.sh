@@ -180,11 +180,14 @@ expect_ready() {
 expect_ready 8000 db.public db.admin db.platform
 expect_ready 8003 db.outbox db.ticker db.content_stats
 
-# The Outbox drain runs in `server`: an `outbox_test` entry, which its handler
-# completes without a side effect, is done once the drain has claimed it.
+# The Outbox drain runs in `server`: an entry that removes the notifications of
+# an episode, here one that does not exist so there is nothing to remove, is
+# done once the drain has claimed it.
 event_id="$(compose exec -T postgres psql -U postgres -d publira -v ON_ERROR_STOP=1 -qtA -c "
-  INSERT INTO outbox_events (id, event_type, idempotency_key)
-  VALUES (gen_random_uuid(), 'outbox_test', 'deploy-smoke')
+  INSERT INTO outbox_events (id, tenant_id, event_type, payload, idempotency_key)
+  SELECT gen_random_uuid(), id, 'episode_notifications_removal',
+    jsonb_build_object('tenant_id', id, 'episode_id', 'deploy-smoke'), 'deploy-smoke'
+  FROM tenants ORDER BY id LIMIT 1
   RETURNING id")"
 deadline=$((SECONDS + timeout))
 event_status=""
@@ -194,7 +197,7 @@ while [ "${SECONDS}" -lt "${deadline}" ]; do
   sleep 2
 done
 if [ "${event_status}" != "done" ]; then
-  echo "[deploy-smoke] ERROR: the outbox_test entry is ${event_status:-missing}, want done" >&2
+  echo "[deploy-smoke] ERROR: the episode_notifications_removal entry is ${event_status:-missing}, want done" >&2
   exit 1
 fi
 echo "[deploy-smoke] ok: server answers the readiness of both processes and drains the Outbox"

@@ -537,10 +537,19 @@ func TestWorkerReplicasSplitTheQueues(t *testing.T) {
 				drain = startDrain()
 			}
 
+			// The removal of an episode's notifications is an event the worker
+			// completes without a mail or a call to another server, and here
+			// there is nothing for it to remove.
+			tenant := pg.SeedTenant(t, "WORKERSPLIT1", "worker-split.example.com", "Worker Split Tenant")
+			payload, err := json.Marshal(outbox.EpisodeNotificationsRemoval{TenantID: tenant.ID, EpisodePublicID: "WORKERSPLIT1"})
+			if err != nil {
+				t.Fatalf("encode the outbox event: %v", err)
+			}
 			event, err := dbmodels.New(pg.DB).InsertOutboxEvent(t.Context(), dbmodels.InsertOutboxEventParams{
 				ID:             uuid.Must(uuid.NewV7()),
-				EventType:      outbox.EventTypeTest,
-				Payload:        json.RawMessage(`{}`),
+				TenantID:       uuid.NullUUID{UUID: tenant.ID, Valid: true},
+				EventType:      outbox.EventTypeEpisodeNotificationsRemoval,
+				Payload:        payload,
 				IdempotencyKey: "test:" + t.Name(),
 				AvailableAt:    time.Now().UTC().Add(-time.Second),
 			})
