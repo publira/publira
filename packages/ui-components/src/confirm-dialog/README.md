@@ -33,6 +33,8 @@ export default function Example() {
 
 `ConfirmDialog` is composed, so the wording of the two footer buttons sits on the buttons themselves. This package is shared by apps that resolve their locale in different ways, so it words nothing of its own.
 
+`ConfirmDialog.Root` takes Base UI's Root props, so a screen that opens the dialog itself passes `open` and `onOpenChange`. `ConfirmDialog.Content` takes the popup's props, and every other part the props of the element it renders.
+
 `ConfirmDialog.Action` closes the dialog and runs `onClick`; its `variant` defaults to `destructiveFilled`. `ConfirmDialog.Cancel` only closes it.
 
 To confirm a Server Action, pass `form` instead of `onClick`: the action becomes a submit button for the form with that id (`ActionForm` takes an `id`). The popup is portaled out of any surrounding `<form>`, so the id is what connects the two, and the form and its copy can stay in a Server Component.
