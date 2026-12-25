@@ -1,0 +1,176 @@
+package episodeimages
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/binary"
+	"hash/crc32"
+	"image"
+	"image/color"
+	"image/png"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
+
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/imageprocessor/imageprocessortest"
+	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/storage"
+	"github.com/publira/publira/server/internal/storage/storagetest"
+)
+
+// storedRendition is what is kept of a rendition, apart from its bytes and the
+// ids in its key.
+type storedRendition struct {
+	Label, Extension, ContentType string
+	Width, Height                 int32
+}
+
+// renditionQuerier keeps the renditions of the pages written through it, in
+// order.
+type renditionQuerier struct {
+	pageQuerier
+	renditions *[]storedRendition
+}
+
+func (q renditionQuerier) CreateEpisodeImageVariant(ctx context.Context, arg dbmodels.CreateEpisodeImageVariantParams) (dbmodels.EpisodeImageVariant, error) {
+	*q.renditions = append(*q.renditions, storedRendition{
+		Label:       arg.Label,
+		Extension:   arg.ObjectKey[strings.LastIndex(arg.ObjectKey, "."):],
+		ContentType: arg.ContentType,
+		Width:       arg.Width,
+		Height:      arg.Height,
+	})
+	return q.pageQuerier.CreateEpisodeImageVariant(ctx, arg)
+}
+
+// decodingStore is a bucket that takes a rendition only as the image its
+// content type names.
+type decodingStore struct {
+	*storagetest.Memory
+	t *testing.T
+}
+
+func (s decodingStore) Upload(ctx context.Context, req storage.UploadRequest) (storage.UploadResult, error) {
+	if _, format, err := image.Decode(bytes.NewReader(req.Data)); err != nil || "image/"+format != req.ContentType {
+		s.t.Errorf("%s holds %q (%v), want %s", req.ObjectKey, format, err, req.ContentType)
+	}
+	return s.Memory.Upload(ctx, req)
+}
+
+func originalFixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile("../../../image-server/fixtures/originals/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+// pngStating is a PNG whose header states another size than its pixels have.
+func pngStating(t *testing.T, width, height uint32) []byte {
+	t.Helper()
+	data := pageImage(t)
+	// The signature takes 8 bytes and the length of the header 4. The header's
+	// checksum covers its type and its 13 bytes, which start with the size.
+	header := data[12:29]
+	binary.BigEndian.PutUint32(header[4:], width)
+	binary.BigEndian.PutUint32(header[8:], height)
+	binary.BigEndian.PutUint32(data[29:], crc32.ChecksumIEEE(header))
+	return data
+}
+
+// widePage is a page of three renditions.
+func widePage(t *testing.T) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, 1000, 1500))
+	for y := range 1500 {
+		for x := range 1000 {
+			img.Set(x, y, color.RGBA{R: uint8(x), G: uint8(y), B: uint8(x + y), A: 0xff})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// Every way a page reaches an episode stores the same renditions of it whether
+// the service makes them or this process does.
+func TestImageProcessorStoresWhatThisProcessStores(t *testing.T) {
+	processor := NewProcessor(imageprocessortest.Start(t))
+	tenant := dbmodels.Tenant{ID: uuid.New(), PublicID: "TENANT"}
+	episode := dbmodels.GetEpisodeSeriesByIDForTenantRow{ID: uuid.New(), PublicID: "EPISODE", SeriesID: uuid.New()}
+	wide, turned, still := widePage(t), originalFixture(t, "page-orientation-6.jpg"), originalFixture(t, "still.gif")
+
+	upload := func(req UploadRequest) func(Service, *[]storedRendition) error {
+		return func(s Service, renditions *[]storedRendition) error {
+			req.Tenant, req.EpisodeID, req.SeriesID = tenant, episode.ID, episode.SeriesID
+			s.Queries = renditionQuerier{pageQuerier{episode: episode}, renditions}
+			_, _, err := s.Upload(t.Context(), req)
+			return err
+		}
+	}
+	for _, tc := range []struct {
+		name  string
+		pages int
+		store func(Service, *[]storedRendition) error
+	}{
+		{"images", 4, upload(UploadRequest{Images: []*publiraadminv1.EpisodeImageUpload{
+			{ContentType: "image/png", Data: wide},
+			{ContentType: "image/jpeg", Data: turned},
+			{ContentType: "image/gif", Data: still},
+			{Data: originalFixture(t, "photo.webp")},
+		}})},
+		{"zip", 2, upload(UploadRequest{ArchiveData: zipOfPages(t, zip.Store, wide, wide), ArchiveFilename: "pages.zip"})},
+		{"epub", 2, upload(UploadRequest{ArchiveData: epubOfPages(t, wide, wide), ArchiveFilename: "pages.epub"})},
+		{"replacement", 1, func(s Service, renditions *[]storedRendition) error {
+			staged, err := s.Stage(t.Context(), tenant, episode.PublicID, "image/jpeg", turned)
+			if err != nil {
+				return err
+			}
+			return staged.Insert(t.Context(), renditionQuerier{pageQuerier{}, renditions}, tenant.ID, episode.ID, 1)
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got, want []storedRendition
+			if err := tc.store(Service{Storage: decodingStore{storagetest.NewMemory(), t}, Processor: processor}, &got); err != nil {
+				t.Fatalf("through the service: %v", err)
+			}
+			if err := tc.store(Service{Storage: decodingStore{storagetest.NewMemory(), t}}, &want); err != nil {
+				t.Fatalf("in this process: %v", err)
+			}
+			if len(want) < tc.pages || !slices.Equal(got, want) {
+				t.Fatalf("stored %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
+// A page that cannot be stored is refused as it is without the service.
+func TestImageProcessorRefusesWhatThisProcessRefuses(t *testing.T) {
+	processor := NewProcessor(imageprocessortest.Start(t))
+	for _, tc := range []struct {
+		name, contentType string
+		data              []byte
+	}{
+		{"cut short", "image/jpeg", originalFixture(t, "photo.jpg")[:200]},
+		{"no image", "image/jpeg", []byte("not an image")},
+		{"animated", "image/webp", originalFixture(t, "animation.webp")},
+		{"too many pixels", "image/png", pngStating(t, 10_000, 10_000)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := stagePage(t.Context(), processor, storagetest.NewMemory(), tc.contentType, tc.data)
+			want := stagePage(t.Context(), nil, storagetest.NewMemory(), tc.contentType, tc.data)
+			if connect.CodeOf(got) != connect.CodeInvalidArgument || !strings.HasPrefix(got.Error(), want.Error()) {
+				t.Fatalf("error = %v, want %v", got, want)
+			}
+		})
+	}
+}

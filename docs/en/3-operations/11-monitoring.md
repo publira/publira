@@ -108,6 +108,7 @@ An alert on every `ERROR` record of `publira server` and `publira worker` is a r
 | `readiness check failed` | `publira server`, `publira worker` | The check it names failed; the `error` field says why |
 | `opentelemetry error` | `publira server`, `publira worker` | Metrics or traces could not be exported, usually because the collector is unreachable |
 | `failed to convert through the image processing service`, repeated | `publira server` | `image-processor` cannot be reached, is overloaded, or is failing. Images are delivered as they are stored, neither converted nor resized, until it answers again |
+| `the image processing service made no renditions of the page`, in the error of a failed upload | `publira server` | The same. Episode pages cannot be uploaded or replaced until it answers again. An error that comes back for one page alone, while others upload, points to that page |
 | `failed to initialize …` | `publira server`, `publira worker` | The process could not start and exited. The orchestrator restarts it, and the same line comes back until the cause is fixed |
 
 How the worker's scheduled jobs record their failures, in the log and in the `river_job` table, is in [Where a job's failures are recorded](./10-scheduled-jobs.md#where-a-jobs-failures-are-recorded).

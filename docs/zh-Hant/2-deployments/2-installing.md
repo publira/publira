@@ -175,7 +175,7 @@ concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
 
 同時處理數（concurrency）為2、等待數（queue depth）為8時，上限為4.25 GiB。1.5 GiB是它接受的最大圖片（4000萬像素）可能占用的記憶體；600萬像素的單話頁面大約只占其十分之一。因此您可以配置低於上限的記憶體，但當圖片使它超出限制時，平台會終止該處理程序，它持有的所有請求都會失敗。在CPU較多的主機上執行小容器時，請調低同時處理數，而不要保留預設值。
 
-從此，安裝實例傳送的圖片由此服務轉換並調整大小；讀者尚無法開啟某個章節時看到的、經過模糊處理的開頭幾頁，也由它產生。瀏覽器與應用程式收到的圖片格式與尺寸都和之前相同。判斷誰可以檢視圖片、快取轉換後的圖片，以及在上傳時處理圖片，仍由`publira server`負責。圖片的傳送從此依賴此服務：在它沒有回應的期間，對於快取中沒有的圖片，`publira server`會按儲存的原樣傳送，既不轉換也不調整大小，也不會顯示經過模糊處理的頁面。此服務恢復回應後，轉換會立即恢復。每種失敗所對應的回應，請參閱[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。
+從此，安裝實例傳送的圖片由此服務轉換並調整大小；讀者尚無法開啟某個章節時看到的、經過模糊處理的開頭幾頁，也由它產生。工作人員上傳、匯入或替換章節頁面時，要儲存的各種尺寸的圖片同樣由它產生。瀏覽器與應用程式收到的圖片格式與尺寸都和之前相同。判斷誰可以檢視圖片、快取轉換後的圖片，以及處理封面圖、圖示等其他上傳的圖片，仍由`publira server`負責。圖片的傳送與章節頁面的新增從此依賴此服務：在它沒有回應的期間，對於快取中沒有的圖片，`publira server`會按儲存的原樣傳送，既不轉換也不調整大小，也不會顯示經過模糊處理的頁面。上傳章節頁面會失敗，失敗之前已儲存的頁面會保留在章節中。此服務恢復回應後，兩者都會立即恢復。每種失敗所對應的回應，請參閱[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。
 
 它在同一個連接埠上回應`/livez`與`/readyz`，並匯出追蹤，詳見[監控](../3-operations/11-monitoring.md)。連接埠等其他變數列於[此服務的參考文件](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)。
 

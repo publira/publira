@@ -27,11 +27,16 @@ import (
 const URLEnv = "PUBLIRA_IMAGE_PROCESSOR_URL"
 
 const (
+	// RequestTimeout is the time the service itself gives a request.
+	RequestTimeout = 30 * time.Second
+	// MaxVariantsBytes is the most the service lets the variants of one upload
+	// take together.
+	MaxVariantsBytes = 64 << 20
 	// dialTimeout is short because the service is on the caller's own network,
 	// and a reader waits for the image while an address that answers nothing is
 	// tried.
 	dialTimeout = 3 * time.Second
-	// messageOverheadBytes is what an answer may hold beside its rendition.
+	// messageOverheadBytes is what an answer may hold beside its renditions.
 	messageOverheadBytes = 1 << 10
 )
 
@@ -43,6 +48,17 @@ var (
 	// format or with a feature it does not take, or past one of its limits.
 	// The same request gets the same answer again.
 	ErrRefused = errors.New("the image was refused")
+	// ErrTooLarge is the [ErrRefused] of an original past a limit: in bytes, in
+	// pixels, or in the memory it takes decoded.
+	ErrTooLarge = fmt.Errorf("%w for its size", ErrRefused)
+	// ErrOutputTooLarge is the [ErrRefused] of an original whose renditions
+	// would be past a limit.
+	ErrOutputTooLarge = fmt.Errorf("%w for the size of its renditions", ErrRefused)
+	// ErrNotStarted is a service that did no work on the request: it could not
+	// be reached, had no place left, or was stopping. A connection lost after the
+	// request was sent is not one, because the image may be what ended the
+	// process that held it.
+	ErrNotStarted = errors.New("the image processing service did not start on the image")
 )
 
 // Format is what an image is converted into.
@@ -70,6 +86,12 @@ type Rendition struct {
 	ContentType string
 }
 
+// Variant is one image made of an upload.
+type Variant struct {
+	Rendition
+	Width, Height int
+}
+
 type Client struct {
 	converter publiraimagev1connect.ImageConverterServiceClient
 	variants  publiraimagev1connect.ImageVariantServiceClient
@@ -91,16 +113,16 @@ func URLFromEnv() (string, error) {
 }
 
 // NewClient answers a client of the service at baseURL that keeps a connection
-// open for each of connections requests at once and reads no rendition larger
-// than maxRendition bytes.
-func NewClient(baseURL string, connections, maxRendition int) *Client {
+// open for each of connections requests at once and reads no answer whose
+// renditions take more than maxRenditions bytes together.
+func NewClient(baseURL string, connections, maxRenditions int) *Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DialContext = (&net.Dialer{Timeout: dialTimeout, KeepAlive: 30 * time.Second}).DialContext
 	transport.MaxIdleConnsPerHost = connections
 	client := connect.NewClient(connecthttp.NewTransport(
 		&http.Client{Transport: tracing.Transport(transport)},
 		strings.TrimRight(baseURL, "/"),
-		connecthttp.WithReadMaxBytes(maxRendition+messageOverheadBytes),
+		connecthttp.WithReadMaxBytes(maxRenditions+messageOverheadBytes),
 	))
 	return &Client{
 		converter: publiraimagev1connect.NewImageConverterServiceClient(client),
@@ -110,7 +132,8 @@ func NewClient(baseURL string, connections, maxRendition int) *Client {
 
 // Convert asks the service for the rendition input names. The error wraps
 // [ErrAnimated] or [ErrRefused] when the image is why there is none; any other
-// error says nothing about the image. The request takes as long as ctx lets it.
+// error, [ErrNotStarted] among them, says nothing about the image. The request
+// takes as long as ctx lets it.
 func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) {
 	response, err := c.converter.ConvertImage(ctx, &publiraimagev1.ConvertImageRequest{
 		Original:    input.Original,
@@ -136,12 +159,55 @@ func (c *Client) RenderEpisodePreview(ctx context.Context, page []byte) (Renditi
 	return renditionOf(response.GetPreview())
 }
 
+// GeneratePageVariants asks the service for the variants of page, an uploaded
+// page of an episode: one at each of widths the page is wider than, and last one
+// at its own size. contentType is the type page was uploaded with, or empty. The
+// errors are those of [Client.Convert].
+func (c *Client) GeneratePageVariants(ctx context.Context, page []byte, contentType string, widths []int) ([]Variant, error) {
+	request := &publiraimagev1.GeneratePageVariantsRequest{Image: page, ContentType: contentType}
+	for _, width := range widths {
+		request.Widths = append(request.Widths, uint32(width))
+	}
+	response, err := c.variants.GeneratePageVariants(ctx, request)
+	if err != nil {
+		return nil, classify(err)
+	}
+	if len(response.GetVariants()) == 0 {
+		return nil, errNoImage
+	}
+	variants := make([]Variant, 0, len(response.GetVariants()))
+	for _, answer := range response.GetVariants() {
+		variant, err := variantOf(answer)
+		if err != nil {
+			return nil, err
+		}
+		variants = append(variants, variant)
+	}
+	return variants, nil
+}
+
+func variantOf(answer *publiraimagev1.ImageVariant) (Variant, error) {
+	rendition, err := renditionOf(answer)
+	if err != nil {
+		return Variant{}, err
+	}
+	if rendition.ContentType != "image/jpeg" && rendition.ContentType != "image/png" {
+		return Variant{}, fmt.Errorf("the image processing service answered with a variant in %q", rendition.ContentType)
+	}
+	if answer.GetWidth() == 0 || answer.GetHeight() == 0 {
+		return Variant{}, errors.New("the image processing service answered with a variant of no size")
+	}
+	return Variant{Rendition: rendition, Width: int(answer.GetWidth()), Height: int(answer.GetHeight())}, nil
+}
+
+var errNoImage = errors.New("the image processing service answered without an image")
+
 func renditionOf(answer interface {
 	GetImage() []byte
 	GetContentType() string
 }) (Rendition, error) {
 	if len(answer.GetImage()) == 0 || answer.GetContentType() == "" {
-		return Rendition{}, errors.New("the image processing service answered without an image")
+		return Rendition{}, errNoImage
 	}
 	return Rendition{Data: answer.GetImage(), ContentType: answer.GetContentType()}, nil
 }
@@ -161,9 +227,20 @@ func (f Format) proto() publiraimagev1.OutputFormat {
 // image. An invalid_argument without a reason is a request that makes no
 // sense, whatever image it carries.
 func classify(err error) error {
+	if op, ok := errors.AsType[*net.OpError](err); ok && op.Op == "dial" {
+		return fmt.Errorf("%w: %w", ErrNotStarted, err)
+	}
 	switch connect.CodeOf(err) {
+	case connect.CodeUnavailable:
+		switch reasonOf(err) {
+		case "OVERLOADED", "SHUTTING_DOWN":
+			return fmt.Errorf("%w: %w", ErrNotStarted, err)
+		}
 	case connect.CodeResourceExhausted:
-		return fmt.Errorf("%w: %w", ErrRefused, err)
+		if reasonOf(err) == "IMAGE_TOO_LARGE" {
+			return fmt.Errorf("%w: %w", ErrTooLarge, err)
+		}
+		return fmt.Errorf("%w: %w", ErrOutputTooLarge, err)
 	case connect.CodeInvalidArgument:
 		switch reasonOf(err) {
 		case "ANIMATED_IMAGE":

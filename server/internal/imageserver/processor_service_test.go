@@ -2,66 +2,18 @@ package imageserver
 
 import (
 	"bytes"
-	"context"
 	"image"
 	"net/http"
-	"os"
-	"os/exec"
 	"testing"
-	"time"
 
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/imageprocessor/imageprocessortest"
 )
-
-// processorBinaryEnv names the image processing service these tests start,
-// which `cargo build` leaves in image-server/target. They are skipped without
-// it, since building it takes a Rust toolchain.
-const processorBinaryEnv = "PUBLIRA_TEST_IMAGE_PROCESSOR"
-
-func startImageProcessor(t *testing.T) string {
-	t.Helper()
-	binary := os.Getenv(processorBinaryEnv)
-	if binary == "" {
-		t.Skipf("%s names no image processing service to test against", processorBinaryEnv)
-	}
-	address := unusedAddress(t)
-	cmd := exec.CommandContext(t.Context(), binary)
-	cmd.Env = append(os.Environ(), "PUBLIRA_IMAGE_PROCESSOR_ADDR="+address, "PUBLIRA_TRACING_ENABLED=false")
-	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
-	if err := cmd.Start(); err != nil {
-		t.Fatalf("start the image processing service: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
-	})
-
-	url := "http://" + address
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	for {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url+"/readyz", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if res, err := http.DefaultClient.Do(req); err == nil {
-			_ = res.Body.Close()
-			if res.StatusCode == http.StatusOK {
-				return url
-			}
-		}
-		select {
-		case <-ctx.Done():
-			t.Fatal("the image processing service did not become ready")
-		case <-time.After(50 * time.Millisecond):
-		}
-	}
-}
 
 // The service, reached through the image routes, delivers what they deliver
 // without it.
 func TestImageProcessorDeliversWhatImageDeliveryMakes(t *testing.T) {
-	url := startImageProcessor(t)
+	url := imageprocessortest.Start(t)
 	for _, d := range readDeliveries(t) {
 		t.Run(d.Delivered, func(t *testing.T) {
 			body := deliver(t, d, url).Body.Bytes()
@@ -89,7 +41,7 @@ func TestImageProcessorDeliversWhatImageDeliveryMakes(t *testing.T) {
 // The preview the service renders is the one this process does without it, at
 // the size the API reports.
 func TestImageProcessorRendersTheEpisodePreview(t *testing.T) {
-	url := startImageProcessor(t)
+	url := imageprocessortest.Start(t)
 	page := pageJPEG(t)
 	rec := getPreview(newPreviewServer(t, pageStore(page), url), "?w=1200&h=1800&q=100")
 	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != imageproc.EpisodePreviewContentType {
@@ -117,7 +69,7 @@ func TestImageProcessorRendersTheEpisodePreview(t *testing.T) {
 }
 
 func TestImageProcessorLeavesWhatItDoesNotConvertAsStored(t *testing.T) {
-	url := startImageProcessor(t)
+	url := imageprocessortest.Start(t)
 	for name, contentType := range map[string]string{
 		"animation.gif": "image/gif",
 		"animation.png": "image/png",

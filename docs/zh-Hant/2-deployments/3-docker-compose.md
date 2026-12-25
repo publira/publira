@@ -160,7 +160,7 @@ COMPOSE_PROFILES=web-platform,email-renderer
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`或`PUBLIRA_PLATFORM_SERVICE_TOKEN`為空時，`docker compose`不會停止，因為只有在該設定檔執行時才需要它們；但沒有前者，任何營運人員都無法登入平台主控台，沒有後者，`web-platform`不會啟動，因此請保留`env generate`所寫入的值。它的主機名稱也需要指向這台主機的DNS，設定了`PUBLIRA_EDGE_ACME_EMAIL`時，代理伺服器會連同其他名稱一起取得它的憑證。
 
-只有同時設定了設定檔與`PUBLIRA_IMAGE_PROCESSOR_URL`，圖片才會由`image-processor`轉換。只設定設定檔時，`server`仍會自行轉換；只設定該變數時，`server`會按儲存的原樣傳送圖片，既不轉換也不調整大小。若主機的記憶體相對於CPU數量較少，請在執行它之前設定決定記憶體上限的兩個變數，取值方式請參閱[使用`image-processor`的圖片處理服務](./2-installing.md#使用image-processor的圖片處理服務)。
+只有同時設定了設定檔與`PUBLIRA_IMAGE_PROCESSOR_URL`，圖片才會由`image-processor`轉換。只設定設定檔時，`server`仍會自行轉換；只設定該變數時，`server`會按儲存的原樣傳送圖片，既不轉換也不調整大小，並拒絕上傳章節頁面。若主機的記憶體相對於CPU數量較少，請在執行它之前設定決定記憶體上限的兩個變數，取值方式請參閱[使用`image-processor`的圖片處理服務](./2-installing.md#使用image-processor的圖片處理服務)。
 
 您可以現在選擇，也可以之後再選擇。若要在已執行中的安裝實例中啟用其中一個，請將它加入`COMPOSE_PROFILES`，設定其變數，然後再次執行`docker compose up -d`：它會啟動新的處理程序，並重新啟動變數有所變更的處理程序。每個處理程序執行後的作用，請參閱[啟用選用處理程序](./2-installing.md#啟用選用處理程序)。
 

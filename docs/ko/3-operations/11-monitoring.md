@@ -109,6 +109,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | `readiness check failed` | `publira server`, `publira worker` | 이름이 표시된 확인 항목이 실패했습니다. 이유는 `error` 필드에 있습니다 |
 | `opentelemetry error` | `publira server`, `publira worker` | 메트릭이나 트레이스를 내보내지 못했습니다. 대개 수집기에 접근할 수 없기 때문입니다 |
 | `failed to convert through the image processing service`의 반복 | `publira server` | `image-processor`에 접근할 수 없거나, 과부하 상태이거나, 실패하고 있습니다. 다시 응답할 때까지 이미지는 변환이나 크기 조정 없이 저장된 그대로 전달됩니다 |
+| 실패한 업로드의 오류에 포함된 `the image processing service made no renditions of the page` | `publira server` | 원인은 위와 같습니다. 다시 응답할 때까지 에피소드 페이지를 업로드하거나 교체할 수 없습니다. 다른 페이지는 업로드되는데 특정 페이지에서만 이 오류가 반복되면 그 페이지가 원인입니다 |
 | `failed to initialize …` | `publira server`, `publira worker` | 프로세스가 시작하지 못하고 종료되었습니다. 오케스트레이터가 재시작하지만, 원인이 해결될 때까지 같은 줄이 다시 나타납니다 |
 
 워커의 예약 작업이 로그와 `river_job` 테이블에 실패를 기록하는 방식은 [작업의 실패가 기록되는 곳](./10-scheduled-jobs.md#작업의-실패가-기록되는-곳)에 있습니다.

@@ -230,7 +230,7 @@ func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenMan
 	var origin *http.Server
 	if processorURL != "" {
 		h.processor = imageprocessor.NewClient(processorURL, maxProcessorRequests, defaultMaxConvertedBytes)
-		h.processorTimeout = processorTimeout
+		h.processorTimeout = imageprocessor.RequestTimeout
 		h.conversions = make(chan struct{}, maxProcessorRequests)
 	} else {
 		var err error

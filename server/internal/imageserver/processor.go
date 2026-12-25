@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/imageprocessor"
@@ -25,10 +24,9 @@ const (
 	processorPreviewRendition = "image-processor/episode-preview/v1"
 	// maxProcessorRequests bounds the originals and renditions held for the
 	// service at once. Two servers at the bound still fit the smallest
-	// service, which holds one request converting and 32 waiting.
+	// service, which holds one request converting and 32 waiting. The pages of
+	// an upload are sent beside these, and wait for a place when it has none.
 	maxProcessorRequests = 16
-	// processorTimeout is the time the service itself gives a request.
-	processorTimeout = 30 * time.Second
 	// maxOriginalBytes is the largest original the service takes, and the
 	// largest an upload stores.
 	maxOriginalBytes = imageproc.MaxUploadBytes

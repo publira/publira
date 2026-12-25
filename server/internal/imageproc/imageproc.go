@@ -58,21 +58,15 @@ type inspected struct {
 	orientation int
 }
 
-// inspect holds raw to the checks every upload is held to before decoding:
-// present, within maxBytes, an image/* content type (sniffed when
-// contentType is empty), a header image.DecodeConfig can read, positive
-// dimensions, and a pixel count within MaxPixels.
-//
-// The pixel count is what the byte cap cannot bound. A small PNG or WebP can
-// declare a canvas far larger than its file, and decoding allocates for the
-// declared canvas, so the count is checked from the header and the pixels are
-// only reached through the decode method of what this returns.
-func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
+// CheckUpload holds raw to the checks that read nothing of the image itself:
+// present, within maxBytes, and an image/* content type (sniffed when
+// contentType is empty).
+func CheckUpload(raw []byte, contentType string, maxBytes int) error {
 	if len(raw) == 0 {
-		return inspected{}, ErrNoData
+		return ErrNoData
 	}
 	if len(raw) > maxBytes {
-		return inspected{}, fmt.Errorf("%w of %d bytes", ErrTooLarge, maxBytes)
+		return fmt.Errorf("%w of %d bytes", ErrTooLarge, maxBytes)
 	}
 
 	ct := strings.TrimSpace(contentType)
@@ -80,7 +74,22 @@ func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
 		ct = http.DetectContentType(raw)
 	}
 	if !strings.HasPrefix(ct, "image/") {
-		return inspected{}, ErrNotImage
+		return ErrNotImage
+	}
+	return nil
+}
+
+// inspect holds raw to the checks every upload is held to before decoding:
+// those of CheckUpload, a header image.DecodeConfig can read, positive
+// dimensions, and a pixel count within MaxPixels.
+//
+// The pixel count is what the byte cap cannot bound. A small PNG or WebP can
+// declare a canvas far larger than its file, and decoding allocates for the
+// declared canvas, so the count is checked from the header and the pixels are
+// only reached through the decode method of what this returns.
+func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
+	if err := CheckUpload(raw, contentType, maxBytes); err != nil {
+		return inspected{}, err
 	}
 
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
@@ -129,6 +138,12 @@ func (in inspected) decode() (image.Image, error) {
 // so a variant is never enlarged beyond its source.
 var variantTargetWidths = []int{480, 960, 1440}
 
+// PageVariantWidths returns the widths an episode page is scaled down to beside
+// its own.
+func PageVariantWidths() []int {
+	return slices.Clone(variantTargetWidths)
+}
+
 // Variant holds one derived image.
 type Variant struct {
 	// VariantType names the intended use: portrait / square / landscape / og.
@@ -144,6 +159,22 @@ type Variant struct {
 	Height int
 	// Data is the encoded image.
 	Data []byte
+}
+
+// NewPageVariant names data, a page encoded at width x height in contentType.
+func NewPageVariant(contentType string, width, height int, data []byte) Variant {
+	extension := ".jpg"
+	if contentType == "image/png" {
+		extension = ".png"
+	}
+	return Variant{
+		Label:       fmt.Sprintf("w%d", width),
+		ContentType: contentType,
+		Extension:   extension,
+		Width:       width,
+		Height:      height,
+		Data:        data,
+	}
 }
 
 // BuildVariants derives images at several sizes from raw.
@@ -169,7 +200,7 @@ func BuildVariants(raw []byte, contentType string) ([]Variant, error) {
 	}
 	sourceWidth, sourceHeight := srcImg.Bounds().Dx(), srcImg.Bounds().Dy()
 
-	outContentType, outExt := outputFormat(in.format)
+	outContentType, _ := outputFormat(in.format)
 	widths := selectWidths(sourceWidth)
 
 	variants := make([]Variant, 0, len(widths))
@@ -186,14 +217,7 @@ func BuildVariants(raw []byte, contentType string) ([]Variant, error) {
 		if encodeErr != nil {
 			return nil, fmt.Errorf("encode variant w%d: %w", width, encodeErr)
 		}
-		variants = append(variants, Variant{
-			Label:       fmt.Sprintf("w%d", width),
-			ContentType: outContentType,
-			Extension:   outExt,
-			Width:       width,
-			Height:      height,
-			Data:        encoded,
-		})
+		variants = append(variants, NewPageVariant(outContentType, width, height, encoded))
 	}
 
 	return variants, nil

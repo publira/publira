@@ -10,7 +10,7 @@ const EXPECTED_ERRORS = [
   /^level=ERROR msg="failed to insert view event" event_type=\w+ .* violates foreign key constraint \\"content_events_tenant_(?:series|episode)_id_fkey\\"/u,
   // `image-delivery.outage.spec.ts` asks for this one image while the image
   // processing service is down.
-  /^level=ERROR msg="failed to convert through the image processing service" error="unavailable: .*" object_key=tenants\/SeedTNNTAAA1\/seed\/eye-catch\/card-1-square-w600\.jpg/u,
+  /^level=ERROR msg="failed to convert through the image processing service" error="(?:the image processing service did not start on the image: )?unavailable: .*" object_key=tenants\/SeedTNNTAAA1\/seed\/eye-catch\/card-1-square-w600\.jpg/u,
 ];
 
 test.describe("server log", () => {
