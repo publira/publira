@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Convert a JPEG to WebP and to AVIF through the image, so that one whose
-# encoder is missing or does not run on this architecture fails here.
+# encoder is missing or does not run on this architecture fails here. The other
+# codecs are checked by the service itself, which does not start without them.
 set -euo pipefail
 
 container_name="publira-image-processor-smoke"
@@ -50,7 +51,8 @@ convert() {
 [[ "$(convert AVIF)" =~ ^.{8}6674797061766966$ ]] || fail "did not convert a JPEG to AVIF"
 
 docker cp "${container_name}:/app/licenses" "${scratch}/licenses" > /dev/null
-for notice in LICENSE README native/libheif/COPYING native/libjpeg-turbo/LICENSE.md; do
+for notice in LICENSE README native/libjpeg-turbo/LICENSE.md native/libheif/COPYING \
+  native/libde265/COPYING native/libjxl/LICENSE native/highway/LICENSE native/brotli/LICENSE; do
   [[ -s "${scratch}/licenses/${notice}" ]] || fail "carries no /app/licenses/${notice}"
 done
 echo "smoke ok: image-processor converted a JPEG to WebP and to AVIF (host port ${host_port})"

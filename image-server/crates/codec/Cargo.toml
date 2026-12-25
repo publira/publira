@@ -21,7 +21,9 @@ lcms2 = { version = "=6.3.0", default-features = false, features = ["static"] }
 libwebp-sys = "=0.14.5"
 png = "=0.18.1"
 publira-image-native-sys = { path = "../native-sys" }
+roxmltree = { version = "=0.21.3", default-features = false, features = [
+  "std",
+] }
 
 [dev-dependencies]
-publira-image-native-sys = { path = "../native-sys", features = ["decode"] }
 serde_json = "=1.0.157"

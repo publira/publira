@@ -4,9 +4,9 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 
 | Crate | What it is |
 | --- | --- |
-| [`publira-image-codec`](crates/codec) | `convert`, which makes what image delivery serves, and the operations on an [upload](#uploads) |
-| [`publira-image-processor`](crates/processor) | [The service](#the-service): both over ConnectRPC |
-| [`publira-image-native-sys`](crates/native-sys) | Builds libjpeg-turbo and libheif and generates their bindings |
+| [`publira-image-codec`](crates/codec) | `convert`, which makes what image delivery serves, the operations on an [upload](#uploads), and [`transcode`](#hdr), which no process calls yet |
+| [`publira-image-processor`](crates/processor) | [The service](#the-service): the conversions and the operations on an upload over ConnectRPC |
+| [`publira-image-native-sys`](crates/native-sys) | Builds libjpeg-turbo, libheif, libde265, and libjxl and generates their bindings |
 
 ## Conversions
 
@@ -44,6 +44,26 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 - An upload is read upright: `inspect`, `page_variants`, and `crop` apply the orientation a JPEG records, and drop one another format records. `crop` takes its rectangle in pixels of the upright image. `episode_preview` applies none, because it reads a stored page.
 - A variant carries no metadata and no color profile.
 - `Limits` and `Cancellation` work as they do for a conversion, and the limit on the output holds all the variants of one image together.
+
+## HDR
+
+`transcode(original, content_type, format, quality, &limits, &cancellation)` encodes an image in another format, or again in its own, at its own size. The image comes out upright, with the bit depth, the color space and transfer function, the light levels, the transparency, and the gain map it has. Nothing is tone-mapped or reduced to 8 bits: an image that `format` does not hold is `Error::Unrepresentable`, and a part of an original that is not read is `Error::UnsupportedFeature`.
+
+| Format | Read | Written | Bits a channel | Color | Transparency | Gain map |
+| --- | --- | --- | --- | --- | --- | --- |
+| JPEG | Yes | Yes | 8 | A color profile | No | ISO 21496-1 or `hdrgm` XMP, written as ISO 21496-1 |
+| PNG | Yes | Yes | 8, 16 | Code points, a color profile, and light levels | Yes | No |
+| AVIF | Yes | Yes | 8, 10, 12 | Code points, a color profile, and light levels | Yes | Refused |
+| JPEG XL | Yes | Yes | 8 to 16 | Code points or a color profile, and its own tone mapping information | Yes | Yes |
+| HEIC | Yes | No | 8 to 12 | Code points, a color profile, and light levels | Yes | Refused |
+
+- Every other content type is refused, as are bytes in another format than the declared one, and an animation or an image sequence.
+- PQ and HLG are the transfer functions 16 and 18 of the code points (CICP). A color profile comes along byte for byte, except in a lossy JPEG XL, where libjxl may write the primaries and the curve it describes instead.
+- Quality 100 keeps every sample of an AVIF and a JPEG XL.
+- CMYK is converted to sRGB, as it is in a [conversion](#conversions), and a color profile that is not of RGB is refused.
+- `Limits` bounds what the decoders allocate as well as the size of the image.
+
+`verify_codecs` fails unless HEVC is decoded by libde265 alone and encoded by nothing, AV1 goes through a libaom of more than 8 bits both ways, and the decoder and the encoder of libjxl are of the release its bindings were made from. The service calls it before it listens, and does not start when it fails.
 
 ## The service
 
@@ -132,25 +152,30 @@ Cargo builds every native library from a pinned source and links it statically, 
 | --- | --- | --- |
 | [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) | [`native.env`](crates/native-sys/native.env), with the SHA-256 of its release | IJG and BSD-3-Clause |
 | [libheif](https://github.com/strukturag/libheif) | [`native.env`](crates/native-sys/native.env), with the SHA-256 of its release | LGPL-3.0 |
+| [libde265](https://github.com/strukturag/libde265) | [`native.env`](crates/native-sys/native.env), with the SHA-256 of its release | LGPL-3.0 |
+| [libjxl](https://github.com/libjxl/libjxl) | [`native.env`](crates/native-sys/native.env), with the commit of its release | BSD-3-Clause |
+| [Highway](https://github.com/google/highway), for libjxl | [`native.env`](crates/native-sys/native.env), with the SHA-256 of its release | Apache-2.0 |
+| [Brotli](https://github.com/google/brotli), for libjxl | [`native.env`](crates/native-sys/native.env), with the commit of its release | MIT |
 | [libaom](https://aomedia.googlesource.com/aom) | The `libaom-sys` crate, which carries its source | BSD-2-Clause |
 | [libwebp](https://chromium.googlesource.com/webm/libwebp) | The `libwebp-sys` crate, which carries its source | BSD-3-Clause |
 | [Little CMS](https://github.com/mm2/Little-CMS) | The `lcms2-sys` crate, which carries its source | MIT |
 
-PNG and GIF are decoded by the `png` and `gif` crates, which are Rust.
+PNG and GIF are decoded by the `png` and `gif` crates, which are Rust. The gain map of a JPEG is found and written in Rust too, and its pixels are libjpeg-turbo's.
 
 Every license above allows the library to be linked into this program and redistributed with it, on the condition that its notice goes along. What each asks beyond that:
 
-- libheif is under the LGPL and linked statically, so whoever distributes a program built from this workspace has to say that it uses libheif, hand over the text of the license, and let its recipients relink it with a changed libheif. This source and [`native.env`](crates/native-sys/native.env) are what the last takes. Only the library is linked, not the sample programs, which are under the MIT license.
+- libheif and libde265 are under the LGPL and linked statically, so whoever distributes a program built from this workspace has to say that it uses them, hand over the text of the license, and let its recipients relink it with a changed one. This source and [`native.env`](crates/native-sys/native.env) are what the last takes. Only the libraries are linked, not the sample programs, which are under the MIT license.
 - libjpeg-turbo's IJG license asks for the statement that the software is based in part on the work of the Independent JPEG Group.
-- libaom and libwebp come with a patent grant, a `PATENTS` file that goes along with the license. AVIF is written by libaom alone: no HEVC codec, whose patents are licensed separately, is built into libheif.
+- libaom, libwebp, and libjxl come with a patent grant, a `PATENTS` file that goes along with the license.
+- libde265 comes with no patent license. HEVC is covered by patents that are licensed separately from any implementation of it, and libde265 is a decoder of it. No HEVC encoder is built in.
 
-The release image carries the notices of these libraries, of every crate, and of the Rust standard library in `/app/licenses`, whose `README` holds the statements for libheif and libjpeg-turbo. [`licenses.sh`](../infra/docker/image-processor/licenses.sh) collects them from the sources of the build.
+The release image carries the notices of these libraries, of every crate, and of the Rust standard library in `/app/licenses`, whose `README` holds the statements for libheif, libde265, and libjpeg-turbo. [`licenses.sh`](../infra/docker/image-processor/licenses.sh) collects them from the sources of the build.
 
 `pnpm scan:dependencies` looks for advisories against the releases `native.env` pins as well as the crates.
 
 ## Building and testing
 
-The build needs the Rust toolchain [`rust-toolchain.toml`](rust-toolchain.toml) names, `cmake`, `curl`, `tar`, a C and C++ compiler, libclang, and, on x86-64, `nasm`. The Dev Container has all of them. It downloads the two releases `native.env` pins.
+The build needs the Rust toolchain [`rust-toolchain.toml`](rust-toolchain.toml) names, `cmake`, `curl`, `git`, `tar`, a C and C++ compiler, libclang, and, on x86-64, `nasm`. The Dev Container has all of them. It downloads the releases `native.env` pins.
 
 ```bash
 pnpm build:image-server  # the release build the development profiles and the E2E stacks run
@@ -182,3 +207,5 @@ No image comes with it. Give it JPEG and PNG files like those a site will hold, 
 [`fixtures/conversions.json`](fixtures/conversions.json) lists conversions of the images in `fixtures/originals/`, and `fixtures/delivered/` holds what image delivery makes of each. The Rust tests compare their own conversions to those, and `server/internal/imageserver` tests that they are still what `publira server` delivers. A conversion added to the list needs its rendition from image delivery, not from this workspace.
 
 [`fixtures/variants.json`](fixtures/variants.json) and `fixtures/variants/` do the same for uploads, with what `server/internal/imageproc` makes. After adding a row, write its variants with `go test ./internal/imageproc -run TestVariantFixturesAreWhatThisPackageMakes -update` in `server/`.
+
+`fixtures/hdr/` holds small synthetic images in HDR and wide-gamut formats, and the PNG files they were made from. Each was made with an encoder other than the one this workspace writes the format with, or with the same library through its own command: `heif-enc` with x265, `avifenc`, `cjxl`, `avifgainmaputil`, and `ultrahdr_app` of libultrahdr. `apple-gain-map.heic` has the transparency of a HEIC marked as a gain map by editing its container.

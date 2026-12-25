@@ -63,36 +63,51 @@ while IFS=$'\t' read -r name version expression source authors; do
   } > "${notices}/LICENSE"
 done < /tmp/crates
 
-# The two releases build.rs downloads, which are in no crate.
-for file in libjpeg-turbo/LICENSE.md libjpeg-turbo/README.ijg libheif/COPYING; do
+# The releases build.rs downloads, which are in no crate.
+for file in \
+  libjpeg-turbo/LICENSE.md libjpeg-turbo/README.ijg \
+  libheif/COPYING libde265/COPYING \
+  libjxl/LICENSE libjxl/PATENTS highway/LICENSE brotli/LICENSE; do
   source="$(find target/release/build -type f -path "*/out/${file}")"
   install -D -m 0644 "${source:?no ${file} in the build}" "${out}/native/${file}"
 done
 
-libheif="$(sed -n 's/^LIBHEIF=//p' crates/native-sys/native.env)"
-tag="${libheif%%@*}"
+# lgpl_source <name> <pin>: where the source of a library under the LGPL is.
+lgpl_source() {
+  local name="$1" pin tag
+  pin="$(sed -n "s/^$2=//p" crates/native-sys/native.env)"
+  tag="${pin%%@*}"
+  cat << EOF
+  ${name} ${tag}
+  https://github.com/strukturag/${name}/releases/download/${tag}/${name}-${tag#v}.tar.gz
+  sha256 ${pin#*@sha256:}
+EOF
+}
+
 cat > "${out}/README" << EOF
 publira-image-processor is part of Publira, under the Apache License 2.0 in
 LICENSE. This directory holds the notices of what is linked into it:
 
   crates/                      Rust crates, and the native libraries they carry:
                                libaom, libwebp, and Little CMS
-  native/                      libjpeg-turbo and libheif
+  native/                      libjpeg-turbo, libheif, libde265, libjxl, and
+                               the Highway and Brotli that libjxl is built with
   rust-standard-library.html   the Rust standard library
 
 This software is based in part on the work of the Independent JPEG Group.
 
-libheif ${tag} is used by this program, and is covered by the GNU Lesser
-General Public License, version 3, in native/libheif/COPYING. It is
-linked in unmodified. Its source is
+libheif and libde265 are used by this program, and are covered by the GNU
+Lesser General Public License, version 3, in native/libheif/COPYING and
+native/libde265/COPYING. They are linked in unmodified. Their sources are
 
-  https://github.com/strukturag/libheif/releases/download/${tag}/libheif-${tag#v}.tar.gz
-  sha256 ${libheif#*@sha256:}
+$(lgpl_source libheif LIBHEIF)
 
-To run the program with a changed libheif, build it again from its own source:
-image-server/ and infra/docker/image-processor/Dockerfile in
+$(lgpl_source libde265 LIBDE265)
+
+To run the program with a changed libheif or libde265, build it again from its
+own source: image-server/ and infra/docker/image-processor/Dockerfile in
 https://github.com/publira/publira, at the commit in the image's
-org.opencontainers.image.revision label. The release libheif is built from is
+org.opencontainers.image.revision label. The releases both are built from are
 named in image-server/crates/native-sys/native.env.
 EOF
 

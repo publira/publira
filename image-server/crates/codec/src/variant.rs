@@ -104,6 +104,7 @@ pub fn inspect(image: &[u8], content_type: &str, limits: &Limits) -> Result<Insp
         InputFormat::Png => png::size(image, limits)?,
         InputFormat::Gif => gif::size(image, limits)?,
         InputFormat::WebP => webp::size(image, limits)?,
+        InputFormat::Heic | InputFormat::Avif | InputFormat::Jxl => return Err(format.refused()),
     };
     let (width, height) = if upload_orientation(image, format).swaps_sides() {
         (height, width)
@@ -139,7 +140,7 @@ pub fn page_variants(
     let page = upright(image, input, limits, cancellation)?;
     let (page, format) = match input {
         InputFormat::Png | InputFormat::Gif => (page, VariantFormat::Png),
-        InputFormat::Jpeg | InputFormat::WebP => (page.flattened(BLACK), VariantFormat::Jpeg),
+        _ => (page.flattened(BLACK), VariantFormat::Jpeg),
     };
 
     let mut output = Output::new(limits, cancellation);

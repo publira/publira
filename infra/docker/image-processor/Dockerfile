@@ -61,9 +61,9 @@ COPY infra/docker/image-processor/licenses.sh /tmp/licenses.sh
 RUN bash /tmp/licenses.sh /tmp/LICENSE /out/licenses
 
 # The Debian release matches the builder's. `cc` is the distroless image with
-# libstdc++, which libheif is written against, beside the glibc every Rust
-# binary links and the CA certificates the trace exporter checks a collector
-# with.
+# libstdc++, which libheif, libde265, and libjxl are written against, beside the
+# glibc every Rust binary links and the CA certificates the trace exporter checks
+# a collector with.
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
 
 WORKDIR /app

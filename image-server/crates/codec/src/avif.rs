@@ -2,13 +2,14 @@
 #![allow(unsafe_code)]
 
 use std::ffi::{CStr, c_int, c_void};
-use std::ptr::{self, NonNull};
+use std::ptr;
 use std::slice;
-use std::sync::OnceLock;
 
 use publira_image_native_sys as native;
 
-use crate::raster::{Channels, EightBit};
+use crate::color::CodePoints;
+use crate::heif::{CANDELA, Owned, check, context, initialize, release_image};
+use crate::raster::{Channels, EightBit, Raster, Samples, narrowed};
 use crate::sink::Sink;
 use crate::{Error, Limits, Quality};
 
@@ -29,59 +30,6 @@ const THREADS: c_int = 4;
 /// screentone as it is today made a page in color almost twice as large.
 const TUNE: &CStr = c"ssim";
 
-/// Owns a libheif object and releases it with the function it is paired with.
-struct Owned<T> {
-    object: NonNull<T>,
-    release: unsafe extern "C" fn(*mut T),
-}
-
-impl<T> Owned<T> {
-    /// # Safety
-    ///
-    /// `object` is null, or owned by the caller and released by `release`.
-    unsafe fn new(object: *mut T, release: unsafe extern "C" fn(*mut T)) -> Result<Self, Error> {
-        NonNull::new(object)
-            .map(|object| Self { object, release })
-            .ok_or_else(|| Error::processing("libheif ran out of memory"))
-    }
-
-    fn as_ptr(&self) -> *mut T {
-        self.object.as_ptr()
-    }
-}
-
-impl<T> Drop for Owned<T> {
-    fn drop(&mut self) {
-        // SAFETY: by the contract of `new`, and nothing releases it before.
-        unsafe { (self.release)(self.object.as_ptr()) }
-    }
-}
-
-fn check(error: native::heif_error) -> Result<(), Error> {
-    if error.code == native::heif_error_Ok {
-        return Ok(());
-    }
-    if error.message.is_null() {
-        return Err(Error::processing("libheif failed"));
-    }
-    // SAFETY: the message is a string libheif keeps at least until the next
-    // call, and is copied here.
-    let message = unsafe { CStr::from_ptr(error.message) }.to_string_lossy();
-    Err(Error::processing(format!("libheif failed: {message}")))
-}
-
-/// Registers libheif's built-in encoder, once and for the whole process, so
-/// that no conversion pays for it or tears it down under another.
-fn initialize() -> Result<(), Error> {
-    static INITIALIZED: OnceLock<Result<(), Error>> = OnceLock::new();
-    INITIALIZED
-        .get_or_init(|| {
-            // SAFETY: null asks for the default parameters.
-            check(unsafe { native::heif_init(ptr::null_mut()) })
-        })
-        .clone()
-}
-
 pub(crate) fn encode(
     raster: &EightBit<'_>,
     quality: Quality,
@@ -91,11 +39,7 @@ pub(crate) fn encode(
         return Err(Error::processing("AVIF is made of an opaque image only"));
     }
     initialize()?;
-
-    // SAFETY: takes nothing, and returns null on failure.
-    let context = unsafe { native::heif_context_alloc() };
-    // SAFETY: a new context is the caller's, released by heif_context_free.
-    let context = unsafe { Owned::new(context, native::heif_context_free) }?;
+    let context = context()?;
     let encoder = encoder(&context, quality)?;
     let image = image(raster)?;
     // SAFETY: the context, the image, and the encoder are live, null asks for
@@ -109,7 +53,53 @@ pub(crate) fn encode(
             ptr::null_mut(),
         )
     })?;
+    written(&context, limits)
+}
 
+/// Encodes an image at its depth, of up to 12 bits, with everything an AVIF
+/// holds of its color. The highest quality keeps every sample as it is.
+pub(crate) fn encode_whole(
+    raster: &Raster,
+    quality: Quality,
+    limits: &Limits,
+) -> Result<Vec<u8>, Error> {
+    initialize()?;
+    let context = context()?;
+    let encoder = encoder(&context, quality)?;
+    if quality.is_lossless() {
+        // SAFETY: the encoder is live.
+        check(unsafe { native::heif_encoder_set_lossless(encoder.as_ptr(), 1) })?;
+    }
+    let points = raster.color.code_points;
+    let nclx = nclx(points, raster.color.profile.is_some(), quality)?;
+    let image = whole_image(raster, &nclx)?;
+
+    // SAFETY: takes nothing, and returns null on failure.
+    let options = unsafe { native::heif_encoding_options_alloc() };
+    // SAFETY: new options are the caller's, released by
+    // heif_encoding_options_free.
+    let options = unsafe { Owned::new(options, native::heif_encoding_options_free) }?;
+    // SAFETY: the options are live, and nothing else refers to them.
+    let choices = unsafe { &mut *options.as_ptr() };
+    choices.output_nclx_profile = nclx.as_ptr();
+    // The matrix is in the code points, whatever says the rest.
+    choices.save_two_colr_boxes_when_ICC_and_nclx_available = 1;
+    // SAFETY: the context, the image, the encoder, and the options with the
+    // profile in them are live, and no handle to the encoded image is asked for.
+    check(unsafe {
+        native::heif_context_encode_image(
+            context.as_ptr(),
+            image.as_ptr(),
+            encoder.as_ptr(),
+            options.as_ptr(),
+            ptr::null_mut(),
+        )
+    })?;
+    written(&context, limits)
+}
+
+/// Writes the file out, as far as the output limit lets it.
+fn written(context: &Owned<native::heif_context>, limits: &Limits) -> Result<Vec<u8>, Error> {
     let mut sink = Sink::new(limits, 0);
     let mut writer = native::heif_writer {
         writer_api_version: 1,
@@ -121,6 +111,43 @@ pub(crate) fn encode(
         native::heif_context_write(context.as_ptr(), &raw mut writer, (&raw mut sink).cast())
     });
     sink.finish(written.err())
+}
+
+/// The code points of an AVIF, with the matrix its samples are encoded with.
+fn nclx(
+    points: Option<CodePoints>,
+    has_profile: bool,
+    quality: Quality,
+) -> Result<Owned<native::heif_color_profile_nclx>, Error> {
+    const UNSPECIFIED: u8 = 2;
+    const SRGB: (u8, u8) = (1, 13);
+    const BT_2020: u8 = 9;
+
+    let (primaries, transfer) = match points {
+        Some(points) => (points.primaries, points.transfer),
+        None if has_profile => (UNSPECIFIED, UNSPECIFIED),
+        None => SRGB,
+    };
+    let matrix = if quality.is_lossless() {
+        native::heif_matrix_coefficients_RGB_GBR
+    } else if primaries == BT_2020 {
+        native::heif_matrix_coefficients_ITU_R_BT_2020_2_non_constant_luminance
+    } else {
+        native::heif_matrix_coefficients_ITU_R_BT_601_6
+    };
+
+    // SAFETY: takes nothing, and returns null on failure.
+    let nclx = unsafe { native::heif_nclx_color_profile_alloc() };
+    // SAFETY: a new profile is the caller's, released by
+    // heif_nclx_color_profile_free.
+    let nclx = unsafe { Owned::new(nclx, native::heif_nclx_color_profile_free) }?;
+    // SAFETY: the profile is live, and nothing else refers to it.
+    let values = unsafe { &mut *nclx.as_ptr() };
+    values.color_primaries = primaries.into();
+    values.transfer_characteristics = transfer.into();
+    values.matrix_coefficients = matrix;
+    values.full_range_flag = 1;
+    Ok(nclx)
 }
 
 fn encoder(
@@ -150,8 +177,11 @@ fn encoder(
             native::heif_encoder_set_parameter_integer(encoder.as_ptr(), name.as_ptr(), value)
         })?;
     }
-    // Where libvips stops subsampling the chroma.
-    let chroma = if quality.get() >= 90 { c"444" } else { c"420" };
+    let chroma = if quality.keeps_chroma() {
+        c"444"
+    } else {
+        c"420"
+    };
     for (name, value) in [
         (c"tune", TUNE),
         (c"chroma", chroma),
@@ -176,7 +206,108 @@ fn encoder(
 }
 
 fn image(raster: &EightBit<'_>) -> Result<Owned<native::heif_image>, Error> {
-    let (width, height) = (raster.width.cast_signed(), raster.height.cast_signed());
+    let rows = raster.pixels.chunks_exact(raster.row_bytes());
+    let image = plane(
+        (raster.width, raster.height),
+        native::heif_chroma_interleaved_RGB,
+        8,
+        raster.row_bytes(),
+        rows,
+        |target, source| target.copy_from_slice(source),
+    )?;
+    if let Some(profile) = raster.profile {
+        set_profile(&image, profile)?;
+    }
+    Ok(image)
+}
+
+fn whole_image(
+    raster: &Raster,
+    nclx: &Owned<native::heif_color_profile_nclx>,
+) -> Result<Owned<native::heif_image>, Error> {
+    let size = (raster.width, raster.height);
+    let row = raster.width as usize * raster.channels.count();
+    let has_alpha = raster.channels == Channels::Rgba;
+    let image = match &raster.samples {
+        Samples::U8(samples) => plane(
+            size,
+            if has_alpha {
+                native::heif_chroma_interleaved_RGBA
+            } else {
+                native::heif_chroma_interleaved_RGB
+            },
+            8,
+            row,
+            samples.chunks_exact(row),
+            |target, source| target.copy_from_slice(source),
+        ),
+        Samples::U16(samples) => plane(
+            size,
+            if has_alpha {
+                native::heif_chroma_interleaved_RRGGBBAA_LE
+            } else {
+                native::heif_chroma_interleaved_RRGGBB_LE
+            },
+            raster.depth,
+            row * 2,
+            samples.chunks_exact(row),
+            |target, source| {
+                let (target, _) = target.as_chunks_mut::<2>();
+                for (target, sample) in target.iter_mut().zip(source) {
+                    *target = narrowed(*sample, raster.depth).to_le_bytes();
+                }
+            },
+        ),
+    }?;
+
+    // SAFETY: the image and the code points are live, and the image copies them.
+    check(unsafe { native::heif_image_set_nclx_color_profile(image.as_ptr(), nclx.as_ptr()) })?;
+    if let Some(profile) = raster.color.profile.as_deref() {
+        set_profile(&image, profile)?;
+    }
+    if let Some(light) = raster.color.luminance.content {
+        let whole = |level: u32| u16::try_from(level / CANDELA).unwrap_or(u16::MAX);
+        let light = native::heif_content_light_level {
+            max_content_light_level: whole(light.maximum),
+            max_pic_average_light_level: whole(light.average),
+        };
+        // SAFETY: the image is live, and copies the levels.
+        unsafe { native::heif_image_set_content_light_level(image.as_ptr(), &raw const light) };
+    }
+    if let Some(display) = raster.color.luminance.mastering {
+        // In the order of HEVC.
+        let primaries = [display.green, display.blue, display.red];
+        let display = native::heif_mastering_display_colour_volume {
+            display_primaries_x: primaries.map(|[x, _]| x),
+            display_primaries_y: primaries.map(|[_, y]| y),
+            white_point_x: display.white[0],
+            white_point_y: display.white[1],
+            max_display_mastering_luminance: display.maximum,
+            min_display_mastering_luminance: display.minimum,
+        };
+        // SAFETY: the image is live, and copies the volume.
+        unsafe {
+            native::heif_image_set_mastering_display_colour_volume(
+                image.as_ptr(),
+                &raw const display,
+            );
+        }
+    }
+    Ok(image)
+}
+
+/// An image of one interleaved plane, each of whose rows `fill` makes of one of
+/// `rows`.
+fn plane<S>(
+    (width, height): (u32, u32),
+    chroma: native::heif_chroma,
+    depth: u8,
+    row_bytes: usize,
+    rows: impl Iterator<Item = S>,
+    fill: impl Fn(&mut [u8], S),
+) -> Result<Owned<native::heif_image>, Error> {
+    let rows_count = height as usize;
+    let (width, height) = (width.cast_signed(), height.cast_signed());
     let mut image = ptr::null_mut();
     // SAFETY: the out-pointer outlives the call.
     check(unsafe {
@@ -184,7 +315,7 @@ fn image(raster: &EightBit<'_>) -> Result<Owned<native::heif_image>, Error> {
             width,
             height,
             native::heif_colorspace_RGB,
-            native::heif_chroma_interleaved_RGB,
+            chroma,
             &raw mut image,
         )
     })?;
@@ -198,7 +329,7 @@ fn image(raster: &EightBit<'_>) -> Result<Owned<native::heif_image>, Error> {
             native::heif_channel_interleaved,
             width,
             height,
-            8,
+            depth.into(),
         )
     })?;
 
@@ -211,38 +342,29 @@ fn image(raster: &EightBit<'_>) -> Result<Owned<native::heif_image>, Error> {
             &raw mut stride,
         )
     };
-    if plane.is_null() || stride < raster.row_bytes() {
+    if plane.is_null() || stride < row_bytes {
         return Err(Error::processing("libheif returned no plane"));
     }
     // SAFETY: the plane holds `height` rows of `stride` bytes, zeroed when it
     // was added, and only this slice refers to them.
-    let plane = unsafe { slice::from_raw_parts_mut(plane, stride * raster.height as usize) };
-    for (target, source) in plane
-        .chunks_exact_mut(stride)
-        .zip(raster.pixels.chunks_exact(raster.row_bytes()))
-    {
-        target[..source.len()].copy_from_slice(source);
-    }
-
-    if let Some(profile) = raster.profile {
-        // SAFETY: the image is live, the type is a C string, and the profile
-        // is copied, within the length given.
-        check(unsafe {
-            native::heif_image_set_raw_color_profile(
-                image.as_ptr(),
-                c"rICC".as_ptr(),
-                profile.as_ptr().cast(),
-                profile.len(),
-            )
-        })?;
+    let plane = unsafe { slice::from_raw_parts_mut(plane, stride * rows_count) };
+    for (target, source) in plane.chunks_exact_mut(stride).zip(rows) {
+        fill(&mut target[..row_bytes], source);
     }
     Ok(image)
 }
 
-/// `heif_image_release` takes a const pointer.
-unsafe extern "C" fn release_image(image: *mut native::heif_image) {
-    // SAFETY: by the contract of `Owned::new`.
-    unsafe { native::heif_image_release(image) }
+fn set_profile(image: &Owned<native::heif_image>, profile: &[u8]) -> Result<(), Error> {
+    // SAFETY: the image is live, the type is a C string, and the profile is
+    // copied, within the length given.
+    check(unsafe {
+        native::heif_image_set_raw_color_profile(
+            image.as_ptr(),
+            c"rICC".as_ptr(),
+            profile.as_ptr().cast(),
+            profile.len(),
+        )
+    })
 }
 
 unsafe extern "C" fn write(
