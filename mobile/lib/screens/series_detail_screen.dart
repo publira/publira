@@ -963,6 +963,11 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// reader who can still buy one of them: `null` for anyone else, and where
   /// the tenant sells through the store, which has no product for a volume.
   /// The rest of the series takes no code.
+  ///
+  /// One lookup quotes [promotionCodeMaxSales] volumes, which is also the most
+  /// the server lets a series hold. A volume past that keeps its price and is
+  /// bought without the code: a second call would spend another of the few
+  /// lookups a reader has.
   Widget? _volumePromotionCodeField() {
     final holdings = _holdings;
     if (holdings == null ||
