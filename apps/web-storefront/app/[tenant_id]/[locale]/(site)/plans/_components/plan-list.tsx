@@ -10,6 +10,7 @@ import { LocaleField } from "#components/locale-field";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import * as SeriesShelf from "#components/series-shelf";
+import { loginHref } from "#lib/auth-shared";
 import { getLocale } from "#lib/locale";
 import { sellsSubscriptions } from "#lib/payment-providers";
 import { resolveAccessToken } from "#lib/session";
@@ -314,11 +315,7 @@ export const PlanList = async () => {
                   fallback={<SkeletonButton className="w-48" size="lg" />}
                 >
                   <LinkButton
-                    render={
-                      <LocaleLink
-                        href={`/login?returnTo=${encodeURIComponent(plansPath())}`}
-                      />
-                    }
+                    render={<LocaleLink href={loginHref(plansPath())} />}
                     size="lg"
                     variant="secondary"
                   >

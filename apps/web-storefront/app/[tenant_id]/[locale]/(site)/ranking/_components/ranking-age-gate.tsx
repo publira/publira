@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
+import { loginHref } from "#lib/auth-shared";
 import type { RankingAgeRatingName, RankingPeriodName } from "#lib/catalog";
 import { rankingHref } from "#lib/ranking-href";
 
@@ -37,9 +38,7 @@ export const RankingAgeGate = ({
       <Suspense fallback={<SkeletonButton className="w-32" size="lg" />}>
         <LinkButton
           render={
-            <LocaleLink
-              href={`/login?returnTo=${encodeURIComponent(rankingHref({ period, rating }))}`}
-            />
+            <LocaleLink href={loginHref(rankingHref({ period, rating }))} />
           }
           size="lg"
           variant="secondary"

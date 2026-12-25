@@ -5,14 +5,14 @@ import { formatList, formatPrice } from "@publira/utils";
 import { Suspense } from "react";
 
 import { LocaleField } from "#components/locale-field";
+import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import * as PaymentProviderChoice from "#components/payment-provider-choice";
 import type { TenantSales } from "#lib/app-payments";
-import { buildLoginPath } from "#lib/auth-shared";
+import { loginHref } from "#lib/auth-shared";
 import type { EpisodeDetail } from "#lib/catalog";
 import { getMyEpisodeRating } from "#lib/episode-rating";
 import { getLocale } from "#lib/locale";
-import { getTenantDefaultLocale } from "#lib/tenant";
 
 import { startTipCheckoutAction } from "../_lib/actions";
 import { EpisodeDialogPortal } from "./episode-dialog-portal";
@@ -66,11 +66,7 @@ export const EpisodeTipControl = async ({
   }
 
   const locale = await getLocale();
-
-  const [defaultLocale, reader] = await Promise.all([
-    getTenantDefaultLocale(tenantId),
-    getMyEpisodeRating(tenantId, episode.id, locale),
-  ]);
+  const reader = await getMyEpisodeRating(tenantId, episode.id, locale);
 
   if (!reader.ok || reader.readerCredited) {
     return null;
@@ -79,7 +75,7 @@ export const EpisodeTipControl = async ({
   if (!reader.signedIn) {
     return (
       <LinkButton
-        href={buildLoginPath(locale, defaultLocale, returnTo)}
+        render={<LocaleLink href={loginHref(returnTo)} />}
         variant="outline"
       >
         <TipButtonLabel />

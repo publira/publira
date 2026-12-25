@@ -6,19 +6,18 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
-import Link from "next/link";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
-import { buildLoginPath } from "#lib/auth-shared";
+import { loginHref } from "#lib/auth-shared";
 import type { FollowTargetKind } from "#lib/follow";
 import { getMyFollowStatus } from "#lib/follow";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
-import { getTenantDefaultLocale } from "#lib/tenant";
 
 import * as FollowButton from "./follow-button";
+import { LocaleLink } from "./locale-link";
 
 export const FollowControlSkeleton = () => <Skeleton className="h-10 w-28" />;
 
@@ -26,19 +25,20 @@ export const FollowControlSkeleton = () => <Skeleton className="h-10 w-28" />;
  * The follow control a signed-out reader gets. `aria-label` names what signing
  * in would follow.
  */
-export const FollowLoginLink = ({
+const FollowLoginLink = ({
   "aria-label": ariaLabel,
   children,
   href,
 }: {
   "aria-label": string;
   children: ReactNode;
+  /** The locale-less sign-in path, from `loginHref()`. */
   href: string;
 }) => (
   <LinkButton
     aria-label={ariaLabel}
     className="shrink-0"
-    render={<Link href={href} />}
+    render={<LocaleLink href={href} />}
     size="lg"
     variant="outline"
   >
@@ -67,9 +67,8 @@ export const FollowControl = async ({
 }) => {
   const locale = await getLocale();
 
-  const [t, defaultLocale, result] = await Promise.all([
+  const [t, result] = await Promise.all([
     getMessagesFor(locale),
-    getTenantDefaultLocale(tenantId),
     getMyFollowStatus(tenantId, targetKind, targetId, locale),
   ]);
 
@@ -93,7 +92,7 @@ export const FollowControl = async ({
       <Suspense fallback={<SkeletonButton className="w-24" size="lg" />}>
         <FollowLoginLink
           aria-label={t("storefront.follow.login_aria", { name: targetName })}
-          href={buildLoginPath(locale, defaultLocale, returnTo)}
+          href={loginHref(returnTo)}
         >
           <Message message="storefront.follow.follow" />
         </FollowLoginLink>

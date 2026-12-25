@@ -6,7 +6,6 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Skeleton } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
-import Link from "next/link";
 import {
   createContext,
   use,
@@ -30,6 +29,7 @@ import type { StorefrontClientMessageKey } from "#lib/messages";
 
 import { useClientMessages } from "./client-message";
 import { useLocale } from "./locale-context";
+import { LocaleLink } from "./locale-link";
 
 /**
  * Compound face of the episode reaction control: an outline control that
@@ -45,7 +45,7 @@ import { useLocale } from "./locale-context";
  *
  * ```tsx
  * <EpisodeReaction.Root size="sm">
- *   <EpisodeReaction.Login href={loginHref} ratingCount={12n}>
+ *   <EpisodeReaction.Login href={loginHref(returnTo)} ratingCount={12n}>
  *     <EpisodeReaction.Name>
  *       <EpisodeReaction.NameIdle>
  *         <Message message="storefront.episode.reaction.login_aria" />
@@ -173,6 +173,7 @@ const EpisodeReactionLogin = ({
   ratingCount,
 }: {
   children: ReactNode;
+  /** The locale-less sign-in path, from `loginHref()`. */
   href: string;
   ratingCount: bigint;
 }) => {
@@ -196,7 +197,7 @@ const EpisodeReactionLogin = ({
         <LinkButton
           aria-labelledby={nameId}
           className={reactionButtonClassName}
-          render={<Link href={href} />}
+          render={<LocaleLink href={href} />}
           size={size}
           variant="outline"
         >
