@@ -160,7 +160,7 @@ COMPOSE_PROFILES=web-platform,email-renderer
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`과 `PUBLIRA_PLATFORM_SERVICE_TOKEN`은 해당 프로필이 실행될 때만 의미가 있으므로 비어 있어도 `docker compose`가 멈추지 않지만, 앞의 값이 없으면 어떤 운영자도 플랫폼 콘솔에 로그인할 수 없고 뒤의 값이 없으면 `web-platform`이 시작하지 않으므로 `env generate`가 쓴 값을 그대로 두세요. 플랫폼 콘솔의 호스트 이름도 이 호스트를 가리키는 DNS가 필요하며, `PUBLIRA_EDGE_ACME_EMAIL`을 설정했다면 프록시가 다른 인증서와 함께 그 인증서도 발급받습니다.
 
-이미지는 프로필과 `PUBLIRA_IMAGE_PROCESSOR_URL`을 모두 설정했을 때만 `image-processor`에서 변환됩니다. 프로필만 설정하면 `server`가 계속 직접 변환하고, 환경 변수만 설정하면 `server`가 이미지를 변환하거나 크기를 조정하지 않고 저장된 그대로 전달합니다. CPU 수에 비해 메모리가 적은 호스트에서는 실행하기 전에 메모리의 상한을 정하는 두 환경 변수를 설정하세요. 값을 정하는 방법은 [`image-processor`로 이미지 처리 서비스 실행하기](./2-installing.md#image-processor로-이미지-처리-서비스-실행하기)에서 설명합니다.
+이미지는 프로필과 `PUBLIRA_IMAGE_PROCESSOR_URL`을 모두 설정했을 때만 `image-processor`에서 변환됩니다. 프로필만 설정하면 `server`가 계속 직접 변환하고, 환경 변수만 설정하면 `server`가 이미지를 변환하거나 크기를 조정하지 않고 저장된 그대로 전달하며 에피소드 페이지 업로드를 거부합니다. CPU 수에 비해 메모리가 적은 호스트에서는 실행하기 전에 메모리의 상한을 정하는 두 환경 변수를 설정하세요. 값을 정하는 방법은 [`image-processor`로 이미지 처리 서비스 실행하기](./2-installing.md#image-processor로-이미지-처리-서비스-실행하기)에서 설명합니다.
 
 이 프로세스들은 지금 골라도 되고 나중에 골라도 됩니다. 이미 실행 중인 설치 환경에서 하나를 켜려면 `COMPOSE_PROFILES`에 추가하고, 그 환경 변수를 설정한 다음 `docker compose up -d`를 다시 실행하세요. 새 프로세스가 시작되고 환경 변수가 바뀐 프로세스가 다시 시작됩니다. 각 프로세스가 실행된 뒤 하는 일은 [선택 프로세스 켜기](./2-installing.md#선택-프로세스-켜기)에서 설명합니다.
 

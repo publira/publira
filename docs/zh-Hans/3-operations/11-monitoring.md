@@ -109,6 +109,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | `readiness check failed` | `publira server`、`publira worker` | 其指明的检查失败；`error`字段说明原因 |
 | `opentelemetry error` | `publira server`、`publira worker` | 无法导出指标或链路追踪，通常是因为无法连接到收集器 |
 | `failed to convert through the image processing service`，反复出现 | `publira server` | `image-processor`无法访问、过载或出现故障。在它恢复响应之前，图片会按存储的原样分发，既不转换也不调整大小 |
+| `the image processing service made no renditions of the page`，出现在上传失败的错误中 | `publira server` | 原因同上。在它恢复响应之前，无法上传或替换章节页面。如果其他页面可以上传，只有某一页反复出现此错误，则问题出在该页面 |
 | `failed to initialize …` | `publira server`、`publira worker` | 进程无法启动并已退出。编排系统会重启它，在原因解决之前，同样的行会反复出现 |
 
 worker进程的定时任务如何在日志和`river_job`表中记录失败，请参阅[任务失败记录在哪里](./10-scheduled-jobs.md#任务失败记录在哪里)。

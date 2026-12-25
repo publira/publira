@@ -160,7 +160,7 @@ COMPOSE_PROFILES=web-platform,email-renderer
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`或`PUBLIRA_PLATFORM_SERVICE_TOKEN`为空时`docker compose`不会停止，因为它们只在该配置文件运行时才有意义，但没有前者，任何运营人员都无法登录平台控制台，没有后者，`web-platform`不会启动，因此请保留`env generate`写入的值。它的主机名同样需要指向这台主机的DNS，并且设置了`PUBLIRA_EDGE_ACME_EMAIL`时，代理会与其他证书一同获取它的证书。
 
-只有同时设置了配置文件和`PUBLIRA_IMAGE_PROCESSOR_URL`，图片才会由`image-processor`转换。只设置配置文件时，`server`仍会自行转换；只设置该变量时，`server`会按存储的原样分发图片，既不转换也不调整大小。如果主机的内存相对CPU数量较少，请在运行它之前设置决定内存上限的两个变量，取值方法见[使用`image-processor`提供图片处理服务](./2-installing.md#使用image-processor提供图片处理服务)。
+只有同时设置了配置文件和`PUBLIRA_IMAGE_PROCESSOR_URL`，图片才会由`image-processor`转换。只设置配置文件时，`server`仍会自行转换；只设置该变量时，`server`会按存储的原样分发图片，既不转换也不调整大小，并拒绝上传章节页面。如果主机的内存相对CPU数量较少，请在运行它之前设置决定内存上限的两个变量，取值方法见[使用`image-processor`提供图片处理服务](./2-installing.md#使用image-processor提供图片处理服务)。
 
 您可以现在选择，也可以以后再选。要在已经运行的安装实例中启用某个可选进程，请将其加入`COMPOSE_PROFILES`，设置它的变量，然后再次运行`docker compose up -d`：它会启动新的进程，并重启变量发生变化的进程。每个进程运行后做什么，见[启用可选进程](./2-installing.md#启用可选进程)。
 
