@@ -209,13 +209,16 @@ images_of() {
   in_dir "${dir}" ps --format '{{.Service}}={{.Image}}' server web-storefront web-admin | paste -sd ' ' -
 }
 
-# The worker hosted in `server` claims an `outbox_test` entry, which its
-# handler completes without a side effect.
+# The worker hosted in `server` claims an entry that removes the notifications
+# of an episode, here one that does not exist so there is nothing to remove. The
+# worker of either release handles that type.
 expect_outbox_drained() {
   local dir="$1" step="$2" id event_status="" deadline
   id="$(in_dir "${dir}" exec -T postgres psql -U postgres -d publira -v ON_ERROR_STOP=1 -qtA -c "
-    INSERT INTO outbox_events (id, event_type, idempotency_key)
-    VALUES (gen_random_uuid(), 'outbox_test', 'upgrade-smoke-${step}')
+    INSERT INTO outbox_events (id, tenant_id, event_type, payload, idempotency_key)
+    SELECT gen_random_uuid(), id, 'episode_notifications_removal',
+      jsonb_build_object('tenant_id', id, 'episode_id', 'upgrade-smoke-${step}'), 'upgrade-smoke-${step}'
+    FROM tenants ORDER BY id LIMIT 1
     RETURNING id")"
   deadline=$((SECONDS + timeout))
   while [ "${SECONDS}" -lt "${deadline}" ]; do
@@ -223,7 +226,7 @@ expect_outbox_drained() {
     [ "${event_status}" = "done" ] && return 0
     sleep 2
   done
-  fail "the outbox_test entry of ${step} is ${event_status:-missing}, want done"
+  fail "the episode_notifications_removal entry of ${step} is ${event_status:-missing}, want done"
 }
 
 # Runs the `upgrade` Playwright group against the install, as the step named,

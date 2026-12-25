@@ -165,7 +165,7 @@ The trade-off is the process boundary. Two processes can be scaled independently
 
 ## publira worker
 
-The long-lived background process. It hosts one River client, on which it drains the Outbox and processes the entries as jobs, runs the [periodic jobs](#periodic-jobs), and owns the [maintenance jobs](#maintenance-jobs) that rebuild, purge, close, and reconcile stored data. It runs as a separate process from `publira server`, and it is all the scheduling a deployment needs: nothing besides it — no host cron, no Kubernetes CronJob — has to invoke a job on a timer. Any number of replicas may run, since every scheduled job is unique while a run of it is in flight, and a replica may host some of the work alone; see [Hosting some queues](#hosting-some-queues---queue). Besides `outbox_test`, the Outbox drain handles these email events:
+The long-lived background process. It hosts one River client, on which it drains the Outbox and processes the entries as jobs, runs the [periodic jobs](#periodic-jobs), and owns the [maintenance jobs](#maintenance-jobs) that rebuild, purge, close, and reconcile stored data. It runs as a separate process from `publira server`, and it is all the scheduling a deployment needs: nothing besides it — no host cron, no Kubernetes CronJob — has to invoke a job on a timer. Any number of replicas may run, since every scheduled job is unique while a run of it is in flight, and a replica may host some of the work alone; see [Hosting some queues](#hosting-some-queues---queue). The Outbox drain handles these email events:
 
 | Event type | Mail |
 | --- | --- |

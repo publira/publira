@@ -88,10 +88,14 @@ func TestHandleTestEvent(t *testing.T) {
 func TestRegistryLookup(t *testing.T) {
 	t.Parallel()
 
-	r := DefaultRegistry()
+	r := NewRegistry()
+	if _, ok := r.Lookup(EventTypeTest); ok {
+		t.Fatal("new registry already handles outbox_test")
+	}
+	r.Register(EventTypeTest, HandleTestEvent)
 	h, ok := r.Lookup(EventTypeTest)
 	if !ok || h == nil {
-		t.Fatal("default registry missing outbox_test")
+		t.Fatal("registered event not looked up")
 	}
 	if _, ok := r.Lookup("unknown.event"); ok {
 		t.Fatal("unknown event looked up")

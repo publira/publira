@@ -683,7 +683,7 @@ func TestWorkerDeliversTenantlessPlatformPasswordResetEmail(t *testing.T) {
 	}
 
 	mailer := &recordingPlatformMailer{}
-	handlers := outbox.DefaultRegistry()
+	handlers := outbox.NewRegistry()
 	handlers.Register(outbox.EventTypePlatformPasswordResetEmail, outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingPlatformRenderer{}, PlatformAppURL: platformAppURL,
 	}))

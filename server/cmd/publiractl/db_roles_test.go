@@ -384,8 +384,11 @@ func startWorker(t *testing.T, outboxDB, tickerDB, contentStatsDB *sql.DB) func(
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	t.Cleanup(cancel)
+	handlers := outbox.NewRegistry()
+	handlers.Register(outbox.EventTypeTest, outbox.HandleTestEvent)
 	worker, err := outbox.Start(ctx, outboxDB, outbox.Config{
 		Logger:            logger,
+		Handlers:          handlers,
 		Periodic:          []outbox.PeriodicRegistrar{jobs, maintenance},
 		DrainInterval:     50 * time.Millisecond,
 		FetchCooldown:     10 * time.Millisecond,

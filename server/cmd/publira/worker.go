@@ -537,7 +537,7 @@ func workerConfig(
 ) outbox.Config {
 	emailHandlers.Logger = logger
 	dataExportHandlers.Logger = logger
-	handlers := outbox.DefaultRegistry()
+	handlers := outbox.NewRegistry()
 	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(emailHandlers))
 	handlers.Register(outbox.EventTypePlatformPasswordResetEmail, outbox.NewPlatformPasswordResetEmailHandler(emailHandlers))
 	handlers.Register(outbox.EventTypePlatformPasswordResetRequest, outbox.NewPlatformPasswordResetRequestHandler(emailHandlers))
