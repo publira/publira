@@ -56,7 +56,7 @@ minimumReleaseAgeExclude:
 # only in 11.0.1. Both call only minimatch() and Minimatch#match, which 11.0
 # keeps. Drop this once both accept ^11.
 overrides:
-  minimatch@10: 11.0.20
+  minimatch@10: 11.0.21
 
 # experimental.externalBrowserRuntime has React write its runtime as an async
 # script after the app's own, so hydration can start before the runtime has put
