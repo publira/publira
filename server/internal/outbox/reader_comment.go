@@ -140,8 +140,8 @@ func commentApprovedNotificationHandler(hold episodeHold[commentAuthorNotifier])
 		if err := json.Unmarshal(event.Payload, &n); err != nil {
 			return Permanent(fmt.Errorf("decode comment approved notification payload: %w", err))
 		}
-		if !event.TenantID.Valid || n.TenantID != event.TenantID.UUID {
-			return Permanent(errors.New("comment approved notification payload tenant_id does not match the event"))
+		if _, err := eventTenant(event, n.TenantID.String()); err != nil {
+			return err
 		}
 		if err := n.validate(); err != nil {
 			return Permanent(err)

@@ -222,9 +222,9 @@ func episodeReviewReturnedIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UUID,
 	if err := json.Unmarshal(event.Payload, &payload); err != nil {
 		return uuid.Nil, uuid.Nil, fmt.Errorf("decode episode review returned payload: %w", err)
 	}
-	tenantID, err := uuid.Parse(strings.TrimSpace(payload.TenantID))
-	if err != nil || !event.TenantID.Valid || tenantID != event.TenantID.UUID {
-		return uuid.Nil, uuid.Nil, errors.New("episode review returned payload has an invalid tenant_id")
+	tenantID, err := eventTenant(event, payload.TenantID)
+	if err != nil {
+		return uuid.Nil, uuid.Nil, err
 	}
 	reviewID, err := uuid.Parse(strings.TrimSpace(payload.ReviewID))
 	if err != nil {

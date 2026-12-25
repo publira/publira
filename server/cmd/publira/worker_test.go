@@ -18,6 +18,8 @@ import (
 	"github.com/publira/publira/server/internal/health"
 	"github.com/publira/publira/server/internal/maintenancejobs"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/paymentprovider"
+	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/tickerjobs"
 )
@@ -260,6 +262,75 @@ func TestWorkerWithoutItsDependenciesBlocksEveryEvent(t *testing.T) {
 				t.Fatalf("handler error = %v, want it blocked", err)
 			}
 		})
+	}
+}
+
+// A tenant's event acts for the tenant its row belongs to, so a payload that
+// names another tenant or none kills the event at once, whichever handler takes
+// it. The dependencies here are present and answer nothing: a handler that went
+// past the check would fail on them with an error a retry might clear.
+func TestWorkerRefusesAPayloadThatDoesNotNameItsEventsTenant(t *testing.T) {
+	db := newPingOnlyPool(t)
+	cfg := workerConfig(slog.Default(), nil,
+		outbox.EmailHandlerConfig{
+			DB:          db,
+			Mailer:      struct{ internalsmtp.RenderedSender }{},
+			Unsubscribe: struct{ outbox.EmailUnsubscribeSigner }{},
+		},
+		outbox.PushHandlerConfig{DB: db, Sender: struct{ outbox.PushSender }{}},
+		outbox.StaffNotificationHandlerConfig{DB: db},
+		outbox.AnnouncementNotificationHandlerConfig{DB: db}, outbox.EpisodePublishedNotificationHandlerConfig{DB: db},
+		outbox.CommentApprovedNotificationHandlerConfig{DB: db},
+		outbox.DataExportReadyNotificationHandlerConfig{DB: db},
+		outbox.GooglePlayHandlerConfig{DB: db, Purchases: struct{ outbox.GooglePlayPurchases }{}},
+		outbox.AppleSignInHandlerConfig{DB: db, Tokens: struct{ outbox.AppleTokens }{}},
+		outbox.SubscriptionCancelHandlerConfig{DB: db, Providers: paymentprovider.NewRegistry()},
+		nil, struct{ outbox.CatalogIndexer }{}, nil, nil)
+
+	// The events of the Platform Console belong to no tenant, and a cache
+	// revalidation acts on its tags alone.
+	actsForNoTenant := []string{
+		outbox.EventTypeTest,
+		outbox.EventTypeNextCacheRevalidation,
+		outbox.EventTypePlatformPasswordResetEmail,
+		outbox.EventTypePlatformPasswordResetRequest,
+		outbox.EventTypePlatformEmailChangeConfirmationEmail,
+		outbox.EventTypePlatformEmailChangedNoticeEmail,
+		outbox.EventTypePlatformPasswordChangedNoticeEmail,
+		outbox.EventTypePlatformOperatorRoleGrantedEmail,
+		outbox.EventTypePlatformMfaChangedNoticeEmail,
+	}
+	tenantID := uuid.Must(uuid.NewV7())
+	named := json.RawMessage(`{"tenant_id":"` + tenantID.String() + `"}`)
+	for _, eventType := range cfg.Handlers.EventTypes() {
+		if slices.Contains(actsForNoTenant, eventType) {
+			continue
+		}
+		handle, _ := cfg.Handlers.Lookup(eventType)
+		for _, tc := range []struct {
+			name    string
+			tenant  uuid.NullUUID
+			payload json.RawMessage
+		}{
+			{"another tenant", uuid.NullUUID{UUID: uuid.Must(uuid.NewV7()), Valid: true}, named},
+			{"no tenant in the payload", uuid.NullUUID{UUID: tenantID, Valid: true}, json.RawMessage(`{}`)},
+			{"no tenant on the event", uuid.NullUUID{}, named},
+		} {
+			t.Run(eventType+"/"+tc.name, func(t *testing.T) {
+				err := handle(t.Context(), dbmodels.OutboxEvent{
+					ID:        uuid.Must(uuid.NewV7()),
+					EventType: eventType,
+					TenantID:  tc.tenant,
+					Payload:   tc.payload,
+				})
+				if !outbox.IsPermanent(err) {
+					t.Fatalf("handler error = %v, want a permanent error", err)
+				}
+				if want := eventType + " payload does not name the tenant of its event"; err.Error() != want {
+					t.Fatalf("handler error = %q, want %q", err, want)
+				}
+			})
+		}
 	}
 }
 

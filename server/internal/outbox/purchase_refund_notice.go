@@ -106,7 +106,7 @@ func purchaseRefundNoticePayload(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UU
 	if err := json.Unmarshal(event.Payload, &payload); err != nil {
 		return uuid.Nil, uuid.Nil, payload, fmt.Errorf("decode purchase refund notice payload: %w", err)
 	}
-	tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+	tenantID, err := eventTenant(event, payload.TenantID)
 	if err != nil {
 		return uuid.Nil, uuid.Nil, payload, err
 	}

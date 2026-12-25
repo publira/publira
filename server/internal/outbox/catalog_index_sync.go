@@ -98,9 +98,9 @@ func NewCatalogIndexSyncHandler(indexer CatalogIndexer, recorder CacheInvalidati
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode catalog index sync payload: %w", err))
 		}
-		tenantID, err := uuid.Parse(payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(fmt.Errorf("catalog index sync payload tenant_id: %w", err))
+			return err
 		}
 		id, err := uuid.Parse(payload.ID)
 		if err != nil {

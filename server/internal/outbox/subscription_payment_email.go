@@ -130,7 +130,7 @@ func subscriptionPaymentEmailIDs(event dbmodels.OutboxEvent) (uuid.UUID, uuid.UU
 	if err := json.Unmarshal(event.Payload, &payload); err != nil {
 		return uuid.Nil, uuid.Nil, fmt.Errorf("decode %s payload: %w", event.EventType, err)
 	}
-	tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+	tenantID, err := eventTenant(event, payload.TenantID)
 	if err != nil {
 		return uuid.Nil, uuid.Nil, err
 	}

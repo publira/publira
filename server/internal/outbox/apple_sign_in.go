@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -265,14 +264,6 @@ func (cfg AppleSignInHandlerConfig) log(ctx context.Context, message string, eve
 		return
 	}
 	cfg.Logger.InfoContext(ctx, message, "tenant_id", tenantID, "outbox_event_id", event.ID)
-}
-
-func eventTenant(event dbmodels.OutboxEvent, raw string) (uuid.UUID, error) {
-	tenantID, err := uuid.Parse(strings.TrimSpace(raw))
-	if err != nil || !event.TenantID.Valid || event.TenantID.UUID != tenantID {
-		return uuid.Nil, Permanent(errors.New("payload names another tenant than its event"))
-	}
-	return tenantID, nil
 }
 
 // insertTenantEvent is queueTenantEvent over any querier, for the API

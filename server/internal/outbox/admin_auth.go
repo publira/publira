@@ -363,9 +363,9 @@ func NewAdminPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode admin password changed notice email payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		userID, err := uuid.Parse(payload.UserID)
 		if err != nil {
@@ -429,9 +429,9 @@ func NewAdminMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode admin mfa changed notice email payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		userID, change, changedAt, err := decodeMfaChange(event, payload.UserID, payload.Change, payload.ChangedAt, adminMfaChanges)
 		if err != nil {

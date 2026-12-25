@@ -283,7 +283,7 @@ What a handler returns decides what the worker does with the event, and the choi
 
 A tenant's setting with a deadline behind it is `Blocked` only while waiting can still pay off: a Google Play acknowledgement waits for the tenant's key until Google Play's three days are out and is `Permanent` after, and an Apple authorization code, which expires within minutes, is `Permanent` as soon as the tenant's key is found missing. A missing dependency or setting is never a plain error: the budget is spent within hours, an outage nobody has noticed yet outlasts that, and the event is dead by the time the operator or the tenant has put it right.
 
-`TestWorkerWithoutItsDependenciesBlocksEveryEvent` runs every registered handler on a worker built with none of its dependencies, and fails on one that answers anything but `Blocked`, or anything but done for the work an install switches off. The rest of the choice is a review judgement.
+`TestWorkerWithoutItsDependenciesBlocksEveryEvent` runs every registered handler on a worker built with none of its dependencies, and fails on one that answers anything but `Blocked`, or anything but done for the work an install switches off. A handler of a tenant's event reads the tenant through `eventTenant`, whose error is `Permanent` already, and `TestWorkerRefusesAPayloadThatDoesNotNameItsEventsTenant` hands every such handler a payload that names another tenant or none. The rest of the choice is a review judgement.
 
 ## Verification after Go changes
 

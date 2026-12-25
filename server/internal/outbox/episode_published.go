@@ -467,9 +467,9 @@ func episodePublishedNotificationHandler(
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode episode published notification payload: %w", err))
 		}
-		tenantID, err := episodePublishedTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		episodeID, err := uuid.Parse(strings.TrimSpace(payload.EpisodeID))
 		if err != nil {
@@ -542,22 +542,6 @@ func episodePublishedNotificationHandler(
 			}
 		}
 	}
-}
-
-// episodePublishedTenantID takes the tenant from the event row and checks the
-// payload agrees.
-func episodePublishedTenantID(event dbmodels.OutboxEvent, payloadTenantID string) (uuid.UUID, error) {
-	if !event.TenantID.Valid {
-		return uuid.Nil, errors.New("episode published notification event carries no tenant")
-	}
-	parsed, err := uuid.Parse(strings.TrimSpace(payloadTenantID))
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("episode published notification payload tenant_id is invalid: %w", err)
-	}
-	if parsed != event.TenantID.UUID {
-		return uuid.Nil, errors.New("episode published notification payload tenant_id does not match the event")
-	}
-	return event.TenantID.UUID, nil
 }
 
 func logEpisodePublished(ctx context.Context, logger *slog.Logger, message string, event dbmodels.OutboxEvent, attrs ...any) {

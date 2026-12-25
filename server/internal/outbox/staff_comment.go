@@ -140,9 +140,9 @@ func staffCommentNotificationHandler(
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode staff comment notification payload: %w", err))
 		}
-		tenantID, err := staffCommentTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		subjectKey := strings.TrimSpace(payload.SubjectKey)
 		if subjectKey == "" {
@@ -235,23 +235,6 @@ type staffCommentNotificationBody struct {
 	EpisodeTitle string `json:"episode_title,omitempty"`
 	SeriesID     string `json:"series_id,omitempty"`
 	SeriesTitle  string `json:"series_title,omitempty"`
-}
-
-// staffCommentTenantID takes the tenant from the event row and checks the
-// payload agrees. The table already enforces the pair, so a disagreement is a
-// row written around the producer.
-func staffCommentTenantID(event dbmodels.OutboxEvent, payloadTenantID string) (uuid.UUID, error) {
-	if !event.TenantID.Valid {
-		return uuid.Nil, errors.New("staff comment notification event carries no tenant")
-	}
-	parsed, err := uuid.Parse(strings.TrimSpace(payloadTenantID))
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("staff comment notification payload tenant_id is invalid: %w", err)
-	}
-	if parsed != event.TenantID.UUID {
-		return uuid.Nil, errors.New("staff comment notification payload tenant_id does not match the event")
-	}
-	return event.TenantID.UUID, nil
 }
 
 func logStaffComment(ctx context.Context, logger *slog.Logger, message string, event dbmodels.OutboxEvent, attrs ...any) {

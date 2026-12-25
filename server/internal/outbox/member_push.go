@@ -154,9 +154,9 @@ func newMemberPushNotificationHandler(cfg PushHandlerConfig, queries pushDeviceQ
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode member push notification payload: %w", err))
 		}
-		tenantID, err := memberPushTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		notificationType := strings.TrimSpace(payload.NotificationType)
 		subjectKey := strings.TrimSpace(payload.SubjectKey)
@@ -412,23 +412,6 @@ func memberPushData(
 		data["route"] = fmt.Sprintf("/series/%s/episodes/%s", seriesID, episodeID)
 	}
 	return data
-}
-
-// memberPushTenantID takes the tenant from the event row and checks the
-// payload agrees. The table already enforces the pair, so a disagreement is a
-// row written around the producer.
-func memberPushTenantID(event dbmodels.OutboxEvent, payloadTenantID string) (uuid.UUID, error) {
-	if !event.TenantID.Valid {
-		return uuid.Nil, errors.New("member push notification event carries no tenant")
-	}
-	parsed, err := uuid.Parse(strings.TrimSpace(payloadTenantID))
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("member push notification payload tenant_id is invalid: %w", err)
-	}
-	if parsed != event.TenantID.UUID {
-		return uuid.Nil, errors.New("member push notification payload tenant_id does not match the event")
-	}
-	return event.TenantID.UUID, nil
 }
 
 func logPush(ctx context.Context, logger *slog.Logger, message string, event dbmodels.OutboxEvent, attrs ...any) {

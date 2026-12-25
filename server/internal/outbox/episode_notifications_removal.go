@@ -143,8 +143,8 @@ func episodeNotificationsRemovalHandler(queries notificationRemover, batchSize i
 		if err := json.Unmarshal(event.Payload, &r); err != nil {
 			return Permanent(fmt.Errorf("decode episode notifications removal payload: %w", err))
 		}
-		if !event.TenantID.Valid || r.TenantID != event.TenantID.UUID {
-			return Permanent(errors.New("episode notifications removal payload tenant_id does not match the event"))
+		if _, err := eventTenant(event, r.TenantID.String()); err != nil {
+			return err
 		}
 		if err := r.validate(); err != nil {
 			return Permanent(err)

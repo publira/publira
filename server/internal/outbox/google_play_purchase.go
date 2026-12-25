@@ -7,10 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
-
-	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/googleplay"
@@ -72,9 +69,9 @@ func NewGooglePlayPurchaseConsumeHandler(cfg GooglePlayHandlerConfig) Handler {
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode google play purchase payload: %w", err))
 		}
-		tenantID, err := uuid.Parse(strings.TrimSpace(payload.TenantID))
-		if err != nil || !event.TenantID.Valid || event.TenantID.UUID != tenantID {
-			return Permanent(errors.New("google play purchase payload names another tenant than its event"))
+		tenantID, err := eventTenant(event, payload.TenantID)
+		if err != nil {
+			return err
 		}
 		if payload.ProductID == "" || payload.PurchaseToken == "" {
 			return Permanent(errors.New("google play purchase payload names no purchase"))

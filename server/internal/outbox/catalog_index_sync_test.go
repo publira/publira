@@ -55,7 +55,12 @@ func catalogIndexSyncEvent(t *testing.T, payload any) dbmodels.OutboxEvent {
 	if err != nil {
 		t.Fatalf("marshal payload: %v", err)
 	}
-	return dbmodels.OutboxEvent{ID: uuid.Must(uuid.NewV7()), EventType: EventTypeCatalogIndexSync, Payload: encoded}
+	event := dbmodels.OutboxEvent{ID: uuid.Must(uuid.NewV7()), EventType: EventTypeCatalogIndexSync, Payload: encoded}
+	if named, ok := payload.(CatalogIndexSyncPayload); ok {
+		tenantID, err := uuid.Parse(named.TenantID)
+		event.TenantID = uuid.NullUUID{UUID: tenantID, Valid: err == nil}
+	}
+	return event
 }
 
 func TestCatalogIndexSyncHandlerSyncsTheRowTheEventNames(t *testing.T) {

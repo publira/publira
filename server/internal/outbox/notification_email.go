@@ -363,9 +363,9 @@ func newNotificationEmailHandler(
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
 			return Permanent(fmt.Errorf("decode notification email payload: %w", err))
 		}
-		tenantID, err := tenantAuthEventTenantID(event, payload.TenantID)
+		tenantID, err := eventTenant(event, payload.TenantID)
 		if err != nil {
-			return Permanent(err)
+			return err
 		}
 		notificationType := strings.TrimSpace(payload.NotificationType)
 		subjectKey := strings.TrimSpace(payload.SubjectKey)
