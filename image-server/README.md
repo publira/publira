@@ -61,6 +61,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 - PQ and HLG are the transfer functions 16 and 18 of the code points (CICP). A color profile comes along byte for byte, except in a lossy JPEG XL, where libjxl may write the primaries and the curve it describes instead.
 - Quality 100 keeps every sample of an AVIF and a JPEG XL.
 - CMYK is converted to sRGB, as it is in a [conversion](#conversions), and a color profile that is not of RGB is refused.
+- The gamma and primaries a PNG states without code points or a color profile are read when they are those of sRGB, and refused otherwise.
 - `Limits` bounds what the decoders allocate as well as the size of the image.
 
 `verify_codecs` fails unless HEVC is decoded by libde265 alone and encoded by nothing, AV1 goes through a libaom of more than 8 bits both ways, and the decoder and the encoder of libjxl are of the release its bindings were made from. The service calls it before it listens, and does not start when it fails.

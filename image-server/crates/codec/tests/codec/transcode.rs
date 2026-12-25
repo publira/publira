@@ -142,6 +142,65 @@ fn an_image_of_another_encoder_is_read_at_its_depth_and_in_its_color() {
     assert_eq!(light.max_frame_average_light_level, 4_000_000);
 }
 
+/// The container of this one states its light levels but no color space.
+#[test]
+fn the_code_points_of_the_coded_image_are_read_when_its_container_has_none() {
+    let mut original = hdr("pq-10bit.heic");
+    let at = position(&original, b"colr", 0);
+    original[at..at + 4].copy_from_slice(b"free");
+    let read = Picture::of(&original, HEIC);
+    assert_eq!(read.code_points, Some([9, 16, 0, 1]));
+    assert!(read.light.is_some());
+}
+
+/// A PNG of one pixel with a `gAMA` and a `cHRM` chunk.
+fn png_with(gamma: Option<u32>, primaries: Option<[u32; 8]>) -> Vec<u8> {
+    let mut png = Vec::new();
+    let mut encoder = png::Encoder::new(&mut png, 1, 1);
+    encoder.set_color(png::ColorType::Rgb);
+    let scaled = png::ScaledFloat::from_scaled;
+    if let Some(gamma) = gamma {
+        encoder.set_source_gamma(scaled(gamma));
+    }
+    if let Some(values) = primaries {
+        let [wx, wy, rx, ry, gx, gy, bx, by] = values.map(scaled);
+        encoder.set_source_chromaticities(png::SourceChromaticities {
+            white: (wx, wy),
+            red: (rx, ry),
+            green: (gx, gy),
+            blue: (bx, by),
+        });
+    }
+    let mut writer = encoder.write_header().expect("a header");
+    writer.write_image_data(&[200, 100, 50]).expect("a pixel");
+    writer.finish().expect("a PNG");
+    png
+}
+
+#[test]
+fn a_gamma_and_primaries_are_read_when_they_are_those_of_srgb() {
+    const SRGB: [u32; 8] = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
+    const ADOBE_RGB: [u32; 8] = [31270, 32900, 64000, 33000, 21000, 71000, 15000, 6000];
+    for (gamma, primaries, is_read) in [
+        (Some(45_455), Some(SRGB), true),
+        (Some(45_455), None, true),
+        (None, Some(SRGB), true),
+        (Some(100_000), None, false),
+        (Some(45_455), Some(ADOBE_RGB), false),
+        (None, Some(ADOBE_RGB), false),
+    ] {
+        let made = transcoded(&png_with(gamma, primaries), PNG, TranscodeFormat::Png, 100);
+        if is_read {
+            assert!(made.is_ok(), "{gamma:?} {primaries:?}: {made:?}");
+        } else {
+            assert!(
+                matches!(made, Err(Error::UnsupportedFeature { .. })),
+                "{gamma:?} {primaries:?}: {made:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_highest_quality_keeps_every_sample_and_all_that_describes_them() {
     use TranscodeFormat::{Avif, Jxl, Png};

@@ -148,8 +148,32 @@ fn color_description(info: &Info<'_>) -> ColorDescription {
             mastering,
             range: None,
         },
+        lacks_gamma: code_points.is_none()
+            && info.icc_profile.is_none()
+            && info.srgb.is_none()
+            && !is_srgb(info),
         ..ColorDescription::of_profile(info.icc_profile.as_deref())
     }
+}
+
+/// Whether the `gAMA` and `cHRM` chunks, as far as there are any, have the values
+/// an encoder writes for sRGB.
+fn is_srgb(info: &Info<'_>) -> bool {
+    /// In units of 0.00001, for an encoder that rounds.
+    const TOLERANCE: u32 = 100;
+    let is_near = |value: png::ScaledFloat, expected: u32| {
+        value.into_scaled().abs_diff(expected) <= TOLERANCE
+    };
+    let is_at = |(x, y): (png::ScaledFloat, png::ScaledFloat), expected: (u32, u32)| {
+        is_near(x, expected.0) && is_near(y, expected.1)
+    };
+    info.gama_chunk.is_none_or(|gamma| is_near(gamma, 45_455))
+        && info.chrm_chunk.is_none_or(|chromaticities| {
+            is_at(chromaticities.white, (31_270, 32_900))
+                && is_at(chromaticities.red, (64_000, 33_000))
+                && is_at(chromaticities.green, (30_000, 60_000))
+                && is_at(chromaticities.blue, (15_000, 6_000))
+        })
 }
 
 /// How many of its bits a 16-bit image uses, as its `sBIT` chunk has it. What is

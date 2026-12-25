@@ -24,6 +24,9 @@ pub(crate) struct ColorDescription {
     /// Whether the original has a color profile that describes no RGB samples,
     /// and is not carried.
     pub(crate) lacks_profile: bool,
+    /// Whether the original states another gamma or other primaries than those of
+    /// sRGB as bare numbers, as a PNG can, which are not carried.
+    pub(crate) lacks_gamma: bool,
 }
 
 /// How bright an HDR image gets, for whoever maps it to a display. The samples

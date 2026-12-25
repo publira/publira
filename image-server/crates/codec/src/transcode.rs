@@ -142,6 +142,12 @@ fn decode(original: &[u8], input: InputFormat, limits: &Limits) -> Result<Raster
             feature: "a color profile that is not of RGB",
         });
     }
+    if raster.color.lacks_gamma {
+        return Err(Error::UnsupportedFeature {
+            format: input,
+            feature: "a gamma or primaries without a color profile",
+        });
+    }
     Ok(raster)
 }
 
@@ -241,13 +247,18 @@ impl CodePoints {
 }
 
 impl Raster {
-    /// What its samples take.
+    /// What its samples and its color profile take.
     pub(crate) fn byte_len(&self) -> u64 {
-        let bytes = match &self.samples {
+        let samples = match &self.samples {
             Samples::U8(samples) => samples.len(),
             Samples::U16(samples) => samples.len() * 2,
         };
-        bytes as u64
+        let profile = self
+            .color
+            .profile
+            .as_ref()
+            .map_or(0, |profile| profile.len());
+        (samples + profile) as u64
     }
 
     /// The same pixels without the channel that says they are opaque.

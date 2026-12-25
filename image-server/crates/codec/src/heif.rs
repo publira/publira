@@ -243,7 +243,7 @@ pub(crate) fn decode(bytes: &[u8], format: InputFormat, limits: &Limits) -> Resu
     limits.check_size(width, height)?;
 
     let mut color = color_description(&handle);
-    if color == ColorDescription::default() {
+    if color.profile.is_none() && color.code_points.is_none() {
         // The container leaves the color space to the coded image, whose code
         // points libheif drops when it converts the samples to RGB.
         let as_coded = (

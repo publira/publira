@@ -550,7 +550,8 @@ fn profile(decoder: &Decoder<'_>, limits: &Limits) -> Result<Vec<u8>, Error> {
     if !is_done(status) {
         return Err(decoder.failure("its color profile", limits));
     }
-    decoder.reserve(size, limits)?;
+    // Held here and as the copy the image keeps.
+    decoder.reserve(size * 2, limits)?;
     let mut profile = vec![0; size];
     // SAFETY: the decoder is live, and the buffer holds the whole profile.
     let status = unsafe {
@@ -704,7 +705,12 @@ fn read_gain_map(contents: &[u8], limits: &Limits) -> Result<GainMap, Error> {
     } else {
         ColorDescription::default()
     };
-    let (image, _) = decode_codestream(codestream, limits)?;
+    let held = color.profile.as_ref().map_or(0, |profile| profile.len());
+    let limits = Limits {
+        decoded_bytes: limits.decoded_bytes.saturating_sub(held as u64),
+        ..*limits
+    };
+    let (image, _) = decode_codestream(codestream, &limits)?;
     Ok(GainMap {
         image: Box::new(Raster { color, ..image }),
         metadata: Arc::from(metadata),
@@ -765,6 +771,13 @@ fn decompressed(profile: &[u8], limits: &Limits) -> Result<Vec<u8>, Error> {
             &raw mut made.length,
         )
     };
+    // Held by libjxl and as a copy.
+    if budget.is_exceeded.get() || !budget.take(made.length as u64) {
+        return Err(Error::LimitExceeded {
+            limit: Limit::DecodedBytes,
+            maximum: limits.decoded_bytes,
+        });
+    }
     if is_made == 0 {
         return Err(malformed("the color profile of its gain map"));
     }
@@ -1019,4 +1032,64 @@ fn write_gain_map(map: &GainMap, quality: Quality, limits: &Limits) -> Result<Ve
         return Err(failure());
     }
     Ok(contents)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_gain_map_shares_the_limit_with_its_color_profile() {
+        const LENGTH: u32 = 1 << 20;
+        // libjxl refuses a profile that grows too much when it is decompressed.
+        let noise = (0..LENGTH).map(|at| (at.wrapping_mul(2_654_435_761) >> 24).to_le_bytes()[0]);
+        let mut profile: Vec<u8> = noise.collect();
+        // A header and an empty table of tags.
+        profile[..132].fill(0);
+        profile[..4].copy_from_slice(&LENGTH.to_be_bytes());
+        profile[16..20].copy_from_slice(b"RGB ");
+        profile[36..40].copy_from_slice(b"acsp");
+        let color = ColorDescription::of_profile(Some(&profile));
+        assert!(color.profile.is_some());
+
+        // The least that takes a gain map without a profile.
+        let samples = 700 * 700 * 3;
+        let image = Raster::new(700, 700, Channels::Rgb, Samples::U8(vec![128; samples]));
+        let quality = Quality::new(100).expect("a quality");
+        let read = |color: ColorDescription, decoded_bytes| {
+            let image = Raster {
+                color,
+                ..image.clone()
+            };
+            let map = GainMap {
+                image: Box::new(image),
+                metadata: [0; 61].as_slice().into(),
+            };
+            let bundle = write_gain_map(&map, quality, &Limits::default()).expect("a gain map");
+            let limits = Limits {
+                decoded_bytes,
+                ..Limits::default()
+            };
+            read_gain_map(&bundle, &limits)
+        };
+        let step = 1 << 20;
+        let least = (1..64).find(|steps| read(ColorDescription::default(), steps * step).is_ok());
+        let least = least.expect("a limit that suffices") * step;
+        // So that it is not decompressing the profile that decides.
+        assert!(least > u64::from(LENGTH) * 4, "{least} is too little");
+
+        let refused = read(color.clone(), least + u64::from(LENGTH) - step);
+        assert!(
+            matches!(
+                refused,
+                Err(Error::LimitExceeded {
+                    limit: Limit::DecodedBytes,
+                    ..
+                })
+            ),
+            "{refused:?}"
+        );
+        let taken = read(color, least + u64::from(LENGTH)).expect("a gain map");
+        assert_eq!(taken.image.color.profile.as_deref(), Some(&*profile));
+    }
 }
