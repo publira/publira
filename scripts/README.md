@@ -1,0 +1,23 @@
+# scripts
+
+The repository's own tooling: the shell scripts beside this file, and TypeScript that Node.js runs without a build, in one workspace package per purpose. The root `package.json` and the workflows name the commands that run them.
+
+## Packages
+
+- `checks/`: checks that hold the parts of the repository to each other: a migration's locks, the storefront's features to the app's, and the path filters of `ci.yml` to what its jobs run
+- `claude/`: the hooks [`.claude/settings.json`](../.claude/settings.json) runs
+- `dev/`: `pnpm dev:all` and `pnpm dev:server`, which run the development servers together
+- `docs/`: `pnpm docs:check` and `pnpm help-links:check`
+- `images/`: `pnpm generate:images`, `pnpm generate:logo-mark`, and `pnpm bench:image-delivery`
+- `locales/`: `pnpm locales:generate`, which compiles [`locales/`](../locales/README.md) for the web apps, the server, and the mobile app
+- `release/`: the release version, the upgrade notes, and the list of fixed security advisories
+- `shared/`: the modules several of the packages import
+- `vulns/`: what judges the findings of the vulnerability scanners, and the report of the weekly scan
+
+`dev-env/` belongs to `dev-env.sh` and is not a package.
+
+## Working rules
+
+- Import `shared/` by its relative path, `../shared/<module>.ts`, not by its package name: the Claude Code hooks and several workflow jobs run a script before any dependency is installed. The package still lists `@publira/scripts-shared` in its `devDependencies`, which is what has Turborepo rerun its tests and type check when `shared/` changes.
+- For the same reason `claude/`, and whatever a workflow runs without installing dependencies, imports nothing but Node.js built-ins and files under `scripts/`.
+- Tests are `node --test` suites, named `*.test.ts`.

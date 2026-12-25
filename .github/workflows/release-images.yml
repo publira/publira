@@ -180,7 +180,7 @@ jobs:
   # Every image, for every architecture, before any of them is tagged: a
   # critical finding in the layers infra/docker/ adds holds the release, and
   # one in the base image's layers is reported in the job summary and passes.
-  # scripts/image-vulns.ts judges the findings against
+  # scripts/vulns/image-vulns.ts judges the findings against
   # infra/docker/trivy-ignore.json.
   scan:
     name: Scan
@@ -230,7 +230,7 @@ jobs:
       - name: Judge the findings
         env:
           SCAN_PATH: ${{ runner.temp }}/scan
-        run: node scripts/image-vulns.ts infra/docker/trivy-ignore.json "${SCAN_PATH}"
+        run: node scripts/vulns/image-vulns.ts infra/docker/trivy-ignore.json "${SCAN_PATH}"
 
       # Trivy reads the crates of the image-processor binary, and has no
       # advisory for the C and C++ releases build.rs links into it beside them.

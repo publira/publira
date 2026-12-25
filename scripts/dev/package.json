@@ -1,0 +1,16 @@
+{
+  "name": "@publira/scripts-dev",
+  "version": "0.10.0",
+  "private": true,
+  "description": "Runs the development servers together",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@publira/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

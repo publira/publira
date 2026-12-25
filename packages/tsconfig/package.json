@@ -6,6 +6,7 @@
   "exports": {
     "./base.json": "./base/tsconfig.json",
     "./library.json": "./library/tsconfig.json",
-    "./next.json": "./next/tsconfig.json"
+    "./next.json": "./next/tsconfig.json",
+    "./script.json": "./script/tsconfig.json"
   }
 }

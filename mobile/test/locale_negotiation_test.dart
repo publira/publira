@@ -16,7 +16,7 @@ const chineseCatalogs = <Locale>[
   Locale('ko'),
 ];
 
-/// What `scripts/dart-messages.ts` derives from BCP 47 likely subtags for
+/// What `scripts/locales/dart-messages.ts` derives from BCP 47 likely subtags for
 /// [chineseCatalogs]: the script of each language, and of every region that
 /// is written in another one.
 const chineseScripts = <String, String>{

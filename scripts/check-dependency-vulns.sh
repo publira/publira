@@ -19,7 +19,7 @@
 # osv-scanner applies the IgnoredVulns of an osv-scanner.toml by itself, but
 # drops what it ignores from its output, cannot say when an ignore expired,
 # and has no severity threshold, so it runs here with an empty configuration
-# and scripts/dependency-vulns.ts reads the findings against osv-scanner.toml.
+# and scripts/vulns/dependency-vulns.ts reads the findings against osv-scanner.toml.
 # CI runs this script in `Scan / Dependencies`, and `Images / Scan` runs it over
 # the native releases alone; run it locally before pushing a dependency change.
 # The pnpm script uses the workspace's osv-scanner and TOML parser.
@@ -109,4 +109,4 @@ if [[ -n "${base}" ]]; then
   args+=(--base "${scratch}/base.json")
 fi
 
-node scripts/dependency-vulns.ts "${args[@]}"
+node scripts/vulns/dependency-vulns.ts "${args[@]}"

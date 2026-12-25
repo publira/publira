@@ -36,7 +36,7 @@ func (s dirStore) GetObject(_ context.Context, key string) (ObjectResult, error)
 	return ObjectResult{Body: file, ContentType: mime.TypeByExtension(path.Ext(key))}, nil
 }
 
-// TestServeImageDelivery is the process scripts/bench-image-delivery.ts
+// TestServeImageDelivery is the process scripts/images/bench-image-delivery.ts
 // compares the image processing service with: image delivery as `publira
 // server` answers a cache miss, converting through Manael, without the
 // database and the object store that would be measured along with it. It

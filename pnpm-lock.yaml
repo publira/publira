@@ -249,6 +249,15 @@ catalogs:
     lru-cache:
       specifier: 11.6.6
       version: 11.6.6
+    mdast-util-from-markdown:
+      specifier: 2.1.0
+      version: 2.1.0
+    mdast-util-gfm:
+      specifier: 3.1.0
+      version: 3.1.0
+    micromark-extension-gfm:
+      specifier: 3.0.0
+      version: 3.0.0
     next:
       specifier: 16.5.3
       version: 16.5.3
@@ -276,6 +285,9 @@ catalogs:
     vitest:
       specifier: 5.1.2
       version: 5.1.2
+    yaml:
+      specifier: 2.9.1
+      version: 2.9.1
     zod:
       specifier: 4.6.7
       version: 4.6.7
@@ -296,15 +308,6 @@ importers:
       '@publira/commitlint-config':
         specifier: 0.1.1
         version: 0.1.1(@commitlint/cli@21.3.0(conventional-commits-parser@7.1.6)(typescript@7.1.2))
-      '@publira/intl':
-        specifier: 'catalog:'
-        version: 0.1.2(next@16.5.3(patch_hash=c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@types/mdast':
-        specifier: 4.0.4
-        version: 4.0.4
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.12
       buf:
         specifier: gh-release:bufbuild/buf@1.76.0
         version: gh-release:bufbuild/buf@1.76.0
@@ -320,24 +323,12 @@ importers:
       lefthook:
         specifier: 2.3.3
         version: 2.3.3
-      mdast-util-from-markdown:
-        specifier: 2.1.0
-        version: 2.1.0(supports-color@7.2.0)
-      mdast-util-gfm:
-        specifier: 3.1.0
-        version: 3.1.0(supports-color@7.2.0)
-      micromark-extension-gfm:
-        specifier: 3.0.0
-        version: 3.0.0
       migrate:
         specifier: gh-release:golang-migrate/migrate@4.20.1
         version: gh-release:golang-migrate/migrate@4.20.1
       node:
         specifier: runtime:26.15.1
         version: runtime:26.15.1
-      opentype.js:
-        specifier: 2.0.2
-        version: 2.0.2
       osv-scanner:
         specifier: gh-release:google/osv-scanner@2.8.1
         version: gh-release:google/osv-scanner@2.8.1
@@ -362,18 +353,12 @@ importers:
       protoc-gen-go:
         specifier: gh-release:protocolbuffers/protobuf-go@1.36.12
         version: gh-release:protocolbuffers/protobuf-go@1.36.12
-      sharp:
-        specifier: 0.35.6
-        version: 0.35.6(@types/node@26.6.12)
       shellcheck:
         specifier: gh-release:koalaman/shellcheck@0.12.0
         version: gh-release:koalaman/shellcheck@0.12.0
       shfmt:
         specifier: gh-release:mvdan/sh@3.15.0
         version: gh-release:mvdan/sh@3.15.0
-      smol-toml:
-        specifier: 1.9.1
-        version: 1.9.1
       sqlc:
         specifier: gh-release:sqlc-dev/sqlc@1.31.1
         version: gh-release:sqlc-dev/sqlc@1.31.1
@@ -395,9 +380,6 @@ importers:
       wait4x:
         specifier: gh-release:wait4x/wait4x@3.7.3
         version: gh-release:wait4x/wait4x@3.7.3
-      yaml:
-        specifier: 2.9.1
-        version: 2.9.1
 
   apps/email-renderer:
     dependencies:
@@ -1429,6 +1411,171 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  scripts/checks:
+    devDependencies:
+      '@publira/scripts-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+
+  scripts/claude:
+    devDependencies:
+      '@publira/scripts-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  scripts/dev:
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  scripts/docs:
+    devDependencies:
+      '@publira/scripts-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/mdast':
+        specifier: 4.0.4
+        version: 4.0.4
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      mdast-util-from-markdown:
+        specifier: 'catalog:'
+        version: 2.1.0(supports-color@7.2.0)
+      mdast-util-gfm:
+        specifier: 'catalog:'
+        version: 3.1.0(supports-color@7.2.0)
+      micromark-extension-gfm:
+        specifier: 'catalog:'
+        version: 3.0.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+
+  scripts/images:
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      opentype.js:
+        specifier: 2.0.2
+        version: 2.0.2
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@26.6.12)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  scripts/locales:
+    devDependencies:
+      '@publira/intl':
+        specifier: 'catalog:'
+        version: 0.1.2(next@16.5.3(patch_hash=c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@publira/scripts-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  scripts/release:
+    devDependencies:
+      '@publira/scripts-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      mdast-util-from-markdown:
+        specifier: 'catalog:'
+        version: 2.1.0(supports-color@7.2.0)
+      mdast-util-gfm:
+        specifier: 'catalog:'
+        version: 3.1.0(supports-color@7.2.0)
+      micromark-extension-gfm:
+        specifier: 'catalog:'
+        version: 3.0.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  scripts/shared:
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  scripts/vulns:
+    devDependencies:
+      '@publira/scripts-shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      smol-toml:
+        specifier: 1.9.1
+        version: 1.9.1
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
 
 packages:
 

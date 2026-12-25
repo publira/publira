@@ -1,0 +1,18 @@
+{
+  "name": "@publira/scripts-checks",
+  "version": "0.10.0",
+  "private": true,
+  "description": "Checks that hold the parts of the repository to each other",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@publira/scripts-shared": "workspace:*",
+    "@publira/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "yaml": "catalog:"
+  }
+}

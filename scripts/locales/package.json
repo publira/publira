@@ -1,0 +1,18 @@
+{
+  "name": "@publira/scripts-locales",
+  "version": "0.10.0",
+  "private": true,
+  "description": "Compiles locales/ into the catalogs the web apps, the server, and the mobile app read",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@publira/intl": "catalog:",
+    "@publira/scripts-shared": "workspace:*",
+    "@publira/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

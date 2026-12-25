@@ -230,7 +230,7 @@ Run the commands that match the area you changed, from the repository root. They
 
 | Area | Commands |
 | --- | --- |
-| `apps/`, `packages/`, `locales/`, `scripts/*.ts` | `pnpm preflight` (locale catalog, `proto:lint`, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`, `test:scripts`), and `pnpm build --filter <app>` for every Next.js app the change reaches before you open the pull request for review: `pnpm preflight` never runs `next build` |
+| `apps/`, `packages/`, `locales/`, the packages under `scripts/` | `pnpm preflight` (locale catalog, `proto:lint`, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`), and `pnpm build --filter <app>` for every Next.js app the change reaches before you open the pull request for review: `pnpm preflight` never runs `next build` |
 | `server/` | `pnpm lint:server`, `pnpm test:server:short`, and `go test` in `server/` on the packages that can see the change (database tests need Docker for Testcontainers), with the full `pnpm test:server` when the change crosses packages widely; `pnpm build:server` when `cmd/` changes |
 | `image-server/` | `pnpm lint:image-server` and `pnpm test:image-server`; the first run compiles the native codecs, which takes a few minutes. A change to `image-server/fixtures/` also reaches `go test ./internal/imageserver/` in `server/`, and one to `Cargo.lock` `pnpm scan:cargo-licenses` |
 | `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `pnpm proto:lint` for `proto/`, `pnpm generate`, then `pnpm sqlc diff` must be clean, then the `server/` commands again; commit the regenerated output |
@@ -269,7 +269,7 @@ When a CI run is red, [`.github/workflows/README.md`](.github/workflows/README.m
 - **`pre-commit`** formats the staged files with oxfmt and adds the result to the commit, and rejects staged Go files that `gofmt -l` reports.
 - **`commit-msg`** checks the message with commitlint and [`@publira/commitlint-config`](https://github.com/publira/commitlint-config/tree/main/packages/commitlint-config#readme), whose README lists the rules. It rejects an AI coding agent in a co-author trailer, and a commit that a recognized agent makes without its `Assisted-by` trailer. A person's commit passes without one.
 
-`commit-msg` cannot tell whether the trailer names the right model. In a Claude Code session, the `PreToolUse` hook in [`.claude/settings.json`](.claude/settings.json) denies a `git commit` that does not disclose the model in use; [`scripts/claude-commit-trailer.ts`](scripts/claude-commit-trailer.ts) states which commits it cannot see.
+`commit-msg` cannot tell whether the trailer names the right model. In a Claude Code session, the `PreToolUse` hook in [`.claude/settings.json`](.claude/settings.json) denies a `git commit` that does not disclose the model in use; [`scripts/claude/claude-commit-trailer.ts`](scripts/claude/claude-commit-trailer.ts) states which commits it cannot see.
 
 The hooks are a shortcut, not the gate: linting, type checks, and tests run only in the commands under [Verifying a change](#verifying-a-change) and in CI. Skip them for one commit with `LEFTHOOK=0 git commit` or `git commit --no-verify`.
 

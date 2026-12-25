@@ -1,0 +1,20 @@
+{
+  "name": "@publira/scripts-release",
+  "version": "0.10.0",
+  "private": true,
+  "description": "Sets the release version, writes the upgrade notes, and lists the fixed advisories",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@publira/scripts-shared": "workspace:*",
+    "@publira/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "mdast-util-from-markdown": "catalog:",
+    "mdast-util-gfm": "catalog:",
+    "micromark-extension-gfm": "catalog:",
+    "typescript": "catalog:"
+  }
+}

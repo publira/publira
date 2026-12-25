@@ -6,7 +6,7 @@
 #
 # The reference names the image the build pushed, an index holding one
 # platform and its attestation manifest, by digest or by tag. The directory
-# receives two files that scripts/image-vulns.ts reads:
+# receives two files that scripts/vulns/image-vulns.ts reads:
 #
 #   trivy.json  the critical findings, as `trivy image --format json` writes them
 #   base.json   {"name", "digest", "diffIds"}: the image the final stage of the
@@ -82,7 +82,7 @@ jq -n --arg name "${base_name}" --arg digest "${base_digest}" --argjson diffIds 
 # Read from the registry, so the scan needs no Docker daemon to hold the
 # image, and limited to critical findings, the only ones the release is held
 # to. The exit code says whether the scan ran, not what it found:
-# scripts/image-vulns.ts judges the findings.
+# scripts/vulns/image-vulns.ts judges the findings.
 trivy image \
   --quiet \
   --skip-version-check \

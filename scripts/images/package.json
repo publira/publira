@@ -1,0 +1,18 @@
+{
+  "name": "@publira/scripts-images",
+  "version": "0.10.0",
+  "private": true,
+  "description": "Renders the committed images and the logo mark, and benchmarks image delivery",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@publira/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "opentype.js": "2.0.2",
+    "sharp": "0.35.6",
+    "typescript": "catalog:"
+  }
+}

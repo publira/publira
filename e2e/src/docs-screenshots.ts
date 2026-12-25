@@ -180,7 +180,7 @@ export const docsField = (control: Locator): Locator =>
     "xpath=ancestor-or-self::*[parent::fieldset or parent::form][1]"
   );
 
-/** What `scripts/check-docs.ts` accepts after a page's slug. */
+/** What `scripts/docs/check-docs.ts` accepts after a page's slug. */
 const SUBJECT = /^[a-z\d]+(?:-[a-z\d]+)*$/u;
 
 /** A numbered entry, `<n>-<slug>` or `<n>-<slug>.md`, as `docs/README.md` names them. */

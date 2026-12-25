@@ -1,0 +1,13 @@
+{
+  "extends": "../base/tsconfig.json",
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    // Node.js strips the types and runs the file as it is, so an import names
+    // the `.ts` file and no syntax may need a transform.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true,
+    "types": ["node"],
+    "verbatimModuleSyntax": true
+  }
+}
