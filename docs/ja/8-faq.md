@@ -60,8 +60,6 @@ Publiraにライセンス料はなく、プロジェクトが売上の一部を�
 | 有料のエピソード | 決済プロバイダーの手数料と、返金や支払いへの異議申し立てにかかる費用。印税、税金と、その経理 |
 | 自社のモバイルアプリ | 毎年更新するApple Developer Programのメンバーシップ。アプリがストアを通じて販売した分の手数料。新しいバージョンのビルド、動作確認、提出の作業 |
 
-アプリの費用のうち、次の2つは継続してかかりません。Googleの[登録料](https://support.google.com/googleplay/android-developer/answer/6112435)は一度だけで、Firebase Cloud Messagingによるプッシュ通知の送信は[無料](https://firebase.google.com/pricing)です。一方、Appleのメンバーシップは更新し続ける必要があり、期限が切れると[アプリを新たにダウンロードできなくなります](https://developer.apple.com/support/renewal/)。
-
 現在の料金は各サービスに、運用の料金にどこまで含まれるかはオペレーターに確認してください。必要なサービスの一覧は[概要](./2-deployments/1-overview.md#依存するサービス)に、決済プロバイダーの比較は[エピソードの販売](./4-console/4-selling-episodes.md#決済プロバイダーの選択)に、アプリに必要なものは[モバイルアプリ](./5-mobile-app/index.md#始める前に)にあります。
 
 ## 出版社がダウンロードできるデータは何ですか

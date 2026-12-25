@@ -56,8 +56,6 @@ Publira에는 라이선스 비용이 없고, 프로젝트가 매출의 일부를
 | 유료 에피소드 | 결제 제공자의 수수료, 그리고 환불과 결제 분쟁에 드는 비용. 인세와 세금, 그리고 그에 따르는 회계 처리 |
 | 자체 모바일 앱 | 매년 갱신하는 Apple Developer Program 멤버십. 앱이 스토어를 통해 판매한 금액에 대한 스토어 수수료. 새 버전을 빌드하고 테스트하고 제출하는 작업 |
 
-앱에 드는 비용 가운데 두 가지는 계속 들지 않습니다. Google의 [등록 수수료](https://support.google.com/googleplay/android-developer/answer/6112435)는 한 번만 내며, Firebase Cloud Messaging으로 푸시 알림을 보내는 것은 [무료](https://firebase.google.com/pricing)입니다. 반면 Apple 멤버십은 계속 유지해야 합니다. 멤버십이 만료되면 [앱을 더는 다운로드할 수 없습니다](https://developer.apple.com/support/renewal/).
-
 현재 가격은 각 서비스에, 이 가운데 어떤 비용이 운영 요금에 포함되는지는 운영자에게 물어보세요. 설치 환경에 필요한 서비스는 [개요](./2-deployments/1-overview.md#의존하는-서비스)에, 결제 제공자의 비교는 [에피소드 판매](./4-console/4-selling-episodes.md#결제-제공자-선택)에, 앱에 필요한 것은 [모바일 앱](./5-mobile-app/index.md#시작하기-전에)에 있습니다.
 
 ## 출판사는 어떤 데이터를 다운로드할 수 있나요?

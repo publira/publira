@@ -56,8 +56,6 @@ Publira没有许可费用，项目也不会从您的销售额中抽成。您要�
 | 付费章节 | 支付服务商的手续费，以及退款和争议付款的费用。版税、税款，以及相应的会计工作 |
 | 您自己的移动应用 | 每年续订的Apple Developer Program会员资格。商店对应用通过商店销售的内容收取的佣金。构建、测试和提交每个新版本的工作 |
 
-应用的费用中有两项不会持续产生：Google的[注册费](https://support.google.com/googleplay/android-developer/answer/6112435)只收取一次，通过Firebase Cloud Messaging发送推送通知则是[免费的](https://firebase.google.com/pricing)。而Apple的会员资格必须一直保持有效，一旦过期，[应用就无法再下载](https://developer.apple.com/support/renewal/)。
-
 请向各服务商询问当前的价格，并向运营人员确认其收费包含其中哪些费用。安装实例需要的服务列在[概述](./2-deployments/1-overview.md#它依赖的服务)中，各支付服务商的比较请见[销售章节](./4-console/4-selling-episodes.md#选择支付服务商)，应用所需的内容请见[移动应用](./5-mobile-app/index.md#开始之前)。
 
 ## 出版社可以下载哪些数据？

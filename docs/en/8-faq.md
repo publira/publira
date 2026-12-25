@@ -55,8 +55,6 @@ Publira has no license fee, and the project takes no share of your sales. You pa
 | Paid episodes | The payment provider's fees, and the cost of refunds and disputed payments. Royalties, taxes, and the accounting for both |
 | Your own mobile app | The Apple Developer Program membership, which is renewed every year. The stores' commission on what the app sells through them. The work of building, testing, and submitting each new version |
 
-Two costs of the app do not recur. Google charges [its registration fee](https://support.google.com/googleplay/android-developer/answer/6112435) once, and sending push notifications through Firebase Cloud Messaging is [free of charge](https://firebase.google.com/pricing). The Apple membership has to be kept up: when it expires, [the app can no longer be downloaded](https://developer.apple.com/support/renewal/).
-
 Ask each provider for its current prices, and your operator which of these costs their fee includes. [Overview](./2-deployments/1-overview.md#the-services-it-depends-on) lists the services an install needs, [Selling episodes](./4-console/4-selling-episodes.md#choosing-a-payment-provider) compares the payment providers, and [Mobile app](./5-mobile-app/index.md#before-you-start) lists what an app takes.
 
 ## What data can a publisher download?

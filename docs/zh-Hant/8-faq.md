@@ -56,8 +56,6 @@ Publira沒有授權費用，專案也不會從您的銷售額中抽成。您要�
 | 付費章節 | 付款服務商的手續費，以及退款與爭議款項的費用。版稅、稅款，以及相關的會計工作 |
 | 您自己的行動應用程式 | 每年續訂的Apple Developer Program會員資格。商店對應用程式透過商店販售的內容收取的佣金。建置、測試與提交每個新版本的工作 |
 
-應用程式的費用中有兩項不會持續產生：Google的[註冊費](https://support.google.com/googleplay/android-developer/answer/6112435)只收取一次，透過Firebase Cloud Messaging傳送推播通知則是[免費的](https://firebase.google.com/pricing)。而Apple的會員資格必須一直保持有效，一旦到期，[應用程式就無法再下載](https://developer.apple.com/support/renewal/)。
-
 請向各服務商詢問目前的價格，並向營運人員確認其收費包含其中哪些費用。安裝實例需要的服務列在[概觀](./2-deployments/1-overview.md#依賴的服務)中，各付款服務商的比較請見[販售章節](./4-console/4-selling-episodes.md#選擇付款服務商)，應用程式所需的項目請見[行動應用程式](./5-mobile-app/index.md#開始之前)。
 
 ## 出版社可以下載哪些資料？
