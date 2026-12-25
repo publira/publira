@@ -240,8 +240,7 @@ FROM pages p
 	JOIN page_translations pt ON pt.id = published_page_translation_for(p.id, sqlc.arg('locale'))
 WHERE p.tenant_id = sqlc.arg('tenant_id')
 	AND p.display_in_footer = true
-ORDER BY p.created_at ASC, p.id ASC
-LIMIT sqlc.arg('limit');
+ORDER BY p.created_at ASC;
 
 -- name: ListPublishedPageSlugsForTenant :many
 -- Every published page, footer or not: the public site routes a path to a page
@@ -249,21 +248,12 @@ LIMIT sqlc.arg('limit');
 -- A page with any published translation in a locale the tenant offers is
 -- served in every locale, so the locale handed to published_page_translation_for
 -- does not matter here.
---
--- A tenant that held more pages than the limit before there was one keeps its
--- footer pages first, in the order ListPublishedPagesForTenant cuts them, so
--- that every page the footer links to is one the site routes.
-SELECT routed.slug
-FROM (
-	SELECT p.slug
-	FROM pages p
-		JOIN tenants t ON t.id = p.tenant_id
-	WHERE p.tenant_id = sqlc.arg('tenant_id')
-		AND published_page_translation_for(p.id, t.default_locale) IS NOT NULL
-	ORDER BY p.display_in_footer DESC, p.created_at ASC, p.id ASC
-	LIMIT sqlc.arg('limit')
-) routed
-ORDER BY routed.slug ASC;
+SELECT p.slug
+FROM pages p
+	JOIN tenants t ON t.id = p.tenant_id
+WHERE p.tenant_id = sqlc.arg('tenant_id')
+	AND published_page_translation_for(p.id, t.default_locale) IS NOT NULL
+ORDER BY p.slug ASC;
 
 -- name: GetPublishedPageBySlugForTenant :one
 -- Served in the translation ListPublishedPagesForTenant lists, and names its

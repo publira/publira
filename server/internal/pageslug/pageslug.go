@@ -8,9 +8,6 @@
 // one is answered before any page is looked up — a locale prefix, the API, a
 // health probe, a sitemap file, an Open Graph card — so a page there would
 // never be served at its own path.
-//
-// It also holds how many pages, and so how many of these paths, one tenant may
-// have.
 package pageslug
 
 import (
@@ -20,12 +17,6 @@ import (
 
 	"github.com/publira/publira/server/internal/locale"
 )
-
-// MaxPagesPerTenant is how many pages one tenant may hold, drafts included.
-// The admin API refuses to create another, and the public API's page lists,
-// which are not paged because the site routes by the whole set, read no more
-// rows than this.
-const MaxPagesPerTenant = 1000
 
 var reservedFirstSegments = map[string]struct{}{
 	"confirm-email":       {},

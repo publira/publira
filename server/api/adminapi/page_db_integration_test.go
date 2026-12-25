@@ -14,7 +14,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
-	"github.com/publira/publira/server/internal/pageslug"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -80,7 +79,7 @@ func TestDBCreatePageRefusesATenantAtTheCap(t *testing.T) {
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	other := env.seedTenantWithAdmin(t, "TENANTB", "tenant-b.example.com", "Tenant B", "TBUSER01", "admin@tenant-b.example.com")
 	client := env.pagesClient()
-	env.seedPages(t, tenant.Tenant.ID, pageslug.MaxPagesPerTenant)
+	env.seedPages(t, tenant.Tenant.ID, maxPagesPerTenant)
 
 	_, err := client.CreatePage(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.CreatePageRequest{
 		Tenant: tenant.tenantContext(),
@@ -90,8 +89,8 @@ func TestDBCreatePageRefusesATenantAtTheCap(t *testing.T) {
 	if reason := errorInfoReason(t, err); connect.CodeOf(err) != connect.CodeFailedPrecondition || reason != rpcerrors.ReasonPageLimit {
 		t.Fatalf("CreatePage past the cap = %v (reason %q), want failed_precondition %s", err, reason, rpcerrors.ReasonPageLimit)
 	}
-	if count := env.countRows(t, "SELECT count(*) FROM pages WHERE tenant_id = $1", tenant.Tenant.ID); count != pageslug.MaxPagesPerTenant {
-		t.Fatalf("pages after the refused create = %d, want %d", count, pageslug.MaxPagesPerTenant)
+	if count := env.countRows(t, "SELECT count(*) FROM pages WHERE tenant_id = $1", tenant.Tenant.ID); count != maxPagesPerTenant {
+		t.Fatalf("pages after the refused create = %d, want %d", count, maxPagesPerTenant)
 	}
 
 	// The cap is the tenant's own: another tenant's pages count for nothing.
@@ -110,7 +109,7 @@ func TestDBCreatePageConcurrentCreatesStopAtTheCap(t *testing.T) {
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
 	client := env.pagesClient()
-	env.seedPages(t, tenant.Tenant.ID, pageslug.MaxPagesPerTenant-1)
+	env.seedPages(t, tenant.Tenant.ID, maxPagesPerTenant-1)
 
 	const creates = 5
 	errs := make([]error, creates)

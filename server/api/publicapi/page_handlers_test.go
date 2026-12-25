@@ -14,7 +14,6 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/pageslug"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
@@ -31,7 +30,7 @@ func TestPagesListPublishedPagesSuccess(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedPagesForTenant)).
-		WithArgs("en", tenantID, pageslug.MaxPagesPerTenant).
+		WithArgs("en", tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id", "tenant_id", "slug", "display_in_footer", "created_at", "updated_at",
 			"id", "page_id", "tenant_id", "locale", "title", "published_version_id", "created_at", "updated_at",
@@ -80,7 +79,7 @@ func TestPagesListPublishedPageSlugsSuccess(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedPageSlugsForTenant)).
-		WithArgs(tenantID, pageslug.MaxPagesPerTenant).
+		WithArgs(tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{"slug"}).
 			AddRow("/legal/terms").
 			AddRow("/login").
@@ -278,7 +277,7 @@ func TestPagesPublishedQueriesHavePublicationGuards(t *testing.T) {
 	if !strings.Contains(dbmodels.ListPublishedPagesForTenant, "p.display_in_footer = true") {
 		t.Fatalf("dbmodels.ListPublishedPagesForTenant must filter display_in_footer")
 	}
-	if strings.Contains(dbmodels.ListPublishedPageSlugsForTenant, "display_in_footer = true") {
+	if strings.Contains(dbmodels.ListPublishedPageSlugsForTenant, "display_in_footer") {
 		t.Fatalf("dbmodels.ListPublishedPageSlugsForTenant must not filter display_in_footer")
 	}
 }

@@ -846,35 +846,21 @@ func (q *Queries) ListPagesForTenantDesc(ctx context.Context, arg ListPagesForTe
 }
 
 const ListPublishedPageSlugsForTenant = `-- name: ListPublishedPageSlugsForTenant :many
-SELECT routed.slug
-FROM (
-	SELECT p.slug
-	FROM pages p
-		JOIN tenants t ON t.id = p.tenant_id
-	WHERE p.tenant_id = $1
-		AND published_page_translation_for(p.id, t.default_locale) IS NOT NULL
-	ORDER BY p.display_in_footer DESC, p.created_at ASC, p.id ASC
-	LIMIT $2
-) routed
-ORDER BY routed.slug ASC
+SELECT p.slug
+FROM pages p
+	JOIN tenants t ON t.id = p.tenant_id
+WHERE p.tenant_id = $1
+	AND published_page_translation_for(p.id, t.default_locale) IS NOT NULL
+ORDER BY p.slug ASC
 `
-
-type ListPublishedPageSlugsForTenantParams struct {
-	TenantID uuid.UUID `json:"tenant_id"`
-	Limit    int32     `json:"limit"`
-}
 
 // Every published page, footer or not: the public site routes a path to a page
 // by this set, so a page left out of the footer is still reachable at its slug.
 // A page with any published translation in a locale the tenant offers is
 // served in every locale, so the locale handed to published_page_translation_for
 // does not matter here.
-//
-// A tenant that held more pages than the limit before there was one keeps its
-// footer pages first, in the order ListPublishedPagesForTenant cuts them, so
-// that every page the footer links to is one the site routes.
-func (q *Queries) ListPublishedPageSlugsForTenant(ctx context.Context, arg ListPublishedPageSlugsForTenantParams) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, ListPublishedPageSlugsForTenant, arg.TenantID, arg.Limit)
+func (q *Queries) ListPublishedPageSlugsForTenant(ctx context.Context, tenantID uuid.UUID) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedPageSlugsForTenant, tenantID)
 	if err != nil {
 		return nil, err
 	}
@@ -902,14 +888,12 @@ FROM pages p
 	JOIN page_translations pt ON pt.id = published_page_translation_for(p.id, $1)
 WHERE p.tenant_id = $2
 	AND p.display_in_footer = true
-ORDER BY p.created_at ASC, p.id ASC
-LIMIT $3
+ORDER BY p.created_at ASC
 `
 
 type ListPublishedPagesForTenantParams struct {
 	Locale   string    `json:"locale"`
 	TenantID uuid.UUID `json:"tenant_id"`
-	Limit    int32     `json:"limit"`
 }
 
 type ListPublishedPagesForTenantRow struct {
@@ -921,7 +905,7 @@ type ListPublishedPagesForTenantRow struct {
 // reader navigates to them from. Each page is listed in the translation
 // published_page_translation_for picks for the reader's locale.
 func (q *Queries) ListPublishedPagesForTenant(ctx context.Context, arg ListPublishedPagesForTenantParams) ([]ListPublishedPagesForTenantRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPublishedPagesForTenant, arg.Locale, arg.TenantID, arg.Limit)
+	rows, err := q.db.QueryContext(ctx, ListPublishedPagesForTenant, arg.Locale, arg.TenantID)
 	if err != nil {
 		return nil, err
 	}

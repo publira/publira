@@ -3569,11 +3569,7 @@ type Querier interface {
 	// A page with any published translation in a locale the tenant offers is
 	// served in every locale, so the locale handed to published_page_translation_for
 	// does not matter here.
-	//
-	// A tenant that held more pages than the limit before there was one keeps its
-	// footer pages first, in the order ListPublishedPagesForTenant cuts them, so
-	// that every page the footer links to is one the site routes.
-	ListPublishedPageSlugsForTenant(ctx context.Context, arg ListPublishedPageSlugsForTenantParams) ([]string, error)
+	ListPublishedPageSlugsForTenant(ctx context.Context, tenantID uuid.UUID) ([]string, error)
 	// The versions among the given ids that the tenant has published, current or
 	// superseded, each with its page. A draft is left out: no reader was shown it.
 	ListPublishedPageVersionsByIDsForTenant(ctx context.Context, arg ListPublishedPageVersionsByIDsForTenantParams) ([]ListPublishedPageVersionsByIDsForTenantRow, error)

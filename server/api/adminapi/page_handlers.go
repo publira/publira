@@ -32,6 +32,12 @@ const (
 	slugMaxLen           = 255
 	defaultPageListLimit = int32(20)
 	maxPageListLimit     = int32(100)
+
+	// maxPagesPerTenant is how many pages one tenant may hold, drafts included.
+	// The public site routes paths by the whole set of published slugs, which is
+	// why the public API pages no list of them. Those lists are not cut at this
+	// number: a page stored past it is one readers already open.
+	maxPagesPerTenant = 1000
 )
 
 var errPageLimit = errors.New("the tenant holds as many pages as it may")
@@ -331,7 +337,7 @@ func (s *adminServer) CreatePage(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to count pages", err, "tenant_id", tenant.ID.String())
 	}
-	if count >= pageslug.MaxPagesPerTenant {
+	if count >= maxPagesPerTenant {
 		return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errPageLimit, rpcerrors.ReasonPageLimit)
 	}
 	page, err := s.queriesFor(txCtx).CreatePage(txCtx, dbmodels.CreatePageParams{

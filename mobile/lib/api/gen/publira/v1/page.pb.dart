@@ -99,8 +99,9 @@ class ListPublishedPagesRequest extends $pb.GeneratedMessage {
   void clearLocale() => $_clearField(2);
 }
 
-/// Every published page flagged for the footer, oldest first. A tenant holds at
-/// most 1000 pages, drafts included, so the list is never paged.
+/// Every published page flagged for the footer, oldest first. The admin API
+/// refuses to create a tenant's page past 1000, drafts included, so the list is
+/// never paged. A tenant that already held more has all of them listed.
 class ListPublishedPagesResponse extends $pb.GeneratedMessage {
   factory ListPublishedPagesResponse({
     $core.Iterable<$0.Page>? pages,
@@ -226,8 +227,8 @@ class ListPublishedPageSlugsRequest extends $pb.GeneratedMessage {
 
 /// Every published page's slug, footer or not, in storage form ("/privacy").
 /// The public site's proxy holds the whole set to decide whether a path names a
-/// page, so it is one unpaginated answer rather than a list to browse. A tenant
-/// holds at most 1000 pages, drafts included, and the answer names no more.
+/// page, so it is one unpaginated answer rather than a list to browse. It is
+/// bounded, and complete past the bound, as ListPublishedPagesResponse is.
 class ListPublishedPageSlugsResponse extends $pb.GeneratedMessage {
   factory ListPublishedPageSlugsResponse({
     $core.Iterable<$core.String>? slugs,
