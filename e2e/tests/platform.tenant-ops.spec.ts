@@ -492,37 +492,25 @@ test.describe("platform tenant operations", () => {
     await expect(rows.filter({ hasText: otherName }).first()).toBeVisible();
   });
 
-  test("an operator without the required permission cannot create an operator", async ({
+  test("an operator without the required permission is not offered adding an operator", async ({
     page,
   }) => {
     applyScenarioSql(PLATFORM_OPERATORS_SCENARIO);
 
     await signOutPlatform(page);
-    await signInAsScenarioPlatformOperator(page, "/operators/new");
+    await signInAsScenarioPlatformOperator(page, "/operators");
+
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add operator" })).toHaveCount(
+      0
+    );
+
+    await page.goto(platformUrl("/operators/new"));
 
     await expect(
-      page.getByRole("heading", { name: /Add operator/u }).first()
+      page.getByText("Only a Super admin can add an operator.")
     ).toBeVisible();
-
-    const suffix = uniqueSuffix();
-    await fillField(
-      page.getByRole("textbox", { name: /^Name/u }),
-      `Denied Operator ${suffix}`
-    );
-    await fillField(
-      page.getByRole("textbox", { name: /^Email address/u }),
-      `denied-${suffix}@example.com`
-    );
-    // Base UI Select trigger is the only combobox on this form.
-    await page.getByRole("combobox").click();
-    await page.getByRole("option", { name: "Operator" }).click();
-    await page.getByRole("button", { name: "Add" }).click();
-
-    await expect(formMessage(page)).toContainText(
-      "You do not have permission to perform this action. Go back or use an account that does."
-    );
-    // Still on the create form — no redirect to the list.
-    await expect(page).toHaveURL(/\/operators\/new/u);
+    await expect(page.getByRole("textbox")).toHaveCount(0);
   });
 
   test("an operator without the required permission can still read the tenant list", async ({

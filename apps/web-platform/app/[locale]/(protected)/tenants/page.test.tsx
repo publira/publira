@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { verifyPlatformSession } from "#lib/auth-session";
 import { renderServerComponent } from "#lib/render-server-component";
 import { listPlatformTenants } from "#lib/tenants";
 import type { PlatformTenantSummary } from "#lib/tenants";
@@ -14,6 +15,8 @@ vi.mock("#lib/locale", async () => {
 
   return { getLocale: () => Promise.resolve("en"), loadPlatformMessages };
 });
+
+vi.mock("#lib/auth-session", () => ({ verifyPlatformSession: vi.fn() }));
 
 vi.mock("#lib/tenants", () => ({
   listPlatformTenants: vi.fn(),
@@ -60,6 +63,18 @@ const renderPage = () =>
     />
   );
 
+const signedInAs = (role: string) => {
+  vi.mocked(verifyPlatformSession).mockResolvedValue({
+    name: "Avery Quinn",
+    publicId: "operator_001",
+    role,
+  });
+};
+
+beforeEach(() => {
+  signedInAs("platform_super_admin");
+});
+
 afterEach(() => {
   cleanup();
 });
@@ -96,6 +111,26 @@ describe("TenantsPage", () => {
       screen.getByRole("navigation", { name: "Tenant list pagination" })
     ).toBeDefined();
     expect(screen.queryByText("Could not display tenants")).toBeNull();
+  });
+
+  it.each([
+    ["platform_auditor", 0],
+    ["platform_operator", 1],
+    ["platform_super_admin", 1],
+  ])("shows a %s the Create tenant link %i times", async (role, count) => {
+    signedInAs(role);
+    vi.mocked(listPlatformTenants).mockResolvedValue({
+      nextToken: "",
+      ok: true,
+      previousToken: "",
+      tenants: [TENANT],
+    });
+
+    await renderPage();
+
+    expect(
+      screen.queryAllByRole("link", { name: "Create tenant" })
+    ).toHaveLength(count);
   });
 
   it("replaces the list with its error when the read fails, keeping the filters", async () => {

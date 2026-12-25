@@ -89,6 +89,37 @@ afterEach(() => {
 });
 
 describe("SearchAnalysisForm", () => {
+  it("closes the editors to a read-only viewer and leaves the language tabs open", () => {
+    render(
+      <SearchAnalysisForm
+        locale="en"
+        readOnly
+        settings={{
+          analysis: DEFINITION,
+          buildState: "serving",
+          defaultAnalysis: true,
+          localeAnalyses: { ko: NORI_DEFINITION },
+          revision: 3n,
+        }}
+      />
+    );
+
+    expect(editor().matches(":disabled")).toBe(true);
+
+    fireEvent.click(screen.getByRole("tab", { name: "한국어" }));
+
+    expect(
+      shownPanel()
+        .getByRole<HTMLTextAreaElement>("textbox")
+        .matches(":disabled")
+    ).toBe(true);
+    expect(
+      shownPanel()
+        .getAllByRole("button")
+        .filter((button) => !button.matches(":disabled"))
+    ).toEqual([]);
+  });
+
   it("shows the definition in force and the roles it has to define", () => {
     render(
       <SearchAnalysisForm

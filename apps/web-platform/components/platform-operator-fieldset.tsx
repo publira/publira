@@ -1,12 +1,10 @@
 import { Fieldset } from "@publira/ui-components/fieldset";
-import { FormMessage } from "@publira/ui-components/form-message";
-import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { Suspense } from "react";
 import type { ReactNode } from "react";
 
-import { Message } from "#components/message";
 import { verifyPlatformSession } from "#lib/auth-session";
 import { hasPlatformWriteRole } from "#lib/roles";
+
+import { PlatformOperatorNotice } from "./platform-operator-notice";
 
 /**
  * Forms a platform auditor may read but not submit. For an operator or a super
@@ -30,11 +28,7 @@ export const PlatformOperatorFieldset = async ({
 
   return (
     <>
-      <FormMessage variant="destructive">
-        <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-          <Message message="platform.storage.operator_only" />
-        </Suspense>
-      </FormMessage>
+      <PlatformOperatorNotice />
       <Fieldset className="contents" disabled>
         {children}
       </Fieldset>

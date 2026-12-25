@@ -2,7 +2,7 @@
 title: Web Push
 description: Turn on the browser notifications readers can receive from every tenant's site, and the key pair they are signed with.
 published: 2026-10-06
-updated: 2026-12-19
+updated: 2026-12-24
 ---
 
 A reader can let a tenant's site send notifications to their browser, so they hear of a new episode, or of an announcement the tenant posts, without opening the site. The install sends them through the push service of each reader's browser, and signs each one with a VAPID key pair that belongs to the install. Web Push is optional and off until you turn it on; an install that never does sends no browser notifications and fails nothing.
@@ -35,7 +35,7 @@ publiractl webpush show
 
 ### From the Platform Console
 
-Choose **Web Push** under **Services** in the sidebar. Enter the **Contact (VAPID subject)** and choose **Save Web Push settings**; the first save generates the key pair, and the screen then says Web Push is configured. An Operator or a Super admin can save; an Auditor only sees the screen.
+Choose **Web Push** under **Services** in the sidebar. Enter the **Contact (VAPID subject)** and choose **Save Web Push settings**; the first save generates the key pair, and the screen then says Web Push is configured. An Operator or a Super admin can save; an Auditor sees the screen read-only.
 
 ![The Browser notifications screen with Web Push configured: Contact (VAPID subject) and Save Web Push settings.](./web-push-settings.png)
 

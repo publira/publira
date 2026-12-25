@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as AuthModule from "#lib/auth";
 import type * as LocaleModule from "#lib/locale";
 import type * as StepUpModule from "#lib/step-up";
 
 const {
   mockAssertSameOrigin,
   mockCreatePlatformOperator,
+  mockGetPlatformCurrentOperator,
   mockGetPlatformLocale,
   mockRedirect,
   mockResolveAccessToken,
@@ -13,6 +15,8 @@ const {
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockCreatePlatformOperator: vi.fn(),
+  mockGetPlatformCurrentOperator:
+    vi.fn<typeof AuthModule.getPlatformCurrentOperator>(),
   mockGetPlatformLocale: vi.fn(),
   mockRedirect: vi.fn((path: string) => {
     throw new Error(`NEXT_REDIRECT:${path}`);
@@ -31,6 +35,10 @@ vi.mock("#lib/step-up", async (importOriginal) => ({
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
+
+vi.mock("#lib/auth", () => ({
+  getPlatformCurrentOperator: mockGetPlatformCurrentOperator,
+}));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
@@ -66,6 +74,13 @@ const operatorFormData = (): FormData => {
   return formData;
 };
 
+const signedInAs = (role: string) => {
+  mockGetPlatformCurrentOperator.mockResolvedValue({
+    ok: true,
+    operator: { name: "Avery Quinn", publicId: "operator_001", role },
+  });
+};
+
 describe("createOperatorAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -74,7 +89,28 @@ describe("createOperatorAction", () => {
     // runs; without a token the Action would redirect to /login instead.
     mockResolveAccessToken.mockResolvedValue("session-token");
     mockGetPlatformLocale.mockResolvedValue("en");
+    signedInAs("platform_super_admin");
   });
+
+  it.each(["platform_operator", "platform_auditor"])(
+    "refuses a %s without calling the API",
+    async (role) => {
+      signedInAs(role);
+
+      const { createOperatorAction } = await import("./actions");
+
+      await expect(
+        createOperatorAction(null, operatorFormData())
+      ).resolves.toEqual({
+        message:
+          "You do not have permission to perform this action. Go back or use an account that does.",
+        ok: false,
+      });
+      expect(mockCreatePlatformOperator).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 
   it("clears the operators, the dashboard, and the audit log before returning to the list", async () => {
     mockCreatePlatformOperator.mockResolvedValueOnce({ ok: true });

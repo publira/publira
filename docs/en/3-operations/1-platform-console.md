@@ -59,7 +59,7 @@ Each operator holds one of three roles:
 | **Operator** | Everything an Auditor may, and change tenants, their members and invitations, readers' accounts, and the platform's settings and services |
 | **Super admin** | Everything an Operator may, and add operators, change their roles, suspend or deactivate them, and register the clients they sign in with Google and Microsoft through |
 
-The Platform Console shows an Auditor the same screens as an Operator. The **Storage** screen is read-only for an Auditor and names the roles that can change it, and **Sign-in** is read-only for everyone but a Super admin; on the other settings screens, a form can be filled in, and the change is refused when it is submitted. The full table is in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions).
+Every role can open the same screens. A button for a change your role may not make is not shown, and a form of saved settings your role may not change is read-only, under a line naming the roles that can change it. An Auditor therefore sees every settings screen read-only, and **Sign-in** is read-only for everyone but a Super admin. The full table is in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions).
 
 ## Managing operators
 

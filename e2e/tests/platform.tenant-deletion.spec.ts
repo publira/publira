@@ -84,6 +84,22 @@ test.describe("deleting a tenant", () => {
     });
   }
 
+  test("an Auditor reads the tenant's page without a way to change it", async ({
+    page,
+  }) => {
+    await signInAsPlatformOperator(page, DELETION_AUDITOR, TENANT_PATH);
+
+    await expect(
+      page.getByRole("textbox", { name: /^Tenant name/u })
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("button", { exact: true, name: "Resume" })
+    ).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Create tenant" })).toHaveCount(
+      0
+    );
+  });
+
   test("a Super admin deletes a suspended tenant, which leaves the list once the worker has erased it", async ({
     page,
   }) => {

@@ -5,8 +5,9 @@ import type { MessageKey } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { verifyPlatformSession } from "#lib/auth-session";
 import { listPlatformOperators } from "#lib/operators";
 import type { PlatformOperatorSummary } from "#lib/operators";
 import { renderResolvedServerComponent } from "#lib/render-resolved-server-component";
@@ -19,6 +20,8 @@ vi.mock("#lib/locale", async () => {
 
   return { getLocale: () => Promise.resolve("en"), loadPlatformMessages };
 });
+
+vi.mock("#lib/auth-session", () => ({ verifyPlatformSession: vi.fn() }));
 
 vi.mock("#lib/operators", () => ({
   listPlatformOperators: vi.fn(),
@@ -61,6 +64,18 @@ const renderPage = () =>
     />
   );
 
+const signedInAs = (role: string) => {
+  vi.mocked(verifyPlatformSession).mockResolvedValue({
+    name: "Avery Quinn",
+    publicId: "operator_001",
+    role,
+  });
+};
+
+beforeEach(() => {
+  signedInAs("platform_super_admin");
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -99,6 +114,26 @@ describe("OperatorsPage", () => {
     expect(screen.getByText("The service is unavailable.")).toBeDefined();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it.each([
+    ["platform_auditor", 0],
+    ["platform_operator", 0],
+    ["platform_super_admin", 1],
+  ])("shows a %s the Add operator link %i times", async (role, count) => {
+    signedInAs(role);
+    vi.mocked(listPlatformOperators).mockResolvedValue({
+      nextToken: "",
+      ok: true,
+      previousToken: "",
+      operators: [OPERATOR],
+    });
+
+    await renderPage();
+
+    expect(
+      screen.queryAllByRole("link", { name: "Add operator" })
+    ).toHaveLength(count);
   });
 
   it("keeps the heading when the read throws", async () => {

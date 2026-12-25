@@ -1,4 +1,5 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
+import { FormMessage } from "@publira/ui-components/form-message";
 import {
   Skeleton,
   SkeletonButton,
@@ -9,7 +10,9 @@ import { Suspense } from "react";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
+import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
+import { hasPlatformWriteRole } from "#lib/roles";
 
 import { CreateTenantForm } from "./_components/create-tenant-form";
 
@@ -30,6 +33,22 @@ const CreateTenantFormSkeleton = () => (
     <Skeleton className="h-9 w-24" />
   </div>
 );
+
+const TenantNewContent = async () => {
+  const { role } = await verifyPlatformSession();
+
+  if (!hasPlatformWriteRole(role)) {
+    return (
+      <FormMessage variant="info">
+        <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+          <Message message="platform.tenants.create_operator_only" />
+        </Suspense>
+      </FormMessage>
+    );
+  }
+
+  return <CreateTenantForm />;
+};
 
 const TenantNewPage = () => (
   <ConsolePage.Root>
@@ -56,7 +75,7 @@ const TenantNewPage = () => (
     </ConsolePage.Header>
     <ConsolePage.Content>
       <Suspense fallback={<CreateTenantFormSkeleton />}>
-        <CreateTenantForm />
+        <TenantNewContent />
       </Suspense>
     </ConsolePage.Content>
   </ConsolePage.Root>

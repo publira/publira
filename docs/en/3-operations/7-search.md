@@ -2,7 +2,7 @@
 title: Search
 description: Choose the engine the storefront search finds works, authors, and labels with, move from the database to OpenSearch or Elasticsearch, and rebuild the index.
 published: 2026-10-06
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 The search on every tenant's site finds series, authors, and labels through one engine, shared by every tenant. An install starts on the database itself and needs nothing more; OpenSearch or Elasticsearch is an option for an install that wants results ranked by relevance. This page compares the engines, moves the search from one to another, and covers the index an engine keeps.
@@ -52,7 +52,7 @@ Saving an engine does not move the search onto it at once. The index on the new 
 
 ![Search engine with OpenSearch chosen: Engine, URL, Index alias (optional), Authentication, the connection test, and Save search settings.](./search-engine.png)
 
-**Search status** at the top of the screen shows the engine the storefront answers from, and while the index is being built, the engine it will move to. The screen checks again every few seconds while its tab is visible, so it shows the move when it happens. When the build takes long, it checks less often after two minutes and stops after about 12; **Check again** then asks for the current state. An Operator or a Super admin can save; an Auditor only sees the screen.
+**Search status** at the top of the screen shows the engine the storefront answers from, and while the index is being built, the engine it will move to. The screen checks again every few seconds while its tab is visible, so it shows the move when it happens. When the build takes long, it checks less often after two minutes and stops after about 12; **Check again** then asks for the current state. An Operator or a Super admin can save; an Auditor sees the screen read-only.
 
 ### From publiractl
 

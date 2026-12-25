@@ -20,6 +20,9 @@ import * as ConsoleSidebar from "@publira/layouts/admin/console-sidebar";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import { verifyPlatformSession } from "#lib/auth-session";
+import { hasPlatformWriteRole } from "#lib/roles";
+
 import { Message } from "./message";
 
 /**
@@ -48,6 +51,28 @@ const hrefs = [
   "/users",
   "/audit-logs",
 ];
+
+/** Left out for an auditor, who may not create a tenant. */
+const CreateTenantItem = async () => {
+  const { role } = await verifyPlatformSession();
+
+  if (!hasPlatformWriteRole(role)) {
+    return null;
+  }
+
+  return (
+    <ConsoleSidebar.NavigationItem href="/tenants/new">
+      <ConsoleSidebar.NavigationItemIcon>
+        <PlusIcon className="size-4" />
+      </ConsoleSidebar.NavigationItemIcon>
+      <ConsoleSidebar.NavigationItemHeading>
+        <ConsoleSidebar.NavigationItemLabel>
+          <Message message="platform.nav.tenants_create_label" />
+        </ConsoleSidebar.NavigationItemLabel>
+      </ConsoleSidebar.NavigationItemHeading>
+    </ConsoleSidebar.NavigationItem>
+  );
+};
 
 export const PlatformNavigation = () => (
   <ConsoleSidebar.Navigation hrefs={hrefs}>
@@ -93,16 +118,7 @@ export const PlatformNavigation = () => (
         <Suspense
           fallback={<ConsoleSidebar.NavigationItemSkeleton className="w-20" />}
         >
-          <ConsoleSidebar.NavigationItem href="/tenants/new">
-            <ConsoleSidebar.NavigationItemIcon>
-              <PlusIcon className="size-4" />
-            </ConsoleSidebar.NavigationItemIcon>
-            <ConsoleSidebar.NavigationItemHeading>
-              <ConsoleSidebar.NavigationItemLabel>
-                <Message message="platform.nav.tenants_create_label" />
-              </ConsoleSidebar.NavigationItemLabel>
-            </ConsoleSidebar.NavigationItemHeading>
-          </ConsoleSidebar.NavigationItem>
+          <CreateTenantItem />
         </Suspense>
       </ConsoleSidebar.NavigationItems>
     </ConsoleSidebar.NavigationSection>

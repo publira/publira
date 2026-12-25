@@ -13,6 +13,7 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -21,6 +22,7 @@ import {
   getOperatorStatusLabel,
 } from "#lib/operator-labels";
 import { listPlatformOperators } from "#lib/operators";
+import { isPlatformSuperAdmin } from "#lib/roles";
 
 import {
   buildOperatorsPath,
@@ -190,6 +192,20 @@ const OperatorsContent = async ({
   );
 };
 
+const AddOperatorLink = async () => {
+  const { role } = await verifyPlatformSession();
+
+  if (!isPlatformSuperAdmin(role)) {
+    return null;
+  }
+
+  return (
+    <LinkButton render={<Link href="/operators/new" />}>
+      <Message message="platform.operators.add" />
+    </LinkButton>
+  );
+};
+
 const OperatorsPage = ({ searchParams }: OperatorsPageProps) => (
   <ConsolePage.Root>
     <ConsolePage.Header>
@@ -214,9 +230,7 @@ const OperatorsPage = ({ searchParams }: OperatorsPageProps) => (
       </ConsolePage.Heading>
       <ConsolePage.Actions>
         <Suspense fallback={<SkeletonButton className="w-44" />}>
-          <LinkButton render={<Link href="/operators/new" />}>
-            <Message message="platform.operators.add" />
-          </LinkButton>
+          <AddOperatorLink />
         </Suspense>
       </ConsolePage.Actions>
     </ConsolePage.Header>

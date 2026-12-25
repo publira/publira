@@ -5,6 +5,7 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
+import { Fieldset } from "@publira/ui-components/fieldset";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Tabs from "@publira/ui-components/tabs";
 import { Textarea } from "@publira/ui-components/textarea";
@@ -397,6 +398,8 @@ const LocaleAnalysisForm = ({
 interface SearchAnalysisFormProps {
   /** The language the console is shown in, which lists of languages follow. */
   locale: Locale;
+  /** Closes the editors but not the tabs, so every definition can be read. */
+  readOnly?: boolean;
   settings: AnalysisSettings;
 }
 
@@ -410,6 +413,7 @@ interface SearchAnalysisFormProps {
  */
 export const SearchAnalysisForm = ({
   locale,
+  readOnly = false,
   settings,
 }: SearchAnalysisFormProps) => (
   <ConsoleSection.Root>
@@ -446,11 +450,15 @@ export const SearchAnalysisForm = ({
         ))}
       </Tabs.List>
       <Tabs.Panel className="grid gap-4" keepMounted value={SHARED_TAB}>
-        <SharedAnalysisForm locale={locale} settings={settings} />
+        <Fieldset className="contents" disabled={readOnly}>
+          <SharedAnalysisForm locale={locale} settings={settings} />
+        </Fieldset>
       </Tabs.Panel>
       {getLocales().map((code) => (
         <Tabs.Panel className="grid gap-4" key={code} keepMounted value={code}>
-          <LocaleAnalysisForm analysisLocale={code} settings={settings} />
+          <Fieldset className="contents" disabled={readOnly}>
+            <LocaleAnalysisForm analysisLocale={code} settings={settings} />
+          </Fieldset>
         </Tabs.Panel>
       ))}
     </Tabs.Root>

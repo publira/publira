@@ -31,6 +31,12 @@ vi.mock("../lib/auth", () => ({
 
 vi.mock("../lib/auth-session", () => ({
   redirectToLoginIfSessionRejected: vi.fn(),
+  verifyPlatformSession: () =>
+    Promise.resolve({
+      name: "Avery Quinn",
+      publicId: "operator_001",
+      role: "platform_super_admin",
+    }),
 }));
 
 vi.mock("../lib/locale", () => ({

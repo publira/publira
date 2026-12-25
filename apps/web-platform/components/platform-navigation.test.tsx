@@ -1,14 +1,19 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { verifyPlatformSession } from "#lib/auth-session";
+import { renderResolvedServerComponent } from "#lib/render-resolved-server-component";
 
 import { PlatformNavigation } from "./platform-navigation";
 
 const { mockUsePathname } = vi.hoisted(() => ({
   mockUsePathname: vi.fn(() => "/"),
 }));
+
+vi.mock("#lib/auth-session", () => ({ verifyPlatformSession: vi.fn() }));
 
 vi.mock("./message", () => ({
   Message: ({ message }: { message: string }) => message,
@@ -25,6 +30,18 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
+
+const signedInAs = (role: string) => {
+  vi.mocked(verifyPlatformSession).mockResolvedValue({
+    name: "Avery Quinn",
+    publicId: "operator_001",
+    role,
+  });
+};
+
+beforeEach(() => {
+  signedInAs("platform_super_admin");
+});
 
 afterEach(() => {
   cleanup();
@@ -50,8 +67,8 @@ const sectionHrefs = (title: string) => {
 };
 
 describe("PlatformNavigation", () => {
-  it("groups the settings pages into the Platform, Services, and Policies sections", () => {
-    render(<PlatformNavigation />);
+  it("groups the settings pages into the Platform, Services, and Policies sections", async () => {
+    await renderResolvedServerComponent(PlatformNavigation());
 
     expect(sectionHrefs("platform.nav.platform")).toEqual(["/general"]);
     expect(sectionHrefs("platform.nav.services")).toEqual([
@@ -74,8 +91,8 @@ describe("PlatformNavigation", () => {
     ]);
   });
 
-  it("links to no page under /settings", () => {
-    render(<PlatformNavigation />);
+  it("links to no page under /settings", async () => {
+    await renderResolvedServerComponent(PlatformNavigation());
 
     expect(
       screen
@@ -95,19 +112,31 @@ describe("PlatformNavigation", () => {
     "/policies/rate-limits",
     "/policies/community",
     "/policies/retention",
-  ])("marks %s as the current page", (pathname) => {
+  ])("marks %s as the current page", async (pathname) => {
     mockUsePathname.mockReturnValue(pathname);
 
-    render(<PlatformNavigation />);
+    await renderResolvedServerComponent(PlatformNavigation());
 
     expect(currentHrefs()).toEqual([pathname]);
   });
 
-  it("marks no item on the signed-in operator's own account page", () => {
+  it("marks no item on the signed-in operator's own account page", async () => {
     mockUsePathname.mockReturnValue("/account");
 
-    render(<PlatformNavigation />);
+    await renderResolvedServerComponent(PlatformNavigation());
 
     expect(currentHrefs()).toEqual([]);
+  });
+
+  it.each([
+    ["platform_auditor", ["/tenants"]],
+    ["platform_operator", ["/tenants", "/tenants/new"]],
+    ["platform_super_admin", ["/tenants", "/tenants/new"]],
+  ])("lists for a %s the tenant pages it can use", async (role, hrefs) => {
+    signedInAs(role);
+
+    await renderResolvedServerComponent(PlatformNavigation());
+
+    expect(sectionHrefs("platform.nav.tenants_section")).toEqual(hrefs);
   });
 });
