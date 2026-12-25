@@ -3,7 +3,7 @@
 
 use std::alloc::{self, Layout};
 use std::cell::Cell;
-use std::ffi::{c_char, c_int, c_void};
+use std::ffi::{c_int, c_void};
 use std::mem::MaybeUninit;
 use std::ptr::{self, NonNull};
 use std::sync::Arc;
@@ -252,12 +252,12 @@ fn decode_codestream(bytes: &[u8], limits: &Limits) -> Result<(Raster, Option<Ve
             }
             native::JXL_DEC_FULL_IMAGE => is_decoded = true,
             native::JXL_DEC_BOX => {
-                let mut kind: [c_char; 4] = [0; 4];
+                let mut kind = [0_u8; 4];
                 // SAFETY: the decoder is live, and the type is four characters.
-                let status =
-                    unsafe { native::JxlDecoderGetBoxType(decoder.as_ptr(), kind.as_mut_ptr(), 1) };
-                let is_gain_map = kind.map(c_char::cast_unsigned) == *GAIN_MAP;
-                if is_done(status) && is_gain_map && bundle.is_none() {
+                let status = unsafe {
+                    native::JxlDecoderGetBoxType(decoder.as_ptr(), kind.as_mut_ptr().cast(), 1)
+                };
+                if is_done(status) && kind == *GAIN_MAP && bundle.is_none() {
                     bundle = Some(BoxBuffer::new(&decoder, limits)?);
                 }
             }
@@ -850,13 +850,12 @@ fn encode_image(
     if let Some(bundle) = bundle {
         // SAFETY: the encoder is live and has no input yet.
         encoder.check(unsafe { native::JxlEncoderUseBoxes(encoder.as_ptr()) })?;
-        let kind = GAIN_MAP.map(u8::cast_signed);
         // SAFETY: the encoder is live, the type is four characters, and the
         // contents are copied.
         encoder.check(unsafe {
             native::JxlEncoderAddBox(
                 encoder.as_ptr(),
-                kind.as_ptr().cast(),
+                GAIN_MAP.as_ptr().cast(),
                 bundle.as_ptr(),
                 bundle.len(),
                 0,
