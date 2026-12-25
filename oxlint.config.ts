@@ -121,6 +121,15 @@ export default defineConfig({
       },
     },
     {
+      // Decrypting a page XORs every byte of the image on the main thread, and
+      // working a byte's XOR out without the operator takes a loop over its
+      // eight bits.
+      files: ["packages/comic-viewer-shell/src/viewer-fetch.ts"],
+      rules: {
+        "no-bitwise": "off",
+      },
+    },
+    {
       // Cursor pagination helpers must await each page sequentially (token
       // depends on the previous response); parallel Promise.all is wrong there.
       files: ["packages/api-client/src/**/*.{ts,tsx}"],

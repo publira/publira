@@ -104,18 +104,6 @@ const signHmacSha256 = async (
   return new Uint8Array(signature);
 };
 
-const xorByte = (left: number, right: number): number => {
-  let output = 0;
-
-  for (let place = 1; place <= 128; place *= 2) {
-    const leftBit = Math.floor(left / place) % 2;
-    const rightBit = Math.floor(right / place) % 2;
-    output += (leftBit + rightBit) % 2 === 0 ? 0 : place;
-  }
-
-  return output;
-};
-
 const decryptStreamBlocks = async (
   input: Uint8Array<ArrayBuffer>,
   key: CryptoKey,
@@ -152,10 +140,8 @@ const decryptStreamBlocks = async (
       streamOffset + streamIndex < input.byteLength;
       streamIndex += 1
     ) {
-      plaintext[streamOffset + streamIndex] = xorByte(
-        input[streamOffset + streamIndex],
-        stream[streamIndex]
-      );
+      plaintext[streamOffset + streamIndex] =
+        input[streamOffset + streamIndex] ^ stream[streamIndex];
     }
   }
 
