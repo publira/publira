@@ -73,7 +73,9 @@ export AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-publirapass}"
 
 # Readiness budget for `pnpm dev:all` (Turbopack cold start, `go run`, and
 # `cargo run`, which compiles the native codecs in a tree that has not yet).
-PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC="${PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC:-600}"
+# On the four CPUs of a CI runner, which the other services start on as well,
+# that compilation alone takes about ten minutes.
+PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC="${PUBLIRA_BOOTSTRAP_DEV_TIMEOUT_SEC:-1200}"
 PUBLIRA_BOOTSTRAP_DEV_INTERVAL_SEC="${PUBLIRA_BOOTSTRAP_DEV_INTERVAL_SEC:-2}"
 
 # Budget for the stop phase 3 waits on before starting the services again.
