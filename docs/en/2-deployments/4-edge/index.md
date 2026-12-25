@@ -2,7 +2,7 @@
 title: Edge
 description: What the load balancer, proxy, or CDN in front of an install has to do.
 published: 2026-10-06
-updated: 2026-12-12
+updated: 2026-12-25
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -163,16 +163,18 @@ The import's result comes only once every episode in the ZIP has been created, w
 
 ### Webhooks
 
-Outside services post to a URL on the tenant's site, under `/api/v1/webhook/`:
+Outside services post to a URL under `/api/v1/webhook/`, on the tenant's site or, for the platform's mail provider, on the Platform Console's host:
 
 - **Payment providers** report payments under `/api/v1/webhook/payment/`, such as `https://comics.example.com/api/v1/webhook/payment/stripe`. The tenant console shows the exact URL to register with each provider: **Webhook URL** under **Payment settings**, and **App Store Server Notifications URL** and **Google Play real-time developer notifications URL** under **In-app purchase**.
 - **Inbound email providers** post a reader's emailed reply to a contact message under `/api/v1/webhook/email/`: `/api/v1/webhook/email/sendgrid` for SendGrid Inbound Parse, `/api/v1/webhook/email/resend` for Resend, `/api/v1/webhook/email/mailgun/json` for a Mailgun Route, `/api/v1/webhook/email/ses` for the SNS topic an Amazon SES receipt rule publishes to, `/api/v1/webhook/email/mime` for a whole mail posted by a Cloudflare Email Worker or a mail server of the publisher's own.
+- **The platform's mail provider** reports bounced mail and spam complaints under `/api/v1/webhook/mail-events/` on the Platform Console's host, such as `https://platform.example.com/api/v1/webhook/mail-events/sendgrid`, once an operator turns on [the reports](../../3-operations/6-email.md#bounce-and-complaint-reports).
 
-[Routing](#routing) already sends every one of them to `web-storefront`, so no rule names a webhook path. What every hop has to allow:
+[Routing](#routing) already sends every one of them to the web app of its host, so no rule names a webhook path. What every hop has to allow:
 
-- **The provider reaches the path from the internet.** An IP allowlist, a sign-in prompt, or a bot challenge in front of the tenant's site has to let these requests through, or payments are taken and never recorded, and replies never reach the console.
+- **The provider reaches the path from the internet.** An IP allowlist, a sign-in prompt, or a bot challenge in front of the tenant's site has to let these requests through, or payments are taken and never recorded, and replies never reach the console. An edge that lets only your own network reach the Platform Console's host has to let `/api/v1/webhook/mail-events/` on it through from any address, or no bounce or complaint is recorded.
 - **The body arrives as the provider sent it.** Each notification is signed over its exact bytes, so a hop that rewrites the body on this path makes Publira refuse it.
 - **A body of up to 33 MiB** under `/api/v1/webhook/email/`. SendGrid posts a reply with its attachments, up to its own 30 MB limit for a mail. A smaller limit turns a reply with a large attachment into a failed delivery the provider retries for days and then drops.
+- **A body of up to 1 MiB** under `/api/v1/webhook/mail-events/`. SendGrid posts its reports in batches of up to 768 KB.
 
 The payment webhooks need far less. A notification is tens of kilobytes, and Publira reads no more than 64 KiB of one, so a hop that can limit a body per path should refuse one past 1 MiB under `/api/v1/webhook/payment/`, as every [sample configuration](./1-sample-configurations.md) does. A larger body there is never a real notification, and refusing it at the edge keeps `web-storefront` from receiving it at all.
 

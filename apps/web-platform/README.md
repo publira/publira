@@ -76,6 +76,10 @@ pnpm dev --filter @publira/web-platform
 
 `POST /api/v1/revalidate` is the revalidation entry point reserved for the Go server. It checks `PUBLIRA_REVALIDATE_TOKEN`, the same value as the server's, against the `X-Revalidate-Token` header and calls `revalidateTag(tag, "max")` on the tags it receives (`@publira/utils/revalidate`), without restricting them by tenant ID. This path bypasses the setup check and the session authentication in `proxy.ts`. The destination is `PUBLIRA_WEB_PLATFORM_INTERNAL_URL` on the private network.
 
+### Mail event webhook
+
+`POST /api/v1/webhook/mail-events/<provider>` receives the bounces and complaints the platform's mail provider reports (`ses`, `sendgrid`, or `mailgun`) and forwards the raw body, up to 960 KiB, and the request headers to `PlatformMailEventWebhookService.ProcessPlatformMailEventWebhook` with the provider id (`lib/mail-event-webhook.ts`); the token and the signature are verified only on the API server. A request the API server refuses as unauthenticated is answered 401 with a `WWW-Authenticate: Basic` challenge, which is what has SNS send the credentials in an `ses` subscription URL. This path bypasses the session authentication in `proxy.ts`. The providers, and what each has to be set up with, are in [`server/README.md`](../../server/README.md#sendgrid-events).
+
 ### Distributed tracing
 
 `instrumentation.ts` calls `registerTracing("publira-web-platform")` from `@publira/tracing`, which emits Next.js inbound spans and client spans for the Connect RPCs made during SSR. It is off by default and only registers when `PUBLIRA_TRACING_ENABLED` is set. In the Dev Container, look for the `publira-web-platform` service in the Jaeger UI (`http://localhost:16686`).

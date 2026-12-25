@@ -2,8 +2,8 @@
 title: 엣지
 description: 설치 환경 앞에 놓이는 로드 밸런서, 프록시, CDN이 해야 하는 일을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-12
-source_updated: 2026-12-12
+updated: 2026-12-25
+source_updated: 2026-12-25
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -164,16 +164,18 @@ Publira는 모든 요청 뒤에 있는 독자의 주소를 기록합니다. 로�
 
 ### 웹훅
 
-외부 서비스는 테넌트 사이트의 `/api/v1/webhook/` 아래 URL로 POST합니다.
+외부 서비스는 테넌트 사이트의 `/api/v1/webhook/` 아래 URL로 POST합니다. 플랫폼의 메일 제공자만은 플랫폼 콘솔 호스트의 같은 경로 아래로 POST합니다.
 
 - **결제 제공자**는 `https://comics.example.com/api/v1/webhook/payment/stripe`처럼 `/api/v1/webhook/payment/` 아래로 결제를 알립니다. 각 결제 제공자에 등록할 정확한 URL은 테넌트 콘솔에 표시됩니다. **결제 설정**의 **웹훅 URL**, 그리고 **인앱 결제**의 **App Store Server Notifications URL**과 **Google Play 실시간 개발자 알림 URL**입니다.
 - **수신 이메일 제공업체**는 문의 메시지에 대해 독자가 이메일로 보낸 답장을 `/api/v1/webhook/email/` 아래로 POST합니다. SendGrid Inbound Parse는 `/api/v1/webhook/email/sendgrid`, Resend는 `/api/v1/webhook/email/resend`, Mailgun Route는 `/api/v1/webhook/email/mailgun/json`, Amazon SES 수신 규칙이 게시하는 SNS 토픽은 `/api/v1/webhook/email/ses`, Cloudflare Email Worker나 출판사 자체 메일 서버가 메일 전체를 POST하는 경우는 `/api/v1/webhook/email/mime`입니다.
+- **플랫폼의 메일 제공자**는 운영자가 [반송 및 스팸 신고](../../3-operations/6-email.md#반송-및-스팸-신고)를 켜면, `https://platform.example.com/api/v1/webhook/mail-events/sendgrid`처럼 플랫폼 콘솔 호스트의 `/api/v1/webhook/mail-events/` 아래로 메일의 반송과 스팸 신고를 알립니다.
 
-[라우팅](#라우팅)이 이미 이 모두를 `web-storefront`로 보내므로, 웹훅 경로를 지정하는 규칙은 필요하지 않습니다. 모든 홉이 허용해야 하는 것은 다음과 같습니다.
+[라우팅](#라우팅)이 이미 이 모두를 각 호스트의 웹 앱으로 보내므로, 웹훅 경로를 지정하는 규칙은 필요하지 않습니다. 모든 홉이 허용해야 하는 것은 다음과 같습니다.
 
-- **제공업체가 인터넷에서 이 경로에 도달할 수 있어야 합니다.** 테넌트 사이트 앞의 IP 허용 목록, 로그인 요구, 봇 챌린지는 이 요청들을 통과시켜야 합니다. 그렇지 않으면 결제는 이루어지지만 기록되지 않고, 답장은 콘솔에 도달하지 않습니다.
+- **제공업체가 인터넷에서 이 경로에 도달할 수 있어야 합니다.** 테넌트 사이트 앞의 IP 허용 목록, 로그인 요구, 봇 챌린지는 이 요청들을 통과시켜야 합니다. 그렇지 않으면 결제는 이루어지지만 기록되지 않고, 답장은 콘솔에 도달하지 않습니다. 자체 네트워크에서만 플랫폼 콘솔의 호스트에 접근하게 하는 엣지도 그 호스트의 `/api/v1/webhook/mail-events/`는 어느 주소에서든 통과시켜야 합니다. 그렇지 않으면 반송도 스팸 신고도 기록되지 않습니다.
 - **본문이 제공업체가 보낸 그대로 도착해야 합니다.** 각 알림은 정확한 바이트열에 대해 서명되어 있으므로, 이 경로에서 본문을 다시 쓰는 홉이 있으면 Publira가 알림을 거부합니다.
 - **`/api/v1/webhook/email/` 아래에서는 최대 33 MiB의 본문**을 허용해야 합니다. SendGrid는 답장을 첨부 파일과 함께, 메일 한 통에 대한 자체 제한인 30 MB까지 POST합니다. 이보다 작은 제한이 있으면 큰 첨부 파일이 있는 답장은 전달에 실패하고, 제공업체가 며칠 동안 재시도한 뒤 버립니다.
+- **`/api/v1/webhook/mail-events/` 아래에서는 최대 1 MiB의 본문**을 허용해야 합니다. SendGrid는 신고를 최대 768 KB씩 묶어 POST합니다.
 
 결제 웹훅에 필요한 크기는 훨씬 작습니다. 알림은 수십 KB이고 Publira는 알림 하나에서 최대 64 KiB만 읽으므로, 경로별로 본문 크기를 제한할 수 있는 홉은 `/api/v1/webhook/payment/` 아래에서 1 MiB를 넘는 본문을 거부해야 합니다. 모든 [샘플 구성](./1-sample-configurations.md)이 그렇게 합니다. 그보다 큰 본문은 실제 알림일 수 없으며, 엣지에서 거부하면 `web-storefront`는 그 본문을 아예 받지 않습니다.
 

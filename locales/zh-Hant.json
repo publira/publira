@@ -9264,6 +9264,70 @@
       "section_error": "無法顯示設定",
       "locale_required": "請選擇語言。",
       "locale_save_failed": "無法儲存預設語言。請稍後再試。",
+      "mail_events": {
+        "title": "退信與垃圾郵件檢舉",
+        "description": "當郵件服務商回報某封郵件被永久退回，或讀者將其標示為垃圾郵件時，停止向該讀者寄送通知郵件。適用於透過上方SMTP設定寄送郵件的所有租戶。",
+        "provider": "郵件服務商",
+        "provider_description": "請選擇上方SMTP設定所連線的服務。只有投遞郵件的服務商才能回報該郵件的情況。",
+        "provider_change_warning": "以其他服務商儲存時，為{$provider}儲存的憑證將被刪除。",
+        "enabled": "處理回報",
+        "enabled_checkbox": "啟用",
+        "enabled_description": "關閉時，收到回報後不做任何處理。寄送過程中被SMTP伺服器拒絕的位址仍會被記錄。",
+        "fields": {
+          "mailgun": {
+            "webhook_signing_key": "HTTP Webhook簽章金鑰"
+          },
+          "sendgrid": {
+            "verification_key": "驗證金鑰"
+          },
+          "ses": {
+            "topic_arn": "SNS主題ARN",
+            "webhook_token": "Webhook權杖"
+          }
+        },
+        "field_sources": {
+          "mailgun": {
+            "webhook_signing_key": "Mailgun管理後台Settings → API Security中顯示的HTTP webhook signing key。簽章不符的回報將被拒絕。"
+          },
+          "sendgrid": {
+            "verification_key": "在SendGrid的Event Webhook中啟用簽章驗證後顯示的金鑰。它是公開金鑰，因此儲存後仍會在此處顯示。"
+          },
+          "ses": {
+            "topic_arn": "Amazon SES發布退信與投訴通知的SNS主題的ARN，例如arn:aws:sns:us-east-1:123456789012:publira-mail-events。來自其他主題的回報將被拒絕。",
+            "webhook_token": "由您自行決定的至少{$length :integer}個字元的隨機字串。SNS每次傳送回報時都會將它作為下方webhook URL中的密碼傳回，不含此值的回報將被拒絕。"
+          }
+        },
+        "secret_change": "變更",
+        "secret_change_cancel": "取消變更",
+        "secret_description": "您輸入的值不會再次顯示。已儲存的值除首尾字元外都會以遮罩顯示。",
+        "webhook_url": "Webhook URL",
+        "copy_webhook_url": "複製webhook URL",
+        "webhook_url_mailgun_description": "請在Mailgun中將此URL新增為寄送網域的Permanent Failure與Spam Complaints的webhook。",
+        "webhook_url_sendgrid_description": "請在SendGrid中建立將Bounced與Spam Reports傳送到此URL的Event Webhook，並啟用其簽章驗證。",
+        "webhook_url_ses_description": "請在Amazon SES中為寄送身分的Bounce feedback與Complaint feedback選擇SNS主題，並為兩者啟用Include original email headers。請先儲存這些設定，再為該主題建立HTTPS訂閱，將此URL指定為端點，並把<token>替換為webhook權杖。請保持raw message delivery關閉。",
+        "webhook_url_description": "請在{$provider}中將此URL設定為退信與投訴的傳送位址。",
+        "webhook_url_reachability": "服務商會從網際網路向此URL傳送要求。如果平台主控台只對您自己的網路開放，請放行此URL的路徑。",
+        "saved": "退信與垃圾郵件檢舉設定已儲存。",
+        "load_failed": "無法載入退信與垃圾郵件檢舉設定。請稍後再試。",
+        "save_failed": "無法儲存退信與垃圾郵件檢舉設定。請稍後再試。",
+        "save_conflict": "其他營運人員已變更退信與垃圾郵件檢舉設定，因此未儲存。請重新載入頁面後再試一次。",
+        "status": {
+          "disabled": "已停用",
+          "disabled_description": "設定已儲存，但收到回報後不做任何處理。",
+          "incomplete": "未完成",
+          "incomplete_description": "已啟用，但缺少必要的憑證，因此收到回報後不做任何處理。",
+          "ready": "就緒",
+          "ready_description": "不再向郵件被永久退回或標示為垃圾郵件的讀者寄送通知郵件。",
+          "unset": "未設定",
+          "unset_description": "選擇服務商並啟用後，可停止向退信或檢舉垃圾郵件的讀者寄送通知郵件。"
+        },
+        "validation": {
+          "field_required": "若要啟用，請輸入此值。",
+          "provider_invalid": "請選擇郵件服務商。",
+          "credentials_required": "請輸入郵件服務商要求的憑證。",
+          "credentials_too_short": "請輸入符合郵件服務商最短長度要求的憑證。"
+        }
+      },
       "mfa": {
         "title": "兩步驟驗證",
         "description": "在密碼之外，再要求輸入驗證器應用程式中的驗證碼。",

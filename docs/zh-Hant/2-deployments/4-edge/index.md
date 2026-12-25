@@ -2,8 +2,8 @@
 title: 邊緣
 description: 安裝實例前方的負載平衡器、代理伺服器或CDN必須做的事。
 published: 2026-11-03
-updated: 2026-12-12
-source_updated: 2026-12-12
+updated: 2026-12-25
+source_updated: 2026-12-25
 redirect_from:
   - /deployments/reverse-proxy
 ---
@@ -164,16 +164,18 @@ Web應用程式會依據請求所送往的主機找出租戶，並確認表單�
 
 ### Webhook
 
-外部服務會向租戶網站上`/api/v1/webhook/`下的URL送出請求：
+外部服務會向`/api/v1/webhook/`下的URL送出請求，這些URL位於租戶的網站上；只有平台的郵件服務商使用平台主控台主機上的URL：
 
 - **付款服務商**會在`/api/v1/webhook/payment/`下回報付款，例如`https://comics.example.com/api/v1/webhook/payment/stripe`。租戶主控台會顯示要向各服務商註冊的確切URL：**付款設定**下的**Webhook URL**，以及**應用程式內購買**下的**App Store伺服器通知URL**與**Google Play即時開發人員通知URL**。
 - **收件服務商**會將讀者以電子郵件回覆聯絡訊息的內容，送往`/api/v1/webhook/email/`下：SendGrid Inbound Parse為`/api/v1/webhook/email/sendgrid`，Resend為`/api/v1/webhook/email/resend`，Mailgun Route為`/api/v1/webhook/email/mailgun/json`，Amazon SES接收規則所發布的SNS主題為`/api/v1/webhook/email/ses`，由Cloudflare Email Worker或出版社自有郵件伺服器送出的完整郵件則為`/api/v1/webhook/email/mime`。
+- **平台的郵件服務商**在營運人員啟用[退信與垃圾郵件檢舉](../../3-operations/6-email.md#退信與垃圾郵件檢舉)之後，會在平台主控台主機的`/api/v1/webhook/mail-events/`下回報退信與垃圾郵件檢舉，例如`https://platform.example.com/api/v1/webhook/mail-events/sendgrid`。
 
-[路由](#路由)已經將這些全都送往`web-storefront`，因此不需要任何指名webhook路徑的規則。每個轉送節點都必須允許的事項：
+[路由](#路由)已經將這些全都送往各主機的Web應用程式，因此不需要任何指名webhook路徑的規則。每個轉送節點都必須允許的事項：
 
-- **服務商能從網際網路存取該路徑**。租戶網站前方的IP允許清單、登入提示或機器人驗證必須放行這些請求，否則會發生已收款卻從未記錄、回覆也從未抵達主控台的情況。
+- **服務商能從網際網路存取該路徑**。租戶網站前方的IP允許清單、登入提示或機器人驗證必須放行這些請求，否則會發生已收款卻從未記錄、回覆也從未抵達主控台的情況。如果邊緣只允許您自己的網路連線到平台主控台的主機，也必須放行來自任何位址、送往該主機`/api/v1/webhook/mail-events/`的請求，否則退信與垃圾郵件檢舉都不會被記錄。
 - **本文會照服務商送出的樣子抵達**。每則通知都是針對其確切位元組簽署的，因此在這個路徑上改寫本文的轉送節點，會讓Publira拒絕它。
 - `/api/v1/webhook/email/`下**最多33 MiB的本文**。SendGrid會連同附件一起送出回覆，上限為其本身每封郵件30 MB的限制。較小的限制會讓帶有大型附件的回覆變成傳遞失敗，服務商會重試數天後將其捨棄。
+- `/api/v1/webhook/mail-events/`下**最多1 MiB的本文**。SendGrid會成批送出回報，每批最多768 KB。
 
 付款webhook所需的大小則小得多。一則通知只有數十KB，Publira每則最多只讀取64 KiB，因此能依路徑限制本文大小的轉送節點，應在`/api/v1/webhook/payment/`下拒絕超過1 MiB的本文，每個[設定範例](./1-sample-configurations.md)都這麼做。更大的本文不會是真正的通知，在邊緣拒絕它，`web-storefront`就完全不會收到。
 

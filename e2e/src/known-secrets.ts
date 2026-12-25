@@ -11,6 +11,10 @@ import { SEED_ADMIN } from "./scenarios/admin-publish";
 import { EMAIL_REJECTION_READER } from "./scenarios/email-rejection";
 import { SEED_MEMBER } from "./scenarios/member-announcements";
 import { MEMBER_SETTINGS_NEW_PASSWORD } from "./scenarios/member-settings";
+import {
+  MAILGUN_SIGNING_KEY,
+  SES_WEBHOOK_TOKEN,
+} from "./scenarios/platform-mail-events";
 import { SETUP_OPERATOR } from "./scenarios/platform-setup";
 import { SEED_PLATFORM_SUPER_ADMIN } from "./scenarios/platform-tenants";
 import { SIGNUP_CONSENT_READER } from "./scenarios/signup-consent";
@@ -108,7 +112,7 @@ const exported = (name: string): string => {
 /**
  * Every secret the stack knows: the passwords of the seed accounts and of the
  * scenario accounts, including the ones a spec changes a password to, the SMTP
- * password a spec saves, the credentials `e2e/scripts/lib.sh` hands the
+ * password and the mail event credentials a spec saves, the credentials `e2e/scripts/lib.sh` hands the
  * processes, and the session cookies the specs were issued.
  *
  * A password a spec types without a scenario constant — a wrong one, or one
@@ -143,6 +147,8 @@ export const knownSecrets = async (): Promise<KnownSecret[]> => {
       value,
     })),
     { name: "the SMTP password", value: SAVED_SMTP_PASSWORD },
+    { name: "the Mailgun webhook signing key", value: MAILGUN_SIGNING_KEY },
+    { name: "the Amazon SES webhook token", value: SES_WEBHOOK_TOKEN },
     {
       name: "the storage secret key",
       value: exported("AWS_SECRET_ACCESS_KEY"),

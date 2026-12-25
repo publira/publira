@@ -405,4 +405,38 @@ describe("web-platform proxy", () => {
       false
     );
   });
+
+  it.each(["mailgun", "sendgrid", "ses"])(
+    "excludes the mail event webhook of %s from the proxy matcher",
+    async (provider) => {
+      const { config } = await import("./proxy");
+
+      expect(
+        doesMiddlewareMatch({
+          config,
+          url: `/api/v1/webhook/mail-events/${provider}`,
+        })
+      ).toBe(false);
+    }
+  );
+
+  it.each([
+    "/api/v1/webhook",
+    "/api/v1/webhook/mail-events",
+    "/api/v1/webhook/mail-events-export",
+    "/api/v1/webhook/payment/stripe",
+    "/api/v1/audit-logs/csv",
+    "/services/email",
+  ])("asks for a session on %s", async (url) => {
+    const { NextRequest } = await import("next/server");
+    const { config, proxy } = await import("./proxy");
+
+    expect(doesMiddlewareMatch({ config, url })).toBe(true);
+
+    const response = await proxy(
+      new NextRequest(`https://platform.example.com${url}`)
+    );
+
+    expect(response.headers.get("location")).toContain("/login");
+  });
 });

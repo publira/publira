@@ -12,10 +12,14 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { PlatformOperatorFieldset } from "#components/platform-operator-fieldset";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
+import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
+import { getConsoleOrigin } from "#lib/console-origin";
 import { getPlatformEmailSettings } from "#lib/email-settings";
 import { getMessages } from "#lib/get-messages";
+import { getPlatformMailEventSettings } from "#lib/mail-event-settings";
 
 import { EmailSettingsForm } from "./_components/email-settings-form";
+import { MailEventSettingsForm } from "./_components/mail-event-settings-form";
 import {
   sendPlatformSmtpTestEmailAction,
   updatePlatformEmailSettingsAction,
@@ -37,21 +41,74 @@ const EmailSettingsFormSkeleton = () => (
   </ConsoleSection.Root>
 );
 
+const MailEventSettingsFormSkeleton = () => (
+  <ConsoleSection.Root>
+    <SkeletonLine className="h-5 w-56" />
+    <Skeleton className="h-9 w-full" />
+    <Skeleton className="h-9 w-full" />
+    <Skeleton className="h-9 w-40" />
+  </ConsoleSection.Root>
+);
+
 const EmailSettingsSection = async () => {
   const settingsResult = await getPlatformEmailSettings();
 
   return (
-    <PlatformOperatorFieldset>
-      <EmailSettingsForm
-        {...(settingsResult.ok
-          ? { initialSettings: settingsResult.settings }
-          : { loadErrorMessage: settingsResult.message })}
-        saveAction={updatePlatformEmailSettingsAction}
-        testAction={sendPlatformSmtpTestEmailAction}
-      />
-    </PlatformOperatorFieldset>
+    <EmailSettingsForm
+      {...(settingsResult.ok
+        ? { initialSettings: settingsResult.settings }
+        : { loadErrorMessage: settingsResult.message })}
+      saveAction={updatePlatformEmailSettingsAction}
+      testAction={sendPlatformSmtpTestEmailAction}
+    />
   );
 };
+
+const MailEventSettingsSection = async () => {
+  const [result, webhookOrigin] = await Promise.all([
+    getPlatformMailEventSettings(),
+    getConsoleOrigin(),
+  ]);
+
+  await redirectToLoginIfSessionRejected(result);
+
+  return result.ok ? (
+    <MailEventSettingsForm
+      providers={result.providers}
+      settings={result.settings}
+      webhookOrigin={webhookOrigin}
+    />
+  ) : (
+    <MailEventSettingsForm loadErrorMessage={result.message} />
+  );
+};
+
+const EmailSections = () => (
+  <PlatformOperatorFieldset>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="platform.settings.section_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<EmailSettingsFormSkeleton />}>
+        <EmailSettingsSection />
+      </Suspense>
+    </SectionErrorBoundary>
+    <SectionErrorBoundary
+      title={
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="platform.settings.section_error" />
+        </Suspense>
+      }
+    >
+      <Suspense fallback={<MailEventSettingsFormSkeleton />}>
+        <MailEventSettingsSection />
+      </Suspense>
+    </SectionErrorBoundary>
+  </PlatformOperatorFieldset>
+);
 
 const PlatformEmailSettingsPage = () => (
   <ConsolePage.Root>
@@ -84,8 +141,15 @@ const PlatformEmailSettingsPage = () => (
           </Suspense>
         }
       >
-        <Suspense fallback={<EmailSettingsFormSkeleton />}>
-          <EmailSettingsSection />
+        <Suspense
+          fallback={
+            <>
+              <EmailSettingsFormSkeleton />
+              <MailEventSettingsFormSkeleton />
+            </>
+          }
+        >
+          <EmailSections />
         </Suspense>
       </SectionErrorBoundary>
     </ConsolePage.Content>

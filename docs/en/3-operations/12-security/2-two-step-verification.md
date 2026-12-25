@@ -2,7 +2,7 @@
 title: Two-step verification
 description: Require two-step verification of tenant staff and of Platform Console operators, know how readers turn it on for themselves, and recover an account that lost its second factor.
 published: 2026-10-21
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 This page is for the operator: how tenant staff, readers, and Platform Console operators protect their accounts with a second factor, how to require it of staff and operators, and what to do when one is lost.
@@ -64,4 +64,4 @@ Whether or not you require two-step verification:
 - Give each operator a long password of their own, kept in a password manager.
 - Give the **Super admin** role to as few operators as you can, and **Auditor** to anyone who only needs to look.
 - Suspend or deactivate an operator who no longer needs the account, as [Suspending and deactivating](../1-platform-console.md#suspending-and-deactivating) describes.
-- Consider serving the Platform Console's host name only to a network your operators reach, such as through a VPN or an address allowlist at your TLS terminator. Readers and tenant staff never need it.
+- Consider serving the Platform Console's host name only to a network your operators reach, such as through a VPN or an address allowlist at your TLS terminator. Readers and tenant staff never need it; the platform's mail provider does, for one path, once [bounce and complaint reports](../6-email.md#bounce-and-complaint-reports) are on.

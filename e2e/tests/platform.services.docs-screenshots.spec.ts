@@ -283,6 +283,38 @@ test.describe("web-platform email documentation screenshots", () => {
         });
       });
 
+      test("the bounce and complaint reports", async ({
+        consoleSessions,
+        page,
+      }) => {
+        await openScreen(page, consoleSessions, locale, "/services/email");
+
+        const reports = docsSection(
+          page,
+          t("platform.settings.mail_events.title")
+        );
+
+        await reports.getByRole("combobox").click();
+        await page
+          .getByRole("option", { exact: true, name: "Amazon SES" })
+          .click();
+        await expect(
+          reports.getByLabel(
+            docsLabelPattern(
+              locale,
+              "platform.settings.mail_events.fields.ses.topic_arn"
+            )
+          )
+        ).toBeVisible();
+
+        await expectDocsScreenshot(page, {
+          locale,
+          element: reports,
+          page: "operations/email",
+          subject: "bounce-reports",
+        });
+      });
+
       test("a saved password", async ({ consoleSessions, page }) => {
         const saved = snapshotPlatformSettingsRow("platform_smtp_config");
 
@@ -311,7 +343,7 @@ test.describe("web-platform email documentation screenshots", () => {
           await page
             .getByRole("option", { exact: true, name: "STARTTLS" })
             .click();
-          await page
+          await docsSection(page, t("platform.settings.smtp_card_title"))
             .getByRole("button", {
               exact: true,
               name: t("platform.common.save"),

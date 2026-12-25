@@ -2,6 +2,7 @@ import type { Locator, Page, Response } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
+import { docsSection } from "../src/docs-screenshots";
 import { fillField, statusMessage } from "../src/forms";
 import { recordIssuedSessionCookies } from "../src/known-secrets";
 import { clearMessagesTo, tokenFromLink, waitForMessageTo } from "../src/mail";
@@ -100,13 +101,17 @@ const resetScenario = async (): Promise<void> => {
   ]);
 };
 
+/** The SMTP settings, which share their screen with the mail event settings. */
+const smtpSection = (page: Page): Locator =>
+  docsSection(page, "Email settings");
+
 /**
  * Open the email settings screen until it shows the stored row. Revalidation
  * serves the stale entry once while the refresh runs behind it, and a form
  * opened on an older revision is refused on save.
  */
 const openCurrentEmailSettings = async (page: Page): Promise<void> => {
-  const revision = page.locator('input[name="revision"]');
+  const revision = smtpSection(page).locator('input[name="revision"]');
   await expect
     .poll(
       async () => {
@@ -417,7 +422,7 @@ test.describe("web-platform operator settings", () => {
     const replyTo = page.getByLabel("Reply-to address (optional)");
     await expect(replyTo).toHaveValue(PLATFORM_SMTP_SEED_REPLY_TO);
     await fillField(replyTo, PLATFORM_OPERATOR_SETTINGS_REPLY_TO);
-    await page.getByRole("button", { name: "Save" }).click();
+    await smtpSection(page).getByRole("button", { name: "Save" }).click();
 
     await expect(statusMessage(page)).toContainText(SMTP_SAVED_MESSAGE);
     expect(smtpReplyTo()).toBe(PLATFORM_OPERATOR_SETTINGS_REPLY_TO);
@@ -451,7 +456,7 @@ test.describe("web-platform operator settings", () => {
     `);
 
     await fillField(replyTo, CONFLICTING_REPLY_TO);
-    await page.getByRole("button", { name: "Save" }).click();
+    await smtpSection(page).getByRole("button", { name: "Save" }).click();
 
     await expect(statusMessage(page)).toContainText(SMTP_SAVE_CONFLICT_MESSAGE);
     expect(smtpReplyTo()).toBe(stored);
