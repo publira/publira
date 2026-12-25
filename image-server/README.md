@@ -1,6 +1,6 @@
 # image-server
 
-A Cargo workspace that converts images for delivery and makes the variants an upload is stored as, by calling each native codec directly, and serves both from a process of its own. The development commands and the E2E stacks start that process beside `publira server`, which converts, and renders the preview of an episode, through it when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, which no stack does yet, and through Manael and libvips otherwise. Nothing asks it for the variants of an upload yet: `publira server` makes them with `server/internal/imageproc`.
+A Cargo workspace that converts images for delivery and makes the variants an upload is stored as, by calling each native codec directly, and serves both from a process of its own. The development commands and the E2E stacks start that process beside `publira server`, which converts, and renders the preview of an episode, through it when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, as they do, and through Manael and libvips otherwise. Nothing asks it for the variants of an upload yet: `publira server` makes them with `server/internal/imageproc`.
 
 | Crate | What it is |
 | --- | --- |

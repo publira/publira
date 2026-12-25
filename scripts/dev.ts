@@ -8,6 +8,14 @@ if (process.argv[2] === "all") {
   scripts.unshift("dev");
 }
 
+// The server converts images through the service started beside it, on the
+// address that service listens on unless it is told another.
+const env = {
+  ...process.env,
+  PUBLIRA_IMAGE_PROCESSOR_URL:
+    process.env.PUBLIRA_IMAGE_PROCESSOR_URL ?? "http://127.0.0.1:8090",
+};
+
 const { promise: stopped, resolve: stop } = Promise.withResolvers<number>();
 
 process.on("SIGINT", () => stop(128 + constants.signals.SIGINT));
@@ -21,6 +29,7 @@ const exited = scripts.map((script) => {
   // shutdown reach them even when their pnpm wrapper has already exited.
   // oxlint-disable-next-line sonarjs/no-os-command-from-path
   const child = spawn("pnpm", ["run", script], {
+    env,
     detached: true,
     stdio: ["ignore", "inherit", "inherit"],
   });

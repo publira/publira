@@ -12,8 +12,7 @@
 # each other.
 #
 # The binary is the one built on the host, run inside the image
-# `e2e/server/Dockerfile` describes, so the libvips that converts every image a
-# screenshot draws is that image's and not the host's.
+# `e2e/server/Dockerfile` describes, which has the libvips it links.
 set -euo pipefail
 
 # shellcheck source=lib.sh

@@ -22,7 +22,7 @@ cleanup() {
   wait "$child" 2>/dev/null || true
 }
 trap 'cleanup; exit 0' INT TERM
-printf '%s\n%s\n' "$PWD" "$child" > "$PUBLIRA_DEV_TEST_STATE/$service.tmp"
+printf '%s\n%s\n%s\n' "$PWD" "$child" "$PUBLIRA_IMAGE_PROCESSOR_URL" > "$PUBLIRA_DEV_TEST_STATE/$service.tmp"
 mv "$PUBLIRA_DEV_TEST_STATE/$service.tmp" "$PUBLIRA_DEV_TEST_STATE/$service"
 if [[ "$service" == worker && "$PUBLIRA_DEV_TEST_FAIL" == 1 ]]; then
   for other in server image-processor; do
@@ -66,6 +66,7 @@ for (const scenario of [
           PATH: `${directory}${path.delimiter}${process.env.PATH}`,
           PUBLIRA_DEV_TEST_FAIL: "status" in scenario ? "1" : "0",
           PUBLIRA_DEV_TEST_STATE: directory,
+          PUBLIRA_IMAGE_PROCESSOR_URL: undefined,
         },
         stdio: ["ignore", "ignore", "ignore"],
       });
@@ -101,9 +102,10 @@ for (const scenario of [
       const descendants = await Promise.all(
         services.map(async (service) => {
           const record = await readFile(service.file, "utf-8");
-          const [cwd, pid] = record.trimEnd().split("\n");
+          const [cwd, pid, processorUrl] = record.trimEnd().split("\n");
 
           assert.equal(cwd, service.cwd);
+          assert.equal(processorUrl, "http://127.0.0.1:8090");
 
           return Number(pid);
         })

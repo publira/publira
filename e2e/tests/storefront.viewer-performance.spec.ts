@@ -286,9 +286,9 @@ const readOneSpread = async (page: Page) => {
 
 test.describe("web-storefront viewer rendering performance", () => {
   /**
-   * image-server converts a page with Manael on the first request for a given
+   * The image processing service converts a page on the first request for a given
    * size and format, and serves the cached rendition afterwards. Measuring the
-   * cold conversion would report libvips throughput rather than the reader, and
+   * cold conversion would report its throughput rather than the reader, and
    * that is explicitly not what this budget is about, so one discarded pass
    * warms both that cache and web-storefront's rendered shell.
    */

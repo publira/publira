@@ -132,7 +132,7 @@ With the SDKs and system dependencies installed:
 1. Start the dependency services with `docker compose up -d` from the repository root.
 2. Export the variables under [Environment variables on the host](#environment-variables-on-the-host). The defaults name the Compose services, which resolve only inside the Dev Container.
 3. Run `pnpm install --frozen-lockfile`, then `pnpm run setup`. Setup installs the Go dependencies, runs `flutter pub get`, applies the migrations and the seed, and fills the storage bucket with the images that seed's rows name. Without Flutter, run the pieces you need instead: `pnpm install:server`, `pnpm setup:db`, and `pnpm seed:storage`.
-4. Run `pnpm dev:all` to start every server and web app (the first run compiles the native codecs of `image-server/`, which takes a few minutes), or choose a script from `pnpm run`, and open them through the edge on `localhost:3080`.
+4. Run `pnpm dev:all` to start every server and web app (the first run compiles the native codecs of `image-server/`, which takes a few minutes), or choose a script from `pnpm run`, and open them through the edge on `localhost:3080`. The server it starts converts the images it delivers through the [image processing service](image-server/README.md#the-service) started beside it; `pnpm dev:api` starts the server alone, which converts them itself unless `PUBLIRA_IMAGE_PROCESSOR_URL` names a service.
 
 The local checks use `pnpm install --frozen-lockfile` and `pnpm install:server`, followed by the commands in [Verifying a change](#verifying-a-change).
 
@@ -196,8 +196,8 @@ PUBLIRA_DEV_ENV_PROFILE=issue-1178 pnpm create:dev-env
 pnpm init:dev-env
 
 # Start publira server (the API and images), the worker, the image processing
-# service, email-renderer, and the three Next.js apps together, behind an edge
-# of this profile's own
+# service it converts images through, email-renderer, and the three Next.js
+# apps together, behind an edge of this profile's own
 pnpm start:dev-env
 
 # Show the URLs, the logs, and the assigned DB/Redis/bucket
