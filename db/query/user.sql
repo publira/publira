@@ -109,13 +109,19 @@ WHERE tenant_id = sqlc.arg('tenant_id')
     AND user_id = sqlc.arg('user_id')
 ORDER BY role;
 
--- Worker fan-out: every user that holds a tenant_user_roles row is a
--- tenant admin for that tenant. DISTINCT so one person with two roles
--- is still one notification.
--- name: ListTenantAdminIDs :many
+-- Worker fan-out: who a notification addressed to the tenant's staff as a
+-- whole goes to, which is every active account that holds a role, whichever
+-- role it is. What these notifications link to, an episode and its comments,
+-- is open to a tenant_auditor too. A suspended or inactive account cannot sign
+-- in to the console to read one. DISTINCT so one person with two roles is
+-- still one notification.
+-- name: ListActiveTenantStaffIDs :many
 SELECT DISTINCT tur.user_id
 FROM tenant_user_roles tur
+    JOIN users u ON u.tenant_id = tur.tenant_id
+        AND u.id = tur.user_id
 WHERE tur.tenant_id = sqlc.arg('tenant_id')::uuid
+    AND (u.status)::text = 'active'
 ORDER BY tur.user_id;
 
 -- name: CountPendingEndUsersAcrossTenants :one

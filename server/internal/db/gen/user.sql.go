@@ -922,6 +922,45 @@ func (q *Queries) GetUserNotificationSettings(ctx context.Context, arg GetUserNo
 	return i, err
 }
 
+const ListActiveTenantStaffIDs = `-- name: ListActiveTenantStaffIDs :many
+SELECT DISTINCT tur.user_id
+FROM tenant_user_roles tur
+    JOIN users u ON u.tenant_id = tur.tenant_id
+        AND u.id = tur.user_id
+WHERE tur.tenant_id = $1::uuid
+    AND (u.status)::text = 'active'
+ORDER BY tur.user_id
+`
+
+// Worker fan-out: who a notification addressed to the tenant's staff as a
+// whole goes to, which is every active account that holds a role, whichever
+// role it is. What these notifications link to, an episode and its comments,
+// is open to a tenant_auditor too. A suspended or inactive account cannot sign
+// in to the console to read one. DISTINCT so one person with two roles is
+// still one notification.
+func (q *Queries) ListActiveTenantStaffIDs(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListActiveTenantStaffIDs, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ListEndUsersAscAcrossTenants = `-- name: ListEndUsersAscAcrossTenants :many
 SELECT u.id,
     u.public_id,
@@ -1145,39 +1184,6 @@ func (q *Queries) ListEndUsersDescAcrossTenants(ctx context.Context, arg ListEnd
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const ListTenantAdminIDs = `-- name: ListTenantAdminIDs :many
-SELECT DISTINCT tur.user_id
-FROM tenant_user_roles tur
-WHERE tur.tenant_id = $1::uuid
-ORDER BY tur.user_id
-`
-
-// Worker fan-out: every user that holds a tenant_user_roles row is a
-// tenant admin for that tenant. DISTINCT so one person with two roles
-// is still one notification.
-func (q *Queries) ListTenantAdminIDs(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, ListTenantAdminIDs, tenantID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var user_id uuid.UUID
-		if err := rows.Scan(&user_id); err != nil {
-			return nil, err
-		}
-		items = append(items, user_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

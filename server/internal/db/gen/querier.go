@@ -2562,6 +2562,13 @@ type Querier interface {
 	ListActiveSeriesIDsByPublishedAtDesc(ctx context.Context, arg ListActiveSeriesIDsByPublishedAtDescParams) ([]ListActiveSeriesIDsByPublishedAtDescRow, error)
 	ListActiveSeriesIDsByTitleAsc(ctx context.Context, arg ListActiveSeriesIDsByTitleAscParams) ([]ListActiveSeriesIDsByTitleAscRow, error)
 	ListActiveSeriesIDsByTitleDesc(ctx context.Context, arg ListActiveSeriesIDsByTitleDescParams) ([]ListActiveSeriesIDsByTitleDescRow, error)
+	// Worker fan-out: who a notification addressed to the tenant's staff as a
+	// whole goes to, which is every active account that holds a role, whichever
+	// role it is. What these notifications link to, an episode and its comments,
+	// is open to a tenant_auditor too. A suspended or inactive account cannot sign
+	// in to the console to read one. DISTINCT so one person with two roles is
+	// still one notification.
+	ListActiveTenantStaffIDs(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
 	// Which of the subscription plans an audience names the tenant has.
 	ListAnnouncementAudiencePlans(ctx context.Context, arg ListAnnouncementAudiencePlansParams) ([]uuid.UUID, error)
 	// Which of the series an audience names the tenant has.
@@ -4147,10 +4154,6 @@ type Querier interface {
 	// The account's id names the recipient in the event's progress, so a retry
 	// passes over the staff an earlier attempt already mailed.
 	ListTenantAdminContactRecipients(ctx context.Context, tenantID uuid.UUID) ([]ListTenantAdminContactRecipientsRow, error)
-	// Worker fan-out: every user that holds a tenant_user_roles row is a
-	// tenant admin for that tenant. DISTINCT so one person with two roles
-	// is still one notification.
-	ListTenantAdminIDs(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
 	ListTenantAdminInvitationsAsc(ctx context.Context, arg ListTenantAdminInvitationsAscParams) ([]TenantAdminInvitation, error)
 	// Platform ListTenantAdminInvitations is (created_at, id) DESC. Forward uses
 	// the DESC query; backward uses ASC so the index can be scanned in reverse.

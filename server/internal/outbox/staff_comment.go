@@ -19,7 +19,7 @@ import (
 // approval queue, and a report filed against a published one.
 //
 // Both are drained here rather than written by the RPC that caused them. The
-// recipients are every member of staff the tenant has, so the fan-out is a
+// recipients are every active member of staff the tenant has, so the fan-out is a
 // query and an insert per person while a reader waits for their comment to be
 // accepted; and the notification is a side effect of the write rather than part
 // of it, so a failure to raise it must not refuse the comment.
@@ -100,7 +100,7 @@ type StaffNotificationHandlerConfig struct {
 // staffNotificationQuerier is the statement pair the handlers run, named so a
 // test can drive the fan-out without a database behind it.
 type staffNotificationQuerier interface {
-	ListTenantAdminIDs(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
+	ListActiveTenantStaffIDs(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
 	CreateNotification(ctx context.Context, arg dbmodels.CreateNotificationParams) error
 }
 
@@ -177,8 +177,8 @@ func staffCommentNotificationHandler(
 	}
 }
 
-// fileStaffCommentNotifications writes one window's row for every member of
-// the tenant's staff.
+// fileStaffCommentNotifications writes one window's row for every active member
+// of the tenant's staff.
 func fileStaffCommentNotifications(
 	ctx context.Context,
 	cfg StaffNotificationHandlerConfig,
@@ -189,12 +189,12 @@ func fileStaffCommentNotifications(
 	body []byte,
 	category string,
 ) error {
-	staff, err := queries.ListTenantAdminIDs(ctx, tenantID)
+	staff, err := queries.ListActiveTenantStaffIDs(ctx, tenantID)
 	if err != nil {
 		return fmt.Errorf("list tenant staff: %w", err)
 	}
 	if len(staff) == 0 {
-		// A tenant whose last administrator was removed still has a queue,
+		// A tenant whose last active member of staff left still has a queue,
 		// and the row it would be shown in has no recipient. Completing is
 		// the honest answer: a retry would find the same empty list.
 		logStaffComment(ctx, cfg.Logger, "no staff to notify about comments", event,

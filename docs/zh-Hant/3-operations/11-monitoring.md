@@ -104,7 +104,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | --- | --- | --- |
 | `outbox event dead` | `publira worker` | 郵件、推播通知或快取重新驗證已被放棄。`event_type`指出是哪一種；[outbox](./10-scheduled-jobs.md#查看被放棄的項目)說明其代價，以及如何再次傳送 |
 | `outbox event retry scheduled`，重複出現 | `publira worker` | 項目的傳送目的地——SMTP伺服器、`email-renderer`、Web應用程式——正在失敗。它們會在大約四小時內被重試，之後變成dead |
-| `episode publish failed after all retries` | `publira worker` | 預約的章節仍維持**已預約**。租戶的管理員和每位營運人員也會收到通知，如[預約發布](./10-scheduled-jobs.md#預約發布)所述 |
+| `episode publish failed after all retries` | `publira worker` | 預約的章節仍維持**已預約**。租戶的所有工作人員和每位營運人員也會收到通知，如[預約發布](./10-scheduled-jobs.md#預約發布)所述 |
 | `auditlog: queue is full; dropping entry`、`auditlog: failed to persist; dropping entry` | `publira server` | 租戶或平台稽核記錄中的一筆項目遺失了 |
 | `readiness check failed` | `publira server`、`publira worker` | 它所指出的檢查失敗了；`error`欄位說明原因 |
 | `opentelemetry error` | `publira server`、`publira worker` | 無法匯出指標或追蹤，通常是因為無法連線到收集器 |

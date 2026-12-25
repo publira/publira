@@ -292,6 +292,19 @@ func (e *PostgresEnv) SeedTenantUser(t *testing.T, tenantID uuid.UUID, publicID,
 	return user
 }
 
+// SetUserStatus moves an account to one of the three statuses users.status
+// accepts: active, suspended, or inactive.
+func (e *PostgresEnv) SetUserStatus(t *testing.T, userID uuid.UUID, status string) {
+	t.Helper()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if _, err := e.DB.ExecContext(ctx, `UPDATE users SET status = $2 WHERE id = $1`, userID, status); err != nil {
+		t.Fatalf("set status %s for %s: %v", status, userID, err)
+	}
+}
+
 // SeedTenantUserRole grants an existing account one of the three staff roles
 // in tenant_user_roles, the only strings the table accepts.
 func (e *PostgresEnv) SeedTenantUserRole(t *testing.T, tenantID, userID uuid.UUID, role string) {

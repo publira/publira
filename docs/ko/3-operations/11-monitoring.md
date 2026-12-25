@@ -104,7 +104,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | --- | --- | --- |
 | `outbox event dead` | `publira worker` | 메일, 푸시 알림, 캐시 재검증이 포기되었습니다. 어느 것인지는 `event_type`이 알려 주며, 그 영향과 다시 보내는 방법은 [아웃박스](./10-scheduled-jobs.md#포기된-항목-확인)에서 설명합니다 |
 | `outbox event retry scheduled`의 반복 | `publira worker` | 항목을 보내는 대상(SMTP 서버, `email-renderer`, 웹 앱)이 실패하고 있습니다. 항목은 dead가 되기 전까지 약 4시간 동안 다시 시도됩니다 |
-| `episode publish failed after all retries` | `publira worker` | 예약된 에피소드가 **예약됨** 상태로 남았습니다. [예약 공개](./10-scheduled-jobs.md#예약-공개)에서 설명하듯이 테넌트의 관리자와 모든 운영자에게도 알림이 갑니다 |
+| `episode publish failed after all retries` | `publira worker` | 예약된 에피소드가 **예약됨** 상태로 남았습니다. [예약 공개](./10-scheduled-jobs.md#예약-공개)에서 설명하듯이 테넌트의 모든 스태프와 모든 운영자에게도 알림이 갑니다 |
 | `auditlog: queue is full; dropping entry`, `auditlog: failed to persist; dropping entry` | `publira server` | 테넌트나 플랫폼의 감사 로그 항목을 잃었습니다 |
 | `readiness check failed` | `publira server`, `publira worker` | 이름이 표시된 확인 항목이 실패했습니다. 이유는 `error` 필드에 있습니다 |
 | `opentelemetry error` | `publira server`, `publira worker` | 메트릭이나 트레이스를 내보내지 못했습니다. 대개 수집기에 접근할 수 없기 때문입니다 |
