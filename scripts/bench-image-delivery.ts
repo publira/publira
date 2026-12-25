@@ -35,6 +35,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 import sharp from "sharp";
+import type { Sharp } from "sharp";
 
 import { downscale, meanSsim, psnr } from "./image-quality.ts";
 import type { Raster } from "./image-quality.ts";
@@ -346,10 +347,11 @@ const quantile = (samples: readonly number[], q: number): number => {
   return sorted[Math.ceil(q * sorted.length) - 1] ?? Number.NaN;
 };
 
-const decode = async (bytes: Buffer): Promise<Raster> => {
-  const { data, info } = await sharp(bytes)
+/** The pixels a reader sees on a white page. */
+const decode = async (image: Sharp): Promise<Raster> => {
+  const { data, info } = await image
     .toColourspace("srgb")
-    .removeAlpha()
+    .flatten({ background: "white" })
     .raw()
     .toBuffer({ resolveWithObject: true });
 
@@ -419,21 +421,23 @@ const measureLatency = async (
     }
   }
 
-  const decoded: Pair<Raster> = [
-    await decode(renditions[0]),
-    await decode(renditions[1]),
+  const original = await decode(sharp(originalOf(conversion)).autoOrient());
+
+  // Each beside the original at its own size: Manael turns an AVIF of an
+  // original that records an orientation twice.
+  const judged = async (bytes: Buffer): Promise<[Raster, Raster]> => {
+    const rendition = await decode(sharp(bytes));
+
+    return [downscale(original, rendition.width, rendition.height), rendition];
+  };
+
+  const pairs: Pair<[Raster, Raster]> = [
+    await judged(renditions[0]),
+    await judged(renditions[1]),
   ];
 
-  const [{ height, width }] = decoded;
-
-  const reference = downscale(
-    await decode(originalOf(conversion)),
-    width,
-    height
-  );
-
-  const ssim = map(decoded, (image) => meanSsim(reference, image));
-  const signal = map(decoded, (image) => psnr(reference, image));
+  const ssim = map(pairs, (pair) => meanSsim(...pair));
+  const signal = map(pairs, (pair) => psnr(...pair));
 
   return [
     nameOf(conversion),
