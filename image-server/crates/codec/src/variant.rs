@@ -59,12 +59,14 @@ pub struct Variant {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Inspected {
     pub format: InputFormat,
-    /// The size as it is stored, before any orientation the image records.
+    /// The size of the upright image, with the orientation a JPEG records
+    /// applied.
     pub width: u32,
     pub height: u32,
 }
 
-/// A part of an image, in pixels of it as it is stored.
+/// A part of an image, in pixels of it upright, with the orientation a JPEG
+/// records applied.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Rect {
     pub x: u32,
@@ -103,6 +105,11 @@ pub fn inspect(image: &[u8], content_type: &str, limits: &Limits) -> Result<Insp
         InputFormat::Gif => gif::size(image, limits)?,
         InputFormat::WebP => webp::size(image, limits)?,
     };
+    let (width, height) = if upload_orientation(image, format).swaps_sides() {
+        (height, width)
+    } else {
+        (width, height)
+    };
     Ok(Inspected {
         format,
         width,
@@ -129,11 +136,7 @@ pub fn page_variants(
     cancellation: &Cancellation,
 ) -> Result<Vec<Variant>, Error> {
     let input = recognized(image, content_type, limits)?;
-    let orientation = match input {
-        InputFormat::Jpeg => Orientation::read(image),
-        InputFormat::Png | InputFormat::Gif | InputFormat::WebP => Orientation::default(),
-    };
-    let page = pixels(image, input, orientation, limits, cancellation)?.oriented(orientation);
+    let page = upright(image, input, limits, cancellation)?;
     let (page, format) = match input {
         InputFormat::Png | InputFormat::Gif => (page, VariantFormat::Png),
         InputFormat::Jpeg | InputFormat::WebP => (page.flattened(BLACK), VariantFormat::Jpeg),
@@ -152,8 +155,8 @@ pub fn page_variants(
 /// Makes one variant of `part` of an image, or of the whole of it, for each of
 /// `shapes`.
 ///
-/// The image is taken as it is stored: an orientation it records is dropped and
-/// not applied. `limits.output_bytes` bounds the variants together.
+/// The orientation a JPEG records is applied to its pixels, and no other
+/// format's is read. `limits.output_bytes` bounds the variants together.
 ///
 /// # Errors
 ///
@@ -168,7 +171,7 @@ pub fn crop(
     cancellation: &Cancellation,
 ) -> Result<Vec<Variant>, Error> {
     let input = recognized(image, content_type, limits)?;
-    let source = pixels(image, input, Orientation::default(), limits, cancellation)?;
+    let source = upright(image, input, limits, cancellation)?;
     let whole = source.bounds();
     let part = match part {
         Some(part) if !part.lies_within(whole) => {
@@ -242,6 +245,27 @@ fn recognized(image: &[u8], content_type: &str, limits: &Limits) -> Result<Input
             declared: content_type.to_owned(),
             sniffed,
         })
+}
+
+/// The orientation an upload is turned by, which is read from a JPEG alone.
+fn upload_orientation(image: &[u8], input: InputFormat) -> Orientation {
+    match input {
+        InputFormat::Jpeg => Orientation::read(image),
+        InputFormat::Png | InputFormat::Gif | InputFormat::WebP => Orientation::default(),
+    }
+}
+
+/// Decodes an upload as [`pixels`] does, and turns it upright.
+fn upright(
+    image: &[u8],
+    input: InputFormat,
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Raster, Error> {
+    let orientation = upload_orientation(image, input);
+    let raster = pixels(image, input, orientation, limits, cancellation)?.oriented(orientation);
+    cancellation.check()?;
+    Ok(raster)
 }
 
 /// Decodes the image, or the first one of an animation, at its own size.

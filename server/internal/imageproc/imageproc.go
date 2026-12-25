@@ -53,6 +53,9 @@ type inspected struct {
 	raw    []byte
 	config image.Config
 	format string
+	// orientation is the EXIF orientation decode applies to the pixels, and
+	// config has the dimensions they have afterwards. Zero applies none.
+	orientation int
 }
 
 // inspect holds raw to the checks every upload is held to before decoding:
@@ -93,13 +96,32 @@ func inspect(raw []byte, contentType string, maxBytes int) (inspected, error) {
 	return inspected{raw: raw, config: cfg, format: format}, nil
 }
 
-// decode decodes the pixels of an upload inspect has accepted.
+// inspectUpload is inspect for an image someone uploads, which is taken the
+// way up a browser shows it: the dimensions it returns and the pixels its
+// decode returns have a JPEG's EXIF orientation applied. A variant is encoded
+// without EXIF, so an orientation not applied here is lost, and a crop
+// rectangle was framed on the upright image.
+func inspectUpload(raw []byte, contentType string, maxBytes int) (inspected, error) {
+	in, err := inspect(raw, contentType, maxBytes)
+	if err != nil {
+		return inspected{}, err
+	}
+	if sourceFormatContentType(in.format) == "image/jpeg" {
+		in.orientation = jpegOrientation(raw)
+		if swapsSides(in.orientation) {
+			in.config.Width, in.config.Height = in.config.Height, in.config.Width
+		}
+	}
+	return in, nil
+}
+
+// decode decodes the pixels of an image inspect or inspectUpload has accepted.
 func (in inspected) decode() (image.Image, error) {
 	img, _, err := image.Decode(bytes.NewReader(in.raw))
 	if err != nil {
 		return nil, ErrNotDecodable
 	}
-	return img, nil
+	return applyOrientation(img, in.orientation), nil
 }
 
 // variantTargetWidths lists the widths, in pixels, the derived images are
@@ -137,16 +159,13 @@ type Variant struct {
 //   - the image is undecodable, has non-positive dimensions, or exceeds the
 //     pixel cap
 func BuildVariants(raw []byte, contentType string) ([]Variant, error) {
-	in, err := inspect(raw, contentType, MaxUploadBytes)
+	in, err := inspectUpload(raw, contentType, MaxUploadBytes)
 	if err != nil {
 		return nil, err
 	}
 	srcImg, err := in.decode()
 	if err != nil {
 		return nil, err
-	}
-	if sourceFormatContentType(in.format) == "image/jpeg" {
-		srcImg = applyOrientation(srcImg, jpegOrientation(raw))
 	}
 	sourceWidth, sourceHeight := srcImg.Bounds().Dx(), srcImg.Bounds().Dy()
 
@@ -356,9 +375,10 @@ func LookupEyeCatchAspect(variantType string) (EyeCatchAspect, bool) {
 }
 
 // CropRect names the part of an uploaded image to keep, in pixels of that
-// upload with the origin at its top-left corner. It says where the cut is
-// taken and not what shape comes out: the region is still fitted to the
-// target ratio afterwards, the way a whole image is.
+// upload as a browser shows it, with a JPEG's EXIF orientation applied, and
+// with the origin at its top-left corner. It says where the cut is taken and
+// not what shape comes out: the region is still fitted to the target ratio
+// afterwards, the way a whole image is.
 type CropRect struct {
 	X      int
 	Y      int
@@ -393,7 +413,7 @@ func BuildEyeCatchAspectVariants(raw []byte, contentType string, variantType str
 	if !ok {
 		return nil, fmt.Errorf("unknown eye_catch aspect ratio %q", variantType)
 	}
-	in, err := inspect(raw, contentType, EyeCatchMaxBytes)
+	in, err := inspectUpload(raw, contentType, EyeCatchMaxBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -493,7 +513,7 @@ func centerCropToAspect(src image.Image, aspectW, aspectH int) image.Image {
 	))
 }
 
-// CropImage cuts rect out of src. rect is stated in pixels of the uploaded
+// CropImage cuts rect out of src. rect is stated in pixels of the upright
 // image, so it is offset by the source bounds rather than taken as it stands:
 // src can be a sub-image whose bounds do not start at the origin.
 //
@@ -544,7 +564,7 @@ func subImage(src image.Image, rect image.Rectangle) image.Image {
 // It returns the portrait, square, landscape, and og ratios, each at several
 // widths, labelled "{ratio}_{width}w" (for example "portrait_1200w").
 func BuildEyeCatchVariants(raw []byte, contentType string) ([]Variant, error) {
-	in, err := inspect(raw, contentType, EyeCatchMaxBytes)
+	in, err := inspectUpload(raw, contentType, EyeCatchMaxBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -622,7 +642,7 @@ const (
 // intact, and encoding it as JPEG would fill that transparency with a
 // background.
 func BuildIcon(raw []byte, contentType string) (Variant, error) {
-	in, err := inspect(raw, contentType, IconMaxBytes)
+	in, err := inspectUpload(raw, contentType, IconMaxBytes)
 	if err != nil {
 		return Variant{}, err
 	}
@@ -710,7 +730,7 @@ func BuildCreatorIcon(raw []byte, contentType string, crop *CropRect) (Variant, 
 // describes, against the given limits. name says which icon an encoding
 // error is about.
 func buildSquareIcon(raw []byte, contentType string, crop *CropRect, maxBytes, minDimension, maxDimension int, name string) (Variant, error) {
-	in, err := inspect(raw, contentType, maxBytes)
+	in, err := inspectUpload(raw, contentType, maxBytes)
 	if err != nil {
 		return Variant{}, err
 	}
@@ -798,7 +818,7 @@ func BuildBrandMark(raw []byte, contentType string, variantType string) (Variant
 // holding its shortest edge to minShortEdge, both on upload and after
 // scaling. name says which image an error is about.
 func buildLogoLike(raw []byte, contentType string, variantType string, name string, minShortEdge int) (Variant, error) {
-	in, err := inspect(raw, contentType, LogoMaxBytes)
+	in, err := inspectUpload(raw, contentType, LogoMaxBytes)
 	if err != nil {
 		return Variant{}, err
 	}
@@ -863,7 +883,7 @@ const (
 // A JPEG upload stays JPEG and anything else is stored as PNG, so artwork with
 // transparency keeps it and a photograph is not stored losslessly.
 func BuildSignInImage(raw []byte, contentType string) (Variant, error) {
-	in, err := inspect(raw, contentType, SignInImageMaxBytes)
+	in, err := inspectUpload(raw, contentType, SignInImageMaxBytes)
 	if err != nil {
 		return Variant{}, err
 	}

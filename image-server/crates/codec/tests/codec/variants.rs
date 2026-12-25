@@ -146,10 +146,13 @@ fn page(image: &[u8]) -> Vec<Variant> {
 }
 
 #[test]
-fn an_inspection_reads_the_format_and_the_stored_size() {
+fn an_inspection_reads_the_format_and_the_upright_size() {
     for (name, content_type, format, width, height) in [
         ("photo.jpg", "image/jpeg", InputFormat::Jpeg, 480, 320),
-        ("orientation-6.jpg", "", InputFormat::Jpeg, 120, 80),
+        ("orientation-3.jpg", "", InputFormat::Jpeg, 120, 80),
+        ("orientation-6.jpg", "", InputFormat::Jpeg, 80, 120),
+        // Only a JPEG is turned.
+        ("orientation-6.png", "", InputFormat::Png, 120, 80),
         // The bytes name the format, whatever kind of image was declared.
         ("strip.png", "image/x-unknown", InputFormat::Png, 1600, 5),
         ("animation.png", " image/png ", InputFormat::Png, 120, 80),
@@ -347,6 +350,57 @@ fn a_crop_that_is_no_part_of_the_image_is_invalid() {
         (u32::MAX, 0, 2, 1),
     ] {
         assert_eq!(cut(part), Err(()), "{part:?}");
+    }
+}
+
+/// The variants the server makes hold where a crop is cut from two of the
+/// orientations. This holds the others to the page made of the same upload.
+#[test]
+fn a_crop_is_taken_from_the_upright_image() {
+    let (limits, cancellation) = (Limits::default(), Cancellation::default());
+    let shape = Shape {
+        aspect: None,
+        width: None,
+        height: None,
+        format: VariantFormat::Jpeg,
+    };
+    for orientation in 2..=8 {
+        let name = format!("orientation-{orientation}.jpg");
+        let image = original(&name);
+        let whole = page(&image).pop().expect("the page at its own size");
+        let made = crop(&image, "", None, &[shape], &limits, &cancellation);
+        assert_eq!(made, Ok(vec![whole.clone()]), "{name}");
+
+        let part = Rect {
+            x: 0,
+            y: whole.height - 40,
+            width: 40,
+            height: 40,
+        };
+        let made = crop(&image, "", Some(part), &[shape], &limits, &cancellation);
+        let of_page = crop(
+            &whole.bytes,
+            "",
+            Some(part),
+            &[shape],
+            &limits,
+            &cancellation,
+        );
+        let (made, of_page) = (made.expect("a part"), of_page.expect("a part"));
+        let difference = pixels(&made[0]).exact_difference(&pixels(&of_page[0]));
+        assert!(difference < 3.0, "{name}: {difference:.2}");
+
+        let outside = Rect {
+            x: whole.width - 39,
+            ..part
+        };
+        let refused = crop(&image, "", Some(outside), &[shape], &limits, &cancellation);
+        let error = Error::InvalidCrop {
+            crop: outside,
+            width: whole.width,
+            height: whole.height,
+        };
+        assert_eq!(refused, Err(error), "{name}");
     }
 }
 

@@ -85,7 +85,8 @@ export type InspectImageResponse = Message<"publira.image.v1.InspectImageRespons
   contentType: string;
 
   /**
-   * The size as it is stored, before any orientation the image records.
+   * The size of the upright image: a JPEG that records a quarter turn has the
+   * height it is stored with as its width.
    *
    * @generated from field: uint32 width = 2;
    */
@@ -157,8 +158,8 @@ export const GeneratePageVariantsResponseSchema: GenMessage<GeneratePageVariants
   messageDesc(file_publira_image_v1_variant, 4);
 
 /**
- * A part of an image, in pixels of the image as it is stored, with the origin at
- * its top-left corner.
+ * A part of an image, in pixels of the upright image, with the orientation a JPEG
+ * records applied, and with the origin at its top-left corner.
  *
  * @generated from message publira.image.v1.CropRect
  */
@@ -366,8 +367,10 @@ export const VariantFormatSchema: GenEnum<VariantFormat> = /*@__PURE__*/
  * decide, and arrives in the request.
  *
  * JPEG, PNG, GIF, and WebP are taken, and an animated GIF or PNG is read as its
- * first image. A variant is encoded from the pixels alone, so it carries none
- * of the metadata or the color profile of the upload.
+ * first image. An upload is read upright: the orientation a JPEG records is
+ * applied to its pixels, and one another format records is dropped. A variant is
+ * encoded from the pixels alone, so it carries none of the metadata or the color
+ * profile of the upload.
  *
  * The errors are those of ImageConverterService.ConvertImage, but
  * UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP alone.
@@ -390,7 +393,7 @@ export const ImageVariantService: GenService<{
   },
   /**
    * Makes the variants of an episode page: PNG of a PNG or a GIF, and JPEG of
-   * everything else. The orientation a JPEG records is applied to its pixels.
+   * everything else.
    *
    * @generated from rpc publira.image.v1.ImageVariantService.GeneratePageVariants
    */
@@ -400,8 +403,7 @@ export const ImageVariantService: GenService<{
     output: typeof GeneratePageVariantsResponseSchema;
   },
   /**
-   * Crops an image and scales it down to each shape. The image is taken as it is
-   * stored: an orientation it records is dropped and not applied.
+   * Crops an image and scales it down to each shape.
    *
    * @generated from rpc publira.image.v1.ImageVariantService.CropImage
    */

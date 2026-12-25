@@ -420,10 +420,10 @@ export const SeriesEyeCatchVariantSchema: GenMessage<SeriesEyeCatchVariant> = /*
 
 /**
  * ImageCropRect names the part of an uploaded image a caller wants kept. It
- * is stated in pixels of that upload, with the origin at its top-left corner,
- * and it stands on its own: nothing records the image it was measured
- * against, so a rectangle only means anything alongside the bytes it came
- * with.
+ * is stated in pixels of that upload as a browser shows it, with a JPEG's EXIF
+ * orientation applied, and with the origin at its top-left corner. It stands
+ * on its own: nothing records the image it was measured against, so a
+ * rectangle only means anything alongside the bytes it came with.
  *
  * The rectangle says where the cut is taken, not what shape comes out. The
  * server still fits it to the target aspect ratio, so a selection that is a

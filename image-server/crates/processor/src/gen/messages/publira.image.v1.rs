@@ -728,7 +728,8 @@ pub struct InspectImageResponse {
     ///
     /// Field 1: `content_type`
     pub content_type: ::buffa::alloc::string::String,
-    /// The size as it is stored, before any orientation the image records.
+    /// The size of the upright image: a JPEG that records a quarter turn has the
+    /// height it is stored with as its width.
     ///
     /// Field 2: `width`
     pub width: u32,
@@ -1157,8 +1158,8 @@ impl ::buffa::ExtensionSet for GeneratePageVariantsResponse {
         &mut self.__buffa_unknown_fields
     }
 }
-/// A part of an image, in pixels of the image as it is stored, with the origin at
-/// its top-left corner.
+/// A part of an image, in pixels of the upright image, with the orientation a JPEG
+/// records applied, and with the origin at its top-left corner.
 #[derive(Clone, PartialEq, Default)]
 pub struct CropRect {
     /// Field 1: `x`
@@ -3231,7 +3232,8 @@ pub mod __buffa {
             ///
             /// Field 1: `content_type`
             pub content_type: &'a str,
-            /// The size as it is stored, before any orientation the image records.
+            /// The size of the upright image: a JPEG that records a quarter turn has the
+            /// height it is stored with as its width.
             ///
             /// Field 2: `width`
             pub width: u32,
@@ -3477,7 +3479,8 @@ pub mod __buffa {
             pub fn content_type(&self) -> &'_ str {
                 self.0.reborrow().content_type
             }
-            /// The size as it is stored, before any orientation the image records.
+            /// The size of the upright image: a JPEG that records a quarter turn has the
+            /// height it is stored with as its width.
             ///
             /// Field 2: `width`
             #[must_use]
@@ -4129,8 +4132,8 @@ pub mod __buffa {
             type View<'a> = GeneratePageVariantsResponseView<'a>;
             type ViewHandle = GeneratePageVariantsResponseOwnedView;
         }
-        /// A part of an image, in pixels of the image as it is stored, with the origin at
-        /// its top-left corner.
+        /// A part of an image, in pixels of the upright image, with the orientation a JPEG
+        /// records applied, and with the origin at its top-left corner.
         #[derive(Clone, Debug, Default)]
         pub struct CropRectView<'a> {
             /// Field 1: `x`

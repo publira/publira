@@ -31,7 +31,8 @@ message InspectImageRequest {
 message InspectImageResponse {
   // The media type of the format the bytes are in, such as "image/webp".
   string content_type = 1;
-  // The size as it is stored, before any orientation the image records.
+  // The size of the upright image: a JPEG that records a quarter turn has the
+  // height it is stored with as its width.
   uint32 width = 2;
   uint32 height = 3;
 }
@@ -51,8 +52,8 @@ message GeneratePageVariantsResponse {
   repeated ImageVariant variants = 1;
 }
 
-// A part of an image, in pixels of the image as it is stored, with the origin at
-// its top-left corner.
+// A part of an image, in pixels of the upright image, with the orientation a JPEG
+// records applied, and with the origin at its top-left corner.
 message CropRect {
   uint32 x = 1;
   uint32 y = 2;
@@ -103,8 +104,10 @@ message RenderEpisodePreviewResponse {
 // decide, and arrives in the request.
 //
 // JPEG, PNG, GIF, and WebP are taken, and an animated GIF or PNG is read as its
-// first image. A variant is encoded from the pixels alone, so it carries none
-// of the metadata or the color profile of the upload.
+// first image. An upload is read upright: the orientation a JPEG records is
+// applied to its pixels, and one another format records is dropped. A variant is
+// encoded from the pixels alone, so it carries none of the metadata or the color
+// profile of the upload.
 //
 // The errors are those of ImageConverterService.ConvertImage, but
 // UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP alone.
@@ -115,10 +118,9 @@ service ImageVariantService {
   // that is damaged behind its header passes, and is refused by the others.
   rpc InspectImage(InspectImageRequest) returns (InspectImageResponse) {}
   // Makes the variants of an episode page: PNG of a PNG or a GIF, and JPEG of
-  // everything else. The orientation a JPEG records is applied to its pixels.
+  // everything else.
   rpc GeneratePageVariants(GeneratePageVariantsRequest) returns (GeneratePageVariantsResponse) {}
-  // Crops an image and scales it down to each shape. The image is taken as it is
-  // stored: an orientation it records is dropped and not applied.
+  // Crops an image and scales it down to each shape.
   rpc CropImage(CropImageRequest) returns (CropImageResponse) {}
   // Renders the preview of a page a reader may not open: a blurred JPEG whose
   // longest side is at most 64 pixels, on white. The size is fixed here because
