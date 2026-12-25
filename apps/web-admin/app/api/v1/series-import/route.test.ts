@@ -344,7 +344,7 @@ describe("POST /api/v1/series-import", () => {
   it("refuses an operator who may not edit the tenant, before reading the body", async () => {
     mockGetAdminCurrentUser.mockResolvedValue({
       ok: true,
-      user: { name: "Viewer", publicId: "USER0002", role: "tenant_viewer" },
+      user: { name: "Auditor", publicId: "USER0002", role: "tenant_auditor" },
     });
 
     const request = await importRequest({ archive: zipFile(validManifest) });
