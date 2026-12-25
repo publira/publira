@@ -225,7 +225,7 @@ pub fn episode_preview(
     let reduced = page.cut(page.bounds(), width, height)?.flattened(WHITE);
     let preview = blurred(&reduced, PREVIEW_SIGMA);
     Ok(Variant {
-        bytes: jpeg::encode(&preview, PREVIEW_QUALITY, limits, 0)?,
+        bytes: jpeg::encode(&preview.to_eight_bit(), PREVIEW_QUALITY, limits, 0)?,
         format: VariantFormat::Jpeg,
         width,
         height,
@@ -244,9 +244,7 @@ fn recognized(image: &[u8], content_type: &str, limits: &Limits) -> Result<Input
         })
 }
 
-/// Decodes the image, or the first one of an animation, at its own size. Its
-/// color profile is dropped with the rest of its metadata, and its samples are
-/// kept as they are.
+/// Decodes the image, or the first one of an animation, at its own size.
 fn pixels(
     image: &[u8],
     input: InputFormat,
@@ -264,10 +262,7 @@ fn pixels(
         limits,
     )?;
     cancellation.check()?;
-    Ok(Raster {
-        profile: None,
-        ..raster
-    })
+    Ok(raster)
 }
 
 /// The variants made so far, which share one output limit.
@@ -290,9 +285,10 @@ impl<'a> Output<'a> {
 
     fn encode(&mut self, raster: &Raster, format: VariantFormat) -> Result<(), Error> {
         self.cancellation.check()?;
+        let image = raster.to_eight_bit();
         let bytes = match format {
-            VariantFormat::Jpeg => jpeg::encode(raster, JPEG_QUALITY, self.limits, self.used)?,
-            VariantFormat::Png => png::encode(raster, self.limits, self.used, self.cancellation)?,
+            VariantFormat::Jpeg => jpeg::encode(&image, JPEG_QUALITY, self.limits, self.used)?,
+            VariantFormat::Png => png::encode(&image, self.limits, self.used, self.cancellation)?,
         };
         self.used += bytes.len() as u64;
         self.variants.push(Variant {

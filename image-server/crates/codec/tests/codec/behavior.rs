@@ -8,12 +8,13 @@ use publira_image_codec::{
     Cancellation, Converted, Error, InputFormat, Limit, Limits, OutputFormat, Transform, convert,
 };
 
-const ORIGINALS: [(&str, &str); 6] = [
+const ORIGINALS: [(&str, &str); 7] = [
     ("photo.jpg", "image/jpeg"),
     ("photo-progressive.jpg", "image/jpeg"),
     ("cmyk-profile.jpg", "image/jpeg"),
     ("transparent.png", "image/png"),
     ("palette.png", "image/png"),
+    ("gray16.png", "image/png"),
     ("still.gif", "image/gif"),
 ];
 
@@ -285,6 +286,24 @@ fn the_decoded_limit_counts_the_copy_cmyk_is_converted_to() {
         ..Limits::default()
     };
     let refused = to_webp(&cmyk, "image/jpeg", &past);
+    assert_eq!(exceeded(refused), Some(Limit::DecodedBytes));
+}
+
+/// A gray sample of 16 bits is held beside the three it is widened to, eight
+/// bytes a pixel.
+#[test]
+fn the_decoded_limit_counts_both_bytes_of_a_sample() {
+    let gray = original("gray16.png");
+    let within = Limits {
+        decoded_bytes: 240 * 160 * 8,
+        ..Limits::default()
+    };
+    assert!(to_webp(&gray, "image/png", &within).is_ok());
+    let past = Limits {
+        decoded_bytes: 240 * 160 * 8 - 1,
+        ..Limits::default()
+    };
+    let refused = to_webp(&gray, "image/png", &past);
     assert_eq!(exceeded(refused), Some(Limit::DecodedBytes));
 }
 

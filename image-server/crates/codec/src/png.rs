@@ -3,10 +3,10 @@ use std::io::{Cursor, Write};
 
 use png::{BitDepth, ColorType, DecodingError, Filter, Transformations};
 
-use crate::color::rgb_profile;
+use crate::color::{CodePoints, ColorDescription, rgb_profile};
 use crate::orientation::Orientation;
 use crate::plan::{Bounds, Plan};
-use crate::raster::{Channels, Raster};
+use crate::raster::{Channels, EightBit, Raster, Samples, each_depth};
 use crate::sink::Sink;
 use crate::{Animation, Cancellation, Error, InputFormat, Limit, Limits};
 
@@ -27,9 +27,7 @@ fn read_header<'a>(png: &'a [u8], limits: &Limits) -> Result<(Decoder<'a>, u32, 
     let mut decoder =
         png::Decoder::new_with_limits(Cursor::new(png), png::Limits { bytes: memory });
     decoder.set_ignore_text_chunk(true);
-    // Palettes, small gray depths, and tRNS come out as 8-bit samples, and
-    // 16-bit ones keep their high byte.
-    decoder.set_transformations(Transformations::EXPAND | Transformations::STRIP_16);
+    decoder.set_transformations(Transformations::EXPAND);
     let header = decoder
         .read_header_info()
         .map_err(|error| failure(error, limits))?;
@@ -61,11 +59,12 @@ pub(crate) fn decode(
         .output_buffer_size()
         .ok_or(DecodingError::LimitsExceeded)
         .map_err(error)?;
-    let (color, _) = reader.output_color_type();
+    let (color, depth) = reader.output_color_type();
     let pixels = u64::from(width) * u64::from(height);
+    let sample = if depth == BitDepth::Sixteen { 2 } else { 1 };
     let widened = match color {
-        ColorType::Grayscale => pixels * 3,
-        ColorType::GrayscaleAlpha => pixels * 4,
+        ColorType::Grayscale => pixels * 3 * sample,
+        ColorType::GrayscaleAlpha => pixels * 4 * sample,
         ColorType::Rgb | ColorType::Rgba | ColorType::Indexed => 0,
     };
     // The profile is stored compressed, and held by the reader and as a copy.
@@ -76,36 +75,58 @@ pub(crate) fn decode(
         .map_or(0, |profile| profile.len() as u64 * 2);
     limits.check(Limit::DecodedBytes, size as u64 + widened + profile)?;
 
-    let mut samples = vec![0; size];
-    reader.next_frame(&mut samples).map_err(error)?;
-    let (channels, pixels) = match color {
-        ColorType::Rgb => (Channels::Rgb, samples),
-        ColorType::Rgba => (Channels::Rgba, samples),
-        ColorType::Grayscale => (
-            Channels::Rgb,
-            samples.iter().flat_map(|&gray| [gray; 3]).collect(),
-        ),
-        ColorType::GrayscaleAlpha => (
-            Channels::Rgba,
-            samples
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .flat_map(|&[gray, alpha]| [gray, gray, gray, alpha])
-                .collect(),
-        ),
+    let samples = if depth == BitDepth::Sixteen {
+        let mut samples = vec![0_u16; size / 2];
+        let bytes = bytemuck::cast_slice_mut(&mut samples);
+        reader.next_frame(bytes).map_err(error)?;
+        for sample in &mut samples {
+            *sample = u16::from_be(*sample);
+        }
+        Samples::U16(samples)
+    } else {
+        let mut samples = vec![0; size];
+        reader.next_frame(&mut samples).map_err(error)?;
+        Samples::U8(samples)
+    };
+    let channels = match color {
+        ColorType::Rgb | ColorType::Grayscale => Channels::Rgb,
+        ColorType::Rgba | ColorType::GrayscaleAlpha => Channels::Rgba,
         ColorType::Indexed => return Err(Error::processing("the palette was not expanded")),
     };
+    let samples = each_depth!(samples, samples => widened_to_color(samples, color));
 
-    let profile = reader.info().icc_profile.as_deref().map(<[u8]>::to_vec);
+    let info = reader.info();
+    let code_points = info
+        .coding_independent_code_points
+        .map(|points| CodePoints {
+            primaries: points.color_primaries,
+            transfer: points.transfer_function,
+            matrix: points.matrix_coefficients,
+            is_full_range: points.is_video_full_range_image,
+        });
     let raster = Raster {
-        width,
-        height,
-        channels,
-        pixels,
-        profile: rgb_profile(profile),
+        color: ColorDescription {
+            profile: rgb_profile(info.icc_profile.as_deref()),
+            code_points,
+        },
+        ..Raster::new(width, height, channels, samples)
     };
     Ok((raster, Plan::new(width, height, orientation, bounds)))
+}
+
+/// Repeats a gray sample for each color, and leaves the samples of a color image.
+fn widened_to_color<S: Copy>(samples: Vec<S>, color: ColorType) -> Vec<S> {
+    match color {
+        ColorType::Grayscale => samples.iter().flat_map(|&gray| [gray; 3]).collect(),
+        ColorType::GrayscaleAlpha => {
+            let (pixels, _) = samples.as_chunks::<2>();
+            let pixels = pixels.iter();
+            pixels
+                .flat_map(|&[gray, alpha]| [gray, gray, gray, alpha])
+                .collect()
+        }
+        ColorType::Rgb | ColorType::Rgba | ColorType::Indexed => samples,
+    }
 }
 
 /// How the pixels of a PNG are written, the most compact way that loses none.
@@ -122,7 +143,7 @@ enum Layout {
 }
 
 impl Layout {
-    fn of(raster: &Raster) -> Self {
+    fn of(raster: &EightBit<'_>) -> Self {
         let mut colors = Vec::new();
         let mut indexes = HashMap::new();
         let mut last = None;
@@ -218,7 +239,7 @@ fn pixels(samples: &[u8], channels: Channels) -> impl Iterator<Item = [u8; 4]> {
 
 /// Encodes an image without its color profile.
 pub(crate) fn encode(
-    raster: &Raster,
+    raster: &EightBit<'_>,
     limits: &Limits,
     used: u64,
     cancellation: &Cancellation,
@@ -231,7 +252,7 @@ pub(crate) fn encode(
 }
 
 fn write(
-    raster: &Raster,
+    raster: &EightBit<'_>,
     layout: &Layout,
     sink: &mut Sink,
     cancellation: &Cancellation,
@@ -266,4 +287,76 @@ fn write(
     }
     stream.finish()?;
     writer.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A row of pixels in the color space of `points`, with `samples` of 16 bits.
+    fn sixteen_bit_png(color: ColorType, samples: &[u16], points: [u8; 4]) -> Vec<u8> {
+        let width = u32::try_from(samples.len() / color.samples()).expect("a short row");
+        let mut png = Vec::new();
+        let mut encoder = png::Encoder::new(&mut png, width, 1);
+        encoder.set_color(color);
+        encoder.set_depth(BitDepth::Sixteen);
+        let mut writer = encoder.write_header().expect("a header");
+        writer
+            .write_chunk(png::chunk::ChunkType(*b"cICP"), &points)
+            .expect("the code points");
+        let bytes: Vec<u8> = samples.iter().flat_map(|s| s.to_be_bytes()).collect();
+        writer.write_image_data(&bytes).expect("the pixels");
+        writer.finish().expect("an image");
+        png
+    }
+
+    #[test]
+    fn a_sixteen_bit_image_is_read_whole_with_its_code_points() {
+        for (color, stored, channels, read) in [
+            (
+                ColorType::Grayscale,
+                &[0x0102, 0xfffe][..],
+                Channels::Rgb,
+                &[0x0102, 0x0102, 0x0102, 0xfffe, 0xfffe, 0xfffe][..],
+            ),
+            (
+                ColorType::GrayscaleAlpha,
+                &[0x0102, 0x8001],
+                Channels::Rgba,
+                &[0x0102, 0x0102, 0x0102, 0x8001],
+            ),
+            (
+                ColorType::Rgb,
+                &[0x0102, 0x0304, 0xfffe],
+                Channels::Rgb,
+                &[0x0102, 0x0304, 0xfffe],
+            ),
+            (
+                ColorType::Rgba,
+                &[0x0102, 0x0304, 0xfffe, 0x8001],
+                Channels::Rgba,
+                &[0x0102, 0x0304, 0xfffe, 0x8001],
+            ),
+        ] {
+            // BT.2020 and HLG.
+            let png = sixteen_bit_png(color, stored, [9, 18, 0, 1]);
+            let (raster, _) = decode(
+                &png,
+                Orientation::default(),
+                Bounds::default(),
+                Animation::Refused,
+                &Limits::default(),
+            )
+            .expect("an image");
+            assert_eq!(raster.channels, channels, "{color:?}");
+            assert_eq!(raster.samples, Samples::U16(read.to_vec()), "{color:?}");
+            let code_points = CodePoints {
+                primaries: 9,
+                transfer: 18,
+                matrix: 0,
+                is_full_range: true,
+            };
+            assert_eq!(raster.color.code_points, Some(code_points), "{color:?}");
+        }
+    }
 }

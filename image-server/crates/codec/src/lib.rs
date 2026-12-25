@@ -253,9 +253,10 @@ pub fn convert(
     let quality = transform
         .quality
         .unwrap_or_else(|| transform.format.default_quality());
+    let rendition = raster.to_eight_bit();
     let bytes = match transform.format {
-        OutputFormat::WebP => webp::encode(&raster, quality, limits, cancellation)?,
-        OutputFormat::Avif => avif::encode(&raster, quality, limits)?,
+        OutputFormat::WebP => webp::encode(&rendition, quality, limits, cancellation)?,
+        OutputFormat::Avif => avif::encode(&rendition, quality, limits)?,
     };
     Ok(Converted {
         bytes,

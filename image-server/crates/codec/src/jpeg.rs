@@ -9,10 +9,10 @@ use std::slice;
 
 use publira_image_native_sys as native;
 
-use crate::color::{cmyk_to_srgb, rgb_profile};
+use crate::color::{ColorDescription, cmyk_to_srgb, rgb_profile};
 use crate::orientation::Orientation;
 use crate::plan::{Bounds, Plan};
-use crate::raster::{Channels, Raster};
+use crate::raster::{Channels, EightBit, Raster};
 use crate::sink::Sink;
 use crate::{Error, InputFormat, Limit, Limits, Quality, VariantFormat};
 
@@ -318,14 +318,14 @@ pub(crate) fn decode(
     let (pixels, profile) = if is_cmyk {
         (cmyk_to_srgb(&pixels, profile.as_deref())?, None)
     } else {
-        (pixels, rgb_profile(profile))
+        (pixels, rgb_profile(profile.as_deref()))
     };
     let raster = Raster {
-        width,
-        height,
-        channels: Channels::Rgb,
-        pixels,
-        profile,
+        color: ColorDescription {
+            profile,
+            code_points: None,
+        },
+        ..Raster::new(width, height, Channels::Rgb, pixels)
     };
     Ok((raster, plan))
 }
@@ -362,7 +362,7 @@ impl Drop for Buffer {
 /// Encodes an opaque image without its color profile, with the chroma of a
 /// color one halved in both directions, as Go's `image/jpeg` does.
 pub(crate) fn encode(
-    raster: &Raster,
+    raster: &EightBit<'_>,
     quality: Quality,
     limits: &Limits,
     used: u64,

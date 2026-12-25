@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use publira_image_native_sys as native;
 
-use crate::raster::{Channels, Raster};
+use crate::raster::{Channels, EightBit};
 use crate::sink::Sink;
 use crate::{Error, Limits, Quality};
 
@@ -82,7 +82,11 @@ fn initialize() -> Result<(), Error> {
         .clone()
 }
 
-pub(crate) fn encode(raster: &Raster, quality: Quality, limits: &Limits) -> Result<Vec<u8>, Error> {
+pub(crate) fn encode(
+    raster: &EightBit<'_>,
+    quality: Quality,
+    limits: &Limits,
+) -> Result<Vec<u8>, Error> {
     if raster.channels != Channels::Rgb {
         return Err(Error::processing("AVIF is made of an opaque image only"));
     }
@@ -171,7 +175,7 @@ fn encoder(
     Ok(encoder)
 }
 
-fn image(raster: &Raster) -> Result<Owned<native::heif_image>, Error> {
+fn image(raster: &EightBit<'_>) -> Result<Owned<native::heif_image>, Error> {
     let (width, height) = (raster.width.cast_signed(), raster.height.cast_signed());
     let mut image = ptr::null_mut();
     // SAFETY: the out-pointer outlives the call.
@@ -220,7 +224,7 @@ fn image(raster: &Raster) -> Result<Owned<native::heif_image>, Error> {
         target[..source.len()].copy_from_slice(source);
     }
 
-    if let Some(profile) = &raster.profile {
+    if let Some(profile) = raster.profile {
         // SAFETY: the image is live, the type is a C string, and the profile
         // is copied, within the length given.
         check(unsafe {

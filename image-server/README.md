@@ -21,6 +21,8 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 - The decoder is chosen by the declared content type, and only when the bytes are in that format too. Every other type is refused.
 - `Transform` names the output format, a width, a height, and a quality. The image is scaled down to fit both sides, keeping its aspect ratio, and never enlarged. The default quality is 90 for WebP and 60 for AVIF.
 - The orientation an image records is applied to its pixels.
+- An image is resized, cropped, turned, and blurred at the depth its original has, 8 or 16 bits a channel, with its samples as they are stored: in its own color space, and not made linear. A rendition has 8 bits a channel, and its samples are reduced to them last.
+- The color description of an original, its color profile and the code points (CICP) of a PNG, goes with its pixels up to the encoder, which writes what its format holds. No rendition holds code points, and nothing is tone-mapped: an original in PQ or HLG comes out with the samples it has.
 - An RGB color profile is carried over. CMYK is converted to sRGB, through the embedded profile or, without one, through [`cmyk.icm`](crates/codec/profiles/cmyk.icm), the public domain profile libvips falls back to.
 - An animated GIF or PNG is not converted: it is `Error::Animated`, and image delivery serves such an original as it is stored.
 - `Limits` bounds the size of the original, its width, height, and pixel count, the memory it is decoded into, and the size of the rendition. The defaults follow the upload limits of the server.
