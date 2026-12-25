@@ -635,18 +635,20 @@ func (s *adminServer) ListPromotionCodeRedemptions(
 			return nil, s.internalError(ctx, "purchase holds a kind this build does not know", err, "tenant_id", tenant.ID.String(), "purchase_id", row.PurchaseID.String())
 		}
 		redemptions = append(redemptions, &publiraadminv1.PromotionCodeRedemption{
-			Id:             row.ID.String(),
-			RedeemedAt:     row.RedeemedAt.UTC().Format(time.RFC3339),
-			ReaderPublicId: formatOptionalString(row.UserPublicID),
-			ReaderEmail:    formatOptionalString(row.UserEmail),
-			PurchaseId:     row.PurchaseID.String(),
-			EpisodeId:      nullUUIDString(row.EpisodeID),
-			VolumeId:       nullUUIDString(row.VolumeID),
-			Title:          row.ItemTitle,
-			Kind:           kind,
-			ListPrice:      row.ListPrice,
-			Price:          row.PriceAtPurchase,
-			Currency:       row.Currency,
+			Id:              row.ID.String(),
+			RedeemedAt:      row.RedeemedAt.UTC().Format(time.RFC3339),
+			ReaderPublicId:  formatOptionalString(row.UserPublicID),
+			ReaderEmail:     formatOptionalString(row.UserEmail),
+			PurchaseId:      row.PurchaseID.String(),
+			EpisodeId:       nullUUIDString(row.EpisodeID),
+			VolumeId:        nullUUIDString(row.VolumeID),
+			Title:           row.ItemTitle,
+			Kind:            kind,
+			ListPrice:       row.ListPrice,       //nolint:staticcheck // sent beside list_price_amount until the release that may remove it
+			Price:           row.PriceAtPurchase, //nolint:staticcheck // sent beside price_amount until the release that may remove it
+			Currency:        row.Currency,
+			ListPriceAmount: int64(row.ListPrice),
+			PriceAmount:     int64(row.PriceAtPurchase),
 		})
 	}
 

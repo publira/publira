@@ -102,12 +102,19 @@ message PromotionCodeRedemption {
   string volume_id = 7;
   string title = 8;
   publira.types.v1.PurchaseKind kind = 9;
-  // The price before the code, and what the reader paid, in the minor unit
-  // of currency.
-  int32 list_price = 10;
-  int32 price = 11;
+  // Deprecated: Use `list_price_amount`, which v0.10.0 does not send. The
+  // second release after v0.10.0 may remove it.
+  int32 list_price = 10 [deprecated = true];
+  // Deprecated: Use `price_amount`, which v0.10.0 does not send. The second
+  // release after v0.10.0 may remove it.
+  int32 price = 11 [deprecated = true];
   // The ISO 4217 code, in capitals, of the currency the reader paid in.
   string currency = 12;
+  // The price before the code, and what the reader paid, in the minor unit
+  // of currency: AdminPurchase.list_price and AdminPurchase.price of the
+  // purchase.
+  int64 list_price_amount = 13;
+  int64 price_amount = 14;
 }
 
 // Cursor pagination, newest code first, over the codes not deleted. Field

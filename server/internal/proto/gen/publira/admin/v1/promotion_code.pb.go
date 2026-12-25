@@ -396,14 +396,25 @@ type PromotionCodeRedemption struct {
 	VolumeId  string          `protobuf:"bytes,7,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
 	Title     string          `protobuf:"bytes,8,opt,name=title,proto3" json:"title,omitempty"`
 	Kind      v1.PurchaseKind `protobuf:"varint,9,opt,name=kind,proto3,enum=publira.types.v1.PurchaseKind" json:"kind,omitempty"`
-	// The price before the code, and what the reader paid, in the minor unit
-	// of currency.
+	// Deprecated: Use `list_price_amount`, which v0.10.0 does not send. The
+	// second release after v0.10.0 may remove it.
+	//
+	// Deprecated: Marked as deprecated in publira/admin/v1/promotion_code.proto.
 	ListPrice int32 `protobuf:"varint,10,opt,name=list_price,json=listPrice,proto3" json:"list_price,omitempty"`
-	Price     int32 `protobuf:"varint,11,opt,name=price,proto3" json:"price,omitempty"`
+	// Deprecated: Use `price_amount`, which v0.10.0 does not send. The second
+	// release after v0.10.0 may remove it.
+	//
+	// Deprecated: Marked as deprecated in publira/admin/v1/promotion_code.proto.
+	Price int32 `protobuf:"varint,11,opt,name=price,proto3" json:"price,omitempty"`
 	// The ISO 4217 code, in capitals, of the currency the reader paid in.
-	Currency      string `protobuf:"bytes,12,opt,name=currency,proto3" json:"currency,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Currency string `protobuf:"bytes,12,opt,name=currency,proto3" json:"currency,omitempty"`
+	// The price before the code, and what the reader paid, in the minor unit
+	// of currency: AdminPurchase.list_price and AdminPurchase.price of the
+	// purchase.
+	ListPriceAmount int64 `protobuf:"varint,13,opt,name=list_price_amount,json=listPriceAmount,proto3" json:"list_price_amount,omitempty"`
+	PriceAmount     int64 `protobuf:"varint,14,opt,name=price_amount,json=priceAmount,proto3" json:"price_amount,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *PromotionCodeRedemption) Reset() {
@@ -499,6 +510,7 @@ func (x *PromotionCodeRedemption) GetKind() v1.PurchaseKind {
 	return v1.PurchaseKind(0)
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/promotion_code.proto.
 func (x *PromotionCodeRedemption) GetListPrice() int32 {
 	if x != nil {
 		return x.ListPrice
@@ -506,6 +518,7 @@ func (x *PromotionCodeRedemption) GetListPrice() int32 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in publira/admin/v1/promotion_code.proto.
 func (x *PromotionCodeRedemption) GetPrice() int32 {
 	if x != nil {
 		return x.Price
@@ -518,6 +531,20 @@ func (x *PromotionCodeRedemption) GetCurrency() string {
 		return x.Currency
 	}
 	return ""
+}
+
+func (x *PromotionCodeRedemption) GetListPriceAmount() int64 {
+	if x != nil {
+		return x.ListPriceAmount
+	}
+	return 0
+}
+
+func (x *PromotionCodeRedemption) GetPriceAmount() int64 {
+	if x != nil {
+		return x.PriceAmount
+	}
+	return 0
 }
 
 // Cursor pagination, newest code first, over the codes not deleted. Field
@@ -1445,7 +1472,7 @@ const file_publira_admin_v1_promotion_code_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\f \x01(\tR\tcreatedAt\x12\x1d\n" +
 	"\n" +
-	"updated_at\x18\r \x01(\tR\tupdatedAt\"\x8f\x03\n" +
+	"updated_at\x18\r \x01(\tR\tupdatedAt\"\xe6\x03\n" +
 	"\x17PromotionCodeRedemption\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vredeemed_at\x18\x02 \x01(\tR\n" +
@@ -1458,12 +1485,14 @@ const file_publira_admin_v1_promotion_code_proto_rawDesc = "" +
 	"episode_id\x18\x06 \x01(\tR\tepisodeId\x12\x1b\n" +
 	"\tvolume_id\x18\a \x01(\tR\bvolumeId\x12\x14\n" +
 	"\x05title\x18\b \x01(\tR\x05title\x122\n" +
-	"\x04kind\x18\t \x01(\x0e2\x1e.publira.types.v1.PurchaseKindR\x04kind\x12\x1d\n" +
+	"\x04kind\x18\t \x01(\x0e2\x1e.publira.types.v1.PurchaseKindR\x04kind\x12!\n" +
 	"\n" +
 	"list_price\x18\n" +
-	" \x01(\x05R\tlistPrice\x12\x14\n" +
-	"\x05price\x18\v \x01(\x05R\x05price\x12\x1a\n" +
-	"\bcurrency\x18\f \x01(\tR\bcurrency\"\x80\x01\n" +
+	" \x01(\x05B\x02\x18\x01R\tlistPrice\x12\x18\n" +
+	"\x05price\x18\v \x01(\x05B\x02\x18\x01R\x05price\x12\x1a\n" +
+	"\bcurrency\x18\f \x01(\tR\bcurrency\x12*\n" +
+	"\x11list_price_amount\x18\r \x01(\x03R\x0flistPriceAmount\x12!\n" +
+	"\fprice_amount\x18\x0e \x01(\x03R\vpriceAmount\"\x80\x01\n" +
 	"\x19ListPromotionCodesRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +

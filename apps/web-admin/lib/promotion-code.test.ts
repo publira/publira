@@ -203,7 +203,9 @@ describe("listPromotionCodeRedemptions", () => {
           id: "REDEMPTION001",
           kind: PurchaseKind.RENTAL,
           listPrice: 300,
+          listPriceAmount: 300n,
           price: 270,
+          priceAmount: 270n,
           purchaseId: "PURCHASE001",
           readerEmail: "reader@example.com",
           readerPublicId: "READER001",
@@ -227,8 +229,8 @@ describe("listPromotionCodeRedemptions", () => {
       {
         currency: "JPY",
         id: "REDEMPTION001",
-        listPrice: 300,
-        price: 270,
+        listPrice: 300n,
+        price: 270n,
         purchaseId: "PURCHASE001",
         readerEmail: "reader@example.com",
         readerPublicId: "READER001",
@@ -237,6 +239,34 @@ describe("listPromotionCodeRedemptions", () => {
         title: "Episode 1",
       },
     ]);
+  });
+
+  it("reads the int32 prices of a server that sends no int64 ones", async () => {
+    mockListPromotionCodeRedemptions.mockResolvedValue({
+      nextToken: "",
+      previousToken: "",
+      redemptions: [
+        {
+          listPrice: 300,
+          listPriceAmount: 0n,
+          price: 270,
+          priceAmount: 0n,
+        },
+      ],
+    });
+
+    const { listPromotionCodeRedemptions } = await import("./promotion-code");
+
+    const result = await listPromotionCodeRedemptions(
+      "TENANT001",
+      CODE_ID,
+      "en"
+    );
+
+    expect(result.redemptions[0]).toMatchObject({
+      listPrice: 300n,
+      price: 270n,
+    });
   });
 });
 
