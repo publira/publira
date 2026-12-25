@@ -1,7 +1,8 @@
+import { Code, ConnectError } from "@publira/api-client/errors";
 import type { RecordContentViewRequest } from "@publira/api-client/public/catalog";
 import { ContentViewTargetType } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { recordContentView, VIEW_ACTOR_COOKIE_NAME } from "./view-events";
 
@@ -84,6 +85,10 @@ const callOptions = (): CallOptions => {
 const minted = `publira_aid=${MINTED_ACTOR_ID}; Path=/; Max-Age=15552000; HttpOnly; Secure; SameSite=Lax`;
 
 describe("recordContentView", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   beforeEach(() => {
     mockResolveAccessToken.mockResolvedValue("");
     respondWith();
@@ -204,9 +209,11 @@ describe("recordContentView", () => {
     });
   });
 
-  it("leaves the reader's page alone when the RPC fails", async () => {
+  it("leaves the reader's page alone and logs the failure when the RPC fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    const failure = new ConnectError("connection refused", Code.Unavailable);
     const set = cookieStore();
-    mockRecordContentView.mockRejectedValue(new Error("unavailable"));
+    mockRecordContentView.mockRejectedValue(failure);
 
     await expect(
       recordContentView({
@@ -216,5 +223,26 @@ describe("recordContentView", () => {
       })
     ).resolves.toBeUndefined();
     expect(set).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("recordContentView"),
+      failure
+    );
+  });
+
+  it("logs nothing for a view the API refuses", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    cookieStore();
+    mockRecordContentView.mockRejectedValue(
+      new ConnectError("episode not found", Code.NotFound)
+    );
+
+    await expect(
+      recordContentView({
+        id: "e0000000-0000-4000-8000-000000000001",
+        kind: "episode",
+        tenantId: TENANT_ID,
+      })
+    ).resolves.toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
   });
 });

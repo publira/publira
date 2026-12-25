@@ -147,7 +147,11 @@ export const resolveSetupState = async (): Promise<SetupState> => {
     lastKnownDefaultLocale = defaultLocale ?? "none";
 
     return { completed, defaultLocale: lastKnownDefaultLocale };
-  } catch {
+  } catch (error) {
+    // The proxy routes every request on this answer, so a throw would be a
+    // bare 500 for the whole console.
+    console.warn("[web-platform] checkSetupStatus failed", error);
+
     return {
       completed: lastKnownSetupState === undefined ? true : lastKnownSetupState,
       defaultLocale: lastKnownDefaultLocale,

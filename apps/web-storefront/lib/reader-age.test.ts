@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Code, ConnectError } from "@publira/api-client/errors";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   ageRatingLeftToConfirm,
@@ -27,6 +28,16 @@ vi.mock("./auth", () => ({
 vi.mock("./tenant", () => ({
   getTenantDisplayTimeZone: mockGetTenantDisplayTimeZone,
 }));
+
+/** What Next.js rejects `cookies()` with once a prerender is over. */
+const prerenderEnd = () =>
+  Object.assign(new Error("During prerendering, `cookies()` rejects"), {
+    digest: "HANGING_PROMISE_REJECTION",
+  });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("getReaderProvenAgeRating", () => {
   beforeEach(() => {
@@ -63,12 +74,39 @@ describe("getReaderProvenAgeRating", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("Proves nothing rather than rejecting when the read fails", async () => {
-    mockGetMe.mockRejectedValueOnce(new Error("upstream is down"));
+  it("Proves nothing and logs the failure rather than rejecting when the read fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    const failure = new Error("upstream is down");
+    mockGetMe.mockRejectedValueOnce(failure);
 
     await expect(
       getReaderProvenAgeRating("TENANT_001")
     ).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("getReaderProvenAgeRating"),
+      failure
+    );
+  });
+
+  it("Leaves the end of a prerender to Next.js", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    const end = prerenderEnd();
+    mockGetMe.mockRejectedValueOnce(end);
+
+    await expect(getReaderProvenAgeRating("TENANT_001")).rejects.toBe(end);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("Proves nothing for a session the API turned away, and logs nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    mockGetMe.mockRejectedValueOnce(
+      new ConnectError("invalid token", Code.Unauthenticated)
+    );
+
+    await expect(
+      getReaderProvenAgeRating("TENANT_001")
+    ).resolves.toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 
@@ -85,10 +123,35 @@ describe("readerHasBirthDate", () => {
     await expect(readerHasBirthDate("TENANT_001")).resolves.toBe(false);
   });
 
-  it("Answers false rather than rejecting when the read fails", async () => {
-    mockGetMe.mockRejectedValueOnce(new Error("upstream is down"));
+  it("Answers false and logs the failure rather than rejecting when the read fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    const failure = new Error("upstream is down");
+    mockGetMe.mockRejectedValueOnce(failure);
 
     await expect(readerHasBirthDate("TENANT_001")).resolves.toBe(false);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("readerHasBirthDate"),
+      failure
+    );
+  });
+
+  it("Leaves the end of a prerender to Next.js", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    const end = prerenderEnd();
+    mockGetMe.mockRejectedValueOnce(end);
+
+    await expect(readerHasBirthDate("TENANT_001")).rejects.toBe(end);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("Answers false for a session the API turned away, and logs nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    mockGetMe.mockRejectedValueOnce(
+      new ConnectError("invalid token", Code.Unauthenticated)
+    );
+
+    await expect(readerHasBirthDate("TENANT_001")).resolves.toBe(false);
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 

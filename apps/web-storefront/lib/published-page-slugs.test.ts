@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createPublishedPageSlugResolver } from "./published-page-slugs";
 
@@ -39,6 +39,10 @@ const setup = (options?: { revalidatedAt?: () => number | null }) => {
 };
 
 describe("createPublishedPageSlugResolver", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("reads a tenant's slugs once and serves them from memory", async () => {
     const { listPublishedPageSlugs, readRevalidatedAt, resolve } = setup();
 
@@ -89,14 +93,21 @@ describe("createPublishedPageSlugResolver", () => {
     expect(listPublishedPageSlugs).toHaveBeenCalledOnce();
   });
 
-  it("resolves to null instead of throwing when the API fails", async () => {
+  it("resolves to null and logs the failure instead of throwing when the API fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    const failure = new Error("unavailable");
     const { listPublishedPageSlugs, resolve } = setup();
-    listPublishedPageSlugs.mockRejectedValueOnce(new Error("unavailable"));
+    listPublishedPageSlugs.mockRejectedValueOnce(failure);
 
     expect(await resolve(TENANT_ID)).toBeNull();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("listPublishedPageSlugs"),
+      failure
+    );
   });
 
   it("keeps the slugs it held when a later read fails", async () => {
+    vi.spyOn(console, "warn").mockReturnValue();
     let revalidatedAt: number | null = 0;
 
     const { advance, listPublishedPageSlugs, now, resolve } = setup({

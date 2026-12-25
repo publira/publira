@@ -4,7 +4,7 @@ import {
   ConnectError,
 } from "@publira/api-client/errors";
 import { HelpLinkMode } from "@publira/api-client/platform/settings";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createInitialUser, isSetupCompleted } from "./setup";
 import { platformSetupStatusCacheTag } from "./setup-status";
@@ -115,9 +115,17 @@ const loadSetup = () => import("./setup");
  * empty, which is what a freshly started server instance sees.
  */
 describe("resolveSetupState", () => {
+  const mockWarn = vi.fn();
+
   beforeEach(() => {
     vi.resetModules();
     mockCheckSetupStatus.mockReset();
+    mockWarn.mockReset();
+    vi.spyOn(console, "warn").mockImplementation(mockWarn);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("returns the values from the API unchanged", async () => {
@@ -174,13 +182,18 @@ describe("resolveSetupState", () => {
    * that happened during the outage.
    */
   it("treats connection errors before any API response as setup complete and the language unknown", async () => {
-    mockCheckSetupStatus.mockRejectedValue(unavailable());
+    const failure = unavailable();
+    mockCheckSetupStatus.mockRejectedValue(failure);
     const { resolveSetupState } = await loadSetup();
 
     await expect(resolveSetupState()).resolves.toEqual({
       completed: true,
       defaultLocale: "unknown",
     });
+    expect(mockWarn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("checkSetupStatus"),
+      failure
+    );
   });
 
   it("uses the API response again after recovery", async () => {
