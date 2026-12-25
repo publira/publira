@@ -64,6 +64,9 @@ const rentButton = () =>
 const coinPayButton = () =>
   screen.queryByRole("button", { name: "storefront.episode.gate.coin_pay" });
 
+const coinRentButton = () =>
+  screen.queryByRole("button", { name: "storefront.episode.gate.coin_rent" });
+
 const coinPackButton = () =>
   screen.queryByRole("button", {
     name: "storefront.episode.gate.coin_pack_buy",
@@ -982,6 +985,7 @@ describe("EpisodeAccessGate", () => {
       needed: 0n,
       packsOnSale: true,
       price: 300,
+      rentable: false,
       rentalPrice: 0,
     };
 
@@ -1051,6 +1055,51 @@ describe("EpisodeAccessGate", () => {
           .getByRole("link", { name: "storefront.coins.terms_link" })
           .getAttribute("href")
       ).toBe("https://example.com/terms");
+    });
+
+    it("Offer the rental as the Shu when the coins cover it alone", () => {
+      render(
+        <EpisodeAccessGate
+          {...props}
+          acceptsPayments
+          coinOffer={{
+            ...coinOffer,
+            balance: 120n,
+            needed: 180n,
+            rentable: true,
+            rentalPrice: 100,
+          }}
+          rentalPeriodHours={48}
+        />
+      );
+
+      const button = coinRentButton();
+      expect(button?.classList.contains("bg-secondary")).toBe(true);
+      expect(valuesOf(button)).toEqual({
+        coin_name: "Points",
+        count: "100",
+        period: "48 hours",
+      });
+      expect(coinPayButton()).toBeNull();
+      expect(purchaseButton().classList.contains("bg-secondary")).toBe(false);
+    });
+
+    it("Keep the Shu on the purchase when no rental is offered for coins", () => {
+      render(
+        <EpisodeAccessGate
+          {...props}
+          acceptsPayments
+          coinOffer={{
+            ...coinOffer,
+            balance: 120n,
+            needed: 180n,
+            rentalPrice: 100,
+          }}
+        />
+      );
+
+      expect(coinRentButton()).toBeNull();
+      expect(purchaseButton().classList.contains("bg-secondary")).toBe(true);
     });
 
     it("Send the reader to every pack when none on sale is large enough", () => {

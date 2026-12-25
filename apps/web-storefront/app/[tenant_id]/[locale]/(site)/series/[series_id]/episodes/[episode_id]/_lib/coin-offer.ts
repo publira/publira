@@ -6,6 +6,7 @@ import type {
   CoinPackItem,
   CoinSettingsItem,
 } from "#lib/coins";
+import { episodeSaleKinds } from "#lib/promotion-code";
 
 /**
  * What the gate offers a signed-in reader for the tenant's coins: the episode
@@ -40,6 +41,8 @@ export type CoinOffer =
       packsOnSale: boolean;
       /** The permanent copy's price in coins. */
       price: number;
+      /** Whether the episode is rented and the balance covers the rental. */
+      rentable: boolean;
       /** The rental's price in coins; 0 on an episode that is not rented. */
       rentalPrice: number;
     }
@@ -80,7 +83,10 @@ export const toCoinOffer = ({
   balance:
     | { ok: true; value: CoinBalanceItem | null }
     | { message: string; ok: false };
-  episode: Pick<EpisodeDetail, "coinName" | "coinPrice" | "coinRentalPrice">;
+  episode: Pick<
+    EpisodeDetail,
+    "coinName" | "coinPrice" | "coinRentalPrice" | "rentalPeriodHours"
+  >;
   idempotencyKey: string;
   settings: CoinSettingsItem | null;
 }): CoinOffer | undefined => {
@@ -96,6 +102,11 @@ export const toCoinOffer = ({
 
   const price = BigInt(episode.coinPrice);
   const needed = coins >= price ? 0n : price - coins + owedCoins;
+
+  const rented = episodeSaleKinds({
+    rentalPeriodHours: episode.rentalPeriodHours,
+    rentalPrice: episode.coinRentalPrice,
+  }).includes("rental");
 
   const packs = acceptsPayments && settings?.selling ? settings.packs : [];
 
@@ -115,6 +126,7 @@ export const toCoinOffer = ({
     pack: needed > 0n ? coinPackCovering(packs, needed) : undefined,
     packsOnSale: packs.length > 0,
     price: episode.coinPrice,
+    rentable: rented && coins >= BigInt(episode.coinRentalPrice),
     rentalPrice: episode.coinRentalPrice,
   };
 };
@@ -124,9 +136,7 @@ export const toCoinOffer = ({
  * with them the gate's Shu: it opens the episode without leaving the page.
  */
 export const coinsCarryShu = (offer: CoinOffer | undefined): boolean =>
-  offer?.kind === "offer" &&
-  (offer.needed === 0n ||
-    (offer.rentalPrice > 0 && offer.balance >= offer.rentalPrice));
+  offer?.kind === "offer" && (offer.needed === 0n || offer.rentable);
 
 /**
  * Whether the reader can get into the episode with coins from the gate: their

@@ -40,7 +40,8 @@ export type EpisodeSaleKind = "purchase" | "rental";
 
 /**
  * The sales an episode's gate offers: the permanent copy, and the rental where
- * the episode is rented, which takes both a price and a period.
+ * the episode is rented, which takes both a price and a period. The price is
+ * the one in the money or the coins the gate is asking for.
  */
 export const episodeSaleKinds = ({
   rentalPeriodHours,
