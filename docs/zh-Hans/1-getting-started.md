@@ -2,8 +2,8 @@
 title: 入门
 description: Publira是什么、由谁运行，以及从哪里开始阅读。
 published: 2026-11-03
-updated: 2026-11-03
-source_updated: 2026-10-22
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publira是一个供出版社以自有品牌运营的漫画销售与发行平台。出版社和编辑把从作者那里收到的作品登记为由页面图片组成的系列和章节，读者则在网页或移动应用中购买并阅读。Publira是开源软件，设计上可以运行在普通的基础设施之上，因此安装实例不会被绑定到某一家云服务商。
@@ -13,6 +13,14 @@ Publira是一个供出版社以自有品牌运营的漫画销售与发行平台�
 这些页面写给运行Publira安装实例的人：负责部署并保持其运行的运营人员，以及在控制台中配置网站的出版社工作人员。每个页面回答一项任务或一个问题，顺序大致与您遇到它们的先后一致。
 
 如果您想修改Publira本身，请从代码仓库开始。[CONTRIBUTING.md](https://github.com/publira/publira/blob/main/CONTRIBUTING.md)介绍了仓库的结构、工具链，以及拉取请求的审查方式。
+
+如果您怀疑发现了漏洞，请按照[安全策略](https://github.com/publira/.github/blob/main/SECURITY.md)的说明私下报告，绝不要在公开的Issue中报告。其他问题请用英文在维护相应内容的GitHub仓库中提交Issue：
+
+- Publira的行为，或这些页面的内容（任何语言）：[publira/publira](https://github.com/publira/publira/issues)。
+- 文档网站如何呈现这些页面，例如导航或语言菜单：[publira/website](https://github.com/publira/website/issues)。
+- 在Publira之外单独使用的库：该库自己的仓库，例如[publira/comic-viewer](https://github.com/publira/comic-viewer/issues)。
+
+[Where to open an Issue](https://github.com/publira/publira/blob/main/CONTRIBUTING.md#where-to-open-an-issue)（英文）说明了如何区分这些情况，以及报告中应写明什么。
 
 ## Publira安装实例提供什么
 

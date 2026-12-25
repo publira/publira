@@ -2,7 +2,8 @@
 title: 시작하기
 description: Publira가 무엇인지, 누가 운영하는지, 어디서부터 읽으면 되는지 설명합니다.
 published: 2026-11-03
-source_updated: 2026-10-22
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publira는 출판사가 자사 브랜드로 운영하는 만화 판매·배포 플랫폼입니다. 출판사와 편집자는 작가에게서 받은 작품을 페이지 이미지로 이루어진 시리즈와 에피소드로 등록하고, 독자는 웹이나 모바일 앱에서 작품을 구매해 읽습니다. Publira는 오픈 소스이며 일반적인 인프라에서 동작하도록 만들어져 있으므로, 설치 환경이 특정 클라우드 사업자에 묶이지 않습니다.
@@ -12,6 +13,14 @@ Publira는 출판사가 자사 브랜드로 운영하는 만화 판매·배포 �
 이 문서는 Publira 설치 환경을 운영하는 사람을 위해 쓰였습니다. 설치 환경을 배포하고 계속 가동하는 운영자, 그리고 콘솔에서 사이트를 설정하는 출판사의 스태프입니다. 각 페이지는 하나의 작업이나 하나의 질문에 답하며, 실제로 마주칠 가능성이 높은 순서대로 배치되어 있습니다.
 
 Publira 자체를 변경하려면 저장소에서 시작하세요. [CONTRIBUTING.md](https://github.com/publira/publira/blob/main/CONTRIBUTING.md)에 저장소의 구성, 툴체인, 풀 리퀘스트의 리뷰 방식이 설명되어 있습니다.
+
+취약점으로 의심되는 문제를 발견했다면 공개 Issue에 올리지 말고 [보안 정책](https://github.com/publira/.github/blob/main/SECURITY.md)에서 설명하는 대로 비공개로 신고하세요. 그 밖의 문제는 해당 대상을 관리하는 GitHub 저장소의 Issue에 영어로 보고하세요.
+
+- Publira의 동작이나 이 문서의 내용(어느 언어든)에 관한 문제: [publira/publira](https://github.com/publira/publira/issues)
+- 내비게이션이나 언어 메뉴처럼 문서 사이트가 문서를 보여 주는 방식에 관한 문제: [publira/website](https://github.com/publira/website/issues)
+- Publira와 별개로 단독으로 사용하는 라이브러리의 문제: [publira/comic-viewer](https://github.com/publira/comic-viewer/issues)와 같은 해당 라이브러리의 저장소
+
+어디에 보고해야 할지 구분하는 방법과 보고에 적을 내용은 [Where to open an Issue](https://github.com/publira/publira/blob/main/CONTRIBUTING.md#where-to-open-an-issue)(영어)에 설명되어 있습니다.
 
 ## Publira 설치 환경이 제공하는 것
 
