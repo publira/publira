@@ -20,7 +20,9 @@ import { WEB_ADMIN_PROMOTION_CODES_BASE_URL } from "../src/urls";
  * on a series, editing its limits, pausing and resuming it, and deleting it,
  * each recorded in the audit log; a second code spelled like one in use being
  * refused on its field; and the redemption of the seeded code, followed to
- * the purchase it discounted. An editor is offered none of it.
+ * the purchase it discounted. An editor is offered none of it; what a role is
+ * refused when it sends a write it is not offered is
+ * `admin.tenant-roles.spec.ts`.
  */
 
 const PROMOTION_CODES_PATH = "/promotion-codes";

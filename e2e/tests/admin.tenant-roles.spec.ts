@@ -2,7 +2,13 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { signInAsAdmin, signInAsSeedAdmin } from "../src/admin";
-import { applyScenarioSql } from "../src/db";
+import { applyScenarioSql, querySql } from "../src/db";
+import {
+  FORBIDDEN_MESSAGE,
+  fillField,
+  openClosedForm,
+  statusMessage,
+} from "../src/forms";
 import { SEED_ADMIN } from "../src/scenarios/admin-publish";
 import { SEED_TENANT } from "../src/scenarios/multi-tenant";
 import {
@@ -87,6 +93,40 @@ const expectNotFound = async (page: Page, pathname: string): Promise<void> => {
 };
 
 /**
+ * The downloads behind the audit log's and the purchases' buttons are refused
+ * as well, so a link copied from an administrator's screen saves nothing.
+ */
+const expectCsvDownloadsRefused = async (page: Page): Promise<void> => {
+  const downloads = await Promise.all(
+    ["audit-logs", "purchases"].map((name) =>
+      page.request.get(
+        adminUrl(`/api/v1/${name}/csv?from=2026-01-01&to=2026-01-31`)
+      )
+    )
+  );
+
+  expect(downloads.map((download) => download.status())).toEqual([404, 404]);
+};
+
+/** The titles the seeded series is stored under, one per language. */
+const storedSeriesTitles = (): string =>
+  querySql(`
+    SELECT string_agg(st.locale || '=' || st.title, '|' ORDER BY st.locale)
+    FROM series_translations st
+    JOIN series s ON s.id = st.series_id
+    WHERE s.public_id = '${SEED_TENANT.series.publicId}';
+  `);
+
+/** The taglines the seed tenant's site is stored under, one per language. */
+const storedSiteTaglines = (): string =>
+  querySql(`
+    SELECT string_agg(tct.locale || '=' || tct.site_tagline, '|' ORDER BY tct.locale)
+    FROM tenant_config_translations tct
+    JOIN tenants t ON t.id = tct.tenant_id
+    WHERE t.public_id = '${SEED_TENANT.publicId}';
+  `);
+
+/**
  * The seeded series, opened by its path: the series the list shows first may be
  * one another spec created and deletes while this one is opening it.
  */
@@ -120,8 +160,13 @@ const expectAppLinksReadOnly = async (page: Page): Promise<void> => {
  * What the console shows each tenant role: an auditor reads what an editor
  * reads and is offered none of its writes, an editor is offered the catalogue
  * but nothing that administers the tenant, and an administrator everything.
- * The API refuses the same; these assert that the console never offers a
- * control the API would refuse.
+ *
+ * Not being offered a write is not being refused it, so a role also sends one
+ * it is not offered, through the console's own form. One form per role stands
+ * for the rest: every console write reaches the API the same way, and
+ * `TestDBEveryAdminRPCRefusesTheRolesBelowItsLevel` sends every admin RPC as
+ * each role. The spec of a feature closed to a role therefore checks only what
+ * its screen offers that role.
  */
 test.describe("tenant roles in the console", () => {
   test.beforeAll(() => {
@@ -227,6 +272,29 @@ test.describe("tenant roles in the console", () => {
     // Nor is anything only an administrator may read.
     await expectNotFound(page, "/readers");
     await expectNotFound(page, "/integrations/google-tag");
+    await expectCsvDownloadsRefused(page);
+  });
+
+  test("an auditor who sends a series update anyway is refused", async ({
+    page,
+  }) => {
+    const stored = storedSeriesTitles();
+
+    await signInAsAdmin(page, TENANT_ROLES_AUDITOR, SERIES_PATH);
+
+    const submit = page.getByRole("button", { name: "Update series" });
+    await expect(submit).toBeDisabled();
+    await openClosedForm(submit);
+    await fillField(
+      page.getByRole("textbox", { name: "Title" }),
+      "Renamed by an auditor"
+    );
+    await submit.click();
+
+    await expect(
+      statusMessage(page).filter({ hasText: FORBIDDEN_MESSAGE })
+    ).toBeVisible();
+    expect(storedSeriesTitles()).toBe(stored);
   });
 
   test("an editor is offered the catalogue but nothing that administers the tenant", async ({
@@ -265,27 +333,14 @@ test.describe("tenant roles in the console", () => {
     // Nor a reader's page, where an administrator suspends a reader or removes
     // their two-step verification.
     await expectNotFound(page, "/readers/SeedMMBRAAA1");
-
-    // The download behind the audit log's button is refused as well, so a
-    // link copied from an administrator's screen saves nothing either.
-    const auditCsv = await page.request.get(
-      adminUrl("/api/v1/audit-logs/csv?from=2026-01-01&to=2026-01-31")
-    );
-
-    expect(auditCsv.status()).toBe(404);
     await expectNotFound(page, "/integrations/sign-in");
     await expectNotFound(page, "/integrations/google-tag");
     await expectNotFound(page, "/integrations/api-keys-and-webhooks");
     await expectNotFound(page, "/purchases");
-
-    const purchasesCsv = await page.request.get(
-      adminUrl("/api/v1/purchases/csv?from=2026-01-01&to=2026-01-31")
-    );
-
-    expect(purchasesCsv.status()).toBe(404);
     await expectNotFound(page, "/reconciliation");
     await expectNotFound(page, "/subscription-plans");
     await expectNotFound(page, "/analytics/revenue");
+    await expectCsvDownloadsRefused(page);
 
     // Cohorts is read by every member of staff, and its funnel, which counts
     // purchases, by a tenant admin alone.
@@ -301,6 +356,28 @@ test.describe("tenant roles in the console", () => {
     ).toHaveCount(0);
 
     await expectEditableEpisode(page);
+  });
+
+  test("an editor who sends a tenant setting anyway is refused", async ({
+    page,
+  }) => {
+    const stored = storedSiteTaglines();
+
+    await signInAsAdmin(page, TENANT_ROLES_EDITOR, "/settings");
+
+    const submit = page.getByRole("button", { name: "Save the settings" });
+    await expect(submit).toBeDisabled();
+    await openClosedForm(submit);
+    await fillField(
+      page.getByRole("textbox", { name: "Site tagline" }),
+      "Set by an editor"
+    );
+    await submit.click();
+
+    await expect(
+      statusMessage(page).filter({ hasText: FORBIDDEN_MESSAGE })
+    ).toBeVisible();
+    expect(storedSiteTaglines()).toBe(stored);
   });
 
   test("an administrator is offered every entry", async ({ page }) => {

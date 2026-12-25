@@ -299,11 +299,26 @@ test.describe("web-platform audit log download", () => {
     // A period longer than one file offers no download, and neither does a
     // reversed one.
     const periodNote = page.getByText("Download CSV covers at most 366 days");
+
+    const csvStatus = async (from: string, to: string): Promise<number> => {
+      const query = new URLSearchParams({ created_from: from, created_to: to });
+
+      const response = await page.request.get(
+        `${WEB_PLATFORM_BASE_URL}/api/v1/audit-logs/csv?${query}`
+      );
+
+      return response.status();
+    };
+
     await page.goto(
       auditLogsUrl({ created_from: "2025-01-01", created_to: "2026-01-02" })
     );
     await expect(periodNote).toBeVisible();
     await expect(downloadLink(page)).toHaveCount(0);
+
+    // Asking for the file anyway is refused, and one of 366 days answered.
+    expect(await csvStatus("2025-01-01", "2026-01-02")).toBe(404);
+    expect(await csvStatus("2025-01-01", "2026-01-01")).toBe(200);
 
     await page.goto(
       auditLogsUrl({ created_from: "2025-03-09", created_to: "2025-03-03" })

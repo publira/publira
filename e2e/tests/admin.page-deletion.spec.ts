@@ -40,7 +40,9 @@ const openDeleteDialog = async (page: Page, title: string, slug: string) => {
  * Deleting a page from the end of its edit screen: a Tenant admin deletes an
  * unpublished one by typing its slug, a deletion refused because the page was
  * published meanwhile keeps the dialog open with the reason and a link to the
- * translation's Unpublish, and an Editor is offered no control at all.
+ * translation's Unpublish, and an Editor is offered no control at all. What a
+ * role is refused when it sends a write it is not offered is
+ * `admin.tenant-roles.spec.ts`.
  */
 test.describe("admin page deletion", () => {
   let createdPageIds: string[] = [];

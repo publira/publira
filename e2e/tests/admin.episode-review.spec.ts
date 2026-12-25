@@ -92,7 +92,9 @@ const turnReviewOn = async (admin: Page): Promise<void> => {
  * A tenant that requires review, from the setting to an approval: the editor
  * schedules a draft, which submits it, the tenant admin returns it with a
  * comment, the editor reads the comment and submits it again, and the tenant
- * admin approves it. The auditor reads every round and is offered no control.
+ * admin approves it. The auditor reads every round and is offered no control;
+ * what a role is refused when it sends a write it is not offered is
+ * `admin.tenant-roles.spec.ts`.
  */
 test.describe("episode review in the console", () => {
   test.beforeAll(() => {

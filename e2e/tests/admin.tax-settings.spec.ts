@@ -144,6 +144,8 @@ test.describe("tax and invoices", () => {
     expect(storedSettings()).toBe(`1021|${LEGAL_NAME}|${REGISTRATION_NUMBER}`);
   });
 
+  // What a role is refused when it sends a write it is not offered is
+  // `admin.tenant-roles.spec.ts`.
   test("an editor sees the saved settings read-only", async ({ page }) => {
     await signIn(page, "/settings", TAX_SETTINGS_EDITOR);
 

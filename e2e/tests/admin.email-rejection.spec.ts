@@ -251,6 +251,8 @@ test.describe("web-admin email rejection", () => {
     expect(accountCount(listed)).toBe("0");
   });
 
+  // What a role is refused when it sends a write it is not offered is
+  // `admin.tenant-roles.spec.ts`.
   test("an editor sees the setting read-only", async ({ page }) => {
     await openSettings(page, EMAIL_REJECTION_EDITOR);
 

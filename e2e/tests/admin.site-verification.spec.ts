@@ -206,6 +206,8 @@ test.describe("search engine verification codes", () => {
     expect(storedCodes()).toBe(`${GOOGLE_CODE}|`);
   });
 
+  // What a role is refused when it sends a write it is not offered is
+  // `admin.tenant-roles.spec.ts`.
   test("an editor sees the card read-only, without the codes", async ({
     page,
   }) => {

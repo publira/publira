@@ -220,6 +220,8 @@ test.afterAll(() => {
 });
 
 test.describe("API keys and webhooks", () => {
+  // What a role is refused when it sends a write it is not offered is
+  // `admin.tenant-roles.spec.ts`.
   test("an editor is not shown the page", async ({ page }) => {
     await signInAsAdmin(
       page,
