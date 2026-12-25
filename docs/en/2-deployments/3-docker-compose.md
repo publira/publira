@@ -2,7 +2,7 @@
 title: Docker Compose
 description: Run a whole install on one host with the Compose file every release publishes, from downloading it to the first sign-in to the tenant console.
 published: 2026-10-06
-updated: 2026-12-20
+updated: 2026-12-25
 ---
 
 Every release publishes a Compose file that runs a whole install on one host: the services Publira depends on, the processes of an install, and a reverse proxy in front of them, already wired together. It is the shortest way to a working install, and this page takes you from an empty host to the first sign-in to the tenant console.
@@ -21,7 +21,7 @@ The Compose file runs the same steps as [Installing](./2-installing.md), which e
 | `proxy` | Caddy, the reverse proxy, with the repository's own routing, which obtains and renews the certificates of your host names | The `caddy-data` volume, holding the certificates |
 | `server` | `publira server` and `publira worker` as one process, `publira server --with-worker`, which the [Overview](./1-overview.md#what-an-install-runs) describes | Nothing |
 | `web-storefront`, `web-admin` | The public site and the tenant console | Nothing |
-| `web-platform`, `email-renderer` | The optional processes, which run only when you turn them on | Nothing |
+| `web-platform`, `email-renderer`, `image-processor` | The optional processes, which run only when you turn them on | Nothing |
 | `publiractl` | The command-line tool, never kept running: you run it with `docker compose run --rm publiractl <command>` | Nothing |
 | `setup` | `publiractl setup` with the install's database passwords and its RustFS bucket already given, never kept running: you run it with `docker compose run --rm setup` | Nothing |
 
@@ -29,7 +29,7 @@ The server and the worker run as one process, so the host runs one container few
 
 The proxy publishes ports 80 and 443 on every interface of the host, and is the one service the internet reaches: it serves HTTPS for the host names you list, and redirects plain HTTP there. Every other service is reachable only from the others.
 
-The services are on two Docker networks. `edge` holds the proxy and what it forwards to: `server` and the web apps. `default` holds every service but the proxy. The proxy therefore reaches neither the database nor Valkey, and a flaw in it is not a way into either.
+The services are on three Docker networks. `edge` holds the proxy and what it forwards to: `server` and the web apps. `image-processor` holds the service of that name and `server`, the only process that calls it. `default` holds every service but the proxy and `image-processor`. Neither of those two therefore reaches the database or Valkey, and a flaw in one is not a way into either, and the proxy does not reach `image-processor`.
 
 The project name is fixed as `publira-deploy`, so the volumes keep their names across every command you run, from whichever directory you run it, and one host runs one install.
 
@@ -143,20 +143,23 @@ A variable exported in the shell you run `docker compose` from takes precedence 
 
 ## Choose the optional processes
 
-The optional processes run when `COMPOSE_PROFILES` names them, as a comma-separated list. Each one also needs the variables listed under it in `.env`:
+The optional processes run when `COMPOSE_PROFILES` names them, as a comma-separated list. Set the variables listed beside each one in `.env` as well:
 
 | Profile | What it adds | What else to set in `.env` |
 | --- | --- | --- |
 | `email-renderer` | An HTML part in every mail | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
 | `web-platform` | The Platform Console | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`, `PUBLIRA_PLATFORM_APP_URL` set to the address operators open it at, such as `https://platform.example.com`, and `PUBLIRA_EDGE_PLATFORM_HOSTS` set to the host name in that address, such as `platform.example.com`. `env generate` already filled in its session key, `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`, and its service token, `PUBLIRA_PLATFORM_SERVICE_TOKEN` |
+| `image-processor` | The image processing service, a process that converts images apart from `server` | Nothing it needs. `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` and `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH` bound its memory, which grows with the CPUs of the host while the first is empty |
 
-For example, to run both:
+For example, to run the first two:
 
 ```text
 COMPOSE_PROFILES=web-platform,email-renderer
 ```
 
 `docker compose` does not stop on an empty `PUBLIRA_WEB_PLATFORM_AUTH_SECRET` or `PUBLIRA_PLATFORM_SERVICE_TOKEN`, since they only matter when the profile runs, but no operator can sign in to the Platform Console without the first, and `web-platform` does not start without the second, so keep the values `env generate` wrote. Its host name also needs DNS pointing at the host, and with `PUBLIRA_EDGE_ACME_EMAIL` set the proxy obtains its certificate with the others.
+
+Running `image-processor` changes nothing about how images are delivered: `server` converts them itself. Before you run it on a host with little memory for its CPUs, set the two variables as [The image processing service with `image-processor`](./2-installing.md#the-image-processing-service-with-image-processor) works out.
 
 You can choose these now or later. To turn one on in an install that is already running, add it to `COMPOSE_PROFILES`, set its variables, and run `docker compose up -d` again: it starts the new process and restarts the ones whose variables changed. What each process does once it runs is in [Turning on the optional processes](./2-installing.md#turning-on-the-optional-processes).
 
@@ -191,7 +194,7 @@ docker compose up -d
 docker compose ps
 ```
 
-`docker compose up -d` starts `server` first, then the web apps once `server` answers ready and Valkey is healthy, then the proxy once `web-storefront` and `web-admin` do, and returns when everything is started. `docker compose ps` lists every service of the install as running, and `server`, the web apps, and `email-renderer` as `healthy` too; `publiractl` and `setup` are not among them, since they only ever run for one command. Nothing waits on `web-platform` or `email-renderer`, so either can still show `health: starting` for a few seconds after the command returns. A process that keeps restarting, or one that turns `unhealthy`, says why in `docker compose logs <service>`.
+`docker compose up -d` starts `server` first, then the web apps once `server` answers ready and Valkey is healthy, then the proxy once `web-storefront` and `web-admin` do, and returns when everything is started. `docker compose ps` lists every service of the install as running, and `server`, the web apps, `email-renderer`, and `image-processor` as `healthy` too; `publiractl` and `setup` are not among them, since they only ever run for one command. Nothing waits on an optional process, so each can still show `health: starting` for a few seconds after the command returns. A process that keeps restarting, or one that turns `unhealthy`, says why in `docker compose logs <service>`.
 
 When `server` exits as it starts, or is still not ready a minute and a half after it started, `docker compose up -d` stops with a `dependency failed to start` error naming `publira-deploy-server-1`, as unhealthy or as exited, and leaves the web apps and the proxy unstarted. `docker compose logs server` says why: a role that `setup` has not created, or whose password does not match `.env`, is logged as `failed to initialize db` with the login it tried. A `server` that runs but is not ready logs the check that fails as a `readiness check failed` line, as described in [Health checks](../3-operations/11-monitoring.md#health-checks). Run `docker compose up -d` again once the cause is fixed.
 

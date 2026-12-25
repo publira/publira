@@ -2,8 +2,8 @@
 title: 监控
 description: 通过/livez和/readyz探测每个进程，值得告警的日志行和指标，以及开启OpenTelemetry指标和链路追踪。
 published: 2026-11-03
-updated: 2026-12-17
-source_updated: 2026-12-17
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 安装实例通过四种方式告诉您它的运行状况：每个进程都会响应存活检查和就绪检查，`publira server`和`publira worker`会写入结构化日志，这两者在开启后还会导出OpenTelemetry指标，而除`email-renderer`之外的每个进程都可以导出OpenTelemetry链路追踪。本页说明每种方式报告什么、如何将其接入编排系统和告警系统，以及哪些情况值得告警。由哪个监控系统接收这些数据由您决定；本页只说明安装实例发送什么。
@@ -23,6 +23,7 @@ source_updated: 2026-12-17
 | `publira worker` | `8003`（`PUBLIRA_WORKER_ADDR`） | 它的三个数据库登录名：`db.outbox`、`db.ticker`和`db.content_stats`，或者`--queue`指定的队列所对应的登录名；在它承载`maintenance`队列并为其提供了[只读副本](../2-deployments/7-scaling-out.md#每日重建)时，还有`db.content_stats.replica`。在其任务队列启动之前，它也会应答未就绪 |
 | `web-storefront`、`web-admin`、`web-platform` | `PORT`：在按本仓库方式构建的镜像中分别为`3000`、`4000`和`4100` | `api`，即`PUBLIRA_GRPC_URL`所指主机上`publira server`的`/readyz`；在设置了`PUBLIRA_PUBLIC_GRPC_URL`的`web-admin`上，还有`public-api`，即该变量所指主机上的同一检查；以及`redis`，即对`PNCH_REDIS_URL`处共享缓存的ping，在该缓存关闭时始终通过 |
 | `email-renderer` | `8080`（`PORT`） | 无：它不依赖任何其他服务，因此只要在运行就处于就绪状态 |
+| `image-processor` | `8090`（`PUBLIRA_IMAGE_PROCESSOR_ADDR`） | 无，与`email-renderer`相同 |
 
 `publira server --with-worker`进程会在前两行的两个端口上都作出响应，每个端口执行其所在行列出的检查，因此请像探测这两个进程一样探测它。
 
@@ -71,7 +72,7 @@ readinessProbe:
 
 在ECS上，服务任务的每项健康检查都相当于存活探针，因为服务会替换检查失败的任务；[健康检查](../2-deployments/6-ecs-fargate/index.md#健康检查)将它们全部指向`/livez`。
 
-[Docker Compose](../2-deployments/3-docker-compose.md)安装实例为每个Publira进程都设置了针对其`/readyz`的healthcheck，从容器内部发起：启动后的第一分钟内每两秒检查一次，此时的失败不计入；之后每十秒检查一次，连续三次失败会将进程标记为`unhealthy`；`server`的两个端口都会被检查。`docker compose ps`会在每个服务旁显示结果，Web应用只有在`server`和Valkey健康后才会启动，代理则要等`server`、`web-storefront`和`web-admin`都健康后才会启动。镜像本身没有声明Docker的`HEALTHCHECK`：由于它们都不包含`curl`，Compose文件在服务器镜像中运行`bash`，在其他镜像中运行`node`。
+[Docker Compose](../2-deployments/3-docker-compose.md)安装实例为每个Publira进程都设置了针对其`/readyz`的healthcheck，从容器内部发起：启动后的第一分钟内每两秒检查一次，此时的失败不计入；之后每十秒检查一次，连续三次失败会将进程标记为`unhealthy`；`server`的两个端口都会被检查。`docker compose ps`会在每个服务旁显示结果，Web应用只有在`server`和Valkey健康后才会启动，代理则要等`server`、`web-storefront`和`web-admin`都健康后才会启动。镜像本身没有声明Docker的`HEALTHCHECK`：由于它们都不包含`curl`，Compose文件在服务器镜像中运行`bash`，在`image-processor`镜像中运行`/app/publira-image-processor healthcheck`，在其他镜像中运行`node`。
 
 没有任何东西会根据这些结果重启进程：Compose会重启已退出的进程，但不会重启挂起或变为不健康的进程，它只用这些结果来推迟等待该进程的服务。如果希望在这种情况发生时收到通知，请从外部探测安装实例，使用能够访问容器网络的监控程序，或者关注`docker compose ps`。租户网站的`/livez`和`/readyz`也可以通过每个租户域名上的反向代理访问，例如`https://comics.example.com/readyz`，互联网上的可用性监控可以使用它；API和worker进程的则不行，因为代理只会将`/rpc`和`/images`转发给`publira server`。
 
@@ -93,7 +94,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 
 `PUBLIRA_LOG_LEVEL`设置写入的最低级别：`debug`、`info`（默认）、`warn`或`error`。`warn`会省略繁忙安装实例中例行的`INFO`记录，同时保留所有问题。审计日志的`audit`记录以及每次登录尝试的`audit auth`记录，无论级别如何都以`INFO`写入，因为它们记录的是谁做了什么，而不是进程的运行状况。任一变量的值无法识别时，进程会在启动时停止，并给出注明该变量的消息。
 
-Web应用和`email-renderer`则写入Next.js和Node.js自身的纯文本输出。它们的失败是以应用名称为前缀的行，例如`[web-storefront] getTenantSiteInfo failed`，失败的就绪检查记录为`health check api failed`。
+`image-processor`也把日志写入标准输出，格式和最低级别由同样的两个变量决定，记录的键则是它自己的。Web应用和`email-renderer`则写入Next.js和Node.js自身的纯文本输出。它们的失败是以应用名称为前缀的行，例如`[web-storefront] getTenantSiteInfo failed`，失败的就绪检查记录为`health check api failed`。
 
 ### 应该针对什么告警
 
@@ -113,7 +114,7 @@ worker进程的定时任务如何在日志和`river_job`表中记录失败，请
 
 ## 指标
 
-在`publira server`和`publira worker`上设置`PUBLIRA_METRICS_ENABLED=true`后，它们会导出OpenTelemetry指标。不设置时则不导出任何指标。Web应用和`email-renderer`不导出指标。
+在`publira server`和`publira worker`上设置`PUBLIRA_METRICS_ENABLED=true`后，它们会导出OpenTelemetry指标。不设置时则不导出任何指标。Web应用、`email-renderer`和`image-processor`不导出指标。
 
 使用`OTEL_METRICS_EXPORTER`选择导出方式：
 
@@ -155,19 +156,19 @@ GROUP BY status;
 
 ## 链路追踪
 
-除`email-renderer`之外的每个进程，在设置`PUBLIRA_TRACING_ENABLED=true`后都会导出OpenTelemetry链路追踪。请同时为`publira server`、`publira worker`和Web应用开启：这样一个页面请求就是一条链路，从Web应用经过API一直到它执行的数据库查询。
+除`email-renderer`之外的每个进程，在设置`PUBLIRA_TRACING_ENABLED=true`后都会导出OpenTelemetry链路追踪。请同时为`publira server`、`publira worker`和Web应用开启，如果您运行`image-processor`，也为它开启：这样一个页面请求就是一条链路，从Web应用经过API一直到它执行的数据库查询。
 
 使用OpenTelemetry SDK自行读取的变量将它们指向您的收集器：
 
 | 变量 | 设置内容 |
 | --- | --- |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | 收集器，例如`http://otel-collector:4318` |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`。`publira server`和`publira worker`也接受`grpc`，但Web应用不接受，因此`http/protobuf`是适用于所有进程的值 |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`。`publira server`和`publira worker`也接受`grpc`，但Web应用和`image-processor`不接受，因此`http/protobuf`是适用于所有进程的值 |
 | `PUBLIRA_DEPLOYMENT_ENVIRONMENT` | `production`或环境名称。它会记录在每个span上，并决定下面的采样 |
 
-在[Docker Compose](../2-deployments/3-docker-compose.md)安装实例上，请在`.env`中设置这些变量和`PUBLIRA_TRACING_ENABLED`，它们会被传给`server`（它同时运行worker进程）和Web应用，然后再次运行`docker compose up -d`。
+在[Docker Compose](../2-deployments/3-docker-compose.md)安装实例上，请在`.env`中设置这些变量和`PUBLIRA_TRACING_ENABLED`，它们会被传给`server`（它同时运行worker进程）、Web应用和`image-processor`，然后再次运行`docker compose up -d`。如果您以容器的形式在安装实例中加入收集器，除了`default`之外，还要将它接入`image-processor`网络，才能收到`image-processor`的链路追踪，因为后者不在其他任何网络上。
 
-每个进程都以自己的`service.name`报告：`publira server`提供的三个API分别为`publira-api-server`、`publira-admin-api-server`和`publira-platform-api-server`，其图片分发为`publira-image-server`；`publira worker`为`publira-worker`，每个定时任务各有一个名称；`publira server --with-worker`在一个进程中同时运行两者时，这些名称全部保留；Web应用分别为`publira-web-storefront`、`publira-web-admin`和`publira-web-platform`。完整列表以及每个span上记录的内容，请参阅[服务器的链路追踪参考](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry)。`publira server`的健康检查不会被追踪，因此探针不会每隔几秒就向后端塞入一条链路。
+每个进程都以自己的`service.name`报告：`publira server`提供的三个API分别为`publira-api-server`、`publira-admin-api-server`和`publira-platform-api-server`，其图片分发为`publira-image-server`；`publira worker`为`publira-worker`，每个定时任务各有一个名称；`publira server --with-worker`在一个进程中同时运行两者时，这些名称全部保留；Web应用分别为`publira-web-storefront`、`publira-web-admin`和`publira-web-platform`；`image-processor`为`publira-image-processor`。完整列表以及每个span上记录的内容，请参阅[服务器的链路追踪参考](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry)。`publira server`的健康检查不会被追踪，因此探针不会每隔几秒就向后端塞入一条链路。
 
 ### 采样
 

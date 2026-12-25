@@ -2,7 +2,7 @@
 title: Kubernetes
 description: Run an install on a Kubernetes cluster, from its Secrets and Deployments and a Gateway or an Ingress in front of them to the first sign-in to the tenant console.
 published: 2026-10-13
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 This page takes an install from an empty namespace on a Kubernetes cluster to the first sign-in to the tenant console. It runs the same steps as [Installing](../2-installing.md), which explains why each step exists, what every secret protects, and what each database role can reach, and it puts the edge in front the way [Edge](../4-edge/index.md#what-the-edge-has-to-do) requires. This page covers what is particular to a cluster: which resources each part becomes, and how each requirement of those two pages is met with them.
@@ -21,6 +21,7 @@ Every long-lived process is a Deployment, and every one that something calls is 
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | Yes, as `web-storefront` | Any number |
 | `web-platform`, when you run it | `ghcr.io/publira/web-platform:<tag>` | `4100` | Yes, as `web-storefront` | Any number |
 | `email-renderer`, when you run it | `ghcr.io/publira/email-renderer:<tag>` | `8080` | Yes: the worker calls it | Any number |
+| `image-processor`, when you run it | `ghcr.io/publira/image-processor:<tag>` | `8090` | Yes: `publira-server` calls it | Any number |
 
 The worker may run several replicas because every scheduled job is unique while a run of it is in flight, so two replicas never run the same job at once. It also schedules every recurring job itself, so the install needs no CronJob. Each replica of the server or the worker opens a pool per database login, so more replicas need a database that accepts more connections, as [Connection pools](https://github.com/publira/publira/blob/main/server/README.md#connection-pools) works out.
 
@@ -521,4 +522,4 @@ Open the tenant console at `https://admin.comics.example.com`, or the console ho
 
 ## Next steps
 
-[Edge](../4-edge/index.md) is the full statement of what the Gateway or the Ingress has to do, and [Monitoring](../../3-operations/11-monitoring.md) of what to watch once the install is serving. The variables each process reads are in the [deployment reference](https://github.com/publira/publira/blob/main/infra/deploy/README.md), and the optional processes are turned on as [Turning on the optional processes](../2-installing.md#turning-on-the-optional-processes) describes, each as a Deployment and a Service like the ones above.
+[Edge](../4-edge/index.md) is the full statement of what the Gateway or the Ingress has to do, and [Monitoring](../../3-operations/11-monitoring.md) of what to watch once the install is serving. The variables each process reads are in the [deployment reference](https://github.com/publira/publira/blob/main/infra/deploy/README.md), and the optional processes are turned on as [Turning on the optional processes](../2-installing.md#turning-on-the-optional-processes) describes, each as a Deployment and a Service like the ones above. Give `image-processor` no Secret and no route from the edge, a memory limit [sized for it](../2-installing.md#the-image-processing-service-with-image-processor), and a NetworkPolicy that admits port `8090` from the Pods of `publira-server` alone.

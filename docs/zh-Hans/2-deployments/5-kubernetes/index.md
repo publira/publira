@@ -2,8 +2,8 @@
 title: Kubernetes
 description: 在Kubernetes集群上运行安装实例，从Secret、Deployment以及位于其前方的Gateway或Ingress，一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 本页将安装实例从Kubernetes集群上的一个空命名空间，一直带到首次登录租户控制台。它执行的步骤与[安装](../2-installing.md)相同，那一页解释了每个步骤存在的原因、每个密钥保护什么，以及每个数据库角色能访问什么；本页还按照[边缘](../4-edge/index.md#边缘必须做什么)的要求在前方部署边缘。本页只讲集群特有的部分：每个部分对应哪些资源，以及如何用这些资源满足上述两页的每项要求。
@@ -22,6 +22,7 @@ source_updated: 2026-12-16
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | 需要，与`web-storefront`相同 | 任意数量 |
 | `web-platform`（如果运行） | `ghcr.io/publira/web-platform:<tag>` | `4100` | 需要，与`web-storefront`相同 | 任意数量 |
 | `email-renderer`（如果运行） | `ghcr.io/publira/email-renderer:<tag>` | `8080` | 需要：worker进程会调用它 | 任意数量 |
+| `image-processor`（如果运行） | `ghcr.io/publira/image-processor:<tag>` | `8090` | 需要：`publira-server`会调用它 | 任意数量 |
 
 worker进程可以运行多个副本，因为每个定时任务在一次运行进行期间都是唯一的，所以两个副本绝不会同时运行同一个任务。所有周期性任务也都由它自己调度，因此安装实例不需要CronJob。服务器或worker进程的每个副本都会为每个数据库登录各开一个连接池，所以副本越多，数据库就需要接受越多的连接，具体计算见[Connection pools](https://github.com/publira/publira/blob/main/server/README.md#connection-pools)。
 
@@ -522,4 +523,4 @@ kubectl logs job/publiractl-setup
 
 ## 后续步骤
 
-[边缘](../4-edge/index.md)完整说明了Gateway或Ingress必须做的事情，[监控](../../3-operations/11-monitoring.md)说明了安装实例开始提供服务后要关注什么。每个进程读取的变量见[部署参考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)；可选进程按照[启用可选进程](../2-installing.md#启用可选进程)的说明开启，每个都像上面那样作为一个Deployment和一个Service运行。
+[边缘](../4-edge/index.md)完整说明了Gateway或Ingress必须做的事情，[监控](../../3-operations/11-monitoring.md)说明了安装实例开始提供服务后要关注什么。每个进程读取的变量见[部署参考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)；可选进程按照[启用可选进程](../2-installing.md#启用可选进程)的说明开启，每个都像上面那样作为一个Deployment和一个Service运行。不要给`image-processor`任何Secret，也不要从边缘路由到它；[按它同时处理的图片数量](../2-installing.md#使用image-processor提供图片处理服务)设置内存限制，并用一个NetworkPolicy只允许来自`publira-server`的Pod访问端口`8090`。

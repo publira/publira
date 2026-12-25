@@ -2,8 +2,8 @@
 title: 备份与恢复
 description: 安装实例保存了什么、哪些必须备份、如何进行可以恢复的备份，以及如何在空的服务上恢复安装实例。
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 安装实例把状态保存在三个地方：PostgreSQL数据库、对象存储的存储桶，以及只有您持有的密钥加密密钥。缺少其他两者时，单独恢复其中任何一个都是不完整的：数据行指向存储桶中没有的图片，存储桶中保存着没有任何数据行指向的图片，而数据库中的凭据是用没有人持有的密钥封装的。本页说明要备份什么以及原因、如何进行能恢复成可正常工作的安装实例的备份，以及如何在空的服务上用它恢复安装实例。
@@ -150,7 +150,7 @@ publiractl storage set --bucket <bucket> --region <region> --access-key-id <acce
 
 ### 4. 启动进程
 
-使用安装实例原来的加密密钥启动`publira server`、`publira worker`、`web-storefront`和`web-admin`，如果您运行`web-platform`和`email-renderer`，也一并启动。其他密钥可以是您保留的那些，也可以是按[生成密钥](./2-installing.md#生成密钥)所述设置的新密钥。
+使用安装实例原来的加密密钥启动`publira server`、`publira worker`、`web-storefront`和`web-admin`，如果您运行`web-platform`、`email-renderer`和`image-processor`，也一并启动。其他密钥可以是您保留的那些，也可以是按[生成密钥](./2-installing.md#生成密钥)所述设置的新密钥。
 
 请在空的Valkey上启动它们。在恢复之前为安装实例提供服务的Valkey中保存着根据被恢复操作回退的数据所缓存的页面和图片，Web应用会继续提供它们，直到每个条目过期。如果它不为其他任何东西提供服务，请用`FLUSHALL`清空它。
 

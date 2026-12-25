@@ -7,11 +7,11 @@ updated: 2026-12-25
 
 This page takes an install from nothing to a tenant console its first administrator signs in to. It follows the order the steps have to run in and explains what each one decides; the full list of variables each process reads, and every flag of `publiractl`, stay in the reference linked from each step.
 
-It describes the smallest install, the one in the [Overview](./1-overview.md): `web-storefront`, `web-admin`, `publira server`, and `publira worker`, managed from `publiractl`. [Turning on the optional processes](#turning-on-the-optional-processes) at the end adds the HTML mail and the Platform Console.
+It describes the smallest install, the one in the [Overview](./1-overview.md): `web-storefront`, `web-admin`, `publira server`, and `publira worker`, managed from `publiractl`. [Turning on the optional processes](#turning-on-the-optional-processes) at the end adds the HTML mail, the Platform Console, and the image processing service.
 
 ## Before you start
 
-Every release publishes its images to the GitHub Container Registry as `ghcr.io/publira/<name>:<tag>`, under the release's version, which is its Git tag without the `v`, such as `0.1.0` for `v0.1.0`: `publira`, `publiractl`, `web-storefront`, and `web-admin`, plus `web-platform` and `email-renderer` for the optional processes. They are public, so your hosts pull them without signing in, and nothing has to be built. Each one is published for `linux/amd64` and `linux/arm64`; a host on any other platform finds no image to pull. The examples here name them `ghcr.io/publira/<name>:<tag>`; write the version of the release you are installing in place of `<tag>`. [Releases](./10-releases.md) says how the tags are numbered.
+Every release publishes its images to the GitHub Container Registry as `ghcr.io/publira/<name>:<tag>`, under the release's version, which is its Git tag without the `v`, such as `0.1.0` for `v0.1.0`: `publira`, `publiractl`, `web-storefront`, and `web-admin`, plus `web-platform`, `email-renderer`, and `image-processor` for the optional processes. They are public, so your hosts pull them without signing in, and nothing has to be built. Each one is published for `linux/amd64` and `linux/arm64`; a host on any other platform finds no image to pull. The examples here name them `ghcr.io/publira/<name>:<tag>`; write the version of the release you are installing in place of `<tag>`. [Releases](./10-releases.md) says how the tags are numbered.
 
 An install that changes the code, or runs on another platform, builds its own images instead, from the [image build instructions](https://github.com/publira/publira/blob/main/infra/docker/README.md) at the commit it runs, pushes them where its hosts pull from, and names them in place of the published ones throughout.
 
@@ -139,7 +139,7 @@ Open the tenant console URL the `setup` summary printed — `https://admin.<doma
 
 ## Turning on the optional processes
 
-Either process can be added to an install that is already serving. Neither one keeps data of its own; turning one on is a matter of running it and restarting the processes whose variables change.
+Any of these processes can be added to an install that is already serving. None of them keeps data of its own; turning one on is a matter of running it and restarting the processes whose variables change.
 
 ### HTML mail with `email-renderer`
 
@@ -155,6 +155,25 @@ Without `email-renderer`, the worker sends every mail as plain text. Run it, and
 - Choose a host name for it, such as `platform.example.com`, point it at the edge, give the edge a certificate for it, and route it to `web-platform`, with the same paths as the other hosts, as [Routing](./4-edge/index.md#routing) describes. The sample configurations take it in `PUBLIRA_EDGE_PLATFORM_HOSTS`.
 
 Open it and create its first operator on the setup screen. That operator is separate from the tenant administrator `publiractl setup` created: the Platform Console has accounts of its own, and the screen is offered until the first one exists. The language chosen on that screen becomes the platform's default locale, replacing the one `publiractl setup` saved, and so does the time zone, which the screen starts on your browser's. The screen also asks for the default currency, starting on the one `publiractl setup` saved, so leaving it as it is keeps it. Every other setting stays, and `publiractl` keeps working beside the console.
+
+### The image processing service with `image-processor`
+
+`image-processor` converts images in a process of its own, so that the native codecs that decode the files people upload run apart from `publira server`. The server is its only caller, and calls it once `PUBLIRA_IMAGE_PROCESSOR_URL` gives it the service's address, as the [`publira server` reference](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service) describes. Without that variable the server converts every image itself, whether the service runs or not. To run it:
+
+- Start `ghcr.io/publira/image-processor:<tag>` with no argument. It listens on port `8090`.
+- Let `publira server` reach it, and nothing else. It converts whatever it is sent without asking who sent it, so keep it on the private network and never route the edge to it.
+- Give it no secret, no database URL, and no credential for the object store. Every image it works on arrives in the request, and it stores none.
+- Size its memory for the images it works on at once.
+
+`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` is how many images it works on at once, as many as the CPUs available to it unless set, and `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH` how many more requests it holds beyond those, 32 unless set; a request past both is refused. The two bound its memory:
+
+```text
+concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
+```
+
+With a concurrency of 2 and a queue depth of 8, that is 4.25 GiB. The 1.5 GiB is what an image of 40 million pixels, the largest it accepts, can take; an episode page of 6 million pixels takes about a tenth of that. You may therefore give it less memory than the bound, but when images take it past its limit, the platform kills the process, and every request it holds fails. Lower the concurrency rather than leave a small container on a host with many CPUs at the default.
+
+It answers `/livez` and `/readyz` on the same port, and exports traces, as [Monitoring](../3-operations/11-monitoring.md) describes. Its other variables, such as its port, are in the [service's reference](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables).
 
 ## Next steps
 

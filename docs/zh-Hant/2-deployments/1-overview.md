@@ -2,7 +2,8 @@
 title: 概觀
 description: Publira安裝實例執行哪些部分，以及它依賴哪些服務。
 published: 2026-11-03
-source_updated: 2026-10-25
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publira安裝實例由四個常駐處理程序、它們依賴的幾項服務，以及一個需要手動執行的命令列工具組成。本頁說明能服務一個租戶的最小安裝實例：它的公開網站與主控台，並透過`publiractl`而非平台主控台來管理。
@@ -47,6 +48,7 @@ Publira安裝實例由四個常駐處理程序、它們依賴的幾項服務，�
 | 處理程序 | 增加的功能 |
 | --- | --- |
 | `email-renderer` | 在每封郵件中加入HTML部分。若沒有它，相同的郵件會以純文字寄出 |
+| `image-processor` | 在獨立於`publira server`的處理程序中轉換圖片，由`publira server`呼叫。若沒有它，`publira server`會自行轉換圖片 |
 | `web-platform` | 平台主控台，營運人員可從瀏覽器而非`publiractl`管理租戶與平台設定 |
 
 ## 後續步驟

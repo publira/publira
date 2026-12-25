@@ -2,14 +2,14 @@
 title: Scaling out
 description: What to run more of when an install outgrows what it started on, what every copy has to share, and the parts that do not scale out.
 published: 2026-10-22
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 An install that has become slow, or is about to grow, gets more of the processes it already runs: more copies of the busy ones, `publira server` split by the traffic it answers, and `publira worker` split by the work it does. This page says which processes can run more than once and what has to be in place before they do, where the load of an install goes, how far `publira server` can be split, how `publira worker` is split, what the database has to accept as the copies multiply, how the readers' catalog reads and the worker's daily rebuilds move to a replica of the database, and which parts no number of copies relieves. It applies on any platform: [Kubernetes](./5-kubernetes/index.md) and [Amazon ECS on Fargate](./6-ecs-fargate/index.md) have the manifests and commands.
 
 ## What can run more than once
 
-Every long-lived process may run any number of copies: `publira server`, `publira worker`, `web-storefront`, `web-admin`, `web-platform`, and `email-renderer`. None of them keeps state of its own that a second copy would need:
+Every long-lived process may run any number of copies: `publira server`, `publira worker`, `web-storefront`, `web-admin`, `web-platform`, `email-renderer`, and `image-processor`. None of them keeps state of its own that a second copy would need:
 
 - **What an install stores is in PostgreSQL and the object store.** Every row is in the database and every uploaded image in the bucket, so a copy started anywhere serves the same install.
 - **A session is a cookie.** A web app seals the reader's or the staff member's session into an encrypted cookie the browser sends back with every request, and the API checks the access token inside it on every call. Any copy of the app opens a session another copy issued, so the edge needs no sticky sessions. Every copy of one app therefore needs the same `PUBLIRA_AUTH_SECRET`, and every copy of `publira server` the same `PUBLIRA_AUTH_JWT_SECRET` and secret encryption keys. Every copy of `publira worker` takes the same `PUBLIRA_AUTH_JWT_SECRET` as well, since the server verifies the unsubscribe links the worker signs into notification mail.
@@ -29,7 +29,7 @@ Before any process runs a second copy, every process that uses Valkey, or any Re
 | The converted images | `publira server` | Each copy keeps the images it converted in its own memory, so every copy converts the same image again |
 | The pages and data the web apps cache | `web-storefront`, `web-admin`, `web-platform` | Nothing a web app renders is cached: every request renders its page again and calls `publira server` for everything on it |
 
-Each web app keeps its entries under a key prefix of its own, so the apps share the server without sharing entries. When a write leaves a cached page stale, the server's cache revalidation reaches one copy of each web app, and that copy records the drop in Valkey, where every other copy reads it: the cache stays current however many copies run. `publira worker` keeps nothing there, and given the same `PUBLIRA_REDIS_URL` it deletes from it the converted images and the counters of a tenant an operator deleted. `email-renderer` does not use Valkey.
+Each web app keeps its entries under a key prefix of its own, so the apps share the server without sharing entries. When a write leaves a cached page stale, the server's cache revalidation reaches one copy of each web app, and that copy records the drop in Valkey, where every other copy reads it: the cache stays current however many copies run. `publira worker` keeps nothing there, and given the same `PUBLIRA_REDIS_URL` it deletes from it the converted images and the counters of a tenant an operator deleted. `email-renderer` and `image-processor` do not use Valkey.
 
 ## Where the load goes
 
@@ -97,7 +97,7 @@ Every queue needs at least one running copy that hosts it. Whichever copy the jo
 
 ## The database connection budget
 
-Every copy of `publira server` and `publira worker` opens one pool of connections per database login it signs in as, and each pool holds at most `PUBLIRA_DB_MAX_OPEN_CONNS` connections, ten unless set. The web apps and `email-renderer` open none. The database therefore has to accept:
+Every copy of `publira server` and `publira worker` opens one pool of connections per database login it signs in as, and each pool holds at most `PUBLIRA_DB_MAX_OPEN_CONNS` connections, ten unless set. The web apps, `email-renderer`, and `image-processor` open none. The database therefore has to accept:
 
 ```text
 (the pools of every copy of publira server and publira worker, summed) × PUBLIRA_DB_MAX_OPEN_CONNS
@@ -171,7 +171,7 @@ Copies of the processes spread their own work. The services they depend on are e
 
 ### Stopping a copy
 
-`publira server` and `publira worker` stop within 30 seconds of a `SIGTERM`: they wait up to that long for the requests and jobs in flight to finish, and cut off whatever is still running then. Give the platform a grace period longer than that before it kills the process, such as a `terminationGracePeriodSeconds` of 45 on Kubernetes, where the default is 30, or a `stopTimeout` of 45 seconds in the container definition on ECS, where the default is 30 too. A request cut off at the deadline fails, and its caller sees the connection close. A job cut off is done again, and each is safe to repeat. Five seconds before the deadline, `publira worker` cancels the jobs still running, so the job queue records each as stopped and runs it again soon after, and an outbox entry cut off this way goes back to the queue with one of its attempts spent. A copy killed before that leaves its jobs marked as running, and the job queue runs each again once it has been running for longer than it is allowed to: within two minutes of its start for an outbox entry, ten minutes for a scheduled job, and an hour for a maintenance job. Delivery is at least once, so an entry whose mail or push notification went out just before the copy was cut off is sent a second time.
+`publira server`, `publira worker`, and `image-processor` stop within 30 seconds of a `SIGTERM`: they wait up to that long for the requests and jobs in flight to finish, and cut off whatever is still running then. Give the platform a grace period longer than that before it kills the process, such as a `terminationGracePeriodSeconds` of 45 on Kubernetes, where the default is 30, or a `stopTimeout` of 45 seconds in the container definition on ECS, where the default is 30 too. A request cut off at the deadline fails, and its caller sees the connection close. A job cut off is done again, and each is safe to repeat. Five seconds before the deadline, `publira worker` cancels the jobs still running, so the job queue records each as stopped and runs it again soon after, and an outbox entry cut off this way goes back to the queue with one of its attempts spent. A copy killed before that leaves its jobs marked as running, and the job queue runs each again once it has been running for longer than it is allowed to: within two minutes of its start for an outbox entry, ten minutes for a scheduled job, and an hour for a maintenance job. Delivery is at least once, so an entry whose mail or push notification went out just before the copy was cut off is sent a second time.
 
 `publira server` stops accepting connections as soon as it is told to stop, and does not first answer `/readyz` as not ready. The edge therefore has to stop sending a copy requests before the copy is stopped. On ECS it does: the service takes a task out of its Application Load Balancer target group, and waits for the target to drain, before it stops the task. On Kubernetes, a Pod leaves its Service's endpoints at the same time as it is sent `SIGTERM`, so a request may still reach it while that change makes its way to the edge; a `preStop` hook that waits a few seconds, such as one with the `sleep` action, gives the change that time before the process stops accepting connections, which narrows the gap without promising that no request arrives in it. The edge sends a new copy requests once its `/readyz` answers ready, as [Health checks](../3-operations/11-monitoring.md#health-checks) describes.
 

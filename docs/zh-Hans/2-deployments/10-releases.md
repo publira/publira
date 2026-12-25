@@ -2,8 +2,8 @@
 title: 版本发布
 description: 版本号告诉您什么、每种版本可以改变什么、0.x有何不同、哪些版本可以并存运行、已安装的应用能继续工作多久、哪些版本会收到修复，以及如何验证版本发布的内容。
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publira以仓库中名为`vMAJOR.MINOR.PATCH`的标签发布，从`v0.1.0`开始。每个版本都连同其发布说明一起发布在仓库的[Releases](https://github.com/publira/publira/releases)页面上，其镜像以该版本的版本号（即去掉`v`的标签）推送，没有其他标签：`v0.1.0`以`ghcr.io/publira/<name>:0.1.0`拉取。没有`latest`，也没有`0.1`，因此只有当您更改安装实例运行的版本时，它才会转到新版本。版本还以`publira-deploy-<version>.tar.gz`的形式附带[Docker Compose](./3-docker-compose.md)安装所需的文件：Compose文件、写明该版本镜像的`.env.example`，以及代理的`Caddyfile`，内容与该标签下仓库中的相同。镜像和这个归档文件都由发布它们的工作流签名，验证方法见[验证版本](#验证版本)。本页说明在升级之前，版本号能告诉您什么、哪些版本可以并存运行、读者安装的应用能继续工作多久、哪些版本会收到修复，以及如何验证您拉取的内容。
@@ -104,7 +104,7 @@ cosign verify ghcr.io/publira/publira:<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-它会列出所做的检查，然后以JSON输出签名的声明，其中`docker-manifest-digest`是签名所覆盖的镜像的摘要。如果镜像没有该工作流在该标签下所做的签名，验证就会失败。对`publiractl`、`web-storefront`和`web-admin`重复此操作；如果您运行`web-platform`和`email-renderer`，也对它们重复。标签可以被重新推送，因此要运行的正是您验证过的内容，请用该摘要而不是标签来引用镜像，例如`ghcr.io/publira/publira@sha256:<digest>`。
+它会列出所做的检查，然后以JSON输出签名的声明，其中`docker-manifest-digest`是签名所覆盖的镜像的摘要。如果镜像没有该工作流在该标签下所做的签名，验证就会失败。对`publiractl`、`web-storefront`和`web-admin`重复此操作；如果您运行`web-platform`、`email-renderer`和`image-processor`，也对它们重复。标签可以被重新推送，因此要运行的正是您验证过的内容，请用该摘要而不是标签来引用镜像，例如`ghcr.io/publira/publira@sha256:<digest>`。
 
 ### 证明包含的内容
 

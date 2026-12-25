@@ -2,8 +2,8 @@
 title: 備份與還原
 description: 安裝實例保存哪些內容、哪些必須備份、如何取得可以還原的備份，以及如何在空的服務上讓安裝實例恢復運作。
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 安裝實例把狀態保存在三個地方：PostgreSQL資料庫、物件儲存的儲存貯體，以及只有您持有的密鑰加密金鑰。只還原其中一個而缺少其他兩個，就是不完整的：資料列會指向儲存貯體中沒有的圖片，儲存貯體會保存沒有任何資料列指向的圖片，而資料庫中的認證資訊是以沒有人持有的金鑰封裝的。本頁說明要備份什麼及其原因、如何取得能還原為可運作安裝實例的備份，以及如何從備份在空的服務上讓安裝實例恢復運作。
@@ -150,7 +150,7 @@ publiractl storage set --bucket <bucket> --region <region> --access-key-id <acce
 
 ### 4. 啟動處理程序
 
-以安裝實例原本使用的加密金鑰，啟動`publira server`、`publira worker`、`web-storefront`與`web-admin`，若有執行`web-platform`與`email-renderer`也一併啟動。其他密鑰可以是您保留的，也可以是依[產生密鑰](./2-installing.md#產生密鑰)所述設定的新密鑰。
+以安裝實例原本使用的加密金鑰，啟動`publira server`、`publira worker`、`web-storefront`與`web-admin`，若有執行`web-platform`、`email-renderer`與`image-processor`也一併啟動。其他密鑰可以是您保留的，也可以是依[產生密鑰](./2-installing.md#產生密鑰)所述設定的新密鑰。
 
 請在空的Valkey上啟動它們。在還原之前服務過安裝實例的Valkey，保存著從還原已收回之資料所快取的頁面與圖片，Web應用程式會持續提供它們，直到各項目到期為止。若它沒有服務其他東西，請以`FLUSHALL`清空它。
 

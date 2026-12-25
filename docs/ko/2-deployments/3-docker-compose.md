@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 모든 릴리스가 게시하는 Compose 파일로 설치 환경 전체를 한 대의 호스트에서 실행하는 방법을, 파일 다운로드부터 테넌트 콘솔에 처음 로그인하기까지 설명합니다.
 published: 2026-11-03
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 모든 릴리스는 설치 환경 전체를 한 대의 호스트에서 실행하는 Compose 파일을 게시합니다. 이 파일에는 Publira가 의존하는 서비스, 설치 환경의 프로세스, 그 앞에 놓이는 리버스 프록시가 이미 서로 연결된 상태로 들어 있습니다. 동작하는 설치 환경을 얻는 가장 빠른 방법이며, 이 페이지에서는 빈 호스트에서 시작해 테넌트 콘솔에 처음 로그인하기까지 안내합니다.
@@ -22,7 +22,7 @@ Compose 파일은 [설치](./2-installing.md)와 같은 단계를 실행합니�
 | `proxy` | 저장소 자체의 라우팅을 갖춘 리버스 프록시 Caddy. 호스트 이름의 인증서를 발급받고 갱신합니다 | 인증서를 보관하는 `caddy-data` 볼륨 |
 | `server` | [개요](./1-overview.md#설치-환경이-실행하는-것)에서 설명한 `publira server --with-worker`로, `publira server`와 `publira worker`를 하나의 프로세스로 실행합니다 | 없음 |
 | `web-storefront`, `web-admin` | 공개 사이트와 테넌트 콘솔 | 없음 |
-| `web-platform`, `email-renderer` | 켰을 때만 실행되는 선택 프로세스 | 없음 |
+| `web-platform`, `email-renderer`, `image-processor` | 켰을 때만 실행되는 선택 프로세스 | 없음 |
 | `publiractl` | 명령줄 도구. 상시 실행되지 않으며 `docker compose run --rm publiractl <command>`로 실행합니다 | 없음 |
 | `setup` | 설치 환경의 데이터베이스 비밀번호와 RustFS 버킷이 이미 지정된 `publiractl setup`. 상시 실행되지 않으며 `docker compose run --rm setup`으로 실행합니다 | 없음 |
 
@@ -30,7 +30,7 @@ Compose 파일은 [설치](./2-installing.md)와 같은 단계를 실행합니�
 
 프록시는 호스트의 모든 인터페이스에 포트 80과 443을 공개하며, 인터넷에서 접근할 수 있는 유일한 서비스입니다. 나열한 호스트 이름에 대해 HTTPS를 제공하고, 일반 HTTP는 HTTPS로 리디렉션합니다. 다른 서비스는 모두 서로 간에만 접근할 수 있습니다.
 
-서비스는 두 개의 Docker 네트워크에 나뉘어 있습니다. `edge`에는 프록시와 프록시가 요청을 전달하는 `server`와 웹 앱이 있습니다. `default`에는 프록시를 제외한 모든 서비스가 있습니다. 따라서 프록시는 데이터베이스에도 Valkey에도 접근할 수 없으며, 프록시에 결함이 있더라도 그것이 둘 중 어느 쪽으로 들어가는 통로가 되지 않습니다.
+서비스는 세 개의 Docker 네트워크에 나뉘어 있습니다. `edge`에는 프록시와 프록시가 요청을 전달하는 `server`와 웹 앱이 있습니다. `image-processor`에는 같은 이름의 서비스와, 그것을 호출하는 유일한 프로세스인 `server`가 있습니다. `default`에는 프록시와 `image-processor`를 제외한 모든 서비스가 있습니다. 따라서 프록시와 `image-processor`는 데이터베이스에도 Valkey에도 접근할 수 없으며, 둘 중 하나에 결함이 있더라도 그것이 데이터베이스나 Valkey로 들어가는 통로가 되지 않습니다. 프록시는 `image-processor`에도 접근할 수 없습니다.
 
 프로젝트 이름은 `publira-deploy`로 고정되어 있으므로, 어느 디렉터리에서 어떤 명령을 실행하든 볼륨 이름이 유지되며, 한 대의 호스트는 하나의 설치 환경을 실행합니다.
 
@@ -144,20 +144,23 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 
 ## 선택 프로세스 고르기
 
-선택 프로세스는 `COMPOSE_PROFILES`에 쉼표로 구분된 목록으로 지정했을 때 실행됩니다. 각 프로세스에는 `.env`에서 아래 표에 나온 환경 변수도 설정해야 합니다.
+선택 프로세스는 `COMPOSE_PROFILES`에 쉼표로 구분된 목록으로 지정했을 때 실행됩니다. 각 프로세스마다 아래 표에 나온 환경 변수도 `.env`에 설정하세요.
 
 | 프로필 | 추가되는 것 | `.env`에 추가로 설정할 것 |
 | --- | --- | --- |
 | `email-renderer` | 모든 메일의 HTML 파트 | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
 | `web-platform` | 플랫폼 콘솔 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`, 운영자가 플랫폼 콘솔을 여는 주소(예: `https://platform.example.com`)로 설정한 `PUBLIRA_PLATFORM_APP_URL`, 그 주소의 호스트 이름(예: `platform.example.com`)으로 설정한 `PUBLIRA_EDGE_PLATFORM_HOSTS`. 세션 키 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`과 서비스 토큰 `PUBLIRA_PLATFORM_SERVICE_TOKEN`은 `env generate`가 이미 채워 넣었습니다 |
+| `image-processor` | `server`와 분리된 프로세스에서 이미지를 변환하는 이미지 처리 서비스 | 필수 항목은 없습니다. `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`와 `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`가 메모리의 상한을 정하며, 앞의 값이 비어 있으면 상한은 호스트의 CPU 수에 따라 커집니다 |
 
-예를 들어 둘 다 실행하려면 다음과 같이 설정합니다.
+예를 들어 위의 두 가지를 실행하려면 다음과 같이 설정합니다.
 
 ```text
 COMPOSE_PROFILES=web-platform,email-renderer
 ```
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`과 `PUBLIRA_PLATFORM_SERVICE_TOKEN`은 해당 프로필이 실행될 때만 의미가 있으므로 비어 있어도 `docker compose`가 멈추지 않지만, 앞의 값이 없으면 어떤 운영자도 플랫폼 콘솔에 로그인할 수 없고 뒤의 값이 없으면 `web-platform`이 시작하지 않으므로 `env generate`가 쓴 값을 그대로 두세요. 플랫폼 콘솔의 호스트 이름도 이 호스트를 가리키는 DNS가 필요하며, `PUBLIRA_EDGE_ACME_EMAIL`을 설정했다면 프록시가 다른 인증서와 함께 그 인증서도 발급받습니다.
+
+`image-processor`를 실행해도 이미지를 전달하는 방식은 바뀌지 않으며, 이미지는 `server`가 직접 변환합니다. CPU 수에 비해 메모리가 적은 호스트에서는 실행하기 전에 두 환경 변수를 설정하세요. 값을 정하는 방법은 [`image-processor`로 이미지 처리 서비스 실행하기](./2-installing.md#image-processor로-이미지-처리-서비스-실행하기)에서 설명합니다.
 
 이 프로세스들은 지금 골라도 되고 나중에 골라도 됩니다. 이미 실행 중인 설치 환경에서 하나를 켜려면 `COMPOSE_PROFILES`에 추가하고, 그 환경 변수를 설정한 다음 `docker compose up -d`를 다시 실행하세요. 새 프로세스가 시작되고 환경 변수가 바뀐 프로세스가 다시 시작됩니다. 각 프로세스가 실행된 뒤 하는 일은 [선택 프로세스 켜기](./2-installing.md#선택-프로세스-켜기)에서 설명합니다.
 
@@ -192,7 +195,7 @@ docker compose up -d
 docker compose ps
 ```
 
-`docker compose up -d`는 먼저 `server`를 시작하고, `server`가 준비 완료로 응답하고 Valkey가 정상이 되면 웹 앱을, `web-storefront`와 `web-admin`이 준비 완료로 응답하면 프록시를 시작하며, 모든 것이 시작되면 반환됩니다. `docker compose ps`는 설치 환경의 모든 서비스를 실행 중으로 표시하고, `server`, 웹 앱, `email-renderer`는 `healthy`로도 표시합니다. `publiractl`과 `setup`은 명령 하나를 위해서만 실행되므로 목록에 나오지 않습니다. 어떤 것도 `web-platform`과 `email-renderer`를 기다리지 않으므로, 두 서비스 모두 명령이 반환된 뒤 몇 초 동안은 `health: starting`으로 표시될 수 있습니다. 계속 다시 시작되는 프로세스나 `unhealthy`가 된 프로세스의 원인은 `docker compose logs <service>`에 나옵니다.
+`docker compose up -d`는 먼저 `server`를 시작하고, `server`가 준비 완료로 응답하고 Valkey가 정상이 되면 웹 앱을, `web-storefront`와 `web-admin`이 준비 완료로 응답하면 프록시를 시작하며, 모든 것이 시작되면 반환됩니다. `docker compose ps`는 설치 환경의 모든 서비스를 실행 중으로 표시하고, `server`, 웹 앱, `email-renderer`, `image-processor`는 `healthy`로도 표시합니다. `publiractl`과 `setup`은 명령 하나를 위해서만 실행되므로 목록에 나오지 않습니다. 어떤 것도 선택 프로세스를 기다리지 않으므로, 선택 프로세스는 명령이 반환된 뒤 몇 초 동안은 `health: starting`으로 표시될 수 있습니다. 계속 다시 시작되는 프로세스나 `unhealthy`가 된 프로세스의 원인은 `docker compose logs <service>`에 나옵니다.
 
 `server`가 시작하자마자 종료되거나 시작 후 1분 30초가 지나도 준비가 되지 않으면, `docker compose up -d`는 `publira-deploy-server-1`이 unhealthy이거나 종료되었다는 `dependency failed to start` 오류와 함께 멈추고, 웹 앱과 프록시는 시작하지 않습니다. 원인은 `docker compose logs server`에 나옵니다. `setup`이 만들지 않은 역할이나 비밀번호가 `.env`와 일치하지 않는 역할은 시도한 로그인과 함께 `failed to initialize db`로 기록됩니다. 실행은 되지만 준비가 되지 않은 `server`는 [헬스 체크](../3-operations/11-monitoring.md#헬스-체크)에서 설명하는 대로, 실패한 검사를 `readiness check failed` 줄로 기록합니다. 원인을 고친 다음 `docker compose up -d`를 다시 실행하세요.
 

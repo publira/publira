@@ -2,7 +2,8 @@
 title: 概览
 description: Publira安装实例运行什么，以及它依赖哪些服务。
 published: 2026-11-03
-source_updated: 2026-10-25
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 一个Publira安装实例由四个长期运行的进程、它们依赖的几项服务，以及一个由您手动运行的命令行工具组成。本页介绍能为一个租户提供服务的最小安装实例：它的公开网站和控制台，通过`publiractl`而不是平台控制台来管理。
@@ -47,6 +48,7 @@ source_updated: 2026-10-25
 | 进程 | 增加的功能 |
 | --- | --- |
 | `email-renderer` | 为每封邮件添加HTML部分。不使用它时，同样的邮件以纯文本发送 |
+| `image-processor` | 在独立于`publira server`的进程中转换图片，由`publira server`调用。不使用它时，`publira server`自行转换图片 |
 | `web-platform` | 平台控制台，运营人员可以在浏览器中而不是通过`publiractl`管理租户和平台设置 |
 
 ## 后续步骤

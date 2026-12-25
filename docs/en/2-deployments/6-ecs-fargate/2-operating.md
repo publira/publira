@@ -2,7 +2,7 @@
 title: Operating on ECS
 description: Add a tenant, keep the consoles' credentials off the tenants' domains, serve the images and the public API apart, and upgrade an install that runs on Amazon ECS on Fargate.
 published: 2026-10-21
-updated: 2026-12-09
+updated: 2026-12-25
 ---
 
 These are the changes made to an install once [Amazon ECS on Fargate](./index.md) and [CloudFront in front of ECS](./1-cloudfront.md) have brought it into service. Their commands use the shell variables and functions those pages defined. In a shell other than the one the install was built in, define again the ones a command names: the variables of [Before you start](./index.md#before-you-start), the `run_publiractl` function of [Apply the migrations and create the database roles](./index.md#4-apply-the-migrations-and-create-the-database-roles), `SERVER_SG` and `NAMESPACE` and the `registry` function of [Open the network paths](./index.md#3-open-the-network-paths), the `target_group` function of [Create the load balancer](./index.md#5-create-the-load-balancer), the `service` function of [Start the services](./index.md#6-start-the-services), the `rate_limits` function and its `rate-limits.jq` of [The rate limits](./1-cloudfront.md#the-rate-limits), and `LISTENER`, which `aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text` prints.
@@ -178,7 +178,7 @@ The first answers `404`: an image host serves nothing but images. The second rea
 
 [Upgrading](../8-upgrading.md) brings an install to a new release: a backup, the migrations and the roles with the new release's `publiractl`, and then the processes. Read it, and its release notes, first. On ECS its steps become:
 
-Every step below acts on every service the install runs. List them once, adding `web-platform`, `email-renderer`, `publira-storefront`, and `publira-images` if you run them:
+Every step below acts on every service the install runs. List them once, adding `web-platform`, `email-renderer`, `image-processor`, `publira-storefront`, and `publira-images` if you run them:
 
 ```bash
 SERVICES="publira-server publira-worker web-storefront web-admin"

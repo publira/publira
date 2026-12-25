@@ -2,8 +2,8 @@
 title: 版本
 description: 版本號代表什麼、各類版本可以變更什麼、0.x有何不同、哪些版本可以並存執行、已安裝的應用程式能繼續運作多久、哪些版本會收到修正，以及如何驗證版本發布的內容。
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publira以儲存庫中名為`vMAJOR.MINOR.PATCH`的標籤發布，從`v0.1.0`開始。每個版本都會連同版本說明發布在儲存庫的[Releases](https://github.com/publira/publira/releases)頁面上，其映像檔則以該版本的版本號（去掉`v`的標籤）推送，不使用其他任何標籤：`v0.1.0`以`ghcr.io/publira/<name>:0.1.0`拉取。沒有`latest`，也沒有`0.1`，因此只有在您變更安裝實例執行的版本時，它才會移到新版本。版本也會以`publira-deploy-<version>.tar.gz`提供[Docker Compose](./3-docker-compose.md)安裝實例：Compose檔案、指定該版本映像檔的`.env.example`，以及代理的`Caddyfile`，內容與該標籤時儲存庫中的相同。映像檔和這個封存檔都由發布它們的工作流程簽章，驗證方式請見[驗證版本](#驗證版本)。本頁說明在升級之前，版本號能告訴您什麼、哪些版本可以並存執行、讀者安裝的應用程式能繼續運作多久、哪些版本會收到修正，以及如何驗證您拉取的內容。
@@ -104,7 +104,7 @@ cosign verify ghcr.io/publira/publira:<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-它會列出所做的檢查，接著以JSON輸出簽章的宣告，其中`docker-manifest-digest`是簽章所涵蓋映像檔的摘要。若映像檔沒有該工作流程在該標籤下所做的簽章，驗證就會失敗。對`publiractl`、`web-storefront`與`web-admin`重複此步驟；若您執行`web-platform`與`email-renderer`，也對它們重複。標籤可以重新推送，因此若要執行的正是您驗證過的內容，請以該摘要而非標籤指定映像檔，例如`ghcr.io/publira/publira@sha256:<digest>`。
+它會列出所做的檢查，接著以JSON輸出簽章的宣告，其中`docker-manifest-digest`是簽章所涵蓋映像檔的摘要。若映像檔沒有該工作流程在該標籤下所做的簽章，驗證就會失敗。對`publiractl`、`web-storefront`與`web-admin`重複此步驟；若您執行`web-platform`、`email-renderer`與`image-processor`，也對它們重複。標籤可以重新推送，因此若要執行的正是您驗證過的內容，請以該摘要而非標籤指定映像檔，例如`ghcr.io/publira/publira@sha256:<digest>`。
 
 ### 證明包含的內容
 

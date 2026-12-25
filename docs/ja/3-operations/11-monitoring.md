@@ -2,8 +2,8 @@
 title: 監視
 description: /livezと/readyzによる各プロセスの監視、アラートを設定すべきログとメトリクス、OpenTelemetryのメトリクスとトレースの有効化を説明します。
 published: 2026-10-29
-updated: 2026-12-17
-source_updated: 2026-12-17
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publiraは、次の4つの方法で稼働状況を知らせます。
@@ -32,6 +32,7 @@ Publiraは、次の4つの方法で稼働状況を知らせます。
 | `publira worker` | `8003` (`PUBLIRA_WORKER_ADDR`) | `db.outbox`、`db.ticker`、`db.content_stats`の3つのデータベースログイン。`--queue`を指定した場合は、そのキューが使うログインです。`maintenance`キューを受け持ち、[リードレプリカ](../2-deployments/7-scaling-out.md#日次の再構築)を設定している場合は`db.content_stats.replica`も確認します。また、ジョブキューが動き出すまでは準備ができていないと応答します |
 | `web-storefront`、`web-admin`、`web-platform` | `PORT` (リポジトリでビルドしたイメージでは`3000`、`4000`、`4100`) | `api`は、`PUBLIRA_GRPC_URL`のホストにある`publira server`の`/readyz`を確認します。`web-admin`で`PUBLIRA_PUBLIC_GRPC_URL`を設定している場合は、`public-api`がそのホストで同じ確認をします。`redis`は`PNCH_REDIS_URL`の共有キャッシュにpingを送ります。共有キャッシュを無効にしている間は常に成功します |
 | `email-renderer` | `8080` (`PORT`) | なし。ほかのサービスに依存しないので、起動していれば常に準備ができています |
+| `image-processor` | `8090` (`PUBLIRA_IMAGE_PROCESSOR_ADDR`) | なし。`email-renderer`と同じです |
 
 `publira server --with-worker`で動かすプロセスは、表の最初の2行の両方のポートで、それぞれの行のチェックに応答します。2つのプロセスを監視するときと同じように監視してください。
 
@@ -80,7 +81,7 @@ readinessProbe:
 
 ECSでは、サービスのタスクのヘルスチェックはすべてliveness probeとして働きます。ヘルスチェックに失敗したタスクは、サービスによって置き換えられるからです。そのため[ECSのヘルスチェックの設定](../2-deployments/6-ecs-fargate/index.md#ヘルスチェック)では、すべてを`/livez`に向けています。
 
-[Docker Compose](../2-deployments/3-docker-compose.md)の構成では、Publiraのすべてのプロセスに、コンテナの中から`/readyz`を確認するヘルスチェックを設定しています。起動後の最初の1分間は2秒ごとに確認し、この間の失敗は数えません。その後は10秒ごとに確認し、3回続けて失敗するとそのプロセスは`unhealthy`になります。`server`は両方のポートで確認します。結果は`docker compose ps`で各サービスの横に表示されます。Webアプリは`server`とValkeyが正常になってから起動し、プロキシは`server`、`web-storefront`、`web-admin`が正常になってから起動します。イメージ自体にはDockerの`HEALTHCHECK`を定義していません。どのイメージにも`curl`が入っていないので、Composeファイルは、サーバーのイメージでは`bash`、それ以外のイメージでは`node`を使ってチェックしています。
+[Docker Compose](../2-deployments/3-docker-compose.md)の構成では、Publiraのすべてのプロセスに、コンテナの中から`/readyz`を確認するヘルスチェックを設定しています。起動後の最初の1分間は2秒ごとに確認し、この間の失敗は数えません。その後は10秒ごとに確認し、3回続けて失敗するとそのプロセスは`unhealthy`になります。`server`は両方のポートで確認します。結果は`docker compose ps`で各サービスの横に表示されます。Webアプリは`server`とValkeyが正常になってから起動し、プロキシは`server`、`web-storefront`、`web-admin`が正常になってから起動します。イメージ自体にはDockerの`HEALTHCHECK`を定義していません。どのイメージにも`curl`が入っていないので、Composeファイルは、サーバーのイメージでは`bash`、`image-processor`のイメージでは`/app/publira-image-processor healthcheck`、それ以外のイメージでは`node`を使ってチェックしています。
 
 これらの結果をもとにプロセスを再起動する仕組みはありません。Composeが再起動するのは終了したプロセスだけで、固まったプロセスや`unhealthy`になったプロセスは再起動しません。結果は、そのプロセスを待つサービスの起動を遅らせることにしか使いません。こうした状態に気づくには、コンテナのネットワークに到達できる外部の監視ツールからPubliraを監視するか、`docker compose ps`を確認してください。テナントのサイトの`/livez`と`/readyz`には、`https://comics.example.com/readyz`のように各テナントのドメインでリバースプロキシを通して到達できるので、インターネット上の死活監視サービスから利用できます。APIとワーカーのものには外から到達できません。リバースプロキシが`publira server`に転送するのは`/rpc`と`/images`だけだからです。
 
@@ -102,7 +103,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 
 `PUBLIRA_LOG_LEVEL`は、書き出すレコードの最も低いレベルを`debug`、`info` (既定)、`warn`、`error`のいずれかで指定します。`warn`にすると、利用の多い環境で日常的に出る`INFO`のレコードが省かれ、問題を示すレコードはすべて残ります。監査ログの`audit`のレコードと、ログインの試行ごとの`audit auth`のレコードは、誰が何をしたかの記録でありプロセスの状態を示すものではないため、レベルの指定にかかわらず`INFO`で書き出されます。どちらの変数も、想定外の値を指定するとプロセスは起動せず、その変数の名前を示すメッセージを出力します。
 
-Webアプリと`email-renderer`は、Next.jsやNode.jsの標準のプレーンテキストの出力を使います。失敗は`[web-storefront] getTenantSiteInfo failed`のようにアプリ名で始まる行で出力され、準備状態のチェックの失敗は`health check api failed`と出力されます。
+`image-processor`もログを標準出力に書きます。形式と最低レベルは同じ2つの環境変数で決まり、キーは独自のものです。Webアプリと`email-renderer`は、Next.jsやNode.jsの標準のプレーンテキストの出力を使います。失敗は`[web-storefront] getTenantSiteInfo failed`のようにアプリ名で始まる行で出力され、準備状態のチェックの失敗は`health check api failed`と出力されます。
 
 ### アラートを設定するログ
 
@@ -122,7 +123,7 @@ Webアプリと`email-renderer`は、Next.jsやNode.jsの標準のプレーン�
 
 ## メトリクス
 
-`publira server`と`publira worker`に`PUBLIRA_METRICS_ENABLED=true`を設定すると、OpenTelemetryのメトリクスをエクスポートします。設定しなければ何もエクスポートしません。Webアプリと`email-renderer`はメトリクスをエクスポートしません。
+`publira server`と`publira worker`に`PUBLIRA_METRICS_ENABLED=true`を設定すると、OpenTelemetryのメトリクスをエクスポートします。設定しなければ何もエクスポートしません。Webアプリ、`email-renderer`、`image-processor`はメトリクスをエクスポートしません。
 
 エクスポートの方法は`OTEL_METRICS_EXPORTER`で選びます。
 
@@ -164,19 +165,19 @@ GROUP BY status;
 
 ## トレース
 
-`email-renderer`以外のすべてのプロセスは、`PUBLIRA_TRACING_ENABLED=true`を設定するとOpenTelemetryのトレースをエクスポートします。`publira server`、`publira worker`、Webアプリでそろえて有効にしてください。ページへの1つのリクエストが、WebアプリからAPIを経て、APIが実行したデータベースのクエリーまで、1つのトレースとしてつながります。
+`email-renderer`以外のすべてのプロセスは、`PUBLIRA_TRACING_ENABLED=true`を設定するとOpenTelemetryのトレースをエクスポートします。`publira server`、`publira worker`、Webアプリでそろえて有効にしてください。`image-processor`を動かしているなら、それも一緒です。ページへの1つのリクエストが、WebアプリからAPIを経て、APIが実行したデータベースのクエリーまで、1つのトレースとしてつながります。
 
 コレクターの指定には、OpenTelemetry SDKが直接読む変数を使います。
 
 | 変数 | 設定する値 |
 | --- | --- |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | コレクターのアドレス。たとえば`http://otel-collector:4318` |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`。`publira server`と`publira worker`は`grpc`も使えますが、Webアプリは使えません。すべてのプロセスで使える値は`http/protobuf`です |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`。`publira server`と`publira worker`は`grpc`も使えますが、Webアプリと`image-processor`は使えません。すべてのプロセスで使える値は`http/protobuf`です |
 | `PUBLIRA_DEPLOYMENT_ENVIRONMENT` | `production`、または環境の名前。すべてのスパンに記録され、後述のサンプリングの割合を決めます |
 
-[Docker Compose](../2-deployments/3-docker-compose.md)の構成では、これらの変数と`PUBLIRA_TRACING_ENABLED`を`.env`に設定し、`docker compose up -d`をもう一度実行します。`.env`の値は、ワーカーも動かしている`server`とWebアプリに渡されます。
+[Docker Compose](../2-deployments/3-docker-compose.md)の構成では、これらの変数と`PUBLIRA_TRACING_ENABLED`を`.env`に設定し、`docker compose up -d`をもう一度実行します。`.env`の値は、ワーカーも動かしている`server`と、Webアプリと、`image-processor`に渡されます。コレクターをコンテナとしてこの構成に加える場合は、`default`に加えて`image-processor`ネットワークにも参加させてください。`image-processor`はほかのネットワークにいないので、そうしないとトレースが届きません。
 
-各プロセスは、それぞれ専用の`service.name`で報告します。`publira server`が提供する3つのAPIは`publira-api-server`、`publira-admin-api-server`、`publira-platform-api-server`、画像配信は`publira-image-server`です。`publira worker`は`publira-worker`と定期ジョブごとの名前で報告します。`publira server --with-worker`で1つのプロセスにまとめた場合も、これらの名前はすべてそのまま使われます。Webアプリは`publira-web-storefront`、`publira-web-admin`、`publira-web-platform`です。名前の一覧と各スパンに記録される内容は、[サーバーのトレースのリファレンス](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry)にあります。`publira server`のヘルスチェックはトレースしないので、数秒ごとのプローブでバックエンドがトレースで埋まることはありません。
+各プロセスは、それぞれ専用の`service.name`で報告します。`publira server`が提供する3つのAPIは`publira-api-server`、`publira-admin-api-server`、`publira-platform-api-server`、画像配信は`publira-image-server`です。`publira worker`は`publira-worker`と定期ジョブごとの名前で報告します。`publira server --with-worker`で1つのプロセスにまとめた場合も、これらの名前はすべてそのまま使われます。Webアプリは`publira-web-storefront`、`publira-web-admin`、`publira-web-platform`、`image-processor`は`publira-image-processor`です。名前の一覧と各スパンに記録される内容は、[サーバーのトレースのリファレンス](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry)にあります。`publira server`のヘルスチェックはトレースしないので、数秒ごとのプローブでバックエンドがトレースで埋まることはありません。
 
 ### サンプリング
 

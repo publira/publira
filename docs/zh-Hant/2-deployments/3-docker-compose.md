@@ -2,8 +2,8 @@
 title: Docker Compose
 description: 使用每個版本發布的Compose檔案在單一主機上執行整個安裝實例，從下載檔案到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 每個版本都會發布一個Compose檔案，可在單一主機上執行整個安裝實例：Publira依賴的服務、安裝實例的各個處理程序，以及位於它們前方的反向代理，全都已經串接好。這是取得可運作安裝實例的最短途徑，本頁帶您從一台空的主機開始，直到首次登入租戶主控台。
@@ -22,7 +22,7 @@ Compose檔案執行的步驟與[安裝](./2-installing.md)相同，該頁說明�
 | `proxy` | Caddy，即反向代理，使用儲存庫本身的路由，並為您的主機名稱取得及更新憑證 | `caddy-data`磁碟區，保存憑證 |
 | `server` | 以單一處理程序`publira server --with-worker`執行的`publira server`與`publira worker`，如[概觀](./1-overview.md#安裝實例執行的部分)所述 | 無 |
 | `web-storefront`、`web-admin` | 公開網站與租戶主控台 | 無 |
-| `web-platform`、`email-renderer` | 選用處理程序，只在您啟用時執行 | 無 |
+| `web-platform`、`email-renderer`、`image-processor` | 選用處理程序，只在您啟用時執行 | 無 |
 | `publiractl` | 命令列工具，不會常駐執行：以`docker compose run --rm publiractl <command>`執行 | 無 |
 | `setup` | 已帶入安裝實例的資料庫密碼與其RustFS儲存貯體的`publiractl setup`，不會常駐執行：以`docker compose run --rm setup`執行 | 無 |
 
@@ -30,7 +30,7 @@ Compose檔案執行的步驟與[安裝](./2-installing.md)相同，該頁說明�
 
 代理伺服器會在主機的所有網路介面上公開連接埠80與443，是網際網路唯一能存取的服務：它為您列出的主機名稱提供HTTPS，並將純HTTP重新導向到HTTPS。其他所有服務都只能由彼此存取。
 
-這些服務分屬兩個Docker網路。`edge`包含代理伺服器及其轉送的對象：`server`與各Web應用程式。`default`包含代理伺服器以外的所有服務。因此，代理伺服器既無法存取資料庫，也無法存取Valkey，即使代理伺服器有漏洞，也無法藉此進入兩者。
+這些服務分屬三個Docker網路。`edge`包含代理伺服器及其轉送的對象：`server`與各Web應用程式。`image-processor`包含同名的服務，以及唯一呼叫它的處理程序`server`。`default`包含代理伺服器與`image-processor`以外的所有服務。因此，代理伺服器與`image-processor`都無法存取資料庫與Valkey，即使其中之一有漏洞，也無法藉此進入資料庫或Valkey；代理伺服器也無法存取`image-processor`。
 
 專案名稱固定為`publira-deploy`，因此無論您從哪個目錄執行任何命令，磁碟區都會保持相同的名稱，而一台主機只執行一個安裝實例。
 
@@ -144,20 +144,23 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 
 ## 選擇選用處理程序
 
-當`COMPOSE_PROFILES`以逗號分隔的清單列出選用處理程序時，它們就會執行。每個處理程序也需要在`.env`中設定其下方列出的變數：
+當`COMPOSE_PROFILES`以逗號分隔的清單列出選用處理程序時，它們就會執行。請同時在`.env`中設定每個處理程序對應列出的變數：
 
 | 設定檔 | 增加的功能 | `.env`中還需設定的項目 |
 | --- | --- | --- |
 | `email-renderer` | 在每封郵件中加入HTML部分 | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
 | `web-platform` | 平台主控台 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`；將`PUBLIRA_PLATFORM_APP_URL`設為營運人員開啟它的位址，例如`https://platform.example.com`；並將`PUBLIRA_EDGE_PLATFORM_HOSTS`設為該位址中的主機名稱，例如`platform.example.com`。`env generate`已填入它的工作階段金鑰`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`，以及它的服務權杖`PUBLIRA_PLATFORM_SERVICE_TOKEN` |
+| `image-processor` | 圖片處理服務，在獨立於`server`的處理程序中轉換圖片 | 沒有必須設定的變數。`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`與`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`決定它的記憶體上限；前者為空時，上限會隨主機的CPU數量增加 |
 
-例如，若要同時執行兩者：
+例如，若要執行前兩個：
 
 ```text
 COMPOSE_PROFILES=web-platform,email-renderer
 ```
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`或`PUBLIRA_PLATFORM_SERVICE_TOKEN`為空時，`docker compose`不會停止，因為只有在該設定檔執行時才需要它們；但沒有前者，任何營運人員都無法登入平台主控台，沒有後者，`web-platform`不會啟動，因此請保留`env generate`所寫入的值。它的主機名稱也需要指向這台主機的DNS，設定了`PUBLIRA_EDGE_ACME_EMAIL`時，代理伺服器會連同其他名稱一起取得它的憑證。
+
+執行`image-processor`不會改變圖片的傳送方式：圖片由`server`自行轉換。若主機的記憶體相對於CPU數量較少，請在執行它之前設定這兩個變數，取值方式請參閱[使用`image-processor`的圖片處理服務](./2-installing.md#使用image-processor的圖片處理服務)。
 
 您可以現在選擇，也可以之後再選擇。若要在已執行中的安裝實例中啟用其中一個，請將它加入`COMPOSE_PROFILES`，設定其變數，然後再次執行`docker compose up -d`：它會啟動新的處理程序，並重新啟動變數有所變更的處理程序。每個處理程序執行後的作用，請參閱[啟用選用處理程序](./2-installing.md#啟用選用處理程序)。
 
@@ -192,7 +195,7 @@ docker compose up -d
 docker compose ps
 ```
 
-`docker compose up -d`會先啟動`server`，在`server`回報就緒且Valkey狀態正常後啟動各Web應用程式，在`web-storefront`與`web-admin`也就緒後啟動代理伺服器，並在所有東西都啟動後返回。`docker compose ps`會將安裝實例的每個服務列為執行中，並將`server`、各Web應用程式與`email-renderer`也列為`healthy`；`publiractl`與`setup`不在其中，因為它們只會為單一命令執行。沒有任何東西會等待`web-platform`或`email-renderer`，因此在命令返回後的幾秒內，兩者仍可能顯示`health: starting`。若處理程序持續重新啟動，或變成`unhealthy`，原因會記錄在`docker compose logs <service>`中。
+`docker compose up -d`會先啟動`server`，在`server`回報就緒且Valkey狀態正常後啟動各Web應用程式，在`web-storefront`與`web-admin`也就緒後啟動代理伺服器，並在所有東西都啟動後返回。`docker compose ps`會將安裝實例的每個服務列為執行中，並將`server`、各Web應用程式、`email-renderer`與`image-processor`也列為`healthy`；`publiractl`與`setup`不在其中，因為它們只會為單一命令執行。沒有任何東西會等待選用處理程序，因此在命令返回後的幾秒內，它們仍可能顯示`health: starting`。若處理程序持續重新啟動，或變成`unhealthy`，原因會記錄在`docker compose logs <service>`中。
 
 若`server`在啟動時就結束，或在啟動一分半鐘後仍未就緒，`docker compose up -d`會以指名`publira-deploy-server-1`為unhealthy或已結束的`dependency failed to start`錯誤停止，且不會啟動各Web應用程式與代理伺服器。`docker compose logs server`會說明原因：若`setup`尚未建立某個角色，或其密碼與`.env`不符，會記錄為`failed to initialize db`，並附上它嘗試使用的登入帳戶。若`server`在執行但未就緒，會將失敗的檢查記錄為一行`readiness check failed`，如[健康檢查](../3-operations/11-monitoring.md#健康檢查)所述。修正原因後，請再次執行`docker compose up -d`。
 

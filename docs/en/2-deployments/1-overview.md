@@ -2,7 +2,7 @@
 title: Overview
 description: What a Publira install runs, and the services it depends on.
 published: 2026-10-04
-updated: 2026-10-25
+updated: 2026-12-25
 ---
 
 A Publira install is made of four long-lived processes, a handful of services they depend on, and one command-line tool you run by hand. This page describes the smallest install that serves a tenant: its public site and its console, managed from `publiractl` rather than from the Platform Console.
@@ -47,6 +47,7 @@ You create the database and the bucket; Publira creates everything inside them. 
 | Process | What it adds |
 | --- | --- |
 | `email-renderer` | An HTML part in every mail. Without it, the same mail is sent as plain text |
+| `image-processor` | A process that converts images apart from `publira server`, for the server to call. Without it, `publira server` converts them itself |
 | `web-platform` | The Platform Console, where an operator manages tenants and platform settings from a browser rather than from `publiractl` |
 
 ## Next steps

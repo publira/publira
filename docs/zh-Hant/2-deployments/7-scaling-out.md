@@ -2,15 +2,15 @@
 title: 水平擴展
 description: 安裝實例超出起初的規模時該多執行哪些處理程序、每個副本必須共用什麼，以及哪些部分無法水平擴展。
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 安裝實例變慢或即將成長時，要增加的是它原本就在執行的處理程序：繁忙的處理程序多執行幾個副本，`publira server`依其回應的流量拆分，`publira worker`依其負責的工作拆分。本頁說明哪些處理程序可以執行多個副本、在那之前必須先準備好什麼、安裝實例的負載落在哪裡、`publira server`可以拆分到什麼程度、`publira worker`如何拆分、副本增加時資料庫必須能接受什麼、如何把讀者的目錄讀取與worker處理程序的每日重建移到資料庫的複本上，以及哪些部分無論增加多少副本都無法減輕負擔。本頁適用於任何平台，[Kubernetes](./5-kubernetes/index.md)與[在AWS Fargate上執行Amazon ECS](./6-ecs-fargate/index.md)頁面備有對應的資訊清單與指令。
 
 ## 可以執行多個副本的處理程序
 
-每個常駐處理程序都可以執行任意數量的副本：`publira server`、`publira worker`、`web-storefront`、`web-admin`、`web-platform`與`email-renderer`。它們都不會自行保存第二個副本需要的狀態：
+每個常駐處理程序都可以執行任意數量的副本：`publira server`、`publira worker`、`web-storefront`、`web-admin`、`web-platform`、`email-renderer`與`image-processor`。它們都不會自行保存第二個副本需要的狀態：
 
 - **安裝實例儲存的內容都在PostgreSQL與物件儲存中**。每一列資料都在資料庫中，每張上傳的圖片都在儲存貯體中，因此無論在哪裡啟動副本，服務的都是同一個安裝實例。
 - **工作階段是一個Cookie**。Web應用程式會把讀者或工作人員的工作階段封裝進加密的Cookie，瀏覽器在每次請求時都會送回；API則在每次呼叫時檢查其中的存取權杖。應用程式的任何副本都能開啟其他副本簽發的工作階段，因此邊緣不需要黏性工作階段。也因此，同一個應用程式的每個副本都需要相同的`PUBLIRA_AUTH_SECRET`，`publira server`的每個副本都需要相同的`PUBLIRA_AUTH_JWT_SECRET`與密鑰加密金鑰。`publira worker`的每個副本也需要相同的`PUBLIRA_AUTH_JWT_SECRET`，因為`publira server`要驗證`publira worker`簽署並放入通知郵件的取消訂閱連結。
@@ -30,7 +30,7 @@ source_updated: 2026-12-16
 | 轉換後的圖片 | `publira server` | 每個副本把自己轉換的圖片保存在自己的記憶體中，因此每個副本都會重新轉換同一張圖片 |
 | Web應用程式快取的頁面與資料 | `web-storefront`、`web-admin`、`web-platform` | Web應用程式算繪的內容都不會被快取：每個請求都會重新算繪頁面，並為頁面上的所有內容呼叫`publira server` |
 
-每個Web應用程式都以自己的鍵前綴保存項目，因此各應用程式共用同一台伺服器而不共用項目。當某次寫入使快取的頁面過時，伺服器的快取重新驗證會送達每個Web應用程式的其中一個副本，該副本把這次清除記錄到Valkey，其他所有副本都會從那裡讀取：無論執行多少副本，快取都保持最新。`publira worker`不在其中保存任何內容；給它同一個`PUBLIRA_REDIS_URL`後，它會從中刪除營運人員已刪除的租戶的轉換後圖片與計數器。`email-renderer`不使用Valkey。
+每個Web應用程式都以自己的鍵前綴保存項目，因此各應用程式共用同一台伺服器而不共用項目。當某次寫入使快取的頁面過時，伺服器的快取重新驗證會送達每個Web應用程式的其中一個副本，該副本把這次清除記錄到Valkey，其他所有副本都會從那裡讀取：無論執行多少副本，快取都保持最新。`publira worker`不在其中保存任何內容；給它同一個`PUBLIRA_REDIS_URL`後，它會從中刪除營運人員已刪除的租戶的轉換後圖片與計數器。`email-renderer`與`image-processor`不使用Valkey。
 
 ## 負載的去向
 
@@ -98,7 +98,7 @@ publira worker --queue ticker,maintenance,search_index,payment_reconciliation,da
 
 ## 資料庫連線預算
 
-每個`publira server`與`publira worker`副本，都會為它登入的每個資料庫登入開啟一個連線池，每個連線池最多保有`PUBLIRA_DB_MAX_OPEN_CONNS`個連線（未設定時為十個）。Web應用程式與`email-renderer`不開啟任何連線。因此，資料庫必須能接受：
+每個`publira server`與`publira worker`副本，都會為它登入的每個資料庫登入開啟一個連線池，每個連線池最多保有`PUBLIRA_DB_MAX_OPEN_CONNS`個連線（未設定時為十個）。Web應用程式、`email-renderer`與`image-processor`不開啟任何連線。因此，資料庫必須能接受：
 
 ```text
 (the pools of every copy of publira server and publira worker, summed) × PUBLIRA_DB_MAX_OPEN_CONNS
@@ -172,7 +172,7 @@ worker處理程序做的其他所有事都留在主要資料庫上：重建寫�
 
 ### 停止副本
 
-`publira server`與`publira worker`會在收到`SIGTERM`後30秒內停止：它們最多等待這麼久讓進行中的請求與作業完成，屆時仍在執行的則會被中斷。請給平台一段比這更長的寬限期再終止處理程序，例如在Kubernetes上把`terminationGracePeriodSeconds`設為45（預設為30），或在ECS的容器定義中把`stopTimeout`設為45秒（預設同樣為30）。在期限時被中斷的請求會失敗，呼叫端會看到連線關閉。被中斷的作業會重新執行，而每項作業都可以安全地重複執行。`publira worker`會在期限前五秒取消仍在執行的作業，因此作業佇列會把每項作業記錄為已停止，並很快再次執行；以這種方式被中斷的outbox項目會回到佇列，算作已用掉一次嘗試。在此之前就被終止的副本會讓其作業停留在執行狀態，作業佇列會在作業執行超過其允許的時間後再次執行：outbox項目在開始後兩分鐘內，排程工作為十分鐘，維護工作為一小時。投遞至少會進行一次，因此若郵件或推播通知在副本被中斷前剛好寄出，該項目會被寄送第二次。
+`publira server`、`publira worker`與`image-processor`會在收到`SIGTERM`後30秒內停止：它們最多等待這麼久讓進行中的請求與作業完成，屆時仍在執行的則會被中斷。請給平台一段比這更長的寬限期再終止處理程序，例如在Kubernetes上把`terminationGracePeriodSeconds`設為45（預設為30），或在ECS的容器定義中把`stopTimeout`設為45秒（預設同樣為30）。在期限時被中斷的請求會失敗，呼叫端會看到連線關閉。被中斷的作業會重新執行，而每項作業都可以安全地重複執行。`publira worker`會在期限前五秒取消仍在執行的作業，因此作業佇列會把每項作業記錄為已停止，並很快再次執行；以這種方式被中斷的outbox項目會回到佇列，算作已用掉一次嘗試。在此之前就被終止的副本會讓其作業停留在執行狀態，作業佇列會在作業執行超過其允許的時間後再次執行：outbox項目在開始後兩分鐘內，排程工作為十分鐘，維護工作為一小時。投遞至少會進行一次，因此若郵件或推播通知在副本被中斷前剛好寄出，該項目會被寄送第二次。
 
 `publira server`一收到停止指示就會停止接受連線，而不會先讓`/readyz`回應未就緒。因此，邊緣必須在副本停止之前就停止把請求送給它。ECS會這樣做：服務會先把工作從其Application Load Balancer目標群組中移除，並等待目標排空，再停止工作。在Kubernetes上，Pod會在收到`SIGTERM`的同時離開其Service的端點，因此在這項變更傳到邊緣的期間，請求仍可能送達；等待幾秒的`preStop` hook（例如使用`sleep`動作的hook）能在處理程序停止接受連線之前給這項變更一些時間，這可以縮小這段空隙，但無法保證不會有請求在其中抵達。新的副本在其`/readyz`回應就緒後，邊緣才會把請求送給它，詳見[健康檢查](../3-operations/11-monitoring.md#健康檢查)。
 

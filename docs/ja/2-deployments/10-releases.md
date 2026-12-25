@@ -2,8 +2,8 @@
 title: リリース
 description: バージョン番号からわかること、リリースの種類ごとに変わりうるもの、0.xでの違い、並べて動かせるリリース、インストール済みのアプリが動き続ける期間、修正を受けられるリリース、リリースが公開するものの検証方法を説明します。
 published: 2026-10-29
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publiraのリリースは、`vMAJOR.MINOR.PATCH`という名前のリポジトリのタグです。最初のリリースは`v0.1.0`です。各リリースはリリースノートとともにリポジトリの[Releases](https://github.com/publira/publira/releases)ページで公開します。イメージに付けるタグは、リリースのバージョン、つまりタグから`v`を除いたものだけです。たとえば`v0.1.0`のイメージは`ghcr.io/publira/<name>:0.1.0`としてpullします。`latest`や`0.1`といったタグはないので、動かすバージョンを自分で変えない限り、Publiraが新しいリリースに切り替わることはありません。
@@ -121,7 +121,7 @@ cosign verify ghcr.io/publira/publira:<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-コマンドは行ったチェックを表示し、続いて署名の内容をJSONで出力します。その中の`docker-manifest-digest`が、署名の対象になっているイメージのダイジェストです。そのタグのそのワークフローによる署名がないイメージでは失敗します。`publiractl`と`web-storefront`と`web-admin`も同じように検証し、`web-platform`や`email-renderer`を動かしているならそれらも検証してください。タグはpushし直せるので、検証したものをそのまま動かすには、タグではなくそのダイジェストを使って`ghcr.io/publira/publira@sha256:<digest>`のようにイメージを指定してください。
+コマンドは行ったチェックを表示し、続いて署名の内容をJSONで出力します。その中の`docker-manifest-digest`が、署名の対象になっているイメージのダイジェストです。そのタグのそのワークフローによる署名がないイメージでは失敗します。`publiractl`と`web-storefront`と`web-admin`も同じように検証し、`web-platform`や`email-renderer`や`image-processor`を動かしているならそれらも検証してください。タグはpushし直せるので、検証したものをそのまま動かすには、タグではなくそのダイジェストを使って`ghcr.io/publira/publira@sha256:<digest>`のようにイメージを指定してください。
 
 ### アテステーションの内容
 

@@ -2,8 +2,8 @@
 title: 升级
 description: 把运行中的安装实例升级到新版本，从升级前的备份到新版本的进程开始提供服务。
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 一个版本可能会改变其进程所期望的数据库结构，因此升级安装实例不只是用新镜像重启它。数据库要先行：由新版本的`publiractl`镜像把数据库结构和数据库角色向前推进，之后新版本的进程才在其上启动。本页按这个顺序逐步说明，并介绍如何检查每一步，以及迁移失败时该怎么做。
@@ -94,7 +94,7 @@ docker run --rm -e PUBLIRA_DB_URL ghcr.io/publira/publiractl:<new version> db ro
 用新版本的镜像替换每个进程，并设置发布说明要求设置的变量，顺序如下：
 
 1. **`email-renderer`**（如果您运行它），以便任一版本的worker进程都能找到它所渲染的模板。
-2. **`publira worker`、`publira server`、`web-storefront`和`web-admin`**，如果您运行`web-platform`则连同它一起，顺序不限，也可以一次一个副本地替换：在编排工具滚动更新它们期间，安装实例会继续提供服务。只有新版本才会发送的那类邮件或通知会在发件箱中等待，直到新worker进程的某个副本接手。当前运行版本的副本每次会把这样的条目搁置一分钟，因此在这些副本中的最后一个停止之后，该条目会在一分钟内可供新的worker进程接手，然后像其他条目一样发送。worker进程在启动时会应用它自己的作业队列的迁移，因此它的表不需要单独的步骤。
+2. **`publira worker`、`publira server`、`web-storefront`和`web-admin`**，如果您运行`web-platform`和`image-processor`则连同它们一起，顺序不限，也可以一次一个副本地替换：在编排工具滚动更新它们期间，安装实例会继续提供服务。只有新版本才会发送的那类邮件或通知会在发件箱中等待，直到新worker进程的某个副本接手。当前运行版本的副本每次会把这样的条目搁置一分钟，因此在这些副本中的最后一个停止之后，该条目会在一分钟内可供新的worker进程接手，然后像其他条目一样发送。worker进程在启动时会应用它自己的作业队列的迁移，因此它的表不需要单独的步骤。
 
 运行`publira server --with-worker`的安装实例也以同样的方式替换其副本，也可以一次一个。如果您在第1步中停止了进程，请把它们全部启动。
 
@@ -268,7 +268,7 @@ docker compose pull publiractl
 
 ### 3. 备份数据库
 
-如果您决定[停止进程](#决定是否先停止进程)，请先停止它们；如果您运行`web-platform`和`email-renderer`，也要一并写上：
+如果您决定[停止进程](#决定是否先停止进程)，请先停止它们；如果您运行`web-platform`、`email-renderer`和`image-processor`，也要一并写上：
 
 ```bash
 docker compose stop server web-storefront web-admin

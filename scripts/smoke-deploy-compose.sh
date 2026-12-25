@@ -7,8 +7,9 @@
 # through the edge, that every Publira process passes its healthcheck, that
 # `server` hosts the worker, that neither `server` nor a web app carries a
 # secret in its environment, that the proxy cannot reach the database or
-# Valkey, and that image delivery converts an image to WebP and to AVIF and
-# resizes it through libvips.
+# Valkey, that only `server` reaches the image processing service, and that
+# image delivery converts an image to WebP and to AVIF and resizes it through
+# libvips.
 #
 # The stack runs under its own project name, so an install on the same host is
 # left alone, and is always removed with its volumes.
@@ -83,7 +84,7 @@ set_env PUBLIRA_EDGE_SITE_HOSTS "${domain}"
 set_env PUBLIRA_EDGE_ADMIN_HOSTS "admin.${domain}"
 set_env PUBLIRA_EDGE_PLATFORM_HOSTS platform.localhost
 set_env PUBLIRA_TENANT_URL_SCHEME http
-set_env COMPOSE_PROFILES web-platform,email-renderer
+set_env COMPOSE_PROFILES web-platform,email-renderer,image-processor
 set_env PUBLIRA_WEB_PLATFORM_INTERNAL_URL http://web-platform:4100
 set_env PUBLIRA_PLATFORM_APP_URL "http://platform.localhost:${edge_port}"
 set_env PUBLIRA_EMAIL_RENDERER_URL http://email-renderer:8080
@@ -139,8 +140,8 @@ expect_page "Platform Console" "platform.localhost"
 # every page above answered, and so is a Publira process whose healthcheck does
 # not pass: `docker compose ps` is where the install's README tells the
 # operator to look. The proxy has no healthcheck of its own. Nothing waits on
-# web-platform or email-renderer, so either may still be starting here.
-for service in server web-storefront web-admin web-platform email-renderer proxy; do
+# an optional process, so each may still be starting here.
+for service in server web-storefront web-admin web-platform email-renderer image-processor proxy; do
   deadline=$((SECONDS + timeout))
   while health="$(compose ps --all --format '{{.Health}}' "${service}")" &&
     [ "${health}" = starting ] && [ "${SECONDS}" -lt "${deadline}" ]; do
@@ -246,6 +247,32 @@ if [ "${proxy_networks}" != "${project}_edge " ]; then
   exit 1
 fi
 echo "[deploy-smoke] ok: the proxy reaches server and the web apps, and not the database or Valkey"
+
+# The image processing service is reached from `server` alone: it is on a
+# network with nothing else, and the host publishes no port of it.
+# shellcheck disable=SC2016 # expanded inside the container
+if ! compose exec -T server bash -c '
+  exec 3<>/dev/tcp/image-processor/8090 &&
+    printf "GET /readyz HTTP/1.0\r\nHost: image-processor\r\n\r\n" >&3 &&
+    read -r _ status _ <&3 && [ "${status}" = 200 ]'; then
+  echo "[deploy-smoke] ERROR: server cannot reach image-processor" >&2
+  exit 1
+fi
+image_processor="$(compose ps -q image-processor)"
+image_processor_networks="$(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "${image_processor}")"
+image_processor_address="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "${image_processor}")"
+image_processor_ports="$(docker port "${image_processor}")"
+if [ "${image_processor_networks}" != "${project}_image-processor " ] || [ -n "${image_processor_ports}" ]; then
+  echo "[deploy-smoke] ERROR: image-processor is on ${image_processor_networks}and publishes ${image_processor_ports:-nothing}, want ${project}_image-processor alone and no port" >&2
+  exit 1
+fi
+for host in image-processor "${image_processor_address}"; do
+  if from_proxy "http://${host}:8090/livez"; then
+    echo "[deploy-smoke] ERROR: the proxy reaches image-processor at ${host}" >&2
+    exit 1
+  fi
+done
+echo "[deploy-smoke] ok: server reaches the image processing service, and the proxy does not"
 
 # Image delivery converts and resizes through libvips, which the server binary
 # links with CGO, so a server image whose runtime libvips does not match the

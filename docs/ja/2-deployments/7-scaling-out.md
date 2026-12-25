@@ -2,8 +2,8 @@
 title: スケールアウト
 description: 最初の構成では足りなくなったときに増やすプロセス、どのインスタンスにも共有させるもの、増やしても負荷が分散しない部分を説明します。
 published: 2026-10-29
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publiraの動作が遅くなってきたときや、これから利用が増える見込みのときは、いま動かしているプロセスを増やして対応します。負荷の高いプロセスのインスタンスを増やし、`publira server`は受け持つトラフィックごとに、`publira worker`は受け持つ処理ごとに分けます。このページでは次のことを説明します。
@@ -20,7 +20,7 @@ Publiraの動作が遅くなってきたときや、これから利用が増え�
 
 ## 複数動かせるプロセス
 
-常駐するプロセスは、`publira server`、`publira worker`、`web-storefront`、`web-admin`、`web-platform`、`email-renderer`のどれも、インスタンスをいくつでも動かせます。2つ目のインスタンスが必要とするような状態を、自分の中に持つプロセスはありません。理由は次のとおりです。
+常駐するプロセスは、`publira server`、`publira worker`、`web-storefront`、`web-admin`、`web-platform`、`email-renderer`、`image-processor`のどれも、インスタンスをいくつでも動かせます。2つ目のインスタンスが必要とするような状態を、自分の中に持つプロセスはありません。理由は次のとおりです。
 
 ### 保存するデータ
 
@@ -53,7 +53,7 @@ Publiraの動作が遅くなってきたときや、これから利用が増え�
 | 変換済みの画像 | `publira server` | 各インスタンスが変換した画像を自分のメモリーに持つので、同じ画像をインスタンスごとに変換し直します |
 | Webアプリがキャッシュするページとデータ | `web-storefront`、`web-admin`、`web-platform` | Webアプリが描画したものは何もキャッシュされません。リクエストのたびにページを描画し直し、そこに載るデータをすべて`publira server`から取得します |
 
-Webアプリはそれぞれ専用のキープレフィックスでエントリーを保存するので、同じValkeyを使ってもエントリーは混ざりません。書き込みでキャッシュ済みのページが古くなると、サーバーは各Webアプリのいずれか1つのインスタンスにキャッシュの再検証を送ります。受け取ったインスタンスはキャッシュの破棄をValkeyに記録し、ほかのインスタンスはその記録を読みます。インスタンスがいくつあっても、キャッシュは最新に保たれます。`publira worker`はValkeyに何も保存しません。同じ`PUBLIRA_REDIS_URL`を渡すと、オペレーターが削除したテナントの変換済み画像とカウンターをValkeyから削除します。`email-renderer`はValkeyを使いません。
+Webアプリはそれぞれ専用のキープレフィックスでエントリーを保存するので、同じValkeyを使ってもエントリーは混ざりません。書き込みでキャッシュ済みのページが古くなると、サーバーは各Webアプリのいずれか1つのインスタンスにキャッシュの再検証を送ります。受け取ったインスタンスはキャッシュの破棄をValkeyに記録し、ほかのインスタンスはその記録を読みます。インスタンスがいくつあっても、キャッシュは最新に保たれます。`publira worker`はValkeyに何も保存しません。同じ`PUBLIRA_REDIS_URL`を渡すと、オペレーターが削除したテナントの変換済み画像とカウンターをValkeyから削除します。`email-renderer`と`image-processor`はValkeyを使いません。
 
 ## 負荷がかかる場所
 
@@ -157,7 +157,7 @@ publira worker --queue ticker,maintenance,search_index,payment_reconciliation,da
 
 ## データベースの接続数
 
-`publira server`と`publira worker`の各インスタンスは、データベースへの接続に使うログインごとに接続プールを1つ開きます。各プールの接続数は最大`PUBLIRA_DB_MAX_OPEN_CONNS` (未設定なら10) です。Webアプリと`email-renderer`はデータベースに接続しません。したがって、データベースが受け付けるべき接続数は次のとおりです。
+`publira server`と`publira worker`の各インスタンスは、データベースへの接続に使うログインごとに接続プールを1つ開きます。各プールの接続数は最大`PUBLIRA_DB_MAX_OPEN_CONNS` (未設定なら10) です。Webアプリ、`email-renderer`、`image-processor`はデータベースに接続しません。したがって、データベースが受け付けるべき接続数は次のとおりです。
 
 ```text
 (the pools of every copy of publira server and publira worker, summed) × PUBLIRA_DB_MAX_OPEN_CONNS
@@ -233,7 +233,7 @@ publira worker --queue ticker,maintenance,search_index,payment_reconciliation,da
 
 ### インスタンスを停止する
 
-`publira server`と`publira worker`は、`SIGTERM`を受け取ってから30秒以内に停止します。処理中のリクエストとジョブが終わるのを最大30秒待ち、その時点でまだ実行中のものは打ち切ります。プラットフォームには、プロセスを強制終了するまでの猶予をこれより長く設定してください。たとえばKubernetesでは`terminationGracePeriodSeconds`を45に、ECSではコンテナ定義の`stopTimeout`を45秒にします。どちらも既定値は30です。
+`publira server`、`publira worker`、`image-processor`は、`SIGTERM`を受け取ってから30秒以内に停止します。処理中のリクエストとジョブが終わるのを最大30秒待ち、その時点でまだ実行中のものは打ち切ります。プラットフォームには、プロセスを強制終了するまでの猶予をこれより長く設定してください。たとえばKubernetesでは`terminationGracePeriodSeconds`を45に、ECSではコンテナ定義の`stopTimeout`を45秒にします。どちらも既定値は30です。
 
 期限で打ち切られたリクエストは失敗し、呼び出し元からは接続が閉じられたように見えます。打ち切られたジョブはやり直され、どのジョブも繰り返し実行して問題ありません。`publira worker`は期限の5秒前に、まだ実行中のジョブを取り消します。ジョブキューはそれぞれを停止したものとして記録し、まもなく再実行します。こうして打ち切られたアウトボックスのエントリーは、試行を1回使ったものとしてキューに戻ります。それより前にインスタンスが強制終了されると、そのジョブは実行中のまま残ります。ジョブキューは、許された実行時間を超えたジョブを再実行します。開始からアウトボックスのエントリーなら2分以内、定期ジョブなら10分、メンテナンスジョブなら1時間です。配信は「少なくとも1回」の保証なので、インスタンスが打ち切られる直前にメールやプッシュ通知を送り終えていたエントリーは、もう一度送られます。
 

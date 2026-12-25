@@ -2,8 +2,8 @@
 title: Kubernetes
 description: KubernetesクラスターでPubliraを動かす手順を、SecretとDeploymentの作成から、その前に置くGatewayかIngress、テナント管理画面への最初のログインまで説明します。
 published: 2026-10-29
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 このページでは、Kubernetesクラスターの空のnamespaceから始めて、テナント管理画面に初めてログインするところまでPubliraを構築します。手順は[インストール](../2-installing.md)と同じで、各手順が必要な理由や、各シークレットが守るもの、各データベースロールがアクセスできる範囲はそちらで説明しています。リバースプロキシは、[リバースプロキシの設定](../4-edge/index.md#リバースプロキシで必要な設定)の要件どおりに前に置きます。このページで扱うのはクラスターに固有の部分、つまりPubliraの各部分をどのリソースで動かし、2つのページの要件をそのリソースでどう満たすかです。
@@ -22,6 +22,7 @@ source_updated: 2026-12-16
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | あり。呼び出し元は`web-storefront`と同じです | 任意 |
 | `web-platform` (動かす場合) | `ghcr.io/publira/web-platform:<tag>` | `4100` | あり。呼び出し元は`web-storefront`と同じです | 任意 |
 | `email-renderer` (動かす場合) | `ghcr.io/publira/email-renderer:<tag>` | `8080` | あり。ワーカーが呼び出します | 任意 |
+| `image-processor` (動かす場合) | `ghcr.io/publira/image-processor:<tag>` | `8090` | あり。`publira-server`が呼び出します | 任意 |
 
 ワーカーは複数のレプリカで動かせます。どの定期ジョブも実行中は一意に扱われるので、2つのレプリカが同じジョブを同時に実行することはありません。繰り返し実行するジョブもワーカー自身がスケジュールするので、CronJobは要りません。サーバーとワーカーの各レプリカは、データベースのログインごとに接続プールを開きます。レプリカを増やすほど、データベースが受け付ける接続も多く必要になります。必要な接続数の計算は[接続プール](https://github.com/publira/publira/blob/main/server/README.md#connection-pools)にあります。
 
@@ -537,4 +538,4 @@ Amazon S3以外のストレージを使う場合は、`--endpoint`でそのURL�
 
 ## 次のステップ
 
-GatewayやIngressに求められる設定の全体は[リバースプロキシの設定](../4-edge/index.md)に、運用を始めてから監視すべきことは[監視](../../3-operations/11-monitoring.md)にあります。各プロセスが読む変数は[デプロイのリファレンス](https://github.com/publira/publira/blob/main/infra/deploy/README.md)にあります。追加のプロセスは、[追加のプロセスを有効にする](../2-installing.md#追加のプロセスを有効にする)の説明に従い、それぞれ上と同じようにDeploymentとServiceで動かします。
+GatewayやIngressに求められる設定の全体は[リバースプロキシの設定](../4-edge/index.md)に、運用を始めてから監視すべきことは[監視](../../3-operations/11-monitoring.md)にあります。各プロセスが読む変数は[デプロイのリファレンス](https://github.com/publira/publira/blob/main/infra/deploy/README.md)にあります。追加のプロセスは、[追加のプロセスを有効にする](../2-installing.md#追加のプロセスを有効にする)の説明に従い、それぞれ上と同じようにDeploymentとServiceで動かします。`image-processor`にはSecretを渡さず、リバースプロキシからのルートも作りません。メモリの上限は[同時に処理する画像の数に合わせて](../2-installing.md#image-processorによる画像処理サービス)決め、`publira-server`のPodからのポート`8090`だけを許可するNetworkPolicyを付けます。

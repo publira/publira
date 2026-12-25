@@ -8,11 +8,11 @@ source_updated: 2026-12-25
 
 이 페이지에서는 아무것도 없는 상태에서 시작해, 첫 관리자가 테넌트 콘솔에 로그인할 수 있는 상태까지 설치 환경을 만듭니다. 단계는 실행해야 하는 순서대로 나열되어 있으며 각 단계에서 무엇이 결정되는지 설명합니다. 각 프로세스가 읽는 환경 변수의 전체 목록과 `publiractl`의 모든 플래그는 각 단계에서 링크한 레퍼런스에 있습니다.
 
-여기서 다루는 것은 [개요](./1-overview.md)에서 설명한 가장 작은 설치 환경입니다. `web-storefront`, `web-admin`, `publira server`, `publira worker`로 이루어지며 `publiractl`로 관리합니다. 마지막의 [선택 프로세스 켜기](#선택-프로세스-켜기)에서 HTML 메일과 플랫폼 콘솔을 추가합니다.
+여기서 다루는 것은 [개요](./1-overview.md)에서 설명한 가장 작은 설치 환경입니다. `web-storefront`, `web-admin`, `publira server`, `publira worker`로 이루어지며 `publiractl`로 관리합니다. 마지막의 [선택 프로세스 켜기](#선택-프로세스-켜기)에서 HTML 메일, 플랫폼 콘솔, 이미지 처리 서비스를 추가합니다.
 
 ## 시작하기 전에
 
-모든 릴리스는 이미지를 GitHub Container Registry에 `ghcr.io/publira/<name>:<tag>`로 게시합니다. 태그는 릴리스의 버전, 즉 Git 태그에서 `v`를 뺀 것으로, `v0.1.0`이라면 `0.1.0`입니다. 게시되는 이미지는 `publira`, `publiractl`, `web-storefront`, `web-admin`이며, 선택 프로세스용으로 `web-platform`과 `email-renderer`가 있습니다. 이 이미지들은 공개되어 있으므로 호스트는 로그인 없이 이미지를 가져올 수 있고, 아무것도 빌드할 필요가 없습니다. 각 이미지는 `linux/amd64`와 `linux/arm64`용으로 게시되며, 그 밖의 플랫폼의 호스트에서는 가져올 이미지가 없습니다. 이 페이지의 예에서는 이미지를 `ghcr.io/publira/<name>:<tag>`로 표기합니다. `<tag>` 자리에는 설치하는 릴리스의 버전을 쓰세요. 태그의 번호 체계는 [릴리스](./10-releases.md)에서 설명합니다.
+모든 릴리스는 이미지를 GitHub Container Registry에 `ghcr.io/publira/<name>:<tag>`로 게시합니다. 태그는 릴리스의 버전, 즉 Git 태그에서 `v`를 뺀 것으로, `v0.1.0`이라면 `0.1.0`입니다. 게시되는 이미지는 `publira`, `publiractl`, `web-storefront`, `web-admin`이며, 선택 프로세스용으로 `web-platform`, `email-renderer`, `image-processor`가 있습니다. 이 이미지들은 공개되어 있으므로 호스트는 로그인 없이 이미지를 가져올 수 있고, 아무것도 빌드할 필요가 없습니다. 각 이미지는 `linux/amd64`와 `linux/arm64`용으로 게시되며, 그 밖의 플랫폼의 호스트에서는 가져올 이미지가 없습니다. 이 페이지의 예에서는 이미지를 `ghcr.io/publira/<name>:<tag>`로 표기합니다. `<tag>` 자리에는 설치하는 릴리스의 버전을 쓰세요. 태그의 번호 체계는 [릴리스](./10-releases.md)에서 설명합니다.
 
 코드를 변경하는 설치 환경이나 다른 플랫폼에서 실행하는 설치 환경은 실행하는 커밋의 [이미지 빌드 안내](https://github.com/publira/publira/blob/main/infra/docker/README.md)에 따라 직접 이미지를 빌드하고, 호스트가 이미지를 가져오는 곳에 푸시한 뒤, 이 페이지 전체에서 게시된 이미지 대신 그 이미지를 지정합니다.
 
@@ -140,7 +140,7 @@ docker run --rm -it \
 
 ## 선택 프로세스 켜기
 
-두 프로세스 모두 이미 서비스 중인 설치 환경에 추가할 수 있습니다. 어느 것도 자체 데이터를 갖지 않으므로, 켜려면 그 프로세스를 실행하고 환경 변수가 바뀌는 프로세스를 다시 시작하기만 하면 됩니다.
+어느 프로세스든 이미 서비스 중인 설치 환경에 추가할 수 있습니다. 어느 것도 자체 데이터를 갖지 않으므로, 켜려면 그 프로세스를 실행하고 환경 변수가 바뀌는 프로세스를 다시 시작하기만 하면 됩니다.
 
 ### `email-renderer`로 HTML 메일 보내기
 
@@ -156,6 +156,25 @@ docker run --rm -it \
 - `platform.example.com` 같은 호스트 이름을 정해 엣지를 가리키게 하고, 엣지에 그 인증서를 설정한 다음, [라우팅](./4-edge/index.md#라우팅)에서 설명하는 대로 다른 호스트와 같은 경로로 `web-platform`에 라우팅합니다. 샘플 구성에서는 이 호스트 이름을 `PUBLIRA_EDGE_PLATFORM_HOSTS`로 받습니다.
 
 플랫폼 콘솔을 열고 설정 화면에서 첫 운영자를 만듭니다. 이 운영자는 `publiractl setup`이 만든 테넌트 관리자와는 별개입니다. 플랫폼 콘솔은 자체 계정을 가지며, 설정 화면은 첫 계정이 생길 때까지 표시됩니다. 이 화면에서 선택한 언어는 `publiractl setup`이 저장한 것을 대신해 플랫폼의 기본 로케일이 되며, 시간대도 마찬가지입니다. 시간대는 브라우저의 시간대로 미리 채워집니다. 이 화면은 기본 통화도 묻는데, `publiractl setup`이 저장한 통화로 미리 채워지므로 그대로 두면 그 값이 유지됩니다. 그 밖의 설정은 모두 유지되며, 플랫폼 콘솔과 함께 `publiractl`도 계속 사용할 수 있습니다.
+
+### `image-processor`로 이미지 처리 서비스 실행하기
+
+`image-processor`는 이미지를 별도의 프로세스에서 변환합니다. 업로드된 파일을 디코딩하는 네이티브 코덱을 `publira server`와 분리해 실행하기 위한 것입니다. 이 서비스를 호출하는 것은 `publira server`뿐이며, `PUBLIRA_IMAGE_PROCESSOR_URL`로 서비스의 주소를 지정하면 호출하기 시작합니다. 자세한 내용은 [`publira server` 레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)에 있습니다. 이 환경 변수가 없으면 서비스가 실행 중이든 아니든 `publira server`가 모든 이미지를 직접 변환합니다. 실행하려면 다음을 수행하세요.
+
+- `ghcr.io/publira/image-processor:<tag>`를 인수 없이 시작합니다. 포트 `8090`에서 요청을 받습니다.
+- `publira server`만 접근할 수 있게 합니다. 누가 보냈는지 확인하지 않고 받은 것을 모두 변환하므로, 사설 네트워크 안에 두고 엣지에서 절대 라우팅하지 마세요.
+- 시크릿도, 데이터베이스 URL도, 오브젝트 스토리지의 자격 증명도 주지 않습니다. 처리할 이미지는 모두 요청에 담겨 오고, 서비스는 아무것도 저장하지 않습니다.
+- 동시에 처리하는 이미지 수에 맞춰 메모리를 할당합니다.
+
+동시에 처리하는 이미지 수는 `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`이며, 설정하지 않으면 사용할 수 있는 CPU 수와 같습니다. 그 수를 넘어 대기시키는 요청 수는 `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`이며, 설정하지 않으면 32입니다. 둘을 모두 넘는 요청은 거부됩니다. 이 두 값이 메모리의 상한을 정합니다.
+
+```text
+concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
+```
+
+동시 처리 수(concurrency)가 2이고 대기 수(queue depth)가 8이면 상한은 4.25GiB입니다. 1.5GiB는 받아들이는 가장 큰 이미지인 4,000만 화소 이미지가 사용할 수 있는 양이며, 600만 화소의 에피소드 페이지는 그 10분의 1 정도를 사용합니다. 따라서 상한보다 적은 메모리를 할당해도 되지만, 이미지를 처리하다 할당량을 넘으면 플랫폼이 프로세스를 강제 종료하고 그 프로세스가 가지고 있던 요청은 모두 실패합니다. CPU가 많은 호스트에서 작은 컨테이너를 실행한다면 기본값으로 두지 말고 동시 처리 수를 줄이세요.
+
+같은 포트에서 `/livez`와 `/readyz`에 응답하고 트레이스도 내보내며, 이는 [모니터링](../3-operations/11-monitoring.md)에서 설명합니다. 포트 등 그 밖의 환경 변수는 [서비스 레퍼런스](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)에 있습니다.
 
 ## 다음 단계
 
