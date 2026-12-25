@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs e2e-test.sh against stubbed `adb`, `flutter`, and `dart`, and checks
 # which address each kind of device is given, whether the E2E stack's port
-# is reversed onto it, and which artifacts a failing run collects from it.
+# is reversed onto it, whether its error dialogs are hidden, and which
+# artifacts a failing run collects from it.
 # CI's mobile E2E only ever runs on an emulator, so the physical-device and
 # Linux desktop paths are exercised here and nowhere else.
 set -euo pipefail
@@ -111,6 +112,11 @@ if grep -q "PUBLIRA_BASE_URL=http://127.0.0.1:${port}" "${log}"; then
 else
   fail "a physical device was given another address: $(cat "${log}")"
 fi
+if grep -q ' settings put ' "${log}"; then
+  fail "a physical device had its settings changed: $(cat "${log}")"
+else
+  pass "a physical device keeps its settings"
+fi
 
 run_on emulator-5554
 if grep -q ' reverse ' "${log}"; then
@@ -122,6 +128,11 @@ if grep -q "PUBLIRA_BASE_URL=http://10.0.2.2:${port}" "${log}"; then
   pass "an emulator is given 10.0.2.2"
 else
   fail "an emulator was given another address: $(cat "${log}")"
+fi
+if [[ "$(grep -oE '(hide_error_dialogs 1|CLOSE_SYSTEM_DIALOGS|^flutter test)' "${log}")" == $'hide_error_dialogs 1\nCLOSE_SYSTEM_DIALOGS\nflutter test' ]]; then
+  pass "an emulator has its error dialogs hidden, then closed, before flutter test"
+else
+  fail "an emulator did not have its error dialogs hidden before flutter test: $(cat "${log}")"
 fi
 
 run_on linux

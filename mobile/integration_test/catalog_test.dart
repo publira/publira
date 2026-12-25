@@ -53,6 +53,7 @@ import '../test/support/live_api_precondition.dart';
 import '../test/support/pump_until.dart';
 import '../test/support/tap.dart';
 import '../test/support/tooltip.dart';
+import '../test/support/window_focus_precondition.dart';
 import 'support/artifacts.dart';
 import 'support/test_app.dart';
 import 'support/two_step.dart';
@@ -282,6 +283,8 @@ void main() {
   // finder that has nothing to do with the miss. Failing at the tap is what
   // names the row that was not on screen.
   WidgetController.hitTestWarningShouldBeFatal = true;
+
+  setUpAll(expectWindowFocus);
 
   group('fixture public API', () {
     late ConnectFixtureServer server;

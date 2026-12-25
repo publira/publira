@@ -42,6 +42,20 @@ mobile_bind_device_port "${device}" "${PUBLIRA_E2E_PUBLIC_API_PORT}"
 export PUBLIRA_BASE_URL="${PUBLIRA_BASE_URL:-http://${host_address}:${PUBLIRA_E2E_PUBLIC_API_PORT}}"
 export PUBLIRA_TENANT_HOST="${PUBLIRA_TENANT_HOST:-localhost:${PUBLIRA_E2E_EDGE_PORT}}"
 
+# The error dialog of another package, such as a launcher slow to start on a
+# loaded runner, takes the window focus from the app for the rest of the run,
+# and Android refuses the clipboard to an app without it. Hidden, the package
+# that stopped responding is killed instead, the app under test included, which
+# fails the run. The broadcast closes a dialog already on screen.
+hide_emulator_error_dialogs() {
+  adb -s "${device}" shell settings put global hide_error_dialogs 1
+  adb -s "${device}" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
+}
+
+if [[ "${device}" == emulator-* ]]; then
+  hide_emulator_error_dialogs
+fi
+
 # Whether the device gets an HTTP answer from the API port on the host.
 device_reaches_api() {
   # Drain the response so adb can finish writing even after the status line.
