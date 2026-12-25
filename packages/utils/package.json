@@ -91,6 +91,18 @@
       "types": "./dist/form-data.d.mts",
       "default": "./dist/form-data.mjs"
     },
+    "./bounded-body": {
+      "types": "./dist/bounded-body.d.mts",
+      "default": "./dist/bounded-body.mjs"
+    },
+    "./provider-credential-form": {
+      "types": "./dist/provider-credential-form.d.mts",
+      "default": "./dist/provider-credential-form.mjs"
+    },
+    "./secret-update": {
+      "types": "./dist/secret-update.d.mts",
+      "default": "./dist/secret-update.mjs"
+    },
     "./field-errors": {
       "types": "./dist/field-errors.d.mts",
       "default": "./dist/field-errors.mjs"

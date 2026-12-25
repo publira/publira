@@ -1,7 +1,7 @@
+import { readBoundedBody } from "@publira/utils/bounded-body";
 import { NextResponse } from "next/server";
 
 import { apiClient } from "#lib/api-client";
-import { readBoundedBody } from "#lib/bounded-body";
 import { answerWebhook, parseWebhookPath } from "#lib/webhook";
 
 /**

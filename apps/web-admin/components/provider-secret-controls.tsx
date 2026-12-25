@@ -1,10 +1,9 @@
 import * as Field from "@publira/ui-components/field";
+import * as ProviderCredential from "@publira/ui-components/provider-credential";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-
-import * as ProviderCredential from "./provider-credential";
 
 /**
  * A write-only secret a provider declares, inside its `ProviderCredential`: a

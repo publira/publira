@@ -3,13 +3,13 @@ import {
   Code,
   ConnectError,
 } from "@publira/api-client/errors";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { getMessagesFor } from "./messages";
 import {
   SECRET_UPDATE_MODE_REPLACE,
   SECRET_UPDATE_MODE_UNCHANGED,
-} from "./secret-update";
+} from "@publira/utils/secret-update";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getMessagesFor } from "./messages";
 import {
   settingsErrorInfo,
   settingsFieldViolation,

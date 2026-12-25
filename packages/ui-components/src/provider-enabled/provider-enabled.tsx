@@ -1,11 +1,12 @@
 "use client";
 
-import { Checkbox } from "@publira/ui-components/checkbox";
-import * as Field from "@publira/ui-components/field";
-import { Input } from "@publira/ui-components/input";
-import type { InputProps } from "@publira/ui-components/input";
 import { createContext, use, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
+
+import { Checkbox } from "../checkbox/checkbox";
+import { FieldLabel } from "../field/field";
+import { Input } from "../input/input";
+import type { InputProps } from "../input/input";
 
 interface ProviderEnabledContextValue {
   enabled: boolean;
@@ -15,7 +16,7 @@ interface ProviderEnabledContextValue {
 const ProviderEnabledContext =
   createContext<ProviderEnabledContextValue | null>(null);
 
-const useProviderEnabledState = () => {
+export const useProviderEnabledState = (): ProviderEnabledContextValue => {
   const context = use(ProviderEnabledContext);
 
   if (!context) {
@@ -32,13 +33,13 @@ const useProviderEnabledState = () => {
  * required credential has to be entered. Seeded once per mount; the form keys
  * it by the saved settings.
  */
-const ProviderEnabled = ({
+export const ProviderEnabled = ({
   children,
   initialEnabled,
 }: {
   children: ReactNode;
   initialEnabled: boolean;
-}) => {
+}): JSX.Element => {
   const [enabled, setEnabled] = useState(initialEnabled);
   const context = useMemo(() => ({ enabled, setEnabled }), [enabled]);
 
@@ -48,7 +49,11 @@ const ProviderEnabled = ({
 };
 
 /** The checkbox the form posts as `enabled`, with `children` beside it. */
-const ProviderEnabledCheckbox = ({ children }: { children: ReactNode }) => {
+export const ProviderEnabledCheckbox = ({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element => {
   const { enabled, setEnabled } = useProviderEnabledState();
 
   return (
@@ -60,25 +65,19 @@ const ProviderEnabledCheckbox = ({ children }: { children: ReactNode }) => {
 };
 
 /** A setting's label, marked required while the provider is on. */
-const ProviderEnabledRequiredLabel = ({
+export const ProviderEnabledRequiredLabel = ({
   children,
 }: {
   children: ReactNode;
-}) => (
-  <Field.Label required={useProviderEnabledState().enabled}>
+}): JSX.Element => (
+  <FieldLabel required={useProviderEnabledState().enabled}>
     {children}
-  </Field.Label>
+  </FieldLabel>
 );
 
 /** A setting the provider needs once it is on, required from then. */
-const ProviderEnabledRequiredInput = (props: Omit<InputProps, "required">) => (
+export const ProviderEnabledRequiredInput = (
+  props: Omit<InputProps, "required">
+): JSX.Element => (
   <Input {...props} required={useProviderEnabledState().enabled} />
 );
-
-export {
-  ProviderEnabled as Root,
-  ProviderEnabledCheckbox as Checkbox,
-  ProviderEnabledRequiredInput as RequiredInput,
-  ProviderEnabledRequiredLabel as RequiredLabel,
-  useProviderEnabledState as useState,
-};

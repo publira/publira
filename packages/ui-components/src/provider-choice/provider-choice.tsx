@@ -1,8 +1,9 @@
 "use client";
 
-import { Select } from "@publira/ui-components/select";
 import { createContext, use, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
+
+import { Select } from "../select/select";
 
 interface ProviderChoiceContextValue {
   credentialsProvider: string;
@@ -31,7 +32,7 @@ const useProviderChoice = () => {
  * webhook URL are shown. Seeded once per mount; the form keys it by the saved
  * settings.
  */
-const ProviderChoice = ({
+export const ProviderChoice = ({
   children,
   credentialsProvider,
   initialProvider,
@@ -40,7 +41,7 @@ const ProviderChoice = ({
   /** The provider whose credentials are stored, or empty when none are. */
   credentialsProvider: string;
   initialProvider: string;
-}) => {
+}): JSX.Element => {
   const [provider, setProvider] = useState(initialProvider);
 
   const context = useMemo(
@@ -54,11 +55,11 @@ const ProviderChoice = ({
 };
 
 /** The select, posted as `provider`. Each option is the provider's own name. */
-const ProviderChoiceSelect = ({
+export const ProviderChoiceSelect = ({
   providers,
 }: {
   providers: readonly { displayName: string; id: string }[];
-}) => {
+}): JSX.Element => {
   const { provider, setProvider } = useProviderChoice();
 
   return (
@@ -78,29 +79,26 @@ const ProviderChoiceSelect = ({
 };
 
 /** Renders its children while `provider` is the one chosen. */
-const ProviderChoicePanel = ({
+export const ProviderChoicePanel = ({
   children,
   provider,
 }: {
   children: ReactNode;
   provider: string;
-}) => (useProviderChoice().provider === provider ? children : null);
+}): ReactNode => (useProviderChoice().provider === provider ? children : null);
 
 /**
  * Renders its children while the chosen provider is not the one whose
  * credentials are stored, which a save would clear.
  */
-const ProviderChoiceChangeNotice = ({ children }: { children: ReactNode }) => {
+export const ProviderChoiceChangeNotice = ({
+  children,
+}: {
+  children: ReactNode;
+}): ReactNode => {
   const { credentialsProvider, provider } = useProviderChoice();
 
   return credentialsProvider !== "" && provider !== credentialsProvider
     ? children
     : null;
-};
-
-export {
-  ProviderChoice as Root,
-  ProviderChoiceChangeNotice as ChangeNotice,
-  ProviderChoicePanel as Panel,
-  ProviderChoiceSelect as Select,
 };

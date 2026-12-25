@@ -2,7 +2,7 @@
 title: Email
 description: Set the SMTP account the install sends mail through, let a tenant send through its own, and control what the mail looks like and where its links lead.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 The install sends mail for its readers, for each tenant's staff, and for the Platform Console's operators. All of it is sent by `publira worker`, through an SMTP server you provide: `publiractl setup` saved the platform's SMTP account, and a tenant can save one of its own. This page covers both, how to test them, and the settings that decide how a mail looks and where its links go.
@@ -23,7 +23,7 @@ The last three reach a reader the way their notification preferences choose: eac
 
 The worker queues every mail and retries one it could not send, waiting twice as long after each failure: one second, then two, then four, up to an hour between attempts. After the sixteenth failed attempt, about four hours after the first, it gives the mail up, and the worker does not send it again on its own. An outage of the SMTP server longer than that, or of `email-renderer` once it is on, therefore stops the mail queued during it rather than only delaying it. `PUBLIRA_OUTBOX_MAX_ATTEMPTS` on `publira worker` sets the number of attempts; each one past the sixteenth adds an hour. Mail that only a change of settings can send is not given up: while the SMTP settings it goes through are not saved, or hold a password no key in `PUBLIRA_SECRET_ENCRYPTION_KEYS` opens, the worker looks at it again every ten minutes without spending an attempt, and sends it once the settings are put right.
 
-A mail its address can never receive is not retried for that address, and not counted as given up. When the SMTP server refuses the address for good, with a `5xx` reply such as `550` for a mailbox that does not exist, or the address is not an email address at all, the worker logs a warning and drops that mail. A notification goes further: the worker records the address as one that does not take mail, and mails that reader no notification again, neither on a retry of the same one nor for a later one. The record is cleared when the reader follows a password reset link mailed to that address, or changes to another address. Every other mail to that reader, such as a password reset, is still sent. The mail telling a tenant's staff about a new contact message does not stop at such an address: the worker goes on to try every other Tenant admin, and an attempt repeated after it failed for one of them does not mail the others a second time. The one exception is an admin whose mail the SMTP server accepted just as the worker failed to record that it had: the worker cannot tell that mail from one never sent, so it sends it again. A refusal the server marks as temporary, a `4xx` reply such as `452` for a full mailbox, is retried like any other failure.
+A mail its address can never receive is not retried for that address, and not counted as given up. When the SMTP server refuses the address for good, with a `5xx` reply such as `550` for a mailbox that does not exist, or the address is not an email address at all, the worker logs a warning and drops that mail. A notification goes further: the worker records the address as one that does not take mail, and mails that reader no notification again, neither on a retry of the same one nor for a later one. The record is cleared when the reader follows a password reset link mailed to that address, or changes to another address. Every other mail to that reader, such as a password reset, is still sent. A mail provider that takes every mail and finds out about the mailbox afterwards refuses nothing here, and reports it later instead, as [Bounce and complaint reports](#bounce-and-complaint-reports) describes. The mail telling a tenant's staff about a new contact message does not stop at such an address: the worker goes on to try every other Tenant admin, and an attempt repeated after it failed for one of them does not mail the others a second time. The one exception is an admin whose mail the SMTP server accepted just as the worker failed to record that it had: the worker cannot tell that mail from one never sent, so it sends it again. A refusal the server marks as temporary, a `4xx` reply such as `452` for a full mailbox, is retried like any other failure.
 
 Each mail given up on is logged by the worker as `outbox event dead`, and counted in the `publira.outbox.events.dead` metric when the worker exports OpenTelemetry metrics, so alert on either. Once the SMTP server is back, `publiractl outbox requeue` sends those mails again, as [Seeing what was given up](./10-scheduled-jobs.md#seeing-what-was-given-up) describes. A password reset, a confirmation mail, and an administrator invitation cannot be sent again, because the mail no longer holds its link: a reader asks for a new password reset or confirmation mail, and an administrator invitation is resent, as [A tenant's staff](./3-tenant-staff.md) describes. Nor can the notice that someone tried to sign up with an address that already has an account, because the mail no longer holds the address it was sent to; it asks nothing of the reader, so nothing takes its place.
 
@@ -88,6 +88,46 @@ publiractl smtp show
 `smtp set` saves the flags it is given over the saved settings and keeps every other one, so name only what changes. An empty value clears its setting: `--reply-to ""` sends replies to the sender again, and `--username ""` sends without signing in and removes the saved password. While the host, port, username, and encryption stay as they were saved, it keeps the saved password when none is given; with any other, it is refused until the password is given. When the settings were saved by someone else after `smtp set` read them, it saves nothing and says so; run it again to apply your flags over theirs.
 
 The worker reads the settings for every mail it sends, so a save applies to the next mail, with no restart. Each save and each test is recorded in **Audit logs**.
+
+### Bounce and complaint reports
+
+Amazon SES, SendGrid, and Mailgun take a mail first and deliver it afterwards, so they find out that a mailbox does not exist only once the SMTP server has already accepted the mail. Each of them can report such a bounce to a URL, and a reader who marks a mail as spam as well. Turn the reports on when the platform's account is with one of the three: a sender that keeps mailing such addresses loses its reputation, and in the end its account.
+
+Once they are on, a report about a notification stops the notifications mailed to the reader that mail was sent to, and to nobody else. When readers of several tenants share an address, the others go on being mailed.
+
+| The report | Notifications are mailed again once the reader |
+| --- | --- |
+| The mail bounced for good | Follows a password reset link mailed to that address, or changes to another address |
+| The reader marked the mail as spam | Changes to another address |
+
+Every other mail to that reader, such as a password reset, is still sent. A bounce that may pass, such as a full mailbox, changes nothing, and neither does a report about a mail sent more than 30 days ago. Mail that went out through a tenant's own SMTP account is not covered: only the provider that delivered a mail can report on it, and these settings are for the platform's.
+
+The settings are in the Platform Console, in **Bounce and complaint reports** under **Services** › **Email**. Choose the **Mail provider**, tick **Enable** beside **Act on the reports**, enter the credentials that provider's reports are checked with, and choose **Save**. **Webhook URL** is the address to register with the provider, which the sections below take one at a time.
+
+![Bounce and complaint reports with Amazon SES chosen: Mail provider, Act on the reports, Webhook token, SNS topic ARN, Webhook URL, and Save.](./email-bounce-reports.png)
+
+The provider posts from the internet to the Platform Console's host. When only your operators' network reaches that host, let requests to `/api/v1/webhook/mail-events/` through from any address, as [Webhooks](../2-deployments/4-edge/index.md#webhooks) describes. The path needs no sign-in, and a report that does not carry the saved credentials is refused.
+
+A saved secret is shown only by its first and last characters; **Change** replaces it. Saving with another provider deletes the credentials of the one before. An Operator or a Super admin can save, and each save is recorded in **Audit logs**.
+
+#### Amazon SES
+
+1. In Amazon SNS, create a standard topic, such as `publira-mail-events`, in the region SES sends from.
+2. In Amazon SES, open the identity the from address belongs to, and choose that topic for both **Bounce feedback** and **Complaint feedback**, with **Include original email headers** on for each. Publira finds the reader by a header of the mail, so a report without the headers does nothing.
+3. In the Platform Console, choose **Amazon SES** and tick **Enable**. Make up a random string of at least 32 characters, such as with `openssl rand -hex 32`, enter it as **Webhook token**, enter the topic's ARN as **SNS topic ARN**, and choose **Save**.
+4. In SNS, create a subscription to the topic with the protocol **HTTPS** and the **Webhook URL** as its endpoint, the token in place of `<token>`. Leave **Enable raw message delivery** cleared. The subscription turns **Confirmed** within a minute; if it stays **Pending confirmation**, check the token and the topic, save, and choose **Request confirmation** on it.
+
+#### SendGrid
+
+1. In the Platform Console, choose **SendGrid** and copy the **Webhook URL**.
+2. In SendGrid, create an Event Webhook that posts **Bounced** and **Spam Reports** to that URL, turn on its signature verification, and copy the verification key it shows.
+3. In the Platform Console, enter the key as **Verification key**, tick **Enable**, and choose **Save**.
+
+#### Mailgun
+
+1. In Mailgun, copy the **HTTP webhook signing key** from **API Security** in the settings. For a domain on a subaccount, the subaccount's key and the primary account's both work.
+2. In the Platform Console, choose **Mailgun**, enter the key as **HTTP webhook signing key**, tick **Enable**, and choose **Save**.
+3. In Mailgun, add the **Webhook URL** to the sending domain as the webhook for **Permanent Failure** and for **Spam Complaints**.
 
 ## A tenant's own SMTP account
 

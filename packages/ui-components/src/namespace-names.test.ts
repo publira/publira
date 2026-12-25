@@ -18,6 +18,9 @@ import * as LocaleSwitcher from "./locale-switcher";
 import * as MultiCombobox from "./multi-combobox";
 import * as PasswordInput from "./password-input";
 import * as Popover from "./popover";
+import * as ProviderChoice from "./provider-choice";
+import * as ProviderCredential from "./provider-credential";
+import * as ProviderEnabled from "./provider-enabled";
 import * as SectionError from "./section-error";
 import * as SectionErrorCatch from "./section-error-fallback";
 import * as Table from "./table";
@@ -41,6 +44,9 @@ const namespaces = {
   MultiCombobox,
   PasswordInput,
   Popover,
+  ProviderChoice,
+  ProviderCredential,
+  ProviderEnabled,
   SectionError,
   SectionErrorCatch,
   Table,

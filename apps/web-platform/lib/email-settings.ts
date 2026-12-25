@@ -12,6 +12,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { SECRET_UPDATE_MODE_UNCHANGED } from "@publira/utils/secret-update";
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
@@ -25,7 +26,6 @@ import type { PlatformSmtpSettings } from "./email-settings-shared";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { SECRET_UPDATE_MODE_UNCHANGED } from "./secret-update";
 import { resolveAccessToken } from "./session";
 import { platformSettingsFailureMessage } from "./settings-error";
 import { stepUpCallOptions } from "./step-up";

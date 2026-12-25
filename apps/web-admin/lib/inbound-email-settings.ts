@@ -16,6 +16,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import type { ProviderCredentialUpdate } from "@publira/utils/provider-credential-form";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -24,7 +25,6 @@ import type {
   TenantInboundEmailSettings,
 } from "./inbound-email-settings-shared";
 import { getMessagesFor } from "./messages";
-import type { ProviderCredentialUpdate } from "./provider-credential-form";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";

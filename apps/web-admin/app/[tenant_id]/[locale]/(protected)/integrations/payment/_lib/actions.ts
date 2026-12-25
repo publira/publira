@@ -3,6 +3,8 @@
 import type { Locale } from "@publira/i18n";
 import { toFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
+import { toProviderCredentialUpdates } from "@publira/utils/provider-credential-form";
+import { SECRET_UPDATE_MODE_REPLACE } from "@publira/utils/secret-update";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
@@ -24,7 +26,6 @@ import {
   tenantPaymentSettingsCacheTag,
   upsertTenantPaymentProvider,
 } from "#lib/payment-settings";
-import { toProviderCredentialUpdates } from "#lib/provider-credential-form";
 import { getTenantCurrency, tenantSiteCacheTag } from "#lib/public-api";
 import {
   isReauthenticationRequired,
@@ -36,7 +37,6 @@ import {
   secretKeySchema,
   toSecretKeyUpdate,
 } from "#lib/secret-key-form";
-import { SECRET_UPDATE_MODE_REPLACE } from "#lib/secret-update";
 import {
   checkServiceAccountKey,
   MAX_SERVICE_ACCOUNT_KEY_BYTES,

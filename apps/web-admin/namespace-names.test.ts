@@ -36,9 +36,6 @@ import * as ImageCropDialog from "./components/image-crop/crop-dialog";
 import * as MfaEnrollment from "./components/mfa-enrollment";
 import * as NotificationBell from "./components/notification-bell";
 import * as PaginationFooter from "./components/pagination-controls";
-import * as ProviderChoice from "./components/provider-choice";
-import * as ProviderCredential from "./components/provider-credential";
-import * as ProviderEnabled from "./components/provider-enabled";
 import * as SecretKey from "./components/secret-key";
 import * as Sortable from "./components/sortable-list";
 import * as SubmitGate from "./components/submit-gate";
@@ -72,9 +69,6 @@ const namespaces = {
   PaginationFooter,
   PasskeyAddition,
   PolicyOverride,
-  ProviderChoice,
-  ProviderCredential,
-  ProviderEnabled,
   ReaderIconPolicySelection,
   RefundDraft,
   RoyaltyCloseMode,

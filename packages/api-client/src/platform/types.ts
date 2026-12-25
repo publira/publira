@@ -52,5 +52,11 @@ export type { EndUser } from "../gen/publira/platform/v1/user_pb.js";
 
 export type { PlatformWebPushSettings } from "../gen/publira/platform/v1/webpush_pb.js";
 
+// The types.v1 messages the platform mail event settings service returns.
+export type {
+  MailEventProvider,
+  MailEventSettings,
+} from "../gen/publira/types/v1/mail_event_pb.js";
+
 // A types.v1 message the platform policy service returns.
 export type { RetentionPeriods } from "../gen/publira/types/v1/types_pb.js";

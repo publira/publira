@@ -19,7 +19,9 @@ export type SecretFormMode = (typeof SECRET_FORM_MODES)[number];
  * secret, so a field a disabled fieldset left out, or a tampered one, never
  * removes it.
  */
-export const secretFormModeSchema = z.enum(SECRET_FORM_MODES).catch("keep");
+export const secretFormModeSchema: z.ZodType<SecretFormMode, unknown> = z
+  .enum(SECRET_FORM_MODES)
+  .catch("keep");
 
 /**
  * The mode as the API takes it. Only "clear" removes a stored secret: a

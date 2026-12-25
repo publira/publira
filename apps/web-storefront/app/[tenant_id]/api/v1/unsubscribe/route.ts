@@ -1,10 +1,10 @@
 import { ConnectError } from "@publira/api-client/errors";
+import { readBoundedBody } from "@publira/utils/bounded-body";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { tenantIdSchema } from "#lib/auth-input";
-import { readBoundedBody } from "#lib/bounded-body";
 import {
   unsubscribeNotificationEmail,
   unsubscribeTokenSearchParamSchema,

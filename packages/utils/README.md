@@ -18,6 +18,9 @@ The package that provides the shared frontend utilities.
 | `@publira/utils/static-param-placeholder` | `STATIC_PARAM_PLACEHOLDER` and `createPlaceholderStaticParams`, free of `next/navigation` so a Route Handler can import them |
 | `@publira/utils/next-static-params` | The same, plus `guardPlaceholder` for Server Components |
 | `@publira/utils/form-data` | `toFormDataInput`, which turns `FormData` into an object zod can validate |
+| `@publira/utils/secret-update` | What a form did with a stored secret (`SecretFormMode`, `secretFormModeSchema`), the API's `SecretUpdateMode` values, and `toSecretUpdateMode` between the two |
+| `@publira/utils/provider-credential-form` | `toProviderCredentialUpdates`, which reads what the `ProviderCredential` of `@publira/ui-components` posted for each field a provider declares |
+| `@publira/utils/bounded-body` | `readBoundedBody`, a request body read no further than a bound the Route Handler gives |
 | `@publira/utils/password` | `PASSWORD_MIN_LENGTH` and `PASSWORD_MAX_BYTES`, the length the API holds a password being set to, and `isPasswordTooShort` / `isPasswordTooLong`, which count it the way the server does: code points for the minimum, UTF-8 bytes for the maximum |
 | `@publira/utils/field-errors` | `toFieldErrors` / `toFormErrorMessage` / `validationErrorMessage(locale)`, which map a `safeParse` failure into a Server Action's ActionState shape |
 | `@publira/utils/cached-read` | `cachedReadFailure` / `dropFailedCacheEntry`, which return a failed `"use cache"` read as a value and keep that failure out of the cache, and `CachedRead` / `settleCachedRead` for a session's read, which reports a session the API rejected as a value and answers every other failure |

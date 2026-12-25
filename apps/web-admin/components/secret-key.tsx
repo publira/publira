@@ -3,10 +3,9 @@
 import { Button } from "@publira/ui-components/button";
 import { Input } from "@publira/ui-components/input";
 import { Textarea } from "@publira/ui-components/textarea";
+import type { SecretFormMode } from "@publira/utils/secret-update";
 import { createContext, use, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-
-import type { SecretFormMode } from "#lib/secret-update";
 
 interface SecretKeyContextValue {
   accept?: string;

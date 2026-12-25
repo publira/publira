@@ -9268,6 +9268,70 @@
       "section_error": "設定を表示できませんでした",
       "locale_required": "言語を選択してください。",
       "locale_save_failed": "既定言語の保存に失敗しました。時間をおいて再試行してください。",
+      "mail_events": {
+        "title": "不達・迷惑メール報告",
+        "description": "メールが恒久的な不達になったことや、読者が迷惑メールに指定したことをメールのプロバイダーが報告すると、その読者への通知メールを停止します。上のSMTP設定でメールを送信するすべてのテナントが対象です。",
+        "provider": "メールのプロバイダー",
+        "provider_description": "上のSMTP設定の接続先のサービスを選びます。メールについて報告できるのは、そのメールを配信したサービスだけです。",
+        "provider_change_warning": "別のプロバイダーで保存すると、{$provider}の保存済みの認証情報は削除されます。",
+        "enabled": "報告を反映する",
+        "enabled_checkbox": "有効化",
+        "enabled_description": "オフのときは、報告を受け取っても何もしません。送信中にSMTPサーバーが拒否したアドレスは、オフのときも記録されます。",
+        "fields": {
+          "mailgun": {
+            "webhook_signing_key": "HTTP Webhook署名キー"
+          },
+          "sendgrid": {
+            "verification_key": "検証キー"
+          },
+          "ses": {
+            "topic_arn": "SNSトピックARN",
+            "webhook_token": "Webhookトークン"
+          }
+        },
+        "field_sources": {
+          "mailgun": {
+            "webhook_signing_key": "Mailgun管理画面のSettings → API Securityに表示されるHTTP webhook signing keyです。署名が一致しない報告は拒否されます。"
+          },
+          "sendgrid": {
+            "verification_key": "SendGridのEvent Webhookで署名の検証を有効にすると表示されるキーです。公開鍵なので、保存後もこの画面に表示されます。"
+          },
+          "ses": {
+            "topic_arn": "Amazon SESが不達と迷惑メールの報告を発行するSNSトピックのARN (arn:aws:sns:us-east-1:123456789012:publira-mail-eventsなど) です。ほかのトピックからの報告は拒否されます。",
+            "webhook_token": "ご自身で決める{$length :integer}文字以上のランダムな文字列です。SNSは下のWebhook URLのパスワードとして報告のたびにこれを送り返し、これを含まない報告は拒否されます。"
+          }
+        },
+        "secret_change": "変更する",
+        "secret_change_cancel": "変更を取り消す",
+        "secret_description": "入力した値は保存後に表示しません。登録済みの値は先頭と末尾を除いてマスキングされます。",
+        "webhook_url": "Webhook URL",
+        "copy_webhook_url": "Webhook URLをコピー",
+        "webhook_url_mailgun_description": "Mailgunで、送信ドメインのPermanent FailureとSpam ComplaintsのWebhookにこのURLを追加してください。",
+        "webhook_url_sendgrid_description": "SendGridで、BouncedとSpam ReportsをこのURLに送信するEvent Webhookを作成し、署名の検証を有効にしてください。",
+        "webhook_url_ses_description": "Amazon SESで、送信に使うIDのBounce feedbackとComplaint feedbackにSNSトピックを選び、どちらもInclude original email headersを有効にしてください。先にこの設定を保存してから、トピックにHTTPSのサブスクリプションを作成し、<token>の部分をWebhookトークンに置き換えたこのURLをエンドポイントに指定します。raw message deliveryはオフのままにします。",
+        "webhook_url_description": "{$provider}に、不達と迷惑メールの報告先としてこのURLを登録してください。",
+        "webhook_url_reachability": "プロバイダーはインターネットからこのURLに送信します。プラットフォーム管理画面を自社のネットワークだけに公開しているときは、このURLのパスへの接続を許可してください。",
+        "saved": "不達・迷惑メール報告の設定を保存しました。",
+        "load_failed": "不達・迷惑メール報告の設定を読み込めませんでした。時間をおいて再試行してください。",
+        "save_failed": "不達・迷惑メール報告の設定を保存できませんでした。時間をおいて再試行してください。",
+        "save_conflict": "別のオペレーターが不達・迷惑メール報告の設定を変更したため、保存されませんでした。画面を再読み込みして再試行してください。",
+        "status": {
+          "disabled": "無効",
+          "disabled_description": "設定は保存されていますが、報告を受け取っても何もしません。",
+          "incomplete": "設定不足",
+          "incomplete_description": "有効になっていますが、必須の認証情報が足りないため、報告を受け取っても何もしません。",
+          "ready": "利用可能",
+          "ready_description": "恒久的な不達になった読者と、迷惑メールに指定した読者には、通知メールを送信しません。",
+          "unset": "未設定",
+          "unset_description": "プロバイダーを選んで有効にすると、不達や迷惑メールの報告があった読者への通知メールを停止できます。"
+        },
+        "validation": {
+          "field_required": "有効にするには、この値を入力してください。",
+          "provider_invalid": "メールのプロバイダーを選んでください。",
+          "credentials_required": "メールのプロバイダーの必須の認証情報を入力してください。",
+          "credentials_too_short": "メールのプロバイダーが指定する最小文字数を満たす認証情報を入力してください。"
+        }
+      },
       "mfa": {
         "title": "2段階認証",
         "description": "パスワードに加えて、認証アプリのコードの入力を求めます。",

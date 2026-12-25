@@ -6,10 +6,10 @@ import type { RequestOptions } from "node:https";
 import { isIP } from "node:net";
 import { Readable } from "node:stream";
 
+import { readBoundedBody } from "@publira/utils/bounded-body";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { readBoundedBody } from "./bounded-body";
 import type { GoogleTagGateway } from "./google-tag-gateway";
 import { resolvePublicAddress } from "./public-address";
 

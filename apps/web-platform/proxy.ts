@@ -176,5 +176,10 @@ export const proxy = async (request: NextRequest) =>
   applyStrictTransportSecurity(request, await routeRequest(request));
 
 export const config = {
-  matcher: ["/((?!api/v1/revalidate(?:/|$)|_next/static|_next/image).*)"],
+  // The mail event webhook is left out because a provider has no session, and
+  // because Next.js copies the body of every request the proxy sees before the
+  // route bounds it.
+  matcher: [
+    "/((?!api/v1/revalidate(?:/|$)|api/v1/webhook/mail-events/|_next/static|_next/image).*)",
+  ],
 };

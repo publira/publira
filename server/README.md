@@ -359,7 +359,7 @@ There are two endpoints, one for each kind of relay a tenant's mail goes out thr
 | A tenant's own SMTP settings | `AdminMailEventSettingsService`, in `tenant_mail_event_config` | `NotificationService.ProcessMailEventWebhook` |
 | The platform's SMTP settings, shared by every other tenant | `PlatformMailEventSettingsService`, in `platform_mail_event_config` | `PlatformMailEventWebhookService.ProcessPlatformMailEventWebhook` |
 
-A provider posts to `/api/v1/webhook/mail-events/<provider>`, the `webhook_path` that the settings services list it with. The web app that serves the path forwards the raw body and every header to the endpoint's RPC, as `web-storefront` does for inbound mail.
+A provider posts to `/api/v1/webhook/mail-events/<provider>`, the `webhook_path` that the settings services list it with. The web app that serves the path forwards the raw body and every header to the endpoint's RPC: `web-platform`, on the Platform Console's host, for the platform's relay.
 
 Before the worker hands a notification mail to the relay, it records the mail in `notification_email_deliveries` under a `Message-ID` of its own, with the relay, the tenant, the reader, and the address. A report has to be signed with the credentials of the endpoint it arrived at, and is applied only to the delivery that its `Message-ID` names, that went through that endpoint's relay, and whose address is the one reported; for a tenant's endpoint, the delivery is also that tenant's. A report that names no such delivery is acknowledged and does nothing: the address alone never picks a reader. Neither does a report about a mail sent before the reader proved the address again or replaced it, or one delivered twice. A delivery is kept for 30 days, and `purge-notification-email-deliveries` deletes it after that.
 
@@ -393,6 +393,8 @@ SES replaces a mail's `Message-ID` and returns the original one only among the m
 ### Adding a mail event provider
 
 A provider can be added only when it documents that a report returns a reference set on the mail over SMTP, the `Message-ID` or a value named in a header. Implement `mailevent.Provider` in `internal/mailevent/<id>`, register it in `providers.Registry()`, and add to `internal/mailevent/maileventtest` a fixture of the provider and its recorded payloads, `testdata/<id>_bounce.json`, `<id>_temporary_bounce.json`, and `<id>_complaint.json`. `TestEveryRegisteredProviderReadsItsReports` fails, naming the provider, while it has no fixture, and `maileventtest.RunEndpoint` posts the payloads of every fixture to both endpoints over PostgreSQL.
+
+The Platform Console draws the settings from the provider's declaration, and shows a field under its declared name until it has copy for it. Add the field's label, where its value comes from, and how the webhook URL is registered to `platform.settings.mail_events` in every `locales/*.json`, with a case for each in `mail-event-credential.tsx` and `mail-event-settings-form.tsx` of `apps/web-platform`.
 
 ## Image storage configuration
 

@@ -1,8 +1,8 @@
+import { readBoundedBody } from "@publira/utils/bounded-body";
 import { NextResponse } from "next/server";
 
 import { apiClient, buildClientAddressHeaders } from "#lib/api-client";
 import { tenantIdSchema } from "#lib/auth-input";
-import { readBoundedBody } from "#lib/bounded-body";
 import {
   answerWebhook,
   invalidTenantPath,

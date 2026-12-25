@@ -5,6 +5,13 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import {
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+  secretFormModeSchema,
+  toSecretUpdateMode,
+} from "@publira/utils/secret-update";
+import {
   act,
   cleanup,
   fireEvent,
@@ -19,13 +26,6 @@ import { z } from "zod";
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 import { TEST_EMAIL_RECIPIENT_TYPE_CUSTOM } from "#lib/email-settings-shared";
 import type { TenantSmtpSettings } from "#lib/email-settings-shared";
-import {
-  SECRET_UPDATE_MODE_CLEAR,
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
-  secretFormModeSchema,
-  toSecretUpdateMode,
-} from "#lib/secret-update";
 
 import type {
   TenantEmailSettingsFormState,

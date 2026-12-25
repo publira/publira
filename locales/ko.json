@@ -9268,6 +9268,70 @@
       "section_error": "설정을 표시할 수 없습니다",
       "locale_required": "언어를 선택해 주세요.",
       "locale_save_failed": "기본 언어를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "mail_events": {
+        "title": "반송 및 스팸 신고",
+        "description": "메일이 영구적으로 반송되었거나 독자가 스팸으로 신고했다고 메일 제공자가 알려 오면 그 독자에게 보내는 알림 메일을 중지합니다. 위의 SMTP 설정으로 메일을 보내는 모든 테넌트에 적용됩니다.",
+        "provider": "메일 제공자",
+        "provider_description": "위의 SMTP 설정으로 연결하는 서비스를 선택하세요. 메일에 대한 신고는 그 메일을 전송한 서비스만 보낼 수 있습니다.",
+        "provider_change_warning": "다른 제공자로 저장하면 {$provider}에 저장된 인증 정보가 삭제됩니다.",
+        "enabled": "신고 반영",
+        "enabled_checkbox": "사용",
+        "enabled_description": "끄면 신고를 받아도 아무 일도 하지 않습니다. 메일을 보내는 중에 SMTP 서버가 거부한 주소는 꺼져 있어도 기록됩니다.",
+        "fields": {
+          "mailgun": {
+            "webhook_signing_key": "HTTP 웹훅 서명 키"
+          },
+          "sendgrid": {
+            "verification_key": "검증 키"
+          },
+          "ses": {
+            "topic_arn": "SNS 토픽 ARN",
+            "webhook_token": "웹훅 토큰"
+          }
+        },
+        "field_sources": {
+          "mailgun": {
+            "webhook_signing_key": "Mailgun 대시보드의 Settings → API Security에 표시되는 HTTP webhook signing key입니다. 서명이 일치하지 않는 신고는 거부됩니다."
+          },
+          "sendgrid": {
+            "verification_key": "SendGrid의 Event Webhook에서 서명 검증을 켜면 표시되는 키입니다. 공개 키이므로 저장한 뒤에도 이 화면에 표시됩니다."
+          },
+          "ses": {
+            "topic_arn": "Amazon SES가 반송과 스팸 신고 알림을 게시하는 SNS 토픽의 ARN입니다(예: arn:aws:sns:us-east-1:123456789012:publira-mail-events). 다른 토픽에서 온 신고는 거부됩니다.",
+            "webhook_token": "직접 정하는 {$length :integer}자 이상의 임의의 문자열입니다. SNS는 아래 웹훅 URL의 비밀번호로 신고마다 이 값을 돌려보내며, 이 값이 없는 신고는 거부됩니다."
+          }
+        },
+        "secret_change": "변경",
+        "secret_change_cancel": "변경 취소",
+        "secret_description": "입력한 값은 저장 후 다시 표시되지 않습니다. 저장된 값은 처음과 끝 글자를 빼고 마스킹되어 보입니다.",
+        "webhook_url": "웹훅 URL",
+        "copy_webhook_url": "웹훅 URL 복사",
+        "webhook_url_mailgun_description": "Mailgun에서 발신 도메인의 Permanent Failure와 Spam Complaints 웹훅으로 이 URL을 추가하세요.",
+        "webhook_url_sendgrid_description": "SendGrid에서 Bounced와 Spam Reports를 이 URL로 보내는 Event Webhook을 만들고 서명 검증을 켜세요.",
+        "webhook_url_ses_description": "Amazon SES에서 발신 자격 증명의 Bounce feedback과 Complaint feedback에 SNS 토픽을 선택하고, 둘 다 Include original email headers를 켜세요. 이 설정을 먼저 저장한 다음 토픽에 HTTPS 구독을 만들고, <token> 부분을 웹훅 토큰으로 바꾼 이 URL을 엔드포인트로 지정합니다. raw message delivery는 끈 상태로 둡니다.",
+        "webhook_url_description": "{$provider}에 반송과 스팸 신고를 보낼 곳으로 이 URL을 등록하세요.",
+        "webhook_url_reachability": "제공자는 인터넷에서 이 URL로 요청을 보냅니다. 플랫폼 콘솔을 자체 네트워크에만 공개하고 있다면 이 URL의 경로로 들어오는 접속을 허용하세요.",
+        "saved": "반송 및 스팸 신고 설정을 저장했습니다.",
+        "load_failed": "반송 및 스팸 신고 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "save_failed": "반송 및 스팸 신고 설정을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "save_conflict": "다른 운영자가 반송 및 스팸 신고 설정을 변경해 저장되지 않았습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.",
+        "status": {
+          "disabled": "사용 안 함",
+          "disabled_description": "설정은 저장되어 있지만 신고를 받아도 아무 일도 하지 않습니다.",
+          "incomplete": "설정 부족",
+          "incomplete_description": "켜져 있지만 필수 인증 정보가 없어 신고를 받아도 아무 일도 하지 않습니다.",
+          "ready": "사용 가능",
+          "ready_description": "메일이 영구적으로 반송되었거나 스팸으로 신고한 독자에게는 알림 메일을 보내지 않습니다.",
+          "unset": "설정 안 됨",
+          "unset_description": "제공자를 선택하고 켜면 반송되거나 스팸으로 신고된 독자에게 보내는 알림 메일을 중지할 수 있습니다."
+        },
+        "validation": {
+          "field_required": "사용하려면 이 값을 입력해 주세요.",
+          "provider_invalid": "메일 제공자를 선택해 주세요.",
+          "credentials_required": "메일 제공자의 필수 인증 정보를 입력해 주세요.",
+          "credentials_too_short": "메일 제공자의 최소 길이 요건을 충족하는 인증 정보를 입력해 주세요."
+        }
+      },
       "mfa": {
         "title": "2단계 인증",
         "description": "비밀번호에 더해 인증 앱의 코드를 함께 요구합니다.",

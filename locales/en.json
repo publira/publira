@@ -9268,6 +9268,70 @@
       "section_error": "Could not display the settings",
       "locale_required": "Select a language.",
       "locale_save_failed": "Could not save the default language. Please try again later.",
+      "mail_events": {
+        "title": "Bounce and complaint reports",
+        "description": "Stop notification mail to a reader once the mail provider reports that a mail to them bounced for good, or that they marked it as spam. This covers every tenant whose mail goes through the SMTP settings above.",
+        "provider": "Mail provider",
+        "provider_description": "The service behind the SMTP settings above. Only the one that delivered a mail can report on it.",
+        "provider_change_warning": "Saving with a different provider deletes the credentials stored for {$provider}.",
+        "enabled": "Act on the reports",
+        "enabled_checkbox": "Enable",
+        "enabled_description": "Left off, a report is accepted and ignored. An address the SMTP server refuses while a mail is being sent is still recorded.",
+        "fields": {
+          "mailgun": {
+            "webhook_signing_key": "HTTP webhook signing key"
+          },
+          "sendgrid": {
+            "verification_key": "Verification key"
+          },
+          "ses": {
+            "topic_arn": "SNS topic ARN",
+            "webhook_token": "Webhook token"
+          }
+        },
+        "field_sources": {
+          "mailgun": {
+            "webhook_signing_key": "The HTTP webhook signing key shown under Settings → API Security in the Mailgun dashboard. A report whose signature does not match is refused."
+          },
+          "sendgrid": {
+            "verification_key": "The key SendGrid shows for the Event Webhook once its signature verification is on. It is a public key, so it stays readable here."
+          },
+          "ses": {
+            "topic_arn": "The ARN of the SNS topic Amazon SES publishes bounces and complaints to, such as arn:aws:sns:us-east-1:123456789012:publira-mail-events. A report from any other topic is refused.",
+            "webhook_token": "A random string of at least {$length :integer} characters that you choose yourself. SNS sends it back with every report as the password in the webhook URL below, and a report without it is refused."
+          }
+        },
+        "secret_change": "Change",
+        "secret_change_cancel": "Undo change",
+        "secret_description": "A value you enter is never shown again. A stored value appears masked apart from its first and last characters.",
+        "webhook_url": "Webhook URL",
+        "copy_webhook_url": "Copy the webhook URL",
+        "webhook_url_mailgun_description": "In Mailgun, add this URL to the sending domain as the webhook for Permanent Failure and for Spam Complaints.",
+        "webhook_url_sendgrid_description": "In SendGrid, create an Event Webhook that posts Bounced and Spam Reports to this URL, and turn on its signature verification.",
+        "webhook_url_ses_description": "In Amazon SES, choose an SNS topic for the sending identity's Bounce feedback and Complaint feedback, and turn on Include original email headers for both. Save these settings first, then create an HTTPS subscription to the topic with this URL as its endpoint, putting the webhook token in place of <token> and leaving raw message delivery off.",
+        "webhook_url_description": "Register this URL with {$provider} as where it posts bounces and complaints.",
+        "webhook_url_reachability": "The provider posts from the internet. If the Platform Console is open only to your own network, let the path of this URL through.",
+        "saved": "The bounce and complaint report settings were saved.",
+        "load_failed": "Could not load the bounce and complaint report settings. Please try again later.",
+        "save_failed": "Could not save the bounce and complaint report settings. Please try again later.",
+        "save_conflict": "Another operator changed the bounce and complaint report settings, so nothing was saved. Reload the screen and try again.",
+        "status": {
+          "disabled": "Disabled",
+          "disabled_description": "The settings are stored, but reports are ignored.",
+          "incomplete": "Incomplete",
+          "incomplete_description": "Reports are turned on, but a required credential is missing, so they are ignored.",
+          "ready": "Ready",
+          "ready_description": "Readers whose mail bounced for good or was marked as spam get no more notification mail.",
+          "unset": "Not set",
+          "unset_description": "Choose a provider and turn the reports on to stop mail to addresses that bounce or complain."
+        },
+        "validation": {
+          "field_required": "Enter this value to turn the reports on.",
+          "provider_invalid": "Choose a mail provider.",
+          "credentials_required": "Enter the credentials the mail provider requires.",
+          "credentials_too_short": "Enter a credential that meets the mail provider's minimum length."
+        }
+      },
       "mfa": {
         "title": "Two-step verification",
         "description": "Ask for a code from an authenticator app in addition to your password.",

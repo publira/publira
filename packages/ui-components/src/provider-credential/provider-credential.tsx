@@ -2,23 +2,21 @@
 
 /**
  * The controls of a settings form whose provider is chosen from the ones the
- * server registers and whose credential fields that provider declares: the
- * payment provider and the inbound email provider. The form posts `provider`,
- * `enabled`, and for each field `credential_<name>`, `credential_<name>_mode`,
- * and `credential_<name>_configured`, which `#lib/provider-credential-form`
- * reads back.
+ * server registers and whose credential fields that provider declares. The form
+ * posts `provider`, `enabled`, and for each field `credential_<name>`,
+ * `credential_<name>_mode`, and `credential_<name>_configured`, which
+ * `@publira/utils/provider-credential-form` reads back.
  */
 
-import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
-import * as Field from "@publira/ui-components/field";
-import { Input } from "@publira/ui-components/input";
+import type { SecretFormMode } from "@publira/utils/secret-update";
 import { createContext, use, useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 
-import type { SecretFormMode } from "#lib/secret-update";
-
-import * as ProviderEnabled from "./provider-enabled";
+import { useActionFormSettled } from "../action-form/action-form";
+import { Button } from "../button/button";
+import { FieldLabel } from "../field/field";
+import { Input } from "../input/input";
+import { useProviderEnabledState } from "../provider-enabled/provider-enabled";
 
 interface ProviderCredentialContextValue {
   configured: boolean;
@@ -52,7 +50,7 @@ const initialMode = (configured: boolean): SecretFormMode =>
  * `credential_<name>_mode` so the Action can tell "left as it is" from
  * "removed", and a successful save puts a secret back behind its hint.
  */
-const ProviderCredential = ({
+export const ProviderCredential = ({
   children,
   configured,
   hint,
@@ -66,8 +64,8 @@ const ProviderCredential = ({
   name: string;
   /** Whether the provider needs the field before it is turned on. */
   required: boolean;
-}) => {
-  const { enabled } = ProviderEnabled.useState();
+}): JSX.Element => {
+  const { enabled } = useProviderEnabledState();
   const [mode, setMode] = useState(() => initialMode(configured));
   const required = declaredRequired && enabled && !configured;
 
@@ -76,7 +74,7 @@ const ProviderCredential = ({
     [configured, hint, mode, name, required]
   );
 
-  ActionForm.useSettled((settled) => {
+  useActionFormSettled((settled) => {
     if (settled?.ok) {
       setMode(initialMode(configured));
     }
@@ -96,29 +94,33 @@ const ProviderCredential = ({
 };
 
 /** The field's label, required while the provider is on and none is stored. */
-const ProviderCredentialLabel = ({ children }: { children: ReactNode }) => {
+export const ProviderCredentialLabel = ({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element => {
   const { required } = useProviderCredential();
 
-  return <Field.Label required={required}>{children}</Field.Label>;
+  return <FieldLabel required={required}>{children}</FieldLabel>;
 };
 
 /** Renders its children while the credential is in `mode`. */
-const ProviderCredentialWhile = ({
+export const ProviderCredentialWhile = ({
   children,
   mode,
 }: {
   children: ReactNode;
   mode: SecretFormMode;
-}) => (useProviderCredential().mode === mode ? children : null);
+}): ReactNode => (useProviderCredential().mode === mode ? children : null);
 
 /** Switches the credential to `mode`; `children` is the control's wording. */
-const ProviderCredentialModeButton = ({
+export const ProviderCredentialModeButton = ({
   children,
   mode,
 }: {
   children: ReactNode;
   mode: SecretFormMode;
-}) => {
+}): JSX.Element => {
   const { setMode } = useProviderCredential();
 
   return (
@@ -135,14 +137,14 @@ const ProviderCredentialModeButton = ({
 };
 
 /** The stored secret's masked hint, which is all a secret is ever shown as. */
-const ProviderCredentialHint = () => {
+export const ProviderCredentialHint = (): JSX.Element => {
   const { hint } = useProviderCredential();
 
   return <Input disabled readOnly type="text" value={hint} />;
 };
 
 /** The box for a new secret, posted as `credential_<name>`. */
-const ProviderCredentialSecretInput = () => {
+export const ProviderCredentialSecretInput = (): JSX.Element => {
   const { name, required } = useProviderCredential();
 
   return (
@@ -159,7 +161,7 @@ const ProviderCredentialSecretInput = () => {
  * A credential that is not secret, shown as stored and edited in place.
  * Emptying a stored one removes it, and leaving it as stored keeps it.
  */
-const ProviderCredentialTextInput = () => {
+export const ProviderCredentialTextInput = (): JSX.Element => {
   const { configured, hint, name, required, setMode } = useProviderCredential();
 
   return (
@@ -183,14 +185,4 @@ const ProviderCredentialTextInput = () => {
       type="text"
     />
   );
-};
-
-export {
-  ProviderCredential as Root,
-  ProviderCredentialHint as Hint,
-  ProviderCredentialLabel as Label,
-  ProviderCredentialModeButton as ModeButton,
-  ProviderCredentialSecretInput as SecretInput,
-  ProviderCredentialTextInput as TextInput,
-  ProviderCredentialWhile as While,
 };
