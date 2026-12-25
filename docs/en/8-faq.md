@@ -16,8 +16,6 @@ If you give a copy of Publira to someone else, changed or not, the license asks 
 - mark the files you changed as changed;
 - keep the copyright, patent, trademark, and attribution notices in the source code.
 
-Running Publira as a website gives nobody a copy, so none of this applies to it.
-
 The software comes without a warranty, and its contributors accept no liability for damage it causes, as far as the law allows. This is a summary, not legal advice: the text of the license is what applies.
 
 ## What does the license not cover?
