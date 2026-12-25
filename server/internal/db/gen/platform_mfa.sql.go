@@ -66,8 +66,6 @@ func (q *Queries) DeletePlatformUserMfaTotp(ctx context.Context, platformUserID 
 const EnablePlatformUserMfaTotp = `-- name: EnablePlatformUserMfaTotp :execrows
 UPDATE platform_user_mfa_totp
 SET enabled_at = now(),
-    failed_attempts = 0,
-    locked_until = NULL,
     updated_at = now()
 WHERE platform_user_id = $1
   AND enabled_at IS NULL
@@ -97,7 +95,11 @@ WHERE platform_user_id = $1
 `
 
 // Platform operator MFA. The statements mirror the tenant staff's in mfa.sql,
-// keyed by platform_user_id instead of a tenant's user_id.
+// keyed by platform_user_id instead of a tenant's user_id, except in where the
+// refused attempts and the lock are kept: on the authenticator's row in
+// platform_user_mfa_totp, since an operator has no other factor to count
+// toward them, and not in a table of their own as user_mfa_lockouts is.
+// Deleting the authenticator therefore deletes the lock with it.
 func (q *Queries) GetPlatformUserMfaTotp(ctx context.Context, platformUserID uuid.UUID) (PlatformUserMfaTotp, error) {
 	row := q.db.QueryRowContext(ctx, GetPlatformUserMfaTotp, platformUserID)
 	var i PlatformUserMfaTotp
@@ -216,8 +218,6 @@ func (q *Queries) MarkPlatformUserMfaRecoveryCodeUsed(ctx context.Context, arg M
 const MarkPlatformUserMfaTotpVerified = `-- name: MarkPlatformUserMfaTotpVerified :execrows
 UPDATE platform_user_mfa_totp
 SET last_verified_step = $1,
-    failed_attempts = 0,
-    locked_until = NULL,
     updated_at = now()
 WHERE platform_user_id = $2
     AND (
@@ -365,6 +365,9 @@ SET failed_attempts = 0,
 WHERE platform_user_id = $1
 `
 
+// A second factor that checked out clears the count, and so does starting an
+// enrollment, so a stalled attempt never blocks the next one. No other
+// statement clears it while the authenticator stays.
 func (q *Queries) ResetPlatformUserMfaTotpFailures(ctx context.Context, platformUserID uuid.UUID) error {
 	_, err := q.db.ExecContext(ctx, ResetPlatformUserMfaTotpFailures, platformUserID)
 	return err
@@ -377,8 +380,6 @@ ON CONFLICT (platform_user_id) DO UPDATE
 SET secret_encrypted = EXCLUDED.secret_encrypted,
     enabled_at = NULL,
     last_verified_step = NULL,
-    failed_attempts = 0,
-    locked_until = NULL,
     updated_at = now()
 RETURNING platform_user_id, secret_encrypted, enabled_at, last_verified_step, failed_attempts, locked_until, created_at, updated_at
 `
@@ -388,8 +389,7 @@ type UpsertPlatformUserMfaTotpSecretParams struct {
 	SecretEncrypted string    `json:"secret_encrypted"`
 }
 
-// Starting enrollment replaces whatever unconfirmed secret was there and
-// clears the lock, so a stalled attempt never blocks the next one.
+// Starting enrollment replaces whatever unconfirmed secret was there.
 func (q *Queries) UpsertPlatformUserMfaTotpSecret(ctx context.Context, arg UpsertPlatformUserMfaTotpSecretParams) (PlatformUserMfaTotp, error) {
 	row := q.db.QueryRowContext(ctx, UpsertPlatformUserMfaTotpSecret, arg.PlatformUserID, arg.SecretEncrypted)
 	var i PlatformUserMfaTotp
