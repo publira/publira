@@ -15,6 +15,10 @@
       "types": "./dist/cookie-name.d.mts",
       "default": "./dist/cookie-name.mjs"
     },
+    "./split-cookie": {
+      "types": "./dist/split-cookie.d.mts",
+      "default": "./dist/split-cookie.mjs"
+    },
     "./tenant-url-scheme": {
       "types": "./dist/tenant-url-scheme.d.mts",
       "default": "./dist/tenant-url-scheme.mjs"

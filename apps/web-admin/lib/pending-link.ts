@@ -12,10 +12,12 @@ import {
   encryptPayload,
   resolveAuthSecret,
 } from "@publira/web-session";
+import { hostCookieName } from "@publira/web-session/cookie-name";
 import {
-  hostCookieName,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
+  deleteSplitCookie,
+  readSplitCookie,
+  writeSplitCookie,
+} from "@publira/web-session/split-cookie";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -29,20 +31,6 @@ import type { ProviderIdToken } from "./sign-in-providers";
 export const PENDING_LINK_COOKIE_NAME = hostCookieName(
   "publira_web_admin_pending_link"
 );
-
-/** Below the 4,096 bytes a browser keeps of one cookie, its name included. */
-const COOKIE_PART_LENGTH = 3500;
-
-/**
- * An ID token carries whatever claims the client is registered to add, so a
- * sealed one can outgrow a cookie. Two parts and no more: every request to the
- * console carries them, and a proxy that takes 8 KB of a header would refuse
- * them all until the cookies expire.
- */
-const PART_COOKIE_NAMES = [
-  PENDING_LINK_COOKIE_NAME,
-  `${PENDING_LINK_COOKIE_NAME}_2`,
-] as const;
 
 const pendingLinkSchema = z.object({
   idToken: z.string().min(1),
@@ -84,7 +72,8 @@ export interface PendingLink {
 
 /**
  * Keep `identity` for the operator `accessToken` signed in, or answer `false`
- * when its token is too large to keep.
+ * when its token is too large to keep. An account kept before it is dropped
+ * either way.
  *
  * **Server Actions and Route Handlers only**, since it writes a cookie.
  */
@@ -103,28 +92,12 @@ export const writePendingLink = async (
     "admin-pending-link"
   );
 
-  if (sealed.length > COOKIE_PART_LENGTH * PART_COOKIE_NAMES.length) {
-    return false;
-  }
-
-  const cookieStore = await cookies();
-
-  for (const [index, name] of PART_COOKIE_NAMES.entries()) {
-    const value = sealed.slice(
-      index * COOKIE_PART_LENGTH,
-      (index + 1) * COOKIE_PART_LENGTH
-    );
-
-    if (value) {
-      // The proof can be a provider's answer, which arrives from its own site.
-      cookieStore.set({ ...crossSiteCookieOptions(), name, value });
-    } else {
-      // The rest of a longer one kept before would be read as this one's.
-      cookieStore.delete(crossSiteCookieDeletion(name));
-    }
-  }
-
-  return true;
+  return writeSplitCookie(await cookies(), {
+    // The proof can be a provider's answer, which arrives from its own site.
+    ...crossSiteCookieOptions(),
+    name: PENDING_LINK_COOKIE_NAME,
+    value: sealed,
+  });
 };
 
 /**
@@ -136,10 +109,7 @@ export const readPendingLink = async (
   accessToken: string
 ): Promise<PendingLink | null> => {
   const cookieStore = await cookies();
-
-  const raw = PART_COOKIE_NAMES.map(
-    (name) => readHostCookie(cookieStore, name)?.trim() ?? ""
-  ).join("");
+  const raw = readSplitCookie(cookieStore, PENDING_LINK_COOKIE_NAME);
 
   if (!raw) {
     return null;
@@ -164,9 +134,8 @@ export const readPendingLink = async (
  * **Server Actions and Route Handlers only**, since it writes a cookie.
  */
 export const clearPendingLink = async (): Promise<void> => {
-  const cookieStore = await cookies();
-
-  for (const name of PART_COOKIE_NAMES) {
-    cookieStore.delete(crossSiteCookieDeletion(name));
-  }
+  deleteSplitCookie(
+    await cookies(),
+    crossSiteCookieDeletion(PENDING_LINK_COOKIE_NAME)
+  );
 };

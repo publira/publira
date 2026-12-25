@@ -12,10 +12,12 @@ import {
   encryptPayload,
   resolveAuthSecret,
 } from "@publira/web-session";
+import { hostCookieName } from "@publira/web-session/cookie-name";
 import {
-  hostCookieName,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
+  deleteSplitCookie,
+  readSplitCookie,
+  writeSplitCookie,
+} from "@publira/web-session/split-cookie";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -69,14 +71,16 @@ export interface PendingLink {
 }
 
 /**
- * Keep `identity` for the operator `accessToken` signed in.
+ * Keep `identity` for the operator `accessToken` signed in, or answer `false`
+ * when its token is too large to keep. An account kept before it is dropped
+ * either way.
  *
  * **Server Actions and Route Handlers only**, since it writes a cookie.
  */
 export const writePendingLink = async (
   { idToken, nonce, provider }: ProviderIdToken,
   accessToken: string
-): Promise<void> => {
+): Promise<boolean> => {
   const sealed = await encryptPayload(
     {
       idToken,
@@ -88,9 +92,7 @@ export const writePendingLink = async (
     "platform-pending-link"
   );
 
-  const cookieStore = await cookies();
-
-  cookieStore.set({
+  return writeSplitCookie(await cookies(), {
     // The proof can be a provider's answer, which arrives from its own site.
     ...crossSiteCookieOptions(),
     name: PENDING_LINK_COOKIE_NAME,
@@ -107,7 +109,7 @@ export const readPendingLink = async (
   accessToken: string
 ): Promise<PendingLink | null> => {
   const cookieStore = await cookies();
-  const raw = readHostCookie(cookieStore, PENDING_LINK_COOKIE_NAME)?.trim();
+  const raw = readSplitCookie(cookieStore, PENDING_LINK_COOKIE_NAME);
 
   if (!raw) {
     return null;
@@ -132,7 +134,8 @@ export const readPendingLink = async (
  * **Server Actions and Route Handlers only**, since it writes a cookie.
  */
 export const clearPendingLink = async (): Promise<void> => {
-  const cookieStore = await cookies();
-
-  cookieStore.delete(crossSiteCookieDeletion(PENDING_LINK_COOKIE_NAME));
+  deleteSplitCookie(
+    await cookies(),
+    crossSiteCookieDeletion(PENDING_LINK_COOKIE_NAME)
+  );
 };
