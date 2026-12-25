@@ -30,6 +30,7 @@ source_updated: 2026-12-25
 | `publira server`のそのほかの設定 | [`publira server`の環境変数](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#main-environment-variables) | 待ち受けるアドレス、各サービスへの接続、信頼するプロキシ、ログ |
 | `publira worker`のそのほかの設定 | [`publira worker`の環境変数](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#main-environment-variables-1) | データベースへの接続、キュー、定期ジョブの設定 |
 | Webアプリと`email-renderer`のそのほかの設定 | [`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)、[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)、[`email-renderer`](https://github.com/publira/publira/blob/main/apps/email-renderer/README.md)の各README | それぞれが読む環境変数と、それが関わる機能 |
+| `image-processor`のそのほかの設定 | [`image-processor`の環境変数](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables) | アドレス、ログ、引き受ける処理の上限 |
 | トレースとメトリクスを有効にする環境変数 | [監視](./3-operations/11-monitoring.md) | 設定する内容と、有効にしたときに各プロセスが送るもの |
 | シークレットをファイルで渡す方法 | [ファイルでのシークレットの渡し方](./3-operations/12-security/index.md#ファイルでのシークレットの渡し方) | 名前に`_FILE`を付けた環境変数の使い方と、ファイルで渡すほうがよい理由 |
 

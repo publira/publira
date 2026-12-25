@@ -20,6 +20,7 @@ mod connect {
     }
 }
 mod error;
+mod healthcheck;
 mod logging;
 #[allow(
     clippy::all,
@@ -75,6 +76,15 @@ fn main() -> ExitCode {
 
 fn run() -> Result<(), Box<dyn Error>> {
     let lookup = |name: &str| env::var(name).ok();
+    let arguments: Vec<_> = env::args_os().skip(1).collect();
+    match arguments.as_slice() {
+        [] => {}
+        [command] if command == "healthcheck" => {
+            return Ok(healthcheck::run(Config::read(lookup)?.address)?);
+        }
+        _ => return Err("the only argument is healthcheck; the service itself takes none".into()),
+    }
+
     logging::install(lookup)?;
     let config = Config::read(lookup)?;
     let runtime = tokio::runtime::Runtime::new()?;

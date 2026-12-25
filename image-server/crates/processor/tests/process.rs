@@ -125,6 +125,31 @@ fn png(side: u32) -> Vec<u8> {
 }
 
 #[test]
+fn the_healthcheck_asks_the_service_at_its_address() {
+    let mut service = Process::start(&[]);
+    let healthcheck = |address: SocketAddr| {
+        let mut command = command();
+        command.arg("healthcheck");
+        command.env("PUBLIRA_IMAGE_PROCESSOR_ADDR", address.to_string());
+        command.output().expect("the healthcheck runs")
+    };
+    let answer = healthcheck(service.address);
+    assert!(answer.status.success(), "{answer:?}");
+
+    service.signal("TERM");
+    assert!(service.wait().success());
+    assert!(!healthcheck(service.address).status.success());
+}
+
+#[test]
+fn an_unknown_argument_is_refused() {
+    let output = command().arg("health").output().expect("the service runs");
+    assert!(!output.status.success());
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert!(message.contains("healthcheck"), "{message}");
+}
+
+#[test]
 fn every_conversion_of_the_codecs_is_reachable() {
     let service = Process::start(&[]);
     let rows: Vec<Value> =

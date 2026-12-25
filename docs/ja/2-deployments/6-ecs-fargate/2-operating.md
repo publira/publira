@@ -2,8 +2,8 @@
 title: Amazon ECSでの運用
 description: Amazon ECS (Fargate) で動かすPubliraで、テナントを追加する方法、管理画面の認証情報をテナントのドメインから切り離す方法、画像と公開APIを分けて配信する方法、アップグレードの方法を説明します。
 published: 2026-10-29
-updated: 2026-12-09
-source_updated: 2026-12-09
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 このページでは、[Amazon ECS (Fargate)](./index.md) と[CloudFrontを使った公開](./1-cloudfront.md)の手順で稼働を始めたPubliraに、あとから加える変更を説明します。コマンドはそれらのページで定義したシェル変数と関数を使います。Publiraを構築したときとは別のシェルで実行する場合は、コマンドが使う変数と関数を次のページから定義し直してください。
@@ -187,7 +187,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://api.example.com/images/
 
 [アップグレード](../8-upgrading.md)では、Publiraを新しいリリースにする流れを説明しています。バックアップを取り、新しいリリースの`publiractl`でマイグレーションとロールを適用してから、プロセスを置き換えます。まずそのページとリリースノートを読んでください。ECSでの手順は次のようになります。
 
-以下の手順は、どれも動かしているすべてのサービスを対象にします。対象のサービスを最初に変数にまとめておきます。`web-platform`、`email-renderer`、`publira-storefront`、`publira-images`を動かしている場合は、それらも加えてください。
+以下の手順は、どれも動かしているすべてのサービスを対象にします。対象のサービスを最初に変数にまとめておきます。`web-platform`、`email-renderer`、`image-processor`、`publira-storefront`、`publira-images`を動かしている場合は、それらも加えてください。
 
 ```bash
 SERVICES="publira-server publira-worker web-storefront web-admin"

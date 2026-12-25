@@ -2,8 +2,8 @@
 title: Kubernetes
 description: 在Kubernetes叢集上執行安裝實例，從Secret與Deployment、置於其前方的Gateway或Ingress，一直到第一次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 本頁從Kubernetes叢集上一個空的namespace開始，帶著安裝實例一路走到第一次登入租戶主控台。它執行的步驟與[安裝](../2-installing.md)相同；每個步驟為何存在、每個密鑰保護什麼、每個資料庫角色能存取什麼，都在該頁說明。邊緣則依[邊緣](../4-edge/index.md#邊緣必須做的事)的要求設置於前方。本頁涵蓋叢集特有的部分：每個部分會成為哪些資源，以及如何用這些資源滿足上述兩頁的每項要求。
@@ -22,6 +22,7 @@ source_updated: 2026-12-16
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | 有，同`web-storefront` | 任意數量 |
 | `web-platform`（若有執行） | `ghcr.io/publira/web-platform:<tag>` | `4100` | 有，同`web-storefront` | 任意數量 |
 | `email-renderer`（若有執行） | `ghcr.io/publira/email-renderer:<tag>` | `8080` | 有：worker會呼叫它 | 任意數量 |
+| `image-processor`（若有執行） | `ghcr.io/publira/image-processor:<tag>` | `8090` | 有：`publira-server`會呼叫它 | 任意數量 |
 
 worker可以執行多個副本，因為每個排程工作在執行期間都是唯一的，兩個副本不會同時執行同一個工作。worker也會自行排定所有週期性工作，因此安裝實例不需要CronJob。伺服器或worker的每個副本都會為每個資料庫登入開啟一個連線池，所以副本越多，資料庫就必須接受越多連線，計算方式見[Connection pools](https://github.com/publira/publira/blob/main/server/README.md#connection-pools)。
 
@@ -522,4 +523,4 @@ kubectl logs job/publiractl-setup
 
 ## 後續步驟
 
-[邊緣](../4-edge/index.md)完整說明了Gateway或Ingress必須做到的事，[監控](../../3-operations/11-monitoring.md)則說明安裝實例開始提供服務後要觀察什麼。每個處理程序讀取的變數列在[部署參考文件](https://github.com/publira/publira/blob/main/infra/deploy/README.md)中，選用的處理程序則依[啟用選用處理程序](../2-installing.md#啟用選用處理程序)的說明啟用，各自是與上述相同的一個Deployment與一個Service。
+[邊緣](../4-edge/index.md)完整說明了Gateway或Ingress必須做到的事，[監控](../../3-operations/11-monitoring.md)則說明安裝實例開始提供服務後要觀察什麼。每個處理程序讀取的變數列在[部署參考文件](https://github.com/publira/publira/blob/main/infra/deploy/README.md)中，選用的處理程序則依[啟用選用處理程序](../2-installing.md#啟用選用處理程序)的說明啟用，各自是與上述相同的一個Deployment與一個Service。不要給`image-processor`任何Secret，也不要從邊緣路由到它；[依它同時處理的圖片數量](../2-installing.md#使用image-processor的圖片處理服務)設定記憶體限制，並以一個NetworkPolicy只允許來自`publira-server`的Pod連到連接埠`8090`。

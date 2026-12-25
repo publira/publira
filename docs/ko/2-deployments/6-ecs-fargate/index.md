@@ -2,8 +2,8 @@
 title: AWS Fargate의 Amazon ECS
 description: 파라미터와 태스크 정의부터 테넌트 콘솔에 처음 로그인하기까지, CloudFront와 Application Load Balancer 뒤에서 AWS Fargate의 Amazon ECS 서비스로 설치 환경을 실행합니다.
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 이 페이지는 관리형 서비스를 준비한 VPC에서 시작해 테넌트 콘솔에 처음 로그인하기까지 설치 환경을 만들어 갑니다. 모든 프로세스는 AWS Fargate의 Amazon ECS 서비스이며, 엣지는 Application Load Balancer 앞의 CloudFront입니다. 단계는 [설치](../2-installing.md)와 같습니다. 각 단계가 왜 필요한지, 각 시크릿이 무엇을 보호하는지, 각 데이터베이스 역할이 무엇에 접근할 수 있는지는 그 페이지가 설명하며, 엣지는 [엣지](../4-edge/index.md#엣지가-해야-하는-일)가 요구하는 방식으로 앞에 둡니다. 이 페이지는 ECS와 Fargate에 고유한 부분, 즉 각 구성 요소가 어떤 리소스가 되는지, 그리고 두 페이지의 각 요구 사항을 그 리소스로 어떻게 충족하는지를 다룹니다.
@@ -22,6 +22,7 @@ source_updated: 2026-12-16
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | `web-storefront`와 같습니다 | 개수 제한 없음 |
 | `web-platform`, 실행하는 경우 | `ghcr.io/publira/web-platform:<tag>` | `4100` | `web-storefront`와 같습니다 | 개수 제한 없음 |
 | `email-renderer`, 실행하는 경우 | `ghcr.io/publira/email-renderer:<tag>` | `8080` | Cloud Map을 통한 워커 | 개수 제한 없음 |
+| `image-processor`, 실행하는 경우 | `ghcr.io/publira/image-processor:<tag>` | `8090` | Cloud Map을 통한 `publira-server` | 개수 제한 없음 |
 
 워커는 태스크를 여러 개 실행해도 됩니다. 모든 예약 작업은 실행 중인 동안 유일하므로, 두 태스크가 같은 작업을 동시에 실행하는 일은 없습니다. 반복되는 작업도 모두 워커가 직접 예약하므로 설치 환경에는 EventBridge 스케줄이나 예약된 태스크가 필요하지 않습니다. 서버나 워커의 태스크는 각각 데이터베이스 로그인마다 풀을 하나씩 열기 때문에, 태스크를 늘리려면 더 많은 연결을 받아들이는 데이터베이스가 필요합니다. 계산 방법은 [Connection pools](https://github.com/publira/publira/blob/main/server/README.md#connection-pools)에 있습니다.
 
@@ -712,7 +713,7 @@ aws ecs wait services-stable --cluster publira \
 
 ECS 서비스는 헬스 체크에 실패한 태스크를 종류에 상관없이 교체하므로, 이 페이지의 모든 헬스 체크는 프로세스 자체가 응답을 멈췄을 때만 실패하는 `/livez`를 검사합니다. `/readyz`를 가리키게 하면 데이터베이스가 응답을 멈추는 순간 ECS가 서비스의 모든 태스크를 한꺼번에 교체하게 되며, 이는 [오케스트레이터에서 프로브하기](../../3-operations/11-monitoring.md#오케스트레이터에서-프로브하기)가 경고하는 상황입니다.
 
-- **모든 서비스**는 태스크 정의에 헬스 체크가 있으며, ECS가 이를 태스크 안에서 실행합니다. 이미지에는 HTTP 클라이언트가 없으므로, 각 확인은 이미지에 있는 것을 사용합니다. `publira` 이미지에서는 `/dev/tcp`로 연결을 여는 `bash`를, 셸이 없는 웹 이미지에서는 `fetch`로 요청을 보내는 `node`를 사용합니다. 각 확인은 컨테이너 자신의 포트에서 `/livez`를 요청하고, `200`이면 통과합니다. ECS 헬스 체크의 기본값대로 30초마다 실행하고, 5초 뒤에 포기하며, 세 번 연속 실패하면 태스크를 비정상으로 표시합니다. `startPeriod`는 실패를 세기 전에 프로세스가 시작할 시간을 30초 줍니다. Cloud Map은 이 확인이 통과하면 태스크의 주소를 정상으로 표시하고, 실패하면 제거하므로, 서비스들이 서로를 호출하는 이름도 같은 확인을 따릅니다.
+- **모든 서비스**는 태스크 정의에 헬스 체크가 있으며, ECS가 이를 태스크 안에서 실행합니다. 이미지에는 HTTP 클라이언트가 없으므로, 각 확인은 이미지에 있는 것을 사용합니다. `publira` 이미지에서는 `/dev/tcp`로 연결을 여는 `bash`를, 셸이 없는 웹 이미지에서는 `fetch`로 요청을 보내는 `node`를 사용합니다. 각 확인은 컨테이너 자신의 포트에서 `/livez`를 요청하고, `200`이면 통과합니다. `image-processor` 이미지에는 둘 다 없으므로 확인으로 `["CMD", "/app/publira-image-processor", "healthcheck"]`를 사용합니다. 이 확인은 `/readyz`를 요청하지만, `/readyz`는 다른 서비스에 의존하지 않으므로 `/livez`가 응답할 때면 언제나 응답합니다. ECS 헬스 체크의 기본값대로 30초마다 실행하고, 5초 뒤에 포기하며, 세 번 연속 실패하면 태스크를 비정상으로 표시합니다. `startPeriod`는 실패를 세기 전에 프로세스가 시작할 시간을 30초 줍니다. Cloud Map은 이 확인이 통과하면 태스크의 주소를 정상으로 표시하고, 실패하면 제거하므로, 서비스들이 서로를 호출하는 이름도 같은 확인을 따릅니다.
 - **`publira-server`와 웹 앱**은 대상 그룹도 검사하며, `--health-check-path /livez`가 같은 경로를 가리키게 합니다. ECS는 태스크가 시작된 뒤 `--health-check-grace-period-seconds`만큼 기다린 다음 이 확인에 따라 조치하며, 로드 밸런서는 확인을 통과한 새 태스크에 요청을 보냅니다.
 
 준비 상태도 볼 가치가 있지만, 헬스 체크가 아니라 서비스 밖에서 봅니다. 엣지가 구성되면 `https://<domain>/readyz`는 `web-storefront`의 준비 상태로 응답하며, 여기에는 `publira server`와 Valkey의 준비 상태가 포함됩니다. 워커의 `/readyz`에는 아무것도 접근하지 않습니다. 워커 자신의 로그인이 실패하면 그 로그인을 쓰는 작업이 실패하면서 로그에 나타납니다.
@@ -835,4 +836,4 @@ CloudFront는 독자가 연결하는 엣지입니다. 모든 테넌트 호스트
 
 ## 다음 단계
 
-CloudFront와 로드 밸런서가 함께 해야 하는 일의 전체 내용은 [엣지](../4-edge/index.md)에, 설치 환경이 서비스를 시작한 뒤 지켜봐야 할 것은 [모니터링](../../3-operations/11-monitoring.md)에 있습니다. 각 프로세스가 읽는 변수는 [배포 레퍼런스](https://github.com/publira/publira/blob/main/infra/deploy/README.md)에 있으며, 선택 사항인 프로세스는 [선택 프로세스 켜기](../2-installing.md#선택-프로세스-켜기)에서 설명하는 대로, 각각 위와 같은 서비스로 켭니다. `web-platform`에는 대상 그룹, 그 호스트의 규칙, Cloud Map 이름을 두고 `publira-web`에서 포트 `4100`을 엽니다. `email-renderer`에는 Cloud Map 이름만 두고, `publira-worker`로부터 포트 `8080`을 허용하는 보안 그룹을 둡니다.
+CloudFront와 로드 밸런서가 함께 해야 하는 일의 전체 내용은 [엣지](../4-edge/index.md)에, 설치 환경이 서비스를 시작한 뒤 지켜봐야 할 것은 [모니터링](../../3-operations/11-monitoring.md)에 있습니다. 각 프로세스가 읽는 변수는 [배포 레퍼런스](https://github.com/publira/publira/blob/main/infra/deploy/README.md)에 있으며, 선택 사항인 프로세스는 [선택 프로세스 켜기](../2-installing.md#선택-프로세스-켜기)에서 설명하는 대로, 각각 위와 같은 서비스로 켭니다. `web-platform`에는 대상 그룹, 그 호스트의 규칙, Cloud Map 이름을 두고 `publira-web`에서 포트 `4100`을 엽니다. `email-renderer`에는 Cloud Map 이름만 두고, `publira-worker`로부터 포트 `8080`을 허용하는 보안 그룹을 둡니다. `image-processor`에도 Cloud Map 이름만 두고, `publira-server`로부터 포트 `8090`을 허용하는 보안 그룹을 둡니다. 시크릿과 태스크 역할은 주지 않으며, 태스크 메모리는 [동시에 처리하는 이미지 수에 맞춰](../2-installing.md#image-processor로-이미지-처리-서비스-실행하기) 정합니다.

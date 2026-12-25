@@ -2,8 +2,8 @@
 title: 릴리스
 description: 버전 번호가 알려 주는 것, 각 종류의 릴리스가 바꿀 수 있는 것, 0.x가 다른 점, 나란히 실행할 수 있는 릴리스, 설치된 앱이 계속 동작하는 기간, 수정을 받는 릴리스, 그리고 릴리스가 게시하는 것을 검증하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-21
-source_updated: 2026-12-21
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publira는 `vMAJOR.MINOR.PATCH`라는 이름의 리포지토리 태그로 릴리스되며, `v0.1.0`부터 시작합니다. 각 릴리스는 릴리스 노트와 함께 리포지토리의 [Releases](https://github.com/publira/publira/releases) 페이지에 게시되고, 이미지는 릴리스의 버전, 즉 태그에서 `v`를 뺀 것으로만 push되며 다른 태그는 붙지 않습니다. `v0.1.0`은 `ghcr.io/publira/<name>:0.1.0`으로 pull합니다. `latest`도 `0.1`도 없으므로, 설치 환경은 실행하는 버전을 직접 바꿀 때만 새 릴리스로 옮겨 갑니다. 릴리스에는 [Docker Compose](./3-docker-compose.md) 설치 환경도 `publira-deploy-<version>.tar.gz`로 함께 들어 있습니다. 태그 시점의 리포지토리에 있는 그대로의 Compose 파일, 릴리스의 이미지를 지정하는 `.env.example`, 프록시의 `Caddyfile`입니다. 이미지와 이 아카이브에는 이를 게시하는 워크플로가 서명하며, 확인하는 방법은 [릴리스 검증](#릴리스-검증)에서 설명합니다. 이 페이지에서는 업그레이드하기 전에 릴리스의 번호가 무엇을 알려 주는지, 어떤 릴리스를 나란히 실행할 수 있는지, 독자가 설치한 앱이 언제까지 계속 동작하는지, 어떤 릴리스가 수정을 받는지, pull하는 것을 어떻게 검증하는지 설명합니다.
@@ -104,7 +104,7 @@ cosign verify ghcr.io/publira/publira:<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-이 명령은 수행한 검사를 나열한 다음 서명의 내용을 JSON으로 출력하며, 그중 `docker-manifest-digest`가 서명이 다루는 이미지의 다이제스트입니다. 해당 태그에서 해당 워크플로가 만든 서명이 없는 이미지라면 실패합니다. `publiractl`, `web-storefront`, `web-admin`에도 반복하고, `web-platform`과 `email-renderer`를 실행한다면 그것들에도 반복하세요. 태그는 다시 push될 수 있으므로, 검증한 것을 그대로 실행하려면 태그 대신 그 다이제스트로 `ghcr.io/publira/publira@sha256:<digest>`처럼 이미지를 지정하세요.
+이 명령은 수행한 검사를 나열한 다음 서명의 내용을 JSON으로 출력하며, 그중 `docker-manifest-digest`가 서명이 다루는 이미지의 다이제스트입니다. 해당 태그에서 해당 워크플로가 만든 서명이 없는 이미지라면 실패합니다. `publiractl`, `web-storefront`, `web-admin`에도 반복하고, `web-platform`, `email-renderer`, `image-processor`를 실행한다면 그것들에도 반복하세요. 태그는 다시 push될 수 있으므로, 검증한 것을 그대로 실행하려면 태그 대신 그 다이제스트로 `ghcr.io/publira/publira@sha256:<digest>`처럼 이미지를 지정하세요.
 
 ### 증명에 담긴 내용
 

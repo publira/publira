@@ -2,7 +2,7 @@
 title: Monitoring
 description: Probing every process with /livez and /readyz, the log lines and metrics worth alerting on, and turning on OpenTelemetry metrics and traces.
 published: 2026-10-07
-updated: 2026-12-17
+updated: 2026-12-25
 ---
 
 An install tells you how it is doing in four ways: every process answers a liveness and a readiness check, `publira server` and `publira worker` write a structured log, the same two export OpenTelemetry metrics once you turn them on, and every process but `email-renderer` can export OpenTelemetry traces. This page says what each of them reports, how to wire them into an orchestrator and an alerting system, and what is worth an alert. Which monitoring system receives them is your choice; the page names only what an install sends.
@@ -22,6 +22,7 @@ Every process answers two requests over plain HTTP:
 | `publira worker` | `8003` (`PUBLIRA_WORKER_ADDR`) | Each of its three database logins: `db.outbox`, `db.ticker`, and `db.content_stats`, or those of the queues `--queue` gives it, and `db.content_stats.replica`, the [read replica](../2-deployments/7-scaling-out.md#the-daily-rebuilds), when it hosts the `maintenance` queue and is given one. It also answers not ready until its job queue has started |
 | `web-storefront`, `web-admin`, `web-platform` | `PORT`: `3000`, `4000`, and `4100` in the images as the repository builds them | `api`, the `/readyz` of `publira server`, on the host `PUBLIRA_GRPC_URL` names; on `web-admin` with `PUBLIRA_PUBLIC_GRPC_URL` set, `public-api`, the same on the host that one names; and `redis`, a ping to the shared cache at `PNCH_REDIS_URL`, which always passes while that cache is turned off |
 | `email-renderer` | `8080` (`PORT`) | Nothing: it depends on no other service, so it is ready whenever it is up |
+| `image-processor` | `8090` (`PUBLIRA_IMAGE_PROCESSOR_ADDR`) | Nothing, as `email-renderer` |
 
 A `publira server --with-worker` process answers on both ports of the first two rows, each with the checks its row names, so probe it as you would probe the two processes.
 
@@ -70,7 +71,7 @@ readinessProbe:
 
 On ECS, every health check of a service's tasks acts as a liveness probe, since the service replaces a task that fails one; [Health checks](../2-deployments/6-ecs-fargate/index.md#health-checks) points them all at `/livez`.
 
-The [Docker Compose](../2-deployments/3-docker-compose.md) install gives every Publira process a healthcheck on its `/readyz`, asked from inside the container every two seconds for the first minute after it starts, when a failure does not count, and every ten seconds after that, when three failures in a row mark the process `unhealthy`; `server` is asked on both of its ports. `docker compose ps` shows the result beside each service, and the web apps start only once `server` and Valkey are healthy, and the proxy once `server`, `web-storefront`, and `web-admin` are. The images declare no Docker `HEALTHCHECK` of their own: the Compose file runs `bash` in the server's image and `node` in the others, since none of them carries `curl`.
+The [Docker Compose](../2-deployments/3-docker-compose.md) install gives every Publira process a healthcheck on its `/readyz`, asked from inside the container every two seconds for the first minute after it starts, when a failure does not count, and every ten seconds after that, when three failures in a row mark the process `unhealthy`; `server` is asked on both of its ports. `docker compose ps` shows the result beside each service, and the web apps start only once `server` and Valkey are healthy, and the proxy once `server`, `web-storefront`, and `web-admin` are. The images declare no Docker `HEALTHCHECK` of their own, and none of them carries `curl`: the Compose file runs `bash` in the server's image, `/app/publira-image-processor healthcheck` in the `image-processor` one, and `node` in the others.
 
 Nothing restarts a process on these results: Compose restarts a process that exits, not one that hangs or turns unhealthy, and uses the results only to hold back the services that wait on it. To be told when that happens, probe the install from outside, from a monitor that can reach the containers' network, or watch `docker compose ps`. The tenant site's `/livez` and `/readyz` are also reachable through the reverse proxy on every tenant's domain, such as `https://comics.example.com/readyz`, which an uptime monitor on the internet can use; the API's and the worker's are not, since the proxy forwards only `/rpc` and `/images` to `publira server`.
 
@@ -92,7 +93,7 @@ Every record has `time`, `level` (`DEBUG`, `INFO`, `WARN`, or `ERROR`), and `msg
 
 `PUBLIRA_LOG_LEVEL` sets the lowest level written: `debug`, `info` (the default), `warn`, or `error`. `warn` leaves out the routine `INFO` records of a busy install and keeps every problem. The audit log's `audit` records and the `audit auth` record of every sign-in attempt are written at `INFO` whatever the level, because they record who did what rather than how the process is doing. A value either variable does not know stops the process at startup, with a message naming the variable.
 
-The web apps and `email-renderer` write Next.js's and Node.js's own plain-text output instead. Their failures are lines prefixed with the app's name, such as `[web-storefront] getTenantSiteInfo failed`, and a readiness check that failed is logged as `health check api failed`.
+`image-processor` writes its log to standard output too, as text or JSON by the same two variables, with the keys of its own records. The web apps and `email-renderer` write Next.js's and Node.js's own plain-text output instead. Their failures are lines prefixed with the app's name, such as `[web-storefront] getTenantSiteInfo failed`, and a readiness check that failed is logged as `health check api failed`.
 
 ### What to alert on
 
@@ -112,7 +113,7 @@ How the worker's scheduled jobs record their failures, in the log and in the `ri
 
 ## Metrics
 
-`publira server` and `publira worker` export OpenTelemetry metrics once `PUBLIRA_METRICS_ENABLED=true` is set on them. Without it they export none. The web apps and `email-renderer` export no metrics.
+`publira server` and `publira worker` export OpenTelemetry metrics once `PUBLIRA_METRICS_ENABLED=true` is set on them. Without it they export none. The web apps, `email-renderer`, and `image-processor` export no metrics.
 
 Choose how they are exported with `OTEL_METRICS_EXPORTER`:
 
@@ -154,19 +155,19 @@ A healthy worker sends an entry within a few seconds of it becoming due, and put
 
 ## Tracing
 
-Every process but `email-renderer` exports OpenTelemetry traces once `PUBLIRA_TRACING_ENABLED=true` is set on it. Turn it on for `publira server`, `publira worker`, and the web apps together: a page request is then one trace, from the web app through the API to the database queries it made.
+Every process but `email-renderer` exports OpenTelemetry traces once `PUBLIRA_TRACING_ENABLED=true` is set on it. Turn it on for `publira server`, `publira worker`, the web apps, and `image-processor` if you run it, together: a page request is then one trace, from the web app through the API to the database queries it made.
 
 Point them at your collector with the variables the OpenTelemetry SDK reads itself:
 
 | Variable | What to set |
 | --- | --- |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The collector, such as `http://otel-collector:4318` |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`. `publira server` and `publira worker` also accept `grpc`, but the web apps do not, so `http/protobuf` is the value that works for every process |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`. `publira server` and `publira worker` also accept `grpc`, but the web apps and `image-processor` do not, so `http/protobuf` is the value that works for every process |
 | `PUBLIRA_DEPLOYMENT_ENVIRONMENT` | `production`, or the name of the environment. It is recorded on every span, and decides the sampling below |
 
-On the [Docker Compose](../2-deployments/3-docker-compose.md) install, set these and `PUBLIRA_TRACING_ENABLED` in `.env`, which passes them to `server`, which runs the worker too, and to the web apps, and run `docker compose up -d` again.
+On the [Docker Compose](../2-deployments/3-docker-compose.md) install, set these and `PUBLIRA_TRACING_ENABLED` in `.env`, which passes them to `server`, which runs the worker too, to the web apps, and to `image-processor`, and run `docker compose up -d` again. A collector you add to the install as a container has to be on the `image-processor` network as well as on `default` to receive the traces of `image-processor`, which is on no other network.
 
-Each process reports under a `service.name` of its own: `publira-api-server`, `publira-admin-api-server`, and `publira-platform-api-server` for the three APIs `publira server` serves, `publira-image-server` for its image delivery, `publira-worker` and a name per scheduled job for `publira worker`, all of them kept when `publira server --with-worker` runs both in one process, and `publira-web-storefront`, `publira-web-admin`, and `publira-web-platform` for the web apps. The full list, and what is recorded on each span, is in the [server's tracing reference](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry). The health checks of `publira server` are not traced, so a probe does not fill the backend with a trace every few seconds.
+Each process reports under a `service.name` of its own: `publira-api-server`, `publira-admin-api-server`, and `publira-platform-api-server` for the three APIs `publira server` serves, `publira-image-server` for its image delivery, `publira-worker` and a name per scheduled job for `publira worker`, all of them kept when `publira server --with-worker` runs both in one process, and `publira-web-storefront`, `publira-web-admin`, and `publira-web-platform` for the web apps, and `publira-image-processor` for `image-processor`. The full list, and what is recorded on each span, is in the [server's tracing reference](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry). The health checks of `publira server` are not traced, so a probe does not fill the backend with a trace every few seconds.
 
 ### Sampling
 

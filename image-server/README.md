@@ -61,7 +61,7 @@ echo "{\"original\": \"$(base64 -w 0 image-server/fixtures/originals/photo.jpg)\
   jq -r .image | base64 -d > photo.webp
 ```
 
-`GET /livez` answers `200 ok`, and `GET /readyz` `200` with `{"status":"ok","checks":{}}`: the service depends on nothing, so it is ready as soon as it listens.
+`GET /livez` answers `200 ok`, and `GET /readyz` `200` with `{"status":"ok","checks":{}}`: the service depends on nothing, so it is ready as soon as it listens. `publira-image-processor healthcheck` asks the service at `PUBLIRA_IMAGE_PROCESSOR_ADDR` for `/readyz` and exits `0` when it is ready: the check a container runs on itself, since the image has no shell and no HTTP client.
 
 Every release publishes it as `ghcr.io/publira/image-processor`, built by [`infra/docker/image-processor/Dockerfile`](../infra/docker/image-processor/Dockerfile).
 

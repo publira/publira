@@ -2,8 +2,8 @@
 title: ECS에서의 운영
 description: AWS Fargate의 Amazon ECS에서 실행되는 설치 환경에 테넌트를 추가하고, 콘솔의 자격 증명을 테넌트의 도메인에서 떼어 두고, 이미지와 공개 API를 분리해 제공하고, 업그레이드합니다.
 published: 2026-11-03
-updated: 2026-12-09
-source_updated: 2026-12-09
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 [AWS Fargate의 Amazon ECS](./index.md)와 [ECS 앞의 CloudFront](./1-cloudfront.md)로 서비스를 시작한 설치 환경에 이후 가하는 변경입니다. 명령은 그 페이지들에서 정의한 셸 변수와 함수를 사용합니다. 설치 환경을 구축한 셸이 아닌 다른 셸에서는 명령이 사용하는 것을 다시 정의하세요. [시작하기 전에](./index.md#시작하기-전에)의 변수, [마이그레이션 적용과 데이터베이스 역할 만들기](./index.md#4-마이그레이션-적용과-데이터베이스-역할-만들기)의 `run_publiractl` 함수, [네트워크 경로 열기](./index.md#3-네트워크-경로-열기)의 `SERVER_SG`, `NAMESPACE`, `registry` 함수, [로드 밸런서 만들기](./index.md#5-로드-밸런서-만들기)의 `target_group` 함수, [서비스 시작](./index.md#6-서비스-시작)의 `service` 함수, [요청 제한](./1-cloudfront.md#요청-제한)의 `rate_limits` 함수와 그 `rate-limits.jq`, 그리고 `aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`가 출력하는 `LISTENER`입니다.
@@ -179,7 +179,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://api.example.com/images/
 
 [업그레이드](../8-upgrading.md)는 설치 환경을 새 릴리스로 올립니다. 백업, 새 릴리스의 `publiractl`로 마이그레이션과 역할 적용, 그다음 프로세스 순서입니다. 먼저 그 페이지와 릴리스 노트를 읽으세요. ECS에서는 그 단계가 다음과 같이 됩니다.
 
-아래의 모든 단계는 설치 환경이 실행하는 모든 서비스를 대상으로 합니다. `web-platform`, `email-renderer`, `publira-storefront`, `publira-images`를 실행한다면 이를 더해 한 번 나열해 두세요.
+아래의 모든 단계는 설치 환경이 실행하는 모든 서비스를 대상으로 합니다. `web-platform`, `email-renderer`, `image-processor`, `publira-storefront`, `publira-images`를 실행한다면 이를 더해 한 번 나열해 두세요.
 
 ```bash
 SERVICES="publira-server publira-worker web-storefront web-admin"

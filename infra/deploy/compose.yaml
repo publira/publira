@@ -12,8 +12,10 @@
 # them with the development stack, which the root compose.yaml names that.
 #
 # The proxy is alone on the `edge` network with what it forwards to, and every
-# other service is on `default`, so the proxy reaches neither the database nor
-# Valkey.
+# other service but `image-processor` is on `default`, so the proxy reaches
+# neither the database nor Valkey. `image-processor` is alone on a network with
+# `server`, its only caller, so it reaches neither of them, and the proxy does
+# not reach it.
 #
 # `server`, `publiractl`, and the web apps are handed every secret they read as
 # a file under /run/secrets/, named by the variable's `_FILE` form, rather than
@@ -47,8 +49,8 @@ x-secret-encryption: &secret-encryption
 x-tenant-url: &tenant-url
   PUBLIRA_TENANT_URL_SCHEME: ${PUBLIRA_TENANT_URL_SCHEME:-}
 
-# How the Go processes log. Empty unless `.env` sets it, which is read as unset:
-# key=value records from INFO up.
+# How the Go processes and the image processing service log. Empty unless `.env`
+# sets it, which is read as unset: text records from INFO up.
 x-logging: &logging
   PUBLIRA_LOG_FORMAT: ${PUBLIRA_LOG_FORMAT:-}
   PUBLIRA_LOG_LEVEL: ${PUBLIRA_LOG_LEVEL:-}
@@ -73,8 +75,9 @@ x-web-app: &web-app
 # container every ten seconds, and calls it unhealthy after three failures in
 # a row, the periods the Kubernetes guide's probes keep. Nothing is added to
 # an image for it, so it runs what each already carries: bash in the server's,
-# and `node` itself in the Node.js ones. For the first minute a failure does not count and the check
-# is retried every two seconds, so a service that waits on another's
+# `node` itself in the Node.js ones, and the binary's own `healthcheck` in the
+# image processing service's. For the first minute a failure does not count and
+# the check is retried every two seconds, so a service that waits on another's
 # `service_healthy` starts as soon as that one is ready, and one that never
 # gets there stops `docker compose up` with its name.
 x-healthcheck: &healthcheck
@@ -229,7 +232,7 @@ services:
       - worker-db-url
       - ticker-db-url
       - content-stats-db-url
-    networks: [default, edge]
+    networks: [default, edge, image-processor]
     # Both listeners at once: the server's on :8000, and that of the worker it
     # hosts on :8003. Each runs its checks one after the other, taking six
     # seconds when every login hangs, so the timeout is longer than that. The
@@ -343,6 +346,25 @@ services:
         - -e
         - "fetch('http://127.0.0.1:8080/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       timeout: 3s
+
+  # Optional: the image processing service, which converts images in a process
+  # apart from `server`. Runs when COMPOSE_PROFILES names `image-processor`. It
+  # authenticates no caller and decodes files readers and staff uploaded with
+  # native codecs, so it is given no port, no secret, and no address of another
+  # service, and shares a network with `server` alone.
+  image-processor:
+    image: ${PUBLIRA_IMAGE_REGISTRY:?}/image-processor:${PUBLIRA_IMAGE_TAG:?}
+    profiles: [image-processor]
+    restart: unless-stopped
+    environment:
+      <<: [*logging, *tracing]
+      PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY: ${PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY:-}
+      PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH: ${PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH:-}
+    networks: [image-processor]
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "/app/publira-image-processor", "healthcheck"]
+      timeout: 5s
 
   # Run by hand, never kept running: `docker compose run --rm publiractl <command>`.
   # The `db` commands connect as the superuser; every other command as the
@@ -462,6 +484,7 @@ secrets:
 
 networks:
   edge:
+  image-processor:
 
 volumes:
   postgres-data:

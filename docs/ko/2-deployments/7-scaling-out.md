@@ -2,15 +2,15 @@
 title: 스케일 아웃
 description: 설치 환경이 처음 구성한 규모를 넘어설 때 무엇을 늘려야 하는지, 모든 복제본이 공유해야 하는 것은 무엇인지, 그리고 스케일 아웃되지 않는 부분을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 느려졌거나 곧 커질 설치 환경은 이미 실행 중인 프로세스를 늘려서 대응합니다. 바쁜 프로세스의 복제본을 늘리고, `publira server`는 응답하는 트래픽별로, `publira worker`는 처리하는 작업별로 나눕니다. 이 페이지에서는 어떤 프로세스를 여러 개 실행할 수 있고 그 전에 무엇을 갖춰야 하는지, 설치 환경의 부하가 어디로 가는지, `publira server`를 어디까지 나눌 수 있는지, `publira worker`를 어떻게 나누는지, 복제본이 늘어날 때 데이터베이스가 무엇을 받아들여야 하는지, 독자의 카탈로그 읽기와 워커의 일일 재구축을 데이터베이스의 레플리카로 옮기는 방법, 그리고 복제본을 아무리 늘려도 부하가 줄지 않는 부분을 설명합니다. 이 내용은 어느 플랫폼에나 적용되며, 매니페스트와 명령은 [Kubernetes](./5-kubernetes/index.md)와 [AWS Fargate의 Amazon ECS](./6-ecs-fargate/index.md)에 있습니다.
 
 ## 여러 개 실행할 수 있는 것
 
-오래 실행되는 모든 프로세스는 복제본을 몇 개든 실행할 수 있습니다. `publira server`, `publira worker`, `web-storefront`, `web-admin`, `web-platform`, `email-renderer`가 그렇습니다. 어느 프로세스도 두 번째 복제본이 필요로 할 상태를 자기 안에 갖고 있지 않습니다.
+오래 실행되는 모든 프로세스는 복제본을 몇 개든 실행할 수 있습니다. `publira server`, `publira worker`, `web-storefront`, `web-admin`, `web-platform`, `email-renderer`, `image-processor`가 그렇습니다. 어느 프로세스도 두 번째 복제본이 필요로 할 상태를 자기 안에 갖고 있지 않습니다.
 
 - **설치 환경이 저장하는 것은 PostgreSQL과 오브젝트 스토리지에 있습니다.** 모든 행은 데이터베이스에, 업로드된 모든 이미지는 버킷에 있으므로, 어디에서 시작한 복제본이든 같은 설치 환경을 제공합니다.
 - **세션은 쿠키입니다.** 웹 앱은 독자나 스태프의 세션을 암호화된 쿠키에 봉인하고, 브라우저는 요청마다 이 쿠키를 다시 보냅니다. API는 호출마다 그 안의 액세스 토큰을 확인합니다. 앱의 어느 복제본이든 다른 복제본이 발급한 세션을 열 수 있으므로 엣지에 스티키 세션이 필요하지 않습니다. 따라서 한 앱의 모든 복제본에는 같은 `PUBLIRA_AUTH_SECRET`이, `publira server`의 모든 복제본에는 같은 `PUBLIRA_AUTH_JWT_SECRET`과 시크릿 암호화 키가 필요합니다. `publira worker`가 서명해 알림 메일에 넣는 수신 거부 링크를 `publira server`가 확인하므로, `publira worker`의 모든 복제본에도 같은 `PUBLIRA_AUTH_JWT_SECRET`이 필요합니다.
@@ -30,7 +30,7 @@ source_updated: 2026-12-16
 | 변환된 이미지 | `publira server` | 복제본마다 자신이 변환한 이미지를 자기 메모리에 보관하므로, 모든 복제본이 같은 이미지를 다시 변환합니다 |
 | 웹 앱이 캐시하는 페이지와 데이터 | `web-storefront`, `web-admin`, `web-platform` | 웹 앱이 렌더링하는 것은 아무것도 캐시되지 않습니다. 요청마다 페이지를 다시 렌더링하고, 페이지에 들어가는 모든 것을 `publira server`에 요청합니다 |
 
-각 웹 앱은 자기만의 키 접두사 아래에 항목을 보관하므로, 앱들은 서버를 공유하되 항목은 공유하지 않습니다. 쓰기로 인해 캐시된 페이지가 오래된 것이 되면, 서버의 캐시 재검증은 각 웹 앱의 복제본 하나에 도달하고, 그 복제본이 무효화를 Valkey에 기록합니다. 다른 모든 복제본은 그 기록을 읽으므로, 복제본이 몇 개든 캐시는 최신 상태를 유지합니다. `publira worker`는 Valkey에 아무것도 보관하지 않으며, 같은 `PUBLIRA_REDIS_URL`을 받으면 운영자가 삭제한 테넌트의 변환된 이미지와 카운터를 Valkey에서 삭제합니다. `email-renderer`는 Valkey를 사용하지 않습니다.
+각 웹 앱은 자기만의 키 접두사 아래에 항목을 보관하므로, 앱들은 서버를 공유하되 항목은 공유하지 않습니다. 쓰기로 인해 캐시된 페이지가 오래된 것이 되면, 서버의 캐시 재검증은 각 웹 앱의 복제본 하나에 도달하고, 그 복제본이 무효화를 Valkey에 기록합니다. 다른 모든 복제본은 그 기록을 읽으므로, 복제본이 몇 개든 캐시는 최신 상태를 유지합니다. `publira worker`는 Valkey에 아무것도 보관하지 않으며, 같은 `PUBLIRA_REDIS_URL`을 받으면 운영자가 삭제한 테넌트의 변환된 이미지와 카운터를 Valkey에서 삭제합니다. `email-renderer`와 `image-processor`는 Valkey를 사용하지 않습니다.
 
 ## 부하가 가는 곳
 
@@ -98,7 +98,7 @@ publira worker --queue ticker,maintenance,search_index,payment_reconciliation,da
 
 ## 데이터베이스 연결 예산
 
-`publira server`와 `publira worker`의 각 복제본은 로그인에 사용하는 데이터베이스 로그인마다 연결 풀을 하나씩 열며, 각 풀은 최대 `PUBLIRA_DB_MAX_OPEN_CONNS`개(설정하지 않으면 10개)의 연결을 갖습니다. 웹 앱과 `email-renderer`는 연결을 열지 않습니다. 따라서 데이터베이스는 다음 수의 연결을 받아들여야 합니다.
+`publira server`와 `publira worker`의 각 복제본은 로그인에 사용하는 데이터베이스 로그인마다 연결 풀을 하나씩 열며, 각 풀은 최대 `PUBLIRA_DB_MAX_OPEN_CONNS`개(설정하지 않으면 10개)의 연결을 갖습니다. 웹 앱, `email-renderer`, `image-processor`는 연결을 열지 않습니다. 따라서 데이터베이스는 다음 수의 연결을 받아들여야 합니다.
 
 ```text
 (the pools of every copy of publira server and publira worker, summed) × PUBLIRA_DB_MAX_OPEN_CONNS
@@ -172,7 +172,7 @@ publira worker --queue ticker,maintenance,search_index,payment_reconciliation,da
 
 ### 복제본 멈추기
 
-`publira server`와 `publira worker`는 `SIGTERM`을 받으면 30초 이내에 멈춥니다. 처리 중인 요청과 작업이 끝나기를 최대 그만큼 기다리고, 그때까지 실행 중인 것은 중단합니다. 플랫폼이 프로세스를 강제 종료하기 전의 유예 시간을 그보다 길게 주세요. 예를 들어 Kubernetes에서는 `terminationGracePeriodSeconds`를 45로(기본값은 30), ECS에서는 컨테이너 정의의 `stopTimeout`을 45초로(기본값은 역시 30) 지정합니다. 기한에 중단된 요청은 실패하고, 호출한 쪽에서는 연결이 끊긴 것으로 보입니다. 중단된 작업은 다시 실행되며, 어느 작업이든 반복해도 안전합니다. `publira worker`는 기한 5초 전에 아직 실행 중인 작업을 취소하므로, 작업 큐는 각 작업을 중지된 것으로 기록하고 곧 다시 실행합니다. 이렇게 중단된 아웃박스 항목은 시도 한 번을 쓴 것으로 큐로 돌아갑니다. 그 전에 강제 종료된 복제본은 작업을 실행 중인 채로 남기며, 작업 큐는 허용된 시간보다 오래 실행 중인 작업을 다시 실행합니다. 시작부터 아웃박스 항목은 2분 이내, 예약 작업은 10분, 유지 관리 작업은 1시간입니다. 전달은 최소 한 번(at least once)이므로, 복제본이 중단되기 직전에 메일이나 푸시 알림이 나간 항목은 한 번 더 전송됩니다.
+`publira server`, `publira worker`, `image-processor`는 `SIGTERM`을 받으면 30초 이내에 멈춥니다. 처리 중인 요청과 작업이 끝나기를 최대 그만큼 기다리고, 그때까지 실행 중인 것은 중단합니다. 플랫폼이 프로세스를 강제 종료하기 전의 유예 시간을 그보다 길게 주세요. 예를 들어 Kubernetes에서는 `terminationGracePeriodSeconds`를 45로(기본값은 30), ECS에서는 컨테이너 정의의 `stopTimeout`을 45초로(기본값은 역시 30) 지정합니다. 기한에 중단된 요청은 실패하고, 호출한 쪽에서는 연결이 끊긴 것으로 보입니다. 중단된 작업은 다시 실행되며, 어느 작업이든 반복해도 안전합니다. `publira worker`는 기한 5초 전에 아직 실행 중인 작업을 취소하므로, 작업 큐는 각 작업을 중지된 것으로 기록하고 곧 다시 실행합니다. 이렇게 중단된 아웃박스 항목은 시도 한 번을 쓴 것으로 큐로 돌아갑니다. 그 전에 강제 종료된 복제본은 작업을 실행 중인 채로 남기며, 작업 큐는 허용된 시간보다 오래 실행 중인 작업을 다시 실행합니다. 시작부터 아웃박스 항목은 2분 이내, 예약 작업은 10분, 유지 관리 작업은 1시간입니다. 전달은 최소 한 번(at least once)이므로, 복제본이 중단되기 직전에 메일이나 푸시 알림이 나간 항목은 한 번 더 전송됩니다.
 
 `publira server`는 멈추라는 지시를 받는 즉시 연결 수락을 멈추며, 그 전에 `/readyz`에 준비되지 않음으로 응답하지 않습니다. 따라서 엣지는 복제본이 멈추기 전에 그 복제본에 요청을 보내는 것을 멈춰야 합니다. ECS에서는 그렇게 됩니다. 서비스는 태스크를 멈추기 전에 Application Load Balancer 대상 그룹에서 태스크를 빼고 대상의 드레이닝이 끝나기를 기다립니다. Kubernetes에서는 Pod가 `SIGTERM`을 받는 것과 동시에 Service의 엔드포인트에서 빠지므로, 그 변경이 엣지에 전해지는 동안 요청이 아직 도달할 수 있습니다. `sleep` 액션을 쓰는 것 같은 몇 초 기다리는 `preStop` 훅을 두면 프로세스가 연결 수락을 멈추기 전에 변경이 전해질 시간을 줄 수 있습니다. 이로써 틈이 좁아지지만, 그 틈에 요청이 전혀 도달하지 않는다고 보장하지는 않습니다. 엣지는 새 복제본의 `/readyz`가 준비됨으로 응답하면 그 복제본에 요청을 보냅니다. 자세한 내용은 [헬스 체크](../3-operations/11-monitoring.md#헬스-체크)에 있습니다.
 

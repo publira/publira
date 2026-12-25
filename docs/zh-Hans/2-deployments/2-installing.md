@@ -8,11 +8,11 @@ source_updated: 2026-12-25
 
 本页将一个安装实例从零开始，带到第一位管理员可以登录的租户控制台。它按照各步骤必须执行的顺序展开，并说明每一步决定了什么；每个进程读取的完整变量列表以及`publiractl`的所有参数，仍保留在各步骤所链接的参考文档中。
 
-本页介绍的是[概览](./1-overview.md)中的最小安装实例：`web-storefront`、`web-admin`、`publira server`和`publira worker`，通过`publiractl`管理。末尾的[启用可选进程](#启用可选进程)会加入HTML邮件和平台控制台。
+本页介绍的是[概览](./1-overview.md)中的最小安装实例：`web-storefront`、`web-admin`、`publira server`和`publira worker`，通过`publiractl`管理。末尾的[启用可选进程](#启用可选进程)会加入HTML邮件、平台控制台和图片处理服务。
 
 ## 开始之前
 
-每个版本都会将其镜像以`ghcr.io/publira/<name>:<tag>`的形式发布到GitHub Container Registry，标签为该版本的版本号，即去掉`v`的Git标签，例如`v0.1.0`对应`0.1.0`。这些镜像包括`publira`、`publiractl`、`web-storefront`和`web-admin`，以及用于可选进程的`web-platform`和`email-renderer`。它们是公开的，因此您的主机无需登录即可拉取，也无需构建任何东西。每个镜像都为`linux/amd64`和`linux/arm64`发布；其他平台上的主机找不到可拉取的镜像。本页的示例将它们写作`ghcr.io/publira/<name>:<tag>`；请把`<tag>`替换为您要安装的版本的版本号。[版本发布](./10-releases.md)说明了标签的编号方式。
+每个版本都会将其镜像以`ghcr.io/publira/<name>:<tag>`的形式发布到GitHub Container Registry，标签为该版本的版本号，即去掉`v`的Git标签，例如`v0.1.0`对应`0.1.0`。这些镜像包括`publira`、`publiractl`、`web-storefront`和`web-admin`，以及用于可选进程的`web-platform`、`email-renderer`和`image-processor`。它们是公开的，因此您的主机无需登录即可拉取，也无需构建任何东西。每个镜像都为`linux/amd64`和`linux/arm64`发布；其他平台上的主机找不到可拉取的镜像。本页的示例将它们写作`ghcr.io/publira/<name>:<tag>`；请把`<tag>`替换为您要安装的版本的版本号。[版本发布](./10-releases.md)说明了标签的编号方式。
 
 修改了代码，或运行在其他平台上的安装实例，则改为自行构建镜像：在它所运行的提交上按照[镜像构建说明](https://github.com/publira/publira/blob/main/infra/docker/README.md)构建，推送到其主机拉取镜像的位置，并在所有地方用它们替代已发布的镜像。
 
@@ -140,7 +140,7 @@ docker run --rm -it \
 
 ## 启用可选进程
 
-这两个进程都可以添加到已经在提供服务的安装实例中。它们都不保存自己的数据；启用其中一个，只需运行它，并重启变量发生变化的进程。
+这些进程都可以添加到已经在提供服务的安装实例中。它们都不保存自己的数据；启用其中一个，只需运行它，并重启变量发生变化的进程。
 
 ### 使用`email-renderer`发送HTML邮件
 
@@ -156,6 +156,25 @@ docker run --rm -it \
 - 为它选择一个主机名，例如`platform.example.com`，将其指向边缘，为边缘提供该主机名的证书，并将其路由到`web-platform`，路径与其他主机相同，详见[路由](./4-edge/index.md#路由)。示例配置通过`PUBLIRA_EDGE_PLATFORM_HOSTS`接收它。
 
 打开它，并在设置界面上创建第一位运营人员。该运营人员与`publiractl setup`创建的租户管理员是分开的：平台控制台有自己的账户，在第一个账户创建之前会一直提供设置界面。在该界面上选择的语言会成为平台的默认语言区域，替换`publiractl setup`保存的那个，时区也是如此，界面初始显示的是您浏览器的时区。界面还会询问默认货币，初始为`publiractl setup`保存的货币，因此保持不变即可沿用它。其他所有设置都保持不变，`publiractl`也可以与控制台并行使用。
+
+### 使用`image-processor`提供图片处理服务
+
+`image-processor`在独立的进程中转换图片，使解码上传文件的原生编解码器与`publira server`分开运行。只有`publira server`会调用它：通过`PUBLIRA_IMAGE_PROCESSOR_URL`提供该服务的地址后，服务器就会开始调用，详见[`publira server`参考](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。没有该变量时，无论该服务是否运行，服务器都会自行转换所有图片。运行它需要：
+
+- 不带参数启动`ghcr.io/publira/image-processor:<tag>`。它监听端口`8090`。
+- 只允许`publira server`访问它。它不会确认发送者是谁，收到什么就转换什么，因此请把它留在私有网络内，切勿让边缘路由到它。
+- 不要给它任何密钥、数据库URL或对象存储的凭据。它处理的每张图片都随请求到达，它自己不保存任何图片。
+- 根据它同时处理的图片数量分配内存。
+
+`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`是它同时处理的图片数量，未设置时等于它可用的CPU数量；`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`是在此之外它还会保留多少个等待的请求，未设置时为32；超出两者的请求会被拒绝。这两个值决定了它的内存上限：
+
+```text
+concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
+```
+
+同时处理数（concurrency）为2、等待数（queue depth）为8时，上限为4.25 GiB。1.5 GiB是它接受的最大图片（4000万像素）可能占用的内存；600万像素的单话页面大约只占其十分之一。因此您可以分配低于上限的内存，但当图片使它超出限制时，平台会终止该进程，它持有的所有请求都会失败。在CPU较多的主机上运行小容器时，请调低同时处理数，而不要保留默认值。
+
+它在同一端口上响应`/livez`和`/readyz`，并导出链路追踪，详见[监控](../3-operations/11-monitoring.md)。端口等其他变量见[该服务的参考](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)。
 
 ## 后续步骤
 

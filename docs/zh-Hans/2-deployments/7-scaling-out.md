@@ -2,15 +2,15 @@
 title: 横向扩展
 description: 当安装实例超出最初的规模时应增加哪些进程、所有副本必须共享什么，以及哪些部分无法横向扩展。
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 安装实例变慢或即将增长时，要增加的是它已经在运行的进程：为繁忙的进程增加副本，按所响应的流量拆分`publira server`，按所做的工作拆分`publira worker`。本页说明哪些进程可以运行多个副本以及在此之前必须准备好什么、安装实例的负载落在哪里、`publira server`可以拆分到什么程度、`publira worker`如何拆分、随着副本增加数据库必须能接受什么、读者的目录读取和worker进程的每日重建如何转到数据库的只读副本上，以及哪些部分无论增加多少副本都无法缓解。本页适用于任何平台：[Kubernetes](./5-kubernetes/index.md)和[Fargate上的Amazon ECS](./6-ecs-fargate/index.md)给出了清单和命令。
 
 ## 可以运行多个副本的进程
 
-每个常驻进程都可以运行任意数量的副本：`publira server`、`publira worker`、`web-storefront`、`web-admin`、`web-platform`和`email-renderer`。它们都不在自身保存第二个副本会需要的状态：
+每个常驻进程都可以运行任意数量的副本：`publira server`、`publira worker`、`web-storefront`、`web-admin`、`web-platform`、`email-renderer`和`image-processor`。它们都不在自身保存第二个副本会需要的状态：
 
 - **安装实例存储的内容都在PostgreSQL和对象存储中**。每一行数据都在数据库中，每一张上传的图片都在存储桶中，因此在任何地方启动的副本都服务于同一个安装实例。
 - **会话是一个Cookie**。Web应用把读者或工作人员的会话封装进一个加密的Cookie，浏览器在每次请求时都会将其发回，API在每次调用时都会检查其中的访问令牌。应用的任何副本都能打开另一个副本签发的会话，因此边缘不需要会话粘滞。所以同一个应用的每个副本都需要相同的`PUBLIRA_AUTH_SECRET`，`publira server`的每个副本都需要相同的`PUBLIRA_AUTH_JWT_SECRET`和密钥加密密钥。`publira worker`的每个副本也需要相同的`PUBLIRA_AUTH_JWT_SECRET`，因为`publira server`要验证`publira worker`签名并放入通知邮件的退订链接。
@@ -30,7 +30,7 @@ source_updated: 2026-12-16
 | 转换后的图片 | `publira server` | 每个副本把自己转换的图片保存在自己的内存中，因此每个副本都会再次转换同一张图片 |
 | Web应用缓存的页面和数据 | `web-storefront`、`web-admin`、`web-platform` | Web应用渲染的任何内容都不会被缓存：每个请求都会重新渲染页面，并为页面上的所有内容调用`publira server` |
 
-每个Web应用都把自己的条目保存在独有的键前缀下，因此这些应用共享服务器而不共享条目。当一次写入使缓存的页面过期时，服务器的缓存重新验证会到达每个Web应用的一个副本，该副本在Valkey中记录这次失效，其他所有副本都会读取它：无论运行多少个副本，缓存都保持最新。`publira worker`不在其中保存任何内容；给它同一个`PUBLIRA_REDIS_URL`后，它会从中删除运营人员已删除的租户的转换后图片和计数器。`email-renderer`不使用Valkey。
+每个Web应用都把自己的条目保存在独有的键前缀下，因此这些应用共享服务器而不共享条目。当一次写入使缓存的页面过期时，服务器的缓存重新验证会到达每个Web应用的一个副本，该副本在Valkey中记录这次失效，其他所有副本都会读取它：无论运行多少个副本，缓存都保持最新。`publira worker`不在其中保存任何内容；给它同一个`PUBLIRA_REDIS_URL`后，它会从中删除运营人员已删除的租户的转换后图片和计数器。`email-renderer`和`image-processor`不使用Valkey。
 
 ## 负载落在哪里
 
@@ -98,7 +98,7 @@ publira worker --queue ticker,maintenance,search_index,payment_reconciliation,da
 
 ## 数据库连接预算
 
-`publira server`和`publira worker`的每个副本会为其登录所用的每个数据库登录打开一个连接池，每个连接池最多持有`PUBLIRA_DB_MAX_OPEN_CONNS`个连接（未设置时为十个）。Web应用和`email-renderer`不打开任何连接。因此数据库必须能接受：
+`publira server`和`publira worker`的每个副本会为其登录所用的每个数据库登录打开一个连接池，每个连接池最多持有`PUBLIRA_DB_MAX_OPEN_CONNS`个连接（未设置时为十个）。Web应用、`email-renderer`和`image-processor`不打开任何连接。因此数据库必须能接受：
 
 ```text
 (the pools of every copy of publira server and publira worker, summed) × PUBLIRA_DB_MAX_OPEN_CONNS
@@ -172,7 +172,7 @@ worker进程所做的其他所有事情都保留在主库上：重建写入的�
 
 ### 停止副本
 
-`publira server`和`publira worker`会在收到`SIGTERM`后30秒内停止：它们最多等待这么长时间让进行中的请求和作业完成，然后切断仍在运行的内容。请在平台强制终止进程之前给它一个比这更长的宽限期，例如在Kubernetes上把`terminationGracePeriodSeconds`设为45（默认为30），或在ECS的容器定义中把`stopTimeout`设为45秒（默认也是30）。在截止时间被切断的请求会失败，其调用方会看到连接关闭。被切断的作业会重新执行，而且每个作业都可以安全地重复执行。`publira worker`会在截止时间前五秒取消仍在运行的作业，因此作业队列会把每个作业记录为已停止，并很快再次运行它；以这种方式被切断的发件箱条目会回到队列，计为已用掉一次尝试。在此之前就被终止的副本会让其作业停留在运行状态，作业队列会在作业运行超过其允许的时长后再次运行它：发件箱条目在开始后两分钟内，定时任务为十分钟，维护任务为一小时。投递至少一次，因此在副本被切断之前邮件或推送通知刚刚发出的条目会被第二次发送。
+`publira server`、`publira worker`和`image-processor`会在收到`SIGTERM`后30秒内停止：它们最多等待这么长时间让进行中的请求和作业完成，然后切断仍在运行的内容。请在平台强制终止进程之前给它一个比这更长的宽限期，例如在Kubernetes上把`terminationGracePeriodSeconds`设为45（默认为30），或在ECS的容器定义中把`stopTimeout`设为45秒（默认也是30）。在截止时间被切断的请求会失败，其调用方会看到连接关闭。被切断的作业会重新执行，而且每个作业都可以安全地重复执行。`publira worker`会在截止时间前五秒取消仍在运行的作业，因此作业队列会把每个作业记录为已停止，并很快再次运行它；以这种方式被切断的发件箱条目会回到队列，计为已用掉一次尝试。在此之前就被终止的副本会让其作业停留在运行状态，作业队列会在作业运行超过其允许的时长后再次运行它：发件箱条目在开始后两分钟内，定时任务为十分钟，维护任务为一小时。投递至少一次，因此在副本被切断之前邮件或推送通知刚刚发出的条目会被第二次发送。
 
 `publira server`一收到停止指令就停止接受连接，并不会先让`/readyz`返回未就绪。因此边缘必须在副本停止之前停止向它发送请求。在ECS上边缘会这样做：服务会先把任务从其Application Load Balancer目标组中移出，等待目标排空，然后才停止任务。在Kubernetes上，Pod离开其Service的端点与它收到`SIGTERM`是同时发生的，因此在这一变化传到边缘之前，请求仍可能到达它；一个等待几秒钟的`preStop`钩子（例如使用`sleep`动作的钩子）可以在进程停止接受连接之前给这一变化留出时间，这能缩小这段间隙，但不能保证没有请求在其间到达。新副本的`/readyz`返回就绪后，边缘就会向它发送请求，详见[健康检查](../3-operations/11-monitoring.md#健康检查)。
 

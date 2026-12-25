@@ -2,8 +2,8 @@
 title: 在ECS上运维
 description: 为在Fargate上的Amazon ECS中运行的安装实例添加租户、让控制台的凭据远离租户的域名、分开提供图片和公开API，以及升级。
 published: 2026-11-03
-updated: 2026-12-09
-source_updated: 2026-12-09
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 本页介绍[Fargate上的Amazon ECS](./index.md)和[ECS前方的CloudFront](./1-cloudfront.md)让安装实例投入使用之后，对它所做的各项更改。其中的命令会用到那些页面定义的shell变量和函数。如果不在构建安装实例时所用的那个shell中运行，请重新定义命令中用到的变量和函数：[开始之前](./index.md#开始之前)中的变量，[应用迁移并创建数据库角色](./index.md#4-应用迁移并创建数据库角色)中的`run_publiractl`函数，[开通网络路径](./index.md#3-开通网络路径)中的`SERVER_SG`、`NAMESPACE`和`registry`函数，[创建负载均衡器](./index.md#5-创建负载均衡器)中的`target_group`函数，[启动服务](./index.md#6-启动服务)中的`service`函数，[速率限制](./1-cloudfront.md#速率限制)中的`rate_limits`函数及其`rate-limits.jq`，以及`LISTENER`（可用`aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`打印）。
@@ -179,7 +179,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://api.example.com/images/
 
 [升级](../8-upgrading.md)把安装实例升级到新版本：先备份，再用新版本的`publiractl`执行迁移和创建角色，然后是各进程。请先阅读该页及发布说明。在ECS上，其步骤如下：
 
-下面的每个步骤都作用于安装实例运行的每个服务。先把它们列出一次；如果运行了`web-platform`、`email-renderer`、`publira-storefront`和`publira-images`，也一并加入：
+下面的每个步骤都作用于安装实例运行的每个服务。先把它们列出一次；如果运行了`web-platform`、`email-renderer`、`image-processor`、`publira-storefront`和`publira-images`，也一并加入：
 
 ```bash
 SERVICES="publira-server publira-worker web-storefront web-admin"

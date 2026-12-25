@@ -2,7 +2,7 @@
 title: Upgrading
 description: Bring a running install to a new release, from the backup before it to the processes of the new release serving.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 A release can change the database schema its processes expect, so upgrading an install is more than restarting it on new images. The database goes first: the `publiractl` image of the new release brings the schema and the database roles forward, and only then do the processes of the new release start on it. This page goes through that order, how to check each step, and what to do when a migration fails.
@@ -93,7 +93,7 @@ If the release adds a role, pass that role's password with its `--<name>-passwor
 Replace every process with the image of the new release, with any variable the release notes asked you to set, in this order:
 
 1. **`email-renderer`**, if you run it, so that the worker of either release finds the templates it renders.
-2. **`publira worker`, `publira server`, `web-storefront`, and `web-admin`**, together with `web-platform` if you run it, in any order and one copy at a time if you like: the install keeps serving while an orchestrator rolls them. A mail or a notification of a kind only the new release sends waits in the outbox until a copy of the new worker takes it. A copy of the release you run sets such an entry aside for a minute at a time, so once the last of those copies has stopped, the entry is free for a new worker to take within a minute, and is then sent like any other. The worker applies the migrations of its own job queue when it starts, so its tables need no step of their own.
+2. **`publira worker`, `publira server`, `web-storefront`, and `web-admin`**, together with `web-platform` and `image-processor` if you run them, in any order and one copy at a time if you like: the install keeps serving while an orchestrator rolls them. A mail or a notification of a kind only the new release sends waits in the outbox until a copy of the new worker takes it. A copy of the release you run sets such an entry aside for a minute at a time, so once the last of those copies has stopped, the entry is free for a new worker to take within a minute, and is then sent like any other. The worker applies the migrations of its own job queue when it starts, so its tables need no step of their own.
 
 An install that runs `publira server --with-worker` replaces its copies the same way, one at a time if you like. If you stopped the processes in step 1, start them all.
 
@@ -267,7 +267,7 @@ If your install runs images you build yourself, build the new release's from a c
 
 ### 3. Back up the database
 
-If you decided to [stop the processes](#decide-whether-to-stop-the-processes-first), stop them first, naming `web-platform` and `email-renderer` too if you run them:
+If you decided to [stop the processes](#decide-whether-to-stop-the-processes-first), stop them first, naming `web-platform`, `email-renderer`, and `image-processor` too if you run them:
 
 ```bash
 docker compose stop server web-storefront web-admin

@@ -8,11 +8,11 @@ source_updated: 2026-12-25
 
 本頁帶您將安裝實例從零開始，建置到第一位管理員能登入租戶主控台為止。內容依照步驟必須執行的順序排列，並說明每個步驟決定了什麼；各處理程序讀取的完整環境變數清單，以及`publiractl`的所有旗標，則留在各步驟所連結的參考文件中。
 
-本頁說明的是[概觀](./1-overview.md)中的最小安裝實例：`web-storefront`、`web-admin`、`publira server`與`publira worker`，並透過`publiractl`管理。最後的[啟用選用處理程序](#啟用選用處理程序)會加入HTML郵件與平台主控台。
+本頁說明的是[概觀](./1-overview.md)中的最小安裝實例：`web-storefront`、`web-admin`、`publira server`與`publira worker`，並透過`publiractl`管理。最後的[啟用選用處理程序](#啟用選用處理程序)會加入HTML郵件、平台主控台與圖片處理服務。
 
 ## 開始之前
 
-每個版本都會將映像檔以`ghcr.io/publira/<name>:<tag>`的形式發布到GitHub Container Registry，標籤為該版本的版本號，也就是去掉`v`的Git標籤，例如`v0.1.0`的版本號為`0.1.0`：包括`publira`、`publiractl`、`web-storefront`與`web-admin`，以及選用處理程序所用的`web-platform`與`email-renderer`。這些映像檔是公開的，因此您的主機不需登入即可拉取，也不需要自行建置任何東西。每個映像檔都針對`linux/amd64`與`linux/arm64`發布；其他平台的主機將找不到可拉取的映像檔。本頁的範例將它們寫成`ghcr.io/publira/<name>:<tag>`；請將`<tag>`換成您要安裝的版本號。[版本](./10-releases.md)說明了標籤的編號方式。
+每個版本都會將映像檔以`ghcr.io/publira/<name>:<tag>`的形式發布到GitHub Container Registry，標籤為該版本的版本號，也就是去掉`v`的Git標籤，例如`v0.1.0`的版本號為`0.1.0`：包括`publira`、`publiractl`、`web-storefront`與`web-admin`，以及選用處理程序所用的`web-platform`、`email-renderer`與`image-processor`。這些映像檔是公開的，因此您的主機不需登入即可拉取，也不需要自行建置任何東西。每個映像檔都針對`linux/amd64`與`linux/arm64`發布；其他平台的主機將找不到可拉取的映像檔。本頁的範例將它們寫成`ghcr.io/publira/<name>:<tag>`；請將`<tag>`換成您要安裝的版本號。[版本](./10-releases.md)說明了標籤的編號方式。
 
 若安裝實例修改了程式碼，或執行於其他平台，則改為依照其所執行的提交中的[映像檔建置說明](https://github.com/publira/publira/blob/main/infra/docker/README.md)自行建置映像檔，推送到主機拉取映像檔的位置，並在所有地方以這些映像檔取代已發布的映像檔。
 
@@ -140,7 +140,7 @@ docker run --rm -it \
 
 ## 啟用選用處理程序
 
-這兩個處理程序都可以加入已在提供服務的安裝實例。兩者都不保有自己的資料；啟用其中一個，只需執行它，並重新啟動環境變數有所變更的處理程序。
+這些處理程序都可以加入已在提供服務的安裝實例。它們都不保有自己的資料；啟用其中一個，只需執行它，並重新啟動環境變數有所變更的處理程序。
 
 ### 使用`email-renderer`寄送HTML郵件
 
@@ -156,6 +156,25 @@ docker run --rm -it \
 - 為它選擇一個主機名稱，例如`platform.example.com`，將其指向邊緣，為邊緣提供它的憑證，並將它路由到`web-platform`，路徑與其他主機相同，如[路由](./4-edge/index.md#路由)所述。設定範例以`PUBLIRA_EDGE_PLATFORM_HOSTS`接收它。
 
 開啟它，並在設定畫面上建立第一位營運人員。這位營運人員與`publiractl setup`所建立的租戶管理員是分開的：平台主控台有自己的帳戶，在第一個帳戶建立之前，都會顯示這個畫面。在該畫面上選擇的語言會成為平台的預設語言，取代`publiractl setup`所儲存的語言；時區也是如此，畫面一開始會顯示您瀏覽器的時區。畫面也會詢問預設貨幣，一開始會顯示`publiractl setup`所儲存的貨幣，因此維持不變就會保留它。其他所有設定都會保留，`publiractl`也能與主控台並行使用。
+
+### 使用`image-processor`的圖片處理服務
+
+`image-processor`在獨立的處理程序中轉換圖片，讓解碼上傳檔案的原生編解碼器與`publira server`分開執行。只有`publira server`會呼叫它：以`PUBLIRA_IMAGE_PROCESSOR_URL`提供此服務的位址後，伺服器就會開始呼叫，詳見[`publira server`參考文件](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。沒有這個變數時，無論此服務是否執行，伺服器都會自行轉換所有圖片。若要執行它：
+
+- 不帶引數啟動`ghcr.io/publira/image-processor:<tag>`。它監聽連接埠`8090`。
+- 只讓`publira server`能連到它。它不會確認傳送者是誰，收到什麼就轉換什麼，因此請把它留在私人網路內，切勿讓邊緣路由到它。
+- 不要給它任何密鑰、資料庫URL或物件儲存的憑證。它處理的每張圖片都隨請求送達，它自己不保存任何圖片。
+- 依它同時處理的圖片數量配置記憶體。
+
+`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`是它同時處理的圖片數量，未設定時等於它可用的CPU數量；`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`是在此之外它還會保留多少個等待中的請求，未設定時為32；超出兩者的請求會被拒絕。這兩個值決定了它的記憶體上限：
+
+```text
+concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
+```
+
+同時處理數（concurrency）為2、等待數（queue depth）為8時，上限為4.25 GiB。1.5 GiB是它接受的最大圖片（4000萬像素）可能占用的記憶體；600萬像素的單話頁面大約只占其十分之一。因此您可以配置低於上限的記憶體，但當圖片使它超出限制時，平台會終止該處理程序，它持有的所有請求都會失敗。在CPU較多的主機上執行小容器時，請調低同時處理數，而不要保留預設值。
+
+它在同一個連接埠上回應`/livez`與`/readyz`，並匯出追蹤，詳見[監控](../3-operations/11-monitoring.md)。連接埠等其他變數列於[此服務的參考文件](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)。
 
 ## 後續步驟
 

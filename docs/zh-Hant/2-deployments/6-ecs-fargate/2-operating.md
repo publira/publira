@@ -2,8 +2,8 @@
 title: 在ECS上營運
 description: 在AWS Fargate上之Amazon ECS執行的安裝實例中新增租戶、讓主控台的認證資訊遠離租戶的網域、分開提供圖片與公開API，以及升級。
 published: 2026-11-03
-updated: 2026-12-09
-source_updated: 2026-12-09
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 本頁說明[在AWS Fargate上執行Amazon ECS](./index.md)與[ECS前方的CloudFront](./1-cloudfront.md)讓安裝實例開始提供服務之後，對它所做的變更。其指令會使用那兩頁所定義的shell變數與函式。若不是在建置安裝實例時所用的shell中執行，請重新定義指令中用到的變數與函式：[開始之前](./index.md#開始之前)的變數、[套用遷移並建立資料庫角色](./index.md#4-套用遷移並建立資料庫角色)的`run_publiractl`函式、[開通網路路徑](./index.md#3-開通網路路徑)的`SERVER_SG`、`NAMESPACE`與`registry`函式、[建立負載平衡器](./index.md#5-建立負載平衡器)的`target_group`函式、[啟動服務](./index.md#6-啟動服務)的`service`函式、[速率限制](./1-cloudfront.md#速率限制)的`rate_limits`函式及其`rate-limits.jq`，以及可由`aws elbv2 describe-listeners --load-balancer-arn <the load balancer ARN> --query 'Listeners[0].ListenerArn' --output text`印出的`LISTENER`。
@@ -179,7 +179,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://api.example.com/images/
 
 [升級](../8-upgrading.md)說明如何把安裝實例升級到新版本：備份、以新版本的`publiractl`執行遷移與建立角色，然後是處理程序。請先閱讀該頁及該版本的版本說明。在ECS上，其步驟如下：
 
-以下每個步驟都會作用於安裝實例執行的每個服務。請先一次列出它們；若有執行`web-platform`、`email-renderer`、`publira-storefront`與`publira-images`，也一併加入：
+以下每個步驟都會作用於安裝實例執行的每個服務。請先一次列出它們；若有執行`web-platform`、`email-renderer`、`image-processor`、`publira-storefront`與`publira-images`，也一併加入：
 
 ```bash
 SERVICES="publira-server publira-worker web-storefront web-admin"

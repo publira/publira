@@ -2,8 +2,8 @@
 title: 監控
 description: 以/livez和/readyz探測每個處理程序、值得設定警示的日誌行與指標，以及開啟OpenTelemetry指標與追蹤。
 published: 2026-11-03
-updated: 2026-12-17
-source_updated: 2026-12-17
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 安裝實例會以四種方式告訴您它的狀況：每個處理程序都會回應存活檢查和就緒檢查，`publira server`和`publira worker`會寫入結構化日誌，這兩者在您開啟後也會匯出OpenTelemetry指標，而除了`email-renderer`以外的每個處理程序都可以匯出OpenTelemetry追蹤。本頁說明它們各自回報什麼、如何將它們接到協調器和警示系統，以及什麼值得設定警示。由哪個監控系統接收它們由您決定；本頁只說明安裝實例會傳送什麼。
@@ -23,6 +23,7 @@ source_updated: 2026-12-17
 | `publira worker` | `8003`（`PUBLIRA_WORKER_ADDR`） | 它的三個資料庫登入身分：`db.outbox`、`db.ticker`和`db.content_stats`，或`--queue`指定給它的佇列所對應的登入身分，以及在負責`maintenance`佇列且提供了[讀取複本](../2-deployments/7-scaling-out.md#每日重建)時的`db.content_stats.replica`。在其工作佇列啟動之前，它也會回應尚未就緒 |
 | `web-storefront`、`web-admin`、`web-platform` | `PORT`：在儲存庫建置的映像檔中分別為`3000`、`4000`和`4100` | `api`，即`PUBLIRA_GRPC_URL`所指定主機上`publira server`的`/readyz`；設定了`PUBLIRA_PUBLIC_GRPC_URL`的`web-admin`上還有`public-api`，即該變數所指定主機上的同一項檢查；以及`redis`，即對`PNCH_REDIS_URL`共用快取的ping，在該快取關閉時一律通過 |
 | `email-renderer` | `8080`（`PORT`） | 不檢查任何東西：它不依賴任何其他服務，因此只要啟動就是就緒的 |
+| `image-processor` | `8090`（`PUBLIRA_IMAGE_PROCESSOR_ADDR`） | 不檢查任何東西，與`email-renderer`相同 |
 
 `publira server --with-worker`處理程序會在前兩列的兩個連接埠上回應，各自進行該列所列出的檢查，因此請像探測兩個處理程序那樣探測它。
 
@@ -71,7 +72,7 @@ readinessProbe:
 
 在ECS上，服務任務的每一項健康檢查都相當於存活探測，因為服務會替換未通過檢查的任務；[健康檢查](../2-deployments/6-ecs-fargate/index.md#健康檢查)將它們全部指向`/livez`。
 
-[Docker Compose](../2-deployments/3-docker-compose.md)安裝實例為每個Publira處理程序設定了針對其`/readyz`的healthcheck，從容器內部詢問：啟動後的第一分鐘內每兩秒詢問一次，此時的失敗不計入；之後每十秒詢問一次，連續三次失敗就會將處理程序標記為`unhealthy`；`server`則在其兩個連接埠上都會被詢問。`docker compose ps`會在每個服務旁顯示結果，Web應用程式只有在`server`和Valkey健康之後才會啟動，代理伺服器則要等`server`、`web-storefront`和`web-admin`都健康之後才會啟動。映像檔本身沒有宣告Docker的`HEALTHCHECK`：由於它們都沒有附帶`curl`，Compose檔案在伺服器的映像檔中執行`bash`，在其他映像檔中執行`node`。
+[Docker Compose](../2-deployments/3-docker-compose.md)安裝實例為每個Publira處理程序設定了針對其`/readyz`的healthcheck，從容器內部詢問：啟動後的第一分鐘內每兩秒詢問一次，此時的失敗不計入；之後每十秒詢問一次，連續三次失敗就會將處理程序標記為`unhealthy`；`server`則在其兩個連接埠上都會被詢問。`docker compose ps`會在每個服務旁顯示結果，Web應用程式只有在`server`和Valkey健康之後才會啟動，代理伺服器則要等`server`、`web-storefront`和`web-admin`都健康之後才會啟動。映像檔本身沒有宣告Docker的`HEALTHCHECK`：由於它們都沒有附帶`curl`，Compose檔案在伺服器的映像檔中執行`bash`，在`image-processor`的映像檔中執行`/app/publira-image-processor healthcheck`，在其他映像檔中執行`node`。
 
 沒有任何東西會依這些結果重新啟動處理程序：Compose會重新啟動已結束的處理程序，但不會重新啟動卡住或變成unhealthy的處理程序，它只用這些結果來暫緩等待該處理程序的服務。若想在這種情況發生時收到通知，請從外部探測安裝實例，使用能連線到容器網路的監控工具，或觀察`docker compose ps`。租戶網站的`/livez`和`/readyz`也可以透過每個租戶網域上的反向代理存取，例如`https://comics.example.com/readyz`，網際網路上的運作時間監控工具可以使用它；API和worker的則不行，因為代理伺服器只將`/rpc`和`/images`轉送到`publira server`。
 
@@ -93,7 +94,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 
 `PUBLIRA_LOG_LEVEL`設定寫入的最低層級：`debug`、`info`（預設）、`warn`或`error`。`warn`會略去繁忙安裝實例的例行`INFO`記錄，並保留所有問題。稽核記錄的`audit`記錄，以及每次登入嘗試的`audit auth`記錄，無論層級為何都會以`INFO`寫入，因為它們記錄的是誰做了什麼，而不是處理程序的狀況。任一變數若設為它不認識的值，處理程序會在啟動時停止，並顯示指出該變數的訊息。
 
-Web應用程式和`email-renderer`則會寫入Next.js和Node.js本身的純文字輸出。它們的失敗是以應用程式名稱為前綴的行，例如`[web-storefront] getTenantSiteInfo failed`，而失敗的就緒檢查會記錄為`health check api failed`。
+`image-processor`也會把日誌寫入標準輸出，格式和最低層級由相同的兩個變數決定，記錄的鍵則是它自己的。Web應用程式和`email-renderer`則會寫入Next.js和Node.js本身的純文字輸出。它們的失敗是以應用程式名稱為前綴的行，例如`[web-storefront] getTenantSiteInfo failed`，而失敗的就緒檢查會記錄為`health check api failed`。
 
 ### 應該設定警示的項目
 
@@ -113,7 +114,7 @@ worker的排程工作如何在日誌和`river_job`資料表中記錄其失敗，
 
 ## 指標
 
-在`publira server`和`publira worker`上設定`PUBLIRA_METRICS_ENABLED=true`後，它們就會匯出OpenTelemetry指標。沒有這項設定時，它們不會匯出任何指標。Web應用程式和`email-renderer`不會匯出指標。
+在`publira server`和`publira worker`上設定`PUBLIRA_METRICS_ENABLED=true`後，它們就會匯出OpenTelemetry指標。沒有這項設定時，它們不會匯出任何指標。Web應用程式、`email-renderer`和`image-processor`不會匯出指標。
 
 以`OTEL_METRICS_EXPORTER`選擇匯出方式：
 
@@ -155,19 +156,19 @@ GROUP BY status;
 
 ## 追蹤
 
-在除了`email-renderer`以外的每個處理程序上設定`PUBLIRA_TRACING_ENABLED=true`後，它們就會匯出OpenTelemetry追蹤。請同時為`publira server`、`publira worker`和Web應用程式開啟它：這樣一來，一次頁面請求就是一個追蹤，從Web應用程式經過API，一直到它所執行的資料庫查詢。
+在除了`email-renderer`以外的每個處理程序上設定`PUBLIRA_TRACING_ENABLED=true`後，它們就會匯出OpenTelemetry追蹤。請同時為`publira server`、`publira worker`和Web應用程式開啟它，若有執行`image-processor`，也為它開啟：這樣一來，一次頁面請求就是一個追蹤，從Web應用程式經過API，一直到它所執行的資料庫查詢。
 
 使用OpenTelemetry SDK本身會讀取的變數，將它們指向您的收集器：
 
 | 變數 | 設定的值 |
 | --- | --- |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | 收集器，例如`http://otel-collector:4318` |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`。`publira server`和`publira worker`也接受`grpc`，但Web應用程式不接受，因此`http/protobuf`才是對所有處理程序都有效的值 |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`。`publira server`和`publira worker`也接受`grpc`，但Web應用程式和`image-processor`不接受，因此`http/protobuf`才是對所有處理程序都有效的值 |
 | `PUBLIRA_DEPLOYMENT_ENVIRONMENT` | `production`，或環境的名稱。它會記錄在每個span上，並決定下文的取樣方式 |
 
-在[Docker Compose](../2-deployments/3-docker-compose.md)安裝實例上，請在`.env`中設定這些變數和`PUBLIRA_TRACING_ENABLED`，它們會被傳給同時執行worker的`server`以及Web應用程式，然後再次執行`docker compose up -d`。
+在[Docker Compose](../2-deployments/3-docker-compose.md)安裝實例上，請在`.env`中設定這些變數和`PUBLIRA_TRACING_ENABLED`，它們會被傳給同時執行worker的`server`、Web應用程式以及`image-processor`，然後再次執行`docker compose up -d`。若您以容器的形式在安裝實例中加入收集器，除了`default`之外，也要將它接上`image-processor`網路，才能收到`image-processor`的追蹤，因為後者不在其他任何網路上。
 
-每個處理程序都以各自的`service.name`回報：`publira server`所提供的三個API分別為`publira-api-server`、`publira-admin-api-server`和`publira-platform-api-server`，其圖片傳送為`publira-image-server`，`publira worker`為`publira-worker`以及每個排程工作各自的名稱，當`publira server --with-worker`在一個處理程序中同時執行兩者時，這些名稱全都會保留，而Web應用程式則為`publira-web-storefront`、`publira-web-admin`和`publira-web-platform`。完整清單以及每個span上記錄的內容，請參閱[伺服器的追蹤參考文件](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry)。`publira server`的健康檢查不會被追蹤，因此探測不會每隔幾秒就在後端塞入一個追蹤。
+每個處理程序都以各自的`service.name`回報：`publira server`所提供的三個API分別為`publira-api-server`、`publira-admin-api-server`和`publira-platform-api-server`，其圖片傳送為`publira-image-server`，`publira worker`為`publira-worker`以及每個排程工作各自的名稱，當`publira server --with-worker`在一個處理程序中同時執行兩者時，這些名稱全都會保留，而Web應用程式則為`publira-web-storefront`、`publira-web-admin`和`publira-web-platform`，`image-processor`則為`publira-image-processor`。完整清單以及每個span上記錄的內容，請參閱[伺服器的追蹤參考文件](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry)。`publira server`的健康檢查不會被追蹤，因此探測不會每隔幾秒就在後端塞入一個追蹤。
 
 ### 取樣
 

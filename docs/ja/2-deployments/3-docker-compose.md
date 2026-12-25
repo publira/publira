@@ -2,8 +2,8 @@
 title: Docker Compose
 description: リリースごとに公開されるComposeファイルで、Publira全体を1台のホストで動かします。ファイルのダウンロードから、テナント管理画面への最初のログインまでを説明します。
 published: 2026-10-29
-updated: 2026-12-20
-source_updated: 2026-12-20
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publiraは、1台のホストでPublira全体を動かすComposeファイルをリリースごとに公開しています。Publiraが依存するサービス、Publiraのプロセス、その前に置くリバースプロキシが、すでに互いにつながった状態で定義されています。動くPubliraをいちばん早く用意できる方法で、このページでは空のホストからテナント管理画面への最初のログインまでを説明します。
@@ -22,7 +22,7 @@ Composeファイルが実行するのは[インストール](./2-installing.md)�
 | `proxy` | リバースプロキシのCaddy。リポジトリのルーティング設定で動き、設定したホスト名の証明書を取得して更新します | 証明書を入れる`caddy-data`ボリューム |
 | `server` | `publira server`と`publira worker`を1つのプロセスにまとめた`publira server --with-worker`。[構成の概要](./1-overview.md#publiraで動かすプロセス)で説明しています | なし |
 | `web-storefront`、`web-admin` | 公開サイトとテナント管理画面 | なし |
-| `web-platform`、`email-renderer` | 追加のプロセス。有効にしたときだけ動きます | なし |
+| `web-platform`、`email-renderer`、`image-processor` | 追加のプロセス。有効にしたときだけ動きます | なし |
 | `publiractl` | コマンドラインツール。常駐はせず、`docker compose run --rm publiractl <command>`で実行します | なし |
 | `setup` | Publiraのデータベースのパスワードと、RustFSのバケットを渡し済みの`publiractl setup`。常駐はせず、`docker compose run --rm setup`で実行します | なし |
 
@@ -30,7 +30,7 @@ Composeファイルが実行するのは[インストール](./2-installing.md)�
 
 インターネットから届くのはプロキシだけです。プロキシはホストのすべてのネットワークインターフェースでポート80と443を公開し、設定したホスト名にHTTPSで応答して、HTTPのリクエストはHTTPSにリダイレクトします。ほかのサービスには、サービス同士でしかアクセスできません。
 
-サービスは2つのDockerネットワークに分かれています。`edge`には、プロキシとその転送先の`server`とWebアプリがいます。`default`には、プロキシ以外のすべてのサービスがいます。プロキシからはデータベースにもValkeyにも届かないので、プロキシに脆弱性があっても、そこからデータベースやValkeyに侵入されることはありません。
+サービスは3つのDockerネットワークに分かれています。`edge`には、プロキシとその転送先の`server`とWebアプリがいます。`image-processor`には、同じ名前のサービスと、それを呼び出す唯一のプロセスである`server`がいます。`default`には、プロキシと`image-processor`以外のすべてのサービスがいます。プロキシからも`image-processor`からもデータベースやValkeyには届かないので、どちらかに脆弱性があっても、そこからデータベースやValkeyに侵入されることはありません。プロキシは`image-processor`にも届きません。
 
 プロジェクト名は`publira-deploy`に固定しています。どのディレクトリからどのコマンドを実行しても、ボリュームは同じ名前のままです。そのため、1台のホストで動かせるPubliraは1つだけです。
 
@@ -150,20 +150,23 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 
 ## 追加のプロセスの選択
 
-追加のプロセスは、`COMPOSE_PROFILES`にカンマ区切りで並べたものが動きます。それぞれ、表の右の列の変数も`.env`に設定してください。
+追加のプロセスは、`COMPOSE_PROFILES`にカンマ区切りで並べたものが動きます。それぞれ、表の右の列にある変数も`.env`に設定してください。
 
 | プロファイル | 加わるもの | `.env`にほかに設定するもの |
 | --- | --- | --- |
 | `email-renderer` | すべてのメールに付くHTMLパート | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
 | `web-platform` | プラットフォーム管理画面 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`と、オペレーターがプラットフォーム管理画面を開くアドレス (`https://platform.example.com`など) を入れた`PUBLIRA_PLATFORM_APP_URL`と、そのアドレスのホスト名 (`platform.example.com`など) を入れた`PUBLIRA_EDGE_PLATFORM_HOSTS`。セッションキーの`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`とサービストークンの`PUBLIRA_PLATFORM_SERVICE_TOKEN`は`env generate`が設定済みです |
+| `image-processor` | 画像処理サービス。`server`とは別のプロセスで画像を変換します | 必須のものはありません。使うメモリの上限は`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`と`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`で決まり、`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`が空の間はホストのCPUの数に応じて増えます |
 
-たとえば両方を動かすなら、次のように設定します。
+たとえば上の2つを動かすなら、次のように設定します。
 
 ```text
 COMPOSE_PROFILES=web-platform,email-renderer
 ```
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`と`PUBLIRA_PLATFORM_SERVICE_TOKEN`はこのプロファイルを動かすときにしか使わないので、空でも`docker compose`は止まりません。ただ、`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`がないとどのオペレーターもプラットフォーム管理画面にログインできず、`PUBLIRA_PLATFORM_SERVICE_TOKEN`がないと`web-platform`が起動しません。`env generate`が書いた値を残しておいてください。プラットフォーム管理画面のホスト名にも、このホストに向けたDNSレコードが必要です。`PUBLIRA_EDGE_ACME_EMAIL`を設定していれば、プロキシはほかのホスト名と一緒にこのホスト名の証明書も取得します。
+
+`image-processor`を動かしても、画像の配信は変わりません。画像は`server`が自分で変換します。CPUの数の割にメモリが少ないホストでは、動かす前に2つの変数を設定してください。値の決め方は[`image-processor`による画像処理サービス](./2-installing.md#image-processorによる画像処理サービス)で説明しています。
 
 追加のプロセスは、今選んでもあとから選んでも構いません。稼働中のPubliraで有効にするには、`COMPOSE_PROFILES`に加えて必要な変数を設定し、もう一度`docker compose up -d`を実行します。新しいプロセスが起動し、変数が変わったプロセスは再起動します。各プロセスが動き始めてからのことは[追加のプロセスを有効にする](./2-installing.md#追加のプロセスを有効にする)で説明しています。
 
@@ -200,7 +203,7 @@ docker compose ps
 
 `docker compose up -d`は、まず`server`を起動します。`server`が準備完了を返してValkeyが正常になるとWebアプリを起動し、`web-storefront`と`web-admin`が準備完了になるとプロキシを起動します。すべてが起動したところでコマンドは終わります。
 
-`docker compose ps`では、Publiraのすべてのサービスが実行中と表示され、`server`とWebアプリと`email-renderer`には`healthy`も付きます。`publiractl`と`setup`は1つのコマンドを実行するときにしか動かないので、一覧には出ません。`web-platform`と`email-renderer`の起動は待たないので、コマンドが終わってから数秒は`health: starting`と表示されることがあります。再起動を繰り返すプロセスや`unhealthy`になったプロセスは、`docker compose logs <service>`で原因がわかります。
+`docker compose ps`では、Publiraのすべてのサービスが実行中と表示され、`server`とWebアプリと`email-renderer`と`image-processor`には`healthy`も付きます。`publiractl`と`setup`は1つのコマンドを実行するときにしか動かないので、一覧には出ません。追加のプロセスの起動は待たないので、コマンドが終わってから数秒は`health: starting`と表示されることがあります。再起動を繰り返すプロセスや`unhealthy`になったプロセスは、`docker compose logs <service>`で原因がわかります。
 
 `server`が起動してすぐ終了した場合や、起動から1分30秒たっても準備完了にならない場合は、`docker compose up -d`が`dependency failed to start`のエラーで止まり、Webアプリとプロキシは起動しません。エラーには、異常か終了したサービスとして`publira-deploy-server-1`が出ます。原因は`docker compose logs server`で確認します。`setup`がまだ作成していないロールや、パスワードが`.env`と合わないロールは、試したログインとともに`failed to initialize db`として記録されます。動いているのに準備完了にならない`server`は、失敗したチェックを`readiness check failed`の行に記録します。詳しくは[ヘルスチェック](../3-operations/11-monitoring.md#ヘルスチェック)を参照してください。原因を直したら、もう一度`docker compose up -d`を実行します。
 

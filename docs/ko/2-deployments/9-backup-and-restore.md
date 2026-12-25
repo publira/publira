@@ -2,8 +2,8 @@
 title: 백업과 복원
 description: 설치 환경이 보관하고 백업해야 하는 것, 복원할 수 있는 백업을 받는 방법, 빈 서비스 위에 설치 환경을 되살리는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 설치 환경은 상태를 세 곳에 보관합니다. PostgreSQL 데이터베이스, 오브젝트 스토리지 버킷, 그리고 운영자만 갖고 있는 시크릿 암호화 키입니다. 다른 것 없이 하나만 복원하면 불완전합니다. 행은 버킷에 없는 이미지를 가리키고, 버킷에는 어느 행도 가리키지 않는 이미지가 있으며, 데이터베이스의 자격 증명은 아무도 갖고 있지 않은 키로 봉인되어 있게 됩니다. 이 페이지에서는 무엇을 왜 백업하는지, 동작하는 설치 환경으로 복원할 수 있는 백업을 받는 방법, 그리고 빈 서비스 위에 백업에서 설치 환경을 되살리는 방법을 설명합니다.
@@ -150,7 +150,7 @@ publiractl storage set --bucket <bucket> --region <region> --access-key-id <acce
 
 ### 4. 프로세스 시작
 
-`publira server`, `publira worker`, `web-storefront`, `web-admin`, 그리고 실행한다면 `web-platform`과 `email-renderer`를, 설치 환경에서 쓰던 암호화 키로 시작합니다. 그 밖의 시크릿은 보관해 둔 것이든, [시크릿 생성](./2-installing.md#시크릿-생성)에서 설명하는 대로 새로 설정한 것이든 상관없습니다.
+`publira server`, `publira worker`, `web-storefront`, `web-admin`, 그리고 실행한다면 `web-platform`, `email-renderer`, `image-processor`를, 설치 환경에서 쓰던 암호화 키로 시작합니다. 그 밖의 시크릿은 보관해 둔 것이든, [시크릿 생성](./2-installing.md#시크릿-생성)에서 설명하는 대로 새로 설정한 것이든 상관없습니다.
 
 빈 Valkey로 시작하세요. 복원 전에 설치 환경에 쓰이던 Valkey에는 복원으로 되돌려진 데이터에서 캐시된 페이지와 이미지가 들어 있어, 웹 앱은 각 항목이 만료될 때까지 그것을 계속 제공합니다. 그 Valkey가 다른 용도로 쓰이지 않는다면 `FLUSHALL`로 비우세요.
 

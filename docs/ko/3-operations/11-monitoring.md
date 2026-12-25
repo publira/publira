@@ -2,8 +2,8 @@
 title: 모니터링
 description: /livez와 /readyz로 모든 프로세스를 확인하는 방법, 알림을 걸 만한 로그 줄과 메트릭, OpenTelemetry 메트릭과 트레이스를 켜는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-17
-source_updated: 2026-12-17
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 설치 환경은 네 가지 방법으로 상태를 알려 줍니다. 모든 프로세스가 활성 상태 확인과 준비 상태 확인에 응답하고, `publira server`와 `publira worker`는 구조화된 로그를 쓰며, 같은 두 프로세스는 켜면 OpenTelemetry 메트릭을 내보내고, `email-renderer`를 제외한 모든 프로세스는 OpenTelemetry 트레이스를 내보낼 수 있습니다. 이 페이지에서는 각각이 무엇을 보고하는지, 오케스트레이터와 알림 시스템에 어떻게 연결하는지, 무엇에 알림을 걸 만한지 설명합니다. 이를 받는 모니터링 시스템은 직접 선택하며, 이 페이지는 설치 환경이 보내는 것만 다룹니다.
@@ -23,6 +23,7 @@ source_updated: 2026-12-17
 | `publira worker` | `8003`(`PUBLIRA_WORKER_ADDR`) | 세 가지 데이터베이스 로그인 각각(`db.outbox`, `db.ticker`, `db.content_stats`, 또는 `--queue`로 지정한 큐의 로그인)과, `maintenance` 큐를 맡고 [읽기 전용 레플리카](../2-deployments/7-scaling-out.md#일일-재구축)가 지정된 경우 `db.content_stats.replica`. 또한 작업 큐가 시작될 때까지 준비되지 않은 것으로 응답합니다 |
 | `web-storefront`, `web-admin`, `web-platform` | `PORT`: 저장소가 빌드하는 이미지에서는 `3000`, `4000`, `4100` | `api`: `PUBLIRA_GRPC_URL`이 지정하는 호스트에 있는 `publira server`의 `/readyz`. `PUBLIRA_PUBLIC_GRPC_URL`이 설정된 `web-admin`에서는 `public-api`: 그 변수가 지정하는 호스트에서 같은 확인. 그리고 `redis`: `PNCH_REDIS_URL`의 공유 캐시에 대한 ping이며, 그 캐시가 꺼져 있는 동안에는 항상 통과합니다 |
 | `email-renderer` | `8080`(`PORT`) | 없음. 다른 서비스에 의존하지 않으므로 실행 중이면 언제나 준비된 상태입니다 |
+| `image-processor` | `8090`(`PUBLIRA_IMAGE_PROCESSOR_ADDR`) | 없음. `email-renderer`와 같습니다 |
 
 `publira server --with-worker` 프로세스는 처음 두 행의 두 포트 모두에서 각 행의 확인 항목으로 응답하므로, 두 프로세스를 확인하듯이 확인하세요.
 
@@ -71,7 +72,7 @@ readinessProbe:
 
 ECS에서는 서비스가 헬스 체크에 실패한 태스크를 교체하므로, 서비스 태스크의 모든 헬스 체크가 활성 프로브로 동작합니다. [헬스 체크](../2-deployments/6-ecs-fargate/index.md#헬스-체크)에서는 이를 모두 `/livez`로 지정합니다.
 
-[Docker Compose](../2-deployments/3-docker-compose.md) 설치 환경은 모든 Publira 프로세스에 `/readyz`를 사용하는 헬스 체크를 둡니다. 컨테이너 안에서 묻는데, 시작 후 처음 1분 동안은 2초마다 묻고 실패를 세지 않으며, 그 후에는 10초마다 묻고 세 번 연속 실패하면 프로세스를 `unhealthy`로 표시합니다. `server`는 두 포트 모두에서 확인합니다. `docker compose ps`는 각 서비스 옆에 결과를 표시하며, 웹 앱은 `server`와 Valkey가 정상이 된 후에, 프록시는 `server`, `web-storefront`, `web-admin`이 정상이 된 후에 시작됩니다. 이미지에는 자체 Docker `HEALTHCHECK`가 선언되어 있지 않습니다. 어느 이미지에도 `curl`이 없으므로, Compose 파일은 서버의 이미지에서는 `bash`를, 나머지에서는 `node`를 실행합니다.
+[Docker Compose](../2-deployments/3-docker-compose.md) 설치 환경은 모든 Publira 프로세스에 `/readyz`를 사용하는 헬스 체크를 둡니다. 컨테이너 안에서 묻는데, 시작 후 처음 1분 동안은 2초마다 묻고 실패를 세지 않으며, 그 후에는 10초마다 묻고 세 번 연속 실패하면 프로세스를 `unhealthy`로 표시합니다. `server`는 두 포트 모두에서 확인합니다. `docker compose ps`는 각 서비스 옆에 결과를 표시하며, 웹 앱은 `server`와 Valkey가 정상이 된 후에, 프록시는 `server`, `web-storefront`, `web-admin`이 정상이 된 후에 시작됩니다. 이미지에는 자체 Docker `HEALTHCHECK`가 선언되어 있지 않습니다. 어느 이미지에도 `curl`이 없으므로, Compose 파일은 서버의 이미지에서는 `bash`를, `image-processor` 이미지에서는 `/app/publira-image-processor healthcheck`를, 나머지에서는 `node`를 실행합니다.
 
 이 결과로 프로세스를 재시작하는 것은 없습니다. Compose는 종료된 프로세스를 재시작할 뿐, 멈추거나 비정상이 된 프로세스는 재시작하지 않으며, 결과는 그 프로세스를 기다리는 서비스를 대기시키는 데만 사용합니다. 그런 일이 생겼을 때 알림을 받으려면, 컨테이너의 네트워크에 접근할 수 있는 모니터에서 설치 환경을 외부로부터 확인하거나 `docker compose ps`를 지켜보세요. 테넌트 사이트의 `/livez`와 `/readyz`는 `https://comics.example.com/readyz`처럼 모든 테넌트의 도메인에서 리버스 프록시를 통해서도 접근할 수 있으므로, 인터넷 상의 가동 시간 모니터가 사용할 수 있습니다. API와 워커의 것은 그렇지 않습니다. 프록시는 `/rpc`와 `/images`만 `publira server`로 전달하기 때문입니다.
 
@@ -93,7 +94,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 
 `PUBLIRA_LOG_LEVEL`은 기록할 가장 낮은 수준을 정하며, `debug`, `info`(기본값), `warn`, `error` 중 하나입니다. `warn`으로 하면 바쁜 설치 환경의 일상적인 `INFO` 레코드는 빠지고 모든 문제는 남습니다. 감사 로그의 `audit` 레코드와 모든 로그인 시도의 `audit auth` 레코드는 수준과 관계없이 `INFO`로 기록됩니다. 프로세스의 상태가 아니라 누가 무엇을 했는지 기록하는 것이기 때문입니다. 두 변수 중 어느 쪽이든 알 수 없는 값이면 프로세스는 시작할 때 그 변수 이름을 담은 메시지와 함께 멈춥니다.
 
-웹 앱과 `email-renderer`는 그 대신 Next.js와 Node.js 자체의 일반 텍스트 출력을 씁니다. 실패는 `[web-storefront] getTenantSiteInfo failed`처럼 앱 이름이 앞에 붙은 줄이며, 실패한 준비 상태 확인은 `health check api failed`로 기록됩니다.
+`image-processor`도 로그를 표준 출력에 씁니다. 형식과 최저 수준은 같은 두 환경 변수를 따르며, 키는 자체적인 것입니다. 웹 앱과 `email-renderer`는 그 대신 Next.js와 Node.js 자체의 일반 텍스트 출력을 씁니다. 실패는 `[web-storefront] getTenantSiteInfo failed`처럼 앱 이름이 앞에 붙은 줄이며, 실패한 준비 상태 확인은 `health check api failed`로 기록됩니다.
 
 ### 알림을 걸 대상
 
@@ -113,7 +114,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 
 ## 메트릭
 
-`publira server`와 `publira worker`는 `PUBLIRA_METRICS_ENABLED=true`를 설정하면 OpenTelemetry 메트릭을 내보냅니다. 설정하지 않으면 아무것도 내보내지 않습니다. 웹 앱과 `email-renderer`는 메트릭을 내보내지 않습니다.
+`publira server`와 `publira worker`는 `PUBLIRA_METRICS_ENABLED=true`를 설정하면 OpenTelemetry 메트릭을 내보냅니다. 설정하지 않으면 아무것도 내보내지 않습니다. 웹 앱, `email-renderer`, `image-processor`는 메트릭을 내보내지 않습니다.
 
 내보내는 방식은 `OTEL_METRICS_EXPORTER`로 정합니다.
 
@@ -155,19 +156,19 @@ GROUP BY status;
 
 ## 트레이싱
 
-`email-renderer`를 제외한 모든 프로세스는 `PUBLIRA_TRACING_ENABLED=true`를 설정하면 OpenTelemetry 트레이스를 내보냅니다. `publira server`, `publira worker`, 웹 앱에서 함께 켜세요. 그러면 페이지 요청 하나가 웹 앱에서 API를 거쳐 그 요청이 실행한 데이터베이스 쿼리까지 하나의 트레이스가 됩니다.
+`email-renderer`를 제외한 모든 프로세스는 `PUBLIRA_TRACING_ENABLED=true`를 설정하면 OpenTelemetry 트레이스를 내보냅니다. `publira server`, `publira worker`, 웹 앱에서, 그리고 실행한다면 `image-processor`에서도 함께 켜세요. 그러면 페이지 요청 하나가 웹 앱에서 API를 거쳐 그 요청이 실행한 데이터베이스 쿼리까지 하나의 트레이스가 됩니다.
 
 OpenTelemetry SDK가 직접 읽는 변수로 수집기를 지정하세요.
 
 | 변수 | 설정할 값 |
 | --- | --- |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://otel-collector:4318` 같은 수집기 |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`. `publira server`와 `publira worker`는 `grpc`도 받지만 웹 앱은 받지 않으므로, 모든 프로세스에서 동작하는 값은 `http/protobuf`입니다 |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf`. `publira server`와 `publira worker`는 `grpc`도 받지만 웹 앱과 `image-processor`는 받지 않으므로, 모든 프로세스에서 동작하는 값은 `http/protobuf`입니다 |
 | `PUBLIRA_DEPLOYMENT_ENVIRONMENT` | `production` 또는 환경의 이름. 모든 스팬에 기록되며, 아래의 샘플링을 결정합니다 |
 
-[Docker Compose](../2-deployments/3-docker-compose.md) 설치 환경에서는 이 변수들과 `PUBLIRA_TRACING_ENABLED`를 `.env`에 설정하면 워커도 실행하는 `server`와 웹 앱에 전달되며, 그 후 `docker compose up -d`를 다시 실행하세요.
+[Docker Compose](../2-deployments/3-docker-compose.md) 설치 환경에서는 이 변수들과 `PUBLIRA_TRACING_ENABLED`를 `.env`에 설정하면 워커도 실행하는 `server`, 웹 앱, `image-processor`에 전달되며, 그 후 `docker compose up -d`를 다시 실행하세요. 수집기를 컨테이너로 이 설치 환경에 추가한다면 `default`뿐 아니라 `image-processor` 네트워크에도 연결하세요. `image-processor`는 다른 네트워크에 속하지 않으므로, 그러지 않으면 트레이스를 받을 수 없습니다.
 
-각 프로세스는 자체 `service.name`으로 보고합니다. `publira server`가 제공하는 세 API는 `publira-api-server`, `publira-admin-api-server`, `publira-platform-api-server`, 그 이미지 전달은 `publira-image-server`, `publira worker`는 `publira-worker`와 예약 작업별 이름이며, `publira server --with-worker`가 둘을 한 프로세스에서 실행할 때도 모두 유지됩니다. 웹 앱은 `publira-web-storefront`, `publira-web-admin`, `publira-web-platform`입니다. 전체 목록과 각 스팬에 기록되는 내용은 [서버의 트레이싱 레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry)에 있습니다. `publira server`의 헬스 체크는 트레이스되지 않으므로, 프로브 때문에 몇 초마다 백엔드에 트레이스가 쌓이지는 않습니다.
+각 프로세스는 자체 `service.name`으로 보고합니다. `publira server`가 제공하는 세 API는 `publira-api-server`, `publira-admin-api-server`, `publira-platform-api-server`, 그 이미지 전달은 `publira-image-server`, `publira worker`는 `publira-worker`와 예약 작업별 이름이며, `publira server --with-worker`가 둘을 한 프로세스에서 실행할 때도 모두 유지됩니다. 웹 앱은 `publira-web-storefront`, `publira-web-admin`, `publira-web-platform`이고, `image-processor`는 `publira-image-processor`입니다. 전체 목록과 각 스팬에 기록되는 내용은 [서버의 트레이싱 레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#distributed-tracing-opentelemetry)에 있습니다. `publira server`의 헬스 체크는 트레이스되지 않으므로, 프로브 때문에 몇 초마다 백엔드에 트레이스가 쌓이지는 않습니다.
 
 ### 샘플링
 

@@ -2,7 +2,7 @@
 title: Releases
 description: What a version number tells you, what each kind of release may change, how 0.x differs, which releases run side by side, how long an installed app keeps working, which releases receive fixes, and how to verify what a release publishes.
 published: 2026-10-11
-updated: 2026-12-21
+updated: 2026-12-25
 ---
 
 Publira is released as tags of the repository named `vMAJOR.MINOR.PATCH`, starting at `v0.1.0`. Each one is published with its release notes on the repository's [Releases](https://github.com/publira/publira/releases) page, and its images are pushed under the release's version, the tag without its `v`, and no other tag: `v0.1.0` is pulled as `ghcr.io/publira/<name>:0.1.0`. There is no `latest` and no `0.1`, so an install moves to a new release only when you change the version it runs. The release also carries the [Docker Compose](./3-docker-compose.md) install as `publira-deploy-<version>.tar.gz`: the Compose file, its `.env.example` naming the release's images, and the proxy's `Caddyfile`, as they are in the repository at the tag. The images and the archive are signed by the workflow that publishes them, as [Verify a release](#verify-a-release) describes. This page says what the number of a release tells you before you upgrade to it, which releases run side by side, how long the apps your readers installed keep working, which releases receive fixes, and how to verify what you pull.
@@ -103,7 +103,7 @@ cosign verify ghcr.io/publira/publira:<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-It lists the checks it made, then prints the signature's claims as JSON, where `docker-manifest-digest` is the digest of the image the signature covers. It fails on an image that has no signature from that workflow at that tag. Repeat it for `publiractl`, `web-storefront`, and `web-admin`, and for `web-platform` and `email-renderer` if you run them. A tag can be pushed again, so to run exactly what you verified, refer to the image by that digest, `ghcr.io/publira/publira@sha256:<digest>`, instead of by its tag.
+It lists the checks it made, then prints the signature's claims as JSON, where `docker-manifest-digest` is the digest of the image the signature covers. It fails on an image that has no signature from that workflow at that tag. Repeat it for `publiractl`, `web-storefront`, and `web-admin`, and for `web-platform`, `email-renderer`, and `image-processor` if you run them. A tag can be pushed again, so to run exactly what you verified, refer to the image by that digest, `ghcr.io/publira/publira@sha256:<digest>`, instead of by its tag.
 
 ### What the attestations hold
 

@@ -2,7 +2,7 @@
 title: Backup and restore
 description: What an install keeps and has to be backed up, how to take a backup that restores, and how to bring an install back on empty services.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 An install keeps its state in three places: the PostgreSQL database, the object store bucket, and the secret encryption keys, which only you hold. Restored without the others, each one is incomplete: rows name images the bucket does not have, the bucket holds images no row names, and the credentials in the database are sealed with keys nobody has. This page names what to back up and why, how to take a backup that restores into a working install, and how to bring an install back from it on empty services.
@@ -149,7 +149,7 @@ A flag left out keeps the restored value, so name what differs: add `--endpoint`
 
 ### 4. Start the processes
 
-Start `publira server`, `publira worker`, `web-storefront`, and `web-admin`, and `web-platform` and `email-renderer` if you run them, with the encryption keys the install ran with. The other secrets may be the ones you kept or new ones, set as [Generate the secrets](./2-installing.md#generate-the-secrets) describes.
+Start `publira server`, `publira worker`, `web-storefront`, and `web-admin`, and `web-platform`, `email-renderer`, and `image-processor` if you run them, with the encryption keys the install ran with. The other secrets may be the ones you kept or new ones, set as [Generate the secrets](./2-installing.md#generate-the-secrets) describes.
 
 Start them on an empty Valkey. A Valkey that served the install before the restore holds pages and images cached from data the restore took back, and the web apps would keep serving them until each entry expires. If it serves nothing else, empty it with `FLUSHALL`.
 

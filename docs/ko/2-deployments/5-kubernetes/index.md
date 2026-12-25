@@ -2,8 +2,8 @@
 title: Kubernetes
 description: Secret과 Deployment, 그 앞에 두는 Gateway 또는 Ingress부터 테넌트 콘솔에 처음 로그인하기까지, Kubernetes 클러스터에서 설치 환경을 실행합니다.
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 이 페이지는 Kubernetes 클러스터의 빈 네임스페이스에서 시작해 테넌트 콘솔에 처음 로그인하기까지 설치 환경을 만들어 갑니다. 단계는 [설치](../2-installing.md)와 같습니다. 각 단계가 왜 필요한지, 각 시크릿이 무엇을 보호하는지, 각 데이터베이스 역할이 무엇에 접근할 수 있는지는 그 페이지가 설명하며, 엣지는 [엣지](../4-edge/index.md#엣지가-해야-하는-일)가 요구하는 방식으로 앞에 둡니다. 이 페이지는 클러스터에 고유한 부분, 즉 각 구성 요소가 어떤 리소스가 되는지, 그리고 두 페이지의 각 요구 사항을 그 리소스로 어떻게 충족하는지를 다룹니다.
@@ -22,6 +22,7 @@ source_updated: 2026-12-16
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | 있음, `web-storefront`와 같습니다 | 개수 제한 없음 |
 | `web-platform`, 실행하는 경우 | `ghcr.io/publira/web-platform:<tag>` | `4100` | 있음, `web-storefront`와 같습니다 | 개수 제한 없음 |
 | `email-renderer`, 실행하는 경우 | `ghcr.io/publira/email-renderer:<tag>` | `8080` | 있음: 워커가 호출합니다 | 개수 제한 없음 |
+| `image-processor`, 실행하는 경우 | `ghcr.io/publira/image-processor:<tag>` | `8090` | 있음: `publira-server`가 호출합니다 | 개수 제한 없음 |
 
 워커는 복제본을 여러 개 실행해도 됩니다. 모든 예약 작업은 실행 중인 동안 유일하므로, 두 복제본이 같은 작업을 동시에 실행하는 일은 없습니다. 반복되는 작업도 모두 워커가 직접 예약하므로 설치 환경에는 CronJob이 필요하지 않습니다. 서버나 워커의 복제본은 각각 데이터베이스 로그인마다 풀을 하나씩 열기 때문에, 복제본을 늘리려면 더 많은 연결을 받아들이는 데이터베이스가 필요합니다. 계산 방법은 [Connection pools](https://github.com/publira/publira/blob/main/server/README.md#connection-pools)에 있습니다.
 
@@ -522,4 +523,4 @@ Amazon S3가 아닌 스토리지에서는 `--endpoint`로 그 URL을 추가하�
 
 ## 다음 단계
 
-Gateway 또는 Ingress가 해야 하는 일의 전체 내용은 [엣지](../4-edge/index.md)에, 설치 환경이 서비스를 시작한 뒤 지켜봐야 할 것은 [모니터링](../../3-operations/11-monitoring.md)에 있습니다. 각 프로세스가 읽는 변수는 [배포 레퍼런스](https://github.com/publira/publira/blob/main/infra/deploy/README.md)에 있으며, 선택 사항인 프로세스는 [선택 프로세스 켜기](../2-installing.md#선택-프로세스-켜기)에서 설명하는 대로, 각각 위와 같은 Deployment와 Service로 켭니다.
+Gateway 또는 Ingress가 해야 하는 일의 전체 내용은 [엣지](../4-edge/index.md)에, 설치 환경이 서비스를 시작한 뒤 지켜봐야 할 것은 [모니터링](../../3-operations/11-monitoring.md)에 있습니다. 각 프로세스가 읽는 변수는 [배포 레퍼런스](https://github.com/publira/publira/blob/main/infra/deploy/README.md)에 있으며, 선택 사항인 프로세스는 [선택 프로세스 켜기](../2-installing.md#선택-프로세스-켜기)에서 설명하는 대로, 각각 위와 같은 Deployment와 Service로 켭니다. `image-processor`에는 Secret을 주지 않고 엣지에서 라우팅하지도 않습니다. 메모리 제한은 [동시에 처리하는 이미지 수에 맞춰](../2-installing.md#image-processor로-이미지-처리-서비스-실행하기) 정하고, `publira-server`의 Pod에서 오는 포트 `8090`만 허용하는 NetworkPolicy를 둡니다.

@@ -2,8 +2,8 @@
 title: 升級
 description: 把執行中的安裝實例升級到新版本，從升級前的備份一路到新版本的處理程序開始提供服務。
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 版本可能會變更其處理程序所預期的資料庫結構描述，因此升級安裝實例不只是換上新映像檔重新啟動。資料庫要先處理：由新版本的`publiractl`映像檔把結構描述與資料庫角色更新到新版本，之後才在其上啟動新版本的處理程序。本頁依序說明這些步驟、如何確認每個步驟，以及遷移失敗時該怎麼做。
@@ -94,7 +94,7 @@ docker run --rm -e PUBLIRA_DB_URL ghcr.io/publira/publiractl:<new version> db ro
 依以下順序，以新版本的映像檔替換每個處理程序，並設定版本說明要求您設定的變數：
 
 1. **`email-renderer`**（若有執行），讓任一版本的worker處理程序都能找到它要算繪的範本。
-2. **`publira worker`、`publira server`、`web-storefront`與`web-admin`**，若有執行`web-platform`也一併替換，順序不限，也可以一次一個副本：在協調工具逐一替換時，安裝實例會持續提供服務。只有新版本才會寄送的郵件或通知，會在outbox中等待，直到新worker處理程序的副本取用它。您目前執行的版本的副本每次會把這類項目擱置一分鐘，因此在這些副本的最後一個停止後，該項目會在一分鐘內可供新的worker處理程序取用，之後就像其他項目一樣寄出。worker處理程序啟動時會套用它自己作業佇列的遷移，因此它的資料表不需要另外的步驟。
+2. **`publira worker`、`publira server`、`web-storefront`與`web-admin`**，若有執行`web-platform`與`image-processor`也一併替換，順序不限，也可以一次一個副本：在協調工具逐一替換時，安裝實例會持續提供服務。只有新版本才會寄送的郵件或通知，會在outbox中等待，直到新worker處理程序的副本取用它。您目前執行的版本的副本每次會把這類項目擱置一分鐘，因此在這些副本的最後一個停止後，該項目會在一分鐘內可供新的worker處理程序取用，之後就像其他項目一樣寄出。worker處理程序啟動時會套用它自己作業佇列的遷移，因此它的資料表不需要另外的步驟。
 
 執行`publira server --with-worker`的安裝實例也以相同方式替換其副本，可以一次一個。若您在步驟1停止了處理程序，請將它們全部啟動。
 
@@ -268,7 +268,7 @@ docker compose pull publiractl
 
 ### 3. 備份資料庫
 
-若您決定[停止處理程序](#決定是否先停止處理程序)，請先停止它們；若有執行`web-platform`與`email-renderer`，也要一併指定：
+若您決定[停止處理程序](#決定是否先停止處理程序)，請先停止它們；若有執行`web-platform`、`email-renderer`與`image-processor`，也要一併指定：
 
 ```bash
 docker compose stop server web-storefront web-admin

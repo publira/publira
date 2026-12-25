@@ -2,8 +2,8 @@
 title: バックアップと復元
 description: Publiraが保持していてバックアップすべきもの、確実に復元できるバックアップの取り方、空のサービスにPubliraを復元する方法を説明します。
 published: 2026-10-29
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publiraは状態を3か所に持っています。PostgreSQLのデータベース、オブジェクトストレージのバケット、そして自分だけが持っているシークレットの暗号化キーです。どれか1つだけを復元しても元には戻りません。データベースの行はバケットにない画像を指し、バケットにはどの行からも指されない画像が残り、データベースの認証情報は誰も持っていないキーで暗号化されたままになります。このページでは、何をなぜバックアップするのか、動く状態に復元できるバックアップの取り方、空のサービスにバックアップから復元する方法を説明します。
@@ -161,7 +161,7 @@ publiractl storage set --bucket <bucket> --region <region> --access-key-id <acce
 
 ### 4. プロセスを起動する
 
-`publira server`、`publira worker`、`web-storefront`、`web-admin`を起動します。`web-platform`と`email-renderer`も動かしているなら、それも起動します。暗号化キーは以前と同じものを使います。ほかのシークレットは保管しておいたものでも新しいものでも構いません。新しくするなら、[シークレットを生成する](./2-installing.md#シークレットを生成する)に従って設定します。
+`publira server`、`publira worker`、`web-storefront`、`web-admin`を起動します。`web-platform`、`email-renderer`、`image-processor`も動かしているなら、それも起動します。暗号化キーは以前と同じものを使います。ほかのシークレットは保管しておいたものでも新しいものでも構いません。新しくするなら、[シークレットを生成する](./2-installing.md#シークレットを生成する)に従って設定します。
 
 プロセスは空のValkeyにつないで起動してください。復元前のPubliraが使っていたValkeyには、復元で巻き戻る前のデータからキャッシュしたページや画像が残っていて、Webアプリはエントリーが期限切れになるまでそれを返し続けます。そのValkeyをほかに使っていなければ、`FLUSHALL`で空にします。
 

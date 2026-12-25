@@ -2,8 +2,8 @@
 title: Fargate上的Amazon ECS
 description: 在CloudFront和Application Load Balancer之后，以AWS Fargate上的Amazon ECS服务运行安装实例，从其参数和任务定义，一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-16
-source_updated: 2026-12-16
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 本页将安装实例从一个已准备好托管服务的VPC，一直带到首次登录租户控制台；其中每个进程都是AWS Fargate上的一个Amazon ECS服务，边缘则是位于Application Load Balancer前方的CloudFront。它执行的步骤与[安装](../2-installing.md)相同，那一页解释了每个步骤存在的原因、每个密钥保护什么，以及每个数据库角色能访问什么；本页还按照[边缘](../4-edge/index.md#边缘必须做什么)的要求在前方部署边缘。本页只讲ECS和Fargate特有的部分：每个部分对应哪些资源，以及如何用这些资源满足上述两页的每项要求。
@@ -22,6 +22,7 @@ source_updated: 2026-12-16
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | 与`web-storefront`相同 | 任意数量 |
 | `web-platform`（如果运行） | `ghcr.io/publira/web-platform:<tag>` | `4100` | 与`web-storefront`相同 | 任意数量 |
 | `email-renderer`（如果运行） | `ghcr.io/publira/email-renderer:<tag>` | `8080` | 经由Cloud Map的worker进程 | 任意数量 |
+| `image-processor`（如果运行） | `ghcr.io/publira/image-processor:<tag>` | `8090` | 经由Cloud Map的`publira-server` | 任意数量 |
 
 worker进程可以运行多个任务，因为每个定时任务在一次运行进行期间都是唯一的，所以两个任务绝不会同时运行同一个定时任务。所有周期性任务也都由它自己调度，因此安装实例不需要EventBridge计划或计划任务。服务器或worker进程的每个任务都会为每个数据库登录各开一个连接池，所以任务越多，数据库就需要接受越多的连接，具体计算见[Connection pools](https://github.com/publira/publira/blob/main/server/README.md#connection-pools)。
 
@@ -712,7 +713,7 @@ aws ecs wait services-stable --cluster publira \
 
 无论是哪种健康检查，ECS服务都会替换未通过检查的任务，所以本页的每个健康检查都探测`/livez`，它只在进程本身停止应答时才会失败。如果指向`/readyz`，那么数据库一旦停止应答，ECS就会同时替换某个服务的所有任务，这正是[从编排系统探测](../../3-operations/11-monitoring.md#从编排系统探测)所警告的情况。
 
-- **每个服务**的任务定义中都有健康检查，由ECS在任务内部运行。镜像中没有HTTP客户端，所以每个检查都使用其镜像中已有的工具：`publira`镜像中用`bash`，由其`/dev/tcp`打开连接；Web镜像中没有shell，则用`node`，由其`fetch`发出请求。每个检查都向容器自己的端口请求`/livez`，收到`200`即为通过。它每30秒运行一次，5秒后放弃，连续三次失败后把任务标记为不健康，这些都是ECS健康检查的默认值；`startPeriod`给进程30秒的启动时间，在此期间的失败不计入。Cloud Map在该检查通过后把任务的地址标记为健康，检查失败时将其移除，所以服务之间相互调用所用的名称也遵循同一个检查。
+- **每个服务**的任务定义中都有健康检查，由ECS在任务内部运行。镜像中没有HTTP客户端，所以每个检查都使用其镜像中已有的工具：`publira`镜像中用`bash`，由其`/dev/tcp`打开连接；Web镜像中没有shell，则用`node`，由其`fetch`发出请求。每个检查都向容器自己的端口请求`/livez`，收到`200`即为通过。`image-processor`镜像中两者都没有，因此它的检查使用`["CMD", "/app/publira-image-processor", "healthcheck"]`，请求的是它的`/readyz`；该端点不依赖任何其他服务，所以只要`/livez`有响应，它就有响应。它每30秒运行一次，5秒后放弃，连续三次失败后把任务标记为不健康，这些都是ECS健康检查的默认值；`startPeriod`给进程30秒的启动时间，在此期间的失败不计入。Cloud Map在该检查通过后把任务的地址标记为健康，检查失败时将其移除，所以服务之间相互调用所用的名称也遵循同一个检查。
 - **`publira-server`和Web应用**还会由其目标组进行探测，`--health-check-path /livez`让目标组探测同一个路径。任务启动后，ECS会等待`--health-check-grace-period-seconds`再根据该检查采取行动，检查通过后负载均衡器开始向新任务发送请求。
 
 就绪状态仍然值得关注，只是要从服务外部查看，而不是作为健康检查：边缘部署完成后，`https://<domain>/readyz`会返回`web-storefront`的就绪状态，其中包括`publira server`和Valkey的就绪状态。worker进程的`/readyz`不会被任何组件访问；如果它自己的某个登录失败，会体现在它的日志中，因为使用该登录的任务会失败。
@@ -835,4 +836,4 @@ CloudFront是读者连接的边缘：它为每个租户的主机名终止TLS，�
 
 ## 后续步骤
 
-[边缘](../4-edge/index.md)完整说明了CloudFront和负载均衡器必须共同完成的事情，[监控](../../3-operations/11-monitoring.md)说明了安装实例开始提供服务后要关注什么。每个进程读取的变量见[部署参考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)；可选进程按照[启用可选进程](../2-installing.md#启用可选进程)的说明开启，每个都像上面那样作为一个服务运行：`web-platform`需要一个目标组、其主机名的规则、一个Cloud Map名称，并在`publira-web`中开放端口`4100`；`email-renderer`只需要一个Cloud Map名称，以及一个允许来自`publira-worker`的端口`8080`的安全组。
+[边缘](../4-edge/index.md)完整说明了CloudFront和负载均衡器必须共同完成的事情，[监控](../../3-operations/11-monitoring.md)说明了安装实例开始提供服务后要关注什么。每个进程读取的变量见[部署参考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)；可选进程按照[启用可选进程](../2-installing.md#启用可选进程)的说明开启，每个都像上面那样作为一个服务运行：`web-platform`需要一个目标组、其主机名的规则、一个Cloud Map名称，并在`publira-web`中开放端口`4100`；`email-renderer`只需要一个Cloud Map名称，以及一个允许来自`publira-worker`的端口`8080`的安全组；`image-processor`也只需要一个Cloud Map名称，以及一个允许来自`publira-server`的端口`8090`的安全组，不给它密钥和任务角色，并[按它同时处理的图片数量](../2-installing.md#使用image-processor提供图片处理服务)设置任务内存。

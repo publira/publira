@@ -313,6 +313,13 @@ docker compose ps
 cd "${repo_root}"
 check "${candidate_dir}" candidate "$(joined "${steps_done[@]}")"
 
+# The images the step above saw delivered came from `server` alone: the .env of
+# the published release names no profile, so no optional process was added.
+if [[ -n "$(in_dir "${candidate_dir}" ps --all -q image-processor)" ]]; then
+  fail "the upgrade started image-processor, which the install's .env does not name"
+fi
+log "ok: images are delivered without the image processing service"
+
 version="$(in_dir "${candidate_dir}" run --rm publiractl db version)"
 migrations=(db/migrations/*.up.sql)
 newest="${migrations[-1]##*/}"
