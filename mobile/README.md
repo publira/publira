@@ -472,8 +472,8 @@ CI runs the suite as two jobs, `Test / Mobile E2E (device)` and `Test / Mobile E
 | Job | What it runs | Stack |
 | --- | --- | --- |
 | `device` | Every group but the live one, with `PUBLIRA_LIVE_API=false`, which leaves the live group skipped | None: the groups answer themselves on the device |
-| `live` | The live group alone, `pnpm test:mobile:integration --plain-name 'live public API'` | `scripts/e2e-up.sh`: postgres, redis, rustfs, and mailpit, the database and storage as `scripts/e2e-db-setup.sh` leaves them, and the server and the worker that `Test / Mobile E2E Build` built from the same commit |
+| `live` | The live group alone, `pnpm test:mobile:integration --plain-name 'live public API'` | `scripts/e2e-up.sh`: postgres, redis, rustfs, and mailpit, the database and storage as `scripts/e2e-db-setup.sh` leaves them, and the server, the worker, and the image processing service that `Test / Mobile E2E Build` built from the same commit |
 
 Each job uploads `mobile-e2e-artifacts-device` or `mobile-e2e-artifacts-live` on failure. The server's image routes matter to the live job because every seeded episode carries a body, so its reader fetches pages as soon as it opens one.
 
-`pnpm test:mobile:integration` passes its arguments on to `flutter test`, and `pnpm e2e:mobile` passes them on to it, so either can run one group: `pnpm e2e:mobile --plain-name 'live public API'`. `scripts/e2e-up.sh` starts the stack from a `server/bin` that is already built; `pnpm e2e:mobile` builds it first.
+`pnpm test:mobile:integration` passes its arguments on to `flutter test`, and `pnpm e2e:mobile` passes them on to it, so either can run one group: `pnpm e2e:mobile --plain-name 'live public API'`. `scripts/e2e-up.sh` starts the stack from the server and the image processing service that `pnpm build:server` and `pnpm build:image-server` built; `pnpm e2e:mobile` runs both first.

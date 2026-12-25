@@ -370,6 +370,7 @@ jobs:
               - 'db/commands.sh'
               - 'e2e/scripts/db-setup.sh'
               - 'e2e/scripts/down.sh'
+              - 'e2e/scripts/image-processor.sh'
               - 'e2e/scripts/lib.sh'
               - 'e2e/scripts/server.sh'
               - 'e2e/scripts/stop-apps.sh'
@@ -383,12 +384,14 @@ jobs:
               - 'proto/publira/v1/catalog.proto'
               - 'proto/publira/v1/domain.proto'
               - 'server/**'
+              - 'image-server/**'
               - 'db/migrations/**'
               - 'db/seeds/**'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
+              - '.github/actions/image-server-setup/**'
               - 'scripts/setup-flutter.sh'
               - '.github/actions/flutter-setup/**'
               - '.github/actions/mobile-android-setup/**'
@@ -418,6 +421,7 @@ jobs:
               # locates by name renders: @publira/i18n imports the catalogs.
               - 'locales/**'
               - 'server/**'
+              - 'image-server/**'
               - 'db/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -429,6 +433,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
+              - '.github/actions/image-server-setup/**'
               - '.github/actions/pnpm-setup/**'
               - '.github/actions/main-cache-save/**'
             # The OpenSearch backend and what it runs on, and nothing wider:
@@ -465,6 +470,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
+              - '.github/actions/image-server-setup/**'
               - '.github/actions/pnpm-setup/**'
               - '.github/actions/main-cache-save/**'
               - 'package.json'
@@ -489,6 +495,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
+              - '.github/actions/image-server-setup/**'
               - '.github/actions/pnpm-setup/**'
               - '.github/actions/main-cache-save/**'
               - 'package.json'
@@ -510,6 +517,7 @@ jobs:
               - 'apps/**'
               - 'packages/**'
               - 'server/**'
+              - 'image-server/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -520,6 +528,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
+              - '.github/actions/image-server-setup/**'
               - '.github/actions/pnpm-setup/**'
               - '.github/actions/main-cache-save/**'
             test_routing:
@@ -1397,18 +1406,27 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
+      - name: Setup / Image server
+        uses: ./.github/actions/image-server-setup
+
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
 
       - name: Build / Server
         run: pnpm build:server
 
-      # A tar rather than the directory itself: an artifact does not keep the
-      # executable bit.
-      - name: Package / Server
-        run: tar -czf "${RUNNER_TEMP}/mobile-e2e-build.tgz" server/bin
+      - name: Build / Image server
+        run: pnpm build:image-server
 
-      - name: Upload / Server
+      # A tar rather than the files themselves: an artifact does not keep the
+      # executable bit.
+      - name: Package / Stack
+        run: |
+          tar -czf "${RUNNER_TEMP}/mobile-e2e-build.tgz" \
+            server/bin \
+            image-server/target/release/publira-image-processor
+
+      - name: Upload / Stack
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mobile-e2e-build
@@ -1453,7 +1471,7 @@ jobs:
         with:
           packages: libvips-tools postgresql-client
 
-      - name: Download / Server
+      - name: Download / Stack
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: mobile-e2e-build
@@ -1488,6 +1506,7 @@ jobs:
         run: |
           bash e2e/scripts/worker.sh stop || true
           bash e2e/scripts/server.sh stop || true
+          bash e2e/scripts/image-processor.sh stop || true
           bash e2e/scripts/down.sh || true
 
       - name: Upload / Mobile E2E artifacts
@@ -1591,6 +1610,10 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
+      - name: Setup / Image server
+        id: image-server
+        uses: ./.github/actions/image-server-setup
+
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
 
@@ -1599,6 +1622,15 @@ jobs:
 
       - name: Build
         run: pnpm build:e2e
+
+      # The entry every job that builds the service restores: this one runs
+      # whenever image-server/ changes.
+      - name: Cache / Save image server build
+        if: github.ref == 'refs/heads/main' && steps.image-server.outputs.build-cache-hit != 'true'
+        uses: ./.github/actions/main-cache-save
+        with:
+          path: ${{ steps.image-server.outputs.build-cache-path }}
+          key: ${{ steps.image-server.outputs.build-cache-key }}
 
       # A tar rather than the directories themselves: the standalone output
       # of a pnpm workspace is full of symlinks, which an artifact does not
@@ -1610,6 +1642,7 @@ jobs:
           set -euo pipefail
           tar -czf "${RUNNER_TEMP}/e2e-build.tgz" \
             server/bin \
+            image-server/target/release/publira-image-processor \
             apps/web-storefront/.next/standalone apps/web-storefront/.next/static \
             apps/web-admin/.next/standalone apps/web-admin/.next/static \
             apps/web-platform/.next/standalone apps/web-platform/.next/static \
@@ -1868,6 +1901,9 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
+      - name: Setup / Image server
+        uses: ./.github/actions/image-server-setup
+
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
 
@@ -1980,6 +2016,9 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
+      - name: Setup / Image server
+        uses: ./.github/actions/image-server-setup
+
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
 
@@ -2086,6 +2125,9 @@ jobs:
         uses: ./.github/actions/apt-install
         with:
           packages: libvips-dev pkg-config
+
+      - name: Setup / Image server
+        uses: ./.github/actions/image-server-setup
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
@@ -2341,6 +2383,29 @@ jobs:
               xargs -r -n 1 gh cache delete
           done
 
+  # Every push to main that changes image-server/ saves one more build of the
+  # service, and only the newest is ever restored. A job of its own for the
+  # reason `Cache / Prune Go build` is.
+  prune-image-server-cache:
+    name: Cache / Prune image server build
+    needs: test-e2e-build
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.test-e2e-build.result == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Delete superseded entries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh cache list --ref refs/heads/main --key image-server-build- \
+            --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
+            xargs -r -n 1 gh cache delete
+
   # Every Playwright version saves one browser cache entry on `main`, and only
   # the current version's is ever restored. Keeping the newest by creation
   # time keeps that one. A job of its own for the reason `Cache / Prune Go
@@ -2451,6 +2516,7 @@ jobs:
       - test-upgrade
       - build
       - prune-go-build-cache
+      - prune-image-server-cache
       - prune-playwright-cache
       - docker
     runs-on: ubuntu-26.04
@@ -2486,6 +2552,7 @@ jobs:
           TEST_UPGRADE: ${{ needs.test-upgrade.result }}
           BUILD: ${{ needs.build.result }}
           PRUNE_GO_BUILD_CACHE: ${{ needs.prune-go-build-cache.result }}
+          PRUNE_IMAGE_SERVER_CACHE: ${{ needs.prune-image-server-cache.result }}
           PRUNE_PLAYWRIGHT_CACHE: ${{ needs.prune-playwright-cache.result }}
           DOCKER: ${{ needs.docker.result }}
         run: |
@@ -2520,6 +2587,7 @@ jobs:
             "Test / Upgrade=${TEST_UPGRADE}" \
             "Build=${BUILD}" \
             "Cache / Prune Go build=${PRUNE_GO_BUILD_CACHE}" \
+            "Cache / Prune image server build=${PRUNE_IMAGE_SERVER_CACHE}" \
             "Cache / Prune Playwright browsers=${PRUNE_PLAYWRIGHT_CACHE}" \
             "Docker=${DOCKER}"
           do

@@ -1,0 +1,95 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { expect, test } from "@playwright/test";
+
+import { IMAGE_PROCESSOR_BASE_URL } from "../src/urls";
+
+const repositoryRoot = path.join(import.meta.dirname, "../..");
+const originals = path.join(repositoryRoot, "image-server/fixtures/originals");
+
+const convert = (
+  original: string,
+  request: { contentType: string; format: string; width?: number }
+): Buffer => {
+  // buf reads the contract from proto/, so the suite needs no generated code.
+  const answer = execFileSync(
+    path.join(repositoryRoot, "node_modules/.bin/buf"),
+    [
+      "curl",
+      "--protocol",
+      "connect",
+      "--schema",
+      "proto",
+      "--data",
+      "@-",
+      `${IMAGE_PROCESSOR_BASE_URL}/publira.image.v1.ImageConverterService/ConvertImage`,
+    ],
+    {
+      cwd: repositoryRoot,
+      encoding: "utf-8",
+      input: JSON.stringify({
+        ...request,
+        original: readFileSync(path.join(originals, original), "base64"),
+      }),
+    }
+  );
+
+  // SAFETY: buf prints the response as the JSON of ConvertImageResponse, whose
+  // `image` is bytes, which that JSON carries in base64.
+  const { image } = JSON.parse(answer) as { image: string };
+
+  return Buffer.from(image, "base64");
+};
+
+/**
+ * One conversion per decoder and per encoder, with the SHA-256 of its
+ * rendition. A new release of a codec may change one; the digest the failure
+ * prints is then the one to write here.
+ */
+const conversions = [
+  {
+    contentType: "image/jpeg",
+    format: "OUTPUT_FORMAT_WEBP",
+    original: "photo.jpg",
+    sha256: "6f277be2f3e98a71eb859ef65d17ffdea4315d62e690054285749bbef8c2fd1d",
+    width: 200,
+  },
+  {
+    contentType: "image/jpeg",
+    format: "OUTPUT_FORMAT_AVIF",
+    original: "photo.jpg",
+    sha256: "d86996d6bb3e79b86fa8456e53aea5cfd16903ff5e2d4801b8b217fcfadaf521",
+    width: 200,
+  },
+  {
+    contentType: "image/jpeg",
+    format: "OUTPUT_FORMAT_WEBP",
+    original: "cmyk-profile.jpg",
+    sha256: "a799b2e524b38a10af2a840771a9f619a0012aa39496382540c44e0af88ce5fb",
+  },
+  {
+    contentType: "image/png",
+    format: "OUTPUT_FORMAT_WEBP",
+    original: "transparent.png",
+    sha256: "b3b8de6f1d5a4fe902d724ef831ea5cf24922b88592c20967577220db16404d4",
+    width: 100,
+  },
+  {
+    contentType: "image/gif",
+    format: "OUTPUT_FORMAT_WEBP",
+    original: "still.gif",
+    sha256: "98f448acc72cf0de2b2e0f06bd723b16621e9297eda6c8ecd04b58d70f0d45a4",
+    width: 60,
+  },
+];
+
+for (const { original, sha256, ...request } of conversions) {
+  test(`the image processing service converts ${original} to the same ${request.format} on every machine`, () => {
+    const image = convert(original, request);
+
+    expect(createHash("sha256").update(image).digest("hex")).toBe(sha256);
+  });
+}

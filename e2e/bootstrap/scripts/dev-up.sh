@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Phase 4a: start `pnpm dev:all` (publira server, the worker, and the Next.js apps)
-# in its own process group so the whole tree can be torn down later.
+# Phase 4a: start `pnpm dev:all` (publira server, the worker, the image
+# processing service, and the Next.js apps) in its own process group so the
+# whole tree can be torn down later.
 set -euo pipefail
 
 # shellcheck source=lib.sh

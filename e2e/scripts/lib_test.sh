@@ -36,6 +36,7 @@ stack_env() {
     -u PUBLIRA_E2E_WEB_PLATFORM_PORT \
     -u PUBLIRA_E2E_PUBLIC_API_PORT \
     -u PUBLIRA_E2E_WORKER_PORT \
+    -u PUBLIRA_E2E_IMAGE_PROCESSOR_PORT \
     -u PUBLIRA_E2E_EMAIL_RENDERER_PORT \
     -u PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT \
     -u PUBLIRA_E2E_STRIPE_PORT \
@@ -131,6 +132,15 @@ elif [[ "${renderer_override_dir}" != *"-er8310-"* ]]; then
   fail "PUBLIRA_E2E_EMAIL_RENDERER_PORT override dir ${renderer_override_dir} does not encode er8310"
 else
   pass "PUBLIRA_E2E_EMAIL_RENDERER_PORT override isolates RUN_DIR"
+fi
+
+image_processor_override_dir="$(compute_run_dir PUBLIRA_E2E_IMAGE_PROCESSOR_PORT=8091)"
+if [[ "${image_processor_override_dir}" == "${PUBLIRA_E2E_DIR}/.run" ]]; then
+  fail "PUBLIRA_E2E_IMAGE_PROCESSOR_PORT override still uses ${image_processor_override_dir}"
+elif [[ "${image_processor_override_dir}" != *"-ip8091-"* ]]; then
+  fail "PUBLIRA_E2E_IMAGE_PROCESSOR_PORT override dir ${image_processor_override_dir} does not encode ip8091"
+else
+  pass "PUBLIRA_E2E_IMAGE_PROCESSOR_PORT override isolates RUN_DIR"
 fi
 
 sign_in_provider_override_dir="$(compute_run_dir PUBLIRA_E2E_SIGN_IN_PROVIDER_PORT=8410)"

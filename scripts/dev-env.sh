@@ -88,7 +88,7 @@ start_profile() {
   local port
   for port in \
     "${PUBLIRA_WEB_STOREFRONT_PORT}" "${PUBLIRA_WEB_ADMIN_PORT}" "${PUBLIRA_WEB_PLATFORM_PORT}" \
-    "${PUBLIRA_PUBLIC_API_PORT}" \
+    "${PUBLIRA_PUBLIC_API_PORT}" "${PUBLIRA_IMAGE_PROCESSOR_PORT}" \
     "${PUBLIRA_EMAIL_RENDERER_PORT}" "${PUBLIRA_WORKER_PORT}" \
     "${PUBLIRA_EDGE_PORT}"; do
     if ss -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null || netstat -ltn 2> /dev/null | grep -E ":${port}\\b" > /dev/null; then
@@ -98,11 +98,13 @@ start_profile() {
   # The edge comes first, ahead of the migrations and the build: it is the one
   # part of a profile Docker has to be there for, and a start that fails here
   # has nothing running yet to shut down by hand. Python is looked up with it,
-  # because every service after the edge is started through it.
-  dev_env_require_commands python3
+  # because every service after the edge is started through it, and Cargo,
+  # because the builds come after the edge too.
+  dev_env_require_commands python3 cargo
   dev_env_start_edge "${name}"
   init_profile "${name}"
   pnpm --dir "${REPO_ROOT}" build:server
+  pnpm --dir "${REPO_ROOT}" build:image-server
 
   # Each service is started with nothing but its own line and the base
   # variables, so the two settings a profile does not hold are taken from this
@@ -142,6 +144,9 @@ start_profile() {
     PUBLIRA_WEB_ADMIN_INTERNAL_URL="${PUBLIRA_WEB_ADMIN_INTERNAL_URL}" \
     PUBLIRA_WEB_PLATFORM_INTERNAL_URL="${PUBLIRA_WEB_PLATFORM_INTERNAL_URL}" \
     "${REPO_ROOT}/server/bin/publira" server
+  dev_env_start_background "${run_dir}" image-processor "${tracing[@]}" \
+    PUBLIRA_IMAGE_PROCESSOR_ADDR="127.0.0.1:${PUBLIRA_IMAGE_PROCESSOR_PORT}" \
+    "${REPO_ROOT}/image-server/target/release/publira-image-processor"
   # The worker also runs the periodic jobs that promote due episodes, apply
   # free window boundaries, turn over each tenant's calendar day, and rebuild
   # and purge statistics, so it carries the ticker and content stats roles'

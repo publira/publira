@@ -798,6 +798,15 @@ export const GOOGLE_TAG_GATEWAY_BASE_URL = envUrl(
 );
 
 /**
+ * The image processing service (`scripts/image-processor.sh`), which a spec
+ * calls directly.
+ */
+export const IMAGE_PROCESSOR_BASE_URL = envUrl(
+  "PUBLIRA_E2E_IMAGE_PROCESSOR_BASE_URL",
+  "http://127.0.0.1:8090"
+);
+
+/**
  * The stand-in for a tenant's webhook receiver
  * (`scripts/webhook-receiver.ts`), by the plain HTTP port a spec hands it a
  * signing secret and reads back what it received on.

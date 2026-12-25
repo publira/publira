@@ -1,6 +1,6 @@
 # image-server
 
-A Cargo workspace that converts images for delivery and makes the variants an upload is stored as, by calling each native codec directly, and serves both from a process of its own. `publira server` converts through that process when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, which no stack does yet, and through Manael and libvips otherwise. Nothing asks it for the variants of an upload yet: `publira server` makes them with `server/internal/imageproc`.
+A Cargo workspace that converts images for delivery and makes the variants an upload is stored as, by calling each native codec directly, and serves both from a process of its own. The development commands and the E2E stacks start that process beside `publira server`, which converts through it when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, which no stack does yet, and through Manael and libvips otherwise. Nothing asks it for the variants of an upload yet: `publira server` makes them with `server/internal/imageproc`.
 
 | Crate | What it is |
 | --- | --- |
@@ -50,7 +50,8 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 It is a process of its own so that neither the native codecs, with the [licenses](#native-libraries) they come under, nor a crash of one of them is part of `publira server`. It resolves no tenant, holds no credentials, and reaches for nothing but the trace collector: whatever its work needs arrives in the request. It authenticates no caller, so keep it on the network of the processes that call it, and never behind the edge.
 
 ```bash
-(cd image-server && cargo run --package publira-image-processor)
+# Also started by pnpm dev:server and pnpm dev:all
+pnpm dev:image-processor
 
 # In another terminal, from the repository root
 echo "{\"original\": \"$(base64 -w 0 image-server/fixtures/originals/photo.jpg)\",
@@ -150,6 +151,7 @@ The release image carries the notices of these libraries, of every crate, and of
 The build needs the Rust toolchain [`rust-toolchain.toml`](rust-toolchain.toml) names, `cmake`, `curl`, `tar`, a C and C++ compiler, libclang, and, on x86-64, `nasm`. The Dev Container has all of them. It downloads the two releases `native.env` pins.
 
 ```bash
+pnpm build:image-server  # the release build the development profiles and the E2E stacks run
 pnpm test:image-server   # cargo test
 pnpm lint:image-server   # cargo fmt --check and Clippy
 pnpm scan:cargo-licenses # the licenses of the crates in Cargo.lock
