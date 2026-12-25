@@ -2,8 +2,8 @@
 title: API 키와 웹훅
 description: 테넌트 자체 시스템에 관리 API를 읽거나 관리 API로 시리즈와 에피소드를 등록하는 키를 주고, 판매·환불·가입·구독·에피소드 공개와 공개 내림·독자 댓글·문의에 대한 서명된 이벤트를 보내며, 서명을 검증하고, 포기된 전송을 다시 보냅니다.
 published: 2026-11-04
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 **연동** › **API 키와 웹훅**은 CRM, 데이터 웨어하우스, 회계 시스템처럼 출판사가 직접 운영하는 시스템과 테넌트를 연결합니다. 시스템은 **API 키**로 테넌트의 카탈로그와 구매를 읽거나 카탈로그에 시리즈와 에피소드를 등록하고, 각 이벤트를 받을 시스템 자체의 URL인 **웹훅 엔드포인트**를 통해 판매, 환불, 새 독자, 구독, 에피소드 공개와 공개 내림, 독자 댓글, 독자의 문의를 일어나는 즉시 알게 됩니다. **전송 내역**에는 각 엔드포인트로 보낸 것과 포기한 것이 나열됩니다.
@@ -50,7 +50,7 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 
 설치 환경 앞의 엣지는 관리 API를 전달하지 않으므로, 키는 웹 앱이 `publira server`를 호출하는 네트워크에서 `publira server`에 직접 접근하는 시스템이 사용합니다. 그 주소는 설치 환경의 운영자에게 문의하세요.
 
-프로시저와 그 필드는 [관리 API의 정의](https://github.com/publira/publira/tree/main/proto/publira/admin/v1)에 있습니다. 키로 보낸 요청에는 다음과 같이 응답합니다.
+프로시저와 그 필드는 [관리 API의 정의](https://github.com/publira/publira/tree/main/proto/publira/admin/v1)에 있습니다. 독자에게 테넌트의 카탈로그를 보여 주는 소프트웨어는 관리 API가 아니라 키가 필요 없는 공개 API를 호출합니다. 두 API의 차이는 [API](../6-reference.md#api)에서 설명합니다. 키로 보낸 요청에는 다음과 같이 응답합니다.
 
 - **`unauthenticated`**: 키가 폐기되었거나 알 수 없는 키일 때, 또는 요청이 다른 테넌트를 지정할 때.
 - **`permission_denied`**: 키의 어느 범위도 허용하지 않는 프로시저일 때. **작품 편집**이 없는 키로 한 쓰기가 여기에 해당합니다.

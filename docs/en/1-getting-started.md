@@ -36,3 +36,4 @@ An optional Platform Console lets the operator manage every tenant from a browse
 - [Operations](./3-operations/index.md) covers running an install once it is serving: adding tenants, giving their staff access, and the operators of the Platform Console.
 - [Tenant console](./4-console/index.md) covers the console a publisher's staff run their site from, starting with [publishing works](./4-console/1-catalog/index.md): series, their episodes, and the labels and Authors they are credited to.
 - [Mobile app](./5-mobile-app/index.md) covers building a tenant's own iOS and Android app and publishing it on the App Store and Google Play.
+- [Reference](./6-reference.md) answers a single question by leading to where it is written down: a command's flags, an environment variable, an API's calls, or a webhook's signature.

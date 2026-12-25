@@ -2,8 +2,8 @@
 title: 安裝
 description: 讓一個空的安裝實例開始提供服務，從它依賴的服務到首次登入租戶主控台。
 published: 2026-11-03
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 本頁帶您將安裝實例從零開始，建置到第一位管理員能登入租戶主控台為止。內容依照步驟必須執行的順序排列，並說明每個步驟決定了什麼；各處理程序讀取的完整環境變數清單，以及`publiractl`的所有旗標，則留在各步驟所連結的參考文件中。
@@ -159,6 +159,6 @@ docker run --rm -it \
 
 ## 後續步驟
 
-各處理程序讀取的完整環境變數清單位於[部署參考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)，選用的環境變數則位於[`publira server`與`publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md)、[`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)與[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)的README中。所有`publiractl`命令都列於[`publiractl`參考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md)。
+各處理程序讀取的完整環境變數清單位於[部署參考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)，選用的環境變數則位於[`publira server`與`publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md)、[`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)與[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)的README中。所有`publiractl`命令都列於[`publiractl`參考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md)。[參考](../6-reference.md)依各自回答的問題，列出這些文件與API的定義。
 
 之後的每個版本，都由[升級](./8-upgrading.md)將安裝實例更新：先以該版本的`publiractl`映像檔套用遷移與角色，再更新其處理程序。

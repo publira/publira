@@ -37,3 +37,4 @@ Publira是一个供出版社以自有品牌运营的漫画销售与发行平台�
 - [运营](./3-operations/index.md)介绍安装实例投入使用后的运行：添加租户、为其工作人员授予访问权限，以及平台控制台的运营人员。
 - [租户控制台](./4-console/index.md)介绍出版社工作人员用来运营网站的控制台，首先是[发布作品](./4-console/1-catalog/index.md)：系列、系列中的章节，以及作品所属的书系和作者。
 - [移动应用](./5-mobile-app/index.md)介绍如何构建租户自己的iOS和Android应用，并在App Store和Google Play上发布。
+- [参考](./6-reference.md)在您只想查一个问题时指明该看哪里：命令的标志、环境变量、API的调用或Webhook的签名。

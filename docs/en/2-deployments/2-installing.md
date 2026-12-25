@@ -2,7 +2,7 @@
 title: Installing
 description: Bring an empty install into service, from the services it depends on to the first sign-in to the tenant console.
 published: 2026-10-06
-updated: 2026-12-19
+updated: 2026-12-25
 ---
 
 This page takes an install from nothing to a tenant console its first administrator signs in to. It follows the order the steps have to run in and explains what each one decides; the full list of variables each process reads, and every flag of `publiractl`, stay in the reference linked from each step.
@@ -158,6 +158,6 @@ Open it and create its first operator on the setup screen. That operator is sepa
 
 ## Next steps
 
-The full list of variables each process reads is in the [deployment reference](https://github.com/publira/publira/blob/main/infra/deploy/README.md), and the optional ones in the READMEs of [`publira server` and `publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md), [`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md), [`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md), and [`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md). Every `publiractl` command is in the [`publiractl` reference](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md).
+The full list of variables each process reads is in the [deployment reference](https://github.com/publira/publira/blob/main/infra/deploy/README.md), and the optional ones in the READMEs of [`publira server` and `publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md), [`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md), [`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md), and [`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md). Every `publiractl` command is in the [`publiractl` reference](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md). [Reference](../6-reference.md) lists these and the API definitions by the question each one answers.
 
 On every later release, [Upgrading](./8-upgrading.md) brings the install forward: the migrations and the roles first, with that release's `publiractl` image, and then its processes.

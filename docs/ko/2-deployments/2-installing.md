@@ -2,8 +2,8 @@
 title: 설치
 description: 의존하는 서비스 준비부터 테넌트 콘솔에 처음 로그인하기까지, 빈 설치 환경을 서비스에 투입하는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 이 페이지에서는 아무것도 없는 상태에서 시작해, 첫 관리자가 테넌트 콘솔에 로그인할 수 있는 상태까지 설치 환경을 만듭니다. 단계는 실행해야 하는 순서대로 나열되어 있으며 각 단계에서 무엇이 결정되는지 설명합니다. 각 프로세스가 읽는 환경 변수의 전체 목록과 `publiractl`의 모든 플래그는 각 단계에서 링크한 레퍼런스에 있습니다.
@@ -159,6 +159,6 @@ docker run --rm -it \
 
 ## 다음 단계
 
-각 프로세스가 읽는 환경 변수의 전체 목록은 [배포 레퍼런스](https://github.com/publira/publira/blob/main/infra/deploy/README.md)에, 선택 환경 변수는 [`publira server`와 `publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md), [`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md), [`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md), [`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)의 README에 있습니다. `publiractl`의 모든 명령은 [`publiractl` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md)에 있습니다.
+각 프로세스가 읽는 환경 변수의 전체 목록은 [배포 레퍼런스](https://github.com/publira/publira/blob/main/infra/deploy/README.md)에, 선택 환경 변수는 [`publira server`와 `publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md), [`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md), [`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md), [`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)의 README에 있습니다. `publiractl`의 모든 명령은 [`publiractl` 레퍼런스](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md)에 있습니다. 이 문서들과 API 정의를 궁금한 내용별로 찾으려면 [레퍼런스](../6-reference.md)를 보세요.
 
 이후 릴리스가 나올 때마다 [업그레이드](./8-upgrading.md)에 따라 설치 환경을 올립니다. 먼저 그 릴리스의 `publiractl` 이미지로 마이그레이션과 역할을 적용하고, 그다음 프로세스를 올립니다.

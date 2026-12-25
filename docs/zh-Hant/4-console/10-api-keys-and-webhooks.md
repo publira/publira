@@ -2,8 +2,8 @@
 title: API金鑰與Webhook
 description: 為租戶自有的系統提供讀取管理API或透過管理API新增系列與章節的金鑰、向它們傳送銷售、退款、註冊、訂閱、章節發布與取消發布、讀者留言，以及諮詢的簽章事件、驗證簽章，以及重新傳送已被放棄的傳送。
 published: 2026-11-04
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 **整合** › **API金鑰與Webhook**會將租戶與出版社自己運作的系統連接起來，例如CRM、資料倉儲或會計系統。系統以**API金鑰**讀取租戶的作品目錄與購買記錄，或在作品目錄中新增系列與章節，並透過**Webhook端點**在銷售、退款、新讀者、訂閱、章節發布或取消發布、讀者留言、讀者諮詢發生的當下得知。Webhook端點是系統自己的一個URL，每個事件都會傳送到那裡。**傳送記錄**會列出傳送給每個端點的內容，以及被放棄的內容。
@@ -50,7 +50,7 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 
 安裝實例前方的邊緣不會轉送管理API，因此金鑰是由能直接連到`publira server`的系統使用，也就是透過Web應用程式呼叫它的那個網路。請向安裝實例的營運人員詢問該位址。
 
-各個程序及其欄位請見[管理API的定義](https://github.com/publira/publira/tree/main/proto/publira/admin/v1)。使用金鑰的請求在下列情況會收到這些回應：
+各個程序及其欄位請見[管理API的定義](https://github.com/publira/publira/tree/main/proto/publira/admin/v1)。向讀者顯示租戶作品目錄的軟體則應呼叫公開API，它不需要金鑰；兩者的差別請見[API](../6-reference.md#api)。使用金鑰的請求在下列情況會收到這些回應：
 
 - **`unauthenticated`**：金鑰已撤銷或不明，或請求指定了其他租戶時。
 - **`permission_denied`**：呼叫的程序不在其任何範圍允許之列時，例如以不具備**編輯作品**的金鑰進行寫入。
