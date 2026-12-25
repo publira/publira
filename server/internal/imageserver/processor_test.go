@@ -25,10 +25,31 @@ import (
 // stubProcessor stands in for the image processing service.
 type stubProcessor struct {
 	publiraimagev1connect.UnimplementedImageConverterServiceHandler
+	publiraimagev1connect.UnimplementedImageVariantServiceHandler
 	convert func(context.Context, *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error)
+	preview func(context.Context, *publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error)
 
 	mu       sync.Mutex
 	requests []*publiraimagev1.ConvertImageRequest
+	pages    [][]byte
+}
+
+func (s *stubProcessor) RenderEpisodePreview(ctx context.Context, req *publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error) {
+	s.mu.Lock()
+	s.pages = append(s.pages, req.GetImage())
+	s.mu.Unlock()
+	if s.preview != nil {
+		return s.preview(ctx, req)
+	}
+	return &publiraimagev1.RenderEpisodePreviewResponse{
+		Preview: &publiraimagev1.ImageVariant{Image: []byte("preview"), ContentType: "image/jpeg"},
+	}, nil
+}
+
+func (s *stubProcessor) receivedPages() [][]byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.pages
 }
 
 func (s *stubProcessor) ConvertImage(ctx context.Context, req *publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error) {
@@ -51,6 +72,7 @@ func (s *stubProcessor) start(t *testing.T) string {
 	t.Helper()
 	rpc := connect.NewServer()
 	publiraimagev1connect.RegisterImageConverterServiceHandler(rpc, s)
+	publiraimagev1connect.RegisterImageVariantServiceHandler(rpc, s)
 	mux := http.NewServeMux()
 	connecthttp.Mount(mux, rpc, connecthttp.WithReadMaxBytes(0))
 	server := httptest.NewServer(mux)

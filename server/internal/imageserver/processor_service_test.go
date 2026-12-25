@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"testing"
 	"time"
+
+	"github.com/publira/publira/server/internal/imageproc"
 )
 
 // processorBinaryEnv names the image processing service these tests start,
@@ -81,6 +83,36 @@ func TestImageProcessorDeliversWhatImageDeliveryMakes(t *testing.T) {
 				t.Fatalf("mean difference from the fixture = %.2f, want at most 2.5", difference)
 			}
 		})
+	}
+}
+
+// The preview the service renders is the one this process does without it, at
+// the size the API reports.
+func TestImageProcessorRendersTheEpisodePreview(t *testing.T) {
+	url := startImageProcessor(t)
+	page := pageJPEG(t)
+	rec := getPreview(newPreviewServer(t, pageStore(page), url), "?w=1200&h=1800&q=100")
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != imageproc.EpisodePreviewContentType {
+		t.Fatalf("status = %d, headers = %v", rec.Code, rec.Header())
+	}
+	got, _, err := image.Decode(bytes.NewReader(rec.Body.Bytes()))
+	if err != nil {
+		t.Fatalf("decode the preview: %v", err)
+	}
+	width, height := imageproc.EpisodePreviewSize(600, 900)
+	if size := got.Bounds().Size(); size != image.Pt(width, height) {
+		t.Fatalf("size = %v, want %dx%d", size, width, height)
+	}
+	inProcess, err := imageproc.BuildEpisodePreview(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, _, err := image.Decode(bytes.NewReader(inProcess.Data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if difference := meanDifference(got, want); difference > 2.5 {
+		t.Fatalf("mean difference from the preview of this process = %.2f, want at most 2.5", difference)
 	}
 }
 

@@ -429,7 +429,7 @@ After checking permissions, the image routes of `publira server` convert JPEG/PN
 
 For episode body images on a tenant site, the cached converted plaintext is never returned as-is: the server encrypts it just before the response, bound to a JWT and its `sub`. An encrypted response has `Content-Type: application/octet-stream`, and the following headers are the decryption contract. Non-body public images — the tenant icon, logo, sign-in image, and brand marks, eye catches, creator images — and every response on a console host remain ordinary image responses, because the console renders bodies with an `<img>` that cannot decrypt.
 
-The preview of a withheld body, `GET /images/episodes/{media_id}/preview`, is not a body image in this sense and is never encrypted: it is a JPEG rendered by `imageproc.BuildEpisodePreview` from the page's smallest stored rendition, the same bytes for every reader, cached under a key of its own and served `public`. It answers for the episode's opening pages (`imageproc.EpisodePreviewPageCount`) once the episode is published, applies neither the price nor the tenant's age rule, and ignores `w` / `h` / `fit` / `q` and `Accept`.
+The preview of a withheld body, `GET /images/episodes/{media_id}/preview`, is not a body image in this sense and is never encrypted: it is a JPEG rendered from the page's smallest stored rendition, by `imageproc.BuildEpisodePreview` or by the [image processing service](#converting-through-the-image-processing-service), the same bytes for every reader, cached under a key of its own and served `public`. It answers for the episode's opening pages (`imageproc.EpisodePreviewPageCount`) once the episode is published, applies neither the price nor the tenant's age rule, and ignores `w` / `h` / `fit` / `q` and `Accept`.
 
 | Header | Value / meaning |
 | --- | --- |
@@ -455,7 +455,7 @@ Building requires libvips. For the details, see [cmd/publira/README.md](cmd/publ
 
 ### Converting through the image processing service
 
-`PUBLIRA_IMAGE_PROCESSOR_URL` is the address of the [image processing service](../image-server/README.md#the-service), such as `http://image-processor:8090`. With it, a miss of the conversion cache reads the original from the object store and has the service convert it, and nothing on this path goes through Manael. Unset, images are converted through Manael in this process. A value that is not an absolute `http` or `https` URL, or that carries credentials, a query, or a fragment, stops `publira server` at startup. The upload-time renditions and the episode preview are made in this process either way.
+`PUBLIRA_IMAGE_PROCESSOR_URL` is the address of the [image processing service](../image-server/README.md#the-service), such as `http://image-processor:8090`. With it, a miss of the conversion cache reads the original from the object store and has the service convert it, and nothing on this path goes through Manael. A miss for an episode preview has the service render it in the same way. Unset, images are converted through Manael, and previews rendered by `imageproc`, in this process. A value that is not an absolute `http` or `https` URL, or that carries credentials, a query, or a fragment, stops `publira server` at startup. The upload-time renditions are made in this process either way.
 
 Everything else stays in `publira server` and is the same on both paths: who may read an image, the formats, `w` / `h` / `q`, the cache, and the encryption. The two make different bytes of one image, so each keeps cache entries of its own.
 
@@ -473,6 +473,8 @@ No failure is kept in the conversion cache. What the reader gets:
 | The reader hangs up | Nothing; the conversion is stopped |  |
 
 An animated GIF or PNG is not a failure: it is delivered as it is stored, and cached.
+
+An episode preview is never answered with the page as it is stored, which its reader may not be allowed to open. Where the table names the original, a preview is answered `503` when the service is unreachable, overloaded, stopping, or too slow, or fails, and `500` when it refuses the page, both `no-store`.
 
 ## Platform Console URL
 
