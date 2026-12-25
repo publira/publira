@@ -7,14 +7,16 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
-  createPlaceholderStaticParams,
-  guardPlaceholder,
-} from "@publira/utils/next-static-params";
+  parseRouteParams,
+  routeParamString,
+} from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { z } from "zod";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
@@ -62,11 +64,18 @@ export const generateStaticParams = () =>
 type NewEpisodePageProps =
   PageProps<"/[tenant_id]/[locale]/series/[series_id]/episodes/new">;
 
-const resolveSeriesId = async (params: NewEpisodePageProps["params"]) => {
-  const { series_id: seriesId } = await params;
-  guardPlaceholder(seriesId);
+const newEpisodeParamsSchema = z.object({
+  series_id: routeParamString(),
+});
 
-  return seriesId;
+const resolveSeriesId = async (params: NewEpisodePageProps["params"]) => {
+  const parsedParams = parseRouteParams(newEpisodeParamsSchema, await params);
+
+  if (!parsedParams) {
+    notFound();
+  }
+
+  return parsedParams.series_id;
 };
 
 const NewEpisodeContext = async ({

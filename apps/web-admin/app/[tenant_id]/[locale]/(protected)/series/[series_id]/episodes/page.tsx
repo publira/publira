@@ -8,14 +8,16 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
-  createPlaceholderStaticParams,
-  guardPlaceholder,
-} from "@publira/utils/next-static-params";
+  parseRouteParams,
+  routeParamString,
+} from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { z } from "zod";
 
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
@@ -73,6 +75,23 @@ export const generateStaticParams = () =>
 type SeriesEpisodesPageProps =
   PageProps<"/[tenant_id]/[locale]/series/[series_id]/episodes">;
 
+const seriesEpisodesParamsSchema = z.object({
+  series_id: routeParamString(),
+});
+
+const resolveSeriesId = async (params: SeriesEpisodesPageProps["params"]) => {
+  const parsedParams = parseRouteParams(
+    seriesEpisodesParamsSchema,
+    await params
+  );
+
+  if (!parsedParams) {
+    notFound();
+  }
+
+  return parsedParams.series_id;
+};
+
 const SeriesEpisodesHeaderSkeleton = () => (
   <>
     <ConsolePage.Heading>
@@ -114,13 +133,11 @@ const SeriesEpisodesListSkeleton = () => (
 const SeriesEpisodeBulkActions = async ({
   params,
 }: Pick<SeriesEpisodesPageProps, "params">) => {
-  const [{ series_id }, tenantId, locale] = await Promise.all([
-    params,
+  const [seriesId, tenantId, locale] = await Promise.all([
+    resolveSeriesId(params),
     getTenantId(),
     getLocale(),
   ]);
-
-  guardPlaceholder(series_id);
 
   const [
     seriesResult,
@@ -129,7 +146,7 @@ const SeriesEpisodeBulkActions = async ({
     isTenantAdmin,
     episodeReviewSettingsResult,
   ] = await Promise.all([
-    getSeries({ publicId: series_id }),
+    getSeries({ publicId: seriesId }),
     readTenantTimeZone(tenantId),
     getTenantCurrency(tenantId),
     isSignedInTenantAdmin(tenantId),
@@ -186,16 +203,15 @@ const SeriesEpisodeBulkActions = async ({
 const SeriesEpisodesChrome = async ({
   params,
 }: Pick<SeriesEpisodesPageProps, "params">) => {
-  const { series_id } = await params;
-  guardPlaceholder(series_id);
+  const seriesId = await resolveSeriesId(params);
 
   return (
     <>
       <ConsolePage.Heading>
         <ConsolePage.Context>
-          <SectionErrorCatch.Root fallback={series_id}>
+          <SectionErrorCatch.Root fallback={seriesId}>
             <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-              <SeriesTitle seriesPublicId={series_id} />
+              <SeriesTitle seriesPublicId={seriesId} />
             </Suspense>
           </SectionErrorCatch.Root>
         </ConsolePage.Context>
@@ -218,7 +234,7 @@ const SeriesEpisodesChrome = async ({
           <Suspense fallback={null}>
             <TenantEditorOnly>
               <LinkButton
-                render={<Link href={`/series/${series_id}/episodes/new`} />}
+                render={<Link href={`/series/${seriesId}/episodes/new`} />}
               >
                 <Message message="admin.series.episodes.new_action" />
               </LinkButton>
@@ -236,7 +252,7 @@ const SeriesEpisodesChrome = async ({
             </TenantEditorOnly>
           </Suspense>
           <LinkButton
-            render={<Link href={`/series/${series_id}`} />}
+            render={<Link href={`/series/${seriesId}`} />}
             variant="outline"
           >
             <Message message="admin.series.episodes.back_to_series" />
@@ -251,14 +267,12 @@ const SeriesEpisodesData = async ({
   params,
   searchParams,
 }: SeriesEpisodesPageProps) => {
-  const [{ series_id }, sp, tenantId, locale] = await Promise.all([
-    params,
+  const [seriesId, sp, tenantId, locale] = await Promise.all([
+    resolveSeriesId(params),
     searchParams,
     getTenantId(),
     getLocale(),
   ]);
-
-  guardPlaceholder(series_id);
 
   const { token } = parseCursorSearchParams(sp);
 
@@ -270,7 +284,7 @@ const SeriesEpisodesData = async ({
     currency,
     episodeReviewSettingsResult,
   ] = await Promise.all([
-    getSeries({ publicId: series_id }),
+    getSeries({ publicId: seriesId }),
     getTenantDisplayTimeZone(tenantId),
     getMessagesFor(locale),
     isSignedInTenantEditor(tenantId),
@@ -338,7 +352,7 @@ const SeriesEpisodesData = async ({
           {canEdit ? (
             <EmptyState.Actions>
               <LinkButton
-                render={<Link href={`/series/${series_id}/episodes/new`} />}
+                render={<Link href={`/series/${seriesId}/episodes/new`} />}
               >
                 <Message message="admin.series.episodes.create_action" />
               </LinkButton>
@@ -386,7 +400,7 @@ const SeriesEpisodesData = async ({
           }
           seriesAvailability={seriesResult.series.availability}
           seriesId={seriesResult.series.id}
-          seriesPublicId={series_id}
+          seriesPublicId={seriesId}
           timeZone={timeZone}
         />
       </div>

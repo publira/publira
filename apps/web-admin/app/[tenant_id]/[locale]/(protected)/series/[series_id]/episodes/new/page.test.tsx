@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import { STATIC_PARAM_PLACEHOLDER } from "@publira/utils/next-static-params";
 import { cleanup, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -67,12 +68,12 @@ vi.mock("../_components/episode-form", () => ({ EpisodeForm: () => null }));
 // Its Actions are `"use server"`, so the module cannot be evaluated here.
 vi.mock("../_lib/actions", () => ({ createEpisodeAction: vi.fn() }));
 
-const renderPage = () =>
+const renderPage = (seriesId = "SERIES001") =>
   renderResolvedServerComponent(
     NewEpisodePage({
       params: Promise.resolve({
         locale: "en",
-        series_id: "SERIES001",
+        series_id: seriesId,
         tenant_id: "TENANT001",
       }),
     })
@@ -81,6 +82,7 @@ const renderPage = () =>
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  mockGetSeries.mockReset();
 });
 
 describe("NewEpisodePage", () => {
@@ -114,5 +116,19 @@ describe("NewEpisodePage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Create episode" })
     ).toBeTruthy();
+  });
+
+  it.each([
+    ["longer than a public ID can be", "S".repeat(256)],
+    ["blank", " "],
+    ["the build placeholder", STATIC_PARAM_PLACEHOLDER],
+  ])("answers 404 without reading a series ID that is %s", async (_, id) => {
+    // React reports what the page threw.
+    vi.spyOn(console, "error").mockReturnValue();
+
+    await expect(renderPage(id)).rejects.toThrow(
+      "NEXT_HTTP_ERROR_FALLBACK;404"
+    );
+    expect(mockGetSeries).not.toHaveBeenCalled();
   });
 });
