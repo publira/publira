@@ -45,6 +45,9 @@ const (
 	// NotificationServiceUnsubscribeNotificationEmailProcedure is the procedure name of the
 	// NotificationService's UnsubscribeNotificationEmail RPC.
 	NotificationServiceUnsubscribeNotificationEmailProcedure = "/publira.v1.NotificationService/UnsubscribeNotificationEmail"
+	// NotificationServiceProcessMailEventWebhookProcedure is the procedure name of the
+	// NotificationService's ProcessMailEventWebhook RPC.
+	NotificationServiceProcessMailEventWebhookProcedure = "/publira.v1.NotificationService/ProcessMailEventWebhook"
 )
 
 var (
@@ -97,6 +100,13 @@ var (
 			Procedure:  NotificationServiceUnsubscribeNotificationEmailProcedure,
 		}
 	})
+	notificationServiceProcessMailEventWebhookSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_publira_v1_notification_proto.Services().ByName("NotificationService").Methods().ByName("ProcessMailEventWebhook"),
+			Procedure:  NotificationServiceProcessMailEventWebhookProcedure,
+		}
+	})
 )
 
 // NotificationServiceClient is a client for the publira.v1.NotificationService service.
@@ -123,6 +133,29 @@ type NotificationServiceClient interface {
 	// account is not_found. resource_exhausted once the reader has spent the
 	// allowance UpdateNotificationSettings spends as well.
 	UnsubscribeNotificationEmail(context.Context, *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error)
+	// Stops notification mail to the reader a mail provider reports a permanent
+	// bounce or a spam complaint about, once the tenant's own relay had taken the
+	// mail. The reader is the one the reported mail was sent to, found by the
+	// mail's Message-ID and never by the address, which readers of other tenants
+	// may share.
+	//
+	// A permanent bounce holds until the reader proves the address again, and a
+	// complaint until they replace it. Both stop every notification mail, an
+	// announcement sent to everyone included, and leave the reader's
+	// preferences, inbox, and push as they are.
+	//
+	// Acknowledged without effect: a temporary bounce, any other kind of event, a
+	// report that names no mail this tenant sent through its own relay or another
+	// address than the mail went to, one delivered again, one older than what the
+	// reader has done about the address since, and any request while the tenant's
+	// settings are not ready or name another provider. The provider would only
+	// deliver a refused one again.
+	//
+	// An unregistered provider is not_found. A request whose signature or token
+	// does not verify is unauthenticated, and one that verifies but cannot be
+	// read is invalid_argument. unavailable when what verifies the request, which
+	// some providers have fetched from them, cannot be reached.
+	ProcessMailEventWebhook(context.Context, *v1.ProcessMailEventWebhookRequest) (*v1.ProcessMailEventWebhookResponse, error)
 }
 
 // NewNotificationServiceClient constructs a client for the publira.v1.NotificationService service.
@@ -155,6 +188,29 @@ type NotificationServiceHandler interface {
 	// account is not_found. resource_exhausted once the reader has spent the
 	// allowance UpdateNotificationSettings spends as well.
 	UnsubscribeNotificationEmail(context.Context, *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error)
+	// Stops notification mail to the reader a mail provider reports a permanent
+	// bounce or a spam complaint about, once the tenant's own relay had taken the
+	// mail. The reader is the one the reported mail was sent to, found by the
+	// mail's Message-ID and never by the address, which readers of other tenants
+	// may share.
+	//
+	// A permanent bounce holds until the reader proves the address again, and a
+	// complaint until they replace it. Both stop every notification mail, an
+	// announcement sent to everyone included, and leave the reader's
+	// preferences, inbox, and push as they are.
+	//
+	// Acknowledged without effect: a temporary bounce, any other kind of event, a
+	// report that names no mail this tenant sent through its own relay or another
+	// address than the mail went to, one delivered again, one older than what the
+	// reader has done about the address since, and any request while the tenant's
+	// settings are not ready or name another provider. The provider would only
+	// deliver a refused one again.
+	//
+	// An unregistered provider is not_found. A request whose signature or token
+	// does not verify is unauthenticated, and one that verifies but cannot be
+	// read is invalid_argument. unavailable when what verifies the request, which
+	// some providers have fetched from them, cannot be reached.
+	ProcessMailEventWebhook(context.Context, *v1.ProcessMailEventWebhookRequest) (*v1.ProcessMailEventWebhookResponse, error)
 }
 
 // RegisterNotificationServiceHandler registers svc as the publira.v1.NotificationService
@@ -169,6 +225,7 @@ func RegisterNotificationServiceHandler(server *connect.Server, svc Notification
 		connect.Method{Spec: notificationServiceRegisterPushDeviceSpec(), Handler: adapter.registerPushDevice},
 		connect.Method{Spec: notificationServiceUnregisterPushDeviceSpec(), Handler: adapter.unregisterPushDevice},
 		connect.Method{Spec: notificationServiceUnsubscribeNotificationEmailSpec(), Handler: adapter.unsubscribeNotificationEmail},
+		connect.Method{Spec: notificationServiceProcessMailEventWebhookSpec(), Handler: adapter.processMailEventWebhook},
 	)
 }
 
@@ -201,6 +258,10 @@ func (UnimplementedNotificationServiceHandler) UnregisterPushDevice(context.Cont
 
 func (UnimplementedNotificationServiceHandler) UnsubscribeNotificationEmail(context.Context, *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.NotificationService.UnsubscribeNotificationEmail is not implemented")
+}
+
+func (UnimplementedNotificationServiceHandler) ProcessMailEventWebhook(context.Context, *v1.ProcessMailEventWebhookRequest) (*v1.ProcessMailEventWebhookResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "publira.v1.NotificationService.ProcessMailEventWebhook is not implemented")
 }
 
 type notificationServiceClient struct {
@@ -258,6 +319,14 @@ func (c *notificationServiceClient) UnregisterPushDevice(ctx context.Context, re
 func (c *notificationServiceClient) UnsubscribeNotificationEmail(ctx context.Context, req *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error) {
 	var res v1.UnsubscribeNotificationEmailResponse
 	if err := c.client.CallUnary(ctx, notificationServiceUnsubscribeNotificationEmailSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *notificationServiceClient) ProcessMailEventWebhook(ctx context.Context, req *v1.ProcessMailEventWebhookRequest) (*v1.ProcessMailEventWebhookResponse, error) {
+	var res v1.ProcessMailEventWebhookResponse
+	if err := c.client.CallUnary(ctx, notificationServiceProcessMailEventWebhookSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -343,6 +412,18 @@ func (h notificationServiceHandler) unsubscribeNotificationEmail(ctx context.Con
 		return err
 	}
 	res, err := h.svc.UnsubscribeNotificationEmail(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h notificationServiceHandler) processMailEventWebhook(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.ProcessMailEventWebhookRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.ProcessMailEventWebhook(ctx, &req)
 	if err != nil {
 		return err
 	}

@@ -94,6 +94,10 @@ export const getAuditActionOptions = async (
       value: "platform_email_settings_updated",
     },
     {
+      label: t("platform.audit.actions.platform_mail_event_settings_updated"),
+      value: "platform_mail_event_settings_updated",
+    },
+    {
       label: t("platform.audit.actions.platform_password_sign_in_disabled"),
       value: "platform_password_sign_in_disabled",
     },

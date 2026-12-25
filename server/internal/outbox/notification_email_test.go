@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailsettings"
+	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/tenantorigin"
 )
@@ -41,6 +42,31 @@ type stubNotificationEmailQuerier struct {
 	// claimLost answers that the event is no longer claimed by the run, so
 	// recording its progress updates no row.
 	claimLost bool
+	// deliveries are the attempts recorded, in call order.
+	deliveries []dbmodels.CreateNotificationEmailDeliveryParams
+	// platformProvider and tenantProvider are the mail event provider enabled
+	// for each relay, none when empty.
+	platformProvider, tenantProvider string
+}
+
+func (s *stubNotificationEmailQuerier) CreateNotificationEmailDelivery(_ context.Context, arg dbmodels.CreateNotificationEmailDeliveryParams) (time.Time, error) {
+	s.deliveries = append(s.deliveries, arg)
+	return time.Now(), nil
+}
+
+func (s *stubNotificationEmailQuerier) GetEnabledPlatformMailEventProvider(context.Context) (string, error) {
+	return enabledMailEventProvider(s.platformProvider)
+}
+
+func (s *stubNotificationEmailQuerier) GetEnabledTenantMailEventProvider(context.Context, uuid.UUID) (string, error) {
+	return enabledMailEventProvider(s.tenantProvider)
+}
+
+func enabledMailEventProvider(id string) (string, error) {
+	if id == "" {
+		return "", sql.ErrNoRows
+	}
+	return id, nil
 }
 
 func (s *stubNotificationEmailQuerier) ListNotificationEmailRecipients(
@@ -361,8 +387,9 @@ func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKee
 			}
 			mailer := &failingRecipientMailer{}
 			cfg := EmailHandlerConfig{Mailer: mailer}
-			delivery := tenantDelivery{locale: "en", tenantName: "Aoto Books", timeZone: "UTC"}
-			if err := sendNotificationEmail(t.Context(), cfg, delivery, links, notificationEmailTemplates[tc.notificationType], row, time.Second); err != nil {
+			delivery := tenantDelivery{locale: "en", tenant: dbmodels.Tenant{Domain: "aoto.example.test"}, tenantName: "Aoto Books", timeZone: "UTC"}
+			references := func(string) []internalsmtp.Header { return nil }
+			if _, err := sendNotificationEmail(t.Context(), cfg, &stubNotificationEmailQuerier{}, delivery, references, links, notificationEmailTemplates[tc.notificationType], row, time.Second); err != nil {
 				t.Fatalf("send notification email: %v", err)
 			}
 			if len(mailer.mails) != 1 {
@@ -408,6 +435,83 @@ func TestNotificationEmailHandsTheRelayEachReadersOneClickUnsubscribe(t *testing
 		if got, want := unsubscribeClaims(t, mail.ListUnsubscribe).Subject, queries.recipients[index].UserPublicID; got != want {
 			t.Errorf("mail %d unsubscribes %q, want its own reader %q", index, got, want)
 		}
+	}
+}
+
+// deliveryRecordingMailer notes how many attempts were on record when the
+// relay was handed each mail.
+type deliveryRecordingMailer struct {
+	failingRecipientMailer
+	queries  *stubNotificationEmailQuerier
+	recorded []int
+}
+
+func (m *deliveryRecordingMailer) SendRenderedEmail(ctx context.Context, settings emailsettings.SMTPSettings, recipient string, email internalsmtp.RenderedEmail) error {
+	m.recorded = append(m.recorded, len(m.queries.deliveries))
+	return m.failingRecipientMailer.SendRenderedEmail(ctx, settings, recipient, email)
+}
+
+// Every mail is on record under a Message-ID of its own before the relay sees
+// it, with the relay it goes through, and carries the id where the relay's
+// provider gives it back.
+func TestNotificationEmailRecordsEachMailBeforeTheRelaySeesIt(t *testing.T) {
+	t.Setenv(tenantorigin.SchemeEnv, "https")
+	tenant := dbmodels.Tenant{ID: uuid.New(), Domain: "aoto.example.test"}
+	for name, tc := range map[string]struct {
+		platform  bool
+		providers [2]string
+		relay     string
+		header    string
+	}{
+		"the platform's relay behind SendGrid":    {platform: true, providers: [2]string{"sendgrid", "mailgun"}, relay: "platform", header: "X-SMTPAPI"},
+		"a tenant's relay behind Mailgun":         {providers: [2]string{"sendgrid", "mailgun"}, relay: "tenant", header: "X-Mailgun-Variables"},
+		"a tenant's relay behind SES":             {providers: [2]string{"sendgrid", "ses"}, relay: "tenant"},
+		"a tenant's relay with no provider saved": {providers: [2]string{"sendgrid", ""}, relay: "tenant"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			queries := &stubNotificationEmailQuerier{
+				recipients:       notificationEmailRecipients(t, "a@example.test", "b@example.test"),
+				platformProvider: tc.providers[0],
+				tenantProvider:   tc.providers[1],
+			}
+			mailer := &deliveryRecordingMailer{queries: queries}
+			resolve := func(context.Context, uuid.UUID) (tenantDelivery, error) {
+				return tenantDelivery{
+					locale: "en", tenant: tenant, tenantName: "Aoto Press", timeZone: "UTC",
+					settings: emailsettings.SMTPSettings{Platform: tc.platform},
+				}, nil
+			}
+			cfg := EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer, Unsubscribe: testUnsubscribeSigner, MailEvents: maileventproviders.Registry()}
+			handler := newNotificationEmailHandler(cfg, queries, resolve, defaultNotificationEmailPaging)
+			if err := handler(t.Context(), notificationEmailEvent(t, tenant.ID, NotificationTypeEpisodePublished, nil)); err != nil {
+				t.Fatalf("handler: %v", err)
+			}
+
+			if !slices.Equal(mailer.recorded, []int{1, 2}) {
+				t.Fatalf("attempts on record at each send = %v, want 1 then 2", mailer.recorded)
+			}
+			for index, delivery := range queries.deliveries {
+				recipient, mail := queries.recipients[index], mailer.mails[index]
+				if delivery.TenantID != tenant.ID || delivery.UserID != recipient.UserID || delivery.Email != recipient.Email || delivery.Relay != tc.relay {
+					t.Errorf("delivery %d = %+v, want it to name its reader, address, and the %s relay", index, delivery, tc.relay)
+				}
+				if delivery.MessageID == "" || delivery.MessageID != mail.MessageID {
+					t.Errorf("delivery %d is recorded as %q and sent as %q", index, delivery.MessageID, mail.MessageID)
+				}
+				if tc.header == "" {
+					if len(mail.Headers) != 0 {
+						t.Errorf("mail %d carries %+v, want no header beside the Message-ID", index, mail.Headers)
+					}
+					continue
+				}
+				if len(mail.Headers) != 1 || mail.Headers[0].Name != tc.header || !strings.Contains(mail.Headers[0].Value, delivery.MessageID) {
+					t.Errorf("mail %d carries %+v, want its Message-ID in %s", index, mail.Headers, tc.header)
+				}
+			}
+			if queries.deliveries[0].MessageID == queries.deliveries[1].MessageID {
+				t.Error("two mails share a Message-ID")
+			}
+		})
 	}
 }
 

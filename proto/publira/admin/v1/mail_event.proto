@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package publira.admin.v1;
+
+import "publira/admin/v1/email.proto";
+import "publira/types/v1/mail_event.proto";
+import "publira/types/v1/types.proto";
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
+
+message ListMailEventProvidersRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
+
+message ListMailEventProvidersResponse {
+  // Ordered by id.
+  repeated publira.types.v1.MailEventProvider providers = 1;
+}
+
+message GetTenantMailEventSettingsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+}
+
+message GetTenantMailEventSettingsResponse {
+  publira.types.v1.MailEventSettings settings = 1;
+}
+
+// A change to one credential field. A field the request leaves out is left as
+// it is.
+message MailEventCredentialFieldUpdate {
+  string name = 1;
+  SecretUpdateMode mode = 2;
+  // The new value; read only when mode is SECRET_UPDATE_MODE_REPLACE.
+  string value = 3;
+}
+
+message UpdateTenantMailEventSettingsRequest {
+  publira.types.v1.TenantContext tenant = 1;
+  // A registered provider id. Choosing a provider other than the stored one
+  // clears every field stored for the previous one.
+  string provider = 2;
+  bool enabled = 3;
+  repeated MailEventCredentialFieldUpdate fields = 4;
+  // The revision the save was derived from, 0 when nothing was saved. A save
+  // based on a revision the stored settings have moved past is
+  // failed_precondition with the reason TENANT_SETTINGS_CHANGED.
+  int64 expected_revision = 5;
+}
+
+message UpdateTenantMailEventSettingsResponse {
+  publira.types.v1.MailEventSettings settings = 1;
+}
+
+// The settings of the mail provider behind a tenant's own SMTP settings that
+// reports, after its relay took a notification mail, that it bounced or that the
+// reader marked it as spam. The provider posts the reports to the tenant's
+// storefront, which hands them to
+// publira.v1.NotificationService.ProcessMailEventWebhook. A tenant that sends
+// through the platform's relay needs none: the platform has its own.
+service AdminMailEventSettingsService {
+  // Minimum role: tenant_admin.
+  rpc ListMailEventProviders(ListMailEventProvidersRequest) returns (ListMailEventProvidersResponse) {}
+  // Minimum role: tenant_admin.
+  rpc GetTenantMailEventSettings(GetTenantMailEventSettingsRequest) returns (GetTenantMailEventSettingsResponse) {}
+  // Requires a recent re-authentication.
+  // Minimum role: tenant_admin.
+  rpc UpdateTenantMailEventSettings(UpdateTenantMailEventSettingsRequest) returns (UpdateTenantMailEventSettingsResponse) {}
+}

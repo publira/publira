@@ -22,6 +22,7 @@ import { AdminFcmSettingsService } from "../gen/publira/admin/v1/fcm_pb.js";
 import { AdminGenreService } from "../gen/publira/admin/v1/genre_pb.js";
 import { AdminInboundEmailSettingsService } from "../gen/publira/admin/v1/inbound_email_pb.js";
 import { AdminLabelService } from "../gen/publira/admin/v1/label_pb.js";
+import { AdminMailEventSettingsService } from "../gen/publira/admin/v1/mail_event_pb.js";
 import { AdminTenantMemberService } from "../gen/publira/admin/v1/member_pb.js";
 import { AdminNotificationService } from "../gen/publira/admin/v1/notification_pb.js";
 import { AdminPagesService } from "../gen/publira/admin/v1/page_pb.js";
@@ -69,6 +70,7 @@ export interface AdminApiClient {
   genre: Client<typeof AdminGenreService>;
   inboundEmailSettings: Client<typeof AdminInboundEmailSettingsService>;
   label: Client<typeof AdminLabelService>;
+  mailEventSettings: Client<typeof AdminMailEventSettingsService>;
   members: Client<typeof AdminTenantMemberService>;
   announcement: Client<typeof AdminAnnouncementService>;
   notification: Client<typeof AdminNotificationService>;
@@ -145,6 +147,10 @@ export const createAdminApiClient = (
       transportInstance
     ),
     label: createClient(AdminLabelService, transportInstance),
+    mailEventSettings: createClient(
+      AdminMailEventSettingsService,
+      transportInstance
+    ),
     members: createClient(AdminTenantMemberService, transportInstance),
     notification: createClient(AdminNotificationService, transportInstance),
     pages: createClient(AdminPagesService, transportInstance),

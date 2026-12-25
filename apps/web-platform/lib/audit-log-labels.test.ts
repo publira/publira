@@ -26,6 +26,10 @@ describe("getAuditActionOptions", () => {
     ["operator_identity_linked", "Linked a Google or Microsoft account"],
     ["operator_identity_signed_in", "Signed in with Google or Microsoft"],
     ["operator_identity_unlinked", "Unlinked a Google or Microsoft account"],
+    [
+      "platform_mail_event_settings_updated",
+      "Updated bounce and complaint settings",
+    ],
     ["platform_sign_in_settings_updated", "Updated sign-in providers"],
     [
       "platform_password_sign_in_disabled",

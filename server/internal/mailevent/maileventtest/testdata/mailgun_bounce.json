@@ -1,0 +1,36 @@
+{
+  "signature": {
+    "token": "{{token}}",
+    "timestamp": "{{timestamp}}",
+    "signature": "{{signature}}"
+  },
+  "event-data": {
+    "id": "G9Bn5sl1TC6nu79C8C0bwg",
+    "timestamp": 1521233195.375624,
+    "log-level": "error",
+    "event": "failed",
+    "severity": "permanent",
+    "reason": "bounce",
+    "delivery-status": {
+      "attempt-no": 1,
+      "code": 550,
+      "enhanced-code": "5.5.0",
+      "bounce-type": "hard",
+      "message": "No such mailbox",
+      "session-seconds": 0.4
+    },
+    "recipient": "{{recipient}}",
+    "message": {
+      "headers": {
+        "to": "{{recipient}}",
+        "message-id": "{{message_id}}",
+        "from": "Example <no-reply@example.com>",
+        "subject": "New episode"
+      },
+      "size": 111
+    },
+    "user-variables": {
+      "publira_message_id": "{{message_id}}"
+    }
+  }
+}

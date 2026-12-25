@@ -1,0 +1,55 @@
+{
+  "eventType": "Complaint",
+  "complaint": {
+    "complainedRecipients": [
+      {
+        "emailAddress": "{{recipient}}"
+      }
+    ],
+    "timestamp": "2016-01-27T14:59:38.237Z",
+    "feedbackId": "000001378603177f-18c07c78-fa81-4a58-9dd1-fedc3cb8f49a-000000",
+    "complaintSubType": null,
+    "userAgent": "AnyCompany Feedback Loop (V0.01)",
+    "complaintFeedbackType": "abuse",
+    "arrivalDate": "2016-01-27T14:59:38.237Z"
+  },
+  "mail": {
+    "timestamp": "2016-01-27T14:59:38.237Z",
+    "source": "no-reply@example.com",
+    "sourceArn": "arn:aws:ses:us-east-1:888888888888:identity/example.com",
+    "sourceIp": "127.0.3.0",
+    "sendingAccountId": "123456789012",
+    "messageId": "00000138111222aa-33322211-cccc-cccc-cccc-ddddaaaa0680-000000",
+    "destination": ["{{recipient}}"],
+    "headersTruncated": false,
+    "headers": [
+      {
+        "name": "From",
+        "value": "\"Example\" <no-reply@example.com>"
+      },
+      {
+        "name": "To",
+        "value": "{{recipient}}"
+      },
+      {
+        "name": "Message-ID",
+        "value": "<{{message_id}}>"
+      },
+      {
+        "name": "Subject",
+        "value": "New episode"
+      },
+      {
+        "name": "Date",
+        "value": "Wed, 27 Jan 2016 14:05:45 +0000"
+      }
+    ],
+    "commonHeaders": {
+      "from": ["Example <no-reply@example.com>"],
+      "date": "Wed, 27 Jan 2016 14:05:45 +0000",
+      "to": ["{{recipient}}"],
+      "messageId": "<00000138111222aa-33322211-cccc-cccc-cccc-ddddaaaa0680-000000@email.amazonses.com>",
+      "subject": "New episode"
+    }
+  }
+}

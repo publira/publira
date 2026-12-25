@@ -10,6 +10,7 @@ import (
 	"github.com/publira/publira/server/internal/commentretention"
 	"github.com/publira/publira/server/internal/contentevents"
 	"github.com/publira/publira/server/internal/contentranking"
+	"github.com/publira/publira/server/internal/mailsuppression"
 	"github.com/publira/publira/server/internal/mfachallenges"
 	"github.com/publira/publira/server/internal/orphanimages"
 	"github.com/publira/publira/server/internal/outbox"
@@ -160,6 +161,21 @@ func LoadWebhookDeliveryPurge() (WebhookDeliveryPurge, error) {
 		return WebhookDeliveryPurge{}, err
 	}
 	return WebhookDeliveryPurge{ChunkSize: size}, nil
+}
+
+// NotificationEmailDeliveryPurge deletes the deliveries of notification mail sent
+// longer ago than [mailsuppression.DeliveryRetention].
+type NotificationEmailDeliveryPurge struct {
+	ChunkSize int32
+	DryRun    bool
+}
+
+func LoadNotificationEmailDeliveryPurge() (NotificationEmailDeliveryPurge, error) {
+	size, err := positiveInt32("PUBLIRA_NOTIFICATION_EMAIL_DELIVERY_PURGE_CHUNK_SIZE", mailsuppression.DefaultPurgeChunkSize)
+	if err != nil {
+		return NotificationEmailDeliveryPurge{}, err
+	}
+	return NotificationEmailDeliveryPurge{ChunkSize: size}, nil
 }
 
 // OutboxEventPurge deletes the outbox events finished longer ago than

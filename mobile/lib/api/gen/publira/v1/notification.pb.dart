@@ -1277,6 +1277,160 @@ class UnsubscribeNotificationEmailResponse extends $pb.GeneratedMessage {
   void clearCategory() => $_clearField(1);
 }
 
+/// `web-storefront` forwards a mail provider's raw request body and headers to
+/// this RPC. Verifying the request and reading the reports out of it stay on the
+/// API server, with the credentials the provider declares.
+class ProcessMailEventWebhookRequest extends $pb.GeneratedMessage {
+  factory ProcessMailEventWebhookRequest({
+    $0.TenantContext? tenant,
+    $core.String? provider,
+    $core.List<$core.int>? payload,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? headers,
+  }) {
+    final result = ProcessMailEventWebhookRequest._();
+    if (tenant != null) result.tenant = tenant;
+    if (provider != null) result.provider = provider;
+    if (payload != null) result.payload = payload;
+    if (headers != null) result.headers.addEntries(headers);
+    return result;
+  }
+
+  ProcessMailEventWebhookRequest._();
+
+  factory ProcessMailEventWebhookRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ProcessMailEventWebhookRequest()..mergeFromBuffer(data, registry);
+  factory ProcessMailEventWebhookRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ProcessMailEventWebhookRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ProcessMailEventWebhookRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: ProcessMailEventWebhookRequest.$_createMessage)
+    ..aOM<$0.TenantContext>(1, _omitFieldNames ? '' : 'tenant',
+        subBuilder: $0.TenantContext.$_createMessage)
+    ..aOS(2, _omitFieldNames ? '' : 'provider')
+    ..a<$core.List<$core.int>>(
+        3, _omitFieldNames ? '' : 'payload', $pb.PbFieldType.OY)
+    ..m<$core.String, $core.String>(4, _omitFieldNames ? '' : 'headers',
+        entryClassName: 'ProcessMailEventWebhookRequest.HeadersEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('publira.v1'))
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProcessMailEventWebhookRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProcessMailEventWebhookRequest copyWith(
+          void Function(ProcessMailEventWebhookRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as ProcessMailEventWebhookRequest))
+          as ProcessMailEventWebhookRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ProcessMailEventWebhookRequest() / ProcessMailEventWebhookRequest.new instead')
+  static ProcessMailEventWebhookRequest create() =>
+      ProcessMailEventWebhookRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      ProcessMailEventWebhookRequest._();
+  @$core.override
+  ProcessMailEventWebhookRequest createEmptyInstance() =>
+      ProcessMailEventWebhookRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ProcessMailEventWebhookRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ProcessMailEventWebhookRequest>(
+          ProcessMailEventWebhookRequest.$_createMessage);
+  static ProcessMailEventWebhookRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $0.TenantContext get tenant => $_getN(0);
+  @$pb.TagNumber(1)
+  set tenant($0.TenantContext value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTenant() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTenant() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $0.TenantContext ensureTenant() => $_ensure(0);
+
+  /// The id of the provider the request came from, such as `ses`.
+  @$pb.TagNumber(2)
+  $core.String get provider => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set provider($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasProvider() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearProvider() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.List<$core.int> get payload => $_getN(2);
+  @$pb.TagNumber(3)
+  set payload($core.List<$core.int> value) => $_setBytes(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPayload() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPayload() => $_clearField(3);
+
+  /// The request headers, keyed by name. Names are matched case-insensitively.
+  @$pb.TagNumber(4)
+  $pb.PbMap<$core.String, $core.String> get headers => $_getMap(3);
+}
+
+class ProcessMailEventWebhookResponse extends $pb.GeneratedMessage {
+  factory ProcessMailEventWebhookResponse() =>
+      ProcessMailEventWebhookResponse._();
+
+  ProcessMailEventWebhookResponse._();
+
+  factory ProcessMailEventWebhookResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ProcessMailEventWebhookResponse()..mergeFromBuffer(data, registry);
+  factory ProcessMailEventWebhookResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ProcessMailEventWebhookResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ProcessMailEventWebhookResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'publira.v1'),
+      createEmptyInstance: ProcessMailEventWebhookResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProcessMailEventWebhookResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProcessMailEventWebhookResponse copyWith(
+          void Function(ProcessMailEventWebhookResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as ProcessMailEventWebhookResponse))
+          as ProcessMailEventWebhookResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ProcessMailEventWebhookResponse() / ProcessMailEventWebhookResponse.new instead')
+  static ProcessMailEventWebhookResponse create() =>
+      ProcessMailEventWebhookResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      ProcessMailEventWebhookResponse._();
+  @$core.override
+  ProcessMailEventWebhookResponse createEmptyInstance() =>
+      ProcessMailEventWebhookResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ProcessMailEventWebhookResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ProcessMailEventWebhookResponse>(
+          ProcessMailEventWebhookResponse.$_createMessage);
+  static ProcessMailEventWebhookResponse? _defaultInstance;
+}
+
 class NotificationServiceApi {
   final $pb.RpcClient _client;
 
@@ -1341,6 +1495,37 @@ class NotificationServiceApi {
               'UnsubscribeNotificationEmail',
               request,
               UnsubscribeNotificationEmailResponse());
+
+  /// Stops notification mail to the reader a mail provider reports a permanent
+  /// bounce or a spam complaint about, once the tenant's own relay had taken the
+  /// mail. The reader is the one the reported mail was sent to, found by the
+  /// mail's Message-ID and never by the address, which readers of other tenants
+  /// may share.
+  ///
+  /// A permanent bounce holds until the reader proves the address again, and a
+  /// complaint until they replace it. Both stop every notification mail, an
+  /// announcement sent to everyone included, and leave the reader's
+  /// preferences, inbox, and push as they are.
+  ///
+  /// Acknowledged without effect: a temporary bounce, any other kind of event, a
+  /// report that names no mail this tenant sent through its own relay or another
+  /// address than the mail went to, one delivered again, one older than what the
+  /// reader has done about the address since, and any request while the tenant's
+  /// settings are not ready or name another provider. The provider would only
+  /// deliver a refused one again.
+  ///
+  /// An unregistered provider is not_found. A request whose signature or token
+  /// does not verify is unauthenticated, and one that verifies but cannot be
+  /// read is invalid_argument. unavailable when what verifies the request, which
+  /// some providers have fetched from them, cannot be reached.
+  $async.Future<ProcessMailEventWebhookResponse> processMailEventWebhook(
+          $pb.ClientContext? ctx, ProcessMailEventWebhookRequest request) =>
+      _client.invoke<ProcessMailEventWebhookResponse>(
+          ctx,
+          'NotificationService',
+          'ProcessMailEventWebhook',
+          request,
+          ProcessMailEventWebhookResponse());
 }
 
 const $core.bool _omitFieldNames =

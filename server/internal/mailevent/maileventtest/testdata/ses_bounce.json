@@ -1,0 +1,43 @@
+{
+  "notificationType": "Bounce",
+  "bounce": {
+    "bounceType": "Permanent",
+    "bounceSubType": "General",
+    "reportingMTA": "dns; email.example.com",
+    "bouncedRecipients": [
+      {
+        "emailAddress": "{{recipient}}",
+        "status": "5.1.1",
+        "action": "failed",
+        "diagnosticCode": "smtp; 550 5.1.1 <{{recipient}}>... User"
+      }
+    ],
+    "timestamp": "2016-01-27T14:59:38.237Z",
+    "feedbackId": "00000138111222aa-33322211-cccc-cccc-cccc-ddddaaaa068a-000000",
+    "remoteMtaIp": "127.0.2.0"
+  },
+  "mail": {
+    "timestamp": "2016-01-27T14:59:38.237Z",
+    "source": "no-reply@example.com",
+    "sourceArn": "arn:aws:ses:us-east-1:888888888888:identity/example.com",
+    "sourceIp": "127.0.3.0",
+    "sendingAccountId": "123456789012",
+    "messageId": "00000138111222aa-33322211-cccc-cccc-cccc-ddddaaaa0680-000000",
+    "destination": ["{{recipient}}"],
+    "headersTruncated": false,
+    "headers": [
+      { "name": "From", "value": "\"Example\" <no-reply@example.com>" },
+      { "name": "To", "value": "{{recipient}}" },
+      { "name": "Message-ID", "value": "<{{message_id}}>" },
+      { "name": "Subject", "value": "New episode" },
+      { "name": "Date", "value": "Wed, 27 Jan 2016 14:05:45 +0000" }
+    ],
+    "commonHeaders": {
+      "from": ["Example <no-reply@example.com>"],
+      "date": "Wed, 27 Jan 2016 14:05:45 +0000",
+      "to": ["{{recipient}}"],
+      "messageId": "<00000138111222aa-33322211-cccc-cccc-cccc-ddddaaaa0680-000000@email.amazonses.com>",
+      "subject": "New episode"
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "signature": {
+    "token": "{{token}}",
+    "timestamp": "{{timestamp}}",
+    "signature": "{{signature}}"
+  },
+  "event-data": {
+    "id": "Fs7-5t81S2ulrxqtDAsWPg",
+    "timestamp": 1521472262.908181,
+    "log-level": "warn",
+    "event": "failed",
+    "severity": "temporary",
+    "reason": "generic",
+    "delivery-status": {
+      "attempt-no": 1,
+      "code": 421,
+      "retry-seconds": 600,
+      "message": "try again later",
+      "session-seconds": 0.0
+    },
+    "recipient": "{{recipient}}",
+    "message": {
+      "headers": {
+        "to": "{{recipient}}",
+        "message-id": "{{message_id}}",
+        "from": "Example <no-reply@example.com>",
+        "subject": "New episode"
+      },
+      "size": 111
+    },
+    "user-variables": {
+      "publira_message_id": "{{message_id}}"
+    }
+  }
+}

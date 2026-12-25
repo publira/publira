@@ -37,6 +37,7 @@ var publicRoleWrites = map[string]string{
 	"expired_checkouts":              "INSERT, UPDATE",
 	"expired_coin_pack_checkouts":    "INSERT, UPDATE",
 	"expired_volume_checkouts":       "INSERT, UPDATE",
+	"notification_email_deliveries":  "UPDATE (bounced_at, complained_at)",
 	"notification_reads":             "INSERT, UPDATE",
 	"outbox_events":                  "INSERT, UPDATE",
 	"payment_checkouts":              "INSERT, UPDATE",

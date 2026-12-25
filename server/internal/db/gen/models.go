@@ -698,6 +698,18 @@ type Notification struct {
 	EmailedAt        sql.NullTime    `json:"emailed_at"`
 }
 
+type NotificationEmailDelivery struct {
+	ID           uuid.UUID    `json:"id"`
+	TenantID     uuid.UUID    `json:"tenant_id"`
+	UserID       uuid.UUID    `json:"user_id"`
+	MessageID    string       `json:"message_id"`
+	Relay        string       `json:"relay"`
+	Email        string       `json:"email"`
+	SentAt       time.Time    `json:"sent_at"`
+	BouncedAt    sql.NullTime `json:"bounced_at"`
+	ComplainedAt sql.NullTime `json:"complained_at"`
+}
+
 type NotificationRead struct {
 	NotificationID uuid.UUID `json:"notification_id"`
 	UserID         uuid.UUID `json:"user_id"`
@@ -838,6 +850,17 @@ type PlatformConfig struct {
 	DefaultCurrency string         `json:"default_currency"`
 	HelpLinkMode    string         `json:"help_link_mode"`
 	HelpLinkBaseUrl sql.NullString `json:"help_link_base_url"`
+}
+
+type PlatformMailEventConfig struct {
+	Singleton            bool            `json:"singleton"`
+	Provider             string          `json:"provider"`
+	Enabled              bool            `json:"enabled"`
+	CredentialsEncrypted json.RawMessage `json:"credentials_encrypted"`
+	CredentialHints      json.RawMessage `json:"credential_hints"`
+	Revision             int64           `json:"revision"`
+	CreatedAt            time.Time       `json:"created_at"`
+	UpdatedAt            time.Time       `json:"updated_at"`
 }
 
 type PlatformNotification struct {
@@ -2028,6 +2051,17 @@ type TenantInboundEmailConfig struct {
 	UpdatedAt            time.Time       `json:"updated_at"`
 }
 
+type TenantMailEventConfig struct {
+	TenantID             uuid.UUID       `json:"tenant_id"`
+	Provider             string          `json:"provider"`
+	Enabled              bool            `json:"enabled"`
+	CredentialsEncrypted json.RawMessage `json:"credentials_encrypted"`
+	CredentialHints      json.RawMessage `json:"credential_hints"`
+	Revision             int64           `json:"revision"`
+	CreatedAt            time.Time       `json:"created_at"`
+	UpdatedAt            time.Time       `json:"updated_at"`
+}
+
 type TenantMicrosoftSignInConfig struct {
 	TenantID              uuid.UUID      `json:"tenant_id"`
 	Enabled               bool           `json:"enabled"`
@@ -2255,6 +2289,9 @@ type User struct {
 	LastLocale           sql.NullString `json:"last_locale"`
 	PasswordProvenAt     sql.NullTime   `json:"password_proven_at"`
 	EmailUndeliverableAt sql.NullTime   `json:"email_undeliverable_at"`
+	EmailComplainedAt    sql.NullTime   `json:"email_complained_at"`
+	EmailProvenAt        sql.NullTime   `json:"email_proven_at"`
+	EmailChangedAt       sql.NullTime   `json:"email_changed_at"`
 }
 
 type UserDataExport struct {

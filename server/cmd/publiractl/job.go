@@ -25,6 +25,7 @@ var jobGroup = commandGroup{
 		jobCommand("purge-withdrawn-comments", "Delete the comments their authors withdrew past the retention window", runPurgeWithdrawnComments),
 		jobCommand("purge-orphan-images", "Delete the image rows and storage objects nothing references", runPurgeOrphanImages),
 		jobCommand("purge-webhook-deliveries", "Delete the webhook deliveries delivered or given up more than 30 days ago", runPurgeWebhookDeliveries),
+		jobCommand("purge-notification-email-deliveries", "Delete the records of notification mail sent more than 30 days ago", runPurgeNotificationEmailDeliveries),
 		jobCommand("purge-outbox-events", "Delete the outbox events done or given up more than 30 days ago", runPurgeOutboxEvents),
 		jobCommand("build-recommend-features", "Rebuild the daily user and item recommend feature snapshots", runBuildRecommendFeatures),
 		jobCommand("close-royalty-statements", "Close the royalty statements tenants on automatic closing are owed", runCloseRoyaltyStatements),

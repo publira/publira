@@ -28,6 +28,8 @@ import (
 	"github.com/publira/publira/server/internal/inboundprovider"
 	inboundproviders "github.com/publira/publira/server/internal/inboundprovider/providers"
 	"github.com/publira/publira/server/internal/loginguard"
+	"github.com/publira/publira/server/internal/mailevent"
+	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
@@ -90,6 +92,8 @@ type adminServer struct {
 	// inboundProviders are the providers a tenant's inbound email settings may
 	// name.
 	inboundProviders *inboundprovider.Registry
+	// mailEvents are the providers a tenant's mail event settings may name.
+	mailEvents *mailevent.Registry
 	// apiKeyLimiter counts the requests each of the tenants' API keys makes,
 	// against the platform policy's api_key_request limit.
 	apiKeyLimiter *ratelimit.Limiter
@@ -426,6 +430,7 @@ func newAPI(db *sql.DB, queries Querier, storageProvider storage.Provider, logge
 		disposable:       disposabledomains.New(policy, nil, logger),
 		paymentProviders: providers.Registry(),
 		inboundProviders: inboundproviders.Registry(),
+		mailEvents:       maileventproviders.Registry(),
 		apiKeyLimiter:    ratelimit.New(ratelimit.NewMemoryStore()),
 		exportRows:       csvexport.MaxRows,
 
@@ -555,6 +560,7 @@ func registerAdminRoutes(mux *http.ServeMux, server *adminServer) {
 	publiraadminv1connect.RegisterAdminEmailSettingsServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminPaymentSettingsServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminInboundEmailSettingsServiceHandler(services, server)
+	publiraadminv1connect.RegisterAdminMailEventSettingsServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminFcmSettingsServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminDashboardServiceHandler(services, server)
 	publiraadminv1connect.RegisterAdminEngagementServiceHandler(services, server)

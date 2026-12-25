@@ -909,6 +909,12 @@ const integrationActionName = (action: string) => {
       );
     }
 
+    case "tenant_mail_event_settings_updated": {
+      return (
+        <Message message="admin.audit.actions.tenant_mail_event_settings_updated" />
+      );
+    }
+
     case "tenant_payment_settings_updated": {
       return (
         <Message message="admin.audit.actions.tenant_payment_settings_updated" />
@@ -1267,6 +1273,10 @@ const tenantTargetName = (targetType: string) => {
 
     case "inbound_email_config": {
       return <Message message="admin.audit.targets.inbound_email_config" />;
+    }
+
+    case "mail_event_config": {
+      return <Message message="admin.audit.targets.mail_event_config" />;
     }
 
     case "payment_config": {

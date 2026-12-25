@@ -56,9 +56,10 @@ var stepUpProcedures = map[string]string{
 	publirasplatformv1connect.PlatformTenantServiceCreateTenantAdminInvitationProcedure: auth.RolePlatformOperator,
 	// The credentials the install holds with the services its mail, its
 	// files, and its search index go through.
-	publirasplatformv1connect.PlatformEmailSettingsServiceUpdatePlatformEmailSettingsProcedure:     auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformStorageSettingsServiceUpdatePlatformStorageSettingsProcedure: auth.RolePlatformOperator,
-	publirasplatformv1connect.PlatformSearchSettingsServiceUpdatePlatformSearchSettingsProcedure:   auth.RolePlatformOperator,
+	publirasplatformv1connect.PlatformEmailSettingsServiceUpdatePlatformEmailSettingsProcedure:         auth.RolePlatformOperator,
+	publirasplatformv1connect.PlatformMailEventSettingsServiceUpdatePlatformMailEventSettingsProcedure: auth.RolePlatformOperator,
+	publirasplatformv1connect.PlatformStorageSettingsServiceUpdatePlatformStorageSettingsProcedure:     auth.RolePlatformOperator,
+	publirasplatformv1connect.PlatformSearchSettingsServiceUpdatePlatformSearchSettingsProcedure:       auth.RolePlatformOperator,
 	// What protects every account of the install, and how long its records
 	// are kept.
 	publirasplatformv1connect.PlatformPolicyServiceUpdatePlatformPolicyProcedure:            auth.RolePlatformOperator,

@@ -416,6 +416,60 @@ final $typed_data.Uint8List unsubscribeNotificationEmailResponseDescriptor =
         'CiRVbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsUmVzcG9uc2USQQoIY2F0ZWdvcnkYASABKA'
         '4yJS5wdWJsaXJhLnYxLk5vdGlmaWNhdGlvbkVtYWlsQ2F0ZWdvcnlSCGNhdGVnb3J5');
 
+@$core.Deprecated('Use processMailEventWebhookRequestDescriptor instead')
+const ProcessMailEventWebhookRequest$json = {
+  '1': 'ProcessMailEventWebhookRequest',
+  '2': [
+    {
+      '1': 'tenant',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.TenantContext',
+      '10': 'tenant'
+    },
+    {'1': 'provider', '3': 2, '4': 1, '5': 9, '10': 'provider'},
+    {'1': 'payload', '3': 3, '4': 1, '5': 12, '10': 'payload'},
+    {
+      '1': 'headers',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.publira.v1.ProcessMailEventWebhookRequest.HeadersEntry',
+      '10': 'headers'
+    },
+  ],
+  '3': [ProcessMailEventWebhookRequest_HeadersEntry$json],
+};
+
+@$core.Deprecated('Use processMailEventWebhookRequestDescriptor instead')
+const ProcessMailEventWebhookRequest_HeadersEntry$json = {
+  '1': 'HeadersEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'value', '3': 2, '4': 1, '5': 9, '10': 'value'},
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `ProcessMailEventWebhookRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List processMailEventWebhookRequestDescriptor = $convert.base64Decode(
+    'Ch5Qcm9jZXNzTWFpbEV2ZW50V2ViaG9va1JlcXVlc3QSNwoGdGVuYW50GAEgASgLMh8ucHVibG'
+    'lyYS50eXBlcy52MS5UZW5hbnRDb250ZXh0UgZ0ZW5hbnQSGgoIcHJvdmlkZXIYAiABKAlSCHBy'
+    'b3ZpZGVyEhgKB3BheWxvYWQYAyABKAxSB3BheWxvYWQSUQoHaGVhZGVycxgEIAMoCzI3LnB1Ym'
+    'xpcmEudjEuUHJvY2Vzc01haWxFdmVudFdlYmhvb2tSZXF1ZXN0LkhlYWRlcnNFbnRyeVIHaGVh'
+    'ZGVycxo6CgxIZWFkZXJzRW50cnkSEAoDa2V5GAEgASgJUgNrZXkSFAoFdmFsdWUYAiABKAlSBX'
+    'ZhbHVlOgI4AQ==');
+
+@$core.Deprecated('Use processMailEventWebhookResponseDescriptor instead')
+const ProcessMailEventWebhookResponse$json = {
+  '1': 'ProcessMailEventWebhookResponse',
+};
+
+/// Descriptor for `ProcessMailEventWebhookResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List processMailEventWebhookResponseDescriptor =
+    $convert.base64Decode('Ch9Qcm9jZXNzTWFpbEV2ZW50V2ViaG9va1Jlc3BvbnNl');
+
 const $core.Map<$core.String, $core.dynamic> NotificationServiceBase$json = {
   '1': 'NotificationService',
   '2': [
@@ -454,6 +508,11 @@ const $core.Map<$core.String, $core.dynamic> NotificationServiceBase$json = {
       '2': '.publira.v1.UnsubscribeNotificationEmailRequest',
       '3': '.publira.v1.UnsubscribeNotificationEmailResponse'
     },
+    {
+      '1': 'ProcessMailEventWebhook',
+      '2': '.publira.v1.ProcessMailEventWebhookRequest',
+      '3': '.publira.v1.ProcessMailEventWebhookResponse'
+    },
   ],
 };
 
@@ -484,6 +543,12 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
       UnsubscribeNotificationEmailRequest$json,
   '.publira.v1.UnsubscribeNotificationEmailResponse':
       UnsubscribeNotificationEmailResponse$json,
+  '.publira.v1.ProcessMailEventWebhookRequest':
+      ProcessMailEventWebhookRequest$json,
+  '.publira.v1.ProcessMailEventWebhookRequest.HeadersEntry':
+      ProcessMailEventWebhookRequest_HeadersEntry$json,
+  '.publira.v1.ProcessMailEventWebhookResponse':
+      ProcessMailEventWebhookResponse$json,
 };
 
 /// Descriptor for `NotificationService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -502,4 +567,6 @@ final $typed_data.Uint8List notificationServiceDescriptor = $convert.base64Decod
     'EudjEuVW5yZWdpc3RlclB1c2hEZXZpY2VSZXF1ZXN0GigucHVibGlyYS52MS5VbnJlZ2lzdGVy'
     'UHVzaERldmljZVJlc3BvbnNlEoEBChxVbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsEi8ucH'
     'VibGlyYS52MS5VbnN1YnNjcmliZU5vdGlmaWNhdGlvbkVtYWlsUmVxdWVzdBowLnB1YmxpcmEu'
-    'djEuVW5zdWJzY3JpYmVOb3RpZmljYXRpb25FbWFpbFJlc3BvbnNl');
+    'djEuVW5zdWJzY3JpYmVOb3RpZmljYXRpb25FbWFpbFJlc3BvbnNlEnIKF1Byb2Nlc3NNYWlsRX'
+    'ZlbnRXZWJob29rEioucHVibGlyYS52MS5Qcm9jZXNzTWFpbEV2ZW50V2ViaG9va1JlcXVlc3Qa'
+    'Ky5wdWJsaXJhLnYxLlByb2Nlc3NNYWlsRXZlbnRXZWJob29rUmVzcG9uc2U=');

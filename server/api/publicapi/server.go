@@ -26,6 +26,8 @@ import (
 	"github.com/publira/publira/server/internal/inboundprovider"
 	inboundproviders "github.com/publira/publira/server/internal/inboundprovider/providers"
 	"github.com/publira/publira/server/internal/loginguard"
+	"github.com/publira/publira/server/internal/mailevent"
+	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
@@ -73,6 +75,8 @@ type apiServer struct {
 	// inboundProviders are the providers a tenant's inbound email settings may
 	// name.
 	inboundProviders *inboundprovider.Registry
+	// mailEvents are the providers a tenant's mail event settings may name.
+	mailEvents *mailevent.Registry
 	// stores verify the transactions the app buys through the App Store and
 	// Google Play.
 	stores storeClients
@@ -324,6 +328,7 @@ func newAPIServer(
 		webPushKeys:      webpushsettings.NewPublicKeys(dbmodels.New(db), webpushsettings.CacheTTL, logger),
 		paymentProviders: providers.Registry(),
 		inboundProviders: inboundproviders.Registry(),
+		mailEvents:       maileventproviders.Registry(),
 		stores:           newStoreClients(storeclients.Config{}),
 		search:           search,
 		idTokens:         signin.NewVerifier(signin.VerifierConfig{}),

@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	inboundproviders "github.com/publira/publira/server/internal/inboundprovider/providers"
+	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	paymentproviders "github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secrethint"
@@ -121,6 +122,7 @@ func (c column) isDocument() bool {
 // first payment provider, which the trigger on tenant_payment_providers
 // writes again when that row's hints are.
 var columns = []column{
+	{table: "platform_mail_event_config", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposePlatformMailEventCredentials, derive: maskHint, secret: mailEventFieldSecret},
 	{table: "platform_sign_in_config", sealed: "google_client_secret_encrypted", hint: "google_client_secret_hint", purpose: secretcrypto.PurposePlatformGoogleClientSecret, derive: maskHint},
 	{table: "platform_sign_in_config", sealed: "microsoft_client_secret_encrypted", hint: "microsoft_client_secret_hint", purpose: secretcrypto.PurposePlatformMicrosoftClientSecret, derive: maskHint},
 	{table: "tenant_app_store_config", key: "tenant_id", sealed: "private_key_encrypted", hint: "private_key_hint", purpose: secretcrypto.PurposeAppStorePrivateKey, derive: privateKeyHint},
@@ -129,6 +131,7 @@ var columns = []column{
 	{table: "tenant_console_sign_in_config", key: "tenant_id", sealed: "microsoft_client_secret_encrypted", hint: "microsoft_client_secret_hint", purpose: secretcrypto.PurposeConsoleMicrosoftClientSecret, derive: maskHint},
 	{table: "tenant_google_play_config", key: "tenant_id", sealed: "service_account_key_encrypted", hint: "service_account_key_hint", purpose: secretcrypto.PurposeGooglePlayServiceAccountKey, derive: serviceAccountKeyHint},
 	{table: "tenant_inbound_email_config", key: "tenant_id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposeInboundEmailCredentials, derive: maskHint, secret: inboundFieldSecret},
+	{table: "tenant_mail_event_config", key: "tenant_id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposeTenantMailEventCredentials, derive: maskHint, secret: mailEventFieldSecret},
 	{table: "tenant_microsoft_sign_in_config", key: "tenant_id", sealed: "client_secret_encrypted", hint: "client_secret_hint", purpose: secretcrypto.PurposeMicrosoftSignInClientSecret, derive: maskHint},
 	{table: "tenant_payment_providers", key: "id", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposePaymentCredentials, derive: maskHint, secret: paymentFieldSecret},
 	{table: "tenant_webhook_endpoints", key: "id", sealed: "secret_encrypted", hint: "secret_hint", purpose: secretcrypto.PurposeWebhookSecret, derive: maskHint},
@@ -159,7 +162,17 @@ func serviceAccountKeyHint(plaintext string) (string, bool) {
 var (
 	paymentRegistry = sync.OnceValue(paymentproviders.Registry)
 	inboundRegistry = sync.OnceValue(inboundproviders.Registry)
+	eventRegistry   = sync.OnceValue(maileventproviders.Registry)
 )
+
+func mailEventFieldSecret(provider, field string) bool {
+	p, ok := eventRegistry().Lookup(provider)
+	if !ok {
+		return false
+	}
+	f, ok := p.Declaration().Field(field)
+	return ok && f.Secret
+}
 
 func paymentFieldSecret(provider, field string) bool {
 	p, ok := paymentRegistry().Lookup(provider)

@@ -1,0 +1,26 @@
+{
+  "signature": {
+    "token": "{{token}}",
+    "timestamp": "{{timestamp}}",
+    "signature": "{{signature}}"
+  },
+  "event-data": {
+    "id": "-Agny091SquKnsrW2NEKUA",
+    "timestamp": 1521233123.501324,
+    "log-level": "warn",
+    "event": "complained",
+    "recipient": "{{recipient}}",
+    "message": {
+      "headers": {
+        "to": "{{recipient}}",
+        "message-id": "{{message_id}}",
+        "from": "Example <no-reply@example.com>",
+        "subject": "New episode"
+      },
+      "size": 111
+    },
+    "user-variables": {
+      "publira_message_id": "{{message_id}}"
+    }
+  }
+}

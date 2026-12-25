@@ -107,6 +107,18 @@ func (PurgeWebhookDeliveriesArgs) InsertOpts() river.InsertOpts {
 	return purgeInsertOpts(webhookDeliveryPurgeInterval)
 }
 
+// PurgeNotificationEmailDeliveriesArgs deletes the deliveries of notification mail
+// sent longer ago than the retention window.
+type PurgeNotificationEmailDeliveriesArgs struct{}
+
+func (PurgeNotificationEmailDeliveriesArgs) Kind() string {
+	return kindPurgeNotificationEmailDeliveries
+}
+
+func (PurgeNotificationEmailDeliveriesArgs) InsertOpts() river.InsertOpts {
+	return purgeInsertOpts(notificationEmailDeliveryPurgeInterval)
+}
+
 // PurgeOutboxEventsArgs deletes the outbox events finished longer ago than the
 // retention window.
 type PurgeOutboxEventsArgs struct{}
@@ -271,6 +283,21 @@ func (w *purgeWebhookDeliveriesWorker) Timeout(*river.Job[PurgeWebhookDeliveries
 func (w *purgeWebhookDeliveriesWorker) Work(ctx context.Context, job *river.Job[PurgeWebhookDeliveriesArgs]) error {
 	return w.jobs.run(ctx, job.JobRow, ServiceNamePurgeWebhookDeliveries, func(ctx context.Context, deps maintenance.Deps) error {
 		return w.jobs.webhookDeliveries.Run(ctx, deps)
+	})
+}
+
+type purgeNotificationEmailDeliveriesWorker struct {
+	river.WorkerDefaults[PurgeNotificationEmailDeliveriesArgs]
+	jobs *Jobs
+}
+
+func (w *purgeNotificationEmailDeliveriesWorker) Timeout(*river.Job[PurgeNotificationEmailDeliveriesArgs]) time.Duration {
+	return jobTimeout
+}
+
+func (w *purgeNotificationEmailDeliveriesWorker) Work(ctx context.Context, job *river.Job[PurgeNotificationEmailDeliveriesArgs]) error {
+	return w.jobs.run(ctx, job.JobRow, ServiceNamePurgeNotificationEmailDeliveries, func(ctx context.Context, deps maintenance.Deps) error {
+		return w.jobs.emailDeliveries.Run(ctx, deps)
 	})
 }
 

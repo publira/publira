@@ -280,6 +280,9 @@ type Querier interface {
 	CountInReviewEpisodesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// How many of the labels a plan is saved with belong to the tenant.
 	CountLabelsForSubscriptionPlan(ctx context.Context, arg CountLabelsForSubscriptionPlanParams) (int32, error)
+	// How many deliveries DeleteNotificationEmailDeliveriesSentBeforeAcrossTenants
+	// would take.
+	CountNotificationEmailDeliveriesSentBeforeAcrossTenants(ctx context.Context, cutoff time.Time) (int64, error)
 	// Counts the active platform_super_admin operators other than one: who is
 	// left to add operators and change their roles once that one is demoted,
 	// suspended, or deactivated.
@@ -530,6 +533,17 @@ type Querier interface {
 	// tenant-scoped API connection reads no row and would list every notification
 	// it filed, which is why the reader-facing types are filed by the worker.
 	CreateNotification(ctx context.Context, arg CreateNotificationParams) error
+	// The attempts to hand a notification mail to a relay, and the reports of a
+	// bounce or a complaint matched to them.
+	//
+	// Expected plans:
+	//   Get...Delivery -> notification_email_deliveries_message_id_key
+	//   Mark...        -> notification_email_deliveries_pkey
+	//   ...SentBefore  -> idx_notification_email_deliveries_sent_at
+	// Records one attempt before it is made, so a report that arrives while the
+	// relay is still answering finds it. sent_at is the database's clock, the one
+	// users.email_proven_at and users.email_changed_at are compared with.
+	CreateNotificationEmailDelivery(ctx context.Context, arg CreateNotificationEmailDeliveryParams) (time.Time, error)
 	// CreateNotification for a page of recipients in one statement, which is how
 	// a fan-out to a tenant's readership files them: one insert per reader is a
 	// round trip per reader, and a page of them is what one outbox job can afford
@@ -871,6 +885,10 @@ type Querier interface {
 	// to the label by a foreign key, so it would otherwise stay behind naming
 	// nothing.
 	DeleteLabelPromotionCodes(ctx context.Context, arg DeleteLabelPromotionCodesParams) error
+	// Deletes at most chunk_size of the deliveries sent before the cutoff, across
+	// every tenant, oldest first. SKIP LOCKED leaves one a report is being applied
+	// to for the next run.
+	DeleteNotificationEmailDeliveriesSentBeforeAcrossTenants(ctx context.Context, arg DeleteNotificationEmailDeliveriesSentBeforeAcrossTenantsParams) (int64, error)
 	// DeleteNotificationsBySubjects for the notifications whose payload names the
 	// episode, for a subject that can be deleted before the episode is and leave
 	// nothing that names it.
@@ -1225,7 +1243,13 @@ type Querier interface {
 	// The reader's latest archive that is ready and has not expired. A request
 	// made after it is still being built does not take it away.
 	GetDownloadableUserDataExport(ctx context.Context, arg GetDownloadableUserDataExportParams) (UserDataExport, error)
+	// GetEnabledTenantMailEventProvider for the platform's relay. It names only
+	// the columns the worker's role is granted.
+	GetEnabledPlatformMailEventProvider(ctx context.Context) (string, error)
 	GetEnabledTenantInboundEmailConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (TenantInboundEmailConfig, error)
+	// The provider the worker words a mail's reference for when it goes out
+	// through the tenant's own relay.
+	GetEnabledTenantMailEventProvider(ctx context.Context, tenantID uuid.UUID) (string, error)
 	GetEpisodeByIDForTenant(ctx context.Context, arg GetEpisodeByIDForTenantParams) (GetEpisodeByIDForTenantRow, error)
 	GetEpisodeByPublicIDForTenantAndSeries(ctx context.Context, arg GetEpisodeByPublicIDForTenantAndSeriesParams) (GetEpisodeByPublicIDForTenantAndSeriesRow, error)
 	GetEpisodeCampaignPriceByIDForTenant(ctx context.Context, arg GetEpisodeCampaignPriceByIDForTenantParams) (GetEpisodeCampaignPriceByIDForTenantRow, error)
@@ -1524,11 +1548,15 @@ type Querier interface {
 	// column the tenant-facing roles may read of this row, so it has a query of
 	// its own rather than GetPlatformConfig's whole row.
 	GetPlatformDefaultCurrency(ctx context.Context) (string, error)
+	GetPlatformMailEventConfig(ctx context.Context) (PlatformMailEventConfig, error)
 	GetPlatformOperatorByID(ctx context.Context, id uuid.UUID) (GetPlatformOperatorByIDRow, error)
 	GetPlatformOperatorByPublicID(ctx context.Context, publicID string) (GetPlatformOperatorByPublicIDRow, error)
 	// Returns no rows when the platform has never saved its policy, which the
 	// server answers with its built-in defaults.
 	GetPlatformPolicyConfig(ctx context.Context) (PlatformPolicyConfig, error)
+	// The delivery a report that arrived at the platform's endpoint names: one any
+	// tenant sent through the platform's relay, to the address reported.
+	GetPlatformRelayEmailDeliveryAcrossTenants(ctx context.Context, arg GetPlatformRelayEmailDeliveryAcrossTenantsParams) (GetPlatformRelayEmailDeliveryAcrossTenantsRow, error)
 	// Returns no rows when the platform has never saved its retention defaults,
 	// which the server answers with its built-in defaults.
 	GetPlatformRetentionConfig(ctx context.Context) (PlatformRetentionConfig, error)
@@ -1965,6 +1993,15 @@ type Querier interface {
 	// read in the one page_translation_for picks. No row where the tenant has no
 	// config.
 	GetTenantLegalPages(ctx context.Context, arg GetTenantLegalPagesParams) (GetTenantLegalPagesRow, error)
+	// The settings of the endpoints a mail provider reports bounces and complaints
+	// to, a tenant's for its own relay and the platform's for the shared one. Only
+	// internal/maileventsettings calls the ones that read a whole row: those carry
+	// ciphertext.
+	//
+	// Expected plans:
+	//   tenant queries -> tenant_mail_event_config_pkey
+	//   platform queries -> platform_mail_event_config_pkey
+	GetTenantMailEventConfig(ctx context.Context, tenantID uuid.UUID) (TenantMailEventConfig, error)
 	// Returns no rows for a tenant that has saved nothing, which reads as
 	// Microsoft sign-in disabled.
 	GetTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantMicrosoftSignInConfig, error)
@@ -1978,6 +2015,9 @@ type Querier interface {
 	// A tenant with no config row has no row here either, and lets readers upload,
 	// which is what the column's default says.
 	GetTenantReaderIconPolicy(ctx context.Context, tenantID uuid.UUID) (string, error)
+	// The delivery a report that arrived at a tenant's own endpoint names: one the
+	// tenant sent through its own relay, to the address reported.
+	GetTenantRelayEmailDelivery(ctx context.Context, arg GetTenantRelayEmailDeliveryParams) (GetTenantRelayEmailDeliveryRow, error)
 	// Returns no rows when the tenant has never saved an override.
 	GetTenantRetentionSettings(ctx context.Context, tenantID uuid.UUID) (TenantRetentionSetting, error)
 	GetTenantRoyaltyConfigByTenantID(ctx context.Context, tenantID uuid.UUID) (TenantRoyaltyConfig, error)
@@ -2270,6 +2310,9 @@ type Querier interface {
 	// conflict target would ask for SELECT on id, which a role that only appends
 	// entries does not hold.
 	InsertPlatformAuditLog(ctx context.Context, arg InsertPlatformAuditLogParams) error
+	// InsertTenantMailEventConfig for the platform's row, and without ON CONFLICT
+	// for the same reason.
+	InsertPlatformMailEventConfig(ctx context.Context, arg InsertPlatformMailEventConfigParams) (PlatformMailEventConfig, error)
 	// No ON CONFLICT clause: an absent row leaves LockPlatformPolicyConfig nothing
 	// to lock, so a losing racer must fail on the primary key rather than overwrite
 	// the row the winner just created.
@@ -2360,6 +2403,10 @@ type Querier interface {
 	// The entries arrive validated, lowercased, and without duplicates.
 	InsertTenantEmailRejectionEntries(ctx context.Context, arg InsertTenantEmailRejectionEntriesParams) error
 	InsertTenantEmailRejectionSettings(ctx context.Context, arg InsertTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error)
+	// No ON CONFLICT clause: an absent row leaves LockTenantMailEventConfig nothing
+	// to lock, so a losing racer must fail on the primary key rather than
+	// overwrite the row the winner just created.
+	InsertTenantMailEventConfig(ctx context.Context, arg InsertTenantMailEventConfigParams) (TenantMailEventConfig, error)
 	// No ON CONFLICT clause, for the same reason as InsertPlatformRetentionConfig.
 	InsertTenantRetentionSettings(ctx context.Context, arg InsertTenantRetentionSettingsParams) (TenantRetentionSetting, error)
 	// No ON CONFLICT clause: an absent row leaves LockTenantSMTPConfig nothing to
@@ -3240,7 +3287,9 @@ type Querier interface {
 	// never mailed: they read the console's bell. A notification shown on the app alone is not mailed either, because
 	// the mail links into the site. The address has to be one the reader
 	// confirmed and the account active, which is what every mail to a reader
-	// takes, and one no notification mail has been refused at for good since.
+	// takes, and one no notification mail has been refused at for good since. A
+	// reader who marked a notification mail to the address as spam is left out of
+	// every one, the rows no cell keeps out included.
 	//
 	// The recipient / type / subject key is unique, so user_id alone orders the
 	// rows of one notification, and `idx_notifications_tenant_subject_user` walks
@@ -4508,6 +4557,8 @@ type Querier interface {
 	// Serializes initial setup for the rest of the transaction. A second setup
 	// waits here until the first commits, then counts its operator and stops.
 	LockPlatformInitialSetup(ctx context.Context) error
+	// LockTenantMailEventConfig for the platform's row.
+	LockPlatformMailEventConfig(ctx context.Context) (PlatformMailEventConfig, error)
 	// Serializes, for the rest of the transaction, every change to an existing
 	// operator's role or status, so two super admins taking the role or the
 	// account away from each other at once cannot both count the other one as
@@ -4758,6 +4809,9 @@ type Querier interface {
 	// that each pass
 	// GetTenantHostsTaken would otherwise both commit.
 	LockTenantHosts(ctx context.Context) error
+	// Reads the row for update, so the revision a save compares against, and the
+	// stored credentials it carries forward, cannot change before the write.
+	LockTenantMailEventConfig(ctx context.Context, tenantID uuid.UUID) (TenantMailEventConfig, error)
 	// Returns no rows for a tenant that has saved nothing.
 	LockTenantMicrosoftSignInConfig(ctx context.Context, tenantID uuid.UUID) (TenantMicrosoftSignInConfig, error)
 	LockTenantRetentionSettings(ctx context.Context, tenantID uuid.UUID) (TenantRetentionSetting, error)
@@ -4875,6 +4929,10 @@ type Querier interface {
 	// console saved it.
 	MarkEpisodePublished(ctx context.Context, arg MarkEpisodePublishedParams) (int64, error)
 	MarkNotificationAsRead(ctx context.Context, arg MarkNotificationAsReadParams) (NotificationRead, error)
+	// Claims the delivery's one bounce. No row is a report delivered again.
+	MarkNotificationEmailDeliveryBounced(ctx context.Context, arg MarkNotificationEmailDeliveryBouncedParams) (int64, error)
+	// Claims the delivery's one complaint. No row is a report delivered again.
+	MarkNotificationEmailDeliveryComplained(ctx context.Context, arg MarkNotificationEmailDeliveryComplainedParams) (int64, error)
 	// Worker mail: records that a row's recipient was mailed about it, once the
 	// relay accepted the mail.
 	MarkNotificationEmailed(ctx context.Context, arg MarkNotificationEmailedParams) error
@@ -4958,10 +5016,17 @@ type Querier interface {
 	MarkUserEmailChangeCompleted(ctx context.Context, arg MarkUserEmailChangeCompletedParams) error
 	MarkUserEmailChangeCurrentEmailConfirmed(ctx context.Context, arg MarkUserEmailChangeCurrentEmailConfirmedParams) error
 	MarkUserEmailChangeNewEmailConfirmed(ctx context.Context, arg MarkUserEmailChangeNewEmailConfirmedParams) error
-	// Records that the relay refused a notification mail to the address for good.
-	// The address has to be the one the mail went to: an account whose address
+	// Records that the reader marked a notification mail to the address as spam.
+	// The address has to be the one the mail went to, and still in the use the mail
+	// was sent during: a reader who moved to another address and back is not held to
+	// a complaint from before. The first complaint is the one kept.
+	MarkUserEmailComplained(ctx context.Context, arg MarkUserEmailComplainedParams) error
+	// Records that a notification mail to the address was refused for good, by the
+	// relay or, once the relay had taken it, by the mailbox's own server. The
+	// address has to be the one the mail went to: an account whose address
 	// changed while the mail was out keeps the new one, which nothing has refused.
-	// The first refusal is the one kept.
+	// A mail sent before the reader last proved the address says nothing about it
+	// since. The first refusal is the one kept.
 	MarkUserEmailUndeliverable(ctx context.Context, arg MarkUserEmailUndeliverableParams) error
 	// The INSERT is the claim on the challenge rather than a lookup followed by
 	// one: two requests presenting the same token both find it unspent, and only
@@ -5898,6 +5963,7 @@ type Querier interface {
 	// so a title-only edit does not have to restate the footer flag.
 	UpdatePage(ctx context.Context, arg UpdatePageParams) (Page, error)
 	UpdatePageTranslationTitle(ctx context.Context, arg UpdatePageTranslationTitleParams) (PageTranslation, error)
+	UpdatePlatformMailEventConfig(ctx context.Context, arg UpdatePlatformMailEventConfigParams) (PlatformMailEventConfig, error)
 	// Writes every value over the existing row. The revision moves with every
 	// write, which is what makes a save based on an earlier read detectable.
 	UpdatePlatformPolicyConfig(ctx context.Context, arg UpdatePlatformPolicyConfigParams) (PlatformPolicyConfig, error)
@@ -5988,6 +6054,7 @@ type Querier interface {
 	UpdateTenantEmailRejectionSettings(ctx context.Context, arg UpdateTenantEmailRejectionSettingsParams) (TenantEmailRejectionSetting, error)
 	// Update the tenant name and its domains.
 	UpdateTenantInfo(ctx context.Context, arg UpdateTenantInfoParams) (Tenant, error)
+	UpdateTenantMailEventConfig(ctx context.Context, arg UpdateTenantMailEventConfigParams) (TenantMailEventConfig, error)
 	UpdateTenantRetentionSettings(ctx context.Context, arg UpdateTenantRetentionSettingsParams) (TenantRetentionSetting, error)
 	// Writes every value over the existing row. The revision moves with every
 	// write, which is what makes a save based on an earlier read detectable.
@@ -6000,12 +6067,14 @@ type Querier interface {
 	UpdateTenantTimezone(ctx context.Context, arg UpdateTenantTimezoneParams) (Tenant, error)
 	UpdateTenantWebhookEndpoint(ctx context.Context, arg UpdateTenantWebhookEndpointParams) (TenantWebhookEndpoint, error)
 	// Whoever set the password proved the address being replaced, not this one,
-	// so the password is no longer proven. A refusal recorded for the old address
-	// says nothing about the new one, which the link that confirmed the change
-	// reached.
+	// so the password is no longer proven. A refusal or a complaint recorded for
+	// the old address says nothing about the new one, which the link that confirmed
+	// the change reached. The address the row already holds is not a new one, and
+	// keeps its complaint.
 	UpdateUserEmailByID(ctx context.Context, arg UpdateUserEmailByIDParams) (User, error)
 	// Confirming the address proves it takes mail again, so a refusal recorded
-	// for it no longer keeps notification mail from it.
+	// for it no longer keeps notification mail from it. A complaint does: it says
+	// the reader does not want the mail, not that the address does not take it.
 	UpdateUserEmailVerifiedAtByID(ctx context.Context, arg UpdateUserEmailVerifiedAtByIDParams) (User, error)
 	UpdateUserNameByID(ctx context.Context, arg UpdateUserNameByIDParams) (User, error)
 	// Replaces the password on the strength of the one it replaces, so the new

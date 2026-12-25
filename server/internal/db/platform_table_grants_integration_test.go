@@ -367,9 +367,12 @@ const outboxDBRole = "publira_outbox"
 // read: the console's own password reset and email change mail, and the platform
 // relay every mail leaves over when the tenant overrides nothing. The member
 // push handler reads the VAPID key pair every Web Push delivery is signed with,
-// and the catalog index handler the search engine it writes documents into.
+// and the catalog index handler the search engine it writes documents into. A
+// notification mail names the mail event provider behind the platform's relay,
+// and reads none of the credentials beside it.
 var outboxReadableTables = []string{
 	"platform_config",
+	"platform_mail_event_config",
 	"platform_search_config",
 	"platform_smtp_config",
 	"platform_user_email_change_tokens",
@@ -418,6 +421,9 @@ func TestOutboxRoleReachesOnlyThePlatformTablesItsMailNeeds(t *testing.T) {
 			assertRefused(t, ctx, outbox, outboxDBRole, fmt.Sprintf("DELETE FROM %s", table))
 		}
 		assertWritePrivileges(t, ctx, outbox, outboxDBRole, table, false)
+	}
+	for _, column := range []string{"credentials_encrypted", "credential_hints"} {
+		assertRefused(t, ctx, outbox, outboxDBRole, fmt.Sprintf("SELECT %s FROM platform_mail_event_config", column))
 	}
 }
 
