@@ -32,7 +32,6 @@
         "keyword": { "type": "keyword", "normalizer": "exact_match" }
       }
     },
-    "reading": { "type": "text", "analyzer": "alternate_form" },
     "genre_public_ids": { "type": "keyword" },
     "tag_slugs": { "type": "keyword" },
     "status": { "type": "keyword" },

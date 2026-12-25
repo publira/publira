@@ -596,7 +596,7 @@ Every definition, shared or a locale's own, has to define the three names the ma
 | Name | Kind | Role |
 | --- | --- | --- |
 | `written_form` | analyzer | The title, the name, and the synopsis as they are written |
-| `alternate_form` | analyzer | The alternate form a query may be typed in, which a title is also indexed in, and which an entered reading is analyzed in, such as the kana reading of a Japanese title. A language with no alternate form, and the default, make it the written form again |
+| `alternate_form` | analyzer | The alternate form a query may be typed in, which a title or a name is also indexed in, such as the kana reading of a Japanese title. A language with no alternate form, and the default, make it the written form again |
 | `exact_match` | normalizer | The exact match of a title or a name, which ranks above any partial match, and the order of the hits of one score |
 
 A save refuses a definition over 64 KiB, one that is not a JSON object, one missing a role, and one the engine will not create an index from: whenever a save changes a definition, or takes a saved one to another target, the server creates an empty index beside the alias with it and drops it again, and the engine's reason is the refusal. A locale's own definition is refused on `locale_analyses[i].analysis`, the change that gave it, with a message naming the locale. An engine that cannot be asked refuses the save as `unavailable`. Nothing is written either way.

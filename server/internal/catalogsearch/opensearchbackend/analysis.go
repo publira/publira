@@ -25,9 +25,8 @@ const (
 	// they are written.
 	AnalyzerWrittenForm = "written_form"
 	// AnalyzerAlternateForm analyzes the alternate form a query may be typed
-	// in: the title's and the name's reading sub-fields, and the reading an
-	// administrator entered. A definition with no alternate form for its
-	// language makes it the written form again.
+	// in: the title's and the name's reading sub-fields. A definition with no
+	// alternate form for its language makes it the written form again.
 	AnalyzerAlternateForm = "alternate_form"
 	// NormalizerExactMatch normalizes the keyword sub-fields, the exact match
 	// and the sort key of a ranked search.
@@ -51,8 +50,7 @@ const MaxAnalysisBytes = 64 << 10
 // makes case no difference.
 //
 // Without a plugin that knows a language there is no other form of it to
-// match, such as a reading, so the alternate form is the written form again,
-// and an entered reading is found when it is typed the way it was entered.
+// match, such as a reading, so the alternate form is the written form again.
 //
 // The exact match is normalized the way the text is, so neither it nor the
 // order of the hits of one score depends on case or width.

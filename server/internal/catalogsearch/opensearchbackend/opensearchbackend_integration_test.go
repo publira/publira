@@ -77,13 +77,12 @@ func refresh(t *testing.T, backend *Backend) {
 	}
 }
 
-func publishedSeries(tenantID uuid.UUID, title, reading string) Document {
+func publishedSeries(tenantID uuid.UUID, title string) Document {
 	return Document{
 		Kind:        KindSeries,
 		TenantID:    tenantID,
 		ID:          uuid.Must(uuid.NewV7()),
 		Title:       title,
-		Reading:     reading,
 		Surfaces:    []string{testSurface},
 		PublishedAt: time.Now().Add(-time.Hour),
 	}
@@ -124,30 +123,28 @@ func assertIDs(t *testing.T, query string, got []uuid.UUID, want ...uuid.UUID) {
 }
 
 // The default needs no plugin, and splits a title written in Han, kana, or
-// Hangul into pairs of characters, so a part of the title finds it, and so
-// does an entered reading typed the way it was entered. Width and case make
-// no difference.
+// Hangul into pairs of characters, so a part of the title finds it. Width and
+// case make no difference.
 func TestTheDefaultFindsATitleByAPartOfIt(t *testing.T) {
 	t.Parallel()
 	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
 		backend := newTestBackend(t, engine)
 		tenantID := uuid.Must(uuid.NewV7())
 
-		night := publishedSeries(tenantID, "銀河鉄道の夜", "ぎんがてつどうのよる")
-		robot := publishedSeries(tenantID, "ガンダム", "")
-		song := publishedSeries(tenantID, "바다의 노래", "")
-		earth := publishedSeries(tenantID, "流浪地球的故事", "")
-		garden := publishedSeries(tenantID, "ＳＥＥＤ Ｇａｒｄｅｎ", "")
+		night := publishedSeries(tenantID, "銀河鉄道の夜")
+		robot := publishedSeries(tenantID, "ガンダム")
+		song := publishedSeries(tenantID, "바다의 노래")
+		earth := publishedSeries(tenantID, "流浪地球的故事")
+		garden := publishedSeries(tenantID, "ＳＥＥＤ Ｇａｒｄｅｎ")
 		put(t, backend, night, robot, song, earth, garden)
 
 		for query, want := range map[string]uuid.UUID{
-			"鉄道":      night.ID,
-			"銀河鉄道の夜":  night.ID,
-			"ぎんがてつどう": night.ID,
-			"ｶﾞﾝﾀﾞﾑ":  robot.ID,
-			"바다":      song.ID,
-			"地球":      earth.ID,
-			"seed":    garden.ID,
+			"鉄道":     night.ID,
+			"銀河鉄道の夜": night.ID,
+			"ｶﾞﾝﾀﾞﾑ": robot.ID,
+			"바다":     song.ID,
+			"地球":     earth.ID,
+			"seed":   garden.ID,
 		} {
 			assertIDs(t, query, searchSeries(t, backend, tenantID, query, 10, pagination.Cursor{}).IDs, want)
 		}
@@ -155,39 +152,35 @@ func TestTheDefaultFindsATitleByAPartOfIt(t *testing.T) {
 	})
 }
 
-// A definition built on analysis-kuromoji matches a kana query to a title
-// written in kanji by the reading entered for it, in hiragana or katakana.
+// A definition built on analysis-kuromoji matches a kana query to a title or a
+// name written in kanji by the reading the dictionary gives it, in hiragana or
+// katakana.
 func TestAJapaneseDefinitionMatchesAKanjiTitleByItsReading(t *testing.T) {
 	t.Parallel()
 	testutil.EachSearchEngineWithLanguagePlugins(t, func(t *testing.T, engine testutil.SearchEngine) {
 		backend := newTestBackend(t, engine, japaneseAnalysis)
 		tenantID := uuid.Must(uuid.NewV7())
 
-		night := publishedSeries(tenantID, "銀河鉄道の夜", "ぎんがてつどうのよる")
-		other := publishedSeries(tenantID, "風の又三郎", "かぜのまたさぶろう")
-		put(t, backend, night, other)
+		night := publishedSeries(tenantID, "銀河鉄道の夜")
+		cat := publishedSeries(tenantID, "吾輩は猫である")
+		other := publishedSeries(tenantID, "走れメロス")
+		creator := Document{Kind: KindCreator, TenantID: tenantID, ID: uuid.Must(uuid.NewV7()), Name: "宮沢賢治", Surfaces: []string{testSurface}, PublishedAt: time.Now().Add(-time.Hour)}
+		put(t, backend, night, cat, other, creator)
 
-		for _, query := range []string{"ぎんがてつどう", "ギンガテツドウ", "銀河鉄道"} {
-			page := searchSeries(t, backend, tenantID, query, 10, pagination.Cursor{})
-			assertIDs(t, query, page.IDs, night.ID)
+		for query, want := range map[string]uuid.UUID{
+			"ぎんがてつどう": night.ID,
+			"ギンガテツドウ": night.ID,
+			"銀河鉄道":    night.ID,
+			"わがはいはねこ": cat.ID,
+		} {
+			assertIDs(t, query, searchSeries(t, backend, tenantID, query, 10, pagination.Cursor{}).IDs, want)
 		}
-	})
-}
 
-// Without an entered reading, a definition built on analysis-kuromoji matches
-// the one the dictionary gives the title instead.
-func TestAJapaneseDefinitionMatchesAKanjiTitleByTheDictionaryReading(t *testing.T) {
-	t.Parallel()
-	testutil.EachSearchEngineWithLanguagePlugins(t, func(t *testing.T, engine testutil.SearchEngine) {
-		backend := newTestBackend(t, engine, japaneseAnalysis)
-		tenantID := uuid.Must(uuid.NewV7())
-
-		cat := publishedSeries(tenantID, "吾輩は猫である", "")
-		other := publishedSeries(tenantID, "走れメロス", "")
-		put(t, backend, cat, other)
-
-		page := searchSeries(t, backend, tenantID, "わがはいはねこ", 10, pagination.Cursor{})
-		assertIDs(t, "わがはいはねこ", page.IDs, cat.ID)
+		creators, err := backend.SearchCreators(context.Background(), catalogsearch.Request{TenantID: tenantID, Surface: testSurface, Query: "みやざわ", Limit: 10})
+		if err != nil {
+			t.Fatalf("SearchCreators: %v", err)
+		}
+		assertIDs(t, "みやざわ", creators.IDs, creator.ID)
 	})
 }
 
@@ -197,8 +190,8 @@ func TestOneWrongCharacterMatchesLatinText(t *testing.T) {
 		backend := newTestBackend(t, engine)
 		tenantID := uuid.Must(uuid.NewV7())
 
-		seed := publishedSeries(tenantID, "The Seed Garden", "")
-		other := publishedSeries(tenantID, "Harbor Lights", "")
+		seed := publishedSeries(tenantID, "The Seed Garden")
+		other := publishedSeries(tenantID, "Harbor Lights")
 		put(t, backend, seed, other)
 
 		for _, query := range []string{"seed", "Sead", "gardn", "SEED GARDEN"} {
@@ -217,13 +210,13 @@ func TestSearchFindsOnlyWhatTheTenantPublishedOnTheSurface(t *testing.T) {
 		backend := newTestBackend(t, engine)
 		tenantID := uuid.Must(uuid.NewV7())
 
-		visible := publishedSeries(tenantID, "Seed Garden", "")
-		otherTenant := publishedSeries(uuid.Must(uuid.NewV7()), "Seed Garden", "")
-		otherSurface := publishedSeries(tenantID, "Seed Garden", "")
+		visible := publishedSeries(tenantID, "Seed Garden")
+		otherTenant := publishedSeries(uuid.Must(uuid.NewV7()), "Seed Garden")
+		otherSurface := publishedSeries(tenantID, "Seed Garden")
 		otherSurface.Surfaces = []string{"app"}
-		scheduled := publishedSeries(tenantID, "Seed Garden", "")
+		scheduled := publishedSeries(tenantID, "Seed Garden")
 		scheduled.PublishedAt = time.Now().Add(time.Hour)
-		unpublished := publishedSeries(tenantID, "Seed Garden", "")
+		unpublished := publishedSeries(tenantID, "Seed Garden")
 		unpublished.Surfaces = nil
 		unpublished.PublishedAt = time.Time{}
 		put(t, backend, visible, otherTenant, otherSurface, scheduled, unpublished)
@@ -251,17 +244,17 @@ func TestSearchesCreatorsAndLabelsByName(t *testing.T) {
 		tenantID := uuid.Must(uuid.NewV7())
 		published := time.Now().Add(-time.Hour)
 
-		creator := Document{Kind: KindCreator, TenantID: tenantID, ID: uuid.Must(uuid.NewV7()), Name: "宮沢賢治", Reading: "みやざわけんじ", Surfaces: []string{testSurface}, PublishedAt: published}
+		creator := Document{Kind: KindCreator, TenantID: tenantID, ID: uuid.Must(uuid.NewV7()), Name: "宮沢賢治", Surfaces: []string{testSurface}, PublishedAt: published}
 		label := Document{Kind: KindLabel, TenantID: tenantID, ID: uuid.Must(uuid.NewV7()), Name: "Night Train Books", Surfaces: []string{testSurface}, PublishedAt: published}
-		series := publishedSeries(tenantID, "Night Train", "")
+		series := publishedSeries(tenantID, "Night Train")
 		put(t, backend, creator, label, series)
 
 		ctx := context.Background()
-		creators, err := backend.SearchCreators(ctx, catalogsearch.Request{TenantID: tenantID, Surface: testSurface, Query: "みやざわ", Limit: 10})
+		creators, err := backend.SearchCreators(ctx, catalogsearch.Request{TenantID: tenantID, Surface: testSurface, Query: "宮沢", Limit: 10})
 		if err != nil {
 			t.Fatalf("SearchCreators: %v", err)
 		}
-		assertIDs(t, "みやざわ", creators.IDs, creator.ID)
+		assertIDs(t, "宮沢", creators.IDs, creator.ID)
 
 		labels, err := backend.SearchLabels(ctx, catalogsearch.Request{TenantID: tenantID, Surface: testSurface, Query: "nigt train", Limit: 10})
 		if err != nil {
@@ -278,10 +271,10 @@ func TestPagesThroughHitsInBothDirections(t *testing.T) {
 		tenantID := uuid.Must(uuid.NewV7())
 
 		docs := []Document{
-			publishedSeries(tenantID, "Seed", ""),
-			publishedSeries(tenantID, "Seed Garden", ""),
-			publishedSeries(tenantID, "Seed Garden Stories", ""),
-			publishedSeries(tenantID, "Seed Garden Stories Again", ""),
+			publishedSeries(tenantID, "Seed"),
+			publishedSeries(tenantID, "Seed Garden"),
+			publishedSeries(tenantID, "Seed Garden Stories"),
+			publishedSeries(tenantID, "Seed Garden Stories Again"),
 		}
 		put(t, backend, docs...)
 
@@ -325,8 +318,8 @@ func TestRecoveryTokenReturnsToTheBoundaryHit(t *testing.T) {
 		backend := newTestBackend(t, engine)
 		tenantID := uuid.Must(uuid.NewV7())
 
-		kept := publishedSeries(tenantID, "Seed", "")
-		removed := publishedSeries(tenantID, "Seed Garden", "")
+		kept := publishedSeries(tenantID, "Seed")
+		removed := publishedSeries(tenantID, "Seed Garden")
 		put(t, backend, kept, removed)
 
 		first := searchSeries(t, backend, tenantID, "seed", 1, pagination.Cursor{})
@@ -365,7 +358,7 @@ func TestEnsureIndexKeepsAnExistingIndex(t *testing.T) {
 		backend := newTestBackend(t, engine)
 		tenantID := uuid.Must(uuid.NewV7())
 
-		seed := publishedSeries(tenantID, "Seed", "")
+		seed := publishedSeries(tenantID, "Seed")
 		put(t, backend, seed)
 		if err := backend.EnsureIndex(context.Background()); err != nil {
 			t.Fatalf("EnsureIndex on an existing index: %v", err)
@@ -401,7 +394,7 @@ func TestAWriteOfALowerVersionLeavesTheDocumentAsItIs(t *testing.T) {
 		tenantID := uuid.Must(uuid.NewV7())
 		ctx := context.Background()
 
-		renamed := publishedSeries(tenantID, "Harbor Lights", "")
+		renamed := publishedSeries(tenantID, "Harbor Lights")
 		renamed.Version = 20
 		stale := renamed
 		stale.Title = "Seed Garden"
@@ -442,14 +435,14 @@ func TestRebuildMovesTheAliasOntoTheNewIndex(t *testing.T) {
 		tenantID := uuid.Must(uuid.NewV7())
 		ctx := context.Background()
 
-		old := publishedSeries(tenantID, "Seed Garden", "")
+		old := publishedSeries(tenantID, "Seed Garden")
 		put(t, backend, old)
 
 		rebuild, err := backend.StartRebuild(ctx)
 		if err != nil {
 			t.Fatalf("StartRebuild: %v", err)
 		}
-		rebuilt := publishedSeries(tenantID, "Seed Harbor", "")
+		rebuilt := publishedSeries(tenantID, "Seed Harbor")
 		if err := rebuild.PutAll(ctx, []Document{rebuilt}); err != nil {
 			t.Fatalf("PutAll: %v", err)
 		}
@@ -559,19 +552,19 @@ func TestSearchSeriesKeepsOnlyWhatEachFilterKeeps(t *testing.T) {
 		backend := newTestBackend(t, engine)
 		tenantID := uuid.Must(uuid.NewV7())
 
-		alpha := publishedSeries(tenantID, "Seed Alpha", "")
+		alpha := publishedSeries(tenantID, "Seed Alpha")
 		alpha.GenrePublicIDs = []string{"GENREMYSTERY"}
 		alpha.TagSlugs = []string{"found-family"}
 		alpha.Status = "ongoing"
 		alpha.ScheduleWeekdays = []int32{1, 4}
 		alpha.FreeEpisodeSurfaces = []string{testSurface}
 		// Bravo is free on the app alone, which the web does not count.
-		bravo := publishedSeries(tenantID, "Seed Bravo", "")
+		bravo := publishedSeries(tenantID, "Seed Bravo")
 		bravo.GenrePublicIDs = []string{"GENREROMANCE"}
 		bravo.TagSlugs = []string{"slow-burn"}
 		bravo.Status = "completed"
 		bravo.FreeEpisodeSurfaces = []string{"app"}
-		charlie := publishedSeries(tenantID, "Seed Charlie", "")
+		charlie := publishedSeries(tenantID, "Seed Charlie")
 		charlie.GenrePublicIDs = []string{"GENREMYSTERY", "GENREROMANCE"}
 		charlie.TagSlugs = []string{"found-family", "slow-burn"}
 		charlie.Status = "completed"
@@ -611,19 +604,19 @@ func TestSearchSeriesSortsByEveryListOrder(t *testing.T) {
 		tenantID := uuid.Must(uuid.NewV7())
 		now := time.Now()
 
-		alpha := publishedSeries(tenantID, "Seed Alpha", "")
+		alpha := publishedSeries(tenantID, "Seed Alpha")
 		alpha.PublishedAt = now.Add(-3 * time.Hour)
 		alpha.LatestEpisodeAt = map[string]time.Time{testSurface: now.Add(-10 * time.Minute)}
-		bravo := publishedSeries(tenantID, "Seed Bravo", "")
+		bravo := publishedSeries(tenantID, "Seed Bravo")
 		bravo.PublishedAt = now.Add(-1 * time.Hour)
 		bravo.LatestEpisodeAt = map[string]time.Time{testSurface: now.Add(-30 * time.Minute)}
 		// Charlie's latest episode differs by surface, and Delta is on the app
 		// alone, so each surface sorts by its own instants.
-		charlie := publishedSeries(tenantID, "Seed Charlie", "")
+		charlie := publishedSeries(tenantID, "Seed Charlie")
 		charlie.PublishedAt = now.Add(-2 * time.Hour)
 		charlie.Surfaces = []string{"app", testSurface}
 		charlie.LatestEpisodeAt = map[string]time.Time{testSurface: now.Add(-5 * time.Minute), "app": now.Add(-100 * time.Minute)}
-		delta := publishedSeries(tenantID, "Seed Delta", "")
+		delta := publishedSeries(tenantID, "Seed Delta")
 		delta.Surfaces = []string{"app"}
 		delta.LatestEpisodeAt = map[string]time.Time{"app": now.Add(-time.Minute)}
 		put(t, backend, alpha, bravo, charlie, delta)
@@ -661,7 +654,7 @@ func TestPagesThroughASortedSearchInBothDirections(t *testing.T) {
 
 		var docs []Document
 		for _, title := range []string{"Seed One", "Seed Two", "Seed Three", "Seed Four", "Seed Five"} {
-			doc := publishedSeries(tenantID, title, "")
+			doc := publishedSeries(tenantID, title)
 			doc.LatestEpisodeAt = map[string]time.Time{testSurface: at}
 			docs = append(docs, doc)
 		}
@@ -718,9 +711,9 @@ func TestATokenIsBoundToItsOrderAndFilters(t *testing.T) {
 		backend := newTestBackend(t, engine)
 		tenantID := uuid.Must(uuid.NewV7())
 
-		free := publishedSeries(tenantID, "Seed Alpha", "")
+		free := publishedSeries(tenantID, "Seed Alpha")
 		free.FreeEpisodeSurfaces = []string{testSurface}
-		other := publishedSeries(tenantID, "Seed Bravo", "")
+		other := publishedSeries(tenantID, "Seed Bravo")
 		other.FreeEpisodeSurfaces = []string{testSurface}
 		put(t, backend, free, other)
 
@@ -762,10 +755,10 @@ func TestSearchSeriesOrdersWhatTheListTellsApart(t *testing.T) {
 		tenantID := uuid.Must(uuid.NewV7())
 		at := time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC).Add(123*time.Millisecond + 456*time.Microsecond)
 
-		lower := publishedSeries(tenantID, "seed a", "")
+		lower := publishedSeries(tenantID, "seed a")
 		lower.PublishedAt = at
 		lower.LatestEpisodeAt = map[string]time.Time{testSurface: at}
-		upper := publishedSeries(tenantID, "Seed A", "")
+		upper := publishedSeries(tenantID, "Seed A")
 		upper.PublishedAt = at.Add(-time.Microsecond)
 		upper.LatestEpisodeAt = map[string]time.Time{testSurface: at.Add(-time.Microsecond)}
 		put(t, backend, lower, upper)
@@ -803,8 +796,8 @@ func TestAKoreanDefinitionFindsAHangulTitleByOneOfItsWords(t *testing.T) {
 	t.Parallel()
 	testutil.EachSearchEngineWithLanguagePlugins(t, func(t *testing.T, engine testutil.SearchEngine) {
 		tenantID := uuid.Must(uuid.NewV7())
-		song := publishedSeries(tenantID, "바다의 노래", "")
-		other := publishedSeries(tenantID, "별을 쫓는 아이", "")
+		song := publishedSeries(tenantID, "바다의 노래")
+		other := publishedSeries(tenantID, "별을 쫓는 아이")
 
 		korean := newTestBackend(t, engine, koreanAnalysis)
 		put(t, korean, song, other)
@@ -825,8 +818,8 @@ func TestAChineseDefinitionFindsATitleByOneOfItsWords(t *testing.T) {
 	t.Parallel()
 	testutil.EachSearchEngineWithLanguagePlugins(t, func(t *testing.T, engine testutil.SearchEngine) {
 		tenantID := uuid.Must(uuid.NewV7())
-		earth := publishedSeries(tenantID, "流浪地球的故事", "")
-		other := publishedSeries(tenantID, "三体问题", "")
+		earth := publishedSeries(tenantID, "流浪地球的故事")
+		other := publishedSeries(tenantID, "三体问题")
 
 		chinese := newTestBackend(t, engine, chineseAnalysis)
 		put(t, chinese, earth, other)
@@ -845,7 +838,7 @@ func TestARebuildBuildsTheIndexWithTheConfiguredAnalysis(t *testing.T) {
 	testutil.EachSearchEngineWithLanguagePlugins(t, func(t *testing.T, engine testutil.SearchEngine) {
 		ctx := context.Background()
 		tenantID := uuid.Must(uuid.NewV7())
-		star := publishedSeries(tenantID, "별을 쫓는 아이", "")
+		star := publishedSeries(tenantID, "별을 쫓는 아이")
 		original := newTestBackend(t, engine)
 		put(t, original, star)
 		assertIDs(t, "별", searchSeries(t, original, tenantID, "별", 10, pagination.Cursor{}).IDs)
@@ -988,7 +981,7 @@ func TestASearchInALanguageMatchesTheTextShownInIt(t *testing.T) {
 		backend := newLocaleBackend(t, engine, "ja", "en")
 		tenantID := uuid.Must(uuid.NewV7())
 
-		railroad := publishedSeries(tenantID, "銀河鉄道の夜", "")
+		railroad := publishedSeries(tenantID, "銀河鉄道の夜")
 		railroad.Translations = map[string]Translation{
 			"ja": {Title: "銀河鉄道の夜", Synopsis: "ジョバンニの旅"},
 			"en": {Title: "Night on the Galactic Railroad", Synopsis: "Giovanni travels the stars"},
@@ -1017,9 +1010,9 @@ func TestATitleOrderSortsByTheTitleOfTheLanguage(t *testing.T) {
 		backend := newLocaleBackend(t, engine, "ja", "en")
 		tenantID := uuid.Must(uuid.NewV7())
 
-		one := publishedSeries(tenantID, "Seed B", "")
+		one := publishedSeries(tenantID, "Seed B")
 		one.Translations = map[string]Translation{"ja": {Title: "Seed B"}, "en": {Title: "Seed A"}}
-		two := publishedSeries(tenantID, "Seed A", "")
+		two := publishedSeries(tenantID, "Seed A")
 		two.Translations = map[string]Translation{"ja": {Title: "Seed A"}, "en": {Title: "Seed B"}}
 		if err := backend.PutAll(context.Background(), []Document{one, two}); err != nil {
 			t.Fatalf("PutAll: %v", err)
@@ -1041,7 +1034,7 @@ func TestATokenIsBoundToItsLanguage(t *testing.T) {
 	testutil.EachSearchEngine(t, func(t *testing.T, engine testutil.SearchEngine) {
 		backend := newLocaleBackend(t, engine, "ja", "en")
 		tenantID := uuid.Must(uuid.NewV7())
-		if err := backend.PutAll(context.Background(), []Document{publishedSeries(tenantID, "Seed One", ""), publishedSeries(tenantID, "Seed Two", "")}); err != nil {
+		if err := backend.PutAll(context.Background(), []Document{publishedSeries(tenantID, "Seed One"), publishedSeries(tenantID, "Seed Two")}); err != nil {
 			t.Fatalf("PutAll: %v", err)
 		}
 		refreshAll(t, backend)
@@ -1088,7 +1081,7 @@ func TestRebuildMovesEveryLanguagesAlias(t *testing.T) {
 		if err != nil {
 			t.Fatalf("StartRebuild: %v", err)
 		}
-		seed := publishedSeries(tenantID, "Seed", "")
+		seed := publishedSeries(tenantID, "Seed")
 		if err := rebuild.PutAll(ctx, []Document{seed}); err != nil {
 			t.Fatalf("PutAll: %v", err)
 		}
@@ -1211,7 +1204,7 @@ func TestALanguagesOwnAnalysisBuildsItsIndexAlone(t *testing.T) {
 		}
 		t.Cleanup(func() { deleteIndices(backend) })
 		tenantID := uuid.Must(uuid.NewV7())
-		star := publishedSeries(tenantID, "별을 쫓는 아이", "")
+		star := publishedSeries(tenantID, "별을 쫓는 아이")
 		star.Translations = map[string]Translation{"ja": {Title: "별을 쫓는 아이"}, "ko": {Title: "별을 쫓는 아이"}}
 		if err := backend.PutAll(ctx, []Document{star}); err != nil {
 			t.Fatalf("PutAll: %v", err)
@@ -1248,10 +1241,10 @@ func TestDeleteTenantRemovesOnlyThatTenantsDocuments(t *testing.T) {
 		kept := uuid.Must(uuid.NewV7())
 		published := time.Now().Add(-time.Hour)
 		put(t, backend,
-			publishedSeries(deleted, "Seed Garden", ""),
+			publishedSeries(deleted, "Seed Garden"),
 			Document{Kind: KindCreator, TenantID: deleted, ID: uuid.Must(uuid.NewV7()), Name: "Kenji", Surfaces: []string{testSurface}, PublishedAt: published},
 			Document{Kind: KindLabel, TenantID: deleted, ID: uuid.Must(uuid.NewV7())},
-			publishedSeries(kept, "Seed Garden", ""),
+			publishedSeries(kept, "Seed Garden"),
 		)
 		if got := countTenantDocuments(t, backend, deleted); got != 3 {
 			t.Fatalf("the tenant holds %d documents before the delete, want 3", got)
@@ -1274,7 +1267,7 @@ func TestDeleteTenantRemovesOnlyThatTenantsDocuments(t *testing.T) {
 
 		// A write no refresh has made visible yet, as the worker's last index
 		// update before the tenant's rows were deleted can be, is deleted too.
-		if err := backend.PutAll(context.Background(), []Document{publishedSeries(deleted, "Seed Garden", "")}); err != nil {
+		if err := backend.PutAll(context.Background(), []Document{publishedSeries(deleted, "Seed Garden")}); err != nil {
 			t.Fatalf("PutAll: %v", err)
 		}
 		if err := backend.DeleteTenant(context.Background(), deleted); err != nil {
