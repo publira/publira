@@ -2,7 +2,7 @@
 title: Submitting to the stores
 description: List a tenant's app on the App Store and Google Play, and give each store's review what it asks the publisher for.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 The app is listed under the publisher's own developer accounts, and each store reviews it before readers can install it. Most of what a review asks for is about the publisher rather than the code: who runs the service, what data it keeps, and an account the reviewer can sign in with. This page lists what to prepare, then the steps in each store.
@@ -25,6 +25,10 @@ Make sure the tenant has published at least one series with an episode the accou
 - **Terms of use, when the app sells subscription plans.** Publish them as a page of the tenant's site and choose that page under **Settings** › **Terms and privacy policy**, beside the privacy policy. **See plans** links to the terms of use and the privacy policy, and leaves out a page the tenant has not set. Set both before submitting an app that sells plans.
 - **A support address.** The site's contact form, `https://<tenant.host>/contact`, serves, and it reaches the staff under **Contact messages** in the tenant console.
 - **Where a reader deletes their account.** The app deletes an account from **Account** › **Delete account**, as the App Store requires. Google Play also asks for a web address, which is the site's account settings, `https://<tenant.host>/settings`, under **Delete account**.
+
+### The licenses
+
+The app has to come with the licenses of Publira and of the packages it is built from. Every build includes them, with nothing for you to add, and a reader opens the list from **Account** › **Licenses**, signed in or not.
 
 ### What the app collects
 

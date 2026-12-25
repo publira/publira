@@ -7675,6 +7675,8 @@
       "icon_upload_failed": "アイコンを更新できませんでした。もう一度お試しください。",
       "icon_uploaded": "アイコンを更新しました。",
       "icon_uploading": "アップロード中…",
+      "licenses": "ライセンス",
+      "licenses_description": "このアプリのもとになっているPubliraと、使用しているパッケージのライセンスです。",
       "linked_accounts": "連携アカウント",
       "manage_billing": "支払いの管理",
       "manage_subscription": "サブスクリプションの管理",
