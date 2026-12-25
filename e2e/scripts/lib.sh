@@ -235,6 +235,10 @@ export PUBLIRA_WEB_PLATFORM_INTERNAL_URL="http://127.0.0.1:${PUBLIRA_E2E_WEB_PLA
 # have this stack's worker render through a process it neither starts nor stops.
 export PUBLIRA_EMAIL_RENDERER_URL="http://127.0.0.1:${PUBLIRA_E2E_EMAIL_RENDERER_PORT}"
 
+# Where publira server converts the images it delivers. Always this stack's own
+# service, which the outage scenario stops.
+export PUBLIRA_IMAGE_PROCESSOR_URL="http://127.0.0.1:${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}"
+
 # Where publira server reads the sign-in providers' signing keys. All name the
 # stand-in scripts/sign-in-provider.ts serves, so a spec can sign the ID token a
 # provider would have issued. Microsoft's keys name their issuer, so they have a

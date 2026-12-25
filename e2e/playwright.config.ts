@@ -29,9 +29,10 @@ const tabletChrome = {
 } as const;
 
 /**
- * Specs that stop the backend (`stopServer`). One process serves all three
- * Connect namespaces and the images, so they cannot overlap with each other or
- * with the three main projects (those still need the API up). Filename is the contract: a new
+ * Specs that stop the backend (`stopServer`) or the image processing service
+ * (`stopImageProcessor`). One process serves all three Connect namespaces and
+ * the images, so they cannot overlap with each other or with the three main
+ * projects (those still need the API up). Filename is the contract: a new
  * process-killing spec must match this pattern so it is kept out of the
  * parallel projects. See the isolated projects below.
  */
@@ -515,8 +516,20 @@ const exclusiveProjects: PlaywrightTestProject[] = [
       baseURL: WEB_STOREFRONT_BASE_URL,
     },
   },
+  // Stops the image processing service instead, which the server converts
+  // every image of the stack through.
   {
     dependencies: ["catalog-error-boundary"],
+    fullyParallel: false,
+    name: "image-delivery-outage",
+    testMatch: [/image-delivery\.outage\./u],
+    use: {
+      ...desktopChrome,
+      baseURL: WEB_STOREFRONT_BASE_URL,
+    },
+  },
+  {
+    dependencies: ["image-delivery-outage"],
     fullyParallel: false,
     name: "admin-outage",
     testMatch: [/admin\.outage\./u],
