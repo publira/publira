@@ -21,3 +21,8 @@ multiple_unsafe_ops_per_block = "deny"
 # Decoding, resizing, and encoding are far too slow for the tests unoptimized.
 [profile.dev.package."*"]
 opt-level = 3
+
+# "*" leaves out the members of the workspace, and the loops over the pixels are
+# in this one. Its debug assertions and overflow checks stay on.
+[profile.dev.package.publira-image-codec]
+opt-level = 3
