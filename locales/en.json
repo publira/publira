@@ -155,7 +155,7 @@
       "series": "Series: {$series_title}",
       "series_bundle": ".input {$count :integer}\n.match $count\none {{Remaining episodes: {$count} episode}}\n* {{Remaining episodes: {$count} episodes}}",
       "subject": "{$tenant_name} purchase receipt",
-      "tax": "Tax included ({$rate}%): {$amount}",
+      "tax": "Tax included ({$rate}): {$amount}",
       "test_notice": "This was a purchase in the payment provider's test mode. No money was charged.",
       "tip": "Tip for the Authors of: {$episode_title}",
       "tip_amount": "Amount given: {$amount} ({$currency})",

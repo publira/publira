@@ -155,7 +155,7 @@
       "series": "系列：{$series_title}",
       "series_bundle": "剩餘章節：{$count :integer}章",
       "subject": "{$tenant_name}購買成功",
-      "tax": "其中稅額（{$rate}%）：{$amount}",
+      "tax": "其中稅額（{$rate}）：{$amount}",
       "test_notice": "這是在支付服務測試模式下的購買，未產生任何扣款。",
       "tip": "為作者打賞的章節：{$episode_title}",
       "tip_amount": "打賞金額：{$amount}（{$currency}）",

@@ -15,7 +15,12 @@ import {
   EmailIntro,
   EmailMeta,
 } from "../text";
-import { displayNameField, httpUrlField } from "./fields";
+import {
+  displayNameField,
+  httpUrlField,
+  optionalCatalogTitleField,
+  optionalSingleLineField,
+} from "./fields";
 
 const minorUnitField = (name: string) =>
   z
@@ -31,16 +36,22 @@ export const purchaseRefundNoticeDataSchema: z.ZodObject<
     coin_pack_bonus_coins: z.ZodDefault<z.ZodNumber>;
     coin_pack_coins: z.ZodDefault<z.ZodNumber>;
     currency: z.ZodString;
-    episode_title: z.ZodDefault<z.ZodString>;
+    episode_title: z.ZodDefault<
+      z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
+    >;
     is_test: z.ZodBoolean;
     is_tip: z.ZodBoolean;
     library_url: z.ZodString;
     price: z.ZodNumber;
     refunded_total: z.ZodNumber;
     series_bundle_episode_count: z.ZodDefault<z.ZodNumber>;
-    series_title: z.ZodDefault<z.ZodString>;
+    series_title: z.ZodDefault<
+      z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
+    >;
     tenant_name: z.ZodString;
-    volume_title: z.ZodDefault<z.ZodString>;
+    volume_title: z.ZodDefault<
+      z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>
+    >;
   },
   z.core.$strip
 > = z
@@ -55,7 +66,7 @@ export const purchaseRefundNoticeDataSchema: z.ZodObject<
      * The pack of coins bought: its coins and bonus coins and the tenant's
      * word for them. 0 and empty on any other purchase.
      */
-    coin_name: z.string().trim().default(""),
+    coin_name: optionalSingleLineField("coin_name", 30).default(""),
     coin_pack_bonus_coins: z
       .number()
       .int({ error: "coin_pack_bonus_coins must be an integer" })
@@ -77,7 +88,7 @@ export const purchaseRefundNoticeDataSchema: z.ZodObject<
      * the volume, the number of episodes the rest of the series held, or the
      * coins of the pack, the others empty, 0, or left out.
      */
-    episode_title: z.string().trim().default(""),
+    episode_title: optionalCatalogTitleField("episode_title").default(""),
     /** Whether the purchase was paid in the payment provider's test mode. */
     is_test: z.boolean({ error: "is_test must be a boolean" }),
     /** Whether the purchase is a tip to the Authors of `episode_title`. */
@@ -93,9 +104,9 @@ export const purchaseRefundNoticeDataSchema: z.ZodObject<
       .min(0, { error: "series_bundle_episode_count must not be negative" })
       .default(0),
     /** Empty on a purchase of a pack, which is of no series. */
-    series_title: z.string().trim().default(""),
+    series_title: optionalCatalogTitleField("series_title").default(""),
     tenant_name: displayNameField("tenant_name"),
-    volume_title: z.string().trim().default(""),
+    volume_title: optionalCatalogTitleField("volume_title").default(""),
   })
   .refine(
     (data) =>

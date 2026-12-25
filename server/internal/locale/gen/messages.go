@@ -930,11 +930,11 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "{$tenant_name}購買成功",
 	},
 	"email.purchase_receipt.tax": {
-		"ja":      "うち消費税 ({$rate}%) は{$amount}です。",
-		"en":      "Tax included ({$rate}%): {$amount}",
-		"ko":      "포함된 세금 ({$rate}%): {$amount}",
-		"zh-Hans": "其中税额（{$rate}%）：{$amount}",
-		"zh-Hant": "其中稅額（{$rate}%）：{$amount}",
+		"ja":      "うち消費税 ({$rate}) は{$amount}です。",
+		"en":      "Tax included ({$rate}): {$amount}",
+		"ko":      "포함된 세금 ({$rate}): {$amount}",
+		"zh-Hans": "其中税额（{$rate}）：{$amount}",
+		"zh-Hant": "其中稅額（{$rate}）：{$amount}",
 	},
 	"email.purchase_receipt.test_notice": {
 		"ja":      "これは決済サービスのテストモードでの購入です。料金は請求されていません。",

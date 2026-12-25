@@ -2,7 +2,6 @@ package outbox
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -194,20 +193,20 @@ var emailTemplates = map[string]func(*emailComposer){
 	"tenant_admin_invitation":                    tenantAdminInvitationCopy,
 }
 
-// basisPointsAsPercent writes a rate in basis points as the number of a
-// percentage, with no trailing zero: 10 for 1000, 8.5 for 850, 10.21 for 1021.
-// Every locale the catalogs carry writes a decimal point as a full stop, and
-// the copy puts the % sign after it. formatBasisPointsAsPercent in
-// packages/email-templates writes the same.
-func basisPointsAsPercent(bps int64) string {
+// formatBasisPoints writes a rate in basis points as a percentage, with no
+// trailing zero: 10% for 1000, 8.5% for 850, 10.21% for 1021. Every locale the
+// catalogs carry writes a decimal point as a full stop and the % sign right
+// after the number. formatBasisPoints in packages/utils writes the same for the
+// HTML part.
+func formatBasisPoints(bps int64) string {
 	whole, fraction := bps/100, bps%100
 	switch {
 	case fraction == 0:
-		return strconv.FormatInt(whole, 10)
+		return fmt.Sprintf("%d%%", whole)
 	case fraction%10 == 0:
-		return fmt.Sprintf("%d.%d", whole, fraction/10)
+		return fmt.Sprintf("%d.%d%%", whole, fraction/10)
 	default:
-		return fmt.Sprintf("%d.%02d", whole, fraction)
+		return fmt.Sprintf("%d.%02d%%", whole, fraction)
 	}
 }
 
@@ -267,7 +266,7 @@ func purchaseReceiptCopy(c *emailComposer) {
 		c.line("email.purchase_receipt.amount", map[string]any{"amount": c.price("amount", "currency"), "currency": c.value("currency")})
 	}
 	if rate := c.integer("tax_rate_bps"); rate > 0 {
-		c.line("email.purchase_receipt.tax", map[string]any{"amount": c.price("tax_amount", "currency"), "rate": basisPointsAsPercent(rate)})
+		c.line("email.purchase_receipt.tax", map[string]any{"amount": c.price("tax_amount", "currency"), "rate": formatBasisPoints(rate)})
 	}
 	if tip {
 		c.line("email.purchase_receipt.tip_given_at", map[string]any{"purchased_at": c.instant("purchased_at")})

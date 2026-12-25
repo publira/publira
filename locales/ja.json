@@ -155,7 +155,7 @@
       "series": "シリーズ「{$series_title}」",
       "series_bundle": "残りのエピソード{$count :integer}話",
       "subject": "{$tenant_name}購入完了",
-      "tax": "うち消費税 ({$rate}%) は{$amount}です。",
+      "tax": "うち消費税 ({$rate}) は{$amount}です。",
       "test_notice": "これは決済サービスのテストモードでの購入です。料金は請求されていません。",
       "tip": "著者にチップを贈ったエピソード「{$episode_title}」",
       "tip_amount": "チップの金額は{$amount} ({$currency}) です。",
