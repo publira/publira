@@ -2,6 +2,7 @@
 //! as a return value where the libjpeg API would `longjmp` across Rust frames.
 #![allow(unsafe_code)]
 
+use std::borrow::Cow;
 use std::ffi::{CStr, c_int, c_uchar, c_void};
 use std::ptr::{self, NonNull};
 use std::slice;
@@ -18,6 +19,9 @@ use crate::{Error, InputFormat, Limit, Limits, Quality, VariantFormat};
 /// The scans a progressive JPEG may hold. An encoder writes about ten, and
 /// each one costs a pass over the whole image however few bytes it takes.
 const MAX_SCANS: c_int = 100;
+
+const START_OF_SCAN: u8 = 0xda;
+const END_OF_IMAGE: u8 = 0xd9;
 
 /// The longest side libjpeg-turbo writes, `JPEG_MAX_DIMENSION`.
 const MAX_DIMENSION: u32 = 65_500;
@@ -91,40 +95,29 @@ impl TurboJpeg {
         Error::malformed(InputFormat::Jpeg, self.message())
     }
 
-    /// Whether the last call failed for nothing but bytes between two segments
-    /// that belong to neither, which some cameras write and decoders skip.
-    fn met_extraneous_bytes(&self) -> bool {
+    /// Whether the last call stopped at bytes between the last scan and the end
+    /// marker, which some cameras write.
+    ///
+    /// The message is that of the first warning alone. This one is about the
+    /// last marker there is, so all that comes before it was read without one.
+    fn stopped_before_the_end_marker(&self) -> bool {
         // SAFETY: the handle is live.
         let code = unsafe { native::tj3GetErrorCode(self.0.as_ptr()) };
-        code == native::TJERR_WARNING.cast_signed() && self.message().contains("extraneous bytes")
-    }
-
-    /// Makes a call that reads `jpeg`, and makes it again without stopping at a
-    /// warning when it stopped at extraneous bytes.
-    fn read(&self, jpeg: &[u8], call: impl Fn() -> c_int) -> Result<(), Error> {
-        if call() == 0 {
-            return Ok(());
-        }
-        if self.met_extraneous_bytes() {
-            self.set(native::TJPARAM_STOPONWARNING, 0)?;
-            // The message is that of the first warning, so an image that is cut
-            // short as well is told by the end marker it lacks.
-            let last = |marker: &[u8; 2]| jpeg.windows(2).rposition(|bytes| bytes == marker);
-            let is_whole = last(b"\xff\xd9") > last(b"\xff\xda");
-            if call() == 0 || (self.met_extraneous_bytes() && is_whole) {
-                return Ok(());
-            }
-        }
-        Err(self.malformed())
+        code == native::TJERR_WARNING.cast_signed()
+            && self
+                .message()
+                .ends_with("extraneous bytes before marker 0xd9")
     }
 
     /// Reads the header, and returns the size it states.
     fn read_header(&self, jpeg: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
-        self.read(jpeg, || {
-            // SAFETY: the handle is live, and the buffer is only read, within
-            // the length given.
-            unsafe { native::tj3DecompressHeader(self.0.as_ptr(), jpeg.as_ptr(), jpeg.len()) }
-        })?;
+        // SAFETY: the handle is live, and the buffer is only read, within the
+        // length given.
+        let status =
+            unsafe { native::tj3DecompressHeader(self.0.as_ptr(), jpeg.as_ptr(), jpeg.len()) };
+        if status != 0 {
+            return Err(self.malformed());
+        }
         let side = |parameter| {
             u32::try_from(self.get(parameter))
                 .ok()
@@ -183,7 +176,7 @@ impl TurboJpeg {
         let pitch = c_int::try_from(row).map_err(Error::processing)?;
         let mut pixels = vec![0; row * height as usize];
         let output: *mut u8 = pixels.as_mut_ptr();
-        self.read(jpeg, || {
+        let call = || {
             // SAFETY: the handle is live, the input is only read, within the
             // length given, and the output holds `height` rows of `pitch`
             // bytes, the size the scaling factor makes of the header read
@@ -198,13 +191,80 @@ impl TurboJpeg {
                     format,
                 )
             }
-        })?;
+        };
+        let mut status = call();
+        if status != 0 && self.stopped_before_the_end_marker() {
+            self.set(native::TJPARAM_STOPONWARNING, 0)?;
+            status = call();
+        }
+        if status != 0 && !self.stopped_before_the_end_marker() {
+            return Err(self.malformed());
+        }
         Ok((width, height, pixels))
     }
 }
 
+/// Drops the bytes before the first scan that belong to no segment. Decoders
+/// skip them, and libjpeg-turbo with a warning that would hide the next one.
+///
+/// What is no JPEG up to its first scan is left for the decoder to refuse.
+fn without_stray_bytes(jpeg: &[u8]) -> Cow<'_, [u8]> {
+    const PREFIX: u8 = 0xff;
+
+    // The strays, as they lie in the file.
+    let mut strays = Vec::new();
+    let mut at = 2;
+    loop {
+        let start = at;
+        // A marker is a prefix, however often repeated, and a byte that is not
+        // zero.
+        let marker = loop {
+            let Some(prefix) = jpeg[at.min(jpeg.len())..]
+                .iter()
+                .position(|byte| *byte == PREFIX)
+                .map(|skipped| at + skipped)
+            else {
+                return Cow::Borrowed(jpeg);
+            };
+            let Some(repeated) = jpeg[prefix..].iter().position(|byte| *byte != PREFIX) else {
+                return Cow::Borrowed(jpeg);
+            };
+            at = prefix + repeated + 1;
+            if jpeg[at - 1] != 0 {
+                if prefix > start {
+                    strays.push(start..prefix);
+                }
+                break jpeg[at - 1];
+            }
+        };
+        match marker {
+            START_OF_SCAN | END_OF_IMAGE => break,
+            // These have no length.
+            0x01 | 0xd0..=0xd7 => {}
+            _ => {
+                let Some(length) = jpeg.get(at..at + 2) else {
+                    return Cow::Borrowed(jpeg);
+                };
+                at += usize::from(u16::from_be_bytes([length[0], length[1]]));
+            }
+        }
+    }
+    if strays.is_empty() {
+        return Cow::Borrowed(jpeg);
+    }
+
+    let mut kept = Vec::with_capacity(jpeg.len());
+    let mut from = 0;
+    for stray in strays {
+        kept.extend_from_slice(&jpeg[from..stray.start]);
+        from = stray.end;
+    }
+    kept.extend_from_slice(&jpeg[from..]);
+    Cow::Owned(kept)
+}
+
 pub(crate) fn size(jpeg: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
-    TurboJpeg::decoder(limits)?.read_header(jpeg, limits)
+    TurboJpeg::decoder(limits)?.read_header(&without_stray_bytes(jpeg), limits)
 }
 
 pub(crate) fn decode(
@@ -213,8 +273,13 @@ pub(crate) fn decode(
     bounds: Bounds,
     limits: &Limits,
 ) -> Result<(Raster, Plan), Error> {
+    let jpeg = without_stray_bytes(jpeg);
+    let copied = match &jpeg {
+        Cow::Borrowed(_) => 0,
+        Cow::Owned(copy) => copy.len() as u64,
+    };
     let decoder = TurboJpeg::decoder(limits)?;
-    let (width, height) = decoder.read_header(jpeg, limits)?;
+    let (width, height) = decoder.read_header(&jpeg, limits)?;
 
     let color_space = decoder.get(native::TJPARAM_COLORSPACE);
     let is_cmyk = [native::TJCS_CMYK, native::TJCS_YCCK]
@@ -244,12 +309,12 @@ pub(crate) fn decode(
     let converted = if is_cmyk { pixels * 3 } else { 0 };
     limits.check(
         Limit::DecodedBytes,
-        pixels * samples as u64 + coefficients.max(converted),
+        copied + pixels * samples as u64 + coefficients.max(converted),
     )?;
 
     let profile = decoder.profile();
     let (width, height, pixels) =
-        decoder.decode(jpeg, (width, height), shrink, (format, samples))?;
+        decoder.decode(&jpeg, (width, height), shrink, (format, samples))?;
     let (pixels, profile) = if is_cmyk {
         (cmyk_to_srgb(&pixels, profile.as_deref())?, None)
     } else {

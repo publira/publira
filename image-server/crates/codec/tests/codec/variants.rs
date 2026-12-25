@@ -261,24 +261,52 @@ fn an_upload_past_a_limit_is_refused() {
     }
 }
 
+/// Where `marker` first is in a JPEG.
+fn marker(jpeg: &[u8], marker: u8) -> usize {
+    let mut pairs = jpeg.windows(2);
+    pairs
+        .position(|pair| pair == [0xff, marker])
+        .expect("a marker")
+}
+
 /// A few bytes that belong to no segment, which some cameras leave, are skipped
 /// by Go and by browsers.
 #[test]
-fn a_jpeg_with_bytes_between_its_segments_is_read_unless_it_is_cut_short() {
-    let photo = original("photo.jpg");
-    let end = photo.len() - 2;
-    let mut padded = photo.clone();
-    padded.splice(end..end, [0; 7]);
-    assert_eq!(page(&padded), page(&photo));
+fn a_jpeg_with_bytes_between_its_segments_is_read() {
+    for name in ["photo.jpg", "photo-progressive.jpg", "orientation-6.jpg"] {
+        let photo = original(name);
+        let mut padded = photo.clone();
+        // From the end on, so that the places before stay where they are.
+        for at in [photo.len() - 2, marker(&photo, 0xda), marker(&photo, 0xdb)] {
+            // A stuffed zero is no marker either.
+            padded.splice(at..at, *b"\0\0\xff\0\0\0\0");
+        }
+        assert_eq!(page(&padded), page(&photo), "{name}");
+        let limits = Limits::default();
+        assert_eq!(inspect(&padded, "", &limits), inspect(&photo, "", &limits));
+    }
+}
 
-    let mut cut = photo[..photo.len() / 2].to_vec();
-    let start = photo
-        .windows(2)
-        .position(|marker| marker == b"\xff\xdb")
-        .expect("a quantization table");
-    cut.splice(start..start, [0; 7]);
-    let refused = refusal(&cut, "", &Limits::default());
-    assert!(matches!(refused, Some(Error::Malformed { .. })));
+/// libjpeg-turbo reports its first warning alone, so bytes it skips must not
+/// hide that the pixels behind them are missing.
+#[test]
+fn a_jpeg_with_bytes_between_its_segments_is_refused_when_pixels_are_missing() {
+    for name in ["photo.jpg", "photo-progressive.jpg"] {
+        let photo = original(name);
+        let scan = marker(&photo, 0xda);
+        let kept = scan + (photo.len() - scan) / 2;
+        for end in [&b""[..], b"\xff\xd9", b"\0\0\0\0\0\0\0"] {
+            for at in [marker(&photo, 0xdb), scan] {
+                let mut cut = [&photo[..kept], end].concat();
+                cut.splice(at..at, [0; 7]);
+                let refused = refusal(&cut, "", &Limits::default());
+                assert!(
+                    matches!(refused, Some(Error::Malformed { .. })),
+                    "{name} ending in {end:?}: {refused:?}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

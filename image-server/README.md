@@ -116,6 +116,7 @@ The tests hold the variants to what `server/internal/imageproc` makes of the sam
 - CMYK is converted through a color profile, and by a plain formula in Go.
 - The first frame of a GIF that covers a part of its canvas is drawn on the canvas. Go stores the frame alone, or stretches it.
 - A 16-bit PNG is stored with 8 bits a channel at its own size too.
+- A JPEG with stray bytes between two of its scans is refused. Anywhere else between its segments they are skipped, as Go skips them.
 - An image wider or taller than 65,535 pixels, and one whose variants take more than 64 MiB together, is refused.
 
 ## Native libraries
