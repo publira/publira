@@ -2228,9 +2228,9 @@ type Series struct {
 	RentalPeriodHours int32 `protobuf:"varint,23,opt,name=rental_period_hours,json=rentalPeriodHours,proto3" json:"rental_period_hours,omitempty"`
 	// The locale of the translation `title` and `synopsis` come from. A public
 	// read names the one it served, which differs from the one asked for when
-	// the series has no translation in that locale, and may be a locale the
-	// tenant no longer offers when the series has none in its default locale
-	// either. Empty on the console's reads.
+	// the series has no translation in that locale or the tenant does not offer
+	// it. It is a locale the tenant no longer offers only when the series has a
+	// translation in none it does. Empty on the console's reads.
 	Locale string `protobuf:"bytes,24,opt,name=locale,proto3" json:"locale,omitempty"`
 	// What StartSeriesRemainderCheckout takes off the sum of the prices it
 	// sells, in whole percent from 1 to 99. Zero sells the rest of the series at

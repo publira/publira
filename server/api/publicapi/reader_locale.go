@@ -18,8 +18,8 @@ import (
 // readerLocaleOf is the locale a reader asked to read pages and the catalog
 // in: the tenant's default for an empty value, since that is what the
 // unprefixed public URLs are served in. A translation in it is picked where
-// one exists, and the fallback rule of page_translation_for and
-// series_translation_for where none does.
+// one exists and the tenant offers the locale, and by the fallback rule of
+// published_page_translation_for and series_translation_for otherwise.
 func readerLocaleOf(raw string, tenant dbmodels.Tenant) (string, error) {
 	if strings.TrimSpace(raw) == "" {
 		return tenant.DefaultLocale, nil

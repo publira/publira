@@ -2,7 +2,7 @@
 title: Series
 description: Create a series, give it a title and synopsis in each of the site's languages, decide when and where it is shown, set its age rating, reading direction, comments, cover image, Free if you wait, and Free after publication, and sell its episodes in volumes with links to where their printed books are sold, and delete a series that holds nothing.
 published: 2026-10-07
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 A series is the work a reader follows: it has a title, a synopsis, a cover, a label, and its Authors, and it holds the episodes readers open. **Series**, in the sidebar's **Catalog** group, lists the tenant's series, newest first, twenty to a page. **Title or ID**, **Serialization status**, **Age rating**, and **Label** above the list narrow it.
@@ -115,7 +115,7 @@ A series has a title and a synopsis in each language the site offers, which a Te
 
 Every other field on the form belongs to the series rather than to one language, so changing it on any language's tab changes it for all of them. **Delete this translation**, beside the tabs, removes the selected language's title and synopsis, but not the last ones a series has.
 
-The **Series** list, and the console's other screens that name a series, show its title in the site's default language. A series that has none in it is named in the language it was first written in.
+The **Series** list, and the console's other screens that name a series, show its title in the site's default language. A series that has none in it is named in the language it was first written in, among those the site offers. A title in a language the site no longer offers is shown, to readers as well, only while the series has no other.
 
 ## The cover image
 

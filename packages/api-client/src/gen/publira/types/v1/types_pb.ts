@@ -753,9 +753,9 @@ export type Series = Message<"publira.types.v1.Series"> & {
   /**
    * The locale of the translation `title` and `synopsis` come from. A public
    * read names the one it served, which differs from the one asked for when
-   * the series has no translation in that locale, and may be a locale the
-   * tenant no longer offers when the series has none in its default locale
-   * either. Empty on the console's reads.
+   * the series has no translation in that locale or the tenant does not offer
+   * it. It is a locale the tenant no longer offers only when the series has a
+   * translation in none it does. Empty on the console's reads.
    *
    * @generated from field: string locale = 24;
    */

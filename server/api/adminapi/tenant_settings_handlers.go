@@ -195,8 +195,8 @@ func (s *adminServer) UpdateTenantDefaultLocale(
 			return nil, err
 		}
 		// A series with no translation in a language is searched there by
-		// the one in the default locale, so every document of the tenant
-		// moves with it. The sync is queued for every save that changed the
+		// the one in the default locale, else the oldest in a locale the
+		// tenant offers, so every document of the tenant moves with both. The sync is queued for every save that changed the
 		// row rather than only for one whose default differs from the tenant
 		// read before this transaction: a concurrent save may have moved the
 		// default since, and this one may be moving it back.
