@@ -14,6 +14,7 @@ describe("parseLoginSearchParams", () => {
       invitedDone: true,
       nextPath: "/series",
       passwordResetDone: true,
+      providerNotice: null,
       sessionRevoked: false,
     });
   });
@@ -29,6 +30,7 @@ describe("parseLoginSearchParams", () => {
       invitedDone: false,
       nextPath: "/",
       passwordResetDone: false,
+      providerNotice: null,
       sessionRevoked: false,
     });
   });
@@ -38,6 +40,7 @@ describe("parseLoginSearchParams", () => {
       invitedDone: false,
       nextPath: "/",
       passwordResetDone: false,
+      providerNotice: null,
       sessionRevoked: false,
     });
   });
@@ -55,5 +58,20 @@ describe("parseLoginSearchParams", () => {
     expect(parseLoginSearchParams({ reason: "whatever" })).toMatchObject({
       sessionRevoked: false,
     });
+  });
+
+  it("reads what a sign-in to a provider came to", () => {
+    expect(
+      parseLoginSearchParams({ notice: "not_linked", provider: "google" })
+        .providerNotice
+    ).toEqual({ notice: "not_linked", provider: "google" });
+  });
+
+  it.each([
+    [{ notice: "not_linked" }],
+    [{ notice: "nope", provider: "google" }],
+    [{ notice: "failed", provider: "apple" }],
+  ])("ignores half a notice (%#)", (input) => {
+    expect(parseLoginSearchParams(input).providerNotice).toBeNull();
   });
 });

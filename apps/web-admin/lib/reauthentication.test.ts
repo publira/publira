@@ -6,15 +6,22 @@ import {
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type * as IdentitiesModule from "./identities";
+import type * as SignInProvidersModule from "./sign-in-providers";
+
 const {
   mockGetAccessToken,
   mockGetMfaStatus,
+  mockGetMyIdentities,
+  mockGetSignInClients,
   mockListPasskeys,
   mockReauthenticate,
   mockWriteStepUpCookie,
 } = vi.hoisted(() => ({
   mockGetAccessToken: vi.fn(),
   mockGetMfaStatus: vi.fn(),
+  mockGetMyIdentities: vi.fn(),
+  mockGetSignInClients: vi.fn(),
   mockListPasskeys: vi.fn(),
   mockReauthenticate: vi.fn(),
   mockWriteStepUpCookie: vi.fn(),
@@ -46,6 +53,18 @@ vi.mock("./api-client", () => ({
   }),
 }));
 
+vi.mock("./identities", async (importOriginal) => {
+  const actual = await importOriginal<typeof IdentitiesModule>();
+
+  return { ...actual, getMyIdentities: mockGetMyIdentities };
+});
+
+vi.mock("./sign-in-providers", async (importOriginal) => {
+  const actual = await importOriginal<typeof SignInProvidersModule>();
+
+  return { ...actual, getSignInClients: mockGetSignInClients };
+});
+
 const SESSION_HEADERS = { headers: { Authorization: "Bearer session-token" } };
 
 const refused = (code: Code, reason: string) =>
@@ -57,6 +76,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
   mockGetAccessToken.mockResolvedValue("session-token");
+  mockGetMyIdentities.mockResolvedValue({
+    hasPassword: true,
+    identities: [],
+    ok: true,
+  });
+  mockGetSignInClients.mockResolvedValue([]);
 });
 
 describe("withReauthentication", () => {
@@ -89,6 +114,8 @@ describe("withReauthentication", () => {
       reauthentication: {
         authenticator: true,
         passkey: true,
+        password: true,
+        providers: [],
         tenantId: "TENANT001",
       },
     });
@@ -117,6 +144,52 @@ describe("withReauthentication", () => {
     });
   });
 
+  it("offers the providers that sign the operator in to the console, and no password to one without", async () => {
+    const linkedAt = "2026-12-01T00:00:00Z";
+    mockGetMfaStatus.mockResolvedValueOnce({ enabled: false });
+    mockListPasskeys.mockResolvedValueOnce({ passkeys: [] });
+    mockGetMyIdentities.mockResolvedValue({
+      hasPassword: false,
+      identities: [
+        { consoleLinkedAt: linkedAt, email: "", provider: "google" },
+        { consoleLinkedAt: "", email: "", provider: "microsoft" },
+      ],
+      ok: true,
+    });
+    mockGetSignInClients.mockResolvedValue([
+      { clientId: "id", directoryId: "", provider: "google" },
+      { clientId: "id", directoryId: "", provider: "microsoft" },
+    ]);
+    const { withReauthentication } = await import("./reauthentication");
+
+    await expect(
+      withReauthentication("TENANT001", "en", () =>
+        Promise.reject(
+          refused(Code.PermissionDenied, "REAUTHENTICATION_REQUIRED")
+        )
+      )
+    ).resolves.toMatchObject({
+      reauthentication: { password: false, providers: ["google"] },
+    });
+  });
+
+  it("offers the password when the linked accounts cannot be read", async () => {
+    mockGetMfaStatus.mockResolvedValueOnce({ enabled: false });
+    mockListPasskeys.mockResolvedValueOnce({ passkeys: [] });
+    mockGetMyIdentities.mockResolvedValue({ ok: false, requiresSignIn: false });
+    const { withReauthentication } = await import("./reauthentication");
+
+    await expect(
+      withReauthentication("TENANT001", "en", () =>
+        Promise.reject(
+          refused(Code.PermissionDenied, "REAUTHENTICATION_REQUIRED")
+        )
+      )
+    ).resolves.toMatchObject({
+      reauthentication: { password: true, providers: [] },
+    });
+  });
+
   it("lets any other failure through", async () => {
     const { withReauthentication } = await import("./reauthentication");
     const error = new ConnectError("denied", Code.PermissionDenied);
@@ -142,7 +215,6 @@ describe("reauthenticateAdmin", () => {
     ).resolves.toEqual({ ok: true });
     expect(mockReauthenticate).toHaveBeenCalledWith(
       {
-        confirmation: undefined,
         password: "correct horse",
         tenant: { tenantId: "TENANT001" },
       },
@@ -172,7 +244,6 @@ describe("reauthenticateAdmin", () => {
     expect(mockReauthenticate).toHaveBeenCalledWith(
       {
         confirmation: { code: "123456", passkeyCredentialJson: "" },
-        password: "",
         tenant: { tenantId: "TENANT001" },
       },
       SESSION_HEADERS

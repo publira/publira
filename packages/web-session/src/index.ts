@@ -35,7 +35,9 @@ const AES_GCM_KEY_BYTES = 32;
  */
 export type SealPurpose =
   | "admin-mfa-challenge"
+  | "admin-pending-link"
   | "admin-session"
+  | "admin-sign-in-request"
   | "platform-mfa-challenge"
   | "platform-pending-link"
   | "platform-session"

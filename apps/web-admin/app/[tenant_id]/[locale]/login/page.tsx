@@ -15,11 +15,15 @@ import { Suspense } from "react";
 
 import { AuthScreenTenantName } from "#components/auth-screen-tenant-name";
 import { ConsoleHelpLink } from "#components/console-help-link";
+import { ContinueWithProvider } from "#components/continue-with-provider";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
+import { getSignInClients } from "#lib/sign-in-providers";
 import { getTenantId } from "#lib/tenant-id";
 
+import { LoginNoticeMessage } from "./_components/login-notice";
 import { loginAction } from "./_lib/actions";
+import { startProviderLoginAction } from "./_lib/provider-actions";
 import { parseLoginSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -33,6 +37,8 @@ interface LoginPageProps {
   searchParams: Promise<{
     invited?: string;
     next?: string;
+    notice?: string;
+    provider?: string;
     reason?: string;
     reset?: string;
   }>;
@@ -57,13 +63,53 @@ const ForgotPasswordLink = () => (
   </Suspense>
 );
 
+/** A button for each provider the tenant has a client for, if any. */
+const ProviderButtons = async ({
+  nextPath,
+  tenantId,
+}: {
+  nextPath: string;
+  tenantId: string;
+}) => {
+  const clients = await getSignInClients(tenantId);
+
+  if (clients.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="grid gap-3">
+      <p className="text-center text-sm text-muted-foreground">
+        <Suspense fallback={<SkeletonLine className="inline-block h-4 w-8" />}>
+          <Message message="admin.auth.providers.divider" />
+        </Suspense>
+      </p>
+      {clients.map(({ provider }) => (
+        <ContinueWithProvider
+          action={startProviderLoginAction}
+          key={provider}
+          provider={provider}
+        >
+          <input name="tenant_id" type="hidden" value={tenantId} />
+          <input name="next" type="hidden" value={nextPath} />
+        </ContinueWithProvider>
+      ))}
+    </div>
+  );
+};
+
 const LoginPageContent = async ({
   searchParams,
 }: Pick<LoginPageProps, "searchParams">) => {
   const tenantId = await getTenantId();
 
-  const { invitedDone, nextPath, passwordResetDone, sessionRevoked } =
-    parseLoginSearchParams(await searchParams);
+  const {
+    invitedDone,
+    nextPath,
+    passwordResetDone,
+    providerNotice,
+    sessionRevoked,
+  } = parseLoginSearchParams(await searchParams);
 
   return (
     <AuthScreen.Body>
@@ -135,12 +181,29 @@ const LoginPageContent = async ({
           </FormMessage>
         ) : null}
 
+        {providerNotice ? (
+          <FormMessage
+            variant={
+              providerNotice.notice === "accepted" ? "success" : "destructive"
+            }
+          >
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <LoginNoticeMessage {...providerNotice} />
+            </Suspense>
+          </FormMessage>
+        ) : null}
+
         <Suspense fallback={<SkeletonButton className="w-24" />}>
           <ActionForm.Submit className="justify-self-start">
             <Message message="admin.auth.login.submit" />
           </ActionForm.Submit>
         </Suspense>
       </ActionForm.Root>
+
+      {/* Below the form, so nothing moves when the buttons arrive. */}
+      <Suspense fallback={null}>
+        <ProviderButtons nextPath={nextPath} tenantId={tenantId} />
+      </Suspense>
     </AuthScreen.Body>
   );
 };

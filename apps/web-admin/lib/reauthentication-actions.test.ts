@@ -7,11 +7,13 @@ const {
   mockBeginAdminPasskeyConfirmation,
   mockGetAccessToken,
   mockReauthenticateAdmin,
+  mockStartProviderSignIn,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockBeginAdminPasskeyConfirmation: vi.fn(),
   mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockReauthenticateAdmin: vi.fn(),
+  mockStartProviderSignIn: vi.fn(),
 }));
 
 vi.mock("next/headers", async () => {
@@ -36,6 +38,10 @@ vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("./reauthentication", () => ({
   reauthenticateAdmin: mockReauthenticateAdmin,
+}));
+
+vi.mock("./provider-sign-in", () => ({
+  startProviderSignIn: mockStartProviderSignIn,
 }));
 
 const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
@@ -135,13 +141,25 @@ describe("reauthenticateAction", () => {
   it("asks for the password beside the field when no proof was given", async () => {
     const { reauthenticateAction } = await import("./reauthentication-actions");
 
-    const result = await reauthenticateAction(null, proofFormData());
+    const result = await reauthenticateAction(
+      null,
+      proofFormData({ password: "" })
+    );
 
     expect(result).toEqual({
       fieldErrors: { password: "Enter your password." },
       message: "Enter your password.",
       ok: false,
     });
+    expect(mockReauthenticateAdmin).not.toHaveBeenCalled();
+  });
+
+  it("asks for a code when the form shows no password field", async () => {
+    const { reauthenticateAction } = await import("./reauthentication-actions");
+
+    await expect(
+      reauthenticateAction(null, proofFormData({ confirmation_code: "" }))
+    ).resolves.toEqual({ message: "Enter the code.", ok: false });
     expect(mockReauthenticateAdmin).not.toHaveBeenCalled();
   });
 
@@ -240,6 +258,37 @@ describe("beginReauthenticationPasskeyAction", () => {
       message: "This account has no passkey.",
       ok: false,
     });
+  });
+});
+
+describe("startReauthenticationAction", () => {
+  it("answers where the window goes, and the attempt its outcome is reported under", async () => {
+    mockStartProviderSignIn.mockResolvedValueOnce("https://provider.example/");
+
+    const { startReauthenticationAction } =
+      await import("./reauthentication-actions");
+
+    const started = await startReauthenticationAction(TENANT_ID, "google");
+
+    expect(started).toEqual({
+      attempt: expect.any(String),
+      url: "https://provider.example/",
+    });
+    expect(mockStartProviderSignIn).toHaveBeenCalledWith(TENANT_ID, "google", {
+      accessToken: "session-token",
+      attempt: started?.attempt,
+      intent: "reauthenticate",
+    });
+  });
+
+  it("starts nothing for a tenant that is not one", async () => {
+    const { startReauthenticationAction } =
+      await import("./reauthentication-actions");
+
+    await expect(
+      startReauthenticationAction("not-a-tenant", "google")
+    ).resolves.toBeNull();
+    expect(mockStartProviderSignIn).not.toHaveBeenCalled();
   });
 });
 

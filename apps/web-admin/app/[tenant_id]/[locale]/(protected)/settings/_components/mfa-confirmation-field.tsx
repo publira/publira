@@ -3,6 +3,7 @@ import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 
@@ -13,6 +14,8 @@ export interface MfaConfirmationFactors {
 }
 
 interface MfaConfirmationFieldProps {
+  /** The help under the field of a form that changes something else than a factor. */
+  children?: ReactNode;
   factors: MfaConfirmationFactors;
   /** The form the field joins from a dialog's portal. */
   form?: string;
@@ -36,13 +39,15 @@ const MfaConfirmationHelp = ({
 
 /**
  * The proof of an existing factor a form asks for before it adds a factor to
- * the account or removes one: a code from the authenticator app, or a
+ * the account or removes one, or links an account that signs in without it: a
+ * code from the authenticator app, or a
  * recovery code, typed in, or, when the account holds a passkey and the field
  * is left empty, an assertion `usePasskeyConfirmation` has one of them make.
  * An account that holds no factor yet adds its first without one, so the
  * field renders nothing for it.
  */
 export const MfaConfirmationField = ({
+  children,
   factors,
   form,
 }: MfaConfirmationFieldProps) => {
@@ -84,7 +89,7 @@ export const MfaConfirmationField = ({
           />
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
-              <MfaConfirmationHelp factors={factors} />
+              {children ?? <MfaConfirmationHelp factors={factors} />}
             </Suspense>
           </Field.Description>
         </Field.Content>

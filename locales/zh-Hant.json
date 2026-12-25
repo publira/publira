@@ -1142,7 +1142,11 @@
         "password_mismatch": "兩次輸入的密碼不一致。",
         "submit": "接受邀請",
         "title": "接受邀請",
-        "description": "接受邀請以存取該租戶的管理主控台。"
+        "description": "接受邀請以存取該租戶的管理主控台。",
+        "provider_description": "您也可以不設定密碼，直接使用現有的帳戶接受邀請。",
+        "provider_description_existing": "您也可以使用下列帳戶接受邀請，之後即可用該帳戶登入此主控台。",
+        "provider_already_linked": "受邀帳戶已連結另一個{$provider}帳戶。請使用該帳戶接受邀請，或使用下方的表單。",
+        "provider_link_after_sign_in": "受邀帳戶啟用了兩步驟驗證。請使用下方的表單接受邀請並登入，然後在「帳戶設定」中連結。"
       },
       "confirm_email": {
         "changed": "您的電子郵件地址已變更。",
@@ -1216,6 +1220,15 @@
         "session_revoked": "您的登入狀態已過期。請重新登入。",
         "submit": "登入",
         "title": "登入"
+      },
+      "providers": {
+        "accepted": "已接受邀請。請使用{$provider}登入。",
+        "continue": "透過{$provider}繼續",
+        "divider": "或",
+        "failed": "無法確認您的{$provider}登入。請再試一次。",
+        "linked_elsewhere": "此{$provider}帳戶已連結到本站的另一個帳戶。請使用其他帳戶。",
+        "not_linked": "此{$provider}帳戶無法登入此主控台。如果您的帳戶有密碼，請使用密碼登入，然後在「帳戶設定」中連結該{$provider}帳戶。",
+        "unavailable": "目前無法使用{$provider}登入。"
       },
       "mfa": {
         "title": "兩步驟驗證",
@@ -4180,7 +4193,8 @@
         "email_disposable_domain": "該租戶不接受拋棄式信箱服務的地址。請使用其他電子郵件地址。",
         "email_refused": "該租戶不接受此電子郵件地址。請使用其他電子郵件地址。",
         "password_incorrect": "密碼不正確。",
-        "failed": "無法申請電子郵件地址變更。請稍後再試。"
+        "failed": "無法申請電子郵件地址變更。請稍後再試。",
+        "needs_password": "變更電子郵件地址需要輸入密碼，但您的帳戶沒有密碼。請先設定密碼。"
       },
       "password_change": {
         "title": "變更密碼",
@@ -4193,7 +4207,30 @@
         "changed": "您的密碼已變更。您其他裝置上的登入已登出。",
         "password_incorrect": "密碼不正確。",
         "password_unchanged": "請輸入與目前密碼不同的新密碼。",
-        "failed": "無法變更您的密碼。請稍後再試。"
+        "failed": "無法變更您的密碼。請稍後再試。",
+        "needs_password": "您的帳戶沒有可變更的密碼。設定密碼後，也可以用密碼登入。"
+      },
+      "set_password_link": "設定密碼",
+      "linked": {
+        "title": "已連結的帳戶",
+        "description": "查看已連結的Google與Microsoft帳戶，以及能否用它們登入此主控台。",
+        "load_failed": "無法讀取已連結的帳戶。請稍後再試。",
+        "not_linked": "未連結",
+        "site_only": "僅在網站上連結。如需用它登入此主控台，請在此處連結。",
+        "linked_at": "連結於{$date}",
+        "link": "連結",
+        "link_aria": "連結{$provider}",
+        "link_title": "連結{$provider}帳戶",
+        "link_description": "若要連結{$email}，請先確認身分。連結後即可使用該帳戶登入此主控台。",
+        "link_description_no_email": "若要連結剛剛登入的{$provider}帳戶，請先確認身分。連結後即可使用該帳戶登入此主控台。",
+        "confirmation_help_totp": "連結帳戶時還需要進行兩步驟驗證。請輸入驗證器應用程式顯示的6位數驗證碼，或您的其中一組復原碼。",
+        "confirmation_help_totp_or_passkey": "連結帳戶時還需要進行兩步驟驗證。請輸入驗證器應用程式顯示的6位數驗證碼或復原碼，或者留空以使用您的一個通行金鑰進行確認。",
+        "confirmation_help_passkey": "連結帳戶時還需要進行兩步驟驗證。請留空以使用您的一個通行金鑰進行確認；如果您已無法使用通行金鑰，請輸入復原碼。",
+        "link_expired": "操作逾時，未連結任何帳戶。請重新開始。",
+        "linked": "已連結{$provider}帳戶。現在也可以使用{$provider}登入。",
+        "already_linked": "您的帳戶已連結另一個{$provider}帳戶。如需連結其他帳戶，請先在網站的帳戶設定中解除連結。",
+        "unconfirmed": "無法確認身分。請使用已可登入此主控台的帳戶登入。",
+        "failed": "無法連結帳戶。請稍後再試。"
       },
       "mfa": {
         "title": "兩步驟驗證",
@@ -4873,6 +4910,36 @@
           "client_secret_too_large": "內容過大，不可能是用戶端密碼。"
         }
       },
+      "console_sign_in": {
+        "title": "登入此主控台",
+        "description": "除密碼外，成員還可以使用Google與Microsoft登入此主控台。主控台使用上方為讀者設定的用戶端；如果在此處註冊了專用用戶端，則使用專用用戶端。",
+        "source": {
+          "own": "主控台專用",
+          "own_description": "成員透過在此處註冊的用戶端使用{$provider}登入。",
+          "site": "與讀者共用",
+          "site_description": "成員透過讀者使用的用戶端使用{$provider}登入。請將下方的回呼URL註冊到該用戶端。",
+          "none": "不顯示",
+          "none_description": "沒有{$provider}用戶端，因此主控台的登入畫面不會顯示{$provider}。"
+        },
+        "google_callback_url_description": "請在Google Cloud主控台中，將此位址加入此主控台所用、類型為「網頁應用程式」的OAuth用戶端的「已授權的重新導向URI」。Google只會將成員送回其中列出的位址。",
+        "microsoft_callback_url_description": "請在Microsoft Entra系統管理中心中，將此位址加入此主控台所用應用程式註冊的「驗證」下Web平台的「重新導向URI」，並在「隱含授與和混合式流程」中選取「識別碼權杖」。Microsoft只會將成員送回其中列出的位址。",
+        "google_client_id": "用戶端ID",
+        "google_client_id_description": "專供此主控台使用、類型為「網頁應用程式」的OAuth用戶端的用戶端ID，可在Google Cloud主控台中查看。",
+        "microsoft_client_id_description": "專供此主控台使用的應用程式註冊的「概觀」中顯示的應用程式（用戶端）識別碼，可在Microsoft Entra系統管理中心中查看。",
+        "directory_id": "目錄（租用戶）識別碼",
+        "directory_id_description": "同一「概觀」中顯示的目錄（租用戶）識別碼。只有此目錄中的帳戶才能登入主控台。連結了其他目錄帳戶的成員需要重新連結。",
+        "directory_id_invalid": "請輸入Microsoft Entra系統管理中心顯示的目錄（租用戶）識別碼，例如66666666-7777-8888-9999-000000000000。",
+        "submit": "儲存用戶端",
+        "saved": "用戶端已儲存。",
+        "removed": "用戶端已移除。",
+        "remove": "移除",
+        "remove_title": "要移除{$provider}用戶端嗎？",
+        "remove_description": "主控台將改用讀者使用的{$provider}用戶端。如果沒有該用戶端，成員將無法再使用{$provider}登入此主控台，沒有密碼的成員需要先在登入畫面設定密碼。",
+        "load_failed": "無法載入主控台的登入用戶端。請稍後再試。",
+        "save_failed": "無法儲存主控台的登入用戶端。請稍後再試。",
+        "save_conflict": "此頁面開啟期間，設定已在他處被變更，因此未儲存。請重新載入頁面後再試一次。",
+        "revision_invalid": "請重新載入頁面後再儲存。"
+      },
       "google_tag": {
         "description": "網站會在讀者登入或付款的頁面以外的各個頁面上，載入此處所填ID的Google代碼。兩個ID都留空則不載入代碼。",
         "measurement_id": "GA4評估ID",
@@ -5140,7 +5207,7 @@
       "app_links_description": "管理該租戶的連結所開啟的Android與iOS應用程式。",
       "app_links_error": "無法顯示應用程式連結設定",
       "sign_in_title": "登入",
-      "sign_in_description": "管理該租戶的讀者可用於登入的Apple、Google與Microsoft帳戶。",
+      "sign_in_description": "管理該租戶的讀者可用於登入的Apple、Google與Microsoft帳戶，以及成員可用於登入此主控台的Google與Microsoft帳戶。",
       "sign_in_error": "無法顯示登入方式設定",
       "google_tag_title": "Google代碼",
       "google_tag_description": "管理該租戶的網站載入的Google Analytics與Google代碼管理工具代碼。",
@@ -6178,7 +6245,7 @@
     },
     "reauthentication": {
       "title": "確認身分",
-      "description": "請輸入密碼以繼續。即使已登入，這類變更也會再次確認，以免他人借用您的工作階段進行變更。",
+      "description": "即使已登入，這類變更也需要再次確認身分，以免他人借用您的工作階段進行變更。",
       "required": "此變更需要先確認身分。",
       "password_label": "密碼",
       "code_label": "或驗證器應用程式中的驗證碼",
@@ -6190,6 +6257,18 @@
         "password_required": "請輸入密碼。",
         "invalid_password": "密碼不正確。",
         "failed": "無法確認身分。請再試一次。"
+      },
+      "code_only_label": "驗證器應用程式中的驗證碼",
+      "code_only_description": "也可以使用復原碼。",
+      "no_proof": "您的帳戶沒有密碼，此主控台也不再提供您用來登入的帳戶，因此無法確認身分。請在登入畫面設定密碼後再試一次。",
+      "provider": {
+        "waiting": "請在開啟的視窗中完成{$provider}登入。",
+        "blocked": "瀏覽器封鎖了該視窗。請允許此網站的彈出式視窗，然後再試一次。",
+        "unconfirmed": "這不是您已連結的{$provider}帳戶。請使用已連結的帳戶登入。"
+      },
+      "window": {
+        "confirmed": "身分已確認。請關閉此視窗並返回主控台。",
+        "unconfirmed": "身分未確認。請關閉此視窗，並在主控台中再試一次。"
       }
     },
     "translations": {

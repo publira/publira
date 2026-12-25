@@ -28,7 +28,6 @@ import {
   renameAdminPasskey,
   startAdminMfaEnrollment,
 } from "#lib/mfa";
-import type { AdminMfaConfirmation } from "#lib/mfa";
 import type {
   MfaEnrollmentConfirmState,
   MfaEnrollmentStartState,
@@ -36,6 +35,8 @@ import type {
   PasskeyCeremonyStartState,
   PasskeyRegistrationState,
 } from "#lib/mfa-action-state";
+
+import { parseConfirmation } from "./mfa-confirmation";
 
 /**
  * The operator's own second factor, managed from their account settings.
@@ -94,26 +95,6 @@ const parsePasskeyForm = async (
   }
 
   return { id: id.data, tenantId: tenant.tenantId };
-};
-
-/**
- * What a form that adds a factor to the account or removes one proves the
- * account with: the code typed into its confirmation field, or, when that was
- * left empty, the assertion `FactorConfirmation` had one of the account's
- * passkeys make in the browser. A form for an account with no factor yet
- * carries neither, and the API asks for none.
- */
-const parseConfirmation = (formData: FormData): AdminMfaConfirmation => {
-  const code = mfaCodeFormSchema.safeParse(formData.get("confirmation_code"));
-
-  const credential = passkeyCredentialFormSchema.safeParse(
-    formData.get("confirmation_credential")
-  );
-
-  return {
-    code: code.success ? code.data : "",
-    passkeyCredentialJson: credential.success ? credential.data : "",
-  };
 };
 
 interface MfaFormInput {

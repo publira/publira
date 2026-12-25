@@ -1142,7 +1142,11 @@
         "password_mismatch": "两次输入的密码不一致。",
         "submit": "接受邀请",
         "title": "接受邀请",
-        "description": "接受邀请以访问该租户的管理控制台。"
+        "description": "接受邀请以访问该租户的管理控制台。",
+        "provider_description": "您也可以不设置密码，直接使用已有的账户接受邀请。",
+        "provider_description_existing": "您也可以使用以下账户接受邀请，之后即可用该账户登录此控制台。",
+        "provider_already_linked": "受邀账户已关联了另一个{$provider}账户。请使用该账户接受邀请，或使用下方的表单。",
+        "provider_link_after_sign_in": "受邀账户启用了两步验证。请使用下方的表单接受邀请并登录，然后在“账户设置”中关联。"
       },
       "confirm_email": {
         "changed": "您的邮箱地址已变更。",
@@ -1216,6 +1220,15 @@
         "session_revoked": "您的会话已过期。请重新登录。",
         "submit": "登录",
         "title": "登录"
+      },
+      "providers": {
+        "accepted": "已接受邀请。请使用{$provider}登录。",
+        "continue": "通过{$provider}继续",
+        "divider": "或",
+        "failed": "无法确认您的{$provider}登录。请重试。",
+        "linked_elsewhere": "此{$provider}账户已关联到本站的另一个账户。请使用其他账户。",
+        "not_linked": "此{$provider}账户无法登录此控制台。如果您的账户有密码，请使用密码登录，然后在“账户设置”中关联该{$provider}账户。",
+        "unavailable": "目前无法使用{$provider}登录。"
       },
       "mfa": {
         "title": "两步验证",
@@ -4180,7 +4193,8 @@
         "email_disposable_domain": "该租户不接受一次性邮箱服务的地址。请使用其他邮箱地址。",
         "email_refused": "该租户不接受此邮箱地址。请使用其他邮箱地址。",
         "password_incorrect": "密码不正确。",
-        "failed": "无法申请邮箱地址变更。请稍后再试。"
+        "failed": "无法申请邮箱地址变更。请稍后再试。",
+        "needs_password": "更改邮箱地址需要输入密码，但您的账户没有密码。请先设置密码。"
       },
       "password_change": {
         "title": "变更密码",
@@ -4193,7 +4207,30 @@
         "changed": "您的密码已变更。您其他设备上的登录已退出。",
         "password_incorrect": "密码不正确。",
         "password_unchanged": "请输入与当前密码不同的新密码。",
-        "failed": "无法变更您的密码。请稍后再试。"
+        "failed": "无法变更您的密码。请稍后再试。",
+        "needs_password": "您的账户没有可变更的密码。设置密码后，也可以用密码登录。"
+      },
+      "set_password_link": "设置密码",
+      "linked": {
+        "title": "关联账户",
+        "description": "查看已关联的Google和Microsoft账户，以及能否用它们登录此控制台。",
+        "load_failed": "无法读取关联账户。请稍后重试。",
+        "not_linked": "未关联",
+        "site_only": "仅在网站上关联。如需用它登录此控制台，请在此处关联。",
+        "linked_at": "关联于{$date}",
+        "link": "关联",
+        "link_aria": "关联{$provider}",
+        "link_title": "关联{$provider}账户",
+        "link_description": "要关联{$email}，请先确认身份。关联后即可使用该账户登录此控制台。",
+        "link_description_no_email": "要关联刚刚登录的{$provider}账户，请先确认身份。关联后即可使用该账户登录此控制台。",
+        "confirmation_help_totp": "关联账户时还需要进行两步验证。请输入身份验证器应用显示的6位验证码，或您的某个恢复码。",
+        "confirmation_help_totp_or_passkey": "关联账户时还需要进行两步验证。请输入身份验证器应用显示的6位验证码或恢复码，或者留空以使用您的一个通行密钥进行确认。",
+        "confirmation_help_passkey": "关联账户时还需要进行两步验证。请留空以使用您的一个通行密钥进行确认；如果您已无法使用通行密钥，请输入恢复码。",
+        "link_expired": "操作超时，未关联任何账户。请重新开始。",
+        "linked": "已关联{$provider}账户。现在也可以使用{$provider}登录。",
+        "already_linked": "您的账户已关联了另一个{$provider}账户。如需关联其他账户，请先在网站的账户设置中解除关联。",
+        "unconfirmed": "无法确认身份。请使用已可登录此控制台的账户登录。",
+        "failed": "无法关联账户。请稍后重试。"
       },
       "mfa": {
         "title": "两步验证",
@@ -4873,6 +4910,36 @@
           "client_secret_too_large": "内容过大，不可能是客户端密码。"
         }
       },
+      "console_sign_in": {
+        "title": "登录此控制台",
+        "description": "除密码外，成员还可以使用Google和Microsoft登录此控制台。控制台使用上方为读者设置的客户端；如果在此处注册了专用客户端，则使用专用客户端。",
+        "source": {
+          "own": "控制台专用",
+          "own_description": "成员通过在此处注册的客户端使用{$provider}登录。",
+          "site": "与读者共用",
+          "site_description": "成员通过读者使用的客户端使用{$provider}登录。请将下方的回调URL注册到该客户端。",
+          "none": "不显示",
+          "none_description": "没有{$provider}客户端，因此控制台的登录页面不会显示{$provider}。"
+        },
+        "google_callback_url_description": "请在Google Cloud控制台中，将此地址添加到此控制台所用的、类型为“Web应用”的OAuth客户端的“已获授权的重定向URI”。Google只会将成员送回其中列出的地址。",
+        "microsoft_callback_url_description": "请在Microsoft Entra管理中心中，将此地址添加到此控制台所用应用注册的“身份验证”下Web平台的“重定向URI”，并在“隐式授权和混合流”中选中“ID令牌”。Microsoft只会将成员送回其中列出的地址。",
+        "google_client_id": "客户端ID",
+        "google_client_id_description": "专供此控制台使用、类型为“Web应用”的OAuth客户端的客户端ID，可在Google Cloud控制台中查看。",
+        "microsoft_client_id_description": "专供此控制台使用的应用注册的“概述”中显示的应用程序（客户端）ID，可在Microsoft Entra管理中心中查看。",
+        "directory_id": "目录（租户）ID",
+        "directory_id_description": "同一“概述”中显示的目录（租户）ID。只有此目录中的账户才能登录控制台。关联了其他目录账户的成员需要重新关联。",
+        "directory_id_invalid": "请输入Microsoft Entra管理中心显示的目录（租户）ID，例如66666666-7777-8888-9999-000000000000。",
+        "submit": "保存客户端",
+        "saved": "客户端已保存。",
+        "removed": "客户端已移除。",
+        "remove": "移除",
+        "remove_title": "要移除{$provider}客户端吗？",
+        "remove_description": "控制台将改用读者使用的{$provider}客户端。如果没有该客户端，成员将无法再使用{$provider}登录此控制台，没有密码的成员需要先在登录页面设置密码。",
+        "load_failed": "无法加载控制台的登录客户端。请稍后重试。",
+        "save_failed": "无法保存控制台的登录客户端。请稍后重试。",
+        "save_conflict": "此页面打开期间，设置已在别处被更改，因此未保存。请重新加载页面后重试。",
+        "revision_invalid": "请重新加载页面后再保存。"
+      },
       "google_tag": {
         "description": "网站会在除读者登录或付款页面以外的各个页面上，加载此处所填ID对应的Google代码。两个ID都留空则不加载代码。",
         "measurement_id": "GA4衡量ID",
@@ -5140,7 +5207,7 @@
       "app_links_description": "管理该租户的链接所打开的Android和iOS应用。",
       "app_links_error": "无法显示应用链接设置",
       "sign_in_title": "登录",
-      "sign_in_description": "管理该租户的读者可用于登录的Apple、Google和Microsoft账户。",
+      "sign_in_description": "管理该租户的读者可用于登录的Apple、Google和Microsoft账户，以及成员可用于登录此控制台的Google和Microsoft账户。",
       "sign_in_error": "无法显示登录方式设置",
       "google_tag_title": "Google代码",
       "google_tag_description": "管理该租户的网站加载的Google Analytics和Google跟踪代码管理器代码。",
@@ -6178,7 +6245,7 @@
     },
     "reauthentication": {
       "title": "确认身份",
-      "description": "请输入密码以继续。即使已登录，这类更改也会再次确认，以免他人借用您的会话进行更改。",
+      "description": "即使已登录，这类更改也需要再次确认身份，以免他人借用您的会话进行更改。",
       "required": "此更改需要先确认身份。",
       "password_label": "密码",
       "code_label": "或身份验证器应用中的验证码",
@@ -6190,6 +6257,18 @@
         "password_required": "请输入密码。",
         "invalid_password": "密码不正确。",
         "failed": "无法确认身份。请重试。"
+      },
+      "code_only_label": "身份验证器应用中的验证码",
+      "code_only_description": "也可以使用恢复码。",
+      "no_proof": "您的账户没有密码，此控制台也不再提供您用来登录的账户，因此无法确认身份。请在登录页面设置密码后重试。",
+      "provider": {
+        "waiting": "请在打开的窗口中完成{$provider}登录。",
+        "blocked": "浏览器阻止了该窗口。请允许此网站弹出窗口，然后重试。",
+        "unconfirmed": "这不是您已关联的{$provider}账户。请使用已关联的账户登录。"
+      },
+      "window": {
+        "confirmed": "身份已确认。请关闭此窗口并返回控制台。",
+        "unconfirmed": "身份未确认。请关闭此窗口，并在控制台中重试。"
       }
     },
     "translations": {

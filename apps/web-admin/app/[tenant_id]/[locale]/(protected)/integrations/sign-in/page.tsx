@@ -1,4 +1,5 @@
 import * as ConsolePage from "@publira/layouts/admin/console-page";
+import * as SectionError from "@publira/ui-components/section-error";
 import {
   Skeleton,
   SkeletonButton,
@@ -19,18 +20,34 @@ import {
   isSignedInTenantAdmin,
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
+import { getConsoleOrigin } from "#lib/console-origin";
 import { getTenantEmailSender } from "#lib/email-settings";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
+import { consoleSignInCallbackPath } from "#lib/sign-in-provider";
+import type { ConsoleSignInProvider } from "#lib/sign-in-provider";
+import { getSignInClients } from "#lib/sign-in-providers";
 import {
   appleAndroidCallbackUrl,
   signInCallbackUrl,
 } from "#lib/storefront-url";
+import { getTenantConsoleSignInSettings } from "#lib/tenant-console-sign-in-settings";
 import { getTenantForSession } from "#lib/tenant-detail";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantMobileAppAssociation } from "#lib/tenant-mobile-app-association";
 import { getTenantSignInSettings } from "#lib/tenant-sign-in-settings";
 
+import {
+  ConsoleGoogleClientForm,
+  ConsoleMicrosoftClientForm,
+} from "./_components/console-client-forms";
+import {
+  ConsoleCallbackUrl,
+  ConsoleClient,
+  ConsoleClientsSection,
+  RemoveConsoleClient,
+} from "./_components/console-client-section";
+import type { ConsoleClientSource } from "./_components/console-client-section";
 import { TenantSignInSettingsForm } from "./_components/tenant-sign-in-settings-form";
 import { microsoftAppRedirectUris } from "./_lib/microsoft-app-redirect-uris";
 
@@ -114,6 +131,99 @@ const SignInSettingsSection = async () => {
   );
 };
 
+const ConsoleClientsSkeleton = () => (
+  <div className="grid gap-4">
+    <SkeletonLine className="h-5 w-40" />
+    <div className="grid gap-3 sm:max-w-3xl">
+      <Skeleton className="h-40" />
+      <Skeleton className="h-40" />
+    </div>
+  </div>
+);
+
+const ConsoleClients = async () => {
+  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
+
+  const [result, clients, origin] = await Promise.all([
+    getTenantConsoleSignInSettings(tenantId, locale),
+    getSignInClients(tenantId),
+    getConsoleOrigin(),
+  ]);
+
+  await redirectToLoginIfSessionRejected(result);
+
+  if (!result.ok) {
+    return (
+      <SectionError.Root>
+        <SectionError.Heading>
+          <SectionError.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="admin.integrations.sign_in_error" />
+            </Suspense>
+          </SectionError.Title>
+          <SectionError.Description>{result.message}</SectionError.Description>
+        </SectionError.Heading>
+      </SectionError.Root>
+    );
+  }
+
+  const { settings } = result;
+
+  const sourceOf = (
+    provider: ConsoleSignInProvider,
+    ownClientId: string
+  ): ConsoleClientSource => {
+    if (ownClientId) {
+      return "own";
+    }
+
+    return clients.some((client) => client.provider === provider)
+      ? "site"
+      : "none";
+  };
+
+  return (
+    <ConsoleClientsSection>
+      <ConsoleClient
+        provider="google"
+        source={sourceOf("google", settings.googleClientId)}
+      >
+        <ConsoleCallbackUrl
+          value={`${origin}${consoleSignInCallbackPath("google")}`}
+        >
+          <Message message="admin.settings.console_sign_in.google_callback_url_description" />
+        </ConsoleCallbackUrl>
+        <ConsoleGoogleClientForm settings={settings} tenantId={tenantId} />
+        {settings.googleClientId ? (
+          <RemoveConsoleClient
+            provider="google"
+            revision={settings.revision}
+            tenantId={tenantId}
+          />
+        ) : null}
+      </ConsoleClient>
+      <ConsoleClient
+        provider="microsoft"
+        source={sourceOf("microsoft", settings.microsoftClientId)}
+      >
+        <ConsoleCallbackUrl
+          value={`${origin}${consoleSignInCallbackPath("microsoft")}`}
+        >
+          <Message message="admin.settings.console_sign_in.microsoft_callback_url_description" />
+        </ConsoleCallbackUrl>
+        <ConsoleMicrosoftClientForm settings={settings} tenantId={tenantId} />
+        {settings.microsoftClientId ? (
+          <RemoveConsoleClient
+            provider="microsoft"
+            revision={settings.revision}
+            tenantId={tenantId}
+          />
+        ) : null}
+      </ConsoleClient>
+    </ConsoleClientsSection>
+  );
+};
+
 const IntegrationsSignInPage = () => (
   <ConsolePage.Root>
     <Suspense fallback={<TenantRoleRouteSkeleton />}>
@@ -149,6 +259,17 @@ const IntegrationsSignInPage = () => (
           >
             <Suspense fallback={<SignInSettingsSkeleton />}>
               <SignInSettingsSection />
+            </Suspense>
+          </SectionErrorBoundary>
+          <SectionErrorBoundary
+            title={
+              <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                <Message message="admin.integrations.sign_in_error" />
+              </Suspense>
+            }
+          >
+            <Suspense fallback={<ConsoleClientsSkeleton />}>
+              <ConsoleClients />
             </Suspense>
           </SectionErrorBoundary>
         </ConsolePage.Content>

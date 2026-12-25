@@ -1142,7 +1142,11 @@
         "password_mismatch": "비밀번호가 일치하지 않습니다.",
         "submit": "초대 수락하기",
         "title": "초대 수락",
-        "description": "초대를 수락하면 이 테넌트의 관리자 콘솔에 접근할 수 있습니다."
+        "description": "초대를 수락하면 이 테넌트의 관리자 콘솔에 접근할 수 있습니다.",
+        "provider_description": "비밀번호를 설정하지 않고 이미 가지고 있는 계정으로 수락할 수도 있습니다.",
+        "provider_description_existing": "다음 계정으로 수락할 수도 있습니다. 수락한 뒤에는 그 계정으로 이 콘솔에 로그인할 수 있습니다.",
+        "provider_already_linked": "초대받은 계정에는 이미 다른 {$provider} 계정이 연결되어 있습니다. 그 계정으로 수락하거나 아래 양식으로 수락해 주세요.",
+        "provider_link_after_sign_in": "초대받은 계정은 2단계 인증을 사용합니다. 아래 양식으로 초대를 수락하고 로그인한 뒤 계정 설정에서 연결해 주세요."
       },
       "confirm_email": {
         "changed": "이메일 주소 변경이 완료되었습니다.",
@@ -1216,6 +1220,15 @@
         "session_revoked": "세션이 만료되었습니다. 다시 로그인해 주세요.",
         "submit": "로그인",
         "title": "로그인"
+      },
+      "providers": {
+        "accepted": "초대를 수락했습니다. {$provider}로 로그인해 주세요.",
+        "continue": "{$provider}로 계속하기",
+        "divider": "또는",
+        "failed": "{$provider} 로그인을 확인하지 못했습니다. 다시 시도해 주세요.",
+        "linked_elsewhere": "이 {$provider} 계정은 이미 이 사이트의 다른 계정에 연결되어 있습니다. 다른 계정을 사용해 주세요.",
+        "not_linked": "이 {$provider} 계정으로는 이 콘솔에 로그인할 수 없습니다. 비밀번호가 있다면 비밀번호로 로그인한 뒤 계정 설정에서 {$provider} 계정을 연결해 주세요.",
+        "unavailable": "지금은 {$provider} 로그인을 사용할 수 없습니다."
       },
       "mfa": {
         "title": "2단계 인증",
@@ -4180,7 +4193,8 @@
         "email_disposable_domain": "이 테넌트에서는 일회용 이메일 서비스의 주소를 사용할 수 없습니다. 다른 이메일 주소를 입력해 주세요.",
         "email_refused": "이 테넌트에서는 이 이메일 주소를 사용할 수 없습니다. 다른 이메일 주소를 입력해 주세요.",
         "password_incorrect": "비밀번호가 올바르지 않습니다.",
-        "failed": "이메일 주소 변경을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요."
+        "failed": "이메일 주소 변경을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "needs_password": "이메일 주소를 변경하려면 비밀번호가 필요하지만 이 계정에는 비밀번호가 없습니다. 먼저 비밀번호를 설정해 주세요."
       },
       "password_change": {
         "title": "비밀번호 변경",
@@ -4193,7 +4207,30 @@
         "changed": "비밀번호를 변경했습니다. 다른 기기는 로그아웃되었습니다.",
         "password_incorrect": "비밀번호가 올바르지 않습니다.",
         "password_unchanged": "현재 비밀번호와 다른 비밀번호를 입력해 주세요.",
-        "failed": "비밀번호를 변경하지 못했습니다. 잠시 후 다시 시도해 주세요."
+        "failed": "비밀번호를 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "needs_password": "이 계정에는 변경할 비밀번호가 없습니다. 비밀번호를 설정하면 비밀번호로도 로그인할 수 있습니다."
+      },
+      "set_password_link": "비밀번호 설정",
+      "linked": {
+        "title": "연결된 계정",
+        "description": "연결된 Google 및 Microsoft 계정과 각 계정으로 이 콘솔에 로그인할 수 있는지 확인할 수 있습니다.",
+        "load_failed": "연결된 계정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "not_linked": "연결되지 않음",
+        "site_only": "사이트에서만 연결되어 있습니다. 이 콘솔에 로그인할 때 사용하려면 여기에서 연결해 주세요.",
+        "linked_at": "{$date}에 연결됨",
+        "link": "연결",
+        "link_aria": "{$provider} 연결",
+        "link_title": "{$provider} 계정 연결",
+        "link_description": "{$email} 계정을 연결하려면 본인 확인이 필요합니다. 연결하면 이 계정으로 콘솔에 로그인할 수 있습니다.",
+        "link_description_no_email": "방금 로그인한 {$provider} 계정을 연결하려면 본인 확인이 필요합니다. 연결하면 이 계정으로 콘솔에 로그인할 수 있습니다.",
+        "confirmation_help_totp": "계정을 연결하려면 2단계 인증 확인도 필요합니다. 인증 앱의 6자리 코드나 복구 코드 중 하나를 입력해 주세요.",
+        "confirmation_help_totp_or_passkey": "계정을 연결하려면 2단계 인증 확인도 필요합니다. 인증 앱의 6자리 코드나 복구 코드를 입력하거나, 비워 두고 등록한 패스키로 확인해 주세요.",
+        "confirmation_help_passkey": "계정을 연결하려면 2단계 인증 확인도 필요합니다. 비워 두고 등록한 패스키로 확인하거나, 패스키를 더 이상 사용할 수 없다면 복구 코드를 입력해 주세요.",
+        "link_expired": "시간이 너무 오래 지나 연결되지 않았습니다. 처음부터 다시 시도해 주세요.",
+        "linked": "{$provider} 계정을 연결했습니다. 이제 {$provider}로 로그인할 수 있습니다.",
+        "already_linked": "이 계정에는 이미 다른 {$provider} 계정이 연결되어 있습니다. 다른 계정을 연결하려면 먼저 사이트의 계정 설정에서 연결을 해제해 주세요.",
+        "unconfirmed": "본인 확인을 하지 못했습니다. 이 콘솔에 로그인할 수 있는 계정으로 로그인해 주세요.",
+        "failed": "계정을 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."
       },
       "mfa": {
         "title": "2단계 인증",
@@ -4873,6 +4910,36 @@
           "client_secret_too_large": "클라이언트 암호라기에는 너무 큽니다."
         }
       },
+      "console_sign_in": {
+        "title": "이 콘솔 로그인",
+        "description": "멤버는 비밀번호 외에 Google이나 Microsoft로도 이 콘솔에 로그인할 수 있습니다. 콘솔은 위에서 설정한 독자용 클라이언트를 사용하며, 여기에 전용 클라이언트를 등록하면 그 클라이언트를 사용합니다.",
+        "source": {
+          "own": "콘솔 전용",
+          "own_description": "멤버는 여기에 등록한 클라이언트를 통해 {$provider}로 로그인합니다.",
+          "site": "독자용과 공통",
+          "site_description": "멤버는 독자와 같은 클라이언트를 통해 {$provider}로 로그인합니다. 아래 콜백 URL을 그 클라이언트에 등록해 주세요.",
+          "none": "표시되지 않음",
+          "none_description": "{$provider} 클라이언트가 없어 콘솔 로그인 화면에 {$provider}가 표시되지 않습니다."
+        },
+        "google_callback_url_description": "Google Cloud 콘솔에서 이 콘솔이 사용하는 유형이 웹 애플리케이션인 OAuth 클라이언트의 승인된 리디렉션 URI에 이 주소를 추가해 주세요. Google은 등록된 주소로만 멤버를 돌려보냅니다.",
+        "microsoft_callback_url_description": "Microsoft Entra 관리 센터에서 이 콘솔이 사용하는 앱 등록의 인증에 있는 웹 플랫폼의 리디렉션 URI에 이 주소를 추가하고, 암시적 허용 및 하이브리드 흐름에서 ID 토큰을 선택해 주세요. Microsoft는 등록된 주소로만 멤버를 돌려보냅니다.",
+        "google_client_id": "클라이언트 ID",
+        "google_client_id_description": "이 콘솔 전용으로 만든, 유형이 웹 애플리케이션인 OAuth 클라이언트의 클라이언트 ID입니다. Google Cloud 콘솔에서 확인할 수 있습니다.",
+        "microsoft_client_id_description": "이 콘솔 전용으로 만든 앱 등록의 개요에 표시되는 애플리케이션(클라이언트) ID입니다. Microsoft Entra 관리 센터에서 확인할 수 있습니다.",
+        "directory_id": "디렉터리(테넌트) ID",
+        "directory_id_description": "같은 개요에 표시되는 디렉터리(테넌트) ID입니다. 이 디렉터리의 계정으로만 콘솔에 로그인할 수 있습니다. 다른 디렉터리의 계정을 연결한 멤버는 다시 연결해야 합니다.",
+        "directory_id_invalid": "디렉터리(테넌트) ID는 Microsoft Entra 관리 센터에 표시되는 값을 66666666-7777-8888-9999-000000000000과 같은 형식으로 입력하세요.",
+        "submit": "클라이언트 저장",
+        "saved": "클라이언트를 저장했습니다.",
+        "removed": "클라이언트를 삭제했습니다.",
+        "remove": "삭제",
+        "remove_title": "{$provider} 클라이언트를 삭제할까요?",
+        "remove_description": "콘솔이 독자용 {$provider} 클라이언트를 사용하게 됩니다. 독자용 클라이언트가 없으면 멤버가 더 이상 {$provider}로 이 콘솔에 로그인할 수 없으며, 비밀번호가 없는 멤버는 먼저 로그인 화면에서 비밀번호를 설정해야 합니다.",
+        "load_failed": "콘솔 로그인용 클라이언트를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "save_failed": "콘솔 로그인용 클라이언트를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        "save_conflict": "이 페이지를 열어 둔 사이에 다른 곳에서 설정이 변경되어 저장하지 않았습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.",
+        "revision_invalid": "페이지를 새로 고친 뒤 저장해 주세요."
+      },
       "google_tag": {
         "description": "여기에 입력한 ID의 Google 태그를 독자가 로그인하거나 결제하는 페이지를 제외한 사이트의 각 페이지에서 불러옵니다. 두 ID를 모두 비우면 태그를 불러오지 않습니다.",
         "measurement_id": "GA4 측정 ID",
@@ -5140,7 +5207,7 @@
       "app_links_description": "이 테넌트의 링크가 열리는 Android 및 iOS 앱을 관리합니다.",
       "app_links_error": "앱 링크 설정을 표시할 수 없습니다",
       "sign_in_title": "로그인",
-      "sign_in_description": "이 테넌트의 독자가 로그인에 사용할 수 있는 Apple, Google 및 Microsoft 계정을 관리합니다.",
+      "sign_in_description": "이 테넌트의 독자가 로그인에 사용할 수 있는 Apple, Google 및 Microsoft 계정과 멤버가 이 콘솔에 로그인할 때 사용할 수 있는 Google 및 Microsoft 계정을 관리합니다.",
       "sign_in_error": "로그인 방법 설정을 표시할 수 없습니다",
       "google_tag_title": "Google 태그",
       "google_tag_description": "이 테넌트의 사이트가 불러오는 Google 애널리틱스 및 Google 태그 관리자 태그를 관리합니다.",
@@ -6178,7 +6245,7 @@
     },
     "reauthentication": {
       "title": "본인 확인",
-      "description": "계속하려면 비밀번호를 입력하세요. 이런 변경은 로그인한 상태에서도 다시 확인합니다. 다른 사람이 내 세션으로 변경하지 못하게 하기 위해서입니다.",
+      "description": "이런 변경은 로그인한 상태에서도 다시 본인 확인을 합니다. 다른 사람이 내 세션으로 변경하지 못하게 하기 위해서입니다.",
       "required": "이 변경에는 본인 확인이 필요합니다.",
       "password_label": "비밀번호",
       "code_label": "또는 인증 앱의 확인 코드",
@@ -6190,6 +6257,18 @@
         "password_required": "비밀번호를 입력하세요.",
         "invalid_password": "비밀번호가 올바르지 않습니다.",
         "failed": "본인 확인을 하지 못했습니다. 다시 시도하세요."
+      },
+      "code_only_label": "인증 앱의 확인 코드",
+      "code_only_description": "복구 코드도 사용할 수 있습니다.",
+      "no_proof": "비밀번호가 없고 로그인에 사용하던 계정도 이 콘솔에서 더 이상 제공되지 않아 본인 확인을 할 수 없습니다. 로그인 화면에서 비밀번호를 설정한 뒤 다시 시도해 주세요.",
+      "provider": {
+        "waiting": "열린 창에서 {$provider} 로그인을 완료해 주세요.",
+        "blocked": "브라우저가 창을 차단했습니다. 이 사이트의 팝업을 허용한 뒤 다시 시도해 주세요.",
+        "unconfirmed": "연결된 {$provider} 계정이 아닙니다. 연결된 계정으로 로그인해 주세요."
+      },
+      "window": {
+        "confirmed": "본인 확인이 완료되었습니다. 이 창을 닫고 콘솔로 돌아가 주세요.",
+        "unconfirmed": "본인 확인이 되지 않았습니다. 이 창을 닫고 콘솔에서 다시 시도해 주세요."
       }
     },
     "translations": {

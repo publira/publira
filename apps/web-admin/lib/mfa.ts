@@ -19,7 +19,6 @@ import {
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
-import { parseInstant } from "@publira/utils";
 import type { CachedRead } from "@publira/utils/cached-read";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
@@ -32,11 +31,8 @@ import {
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
-
-export interface AdminMfaSession {
-  accessToken: string;
-  expiresAt: Temporal.Instant;
-}
+import { toAdminSession } from "./session-cookie";
+import type { AdminSession } from "./session-cookie";
 
 /** A passkey the signed-in account registered for the console. */
 export interface AdminPasskey {
@@ -66,7 +62,7 @@ export type GetAdminMfaStatusResult =
 export type AdminMfaVerifyResult =
   | {
       ok: true;
-      session: AdminMfaSession;
+      session: AdminSession;
       recoveryCodeUsed: boolean;
       remainingRecoveryCodes: number;
     }
@@ -81,7 +77,7 @@ export type AdminMfaEnrollmentConfirmResult =
       ok: true;
       recoveryCodes: string[];
       /** Set only when a challenge finished the login rather than a session. */
-      session: AdminMfaSession | null;
+      session: AdminSession | null;
     }
   | { ok: false; message: string; challengeExpired: boolean };
 
@@ -102,7 +98,7 @@ export type AdminPasskeyConfirmationStartResult =
   | { ok: false; message: string };
 
 export type AdminPasskeyVerifyResult =
-  | { ok: true; session: AdminMfaSession }
+  | { ok: true; session: AdminSession }
   | { ok: false; message: string; challengeExpired: boolean };
 
 export type AdminPasskeyRegistrationResult =
@@ -113,7 +109,7 @@ export type AdminPasskeyRegistrationResult =
       /** Empty when the account already held unused recovery codes. */
       recoveryCodes: string[];
       /** Set only when a challenge finished the login rather than a session. */
-      session: AdminMfaSession | null;
+      session: AdminSession | null;
     }
   | { ok: false; message: string; challengeExpired: boolean };
 
@@ -140,21 +136,6 @@ export interface AdminMfaConfirmation {
   /** An assertion made over {@link beginAdminPasskeyConfirmation}. */
   passkeyCredentialJson: string;
 }
-
-/** A session the API issued, or `null` when it answered an unusable one. */
-const toMfaSession = (
-  token: string | undefined,
-  expiresAtRaw: string | undefined
-): AdminMfaSession | null => {
-  const accessToken = token?.trim() ?? "";
-  const expiresAt = parseInstant(expiresAtRaw ?? "");
-
-  if (!(accessToken && expiresAt)) {
-    return null;
-  }
-
-  return { accessToken, expiresAt };
-};
 
 /**
  * The wording for a refused code, or `null` when the failure was not about the
@@ -524,7 +505,7 @@ export const verifyAdminMfa = async (
       await withClientAddressHeaders()
     );
 
-    const session = toMfaSession(
+    const session = toAdminSession(
       response.accessToken?.token,
       response.accessToken?.expiresAt
     );
@@ -630,7 +611,7 @@ export const confirmAdminMfaEnrollment = async (
     return {
       ok: true,
       recoveryCodes: response.recoveryCodes,
-      session: toMfaSession(
+      session: toAdminSession(
         response.accessToken?.token,
         response.accessToken?.expiresAt
       ),
@@ -772,7 +753,7 @@ export const finishAdminPasskeyVerification = async (
       await withClientAddressHeaders()
     );
 
-    const session = toMfaSession(
+    const session = toAdminSession(
       response.accessToken?.token,
       response.accessToken?.expiresAt
     );
@@ -887,7 +868,7 @@ export const finishAdminPasskeyRegistration = async (
       ok: true,
       passkeyId: response.passkey?.id ?? "",
       recoveryCodes: response.recoveryCodes,
-      session: toMfaSession(
+      session: toAdminSession(
         response.accessToken?.token,
         response.accessToken?.expiresAt
       ),

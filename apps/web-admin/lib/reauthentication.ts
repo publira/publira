@@ -20,19 +20,32 @@ import type { Locale } from "@publira/i18n";
 import { parseInstant } from "@publira/utils";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import {
+  confirmingProviders,
+  getMyIdentities,
+  hasIdTokenViolation,
+} from "./identities";
 import { getMessagesFor } from "./messages";
 import { confirmationRejectionMessage } from "./mfa";
 import type { AdminMfaConfirmation } from "./mfa";
+import type { ReauthenticationOutcome } from "./reauthentication-channel";
 import { getAccessToken } from "./session";
+import type { ConsoleSignInProvider } from "./sign-in-provider";
+import { getSignInClients, toIdTokenMessage } from "./sign-in-providers";
+import type { ProviderIdToken } from "./sign-in-providers";
 import { writeStepUpCookie } from "./step-up";
 
-/**
- * What the operator can prove themselves with besides the password, which
- * every console account has.
- */
+/** What the operator can prove themselves with. */
 export interface ReauthenticationFactors {
   authenticator: boolean;
   passkey: boolean;
+  /**
+   * False for an operator who accepted their invitation with a provider
+   * account and has set no password since.
+   */
+  password: boolean;
+  /** The linked providers that sign them in to the console. */
+  providers: ConsoleSignInProvider[];
 }
 
 /**
@@ -70,14 +83,13 @@ export const rethrowReauthenticationRequiredRpcError = (
 };
 
 /**
- * The factors the account holds, for the dialog to offer beside the password.
- * A read that fails leaves the password alone on offer, which every account
- * can answer with, so the operator is not stopped by it.
+ * The second factors the account holds. A read that fails leaves the other
+ * proofs on offer, so the operator is not stopped by it.
  */
-const readReauthenticationFactors = async (
+const readSecondFactors = async (
   tenantId: string,
   sessionToken: string
-): Promise<ReauthenticationFactors> => {
+): Promise<Pick<ReauthenticationFactors, "authenticator" | "passkey">> => {
   try {
     const [status, { passkeys }] = await Promise.all([
       apiClient.auth.getMfaStatus(
@@ -97,6 +109,30 @@ const readReauthenticationFactors = async (
 
     return { authenticator: false, passkey: false };
   }
+};
+
+/**
+ * The proofs the dialog offers. When the linked accounts cannot be read, the
+ * password is offered: most operators have one, and an empty dialog would
+ * leave no way on.
+ */
+const readReauthenticationFactors = async (
+  tenantId: string,
+  sessionToken: string
+): Promise<ReauthenticationFactors> => {
+  const [secondFactors, clients, identities] = await Promise.all([
+    readSecondFactors(tenantId, sessionToken),
+    getSignInClients(tenantId),
+    getMyIdentities(tenantId),
+  ]);
+
+  return identities.ok
+    ? {
+        ...secondFactors,
+        password: identities.hasPassword,
+        providers: confirmingProviders(identities.identities, clients),
+      }
+    : { ...secondFactors, password: true, providers: [] };
 };
 
 /**
@@ -142,6 +178,37 @@ export type ReauthenticateAdminResult =
   | { ok: false; message: string; fieldErrors?: { password?: string } };
 
 /**
+ * Send one proof to the API and keep the step-up token it earns, or answer
+ * `false` when the API returned no usable one. A refusal is thrown.
+ */
+const earnStepUp = async (
+  tenantId: string,
+  proof: ReauthenticateAdminInput | { identity: ProviderIdToken },
+  accessToken: string
+): Promise<boolean> => {
+  const response = await apiClient.auth.reauthenticate(
+    {
+      tenant: { tenantId },
+      ...("identity" in proof
+        ? { identity: toIdTokenMessage(proof.identity) }
+        : proof),
+    },
+    withSessionHeaders(accessToken)
+  );
+
+  const token = response.stepUpToken?.token.trim() ?? "";
+  const expiresAt = parseInstant(response.stepUpToken?.expiresAt ?? "");
+
+  if (!(token && expiresAt)) {
+    return false;
+  }
+
+  await writeStepUpCookie({ expiresAt, token });
+
+  return true;
+};
+
+/**
  * Prove the operator again, with their password or one of their second
  * factors, and keep the step-up token it earns for the operations that ask
  * for one.
@@ -163,31 +230,9 @@ export const reauthenticateAdmin = async (
   }
 
   try {
-    const response = await apiClient.auth.reauthenticate(
-      {
-        confirmation:
-          "confirmation" in input
-            ? {
-                code: input.confirmation.code,
-                passkeyCredentialJson: input.confirmation.passkeyCredentialJson,
-              }
-            : undefined,
-        password: "password" in input ? input.password : "",
-        tenant: { tenantId },
-      },
-      withSessionHeaders(sessionToken)
-    );
-
-    const token = response.stepUpToken?.token.trim() ?? "";
-    const expiresAt = parseInstant(response.stepUpToken?.expiresAt ?? "");
-
-    if (!(token && expiresAt)) {
-      return { message: t("admin.reauthentication.errors.failed"), ok: false };
-    }
-
-    await writeStepUpCookie({ expiresAt, token });
-
-    return { ok: true };
+    return (await earnStepUp(tenantId, input, sessionToken))
+      ? { ok: true }
+      : { message: t("admin.reauthentication.errors.failed"), ok: false };
   } catch (error) {
     // A refused code or passkey is `unauthenticated`, as a session that is
     // gone is, so the reason is read before anything signs the operator out.
@@ -218,5 +263,30 @@ export const reauthenticateAdmin = async (
       ),
       ok: false,
     };
+  }
+};
+
+/**
+ * Prove the operator again with a fresh sign-in to a provider account that
+ * signs them in to the console. `accessToken` is their session, which the
+ * provider's answer does not carry.
+ *
+ * **Route Handlers only**, since it writes the cookie for the answer to a
+ * sign-in that left the console.
+ */
+export const reauthenticateWithProvider = async (
+  tenantId: string,
+  identity: ProviderIdToken,
+  accessToken: string
+): Promise<ReauthenticationOutcome> => {
+  try {
+    return (await earnStepUp(tenantId, { identity }, accessToken))
+      ? "confirmed"
+      : "failed";
+  } catch (error) {
+    rethrowUnauthenticatedRpcError(error);
+    rethrowUnclassifiedRpcError(error);
+
+    return hasIdTokenViolation(error, "identity") ? "unconfirmed" : "failed";
   }
 };

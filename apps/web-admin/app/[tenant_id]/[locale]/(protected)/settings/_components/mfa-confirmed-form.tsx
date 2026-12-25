@@ -12,7 +12,7 @@ import type {
 import { beginAccountPasskeyConfirmationAction } from "../_lib/mfa-actions";
 
 /**
- * A form whose Action changes the account's second factors, so that an
+ * A form whose Action takes one of the account's second factors, so that an
  * `MfaConfirmationField` among its children left empty is answered by one of
  * the account's passkeys before the Action runs.
  */
