@@ -722,7 +722,7 @@ func TestAdminPasskeyRegistrationWaitsForARemovalOfTheLastFactor(t *testing.T) {
 	}
 	finished := make(chan result, 1)
 	go func() {
-		resp, err := env.authClient().FinishPasskeyRegistration(ctx, &publiraadminv1.AdminAuthServiceFinishPasskeyRegistrationRequest{
+		resp, err := env.authClient().FinishPasskeyRegistration(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.AdminAuthServiceFinishPasskeyRegistrationRequest{
 			Tenant:         tenant.tenantContext(),
 			CredentialJson: credential,
 			Confirmation:   confirmation,
