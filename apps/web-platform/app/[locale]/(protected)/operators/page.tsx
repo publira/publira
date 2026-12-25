@@ -5,6 +5,7 @@ import { LinkButton } from "@publira/ui-components/button";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { encodePath } from "@publira/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -154,7 +155,9 @@ const OperatorsContent = async ({
                     >
                       <LinkButton
                         render={
-                          <Link href={`/operators/${operator.publicId}`} />
+                          <Link
+                            href={encodePath("operators", operator.publicId)}
+                          />
                         }
                         size="sm"
                         variant="outline"

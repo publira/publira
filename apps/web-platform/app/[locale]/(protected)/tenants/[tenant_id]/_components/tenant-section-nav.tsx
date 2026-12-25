@@ -1,5 +1,6 @@
 import { LinkButton } from "@publira/ui-components/button";
 import { SkeletonButton } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -17,7 +18,7 @@ export const TenantSectionNav = ({
   <div className="flex flex-wrap gap-2">
     <Suspense fallback={<SkeletonButton className="w-24" />}>
       <LinkButton
-        render={<Link href={`/tenants/${tenantId}`} />}
+        render={<Link href={encodePath("tenants", tenantId)} />}
         variant={current === "detail" ? "default" : "outline"}
       >
         <Message message="platform.tenants.section_basic" />
@@ -25,7 +26,7 @@ export const TenantSectionNav = ({
     </Suspense>
     <Suspense fallback={<SkeletonButton className="w-24" />}>
       <LinkButton
-        render={<Link href={`/tenants/${tenantId}/members`} />}
+        render={<Link href={encodePath("tenants", tenantId, "members")} />}
         variant={current === "members" ? "default" : "outline"}
       >
         <Message message="platform.tenants.members_nav" />

@@ -1,5 +1,5 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { cn } from "@publira/utils";
+import { cn, encodePath } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -82,7 +82,10 @@ const InvitationTarget = ({ log }: { log: PlatformAuditLogSummary }) => (
       </Suspense>
     </p>
     {log.tenantId ? (
-      <Link className={linkClassName} href={`/tenants/${log.tenantId}`}>
+      <Link
+        className={linkClassName}
+        href={encodePath("tenants", log.tenantId)}
+      >
         {log.tenantName || log.tenantId}
       </Link>
     ) : null}
@@ -104,7 +107,10 @@ const ExportTarget = ({ log }: { log: PlatformAuditLogSummary }) => (
       </Suspense>
     </p>
     {log.tenantId ? (
-      <Link className={linkClassName} href={`/tenants/${log.tenantId}`}>
+      <Link
+        className={linkClassName}
+        href={encodePath("tenants", log.tenantId)}
+      >
         {log.tenantName || log.tenantId}
       </Link>
     ) : null}
@@ -115,7 +121,10 @@ const ExportTarget = ({ log }: { log: PlatformAuditLogSummary }) => (
 export const AuditLogTarget = ({ log }: { log: PlatformAuditLogSummary }) => {
   if (log.targetPublicId && log.targetType === "operator") {
     return (
-      <Link className={linkClassName} href={`/operators/${log.targetPublicId}`}>
+      <Link
+        className={linkClassName}
+        href={encodePath("operators", log.targetPublicId)}
+      >
         {log.targetName || log.targetPublicId}
       </Link>
     );
@@ -123,7 +132,10 @@ export const AuditLogTarget = ({ log }: { log: PlatformAuditLogSummary }) => {
 
   if (log.targetPublicId && log.targetType === "user") {
     return (
-      <Link className={linkClassName} href={`/users/${log.targetPublicId}`}>
+      <Link
+        className={linkClassName}
+        href={encodePath("users", log.targetPublicId)}
+      >
         {log.targetName || log.targetPublicId}
       </Link>
     );
@@ -139,7 +151,10 @@ export const AuditLogTarget = ({ log }: { log: PlatformAuditLogSummary }) => {
 
   if (log.tenantId) {
     return (
-      <Link className={linkClassName} href={`/tenants/${log.tenantId}`}>
+      <Link
+        className={linkClassName}
+        href={encodePath("tenants", log.tenantId)}
+      >
         {log.targetName || log.tenantName || log.tenantId}
       </Link>
     );
@@ -147,7 +162,10 @@ export const AuditLogTarget = ({ log }: { log: PlatformAuditLogSummary }) => {
 
   if (log.targetPublicId && log.targetType === "tenant") {
     return (
-      <Link className={linkClassName} href={`/tenants/${log.targetPublicId}`}>
+      <Link
+        className={linkClassName}
+        href={encodePath("tenants", log.targetPublicId)}
+      >
         {log.targetName || log.targetPublicId}
       </Link>
     );

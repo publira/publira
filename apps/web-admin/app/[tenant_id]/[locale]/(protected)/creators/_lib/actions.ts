@@ -2,6 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { encodePath } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -24,6 +25,7 @@ import {
   flagOneFormSchema,
   optionalCropRectFormSchema,
   optionalTrimmedString,
+  requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
@@ -135,7 +137,7 @@ export const createCreatorAction = async (
 
   updateTag(`creators-${tenantId}`);
 
-  redirect(`/creators/${result.creator.publicId}?created=1`);
+  redirect(`${encodePath("creators", result.creator.publicId)}?created=1`);
 };
 
 export const updateCreatorAction = async (
@@ -208,7 +210,7 @@ const deleteCreatorSchema = async (locale: Locale) => {
     id: requiredRecordId(t("admin.creators.validation.id_missing")),
     // Compared as it was typed, as the dialog compares it.
     nameConfirmation: z.string().catch(""),
-    publicId: requiredTrimmedString(t("admin.creators.validation.id_missing")),
+    publicId: requiredPublicId(t("admin.creators.validation.id_missing")),
     tenantId: requiredTrimmedString(
       t("admin.creators.validation.tenant_missing")
     ),
@@ -289,7 +291,7 @@ const creatorAccountSchema = async (locale: Locale) => {
     creatorId: requiredRecordId(
       t("admin.creators.accounts.validation.creator_missing")
     ),
-    creatorPublicId: requiredTrimmedString(
+    creatorPublicId: requiredPublicId(
       t("admin.creators.accounts.validation.creator_missing")
     ),
     readerId: requiredRecordId(

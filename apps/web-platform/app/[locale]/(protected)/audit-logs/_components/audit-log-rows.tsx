@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { Badge } from "@publira/ui-components/badge";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -51,7 +51,7 @@ export const AuditLogRows = ({
             {log.actorUserPublicId ? (
               <Link
                 className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-                href={`/operators/${log.actorUserPublicId}`}
+                href={encodePath("operators", log.actorUserPublicId)}
               >
                 {log.actorName || log.actorUserPublicId}
               </Link>

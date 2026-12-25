@@ -7,7 +7,7 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDate } from "@publira/utils";
+import { encodePath, formatDate } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -161,7 +161,7 @@ const MemberTable = ({
               their reader page is where the account is suspended or deleted. */}
             <Link
               className="font-medium underline-offset-4 hover:underline"
-              href={`/readers/${member.publicId}`}
+              href={encodePath("readers", member.publicId)}
             >
               {member.name || member.publicId}
             </Link>

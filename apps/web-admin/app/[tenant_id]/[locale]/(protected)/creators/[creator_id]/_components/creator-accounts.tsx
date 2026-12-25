@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDate } from "@publira/utils";
+import { encodePath, formatDate } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -83,7 +83,7 @@ export const CreatorAccounts = ({
               <Table.Cell>
                 <Link
                   className="font-medium underline-offset-4 hover:underline"
-                  href={`/readers/${account.publicId}`}
+                  href={encodePath("readers", account.publicId)}
                 >
                   {account.name || account.publicId}
                 </Link>

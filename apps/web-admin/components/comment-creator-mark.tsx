@@ -1,5 +1,6 @@
 import { Badge } from "@publira/ui-components/badge";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -38,7 +39,7 @@ export const CommentCreatorMark = ({
       {creator.publicId ? (
         <Link
           className="underline-offset-4 hover:underline"
-          href={`/creators/${creator.publicId}`}
+          href={encodePath("creators", creator.publicId)}
         >
           {name}
         </Link>

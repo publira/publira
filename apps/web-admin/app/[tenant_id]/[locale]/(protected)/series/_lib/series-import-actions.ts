@@ -5,10 +5,11 @@ import { z } from "zod";
 
 import { verifyAdminSession } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
+import { requiredPublicId } from "#lib/form-schemas";
 import { seriesImportCacheTags } from "#lib/series-import";
 
 const importedSeriesSchema = z.object({
-  seriesPublicId: z.string().trim().min(1),
+  seriesPublicId: requiredPublicId(),
   tenantId: z.string().trim().min(1),
 });
 

@@ -6,7 +6,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
-import { formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime } from "@publira/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -203,7 +203,9 @@ const CampaignBannerRow = ({
     <div className="flex flex-wrap items-start gap-2">
       <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
         <LinkButton
-          render={<Link href={`/campaign-banners/${banner.publicId}`} />}
+          render={
+            <Link href={encodePath("campaign-banners", banner.publicId)} />
+          }
           size="sm"
           variant="outline"
         >
@@ -244,7 +246,7 @@ const ReadOnlyCampaignBannerRow = ({
     />
     <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
       <LinkButton
-        render={<Link href={`/campaign-banners/${banner.publicId}`} />}
+        render={<Link href={encodePath("campaign-banners", banner.publicId)} />}
         size="sm"
         variant="outline"
       >

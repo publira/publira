@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime, parseInstant } from "@publira/utils";
+import { encodePath, formatDateTime, parseInstant } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -355,7 +355,7 @@ const CommentListBody = ({
                   ) : (
                     <Link
                       className="font-medium underline-offset-4 hover:underline"
-                      href={`/readers/${comment.authorPublicId}`}
+                      href={encodePath("readers", comment.authorPublicId)}
                     >
                       {comment.authorName || comment.authorPublicId}
                     </Link>
@@ -371,7 +371,12 @@ const CommentListBody = ({
               <div className="grid gap-0.5">
                 <Link
                   className="font-medium underline-offset-4 hover:underline"
-                  href={`/series/${comment.seriesPublicId}/episodes/${comment.episodePublicId}`}
+                  href={encodePath(
+                    "series",
+                    comment.seriesPublicId,
+                    "episodes",
+                    comment.episodePublicId
+                  )}
                 >
                   {comment.episodeTitle || comment.episodePublicId}
                 </Link>

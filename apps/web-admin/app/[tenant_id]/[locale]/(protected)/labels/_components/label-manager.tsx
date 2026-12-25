@@ -4,6 +4,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { encodePath } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -102,7 +103,9 @@ const LabelListBody = async ({
               <div className="flex flex-wrap gap-2">
                 <Suspense fallback={<SkeletonButton className="w-40" />}>
                   <LinkButton
-                    render={<Link href={`/labels/${label.publicId}`} />}
+                    render={
+                      <Link href={encodePath("labels", label.publicId)} />
+                    }
                     variant="outline"
                   >
                     {canEdit ? (

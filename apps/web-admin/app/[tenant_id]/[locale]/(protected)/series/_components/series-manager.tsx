@@ -9,7 +9,7 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
@@ -505,7 +505,7 @@ const SeriesListBody = ({
               <div className="flex flex-wrap gap-2">
                 <Suspense fallback={<SkeletonButton className="w-40" />}>
                   <LinkButton
-                    href={`/series/${item.publicId}`}
+                    href={encodePath("series", item.publicId)}
                     variant="outline"
                   >
                     {canEdit ? (
@@ -517,7 +517,7 @@ const SeriesListBody = ({
                 </Suspense>
                 <Suspense fallback={<SkeletonButton className="w-40" />}>
                   <LinkButton
-                    href={`/series/${item.publicId}/episodes`}
+                    href={encodePath("series", item.publicId, "episodes")}
                     variant="outline"
                   >
                     <Message message="admin.series.episodes_action" />

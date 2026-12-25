@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -121,7 +121,10 @@ export const PromotionCodeRedemptions = async ({
                       {redemption.readerPublicId ? (
                         <Link
                           className="underline-offset-4 hover:underline"
-                          href={`/readers/${redemption.readerPublicId}`}
+                          href={encodePath(
+                            "readers",
+                            redemption.readerPublicId
+                          )}
                         >
                           {redemption.readerEmail || redemption.readerPublicId}
                         </Link>

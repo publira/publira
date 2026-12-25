@@ -34,7 +34,7 @@ describe("refreshAfterSeriesImportAction", () => {
 
   it("expires every tag the import may have made stale, for a signed-in operator", async () => {
     await refreshAfterSeriesImportAction({
-      seriesPublicId: "SERIES001",
+      seriesPublicId: "SeedSERSAAA1",
       tenantId: TENANT_ID,
     });
 
@@ -42,7 +42,7 @@ describe("refreshAfterSeriesImportAction", () => {
     expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockUpdateTag.mock.calls).toEqual([
       [`series-list-${TENANT_ID}`],
-      [`series-${TENANT_ID}-SERIES001`],
+      [`series-${TENANT_ID}-SeedSERSAAA1`],
     ]);
   });
 
@@ -61,7 +61,7 @@ describe("refreshAfterSeriesImportAction", () => {
 
     await expect(
       refreshAfterSeriesImportAction({
-        seriesPublicId: "SERIES001",
+        seriesPublicId: "SeedSERSAAA1",
         tenantId: TENANT_ID,
       })
     ).rejects.toThrow("NEXT_REDIRECT");
@@ -75,7 +75,7 @@ describe("refreshAfterSeriesImportAction", () => {
 
     await expect(
       refreshAfterSeriesImportAction({
-        seriesPublicId: "SERIES001",
+        seriesPublicId: "SeedSERSAAA1",
         tenantId: TENANT_ID,
       })
     ).rejects.toThrow("cross-origin request");

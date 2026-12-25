@@ -6,6 +6,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { encodePath } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -238,7 +239,12 @@ export const ReaderTickets = async ({
                   <div className="grid gap-0.5">
                     <Link
                       className="font-medium underline-offset-4 hover:underline"
-                      href={`/series/${ticket.seriesPublicId}/episodes/${ticket.episodePublicId}`}
+                      href={encodePath(
+                        "series",
+                        ticket.seriesPublicId,
+                        "episodes",
+                        ticket.episodePublicId
+                      )}
                     >
                       {ticket.episodeTitle || ticket.episodePublicId}
                     </Link>

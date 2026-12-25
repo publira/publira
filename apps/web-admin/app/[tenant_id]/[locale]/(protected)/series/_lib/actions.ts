@@ -3,7 +3,7 @@
 import { getLocales } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toInstantIsoString } from "@publira/utils";
+import { encodePath, toInstantIsoString } from "@publira/utils";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -29,6 +29,7 @@ import {
   optionalCropRectFormSchema,
   optionalTrimmedString,
   recordIdListFormSchema,
+  requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
   spreadStartPageFormSchema,
@@ -270,7 +271,7 @@ const seriesEyeCatchSchema = async (locale: Locale) => {
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
     eyeCatchImage: imageFile.optional(),
     id: requiredRecordId(t("admin.series.validation.id_missing")),
-    publicId: requiredTrimmedString(t("admin.series.validation.id_missing")),
+    publicId: requiredPublicId(t("admin.series.validation.id_missing")),
     tenantId: requiredTrimmedString(
       t("admin.series.validation.tenant_missing")
     ),
@@ -421,7 +422,7 @@ export const createSeriesAction = async (
   updateTag(seriesListCacheTag(parsed.data.tenantId));
   updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
 
-  redirect(`/series/${result.series.publicId}?created=1`);
+  redirect(`${encodePath("series", result.series.publicId)}?created=1`);
 };
 
 export const updateSeriesAction = async (
@@ -514,7 +515,7 @@ export const updateSeriesAction = async (
 
   redirect(
     translationEditPath(
-      `/series/${result.series.publicId}`,
+      encodePath("series", result.series.publicId),
       parsed.data.translationLocale,
       "updated"
     )
@@ -618,7 +619,7 @@ const deleteTranslationSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    publicId: requiredTrimmedString(t("admin.series.validation.id_missing")),
+    publicId: requiredPublicId(t("admin.series.validation.id_missing")),
     tenantId: requiredTrimmedString(
       t("admin.series.validation.tenant_missing")
     ),
@@ -691,7 +692,11 @@ export const deleteSeriesTranslationAction = async (
   updateTag(promotionCodesCacheTag(tenantId));
 
   redirect(
-    translationEditPath(`/series/${publicId}`, undefined, "translation_deleted")
+    translationEditPath(
+      encodePath("series", publicId),
+      undefined,
+      "translation_deleted"
+    )
   );
 };
 
@@ -700,7 +705,7 @@ const deleteSeriesSchema = async (locale: Locale) => {
 
   return z.object({
     id: requiredRecordId(t("admin.series.validation.id_missing")),
-    publicId: requiredTrimmedString(t("admin.series.validation.id_missing")),
+    publicId: requiredPublicId(t("admin.series.validation.id_missing")),
     tenantId: requiredTrimmedString(
       t("admin.series.validation.tenant_missing")
     ),
@@ -891,9 +896,7 @@ const waitFreeSettingsSchema = async (locale: Locale) => {
       hoursOptions
     ),
     seriesId: requiredRecordId(t("admin.series.validation.id_missing")),
-    seriesPublicId: requiredTrimmedString(
-      t("admin.series.validation.id_missing")
-    ),
+    seriesPublicId: requiredPublicId(t("admin.series.validation.id_missing")),
     tenantId: requiredTrimmedString(
       t("admin.series.validation.tenant_missing")
     ),
@@ -946,7 +949,7 @@ export const updateSeriesWaitFreeSettingsAction = async (
 
   updateTag(seriesWaitFreeSettingsCacheTag(tenantId, seriesId));
 
-  redirect(`/series/${encodeURIComponent(seriesPublicId)}?wait_free_updated=1`);
+  redirect(`${encodePath("series", seriesPublicId)}?wait_free_updated=1`);
 };
 
 const freeAfterSettingsSchema = async (locale: Locale) => {
@@ -965,9 +968,7 @@ const freeAfterSettingsSchema = async (locale: Locale) => {
       { max: MAX_FREE_AFTER_EXCLUDED_LATEST_COUNT, min: 0 }
     ),
     seriesId: requiredRecordId(t("admin.series.validation.id_missing")),
-    seriesPublicId: requiredTrimmedString(
-      t("admin.series.validation.id_missing")
-    ),
+    seriesPublicId: requiredPublicId(t("admin.series.validation.id_missing")),
     tenantId: requiredTrimmedString(
       t("admin.series.validation.tenant_missing")
     ),
@@ -1022,7 +1023,5 @@ export const updateSeriesFreeAfterSettingsAction = async (
   // episode screens list.
   updateTag(episodeFreeWindowsCacheTag(tenantId));
 
-  redirect(
-    `/series/${encodeURIComponent(seriesPublicId)}?free_after_updated=1`
-  );
+  redirect(`${encodePath("series", seriesPublicId)}?free_after_updated=1`);
 };

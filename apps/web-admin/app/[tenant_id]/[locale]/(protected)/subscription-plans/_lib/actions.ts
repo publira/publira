@@ -2,6 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { encodePath } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -167,7 +168,9 @@ export const createSubscriptionPlanAction = async (
   updateTag(subscriptionPlansCacheTag(parsed.data.tenantId));
 
   // The plan exists, so staying on this form would only invite a second one.
-  redirect(`/subscription-plans/${result.plan.publicId}?created=1`);
+  redirect(
+    `${encodePath("subscription-plans", result.plan.publicId)}?created=1`
+  );
 };
 
 /** Saves the plan the edit screen submitted, every field together. */

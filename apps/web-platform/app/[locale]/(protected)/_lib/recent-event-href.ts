@@ -1,3 +1,5 @@
+import { encodePath } from "@publira/utils";
+
 import type { PlatformDashboardRecentEvent } from "#lib/dashboard";
 
 /**
@@ -15,15 +17,15 @@ export const buildRecentEventHref = (
 
   switch (event.eventType) {
     case "tenant_created": {
-      return `/tenants/${event.target}`;
+      return encodePath("tenants", event.target);
     }
 
     case "operator_role_granted": {
-      return `/operators/${event.target}`;
+      return encodePath("operators", event.target);
     }
 
     case "end_user_created": {
-      return `/users/${event.target}`;
+      return encodePath("users", event.target);
     }
 
     default: {

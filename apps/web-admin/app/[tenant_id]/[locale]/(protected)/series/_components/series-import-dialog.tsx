@@ -4,6 +4,7 @@ import { Button, LinkButton } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
+import { encodePath } from "@publira/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -224,7 +225,11 @@ const SeriesImportForm = ({
         </div>
         <Dialog.Footer>
           <LinkButton
-            render={<Link href={`/series/${step.seriesPublicId}/episodes`} />}
+            render={
+              <Link
+                href={encodePath("series", step.seriesPublicId, "episodes")}
+              />
+            }
             variant="outline"
           >
             {t("admin.series.import.open_series")}

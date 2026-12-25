@@ -7,6 +7,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -125,7 +126,7 @@ const VolumeSummary = ({
 );
 
 const volumePath = (seriesPublicId: string, volume: VolumeItem): string =>
-  `/series/${seriesPublicId}/volumes/${volume.publicId}`;
+  encodePath("series", seriesPublicId, "volumes", volume.publicId);
 
 const VolumeRow = ({
   currency,

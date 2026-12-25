@@ -4,6 +4,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { encodePath } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -33,8 +34,8 @@ const toSectionHref = (href: string | undefined) =>
 
 const creditHref = ({ episode, series }: CreatorCreditItem) =>
   episode
-    ? `/series/${series.publicId}/episodes/${episode.publicId}`
-    : `/series/${series.publicId}`;
+    ? encodePath("series", series.publicId, "episodes", episode.publicId)
+    : encodePath("series", series.publicId);
 
 const creditKey = ({ episode, roleId, series }: CreatorCreditItem) =>
   `${series.id}:${episode?.id ?? ""}:${roleId}`;

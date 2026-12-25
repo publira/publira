@@ -155,7 +155,7 @@ const ACTIONS: {
   },
   {
     call: mockRenameAdminPasskey,
-    form: { name: "Phone", passkey_id: "PASSKEY00001", tenant_id: TENANT_ID },
+    form: { name: "Phone", passkey_id: "SeedPSKYAAA1", tenant_id: TENANT_ID },
     name: "renameAccountPasskeyAction",
     run: (actions, form) => actions.renameAccountPasskeyAction(null, form),
   },
@@ -163,7 +163,7 @@ const ACTIONS: {
     call: mockDeleteAdminPasskey,
     form: {
       confirmation_code: "123456",
-      passkey_id: "PASSKEY00001",
+      passkey_id: "SeedPSKYAAA1",
       tenant_id: TENANT_ID,
     },
     name: "deleteAccountPasskeyAction",
@@ -519,7 +519,7 @@ describe("finishAccountPasskeyRegistrationAction", () => {
   it("answers the stored passkey and its recovery codes, and drops the cached status", async () => {
     mockFinishAdminPasskeyRegistration.mockResolvedValueOnce({
       ok: true,
-      passkeyId: "PASSKEY00002",
+      passkeyId: "SeedPSKYAAA2",
       recoveryCodes: ["ABCDE-FGHJK"],
       session: null,
     });
@@ -538,7 +538,7 @@ describe("finishAccountPasskeyRegistrationAction", () => {
     ).resolves.toEqual({
       message: "The passkey has been added.",
       ok: true,
-      passkeyId: "PASSKEY00002",
+      passkeyId: "SeedPSKYAAA2",
       recoveryCodes: ["ABCDE-FGHJK"],
     });
     expect(mockFinishAdminPasskeyRegistration).toHaveBeenCalledWith(
@@ -563,7 +563,7 @@ describe("renameAccountPasskeyAction", () => {
         null,
         formData({
           name: " Phone ",
-          passkey_id: "PASSKEY00001",
+          passkey_id: "SeedPSKYAAA1",
           tenant_id: TENANT_ID,
         })
       )
@@ -573,7 +573,7 @@ describe("renameAccountPasskeyAction", () => {
     });
     expect(mockRenameAdminPasskey).toHaveBeenCalledWith(
       TENANT_ID,
-      "PASSKEY00001",
+      "SeedPSKYAAA1",
       "Phone",
       "en"
     );
@@ -593,7 +593,7 @@ describe("renameAccountPasskeyAction", () => {
     ],
   ])("refuses %s", async (_case, name, message) => {
     const { renameAccountPasskeyAction } = await import("./mfa-actions");
-    const form = { passkey_id: "PASSKEY00001", tenant_id: TENANT_ID };
+    const form = { passkey_id: "SeedPSKYAAA1", tenant_id: TENANT_ID };
 
     await expect(
       renameAccountPasskeyAction(
@@ -617,14 +617,14 @@ describe("deleteAccountPasskeyAction", () => {
         null,
         formData({
           confirmation_credential: '{"id":"assertion"}',
-          passkey_id: "PASSKEY00001",
+          passkey_id: "SeedPSKYAAA1",
           tenant_id: TENANT_ID,
         })
       )
     ).resolves.toEqual({ message: "The passkey has been removed.", ok: true });
     expect(mockDeleteAdminPasskey).toHaveBeenCalledWith(
       TENANT_ID,
-      "PASSKEY00001",
+      "SeedPSKYAAA1",
       { code: "", passkeyCredentialJson: '{"id":"assertion"}' },
       "en"
     );

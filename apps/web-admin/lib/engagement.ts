@@ -23,6 +23,7 @@ import {
 } from "@publira/api-client/errors";
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { Locale } from "@publira/i18n";
+import { encodePath } from "@publira/utils";
 
 import { apiClient, withSessionHeaders } from "./api-client";
 import {
@@ -907,7 +908,12 @@ const statsReportQuery = (
 
 const statsReportPath = (report: StatsExportReport): string =>
   report.kind === "drop_off"
-    ? `/analytics/episodes/${report.seriesPublicId}/${report.episodePublicId}`
+    ? encodePath(
+        "analytics",
+        "episodes",
+        report.seriesPublicId,
+        report.episodePublicId
+      )
     : `/analytics/${report.kind}`;
 
 /** The screen that shows a report over `period`, as its own links spell it. */

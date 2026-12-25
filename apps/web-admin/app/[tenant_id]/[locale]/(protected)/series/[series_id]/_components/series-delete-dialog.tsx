@@ -6,6 +6,7 @@ import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessageRegion } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
+import { encodePath } from "@publira/utils";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -35,7 +36,7 @@ const REFERENCE_LINKS: Record<
   }
 > = {
   episodes: {
-    href: (seriesPublicId) => `/series/${seriesPublicId}/episodes`,
+    href: (seriesPublicId) => encodePath("series", seriesPublicId, "episodes"),
     message: "admin.series.delete.view_episodes",
   },
   promotion_codes: {
@@ -47,7 +48,7 @@ const REFERENCE_LINKS: Record<
     message: "admin.series.delete.view_subscription_plans",
   },
   volumes: {
-    href: (seriesPublicId) => `/series/${seriesPublicId}/volumes`,
+    href: (seriesPublicId) => encodePath("series", seriesPublicId, "volumes"),
     message: "admin.series.delete.view_volumes",
   },
 };

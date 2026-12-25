@@ -2,6 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { encodePath } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
@@ -19,6 +20,7 @@ import { assertSameOrigin } from "#lib/csrf";
 import {
   isFormText,
   optionalRecordId,
+  requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
@@ -36,7 +38,7 @@ const contactMessageActionSchema = async (locale: Locale) => {
     contactMessageId: requiredRecordId(
       t("admin.contact_messages.validation.target_missing")
     ),
-    publicId: requiredTrimmedString(
+    publicId: requiredPublicId(
       t("admin.contact_messages.validation.target_missing")
     ),
     tenantId: requiredTrimmedString(
@@ -116,9 +118,7 @@ export const markContactMessageHandledAction = async (
     return outcome.state;
   }
 
-  redirect(
-    `/contact-messages/${encodeURIComponent(outcome.publicId)}?handled=1`
-  );
+  redirect(`${encodePath("contact-messages", outcome.publicId)}?handled=1`);
 };
 
 export const reopenContactMessageAction = async (
@@ -131,9 +131,7 @@ export const reopenContactMessageAction = async (
     return outcome.state;
   }
 
-  redirect(
-    `/contact-messages/${encodeURIComponent(outcome.publicId)}?reopened=1`
-  );
+  redirect(`${encodePath("contact-messages", outcome.publicId)}?reopened=1`);
 };
 
 const assignActionSchema = async (locale: Locale) => {
@@ -198,7 +196,7 @@ export const assignContactMessageAction = async (
 
   const flash = parsed.data.assigneeUserId ? "assigned" : "unassigned";
   redirect(
-    `/contact-messages/${encodeURIComponent(parsed.data.publicId)}?${flash}=1`
+    `${encodePath("contact-messages", parsed.data.publicId)}?${flash}=1`
   );
 };
 
@@ -271,7 +269,7 @@ export const updateContactMessageStaffNoteAction = async (
 
   const flash = parsed.data.staffNote ? "note_saved" : "note_cleared";
   redirect(
-    `/contact-messages/${encodeURIComponent(parsed.data.publicId)}?${flash}=1`
+    `${encodePath("contact-messages", parsed.data.publicId)}?${flash}=1`
   );
 };
 
@@ -345,7 +343,5 @@ export const replyToContactMessageAction = async (
     return { message: result.message, ok: false };
   }
 
-  redirect(
-    `/contact-messages/${encodeURIComponent(parsed.data.publicId)}?replied=1`
-  );
+  redirect(`${encodePath("contact-messages", parsed.data.publicId)}?replied=1`);
 };

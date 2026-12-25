@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as Identifier from "@publira/ui-components/identifier";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatBasisPoints, formatDateTime } from "@publira/utils";
+import { encodePath, formatBasisPoints, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -178,7 +178,7 @@ export const PurchaseDetail = async ({
             <div className="grid gap-0.5">
               <Link
                 className="font-medium underline-offset-4 hover:underline"
-                href={`/readers/${purchase.readerPublicId}`}
+                href={encodePath("readers", purchase.readerPublicId)}
               >
                 {purchase.readerName || purchase.readerPublicId}
               </Link>

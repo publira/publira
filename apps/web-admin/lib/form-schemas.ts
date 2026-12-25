@@ -54,6 +54,19 @@ export const requiredRecordId = (message: string): z.ZodType<string, unknown> =>
     .trim()
     .pipe(z.guid({ error: message }));
 
+const PUBLIC_ID_RE = /^[1-9A-HJ-NP-Za-km-z]{12}$/u;
+
+/**
+ * A record's public ID, as a hidden form field carries it: twelve Base58
+ * characters, as `server/internal/publicid` generates them. The Action builds
+ * the path it redirects to from this value, so any other value is refused with
+ * `message`.
+ */
+export const requiredPublicId = (
+  message?: string
+): z.ZodType<string, unknown> =>
+  z.string({ error: message }).trim().regex(PUBLIC_ID_RE, { error: message });
+
 export const optionalTrimmedString = (
   maxLength = 255,
   message?: string

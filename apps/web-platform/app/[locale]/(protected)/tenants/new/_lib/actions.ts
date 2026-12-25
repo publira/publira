@@ -3,6 +3,7 @@
 import type { Locale } from "@publira/i18n";
 import { getLocales } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { encodePath } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -107,7 +108,7 @@ export const createTenantAction = async (
   updateTag(platformAuditLogsCacheTag);
 
   if (result.publicId?.trim()) {
-    redirect(`/tenants/${result.publicId}`);
+    redirect(encodePath("tenants", result.publicId));
   }
 
   redirect("/tenants");

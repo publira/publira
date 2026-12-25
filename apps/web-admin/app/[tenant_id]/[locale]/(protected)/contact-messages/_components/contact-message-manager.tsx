@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -55,7 +55,7 @@ const ContactMessageSender = ({ message }: { message: ContactMessageItem }) => {
   return (
     <Link
       className="underline-offset-4 hover:underline"
-      href={`/readers/${message.senderPublicId}`}
+      href={encodePath("readers", message.senderPublicId)}
     >
       {message.senderName || message.senderPublicId}
     </Link>
@@ -182,7 +182,7 @@ const ContactMessageListBody = ({
               <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
                 <Link
                   className="font-medium underline-offset-4 hover:underline"
-                  href={`/contact-messages/${message.publicId}`}
+                  href={encodePath("contact-messages", message.publicId)}
                 >
                   {message.subject || (
                     <Message message="admin.contact_messages.subject_none" />

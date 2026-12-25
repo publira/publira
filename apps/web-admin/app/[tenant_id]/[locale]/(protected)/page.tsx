@@ -12,7 +12,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatCount, formatDateTime } from "@publira/utils";
+import { encodePath, formatCount, formatDateTime } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -59,7 +59,12 @@ const getQueueStatusTone = (status: "draft" | "scheduled") => {
 const QueueEpisodeLink = ({ item }: { item: DashboardQueueItem }) => (
   <Link
     className="underline-offset-4 hover:underline"
-    href={`/series/${item.seriesPublicId}/episodes/${item.episodePublicId}`}
+    href={encodePath(
+      "series",
+      item.seriesPublicId,
+      "episodes",
+      item.episodePublicId
+    )}
     prefetch={false}
   >
     {item.episodeTitle}

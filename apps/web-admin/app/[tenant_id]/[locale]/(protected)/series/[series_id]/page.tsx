@@ -9,6 +9,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -471,7 +472,9 @@ const EditSeriesFormData = async ({
     <div className="grid gap-6">
       {shownLocale ? (
         <TranslationTabs
-          hrefFor={(code) => translationEditPath(`/series/${seriesId}`, code)}
+          hrefFor={(code) =>
+            translationEditPath(encodePath("series", seriesId), code)
+          }
           locales={locales}
           selectedLocale={shownLocale}
           translatedLocales={visibleLocales}

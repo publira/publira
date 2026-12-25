@@ -13,6 +13,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -332,7 +333,7 @@ const EditEpisodeActions = async ({ params }: EditEpisodeSectionProps) => {
     <div className="flex gap-2">
       <Suspense fallback={<SkeletonButton className="w-40" />}>
         <LinkButton
-          render={<Link href={`/series/${seriesId}/episodes`} />}
+          render={<Link href={encodePath("series", seriesId, "episodes")} />}
           variant="outline"
         >
           <Message message="admin.series.episodes.back_to_list" />
@@ -341,7 +342,9 @@ const EditEpisodeActions = async ({ params }: EditEpisodeSectionProps) => {
       <TenantEditorOnly>
         <Suspense fallback={<SkeletonButton className="w-40" />}>
           <LinkButton
-            render={<Link href={`/series/${seriesId}/episodes/new`} />}
+            render={
+              <Link href={encodePath("series", seriesId, "episodes", "new")} />
+            }
             variant="outline"
           >
             <Message message="admin.series.episodes.create_another_action" />
@@ -387,7 +390,13 @@ const EpisodeTitleSection = async ({
     });
 
   const title = translation?.title ?? "";
-  const episodePath = `/series/${context.seriesId}/episodes/${context.episodeId}`;
+
+  const episodePath = encodePath(
+    "series",
+    context.seriesId,
+    "episodes",
+    context.episodeId
+  );
 
   return (
     <EpisodeTitleForm
