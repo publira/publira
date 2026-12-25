@@ -601,6 +601,28 @@ for (const locale of DOCS_LOCALES) {
         });
       });
 
+      test("bounce and complaint reports, turned on", async ({
+        consoleSessions,
+        page,
+      }) => {
+        await openScreen(page, consoleSessions, locale, "/integrations/email");
+
+        const events = docsSection(page, t("admin.settings.mail_events.title"));
+
+        await events
+          .getByRole("checkbox", {
+            name: t("admin.settings.mail_events.enabled"),
+          })
+          .check();
+
+        await expectDocsScreenshot(page, {
+          locale,
+          element: events,
+          page: "console/setup/email",
+          subject: "bounces",
+        });
+      });
+
       test("receiving replies, turned on", async ({
         consoleSessions,
         page,

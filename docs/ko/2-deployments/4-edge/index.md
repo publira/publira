@@ -37,7 +37,7 @@ redirect_from:
 | 그 밖에 `/rpc`이거나 `/rpc/`로 시작 | 없음: 엣지가 `404`로 응답 |
 | 그 밖의 모든 경로                   | 호스트로 정해진 웹 앱     |
 
-`/images`는 페이지에 표시되는 모든 이미지이고, `/rpc/publira.v1.`은 브라우저와 모바일 앱이 호출하는 공개 API입니다. [공개 API만 엣지를 거친다](#공개-api만-엣지를-거친다)에서 설명하듯 `/rpc` 아래의 다른 경로는 전달하지 않습니다. 그 밖의 모든 경로는 `/api`를 포함해 웹 앱의 몫입니다. 웹 앱은 결제 웹훅과 수신 이메일 웹훅을 비롯한 자체 엔드포인트에 `/api/v1` 아래에서 응답합니다.
+`/images`는 페이지에 표시되는 모든 이미지이고, `/rpc/publira.v1.`은 브라우저와 모바일 앱이 호출하는 공개 API입니다. [공개 API만 엣지를 거친다](#공개-api만-엣지를-거친다)에서 설명하듯 `/rpc` 아래의 다른 경로는 전달하지 않습니다. 그 밖의 모든 경로는 `/api`를 포함해 웹 앱의 몫입니다. 웹 앱은 외부 서비스의 [웹훅](#웹훅)을 비롯한 자체 엔드포인트에 `/api/v1` 아래에서 응답합니다.
 
 공개 API의 접두사는 `v1` 뒤의 점에서 끝나므로, 일치하는 것은 프로시저 `/rpc/publira.v1.<Service>/<Method>`뿐입니다. 점 없이 `/rpc/publira.v1`로 일치시키면 `publira.v1beta`처럼 앞부분만 같은 네임스페이스까지 일치하게 됩니다. 가장 긴 접두사부터 일치시키는 엣지라면 따로 지정하지 않아도 표의 순서대로 처리됩니다.
 
@@ -169,10 +169,11 @@ Publira는 모든 요청 뒤에 있는 독자의 주소를 기록합니다. 로�
 - **결제 제공자**는 `https://comics.example.com/api/v1/webhook/payment/stripe`처럼 `/api/v1/webhook/payment/` 아래로 결제를 알립니다. 각 결제 제공자에 등록할 정확한 URL은 테넌트 콘솔에 표시됩니다. **결제 설정**의 **웹훅 URL**, 그리고 **인앱 결제**의 **App Store Server Notifications URL**과 **Google Play 실시간 개발자 알림 URL**입니다.
 - **수신 이메일 제공업체**는 문의 메시지에 대해 독자가 이메일로 보낸 답장을 `/api/v1/webhook/email/` 아래로 POST합니다. SendGrid Inbound Parse는 `/api/v1/webhook/email/sendgrid`, Resend는 `/api/v1/webhook/email/resend`, Mailgun Route는 `/api/v1/webhook/email/mailgun/json`, Amazon SES 수신 규칙이 게시하는 SNS 토픽은 `/api/v1/webhook/email/ses`, Cloudflare Email Worker나 출판사 자체 메일 서버가 메일 전체를 POST하는 경우는 `/api/v1/webhook/email/mime`입니다.
 - **플랫폼의 메일 제공자**는 운영자가 [반송 및 스팸 신고](../../3-operations/6-email.md#반송-및-스팸-신고)를 켜면, `https://platform.example.com/api/v1/webhook/mail-events/sendgrid`처럼 플랫폼 콘솔 호스트의 `/api/v1/webhook/mail-events/` 아래로 메일의 반송과 스팸 신고를 알립니다.
+- **메일 제공자**는 테넌트 자체 SMTP 계정으로 보낸 메일의 반송과 스팸 신고를 `/api/v1/webhook/mail-events/` 아래로 보고합니다. Amazon SES가 피드백을 게시하는 SNS 토픽은 `/api/v1/webhook/mail-events/ses`, SendGrid Event Webhook은 `/api/v1/webhook/mail-events/sendgrid`, Mailgun 웹훅은 `/api/v1/webhook/mail-events/mailgun`입니다. URL은 테넌트 콘솔의 [메일](../../4-console/3-setup/7-email.md#반송과-스팸-신고) 페이지에 있는 **반송 및 스팸 신고**에 표시됩니다.
 
 [라우팅](#라우팅)이 이미 이 모두를 각 호스트의 웹 앱으로 보내므로, 웹훅 경로를 지정하는 규칙은 필요하지 않습니다. 모든 홉이 허용해야 하는 것은 다음과 같습니다.
 
-- **제공업체가 인터넷에서 이 경로에 도달할 수 있어야 합니다.** 테넌트 사이트 앞의 IP 허용 목록, 로그인 요구, 봇 챌린지는 이 요청들을 통과시켜야 합니다. 그렇지 않으면 결제는 이루어지지만 기록되지 않고, 답장은 콘솔에 도달하지 않습니다. 자체 네트워크에서만 플랫폼 콘솔의 호스트에 접근하게 하는 엣지도 그 호스트의 `/api/v1/webhook/mail-events/`는 어느 주소에서든 통과시켜야 합니다. 그렇지 않으면 반송도 스팸 신고도 기록되지 않습니다.
+- **제공업체가 인터넷에서 이 경로에 도달할 수 있어야 합니다.** 테넌트 사이트 앞의 IP 허용 목록, 로그인 요구, 봇 챌린지는 이 요청들을 통과시켜야 합니다. 그렇지 않으면 결제는 이루어지지만 기록되지 않고, 답장은 콘솔에 도달하지 않으며, 메일이 반송되는 독자에게 계속 메일이 발송됩니다. 자체 네트워크에서만 플랫폼 콘솔의 호스트에 접근하게 하는 엣지도 그 호스트의 `/api/v1/webhook/mail-events/`는 어느 주소에서든 통과시켜야 합니다. 그렇지 않으면 반송도 스팸 신고도 기록되지 않습니다.
 - **본문이 제공업체가 보낸 그대로 도착해야 합니다.** 각 알림은 정확한 바이트열에 대해 서명되어 있으므로, 이 경로에서 본문을 다시 쓰는 홉이 있으면 Publira가 알림을 거부합니다.
 - **`/api/v1/webhook/email/` 아래에서는 최대 33 MiB의 본문**을 허용해야 합니다. SendGrid는 답장을 첨부 파일과 함께, 메일 한 통에 대한 자체 제한인 30 MB까지 POST합니다. 이보다 작은 제한이 있으면 큰 첨부 파일이 있는 답장은 전달에 실패하고, 제공업체가 며칠 동안 재시도한 뒤 버립니다.
 - **`/api/v1/webhook/mail-events/` 아래에서는 최대 1 MiB의 본문**을 허용해야 합니다. SendGrid는 신고를 최대 768 KB씩 묶어 POST합니다.

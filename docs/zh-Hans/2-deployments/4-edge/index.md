@@ -37,7 +37,7 @@ redirect_from:
 | `/rpc`，或其他以`/rpc/`开头的路径 | 无：由边缘应答`404` |
 | 其他任何路径                      | 主机所选定的Web应用 |
 
-`/images`是页面上显示的所有图片，`/rpc/publira.v1.`是浏览器和移动应用调用的公开API。`/rpc`下的其他内容一律不转发，原因见[只有公开API经过边缘](#只有公开api经过边缘)。其他一切都属于Web应用，包括`/api`：它们在`/api/v1`下应答自己的端点，其中包括支付和入站邮件的Webhook。
+`/images`是页面上显示的所有图片，`/rpc/publira.v1.`是浏览器和移动应用调用的公开API。`/rpc`下的其他内容一律不转发，原因见[只有公开API经过边缘](#只有公开api经过边缘)。其他一切都属于Web应用，包括`/api`：它们在`/api/v1`下应答自己的端点，其中包括外部服务的[Webhook](#webhook)。
 
 公开API的前缀止于`v1`之后的点号，这样它只匹配过程调用，即`/rpc/publira.v1.<Service>/<Method>`。如果匹配不带点号的`/rpc/publira.v1`，还会匹配到只是开头相同的命名空间，例如`publira.v1beta`。优先匹配最长前缀的边缘，无需额外指定就能得到表中的顺序。
 
@@ -169,10 +169,11 @@ Web应用根据请求所发往的主机确定租户，并检查表单是否从�
 - **支付服务商**在`/api/v1/webhook/payment/`下报告支付，例如`https://comics.example.com/api/v1/webhook/payment/stripe`。租户控制台会显示要向每个服务商注册的确切URL：**支付设置**下的**Webhook URL**，以及**应用内购买**下的**App Store服务器通知URL**和**Google Play实时开发者通知URL**。
 - **入站邮件服务商**在`/api/v1/webhook/email/`下提交读者通过邮件对联系消息的回复：SendGrid Inbound Parse使用`/api/v1/webhook/email/sendgrid`，Resend使用`/api/v1/webhook/email/resend`，Mailgun Route使用`/api/v1/webhook/email/mailgun/json`，Amazon SES收件规则发布到的SNS主题使用`/api/v1/webhook/email/ses`，由Cloudflare Email Worker或出版社自己的邮件服务器提交的完整邮件则使用`/api/v1/webhook/email/mime`。
 - **平台的邮件服务商**在运营人员启用[退信与垃圾邮件举报](../../3-operations/6-email.md#退信与垃圾邮件举报)之后，会在平台控制台主机的`/api/v1/webhook/mail-events/`下报告退信和垃圾邮件举报，例如`https://platform.example.com/api/v1/webhook/mail-events/sendgrid`。
+- **邮件服务商**在`/api/v1/webhook/mail-events/`下报告通过租户自己的SMTP账户所发邮件的退信和垃圾邮件举报：Amazon SES发布反馈的SNS主题使用`/api/v1/webhook/mail-events/ses`，SendGrid Event Webhook使用`/api/v1/webhook/mail-events/sendgrid`，Mailgun webhook使用`/api/v1/webhook/mail-events/mailgun`。租户控制台会在[邮件](../../4-console/3-setup/7-email.md#退信与垃圾邮件举报)页面的**退信与垃圾邮件举报**下显示该URL。
 
 [路由](#路由)已经将它们全部发送到各自主机的Web应用，因此不需要任何规则指名Webhook路径。每一跳都必须允许的是：
 
-- **服务商可以从互联网访问该路径**。租户网站前面的IP允许列表、登录提示或机器人验证都必须放行这些请求，否则支付会被收取却从不记录，回复也永远到不了控制台。如果边缘只允许您自己的网络访问平台控制台的主机，也必须放行来自任何地址、发往该主机`/api/v1/webhook/mail-events/`的请求，否则退信和垃圾邮件举报都不会被记录。
+- **服务商可以从互联网访问该路径**。租户网站前面的IP允许列表、登录提示或机器人验证都必须放行这些请求，否则支付会被收取却从不记录，回复永远到不了控制台，邮件被退回的读者也会继续收到邮件。如果边缘只允许您自己的网络访问平台控制台的主机，也必须放行来自任何地址、发往该主机`/api/v1/webhook/mail-events/`的请求，否则退信和垃圾邮件举报都不会被记录。
 - **请求体按服务商发送的原样到达**。每条通知都对其确切字节进行了签名，因此在这个路径上改写请求体的一跳会让Publira拒绝它。
 - **`/api/v1/webhook/email/`下的请求体最大33 MiB**。SendGrid会连同附件一起提交回复，单封邮件最大可达它自己的30 MB上限。更小的限制会让带有大附件的回复变成投递失败，服务商会重试数天，然后将其丢弃。
 - **`/api/v1/webhook/mail-events/`下的请求体最大1 MiB**。SendGrid会成批提交报告，每批最大768 KB。

@@ -26,6 +26,10 @@ import {
   listInboundEmailProviders,
 } from "#lib/inbound-email-settings";
 import { getLocale } from "#lib/locale";
+import {
+  getTenantMailEventSettings,
+  listMailEventProviders,
+} from "#lib/mail-event-settings";
 import { getMessagesFor } from "#lib/messages";
 import { storefrontOrigin } from "#lib/storefront-url";
 import { getTenantForSession } from "#lib/tenant-detail";
@@ -33,6 +37,7 @@ import { getTenantId } from "#lib/tenant-id";
 
 import { TenantEmailSettingsForm } from "./_components/tenant-email-settings-form";
 import { TenantInboundEmailSettingsForm } from "./_components/tenant-inbound-email-settings-form";
+import { TenantMailEventSettingsForm } from "./_components/tenant-mail-event-settings-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const tenantId = await getTenantId();
@@ -142,6 +147,66 @@ const SettingsInboundEmailForm = async () => {
   );
 };
 
+const SettingsMailEventFormSkeleton = () => (
+  <div className="grid gap-4">
+    <SkeletonLine className="h-5 w-40" />
+    <div className="grid gap-3">
+      <Skeleton className="h-10" />
+      <Skeleton className="h-10" />
+      <Skeleton className="h-10" />
+    </div>
+  </div>
+);
+
+const SettingsMailEventForm = async () => {
+  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
+
+  const [settingsResult, providersResult, emailSettingsResult, tenantResult] =
+    await Promise.all([
+      getTenantMailEventSettings(tenantId, locale),
+      listMailEventProviders(tenantId, locale),
+      getTenantEmailSettings(tenantId, locale),
+      getTenantForSession(tenantId),
+    ]);
+
+  await redirectToLoginIfSessionRejected(
+    settingsResult,
+    providersResult,
+    emailSettingsResult,
+    tenantResult
+  );
+
+  let loadErrorMessage: string | undefined;
+
+  if (!settingsResult.ok) {
+    loadErrorMessage = settingsResult.message;
+  } else if (!providersResult.ok) {
+    loadErrorMessage = providersResult.message;
+  }
+
+  return (
+    <TenantMailEventSettingsForm
+      initialSettings={
+        settingsResult.ok && providersResult.ok
+          ? settingsResult.settings
+          : undefined
+      }
+      loadErrorMessage={loadErrorMessage}
+      providers={providersResult.ok ? providersResult.providers : []}
+      sendsThroughPlatform={
+        emailSettingsResult.ok &&
+        !emailSettingsResult.settings.smtpOverrideEnabled
+      }
+      tenantId={tenantId}
+      webhookOrigin={
+        tenantResult.ok
+          ? storefrontOrigin(tenantResult.tenant.domain)
+          : undefined
+      }
+    />
+  );
+};
+
 const IntegrationsEmailPage = () => (
   <ConsolePage.Root>
     <Suspense fallback={<TenantRoleRouteSkeleton />}>
@@ -178,6 +243,17 @@ const IntegrationsEmailPage = () => (
             >
               <Suspense fallback={<SettingsEmailFormSkeleton />}>
                 <SettingsEmailForm />
+              </Suspense>
+            </SectionErrorBoundary>
+            <SectionErrorBoundary
+              title={
+                <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+                  <Message message="admin.settings.mail_events.section_error" />
+                </Suspense>
+              }
+            >
+              <Suspense fallback={<SettingsMailEventFormSkeleton />}>
+                <SettingsMailEventForm />
               </Suspense>
             </SectionErrorBoundary>
             <SectionErrorBoundary

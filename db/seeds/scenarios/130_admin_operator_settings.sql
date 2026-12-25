@@ -9,10 +9,12 @@
 --
 -- Applying it is also how the suite puts the account and the SMTP row back, so
 -- every statement below either writes the starting value or deletes the rows
--- the suite creates. Password hash matches the dev seed (`adminpass`).
+-- the suite creates. Password hashes match the dev seed (`adminpass` /
+-- `memberpass`).
 -- public_id values are hard-coded in e2e/src/scenarios/operator-settings.ts.
 --   tenant AsetTNNTAAA1 (aset.localhost / admin.aset.localhost)
 --   admin  AsetADMNAAA1 (aset-admin@example.com)
+--   member AsetMMBRAAA1 (aset-member@example.com) — a reader whose mail bounces
 
 WITH tenant_seed AS (
     SELECT '018f0f50-0001-7000-8000-000000000001'::uuid AS id
@@ -80,6 +82,39 @@ SET tenant_id = EXCLUDED.tenant_id,
     status = EXCLUDED.status,
     email_verified_at = EXCLUDED.email_verified_at;
 
+-- A bounce the suite reports keeps notification mail from this reader until the
+-- columns below are cleared again.
+INSERT INTO users (
+    id,
+    tenant_id,
+    public_id,
+    email,
+    password_hash,
+    name,
+    status,
+    email_verified_at
+)
+SELECT
+    '018f0f50-0002-7000-8000-000000000002'::uuid,
+    t.id,
+    'AsetMMBRAAA1',
+    'aset-member@example.com',
+    '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
+    'Operator Settings E2E Reader',
+    'active',
+    NOW()
+FROM tenants t
+WHERE t.public_id = 'AsetTNNTAAA1'
+ON CONFLICT (public_id) DO UPDATE
+SET tenant_id = EXCLUDED.tenant_id,
+    email = EXCLUDED.email,
+    password_hash = EXCLUDED.password_hash,
+    name = EXCLUDED.name,
+    status = EXCLUDED.status,
+    email_verified_at = EXCLUDED.email_verified_at,
+    email_undeliverable_at = NULL,
+    email_complained_at = NULL;
+
 INSERT INTO tenant_user_roles (id, user_id, role, tenant_id)
 SELECT
     '018f0f50-0003-7000-8000-000000000001'::uuid,
@@ -133,3 +168,10 @@ SET smtp_override_enabled = EXCLUDED.smtp_override_enabled,
 -- link from one run could move the address again during the next one.
 DELETE FROM user_email_change_tokens
 WHERE user_id IN (SELECT id FROM users WHERE public_id = 'AsetADMNAAA1');
+
+-- The announcements the suite posts to have the reader mailed.
+DELETE FROM notifications
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AsetTNNTAAA1');
+
+DELETE FROM announcements
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AsetTNNTAAA1');

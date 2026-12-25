@@ -27,10 +27,11 @@ const webhookPathSchema = z.object({
  * The kind segment of `/api/v1/webhook/<kind>/<provider>`, which names the
  * registry the provider is looked up in.
  */
-export type WebhookKind = "email" | "payment";
+export type WebhookKind = "email" | "mail-events" | "payment";
 
 const NOT_FOUND_MESSAGES: Record<WebhookKind, string> = {
   email: "inbound email provider not found",
+  "mail-events": "mail event provider not found",
   payment: "payment provider not found",
 };
 
@@ -125,7 +126,7 @@ export const answerWebhook = async <TResponse>(
 
     // A payment notification whose signature does not verify stays a 400: its
     // sender has no HTTP credentials to answer a 401's challenge with, where
-    // an inbound email provider sends basic auth once one challenges it.
+    // the providers of the other kinds send basic auth once one challenges it.
     if (
       isRpcError(error, Code.InvalidArgument) ||
       (kind === "payment" && isRpcError(error, Code.Unauthenticated))

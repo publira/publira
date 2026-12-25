@@ -37,7 +37,7 @@ redirect_from:
 | `/rpc`，或其他以`/rpc/`開頭的路徑 | 無：由邊緣回應`404`       |
 | 其他所有路徑                      | 由主機所決定的Web應用程式 |
 
-`/images`是頁面上顯示的所有圖片，`/rpc/publira.v1.`則是瀏覽器與行動應用程式呼叫的公開API。`/rpc`下的其他路徑都不會被轉送，如[只有公開API經過邊緣](#只有公開api經過邊緣)所述。其他所有路徑都屬於Web應用程式，包括`/api`：它們在`/api/v1`下回應自己的端點，其中包括付款與收信的webhook。
+`/images`是頁面上顯示的所有圖片，`/rpc/publira.v1.`則是瀏覽器與行動應用程式呼叫的公開API。`/rpc`下的其他路徑都不會被轉送，如[只有公開API經過邊緣](#只有公開api經過邊緣)所述。其他所有路徑都屬於Web應用程式，包括`/api`：它們在`/api/v1`下回應自己的端點，其中包括外部服務的[webhook](#webhook)。
 
 公開API的前置詞結束於`v1`之後的點，因此它只會比對到程序`/rpc/publira.v1.<Service>/<Method>`。若不含點，以`/rpc/publira.v1`比對，也會比對到只是開頭相同的命名空間，例如`publira.v1beta`。優先比對最長前置詞的邊緣，不需特別指定就能得到表格中的順序。
 
@@ -169,10 +169,11 @@ Web應用程式會依據請求所送往的主機找出租戶，並確認表單�
 - **付款服務商**會在`/api/v1/webhook/payment/`下回報付款，例如`https://comics.example.com/api/v1/webhook/payment/stripe`。租戶主控台會顯示要向各服務商註冊的確切URL：**付款設定**下的**Webhook URL**，以及**應用程式內購買**下的**App Store伺服器通知URL**與**Google Play即時開發人員通知URL**。
 - **收件服務商**會將讀者以電子郵件回覆聯絡訊息的內容，送往`/api/v1/webhook/email/`下：SendGrid Inbound Parse為`/api/v1/webhook/email/sendgrid`，Resend為`/api/v1/webhook/email/resend`，Mailgun Route為`/api/v1/webhook/email/mailgun/json`，Amazon SES接收規則所發布的SNS主題為`/api/v1/webhook/email/ses`，由Cloudflare Email Worker或出版社自有郵件伺服器送出的完整郵件則為`/api/v1/webhook/email/mime`。
 - **平台的郵件服務商**在營運人員啟用[退信與垃圾郵件檢舉](../../3-operations/6-email.md#退信與垃圾郵件檢舉)之後，會在平台主控台主機的`/api/v1/webhook/mail-events/`下回報退信與垃圾郵件檢舉，例如`https://platform.example.com/api/v1/webhook/mail-events/sendgrid`。
+- **郵件服務商**會在`/api/v1/webhook/mail-events/`下，回報透過租戶自己的SMTP帳戶所寄郵件的退信與垃圾郵件檢舉：Amazon SES發布意見回饋的SNS主題為`/api/v1/webhook/mail-events/ses`，SendGrid Event Webhook為`/api/v1/webhook/mail-events/sendgrid`，Mailgun webhook為`/api/v1/webhook/mail-events/mailgun`。租戶主控台會在[電子郵件](../../4-console/3-setup/7-email.md#退信與垃圾郵件檢舉)頁面的**退信與垃圾郵件檢舉**下顯示該URL。
 
 [路由](#路由)已經將這些全都送往各主機的Web應用程式，因此不需要任何指名webhook路徑的規則。每個轉送節點都必須允許的事項：
 
-- **服務商能從網際網路存取該路徑**。租戶網站前方的IP允許清單、登入提示或機器人驗證必須放行這些請求，否則會發生已收款卻從未記錄、回覆也從未抵達主控台的情況。如果邊緣只允許您自己的網路連線到平台主控台的主機，也必須放行來自任何位址、送往該主機`/api/v1/webhook/mail-events/`的請求，否則退信與垃圾郵件檢舉都不會被記錄。
+- **服務商能從網際網路存取該路徑**。租戶網站前方的IP允許清單、登入提示或機器人驗證必須放行這些請求，否則會發生已收款卻從未記錄、回覆從未抵達主控台，郵件被退回的讀者也持續收到郵件的情況。如果邊緣只允許您自己的網路連線到平台主控台的主機，也必須放行來自任何位址、送往該主機`/api/v1/webhook/mail-events/`的請求，否則退信與垃圾郵件檢舉都不會被記錄。
 - **本文會照服務商送出的樣子抵達**。每則通知都是針對其確切位元組簽署的，因此在這個路徑上改寫本文的轉送節點，會讓Publira拒絕它。
 - `/api/v1/webhook/email/`下**最多33 MiB的本文**。SendGrid會連同附件一起送出回覆，上限為其本身每封郵件30 MB的限制。較小的限制會讓帶有大型附件的回覆變成傳遞失敗，服務商會重試數天後將其捨棄。
 - `/api/v1/webhook/mail-events/`下**最多1 MiB的本文**。SendGrid會成批送出回報，每批最多768 KB。

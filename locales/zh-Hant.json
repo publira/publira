@@ -4102,6 +4102,69 @@
           "credentials_too_short": "請輸入符合入站郵件服務商最短長度要求的憑證。"
         }
       },
+      "mail_events": {
+        "title": "退信與垃圾郵件檢舉",
+        "description": "由該租戶自己的SMTP伺服器所用的郵件服務商，回報被退回的通知郵件，以及被讀者標記為垃圾郵件的通知郵件。支援Mailgun、SendGrid和Amazon SES，此後將不再向這些讀者傳送通知郵件。密鑰為唯寫：再次進入時，您只能看到它的狀態與遮罩，看不到實際的值。",
+        "section_error": "無法顯示退信與垃圾郵件檢舉設定",
+        "own_smtp_only": "這些設定僅適用於透過該租戶自己的SMTP伺服器傳送的郵件。目前該租戶的郵件由平台的寄件方傳送，因此在「寄件」中啟用租戶自己的伺服器之前，這些設定不會生效。",
+        "provider": "郵件服務商",
+        "provider_description": "投遞上方SMTP設定所傳送郵件的服務商。",
+        "provider_change_warning": "以其他服務商儲存時，為{$provider}儲存的憑證將被刪除。",
+        "enabled": "接收退信與垃圾郵件檢舉",
+        "enabled_checkbox": "啟用",
+        "enabled_description": "關閉時，收到的回報會被忽略，仍會繼續向郵件被退回或將郵件標記為垃圾郵件的讀者傳送通知郵件。",
+        "fields": {
+          "mailgun": {
+            "webhook_signing_key": "HTTP Webhook簽章金鑰"
+          },
+          "sendgrid": {
+            "verification_key": "驗證金鑰"
+          },
+          "ses": {
+            "webhook_token": "Webhook權杖",
+            "topic_arn": "SNS主題ARN"
+          }
+        },
+        "field_sources": {
+          "mailgun": {
+            "webhook_signing_key": "Mailgun管理後台Settings → API Security中顯示的HTTP webhook signing key。Mailgun傳送每份回報時都會以它簽章，簽章不符的回報將被拒絕。"
+          },
+          "sendgrid": {
+            "verification_key": "在SendGrid中開啟Enable Signed Event Webhook並儲存事件webhook後顯示的公開金鑰。SendGrid傳送每份回報時都會以對應的私密金鑰簽章，簽章不符的回報將被拒絕。"
+          },
+          "ses": {
+            "webhook_token": "由您自行決定的至少32個字元的隨機字串。SNS每次傳送回報時都會將它作為下方webhook URL中的密碼傳回，不含此值的回報將被拒絕。",
+            "topic_arn": "Amazon SES發布意見回饋的SNS主題的ARN，例如arn:aws:sns:us-east-1:123456789012:publira-mail-events。來自其他主題的回報將被拒絕。"
+          }
+        },
+        "webhook_url": "Webhook URL",
+        "webhook_url_description": "請在{$provider}中將此URL設定為退信與垃圾郵件檢舉的傳送位址。",
+        "webhook_url_mailgun_description": "請在Mailgun中為寄件網域新增此URL，作為永久失敗（Permanent Failure）和垃圾郵件檢舉（Spam Complaints）的webhook。",
+        "webhook_url_sendgrid_description": "請在SendGrid的Settings → Mail Settings → Event Webhooks中建立以此URL為Post URL的webhook，選擇退信和垃圾郵件檢舉事件，並開啟Enable Signed Event Webhook。接著將儲存後顯示的驗證金鑰填入上方。",
+        "webhook_url_ses_description": "請在Amazon SNS中為該主題建立HTTPS訂閱，將此URL指定為端點，並把<token>替換為上方儲存的webhook權杖。請保持raw message delivery關閉。訂閱會在SNS向此處傳送確認時完成確認，因此請先儲存這些設定。在Amazon SES中，請為寄件身分的退信和投訴意見回饋通知選擇該主題，並為兩者都開啟Include original email headers。",
+        "copy_webhook_url": "複製退信與垃圾郵件檢舉的webhook URL",
+        "saved": "退信與垃圾郵件檢舉設定已儲存。",
+        "load_failed": "無法載入退信與垃圾郵件檢舉設定。請稍後再試。",
+        "save_failed": "無法儲存退信與垃圾郵件檢舉設定。請稍後再試。",
+        "save_conflict": "此頁面開啟期間，退信與垃圾郵件檢舉設定已在他處被變更，因此未儲存。請重新載入頁面後再次輸入。",
+        "status": {
+          "disabled": "已停用",
+          "disabled_description": "設定已儲存，但處於關閉狀態，收到的回報會被忽略。",
+          "incomplete": "未完成",
+          "incomplete_description": "接收已開啟，但缺少必要的憑證，因此收到的回報仍會被忽略。",
+          "ready": "就緒",
+          "ready_description": "郵件被永久退回或將郵件標記為垃圾郵件的讀者，將不再收到通知郵件。",
+          "unset": "未設定",
+          "unset_description": "未接收任何回報。選擇服務商並開啟接收後，即可停止向郵件被退回或將郵件標記為垃圾郵件的讀者傳送通知郵件。"
+        },
+        "validation": {
+          "field_required": "若要接收回報，請輸入此值。",
+          "provider_invalid": "請選擇郵件服務商。",
+          "credentials_required": "請輸入郵件服務商要求的憑證。",
+          "credentials_invalid": "請檢查郵件服務商憑證後再試一次。",
+          "credentials_too_short": "請輸入符合郵件服務商最短長度要求的憑證。"
+        }
+      },
       "email_change": {
         "title": "變更電子郵件地址",
         "description": "變更該管理員帳戶的電子郵件地址。目前的電子郵件地址與新的電子郵件地址都需要確認這項變更。",

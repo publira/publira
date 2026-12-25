@@ -36,6 +36,19 @@ export const ADMIN_OPERATOR_SETTINGS_ADMIN = {
   publicId: "AsetADMNAAA1",
 } as const;
 
+/** Reader of that tenant, whose notification mail the suite reports as bounced. */
+export const ADMIN_OPERATOR_SETTINGS_MEMBER = {
+  email: "aset-member@example.com",
+  publicId: "AsetMMBRAAA1",
+} as const;
+
+/** The mail event credentials the bounce and complaint tests save. */
+export const ADMIN_OPERATOR_SETTINGS_MAILGUN_SIGNING_KEY =
+  "e2e-mailgun-signing-key-0123456789";
+
+export const ADMIN_OPERATOR_SETTINGS_SES_WEBHOOK_TOKEN =
+  "e2e-mail-event-webhook-token-0123456789";
+
 /** The address the admin account is moved to, and signs in with afterwards. */
 export const ADMIN_OPERATOR_SETTINGS_NEW_EMAIL = "aset-admin-new@example.com";
 

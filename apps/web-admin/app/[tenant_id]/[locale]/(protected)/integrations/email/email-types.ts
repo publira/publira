@@ -48,3 +48,16 @@ export type TenantInboundEmailSettingsFormState =
       fieldErrors?: TenantInboundEmailSettingsFieldErrors;
     }
   | null;
+
+/** Keyed by `credential_<field name>`, the name each credential posts as. */
+export type TenantMailEventSettingsFormState =
+  | {
+      ok: true;
+      message: string;
+    }
+  | {
+      ok: false;
+      message: string;
+      fieldErrors?: Partial<Record<string, string>>;
+    }
+  | null;

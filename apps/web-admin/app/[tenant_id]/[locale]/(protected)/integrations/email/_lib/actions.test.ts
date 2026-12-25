@@ -14,18 +14,22 @@ const {
   mockAssertSameOrigin,
   mockGetAccessToken,
   mockGetInboundEmailProvider,
+  mockGetMailEventProvider,
   mockSendTenantSmtpTestEmail,
   mockUpdateTag,
   mockUpdateTenantEmailSettings,
   mockUpdateTenantInboundEmailSettings,
+  mockUpdateTenantMailEventSettings,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockGetInboundEmailProvider: vi.fn(),
+  mockGetMailEventProvider: vi.fn(),
   mockSendTenantSmtpTestEmail: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockUpdateTenantEmailSettings: vi.fn(),
   mockUpdateTenantInboundEmailSettings: vi.fn(),
+  mockUpdateTenantMailEventSettings: vi.fn(),
 }));
 
 vi.mock("next/headers", async () => {
@@ -67,6 +71,13 @@ vi.mock("#lib/inbound-email-settings", () => ({
   tenantInboundEmailSettingsCacheTag: (tenantId: string) =>
     `tenant:${tenantId}:inbound-email-settings`,
   updateTenantInboundEmailSettings: mockUpdateTenantInboundEmailSettings,
+}));
+
+vi.mock("#lib/mail-event-settings", () => ({
+  getMailEventProvider: mockGetMailEventProvider,
+  tenantMailEventSettingsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:mail-event-settings`,
+  updateTenantMailEventSettings: mockUpdateTenantMailEventSettings,
 }));
 
 const textFormData = (values: Record<string, string>): FormData => {
@@ -511,11 +522,146 @@ describe("updateTenantInboundEmailSettingsAction", () => {
   });
 });
 
+const sesEvents = {
+  displayName: "Amazon SES",
+  fields: [
+    { name: "webhook_token", required: true, secret: true },
+    { name: "topic_arn", required: true, secret: false },
+  ],
+  id: "ses",
+  webhookPath: "/api/v1/webhook/mail-events/ses",
+};
+
+const TOPIC_ARN = "arn:aws:sns:us-east-1:123456789012:publira-mail-events";
+const WEBHOOK_TOKEN = "a-webhook-token-of-32-characters";
+
+const mailEventFormData = (values: Record<string, string> = {}): FormData =>
+  textFormData({
+    credential_topic_arn: TOPIC_ARN,
+    credential_topic_arn_mode: "replace",
+    credential_webhook_token: WEBHOOK_TOKEN,
+    credential_webhook_token_mode: "replace",
+    enabled: "on",
+    provider: "ses",
+    revision: "2",
+    tenant_id: "TENANT001",
+    ...values,
+  });
+
+describe("updateTenantMailEventSettingsAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetAccessToken.mockResolvedValue("session-token");
+    mockGetMailEventProvider.mockResolvedValue({
+      ok: true,
+      provider: sesEvents,
+    });
+    mockUpdateTenantMailEventSettings.mockResolvedValue({
+      ok: true,
+      settings: {},
+    });
+  });
+
+  it("saves the provider and its credentials on the revision the form was rendered with, then clears the tag", async () => {
+    const { updateTenantMailEventSettingsAction } = await import("./actions");
+
+    const result = await updateTenantMailEventSettingsAction(
+      null,
+      mailEventFormData()
+    );
+
+    expect(result).toEqual({
+      message: "The bounce and complaint settings were saved.",
+      ok: true,
+    });
+    expect(mockUpdateTenantMailEventSettings).toHaveBeenCalledWith(
+      {
+        enabled: true,
+        expectedRevision: 2n,
+        fields: [
+          {
+            mode: SECRET_UPDATE_MODE_REPLACE,
+            name: "webhook_token",
+            value: WEBHOOK_TOKEN,
+          },
+          {
+            mode: SECRET_UPDATE_MODE_REPLACE,
+            name: "topic_arn",
+            value: TOPIC_ARN,
+          },
+        ],
+        provider: "ses",
+        tenantId: "TENANT001",
+      },
+      "en"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:mail-event-settings"
+    );
+  });
+
+  it("asks for every required credential before turning reports on", async () => {
+    const { updateTenantMailEventSettingsAction } = await import("./actions");
+
+    await expect(
+      updateTenantMailEventSettingsAction(
+        null,
+        mailEventFormData({
+          credential_webhook_token: "",
+          credential_webhook_token_configured: "0",
+        })
+      )
+    ).resolves.toEqual({
+      fieldErrors: {
+        credential_webhook_token: "Enter this value to accept reports.",
+      },
+      message: expect.any(String),
+      ok: false,
+    });
+    expect(mockUpdateTenantMailEventSettings).not.toHaveBeenCalled();
+  });
+
+  it("asks for a reload instead of saving without a readable revision", async () => {
+    const { updateTenantMailEventSettingsAction } = await import("./actions");
+
+    await expect(
+      updateTenantMailEventSettingsAction(
+        null,
+        mailEventFormData({ revision: "" })
+      )
+    ).resolves.toEqual({
+      message: "Reload the page and enter the change again.",
+      ok: false,
+    });
+    expect(mockUpdateTenantMailEventSettings).not.toHaveBeenCalled();
+  });
+
+  it("answers the refusal of a save and leaves the cache alone", async () => {
+    mockUpdateTenantMailEventSettings.mockResolvedValueOnce({
+      message: "Another operator changed the settings.",
+      ok: false,
+    });
+
+    const { updateTenantMailEventSettingsAction } = await import("./actions");
+
+    await expect(
+      updateTenantMailEventSettingsAction(null, mailEventFormData())
+    ).resolves.toEqual({
+      message: "Another operator changed the settings.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
 const expectNothingSent = () => {
   expect(mockUpdateTenantEmailSettings).not.toHaveBeenCalled();
   expect(mockSendTenantSmtpTestEmail).not.toHaveBeenCalled();
   expect(mockGetInboundEmailProvider).not.toHaveBeenCalled();
   expect(mockUpdateTenantInboundEmailSettings).not.toHaveBeenCalled();
+  expect(mockGetMailEventProvider).not.toHaveBeenCalled();
+  expect(mockUpdateTenantMailEventSettings).not.toHaveBeenCalled();
   expect(mockUpdateTag).not.toHaveBeenCalled();
 };
 
@@ -547,6 +693,14 @@ describe("a write the request may not make", () => {
         await actions.updateTenantInboundEmailSettingsAction(
           null,
           inboundFormData()
+        ),
+    ],
+    [
+      "updateTenantMailEventSettingsAction",
+      async (actions: typeof import("./actions")) =>
+        await actions.updateTenantMailEventSettingsAction(
+          null,
+          mailEventFormData()
         ),
     ],
   ] as const;

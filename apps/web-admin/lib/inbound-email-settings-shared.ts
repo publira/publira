@@ -1,3 +1,5 @@
+import { basicAuthWebhookUrl } from "./storefront-url";
+
 /** One credential an inbound email provider declares, as the server registers it. */
 export interface InboundEmailCredentialField {
   name: string;
@@ -75,12 +77,6 @@ export const inboundReplyAddressPattern = (domain: string): string =>
   `contact+*@${domain}`;
 
 /**
- * What stands in the webhook URL for the token the tenant stores, which the
- * console never shows back.
- */
-export const WEBHOOK_TOKEN_PLACEHOLDER = "<token>";
-
-/**
  * The providers whose webhook URL carries the token as the password of its
  * basic auth: SendGrid sends it back on every request, and so does whatever
  * posts a raw mail to `mime`. SNS signs what it delivers for `ses`, but any
@@ -99,9 +95,7 @@ export const inboundEmailWebhookUrl = (
   provider: Pick<InboundEmailProvider, "id" | "webhookPath">
 ): string => {
   if (BASIC_AUTH_PROVIDERS.has(provider.id)) {
-    const url = new URL(provider.webhookPath, origin);
-
-    return `${url.protocol}//inbound:${WEBHOOK_TOKEN_PLACEHOLDER}@${url.host}${url.pathname}`;
+    return basicAuthWebhookUrl(origin, provider.webhookPath, "inbound");
   }
 
   return `${origin}${provider.webhookPath}`;
