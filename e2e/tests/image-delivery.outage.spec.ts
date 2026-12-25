@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -20,12 +19,19 @@ const original = readFileSync(
 );
 
 /**
- * That eye-catch at a width drawn per run, because the conversion cache of an
- * earlier run on the same stack would answer without the service.
+ * That eye-catch in a box no run asked for within the hour the conversion cache
+ * keeps an image, since a cached image is answered without the service. The
+ * height only tells the boxes apart: it is always above the width, which alone
+ * decides the size of a square image, and the seconds it is made of come round
+ * again after more than four hours.
  */
-const eyeCatchPath = storefrontPath(
-  `/images/series/${seedSeriesImageId(1)}/square/600?w=${randomInt(100, 600)}`
-);
+const uncachedEyeCatchPath = (): string => {
+  const seconds = Math.floor(Temporal.Now.instant().epochMilliseconds / 1000);
+
+  return storefrontPath(
+    `/images/series/${seedSeriesImageId(1)}/square/600?w=300&h=${1000 + (seconds % 15_000)}`
+  );
+};
 
 test.describe("image delivery while the image processing service is down", () => {
   test.describe.configure({ mode: "serial" });
@@ -43,6 +49,7 @@ test.describe("image delivery while the image processing service is down", () =>
   test("answers the stored original uncached, and converts it once the service is back", async ({
     request,
   }) => {
+    const eyeCatchPath = uncachedEyeCatchPath();
     const headers = { accept: "image/webp" };
 
     const unconverted = await request.get(eyeCatchPath, { headers });
