@@ -12,6 +12,8 @@ Publira是讓出版社以自有品牌經營的漫畫販售與發行平台。出�
 
 這些頁面是寫給營運Publira安裝實例的人：負責部署並維持其運作的營運人員，以及從主控台設定網站的出版社工作人員。每一頁回答一項工作或一個問題，並依照您可能遇到的順序排列。
 
+如果您出版漫畫，並且還在考慮是否以Publira經營網站，請在閱讀任何安裝說明之前先閱讀[給出版社](./7-publishers.md)。它說明自有的網站與應用程式需要什麼、外部營運人員可以為您做什麼，以及要與對方約定什麼。
+
 如果您想修改Publira本身，請改從儲存庫開始。[CONTRIBUTING.md](https://github.com/publira/publira/blob/main/CONTRIBUTING.md)說明了儲存庫的結構、工具鏈，以及提取要求（pull request）的審查方式。
 
 如果您懷疑發現了安全漏洞，請依照[安全性政策](https://github.com/publira/.github/blob/main/SECURITY.md)所述私下回報，絕不要在公開的Issue中回報。其他問題請以英文在維護該內容的GitHub儲存庫中提出Issue：
