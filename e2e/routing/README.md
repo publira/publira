@@ -89,7 +89,7 @@ e2e/routing/
     └── down.sh
 ```
 
-The Traefik overlay replaces only the `app` image, command, volumes, `depends_on`, and health check; the Dev Container's own Traefik service, its flags, and its mount of `infra/proxy/traefik/dynamic` are what the run exercises.
+The Traefik overlay replaces only the `app` image, command, volumes, `depends_on`, and health check; the Dev Container's own Traefik service, its flags, and its mount of `infra/proxy/traefik/dynamic` are what the run exercises. Those flags are held to [`traefik.yaml`](../../infra/proxy/traefik/traefik.yaml), and so are the ones of the E2E stack's edge and of each `scripts/dev-env` profile's, by `scripts/checks/traefik-static-config.test.ts`, which `pnpm test` runs.
 
 ## Failure triage
 

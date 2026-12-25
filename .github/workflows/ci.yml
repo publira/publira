@@ -292,6 +292,11 @@ jobs:
               # Read by scripts/checks/ci-path-filters.test.ts, which holds the check
               # filter to the directories buf writes.
               - 'buf.gen.yaml'
+              # Read by scripts/checks/traefik-static-config.test.ts, which holds
+              # every edge that passes its settings as flags to the sample's file.
+              - 'infra/proxy/traefik/traefik.yaml'
+              - '.devcontainer/compose.yaml'
+              - '**/compose*.yaml'
               # Every package.json, wherever it is added, so the suite holds
               # its version to the root's in the pull request that adds it.
               - '**/package.json'

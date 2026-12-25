@@ -4,7 +4,7 @@ The repository's own tooling: the shell scripts beside this file, and TypeScript
 
 ## Packages
 
-- `checks/`: checks that hold the parts of the repository to each other: a migration's locks, the storefront's features to the app's, and the path filters of `ci.yml` to what its jobs run
+- `checks/`: checks that hold the parts of the repository to each other: a migration's locks, the storefront's features to the app's, the flags of the local Traefik edges to `traefik.yaml`, and the path filters of `ci.yml` to what its jobs run
 - `claude/`: the hooks [`.claude/settings.json`](../.claude/settings.json) runs
 - `dev/`: `pnpm dev:all` and `pnpm dev:server`, which run the development servers together
 - `docs/`: `pnpm docs:check` and `pnpm help-links:check`
