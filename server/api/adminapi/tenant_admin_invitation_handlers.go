@@ -19,19 +19,6 @@ import (
 	"github.com/publira/publira/server/internal/tenantmembers"
 )
 
-func adminInvitationStatus(invitation dbmodels.TenantAdminInvitation, now time.Time) string {
-	if invitation.AcceptedAt.Valid {
-		return "accepted"
-	}
-	if invitation.CanceledAt.Valid {
-		return "canceled"
-	}
-	if !invitation.ExpiresAt.After(now) {
-		return "expired"
-	}
-	return "pending"
-}
-
 func (s *adminServer) GetTenantAdminInvitationState(
 	ctx context.Context,
 	req *publiraadminv1.AdminAuthServiceGetTenantAdminInvitationStateRequest,
@@ -66,7 +53,7 @@ func (s *adminServer) GetTenantAdminInvitationState(
 
 	return &publiraadminv1.AdminAuthServiceGetTenantAdminInvitationStateResponse{
 		Email:     invitation.Email,
-		Status:    adminInvitationStatus(invitation, time.Now()),
+		Status:    tenantmembers.InvitationStatus(invitation, time.Now()),
 		ExpiresAt: invitation.ExpiresAt.UTC().Format(time.RFC3339),
 		// An account whose credentials are not proven answers as none, so the
 		// invitee is asked for the name and password, or the provider account,
@@ -122,13 +109,12 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 		return nil, s.internalDBError(ctx, "failed to get tenant admin invitation", err, "tenant_id", tenant.ID.String())
 	}
 
-	status := adminInvitationStatus(invitation, time.Now())
-	switch status {
-	case "accepted":
+	switch tenantmembers.InvitationStatus(invitation, time.Now()) {
+	case tenantmembers.StatusAccepted:
 		return &publiraadminv1.AdminAuthServiceAcceptTenantAdminInvitationResponse{Accepted: true}, nil
-	case "canceled":
+	case tenantmembers.StatusCanceled:
 		return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("invitation canceled"), rpcerrors.ReasonInvitationCanceled)
-	case "expired":
+	case tenantmembers.StatusExpired:
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "invitation expired")
 	}
 
