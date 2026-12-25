@@ -40,6 +40,33 @@ func TestFromAppStoreMapsEveryStatus(t *testing.T) {
 	}
 }
 
+func TestFromAppStoreEndsThePeriodWithoutADateTheAppStoreOmits(t *testing.T) {
+	expires := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	transaction := appstore.Transaction{ExpiresDate: expires.UnixMilli()}
+	renewing := appstore.RenewalInfo{AutoRenewStatus: appstore.AutoRenewOn}
+
+	for _, tc := range []struct {
+		name        string
+		status      int
+		transaction appstore.Transaction
+		want        storesubscription.State
+	}{
+		{"billing grace period without its end", appstore.SubscriptionStatusBillingGracePeriod, transaction, storesubscription.State{Status: paymentprovider.SubscriptionPastDue, CurrentPeriodEnd: expires}},
+		{"revoked without a revocation date", appstore.SubscriptionStatusRevoked, transaction, storesubscription.State{Status: paymentprovider.SubscriptionCanceled, CurrentPeriodEnd: expires}},
+		{"active without an expiry", appstore.SubscriptionStatusActive, appstore.Transaction{}, storesubscription.State{Status: paymentprovider.SubscriptionActive}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := storesubscription.FromAppStore(tc.status, tc.transaction, renewing)
+			if err != nil {
+				t.Fatalf("FromAppStore: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("FromAppStore = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestFromAppStoreEndsASubscriptionWhoseRenewalIsOffWithItsPeriod(t *testing.T) {
 	expires := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
 	got, err := storesubscription.FromAppStore(appstore.SubscriptionStatusActive,
@@ -114,5 +141,14 @@ func TestFromGooglePlayEndsASubscriptionWhoseRenewalIsOffWithItsPeriod(t *testin
 func TestFromGooglePlayRefusesAStateItDoesNotKnow(t *testing.T) {
 	if _, err := storesubscription.FromGooglePlay(googleplay.SubscriptionPurchase{SubscriptionState: "SUBSCRIPTION_STATE_UNSPECIFIED"}, googleplay.SubscriptionLineItem{}); err == nil {
 		t.Fatal("FromGooglePlay accepted an unspecified state")
+	}
+}
+
+func TestFromGooglePlayRefusesAnExpiryItCannotRead(t *testing.T) {
+	_, err := storesubscription.FromGooglePlay(
+		googleplay.SubscriptionPurchase{SubscriptionState: googleplay.SubscriptionStateActive},
+		googleplay.SubscriptionLineItem{ExpiryTime: "not a time"})
+	if err == nil {
+		t.Fatal("FromGooglePlay accepted an expiry of \"not a time\"")
 	}
 }
