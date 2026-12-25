@@ -4420,6 +4420,11 @@ type Querier interface {
 	// calls would race on the insert instead, and the loser would take the conflict
 	// path having seen no row at all. The advisory lock is taken on the identity of
 	// the rating rather than on a row, so it holds whether one exists yet or not.
+	//
+	// The second key is the one the previous release takes. Its processes run beside
+	// this release's during an upgrade, and with no key in common a press on each
+	// would both claim the same points. The score itself cannot pass 5 either way.
+	// #8331 removes the key once a release that takes the first one is out.
 	LockEpisodeRating(ctx context.Context, arg LockEpisodeRatingParams) error
 	// The episodes a range edit names, resolved and locked in one statement. The
 	// lock is the one LockEpisodeByIDForTenant takes, for the same reason: a

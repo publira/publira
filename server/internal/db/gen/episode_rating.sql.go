@@ -92,14 +92,22 @@ func (q *Queries) GetMyEpisodeRating(ctx context.Context, arg GetMyEpisodeRating
 
 const LockEpisodeRating = `-- name: LockEpisodeRating :exec
 
-SELECT pg_advisory_xact_lock(
-    hashtextextended(
-        $1::uuid::text
-        || $2::uuid::text
-        || $3::uuid::text,
-        0
+SELECT
+    pg_advisory_xact_lock(
+        hashtextextended(
+            'episode-rating:' || $1::uuid::text || ':' ||
+                $2::uuid::text || ':' || $3::uuid::text,
+            0
+        )
+    ),
+    pg_advisory_xact_lock(
+        hashtextextended(
+            $1::uuid::text
+            || $2::uuid::text
+            || $3::uuid::text,
+            0
+        )
     )
-)
 `
 
 type LockEpisodeRatingParams struct {
@@ -128,6 +136,11 @@ type LockEpisodeRatingParams struct {
 // calls would race on the insert instead, and the loser would take the conflict
 // path having seen no row at all. The advisory lock is taken on the identity of
 // the rating rather than on a row, so it holds whether one exists yet or not.
+//
+// The second key is the one the previous release takes. Its processes run beside
+// this release's during an upgrade, and with no key in common a press on each
+// would both claim the same points. The score itself cannot pass 5 either way.
+// #8331 removes the key once a release that takes the first one is out.
 func (q *Queries) LockEpisodeRating(ctx context.Context, arg LockEpisodeRatingParams) error {
 	_, err := q.db.ExecContext(ctx, LockEpisodeRating, arg.TenantID, arg.UserID, arg.EpisodeID)
 	return err
