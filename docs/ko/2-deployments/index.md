@@ -2,7 +2,8 @@
 title: 배포
 description: Publira 설치 환경이 어떻게 구성되고 어떻게 서비스에 투입되는지 설명합니다.
 published: 2026-11-03
-source_updated: 2026-10-22
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 이 문서는 Publira를 배포하는 운영자를 위한 것입니다. 설치 환경이 무엇을 실행하고 무엇에 의존하는지 설명합니다. 그 구성 요소를 어떻게 호스팅할지, 즉 Compose 파일, Kubernetes 클러스터, systemd 유닛 묶음 중 무엇을 쓸지는 여러분이 선택합니다.
@@ -25,4 +26,4 @@ source_updated: 2026-10-22
 - [백업과 복원](./9-backup-and-restore.md): 설치 환경이 보관하는 것, 그 백업 방법, 빈 서비스 위에 되살리는 방법.
 - [릴리스](./10-releases.md): `0.x` 버전 번호가 알려 주는 것, 마이너 릴리스와 패치 릴리스가 바꿀 수 있는 것, 수정을 받는 릴리스.
 
-Publira가 무엇인지 아직 읽지 않았다면 [시작하기](../1-getting-started.md)부터 읽으세요.
+Publira가 무엇인지 아직 읽지 않았다면 [시작하기](../1-getting-started.md)부터 읽으세요. 플래그, 변수, API 호출 하나를 찾아보려면 [레퍼런스](../6-reference.md)를 보세요.

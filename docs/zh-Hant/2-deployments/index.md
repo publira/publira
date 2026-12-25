@@ -2,7 +2,8 @@
 title: 部署
 description: Publira安裝實例的組成方式，以及如何讓它開始提供服務。
 published: 2026-11-03
-source_updated: 2026-10-22
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 這些頁面是寫給部署Publira的營運人員。內容說明安裝實例執行哪些部分、依賴哪些服務；至於這些部分如何託管，例如使用Compose檔案、Kubernetes叢集或一組systemd單元，則由您決定。
@@ -25,4 +26,4 @@ source_updated: 2026-10-22
 - [備份與還原](./9-backup-and-restore.md)：安裝實例保存的內容、如何備份，以及如何在空的服務上將其還原。
 - [版本](./10-releases.md)：`0.x`版本號代表什麼、次要版本與修補版本可能變更的內容，以及哪些版本會收到修正。
 
-如果您還沒讀過Publira是什麼，請從[快速入門](../1-getting-started.md)開始。
+如果您還沒讀過Publira是什麼，請從[快速入門](../1-getting-started.md)開始。若只想查某個旗標、變數或API呼叫，請前往[參考](../6-reference.md)。

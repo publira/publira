@@ -2,7 +2,7 @@
 title: API keys and webhooks
 description: Give the tenant's own systems a key that reads the admin API or puts series and episodes in through it, send them signed events for sales, refunds, sign-ups, subscriptions, episodes published or taken off the site, readers' comments, and contact messages, verify the signature, and resend a delivery that was given up.
 published: 2026-11-04
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 **Integrations** › **API keys and webhooks** connects the tenant to systems the publisher runs itself, such as a CRM, a data warehouse, or an accounting system. A system reads the tenant's catalog and purchases, or puts series and episodes into the catalog, with an **API key**, and learns of a sale, a refund, a new reader, a subscription, an episode published or taken off the site, a reader's comment, or a reader's contact message as it happens from a **webhook endpoint**, a URL of its own that each event is sent to. **Deliveries** lists what was sent to each endpoint and what was given up.
@@ -49,7 +49,7 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 
 The edge in front of the install does not forward the admin API, so a key is used by a system that reaches `publira server` itself, on the network the web apps call it on. Ask the install's operator for that address.
 
-The procedures and their fields are in the [admin API's definitions](https://github.com/publira/publira/tree/main/proto/publira/admin/v1). A key is answered:
+The procedures and their fields are in the [admin API's definitions](https://github.com/publira/publira/tree/main/proto/publira/admin/v1). Software that shows the tenant's catalog to readers calls the public API instead, which takes no key; [APIs](../6-reference.md#apis) tells the two apart. A key is answered:
 
 - **`unauthenticated`** when it is revoked or unknown, or the request names another tenant.
 - **`permission_denied`** on a procedure none of its scopes admits, such as a write made with a key that has no **Catalog changes**.

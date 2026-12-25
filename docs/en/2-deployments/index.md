@@ -2,7 +2,7 @@
 title: Deployments
 description: How a Publira install is put together and brought into service.
 published: 2026-10-04
-updated: 2026-10-22
+updated: 2026-12-25
 ---
 
 These pages are for the operator who deploys Publira. They describe what an install runs and what it depends on; how those parts are hosted — a Compose file, a Kubernetes cluster, a set of systemd units — is your choice.
@@ -25,4 +25,4 @@ These pages are for the operator who deploys Publira. They describe what an inst
 - [Backup and restore](./9-backup-and-restore.md): what an install keeps, backing it up, and bringing it back on empty services.
 - [Releases](./10-releases.md): what a `0.x` version number tells you, what a minor and a patch release may change, and which releases receive fixes.
 
-Start from [Getting started](../1-getting-started.md) if you have not read what Publira is.
+Start from [Getting started](../1-getting-started.md) if you have not read what Publira is. To look up one flag, variable, or API call, go to [Reference](../6-reference.md).

@@ -2,8 +2,8 @@
 title: API密钥与Webhook
 description: 为租户自己的系统提供读取管理API或通过管理API添加系列与章节的密钥，向它们发送关于销售、退款、注册、订阅章节发布和取消发布、读者评论以及咨询的签名事件，验证签名，以及重新发送已被放弃的发送。
 published: 2026-11-04
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 **集成** › **API密钥与Webhook**将租户与出版社自己运行的系统连接起来，例如CRM、数据仓库或会计系统。系统使用**API密钥**读取租户的作品目录和购买记录，或向作品目录添加系列与章节，并通过**Webhook端点**在销售、退款、新读者、订阅、章节发布或取消发布、读者评论、读者咨询发生时立即获知。Webhook端点是系统自己的一个URL，每个事件都会发送到这里。**发送记录**列出发送给每个端点的内容以及被放弃的内容。
@@ -50,7 +50,7 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
 
 安装实例前面的边缘不会转发管理API，因此密钥由能直接访问`publira server`的系统使用，即通过Web应用调用它的那个网络进行访问。请向安装实例的运营人员询问该地址。
 
-各个过程及其字段见[管理API的定义](https://github.com/publira/publira/tree/main/proto/publira/admin/v1)。使用密钥的请求会在以下情况下收到这些响应：
+各个过程及其字段见[管理API的定义](https://github.com/publira/publira/tree/main/proto/publira/admin/v1)。向读者展示租户作品目录的软件则应调用公开API，它不需要密钥；两者的区别见[API](../6-reference.md#api)。使用密钥的请求会在以下情况下收到这些响应：
 
 - **`unauthenticated`**：密钥已吊销或未知，或者请求指定了其他租户。
 - **`permission_denied`**：调用了其任何范围都不允许的过程，例如用不带**编辑作品**的密钥进行写入。

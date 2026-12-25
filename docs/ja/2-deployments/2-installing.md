@@ -2,8 +2,8 @@
 title: インストール
 description: 依存するサービスを用意するところから、最初の管理者がテナント管理画面にログインするまでの、Publiraを空の状態から稼働させる手順を説明します。
 published: 2026-10-29
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 このページでは、何もない状態から始めて、最初の管理者がテナント管理画面にログインできるようになるまでを説明します。手順は実行する順に並べ、それぞれの手順で何が決まるのかを添えています。各プロセスが読む環境変数の一覧と`publiractl`のすべてのフラグは、各手順からリンクしているリファレンスを参照してください。
@@ -192,6 +192,6 @@ docker run --rm -it \
 
 ## 次のステップ
 
-各プロセスが読む環境変数の一覧は[デプロイのリファレンス](https://github.com/publira/publira/blob/main/infra/deploy/README.md)にあります。任意の環境変数は、[`publira server`と`publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md)、[`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)、[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)の各READMEで説明しています。`publiractl`のすべてのコマンドは[`publiractl`のリファレンス](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md)にあります。
+各プロセスが読む環境変数の一覧は[デプロイのリファレンス](https://github.com/publira/publira/blob/main/infra/deploy/README.md)にあります。任意の環境変数は、[`publira server`と`publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md)、[`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)、[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)の各READMEで説明しています。`publiractl`のすべてのコマンドは[`publiractl`のリファレンス](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md)にあります。これらとAPIの定義は、[リファレンス](../6-reference.md)で知りたいことから探せます。
 
 新しいリリースが出たら、[アップグレード](./8-upgrading.md)の手順でPubliraを更新します。まずそのリリースの`publiractl`イメージでマイグレーションとロールを適用し、そのあとでプロセスを入れ替えます。

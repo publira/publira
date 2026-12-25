@@ -2,8 +2,8 @@
 title: 入门
 description: Publira是什么、由谁运行，以及从哪里开始阅读。
 published: 2026-11-03
-updated: 2026-11-03
-source_updated: 2026-10-22
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 Publira是一个供出版社以自有品牌运营的漫画销售与发行平台。出版社和编辑把从作者那里收到的作品登记为由页面图片组成的系列和章节，读者则在网页或移动应用中购买并阅读。Publira是开源软件，设计上可以运行在普通的基础设施之上，因此安装实例不会被绑定到某一家云服务商。
@@ -29,3 +29,4 @@ Publira是一个供出版社以自有品牌运营的漫画销售与发行平台�
 - [运营](./3-operations/index.md)介绍安装实例投入使用后的运行：添加租户、为其工作人员授予访问权限，以及平台控制台的运营人员。
 - [租户控制台](./4-console/index.md)介绍出版社工作人员用来运营网站的控制台，首先是[发布作品](./4-console/1-catalog/index.md)：系列、系列中的章节，以及作品所属的书系和作者。
 - [移动应用](./5-mobile-app/index.md)介绍如何构建租户自己的iOS和Android应用，并在App Store和Google Play上发布。
+- [参考](./6-reference.md)在您只想查一个问题时指明该看哪里：命令的标志、环境变量、API的调用或Webhook的签名。

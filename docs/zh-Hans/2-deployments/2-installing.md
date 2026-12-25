@@ -2,8 +2,8 @@
 title: 安装
 description: 让一个空的安装实例投入使用，从它依赖的服务一直到首次登录租户控制台。
 published: 2026-11-03
-updated: 2026-12-19
-source_updated: 2026-12-19
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 本页将一个安装实例从零开始，带到第一位管理员可以登录的租户控制台。它按照各步骤必须执行的顺序展开，并说明每一步决定了什么；每个进程读取的完整变量列表以及`publiractl`的所有参数，仍保留在各步骤所链接的参考文档中。
@@ -159,6 +159,6 @@ docker run --rm -it \
 
 ## 后续步骤
 
-每个进程读取的完整变量列表见[部署参考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)，可选变量则见[`publira server`和`publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md)、[`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)以及[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)的README。所有`publiractl`命令见[`publiractl`参考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md)。
+每个进程读取的完整变量列表见[部署参考](https://github.com/publira/publira/blob/main/infra/deploy/README.md)，可选变量则见[`publira server`和`publira worker`](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md)、[`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)以及[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)的README。所有`publiractl`命令见[`publiractl`参考](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md)。[参考](../6-reference.md)按各自回答的问题列出了这些文档和API的定义。
 
 此后每发布一个新版本，[升级](./8-upgrading.md)都会将安装实例带到新版本：先使用该版本的`publiractl`镜像应用迁移和角色，然后升级其进程。

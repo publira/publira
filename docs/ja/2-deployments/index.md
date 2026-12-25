@@ -2,8 +2,8 @@
 title: デプロイ
 description: Publiraを構成するものと、Publiraを稼働させるまでの手順を説明します。
 published: 2026-10-29
-updated: 2026-10-31
-source_updated: 2026-10-22
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 このセクションは、Publiraをデプロイするオペレーターに向けたものです。Publiraで動かすものと、Publiraが依存するものを説明します。それらをComposeファイルで動かすか、Kubernetesクラスターで動かすか、systemdのユニットとして動かすかは自由に選べます。
@@ -26,4 +26,4 @@ source_updated: 2026-10-22
 - [バックアップと復元](./9-backup-and-restore.md)は、Publiraが保存するもの、そのバックアップの取り方、空のサービスに復元する方法を説明します。
 - [リリース](./10-releases.md)は、`0.x`というバージョン番号が意味すること、マイナーリリースとパッチリリースでそれぞれ何が変わりうるか、どのリリースが修正を受けられるかを説明します。
 
-Publiraがどういうものかをまだ読んでいない場合は、[はじめに](../1-getting-started.md)から読んでください。
+Publiraがどういうものかをまだ読んでいない場合は、[はじめに](../1-getting-started.md)から読んでください。フラグ、環境変数、APIの呼び出しを個別に調べたい場合は、[リファレンス](../6-reference.md)を見てください。
