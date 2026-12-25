@@ -1,0 +1,1 @@
+CREATE INDEX CONCURRENTLY idx_platform_user_password_reset_tokens_token_hash ON platform_user_password_reset_tokens USING btree (token_hash);
