@@ -420,7 +420,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 	}
 
 	mux := http.NewServeMux()
-	health.Register(mux, append(pools.checks(), health.WithReady(worker.Ready))...)
+	health.Register(mux, append(pools.checks(), health.WithReady(worker.Ready), health.WithLogger(logger))...)
 
 	addr := addrFromEnv("PUBLIRA_WORKER_ADDR", defaultWorkerAddr)
 

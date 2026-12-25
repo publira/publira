@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -187,7 +186,7 @@ func (s *apiServer) optionalReaderFromSession(
 	if info, ok := connect.CallInfoForServerContext(ctx); ok {
 		procedure = info.Spec.Procedure
 	}
-	slog.InfoContext(ctx, "bearer session rejected, continuing as a guest",
+	s.logger.InfoContext(ctx, "bearer session rejected, continuing as a guest",
 		"procedure", procedure,
 		"tenant_id", tenant.ID.String(),
 		"code", connect.CodeOf(authErr).String(),

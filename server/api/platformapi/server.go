@@ -208,7 +208,7 @@ func newAPI(db *sql.DB, queries Querier, logger *slog.Logger, encryptor emailset
 // included, as a process serving nothing else would mount it.
 func handlerFromServer(server *platformServer) http.Handler {
 	mux := http.NewServeMux()
-	health.Register(mux, health.WithDB(server.db))
+	health.Register(mux, health.WithDB(server.db), health.WithLogger(server.logger))
 	registerPlatformRoutes(mux, server)
 	return mux
 }

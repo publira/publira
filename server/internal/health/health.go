@@ -94,6 +94,9 @@ type Options struct {
 	Ready func() bool
 	// CheckTimeout bounds each dependency check. Zero means defaultCheckTimeout.
 	CheckTimeout time.Duration
+	// Logger records why a check failed, which the response never says. Nil
+	// means slog.Default().
+	Logger *slog.Logger
 }
 
 type Option func(*Options)
@@ -136,6 +139,13 @@ func WithCheckTimeout(d time.Duration) Option {
 	}
 }
 
+// WithLogger sets the logger failed checks are recorded on.
+func WithLogger(logger *slog.Logger) Option {
+	return func(o *Options) {
+		o.Logger = logger
+	}
+}
+
 // Register mounts GET /livez and GET /readyz on mux.
 func Register(mux *http.ServeMux, opts ...Option) {
 	o := Options{}
@@ -144,6 +154,9 @@ func Register(mux *http.ServeMux, opts ...Option) {
 	}
 	if o.CheckTimeout <= 0 {
 		o.CheckTimeout = defaultCheckTimeout
+	}
+	if o.Logger == nil {
+		o.Logger = slog.Default()
 	}
 
 	mux.HandleFunc("GET /livez", handleLivez)
@@ -210,7 +223,7 @@ func runChecks(ctx context.Context, o Options) map[string]checkResult {
 		err := checker.Check(checkCtx)
 		cancel()
 		if err != nil {
-			slog.Warn("readiness check failed", "check", name, "error", err)
+			o.Logger.WarnContext(ctx, "readiness check failed", "check", name, "error", err)
 			results[name] = checkResult{Status: StatusError, Error: publicCheckError(err)}
 			continue
 		}

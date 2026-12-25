@@ -1,13 +1,16 @@
 package health_test
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -233,6 +236,41 @@ func TestReadyzCustomChecker(t *testing.T) {
 	if body.Checks["storage"].Error != health.ErrorDependencyFailed {
 		t.Fatalf("storage error = %q, want %q", body.Checks["storage"].Error, health.ErrorDependencyFailed)
 	}
+}
+
+// The response names only a category, so the logger is where the cause of a
+// failed check is found. It gets the request's context, which is what a handler
+// reads the attributes of the request from.
+func TestReadyzLogsAFailedCheckOnTheGivenLogger(t *testing.T) {
+	t.Parallel()
+
+	var logs bytes.Buffer
+	mux := http.NewServeMux()
+	health.Register(
+		mux,
+		health.WithChecker(staticChecker{name: "storage", err: errors.New("bucket missing")}),
+		health.WithLogger(slog.New(requestHandler{slog.NewTextHandler(&logs, nil)})),
+	)
+
+	ctx := context.WithValue(t.Context(), requestKey{}, "probe-1")
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/readyz", nil)
+	mux.ServeHTTP(httptest.NewRecorder(), req)
+
+	want := `level=WARN msg="readiness check failed" check=storage error="bucket missing" request=probe-1`
+	if got := logs.String(); !strings.Contains(got, want) {
+		t.Errorf("logged %q, want %q", got, want)
+	}
+}
+
+type requestKey struct{}
+
+// requestHandler adds the request named in the context to every record.
+type requestHandler struct{ slog.Handler }
+
+func (h requestHandler) Handle(ctx context.Context, r slog.Record) error {
+	request, _ := ctx.Value(requestKey{}).(string)
+	r.AddAttrs(slog.String("request", request))
+	return h.Handler.Handle(ctx, r)
 }
 
 func TestReadyzDuplicateCheckerName(t *testing.T) {

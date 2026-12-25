@@ -453,7 +453,7 @@ func newAPI(db *sql.DB, queries Querier, storageProvider storage.Provider, logge
 // included, as a process serving nothing else would mount it.
 func handlerFromServer(server *adminServer) http.Handler {
 	mux := http.NewServeMux()
-	health.Register(mux, health.WithDB(server.db))
+	health.Register(mux, health.WithDB(server.db), health.WithLogger(server.logger))
 	registerAdminRoutes(mux, server)
 	return mux
 }
