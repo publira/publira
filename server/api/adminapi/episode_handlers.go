@@ -922,19 +922,32 @@ func (s *adminServer) UploadEpisodeImages(
 		// and an upload that stores no page leaves the approval standing.
 		WritePage: func(ctx context.Context, page episodeimages.PageTarget, insert func(context.Context, episodeimages.PageWriter) error) error {
 			return s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
+				q := s.queriesFor(txCtx)
+				// Another upload to the episode may have added pages since this
+				// one was checked. The episode is locked before its listing, the
+				// order every other write to its pages and credits takes them in.
+				if _, err := q.LockEpisodeByIDForTenant(txCtx, dbmodels.LockEpisodeByIDForTenantParams{TenantID: tenant.ID, ID: page.EpisodeID}); err != nil {
+					if errors.Is(err, sql.ErrNoRows) {
+						return nil, connect.NewError(connect.CodeNotFound, "episode not found")
+					}
+					return nil, s.internalDBError(ctx, "failed to lock episode for page upload", err, "tenant_id", tenant.ID.String(), "episode_id", page.EpisodeID.String())
+				}
+				if err := episodeimages.CheckRoom(txCtx, q, tenant.ID, page.EpisodeID, 1); err != nil {
+					return nil, err
+				}
 				if page.First {
 					if err := s.reopenEpisodeReview(txCtx, tenant.ID, page.EpisodeID); err != nil {
 						return nil, err
 					}
 				}
-				if err := insert(txCtx, s.queriesFor(txCtx)); err != nil {
+				if err := insert(txCtx, q); err != nil {
 					return nil, err
 				}
 				sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 				if !ok {
 					return nil, nil
 				}
-				return nil, s.writeChangeAudit(txCtx, s.queriesFor(txCtx), auditlog.TenantEntry{
+				return nil, s.writeChangeAudit(txCtx, q, auditlog.TenantEntry{
 					TenantID:    tenant.ID,
 					ActorUserID: sessionCtx.User.ID,
 					ActorRole:   sessionCtx.Role,

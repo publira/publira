@@ -136,6 +136,19 @@ FROM unnest(sqlc.arg('episode_ids')::uuid[]) AS target(episode_id)
 ON CONFLICT (episode_id, creator_id, role_id) DO NOTHING
 RETURNING episode_id;
 
+-- name: CountEpisodesOverCreditLimit :one
+-- How many of the episodes a range add wrote on now carry more credits than an
+-- episode may.
+SELECT COUNT(*)::int4 AS episode_count
+FROM (
+        SELECT ec.episode_id
+        FROM episode_creators ec
+        WHERE ec.tenant_id = sqlc.arg('tenant_id')
+            AND ec.episode_id = ANY(sqlc.arg('episode_ids')::uuid[])
+        GROUP BY ec.episode_id
+        HAVING COUNT(*) > sqlc.arg('credit_limit')::int4
+    ) AS over_limit;
+
 -- name: ListEpisodesExceedingShareAfterBulkSet :many
 SELECT ec.episode_id
 FROM episode_creators ec

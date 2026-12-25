@@ -37,6 +37,10 @@ type pageQuerier struct {
 	episode dbmodels.GetEpisodeSeriesByIDForTenantRow
 }
 
+func (q pageQuerier) CountEpisodeImagesByEpisodeID(context.Context, dbmodels.CountEpisodeImagesByEpisodeIDParams) (int32, error) {
+	return 0, nil
+}
+
 func (q pageQuerier) CreateEpisodeImage(_ context.Context, arg dbmodels.CreateEpisodeImageParams) (dbmodels.EpisodeImage, error) {
 	return dbmodels.EpisodeImage{ID: arg.ID, TenantID: arg.TenantID, EpisodeID: arg.EpisodeID, DisplayOrder: arg.DisplayOrder}, nil
 }

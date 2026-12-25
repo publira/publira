@@ -2,7 +2,7 @@
 title: Episodes
 description: Create an episode, add, replace, and delete its pages, import a series and its episodes from a ZIP, change its title in each language, its price, its reading period, its rental, and its preview pages, set its layout and preview its pages, give it a cover image of its own, set its credits and where it is shown and sold, give it free reading periods and campaign prices, publish it now or on time, see what goes out when on the calendar, and delete an episode nothing has to keep.
 published: 2026-10-07
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 An episode is what a reader opens and pays for: a run of page images with a title, a price, and a time it is published at. Episodes live inside their series. On the **Series** list, choose **Episodes** on the series' row to open them.
@@ -77,7 +77,7 @@ An app that sells through the stores buys an episode as the store product of its
 - **Use a ZIP** takes a ZIP file and adds the `.png`, `.jpg`, `.jpeg`, and `.gif` images inside it, in the order of their paths, so `page2.png` comes before `page10.png`. Other files in it are ignored, WebP images among them, and it may hold up to 1000 images.
 - **Use an ePub** takes an ePub file and adds the JPEG, PNG, GIF, or WebP images its pages show, in reading order, up to 1000 of them.
 
-Choose **Add page images**, **Add a ZIP**, or **Add an ePub** to upload. Each image may be up to 20 MB, and one upload up to 128 MB, whichever of the three it is, so a whole episode can be added as one ZIP or ePub. The images a ZIP or ePub unpacks to may add up to 256 MB. One larger than that is added over several uploads; each adds its pages after the last one. The card states these formats and limits under the file picker.
+Choose **Add page images**, **Add a ZIP**, or **Add an ePub** to upload. Each image may be up to 20 MB, and one upload up to 128 MB, whichever of the three it is, so a whole episode can be added as one ZIP or ePub. The images a ZIP or ePub unpacks to may add up to 256 MB. One larger than that is added over several uploads; each adds its pages after the last one. An episode may have up to 1000 pages, and an upload that would take it past that adds none of its images. The card states these formats and limits under the file picker.
 
 ![The Add comic pages section: the series and episode the pages go to, the Upload method buttons, the Page images picker with its formats and limits, and Add page images.](./episodes-add-pages.png)
 
@@ -175,7 +175,7 @@ To go back to the series' cover, choose **Delete the current cover image** and t
 
 ## Credits
 
-**Authors**, on the episode's edit screen, lists the Authors credited on this episode, each in a role, with their share of its sales. A new episode starts with the series' credits, and is changed here on its own: a later change to the series' credits does not reach it. A credit added here is marked **Episode only**, for a guest who worked on this episode alone. Choose **Save authors** to save.
+**Authors**, on the episode's edit screen, lists the Authors credited on this episode, each in a role, with their share of its sales. A new episode starts with the series' credits, and is changed here on its own: a later change to the series' credits does not reach it. A credit added here is marked **Episode only**, for a guest who worked on this episode alone. Choose **Save authors** to save. An episode may have up to 100 credits.
 
 ![The Authors section of an episode: a credit naming an Author, a role, and a share, the authors' and the publisher's shares in total, Add author, and Save authors.](./episodes-credits.png)
 

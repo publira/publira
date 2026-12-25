@@ -747,9 +747,14 @@ export const linkCreatorAccount = async (
         {
           locale,
           overrides: {
-            // The API's one precondition: the reader is suspended, or has not
-            // confirmed their address yet.
-            precondition: t("admin.creators.accounts.reader_not_active"),
+            // Without a reason, the reader is suspended, or has not confirmed
+            // their address yet.
+            precondition: rpcErrorHasReason(
+              error,
+              RPC_ERROR_REASON.creatorAccountLimit
+            )
+              ? t("admin.creators.accounts.limit_reached")
+              : t("admin.creators.accounts.reader_not_active"),
           },
         }
       ),

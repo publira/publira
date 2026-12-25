@@ -1524,6 +1524,7 @@
         "unlink_confirm_action": "Unlink",
         "unlinked": "Account unlinked.",
         "reader_not_active": "Only an active reader who has confirmed their email address can be linked.",
+        "limit_reached": "This account is already linked to as many authors as it may be. Unlink it from one of them, then try again.",
         "link_failed": "Could not link the account. Please try again later.",
         "unlink_failed": "Could not unlink the account. Please try again later.",
         "validation": {
@@ -2439,6 +2440,7 @@
         "creators_share_invalid": "Enter each share as a percentage from 0 to 100, with up to two decimal places.",
         "creators_share_description": "The percentage beside each author is their share of an episode's sales. Whatever the shares leave is the publisher's own.",
         "creators_share_admin_only": "Only a tenant admin can change a share. An author you add is paid nothing, and an author who is paid a share stays credited as they are.",
+        "creators_limit": "There are more authors here than one series or episode may credit. Remove some, then save again.",
         "creators_share_refused": "Only a tenant admin can change what an author is paid, and saving these authors would change it, since a share was changed after this page was opened. Reload the page and try again.",
         "status": "Serialization status",
         "status_description": "Whether new episodes are still coming. Readers see this on the series page.",
@@ -2656,6 +2658,7 @@
         "series_not_found": "The series could not be found. Reload the screen and try again.",
         "epub_invalid": "The ePub could not be parsed. Choose an intact ePub (.epub) file.",
         "epub_spine_invalid": "The ePub's content references are inconsistent. Check the spine and manifest references.",
+        "page_limit": "These images would take the episode past the most pages it may have. Add fewer images, or delete pages it no longer needs, then try again.",
         "archive_path_invalid": "The archive contains an invalid path. Traversal and absolute paths cannot be used.",
         "pages": {
           "image": "Page images",
@@ -2822,6 +2825,7 @@
           "episodes_retry": "Try again",
           "apply_failed": "Could not update the credits. Please try again later.",
           "duplicate": "Some of the selected episodes already credit the author this would become. Change the replacement or the selection.",
+          "limit_reached": "Some of the selected episodes already credit as many authors as they may, so none were changed. Remove credits from them or change the selection.",
           "share_over_limit": "The new share would take some of the selected episodes over 100% in total. Lower the share or change the selection.",
           "set_share_admin_only": "Only a tenant admin can change a share.",
           "paid_credit_admin_only": "This author is paid a share on at least one of the selected episodes, and only a tenant admin can replace or remove a paid credit. Leave those episodes out of the selection, or ask a tenant admin.",

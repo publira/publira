@@ -31,6 +31,12 @@ import (
 // travel whole in the mail that tells the submitter.
 const maxEpisodeReviewCommentLength = 2000
 
+// maxListedEpisodeReviews is the most rounds ListEpisodeReviews answers. It
+// bounds the answer rather than the rounds an episode may have, since refusing
+// to open one would keep the episode from being published. A Tenant admin
+// decides every round but the open one, so an episode never gets near it.
+const maxListedEpisodeReviews = 100
+
 // The episode_listings.review_state and episode_reviews.decision values.
 const (
 	episodeReviewInReview = "in_review"
@@ -535,7 +541,7 @@ func (s *adminServer) ListEpisodeReviews(
 		}
 		return nil, s.internalDBError(ctx, "failed to get episode for its reviews", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 	}
-	rows, err := q.ListEpisodeReviews(ctx, dbmodels.ListEpisodeReviewsParams{TenantID: tenant.ID, EpisodeID: episodeID})
+	rows, err := q.ListEpisodeReviews(ctx, dbmodels.ListEpisodeReviewsParams{TenantID: tenant.ID, EpisodeID: episodeID, Limit: maxListedEpisodeReviews})
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode reviews", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 	}

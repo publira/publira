@@ -238,6 +238,7 @@ type Querier interface {
 	// nothing else would otherwise fail the check that a non-empty source produced
 	// rows, and stop the tenant's catch-up at that day.
 	CountContentStatsSources(ctx context.Context, arg CountContentStatsSourcesParams) (CountContentStatsSourcesRow, error)
+	CountCreatorAccountsByUserID(ctx context.Context, arg CountCreatorAccountsByUserIDParams) (int32, error)
 	// For the tenant dashboard.
 	CountDraftEpisodesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
 	// Whether a role may still be deleted, counted over the episodes. The refusal
@@ -250,6 +251,9 @@ type Querier interface {
 	// in at most one volume, so an assignment has to take it out of the other
 	// volume first.
 	CountEpisodesInOtherVolumes(ctx context.Context, arg CountEpisodesInOtherVolumesParams) (int32, error)
+	// How many of the episodes a range add wrote on now carry more credits than an
+	// episode may.
+	CountEpisodesOverCreditLimit(ctx context.Context, arg CountEpisodesOverCreditLimitParams) (int32, error)
 	// What DeleteExpiredContentEvents would delete, for a dry run.
 	CountExpiredContentEvents(ctx context.Context, arg CountExpiredContentEventsParams) (int64, error)
 	// The tenant's snapshots past their retention period that are not the newest
@@ -2982,8 +2986,8 @@ type Querier interface {
 	// accounts for, and what went back on it is divided the way a royalty
 	// statement divides a refund.
 	ListEpisodeRevenueDesc(ctx context.Context, arg ListEpisodeRevenueDescParams) ([]ListEpisodeRevenueDescRow, error)
-	// Every round of one episode, oldest first, with who submitted and who decided
-	// it. A deleted account reads as no one.
+	// The latest rounds of one episode, oldest first, with who submitted and who
+	// decided each. A deleted account reads as no one.
 	ListEpisodeReviews(ctx context.Context, arg ListEpisodeReviewsParams) ([]ListEpisodeReviewsRow, error)
 	// Oldest first, the order episode_translation_for falls back through.
 	ListEpisodeTranslationsForTenant(ctx context.Context, arg ListEpisodeTranslationsForTenantParams) ([]EpisodeTranslation, error)
@@ -4626,6 +4630,10 @@ type Querier interface {
 	// nothing and is held, and the insert finds nothing held, so it is never
 	// applied.
 	LockProviderPayment(ctx context.Context, arg LockProviderPaymentParams) error
+	// Serializes the links made to one account, so two of them cannot both count
+	// one short of the bound and both be stored. NO KEY UPDATE leaves alone the
+	// foreign key checks of every other row naming the account.
+	LockReaderForCreatorLink(ctx context.Context, arg LockReaderForCreatorLinkParams) error
 	// Locks a preset before it is deleted. An account electing it takes a key
 	// share on the row through its foreign key, so the lock waits for an election
 	// in flight to commit, and the clear that follows sees it; an election that

@@ -1965,6 +1965,9 @@ export const ListEpisodeImagesRequestSchema: GenMessage<ListEpisodeImagesRequest
  */
 export type ListEpisodeImagesResponse = Message<"publira.admin.v1.ListEpisodeImagesResponse"> & {
   /**
+   * Every page, in reading order. UploadEpisodeImages takes an episode to at
+   * most 1000 pages, so the list is never paged.
+   *
    * @generated from field: repeated publira.types.v1.EpisodeImage images = 1;
    */
   images: EpisodeImage[];
@@ -2508,8 +2511,8 @@ export const EpisodeReviewRoundSchema: GenMessage<EpisodeReviewRound> = /*@__PUR
  */
 export type ListEpisodeReviewsResponse = Message<"publira.admin.v1.ListEpisodeReviewsResponse"> & {
   /**
-   * Oldest first. An episode has a few rounds at most, so the list is not
-   * paginated.
+   * The latest 100 rounds, oldest first. An episode has a few at most, so an
+   * older one is left out rather than paged.
    *
    * @generated from field: repeated publira.admin.v1.EpisodeReviewRound rounds = 1;
    */
@@ -2595,7 +2598,9 @@ export type ListEpisodeCreditsResponse = Message<"publira.admin.v1.ListEpisodeCr
   creators: Creator[];
 
   /**
-   * The editable credit records, including the sales share on each one.
+   * The editable credit records, including the sales share on each one. A
+   * series and an episode each carry at most 100 credits, so neither list is
+   * ever paged.
    *
    * @generated from field: repeated publira.admin.v1.EpisodeCreatorCredit creator_credits = 2;
    */
@@ -2614,7 +2619,9 @@ export const ListEpisodeCreditsResponseSchema: GenMessage<ListEpisodeCreditsResp
  * episode carries afterwards, and an empty list clears it. A credit the
  * request adds is recorded as the episode's own; one that was baked from the
  * series and is still listed keeps saying so, so a later range edit can tell
- * the standing team from a guest on this episode.
+ * the standing team from a guest on this episode. A list of more than 100
+ * credits is invalid_argument with the CREDIT_LIMIT reason, here and on a
+ * series.
  *
  * @generated from message publira.admin.v1.ReplaceEpisodeCreditsRequest
  */
@@ -2662,7 +2669,9 @@ export const ReplaceEpisodeCreditsResponseSchema: GenMessage<ReplaceEpisodeCredi
 /**
  * Adds one credit to every episode of the range that does not carry it
  * already. The row is written as the series', because a range edit is how the
- * standing team is corrected; a guest is credited on the episode itself.
+ * standing team is corrected; a guest is credited on the episode itself. One
+ * that would take an episode of the range past 100 credits is
+ * failed_precondition with the CREDIT_LIMIT reason, and credits none of them.
  *
  * @generated from message publira.admin.v1.AddEpisodeCreditOperation
  */
@@ -4989,6 +4998,8 @@ export const AdminSeriesService: GenService<{
    * fit in one ZIP or ePub of that size, and an episode of larger pages goes
    * up in several requests. An archive unpacks to at most 1000 images, adding
    * up to at most 256 MiB, and one past either bound is invalid_argument too.
+   * An upload that would take the episode past 1000 pages is
+   * failed_precondition with the EPISODE_PAGE_LIMIT reason.
    * A request past what such an upload takes in the JSON encoding is
    * resource_exhausted, refused while it is read.
    *

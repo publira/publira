@@ -2,7 +2,7 @@
 title: Authors and Author roles
 description: Register the people credited on a work, choose what they are credited as, see the series and episodes that credit an Author, link an Author to their own reader account, and delete an Author that nothing refers to.
 published: 2026-10-07
-updated: 2026-11-25
+updated: 2026-12-25
 ---
 
 An Author is a person credited on a work: the writer, the artist, the original author of an adaptation. A series and each of its episodes credit their Authors, each in an Author role, and those credits are what readers see beside a title and what royalties are paid on.
@@ -43,7 +43,7 @@ Each row names the **Series**, the **Episode**, or **The series itself** for a c
 
 A Tenant admin can record that an Author is a particular reader of the site, under **Reader accounts** on the Author's page. Editors and Auditors do not see this section.
 
-Search **Reader account** for the reader by name or email address, and choose **Link account**. The reader must already have an account on the site, with a confirmed email address, and a staff account cannot be linked. An account can be linked to several Authors, and an Author to several accounts.
+Search **Reader account** for the reader by name or email address, and choose **Link account**. The reader must already have an account on the site, with a confirmed email address, and a staff account cannot be linked. An account can be linked to up to 100 Authors, and an Author to several accounts.
 
 ![The Reader accounts section of an Author's page: the Reader account search, Link account, and the note that no reader account is linked yet.](./authors-reader-accounts.png)
 
@@ -99,7 +99,7 @@ Without any role, nobody can be credited.
 
 ## Crediting Authors
 
-Credits are entered under **Authors** on the series form and on each episode's edit screen. Each row names an **Author**, a **Role**, and a share, the percentage of the sales the Author is paid royalties on. Whatever the shares leave is the publisher's. The shares together cannot go over 100%.
+Credits are entered under **Authors** on the series form and on each episode's edit screen. Each row names an **Author**, a **Role**, and a share, the percentage of the sales the Author is paid royalties on. Whatever the shares leave is the publisher's. The shares together cannot go over 100%. A series or an episode may have up to 100 credits.
 
 ![The Authors field of a series form: a credit naming an Author, a role, and a share, Add author, and the notes on how credits are ordered and what the shares are.](./authors-credits.png)
 

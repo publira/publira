@@ -694,11 +694,29 @@ func expectNoEpisodeReviewReopened(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
 		WillReturnRows(sqlmock.NewRows([]string{"public_id"}))
 }
 
-// expectFirstPageBegin begins the transaction of an upload's first page,
-// which takes the approval back before the page's rows: here there is none to
-// take back.
-func expectFirstPageBegin(mock sqlmock.Sqlmock, tenantID uuid.UUID) {
+// expectEpisodePageCount answers how many pages the episode has, which an
+// upload is held to its room by.
+func expectEpisodePageCount(mock sqlmock.Sqlmock, tenantID, episodeID uuid.UUID, count int32) {
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CountEpisodeImagesByEpisodeID)).
+		WithArgs(tenantID, episodeID).
+		WillReturnRows(sqlmock.NewRows([]string{"page_count"}).AddRow(count))
+}
+
+// expectPageBegin begins the transaction one page of an upload is written in,
+// which locks the episode and checks that it still has room.
+func expectPageBegin(mock sqlmock.Sqlmock, tenantID, episodeID uuid.UUID) {
 	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockEpisodeByIDForTenant)).
+		WithArgs(tenantID, episodeID).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id"}).AddRow(episodeID, "EPISODE001"))
+	expectEpisodePageCount(mock, tenantID, episodeID, 0)
+}
+
+// expectFirstPageBegin is expectPageBegin for an upload's first page, whose
+// transaction also takes the approval back before the page's rows: here there
+// is none to take back.
+func expectFirstPageBegin(mock sqlmock.Sqlmock, tenantID, episodeID uuid.UUID) {
+	expectPageBegin(mock, tenantID, episodeID)
 	expectNoEpisodeReviewReopened(mock, tenantID)
 }
 

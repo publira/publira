@@ -636,6 +636,8 @@ type AdminSeriesServiceClient interface {
 	// fit in one ZIP or ePub of that size, and an episode of larger pages goes
 	// up in several requests. An archive unpacks to at most 1000 images, adding
 	// up to at most 256 MiB, and one past either bound is invalid_argument too.
+	// An upload that would take the episode past 1000 pages is
+	// failed_precondition with the EPISODE_PAGE_LIMIT reason.
 	// A request past what such an upload takes in the JSON encoding is
 	// resource_exhausted, refused while it is read.
 	//
@@ -792,6 +794,8 @@ type AdminSeriesServiceHandler interface {
 	// fit in one ZIP or ePub of that size, and an episode of larger pages goes
 	// up in several requests. An archive unpacks to at most 1000 images, adding
 	// up to at most 256 MiB, and one past either bound is invalid_argument too.
+	// An upload that would take the episode past 1000 pages is
+	// failed_precondition with the EPISODE_PAGE_LIMIT reason.
 	// A request past what such an upload takes in the JSON encoding is
 	// resource_exhausted, refused while it is read.
 	//

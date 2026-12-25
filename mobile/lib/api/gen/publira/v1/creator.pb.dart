@@ -265,7 +265,8 @@ class ListMyCreatorsResponse extends $pb.GeneratedMessage {
   static ListMyCreatorsResponse? _defaultInstance;
 
   /// Oldest link first. Empty for an account linked to none, and for an
-  /// account that holds a staff role in the tenant.
+  /// account that holds a staff role in the tenant. An account is linked to at
+  /// most 100 creators, so the list is never paged.
   @$pb.TagNumber(1)
   $pb.PbList<MyCreator> get creators => $_getList(0);
 

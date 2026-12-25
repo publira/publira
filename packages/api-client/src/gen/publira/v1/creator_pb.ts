@@ -94,7 +94,8 @@ export const ListMyCreatorsRequestSchema: GenMessage<ListMyCreatorsRequest> = /*
 export type ListMyCreatorsResponse = Message<"publira.v1.ListMyCreatorsResponse"> & {
   /**
    * Oldest link first. Empty for an account linked to none, and for an
-   * account that holds a staff role in the tenant.
+   * account that holds a staff role in the tenant. An account is linked to at
+   * most 100 creators, so the list is never paged.
    *
    * @generated from field: repeated publira.v1.MyCreator creators = 1;
    */

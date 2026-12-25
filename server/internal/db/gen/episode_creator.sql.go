@@ -298,6 +298,33 @@ func (q *Queries) CountEpisodeCreatorsByRoleIDForTenant(ctx context.Context, arg
 	return credit_count, err
 }
 
+const CountEpisodesOverCreditLimit = `-- name: CountEpisodesOverCreditLimit :one
+SELECT COUNT(*)::int4 AS episode_count
+FROM (
+        SELECT ec.episode_id
+        FROM episode_creators ec
+        WHERE ec.tenant_id = $1
+            AND ec.episode_id = ANY($2::uuid[])
+        GROUP BY ec.episode_id
+        HAVING COUNT(*) > $3::int4
+    ) AS over_limit
+`
+
+type CountEpisodesOverCreditLimitParams struct {
+	TenantID    uuid.UUID   `json:"tenant_id"`
+	EpisodeIds  []uuid.UUID `json:"episode_ids"`
+	CreditLimit int32       `json:"credit_limit"`
+}
+
+// How many of the episodes a range add wrote on now carry more credits than an
+// episode may.
+func (q *Queries) CountEpisodesOverCreditLimit(ctx context.Context, arg CountEpisodesOverCreditLimitParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, CountEpisodesOverCreditLimit, arg.TenantID, pq.Array(arg.EpisodeIds), arg.CreditLimit)
+	var episode_count int32
+	err := row.Scan(&episode_count)
+	return episode_count, err
+}
+
 const CreateEpisodeCreator = `-- name: CreateEpisodeCreator :exec
 INSERT INTO episode_creators (
         tenant_id,

@@ -2,13 +2,16 @@ package adminapi
 
 import (
 	"context"
+	"fmt"
 	"slices"
+	"sync"
 	"testing"
 
 	"connectrpc.com/connect/v2"
 
 	"github.com/publira/publira/server/internal/auth"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -220,5 +223,91 @@ func TestDBCreatorAccountsAreTheTenantAdminsAlone(t *testing.T) {
 	}
 	if got := creatorAccountReaderPublicIDs(env.creatorAccountsOf(t, admin, creator.PublicId)); !slices.Equal(got, []string{reader.PublicID}) {
 		t.Fatalf("admin GetCreator accounts = %v, want %s", got, reader.PublicID)
+	}
+}
+
+// linkSeededCreators stores count new creators and links them all to the
+// reader.
+func (e *adminDBEnv) linkSeededCreators(t *testing.T, tenant adminDBTenant, reader testutil.TenantUser, count int) {
+	t.Helper()
+
+	if _, err := e.PG.DB.ExecContext(context.Background(), `
+		WITH seeded AS (
+			INSERT INTO creators (id, tenant_id, public_id, name)
+			SELECT uuidv7(), $1, 'SEEDCR' || lpad(n::text, 6, '0'), 'Seeded ' || n
+			FROM generate_series(1, $3::int) AS n
+			RETURNING id
+		)
+		INSERT INTO creator_accounts (tenant_id, creator_id, user_id)
+		SELECT $1, id, $2 FROM seeded
+	`, tenant.Tenant.ID, reader.ID, count); err != nil {
+		t.Fatalf("link %d seeded creators: %v", count, err)
+	}
+}
+
+func TestDBLinkCreatorAccountRefusesAnAccountAtTheBound(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "CLTENANT0001", "creator-limit.example.com", "Creator Limit", "CLADMIN00001", "admin@creator-limit.example.com")
+	last := env.createCreator(t, admin, "Last Name").Creator
+	past := env.createCreator(t, admin, "One Name Too Many").Creator
+	agent := env.PG.SeedEndUser(t, admin.Tenant.ID, "CLAGENT00001", "agent@creator-limit.example.com", "Agent")
+	other := env.PG.SeedEndUser(t, admin.Tenant.ID, "CLOTHER00001", "other@creator-limit.example.com", "Other")
+	env.linkSeededCreators(t, admin, agent, maxCreatorsPerAccount-1)
+
+	if _, err := env.linkCreatorAccount(admin, last.Id, agent); err != nil {
+		t.Fatalf("LinkCreatorAccount up to the bound: %v", err)
+	}
+	_, err := env.linkCreatorAccount(admin, past.Id, agent)
+	if reason := errorInfoReason(t, err); connect.CodeOf(err) != connect.CodeFailedPrecondition || reason != rpcerrors.ReasonCreatorAccountLimit {
+		t.Fatalf("LinkCreatorAccount past the bound = %v (reason %q), want failed_precondition %s", err, reason, rpcerrors.ReasonCreatorAccountLimit)
+	}
+	if got := env.creatorAccountsOf(t, admin, past.PublicId); len(got) != 0 {
+		t.Fatalf("accounts after the refused link = %v, want none", creatorAccountReaderPublicIDs(got))
+	}
+
+	// A pair already linked stays so, and the bound is each account's own.
+	if _, err := env.linkCreatorAccount(admin, last.Id, agent); err != nil {
+		t.Fatalf("LinkCreatorAccount a linked pair again at the bound: %v", err)
+	}
+	if _, err := env.linkCreatorAccount(admin, past.Id, other); err != nil {
+		t.Fatalf("LinkCreatorAccount for an account below the bound: %v", err)
+	}
+}
+
+func TestDBConcurrentCreatorAccountLinksStopAtTheBound(t *testing.T) {
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "CNTENANT0001", "creator-race.example.com", "Creator Race", "CNADMIN00001", "admin@creator-race.example.com")
+	agent := env.PG.SeedEndUser(t, admin.Tenant.ID, "CNAGENT00001", "agent@creator-race.example.com", "Agent")
+	env.linkSeededCreators(t, admin, agent, maxCreatorsPerAccount-1)
+	creators := make([]string, 4)
+	for i := range creators {
+		creators[i] = env.createCreator(t, admin, fmt.Sprintf("Concurrent %d", i)).Creator.Id
+	}
+
+	errs := make([]error, len(creators))
+	var wg sync.WaitGroup
+	for i, creatorID := range creators {
+		wg.Go(func() {
+			_, errs[i] = env.linkCreatorAccount(admin, creatorID, agent)
+		})
+	}
+	wg.Wait()
+
+	linked := 0
+	for _, err := range errs {
+		if err == nil {
+			linked++
+			continue
+		}
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("concurrent LinkCreatorAccount error = %v, want failed_precondition", err)
+		}
+	}
+	if linked != 1 {
+		t.Fatalf("concurrent links stored = %d, want the 1 the bound had room for", linked)
 	}
 }

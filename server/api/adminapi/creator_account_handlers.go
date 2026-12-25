@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -116,6 +117,14 @@ func (s *adminServer) changeCreatorAccount(
 	return accounts, nil
 }
 
+// maxCreatorsPerAccount bounds the creators one reader account may be linked
+// to, because ListMyCreators answers all of them in one response. A person has
+// a pen name or two; the bound leaves room for an agent who holds the links of
+// everyone they represent.
+const maxCreatorsPerAccount = 100
+
+var errCreatorAccountLimit = fmt.Errorf("the account is linked to %d creators, the most it may be", maxCreatorsPerAccount)
+
 // LinkCreatorAccount records that a reader account belongs to a creator. A
 // link hands out the creator's paid work, so it is the tenant admin's to make.
 func (s *adminServer) LinkCreatorAccount(
@@ -144,6 +153,10 @@ func (s *adminServer) LinkCreatorAccount(
 	}
 
 	accounts, err := s.changeCreatorAccount(ctx, sessionCtx, "creator_account_linked", creator, func(ctx context.Context) (string, error) {
+		q := s.queriesFor(ctx)
+		if err := q.LockReaderForCreatorLink(ctx, dbmodels.LockReaderForCreatorLinkParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, UserID: readerID}); err != nil {
+			return "", s.internalDBError(ctx, "failed to lock the reader to link", err, "tenant_id", tenant.ID.String(), "reader_id", readerID.String())
+		}
 		reader, err := s.tenantReaderByID(ctx, tenant.ID, readerID)
 		if err != nil {
 			return "", err
@@ -156,7 +169,7 @@ func (s *adminServer) LinkCreatorAccount(
 		if reader.Status != "active" {
 			return "", rpcerrors.NewFieldViolationError(connect.CodeFailedPrecondition, errors.New("reader is not active"), "reader_id")
 		}
-		inserted, err := s.queriesFor(ctx).CreateCreatorAccount(ctx, dbmodels.CreateCreatorAccountParams{
+		inserted, err := q.CreateCreatorAccount(ctx, dbmodels.CreateCreatorAccountParams{
 			TenantID:  tenant.ID,
 			CreatorID: creator.ID,
 			UserID:    reader.ID,
@@ -170,6 +183,15 @@ func (s *adminServer) LinkCreatorAccount(
 		}
 		if inserted == 0 {
 			return "", nil
+		}
+		// Counted with the new link, so linking a pair again changes nothing at
+		// the bound as it does below it.
+		linked, err := q.CountCreatorAccountsByUserID(ctx, dbmodels.CountCreatorAccountsByUserIDParams{TenantID: tenant.ID, UserID: reader.ID})
+		if err != nil {
+			return "", s.internalDBError(ctx, "failed to count the creators linked to the reader", err, "tenant_id", tenant.ID.String(), "reader_id", reader.ID.String())
+		}
+		if linked > maxCreatorsPerAccount {
+			return "", rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errCreatorAccountLimit, rpcerrors.ReasonCreatorAccountLimit)
 		}
 		return reader.PublicID, nil
 	})

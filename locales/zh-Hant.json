@@ -1524,6 +1524,7 @@
         "unlink_confirm_action": "解除連結",
         "unlinked": "已解除連結。",
         "reader_not_active": "只能連結已驗證電子郵件地址的有效讀者。",
+        "limit_reached": "該帳戶可連結的作者數量已達上限。請先解除與其中一位作者的連結，然後再試。",
         "link_failed": "無法連結該帳戶。請稍後再試。",
         "unlink_failed": "無法解除連結。請稍後再試。",
         "validation": {
@@ -2439,6 +2440,7 @@
         "creators_share_invalid": "請以0到100的百分比輸入每項分潤，最多保留兩位小數。",
         "creators_share_description": "每位作者旁的百分比是其在一章銷售額中的分潤。分潤以外的部分歸出版方所有。",
         "creators_share_admin_only": "只有租戶管理員才能變更分潤。您新增的作者分潤為0%，已有分潤的作者將維持不變。",
+        "creators_limit": "署名的作者數量超過上限。請移除一部分後重新儲存。",
         "creators_share_refused": "只有租戶管理員才能變更作者的分潤，而依此內容儲存會改變分潤：開啟此頁面後分潤已被變更。請重新載入頁面後再試。",
         "status": "連載狀態",
         "status_description": "表示是否仍會更新新章節。會顯示在作品頁面上。",
@@ -2656,6 +2658,7 @@
         "series_not_found": "找不到該系列。請重新載入頁面後再試。",
         "epub_invalid": "無法解析該ePub。請選擇完整的ePub（.epub）檔案。",
         "epub_spine_invalid": "該ePub的內容參照不一致。請檢查spine與manifest的參照。",
+        "page_limit": "新增這些圖片後，頁數將超過單一章節的上限。請減少圖片或刪除不再需要的頁面，然後再試。",
         "archive_path_invalid": "壓縮檔中包含無效路徑。不能使用向上追溯的路徑或絕對路徑。",
         "pages": {
           "image": "頁面圖片",
@@ -2822,6 +2825,7 @@
           "episodes_retry": "重試",
           "apply_failed": "無法更新署名。請稍後再試。",
           "duplicate": "所選的部分章節已經以該角色署了取代目標作者。請變更取代目標或選擇。",
+          "limit_reached": "所選的部分章節署名數量已達上限，因此未變更任何章節。請減少這些章節的署名，或變更選擇。",
           "share_over_limit": "依此分潤，所選部分章節的分潤合計將超過100%。請變更分潤或選擇。",
           "set_share_admin_only": "只有租戶管理員才能變更分潤。",
           "paid_credit_admin_only": "該作者在所選章節中至少有一章有分潤。只有租戶管理員才能取代或移除有分潤的署名。請將這些章節從選擇中移除，或請租戶管理員處理。",

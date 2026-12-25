@@ -132,7 +132,8 @@ type AdminCreatorServiceClient interface {
 	// creators and one creator to several accounts. Linking a pair that is
 	// already linked changes nothing and records nothing. not_found for a
 	// creator or an account of another tenant and for a staff account;
-	// failed_precondition for a reader who is not active.
+	// failed_precondition for a reader who is not active, and with the
+	// CREATOR_ACCOUNT_LIMIT reason for one already linked to 100 creators.
 	//
 	// Minimum role: tenant_admin.
 	LinkCreatorAccount(context.Context, *v1.LinkCreatorAccountRequest) (*v1.LinkCreatorAccountResponse, error)
@@ -173,7 +174,8 @@ type AdminCreatorServiceHandler interface {
 	// creators and one creator to several accounts. Linking a pair that is
 	// already linked changes nothing and records nothing. not_found for a
 	// creator or an account of another tenant and for a staff account;
-	// failed_precondition for a reader who is not active.
+	// failed_precondition for a reader who is not active, and with the
+	// CREATOR_ACCOUNT_LIMIT reason for one already linked to 100 creators.
 	//
 	// Minimum role: tenant_admin.
 	LinkCreatorAccount(context.Context, *v1.LinkCreatorAccountRequest) (*v1.LinkCreatorAccountResponse, error)

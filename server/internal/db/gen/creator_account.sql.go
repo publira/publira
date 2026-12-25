@@ -13,6 +13,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const CountCreatorAccountsByUserID = `-- name: CountCreatorAccountsByUserID :one
+SELECT COUNT(*)::int4 AS creator_count
+FROM creator_accounts
+WHERE tenant_id = $1
+    AND user_id = $2
+`
+
+type CountCreatorAccountsByUserIDParams struct {
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) CountCreatorAccountsByUserID(ctx context.Context, arg CountCreatorAccountsByUserIDParams) (int32, error) {
+	row := q.db.QueryRowContext(ctx, CountCreatorAccountsByUserID, arg.TenantID, arg.UserID)
+	var creator_count int32
+	err := row.Scan(&creator_count)
+	return creator_count, err
+}
+
 const CreateCreatorAccount = `-- name: CreateCreatorAccount :execrows
 INSERT INTO creator_accounts (tenant_id, creator_id, user_id)
 VALUES (
@@ -154,4 +173,25 @@ func (q *Queries) ListCreatorAccountsByCreatorID(ctx context.Context, arg ListCr
 		return nil, err
 	}
 	return items, nil
+}
+
+const LockReaderForCreatorLink = `-- name: LockReaderForCreatorLink :exec
+SELECT id
+FROM users
+WHERE tenant_id = $1
+    AND id = $2
+FOR NO KEY UPDATE
+`
+
+type LockReaderForCreatorLinkParams struct {
+	TenantID uuid.NullUUID `json:"tenant_id"`
+	UserID   uuid.UUID     `json:"user_id"`
+}
+
+// Serializes the links made to one account, so two of them cannot both count
+// one short of the bound and both be stored. NO KEY UPDATE leaves alone the
+// foreign key checks of every other row naming the account.
+func (q *Queries) LockReaderForCreatorLink(ctx context.Context, arg LockReaderForCreatorLinkParams) error {
+	_, err := q.db.ExecContext(ctx, LockReaderForCreatorLink, arg.TenantID, arg.UserID)
+	return err
 }

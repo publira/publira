@@ -273,6 +273,17 @@ func (s *adminServer) applyBulkCreditOperation(
 		if err != nil {
 			return bulkCreditOutcome{}, s.internalDBError(ctx, "failed to add episode credits in bulk", err, "tenant_id", tenantID.String())
 		}
+		overLimit, err := s.queriesFor(ctx).CountEpisodesOverCreditLimit(ctx, dbmodels.CountEpisodesOverCreditLimitParams{
+			TenantID:    tenantID,
+			EpisodeIds:  written,
+			CreditLimit: maxCreditsPerList,
+		})
+		if err != nil {
+			return bulkCreditOutcome{}, s.internalDBError(ctx, "failed to count episode credits after a range add", err, "tenant_id", tenantID.String())
+		}
+		if overLimit > 0 {
+			return bulkCreditOutcome{}, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errCreditLimit, rpcerrors.ReasonCreditLimit)
+		}
 		return bulkCreditOutcome{
 			changed:        episodeIDSet(written),
 			unchangedCause: publiraadminv1.EpisodeCreditUnchangedReason_EPISODE_CREDIT_UNCHANGED_REASON_ALREADY_CREDITED,

@@ -3428,8 +3428,10 @@ func (x *ListEpisodeImagesRequest) GetEpisodeId() string {
 }
 
 type ListEpisodeImagesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Images        []*v1.EpisodeImage     `protobuf:"bytes,1,rep,name=images,proto3" json:"images,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Every page, in reading order. UploadEpisodeImages takes an episode to at
+	// most 1000 pages, so the list is never paged.
+	Images        []*v1.EpisodeImage `protobuf:"bytes,1,rep,name=images,proto3" json:"images,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4541,8 +4543,8 @@ func (x *EpisodeReviewRound) GetComment() string {
 
 type ListEpisodeReviewsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Oldest first. An episode has a few rounds at most, so the list is not
-	// paginated.
+	// The latest 100 rounds, oldest first. An episode has a few at most, so an
+	// older one is left out rather than paged.
 	Rounds        []*EpisodeReviewRound `protobuf:"bytes,1,rep,name=rounds,proto3" json:"rounds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4709,7 +4711,9 @@ type ListEpisodeCreditsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// In role priority order, the order the storefront shows them in.
 	Creators []*v1.Creator `protobuf:"bytes,1,rep,name=creators,proto3" json:"creators,omitempty"`
-	// The editable credit records, including the sales share on each one.
+	// The editable credit records, including the sales share on each one. A
+	// series and an episode each carry at most 100 credits, so neither list is
+	// ever paged.
 	CreatorCredits []*EpisodeCreatorCredit `protobuf:"bytes,2,rep,name=creator_credits,json=creatorCredits,proto3" json:"creator_credits,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -4763,7 +4767,9 @@ func (x *ListEpisodeCreditsResponse) GetCreatorCredits() []*EpisodeCreatorCredit
 // episode carries afterwards, and an empty list clears it. A credit the
 // request adds is recorded as the episode's own; one that was baked from the
 // series and is still listed keeps saying so, so a later range edit can tell
-// the standing team from a guest on this episode.
+// the standing team from a guest on this episode. A list of more than 100
+// credits is invalid_argument with the CREDIT_LIMIT reason, here and on a
+// series.
 type ReplaceEpisodeCreditsRequest struct {
 	state          protoimpl.MessageState  `protogen:"open.v1"`
 	Tenant         *v1.TenantContext       `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
@@ -4870,7 +4876,9 @@ func (x *ReplaceEpisodeCreditsResponse) GetCreators() []*v1.Creator {
 
 // Adds one credit to every episode of the range that does not carry it
 // already. The row is written as the series', because a range edit is how the
-// standing team is corrected; a guest is credited on the episode itself.
+// standing team is corrected; a guest is credited on the episode itself. One
+// that would take an episode of the range past 100 credits is
+// failed_precondition with the CREDIT_LIMIT reason, and credits none of them.
 type AddEpisodeCreditOperation struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Credit        *EpisodeCreatorCredit  `protobuf:"bytes,1,opt,name=credit,proto3" json:"credit,omitempty"`
