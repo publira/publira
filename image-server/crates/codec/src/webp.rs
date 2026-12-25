@@ -8,7 +8,7 @@ use std::slice;
 
 use libwebp_sys as native;
 
-use crate::raster::{Channels, Raster};
+use crate::raster::{Channels, EightBit, Raster};
 use crate::sink::Sink;
 use crate::{Cancellation, Error, InputFormat, Limit, Limits, OutputFormat, Quality};
 
@@ -77,13 +77,7 @@ pub(crate) fn decode(webp: &[u8], limits: &Limits) -> Result<Raster, Error> {
     if decoded.is_null() {
         return Err(malformed());
     }
-    Ok(Raster {
-        width,
-        height,
-        channels,
-        pixels,
-        profile: None,
-    })
+    Ok(Raster::new(width, height, channels, pixels))
 }
 
 struct Picture(native::WebPPicture);
@@ -97,7 +91,7 @@ impl Drop for Picture {
 }
 
 pub(crate) fn encode(
-    raster: &Raster,
+    raster: &EightBit<'_>,
     quality: Quality,
     limits: &Limits,
     cancellation: &Cancellation,
@@ -149,7 +143,7 @@ pub(crate) fn encode(
     cancellation.check()?;
     let error = (!encoded).then(|| failure(&format!("failed: {:?}", picture.0.error_code)));
     let webp = sink.finish(error)?;
-    match &raster.profile {
+    match raster.profile {
         Some(profile) => attach_profile(&webp, profile, limits),
         None => Ok(webp),
     }
@@ -245,13 +239,8 @@ mod tests {
 
     #[test]
     fn a_cancellation_stops_the_encoder() {
-        let raster = Raster {
-            width: 64,
-            height: 64,
-            channels: Channels::Rgb,
-            pixels: vec![0; 64 * 64 * 3],
-            profile: None,
-        };
+        let raster = Raster::new(64, 64, Channels::Rgb, vec![0_u8; 64 * 64 * 3]);
+        let raster = raster.to_eight_bit();
         let quality = Quality::new(90).expect("a quality");
         let cancellation = Cancellation::default();
         let encode = || encode(&raster, quality, &Limits::default(), &cancellation);

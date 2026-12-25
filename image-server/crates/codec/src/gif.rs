@@ -85,13 +85,7 @@ pub(crate) fn decode(
     } else {
         Channels::Rgba
     };
-    let raster = Raster {
-        width,
-        height,
-        channels,
-        pixels,
-        profile: None,
-    };
+    let raster = Raster::new(width, height, channels, pixels);
     let plan = Plan::new(width, height, Orientation::default(), bounds);
     Ok((raster, plan))
 }

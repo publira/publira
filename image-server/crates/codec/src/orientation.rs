@@ -13,6 +13,9 @@ impl Default for Orientation {
 }
 
 impl Orientation {
+    #[cfg(test)]
+    pub(crate) const HALF_TURN: Self = Self(3);
+
     /// Reads the orientation a JPEG or a PNG records. An image without one, or
     /// with one that cannot be read, is displayed as it is stored.
     pub(crate) fn read(image: &[u8]) -> Self {
