@@ -45,7 +45,7 @@ pnpm stop:emulator
 
 `pnpm install:android` runs `scripts/android-install.sh`, which installs only what is missing:
 
-- the Temurin build `ci.yml` sets up, under `~/Android/`, set as Flutter's JDK with `flutter config --jdk-dir`. Renovate updates the version in the script and in `ci.yml` together
+- the Amazon Corretto release CI builds with, under `~/Android/`, set as Flutter's JDK with `flutter config --jdk-dir`. `ANDROID_JDK_VERSION` in `scripts/android-env.sh` names the release for both. A JDK an earlier run installed, Temurin included, is removed
 - the Android command-line tools, `platform-tools`, `emulator`, and `system-images;android-34;default;x86_64` under `~/Android/Sdk`, the directory Flutter finds without configuration
 - the `publira-pixel-7` AVD (Pixel 7 hardware profile, with a 4 GB data partition)
 - a group for the GID `/dev/kvm` belongs to, with you in it
@@ -56,7 +56,7 @@ pnpm stop:emulator
 
 The emulator needs KVM. The task stops before downloading anything when the container has no `/dev/kvm`, which is the case whenever the host does not pass one through. The platforms, build tools, NDK, and CMake a build needs are fetched by Gradle on the first build.
 
-`~/Android`, `~/.android`, and `~/.gradle` are the `android-sdk`, `android-user-home`, and `gradle-user-home` volumes, so the JDK, the SDK and the license you accepted, the AVD, and Gradle's caches survive a rebuild of the Dev Container. Flutter's JDK setting, the `/dev/kvm` group, and the `adb` link live in the container, and `pnpm start:emulator` and `pnpm build:mobile` set them up again with `scripts/android-install.sh --attach` before they start, which downloads nothing and does nothing on a machine that has never run the install. A rebuilt container therefore boots the emulator and builds the app without the task.
+`~/Android`, `~/.android`, and `~/.gradle` are the `android-sdk`, `android-user-home`, and `gradle-user-home` volumes, so the JDK, the SDK and the license you accepted, the AVD, and Gradle's caches survive a rebuild of the Dev Container. Flutter's JDK setting, the `/dev/kvm` group, and the `adb` link live in the container, and `pnpm start:emulator` and `pnpm build:mobile` set them up again with `scripts/android-install.sh --attach` before they start, which downloads nothing and does nothing on a machine that has never run the install. Where the install left only a Temurin JDK, they stop and ask for `pnpm install:android`, which replaces the JDK and keeps the SDK and the AVD. A rebuilt container therefore boots the emulator and builds the app without the task.
 
 To start over, stop the Dev Container and remove the three volumes from the host with `docker volume rm`. Compose prefixes each name with the project, so `docker volume ls` lists them as `<project>_android-sdk`, `<project>_android-user-home`, and `<project>_gradle-user-home`. The next rebuild creates them empty, and `pnpm install:android` downloads everything again.
 
@@ -431,6 +431,9 @@ pnpm e2e:mobile
 
 # When the API and device are already available
 pnpm test:mobile:integration
+
+# The JDK an Android install an earlier run left is attached with (no device)
+pnpm test:mobile:android-install
 
 # The address and port forwarding each kind of device is given, and what a failing run collects from it (no device)
 pnpm test:mobile:device-ports

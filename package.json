@@ -105,6 +105,7 @@
     "test:e2e:lib": "bash e2e/scripts/lib_test.sh",
     "test:image-server": "cd image-server && cargo test --workspace --locked",
     "test:mobile": "cd mobile && flutter test",
+    "test:mobile:android-install": "cd mobile && bash scripts/android-install_test.sh",
     "test:mobile:device-ports": "cd mobile && bash scripts/device-ports_test.sh",
     "test:mobile:integration": "cd mobile && bash scripts/e2e-test.sh",
     "test:mobile:ios-build": "cd mobile && bash scripts/ios-build-test.sh",

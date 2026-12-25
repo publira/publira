@@ -1141,6 +1141,7 @@ jobs:
         run: |
           pnpm test:dev-env
           pnpm test:e2e:lib
+          pnpm test:mobile:android-install
           pnpm test:mobile:device-ports
 
   test-mobile:

@@ -26,16 +26,18 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Setup / Java
-      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-      with:
-        distribution: temurin
-        java-version: "25.0.5+100000002.0.LTS"
-
     - name: Android SDK / Packages
       id: sdk
       shell: bash
       run: bash mobile/scripts/android-packages.sh plan ${{ inputs.emulator == 'true' && '--emulator' || '' }}
+
+    # A full Corretto release is downloaded from corretto.aws and checked
+    # against the SHA-256 in its GitHub release notes.
+    - name: Setup / Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: corretto
+        java-version: ${{ steps.sdk.outputs.jdk }}
 
     # Each package has an entry of its own, keyed by its version, restored only
     # when the runner image lacks it: the image carries a few NDKs and no

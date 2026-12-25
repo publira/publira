@@ -13,11 +13,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/android-env.sh"
 # The manifest sdkmanager installs every other package from, and checks each
 # download against.
 readonly REPOSITORY_URL='https://dl.google.com/android/repository'
-# The Temurin build ci.yml sets up. Renovate updates it together with the
-# java-version there, because both carry the same depName.
-# renovate: datasource=java-version depName=java-jdk
-readonly JDK_VERSION='25.0.5+100000002.0.LTS'
-readonly JDK_HOME="${HOME}/Android/temurin-${JDK_VERSION}"
+readonly JDK_HOME="${HOME}/Android/corretto-${ANDROID_JDK_VERSION}"
 
 sdkmanager="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
 avdmanager="${ANDROID_HOME}/cmdline-tools/latest/bin/avdmanager"
@@ -29,36 +25,36 @@ require_host() {
   # and the gigabytes below would be of no use.
   [[ -e /dev/kvm ]] ||
     android_die "/dev/kvm is missing: this host does not pass KVM into the container, so no emulator can run here"
-  # temurin_archive picks the JDK out of Adoptium's release list with it.
+  # corretto_sha256 reads the release with it.
   command -v jq > /dev/null 2>&1 ||
-    android_die "jq is not installed; it reads the Adoptium release list the JDK is picked from"
+    android_die "jq is not installed; it reads the JDK's checksum out of its GitHub release"
 }
 
-# Prints the download link and SHA-256 of the Linux x64 archive of JDK_VERSION,
-# which Adoptium lists by its semver rather than its release name.
-temurin_archive() {
-  local feature="${JDK_VERSION%%.*}"
-  curl -fsSL "https://api.adoptium.net/v3/assets/feature_releases/${feature}/ga?architecture=x64&image_type=jdk&os=linux&vendor=eclipse&jvm_impl=hotspot&heap_size=normal&project=jdk&page_size=50" |
-    jq -r --arg semver "${JDK_VERSION}" \
-      'first(.[] | select(.version_data.semver == $semver)) | .binaries[0].package | "\(.link) \(.checksum)"'
+# Prints the SHA-256 of the archive at $1. Amazon publishes it for a past
+# release only in the table of the GitHub release notes, one row per archive.
+corretto_sha256() {
+  curl -fsSL "https://api.github.com/repos/corretto/corretto-${ANDROID_JDK_VERSION%%.*}/releases/tags/${ANDROID_JDK_VERSION}" |
+    jq -r --arg link "$1" \
+      '.body | split("\n")[] | select(contains("](\($link))")) | capture("`(?<sha256>[0-9a-f]{64})`").sha256'
 }
 
 install_jdk() {
   if [[ ! -x "${JDK_HOME}/bin/java" ]]; then
-    local archive link sha256 work
-    archive="$(temurin_archive)"
-    [[ -n "${archive}" ]] || android_die "Adoptium lists no Linux x64 build of Temurin ${JDK_VERSION}"
-    read -r link sha256 <<< "${archive}"
+    local link sha256 work
+    link="https://corretto.aws/downloads/resources/${ANDROID_JDK_VERSION}/amazon-corretto-${ANDROID_JDK_VERSION}-linux-x64.tar.gz"
+    sha256="$(corretto_sha256 "${link}")"
+    [[ -n "${sha256}" ]] || android_die "the release notes of Corretto ${ANDROID_JDK_VERSION} give no SHA-256 for ${link}"
     work="$(mktemp -d)"
-    android_log "downloading Temurin ${JDK_VERSION}"
+    android_log "downloading Corretto ${ANDROID_JDK_VERSION}"
     curl -fsSL -o "${work}/jdk.tar.gz" "${link}"
     printf '%s  %s\n' "${sha256}" "${work}/jdk.tar.gz" | sha256sum -c --quiet -
     mkdir -p "${JDK_HOME}"
     tar -xzf "${work}/jdk.tar.gz" -C "${JDK_HOME}" --strip-components=1
     rm -rf "${work}"
   fi
-  # A build Renovate has moved past is left behind otherwise.
-  find "$(dirname "${JDK_HOME}")" -maxdepth 1 -name 'temurin-*' ! -path "${JDK_HOME}" -exec rm -rf {} +
+  # A build Renovate has moved past, and the Temurin an earlier version of this
+  # script installed, are left behind otherwise.
+  find "$(dirname "${JDK_HOME}")" -maxdepth 1 \( -name 'corretto-*' -o -name 'temurin-*' \) ! -path "${JDK_HOME}" -exec rm -rf {} +
   use_jdk "${JDK_HOME}"
 }
 
@@ -203,16 +199,22 @@ install() {
 # A machine that has never run the install has nothing to attach, and that is
 # not an error.
 attach() {
-  local jdk
+  local jdk attached=false
   # The JDK install_jdk left. One Renovate has since moved past still builds,
   # and the next full run replaces it. A directory without bin/java is an
   # extraction that was interrupted, and Flutter would hand it to Gradle.
-  for jdk in "${JDK_HOME}" "$(dirname "${JDK_HOME}")"/temurin-*; do
+  for jdk in "${JDK_HOME}" "$(dirname "${JDK_HOME}")"/corretto-*; do
     if [[ -x "${jdk}/bin/java" ]]; then
       use_jdk "${jdk}"
+      attached=true
       break
     fi
   done
+  # Flutter may still be configured with a Temurin installed before Corretto
+  # replaced it, and would go on building with it unnoticed.
+  if [[ "${attached}" == false ]] && compgen -G "$(dirname "${JDK_HOME}")/temurin-*" > /dev/null; then
+    android_die "the JDK under $(dirname "${JDK_HOME}") is Temurin, which Corretto ${ANDROID_JDK_VERSION} has replaced; run: pnpm install:android"
+  fi
   if [[ -x "${ANDROID_HOME}/platform-tools/adb" ]]; then
     link_adb
   fi
