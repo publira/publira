@@ -18,12 +18,9 @@ import {
 } from "#lib/creator-roles";
 import { CREATOR_ROLE_NAME_MAX_LENGTH } from "#lib/creator-roles-shared";
 import { assertSameOrigin } from "#lib/csrf";
-import {
-  jsonRecordIdArrayFormSchema,
-  requiredRecordId,
-  requiredTrimmedString,
-} from "#lib/form-schemas";
+import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
+import { parseReorderForm } from "#lib/reorder-form";
 
 import type { CreatorRoleReorderResult } from "../creator-role-types";
 
@@ -69,13 +66,6 @@ const renameCreatorRoleSchema = async (locale: Locale) =>
 const deleteCreatorRoleSchema = async (locale: Locale) =>
   z.object({
     id: await idSchema(locale),
-    tenantId: await tenantIdSchema(locale),
-  });
-
-const reorderCreatorRolesSchema = async (locale: Locale) =>
-  z.object({
-    expectedIds: jsonRecordIdArrayFormSchema,
-    ids: jsonRecordIdArrayFormSchema,
     tenantId: await tenantIdSchema(locale),
   });
 
@@ -204,51 +194,28 @@ export const reorderCreatorRolesAction = async (
 ): Promise<CreatorRoleReorderResult> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
+  const t = await getMessagesFor(locale);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    reorderCreatorRolesSchema(locale),
-  ]);
+  const parsed = parseReorderForm(formData, {
+    expectedIdsField: "expected_creator_role_ids",
+    failedMessage: t("admin.creator_roles.reorder_failed"),
+    idsField: "creator_role_ids",
+    tenantMissingMessage: t("admin.creator_roles.validation.tenant_missing"),
+  });
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      expectedIds: {
-        kind: "value",
-        name: "expected_creator_role_ids",
-      },
-      ids: { kind: "value", name: "creator_role_ids" },
-      tenantId: { kind: "value", name: "tenant_id" },
-    })
-  );
-
-  if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, {
-        fallback: t("admin.creator_roles.reorder_failed"),
-        locale,
-      }),
-      ok: false,
-    };
-  }
-
-  const { expectedIds, ids, tenantId } = parsed.data;
-
-  if (ids.length === 0 || ids.length !== expectedIds.length) {
-    return {
-      message: t("admin.creator_roles.reorder_failed"),
-      ok: false,
-    };
+  if (!parsed.ok) {
+    return { message: parsed.message, ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderCreatorRoles({ expectedIds, ids, tenantId }, locale)
+    reorderCreatorRoles(parsed.value, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(creatorRolesCacheTag(tenantId));
+  updateTag(creatorRolesCacheTag(parsed.value.tenantId));
 
   return { ok: true };
 };

@@ -32,7 +32,6 @@ import { assertSameOrigin } from "#lib/csrf";
 import {
   checkboxOnFormSchema,
   isFormText,
-  jsonRecordIdArrayFormSchema,
   nonNegativeIntFormSchema,
   optionalAbsoluteUrlFormSchema,
   optionalTrimmedString,
@@ -43,6 +42,7 @@ import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
+import { parseReorderForm } from "#lib/reorder-form";
 import { findTenantLocales } from "#lib/tenant-locales";
 
 import type { CoinPackReorderResult } from "../coin-types";
@@ -624,33 +624,24 @@ export const reorderCoinPacksAction = async (
   const locale = await getActionLocale(formData);
   const t = await getMessagesFor(locale);
 
-  const parsed = z
-    .object({
-      expectedIds: jsonRecordIdArrayFormSchema,
-      ids: jsonRecordIdArrayFormSchema,
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
-    })
-    .safeParse(
-      toFormDataInput(formData, {
-        expectedIds: { kind: "value", name: "expected_coin_pack_ids" },
-        ids: { kind: "value", name: "coin_pack_ids" },
-        tenantId: rowFormFields.tenantId,
-      })
-    );
+  const parsed = parseReorderForm(formData, {
+    expectedIdsField: "expected_coin_pack_ids",
+    failedMessage: t("admin.coins.packs.reorder_failed"),
+    idsField: "coin_pack_ids",
+    tenantMissingMessage: t("admin.settings.tenant_missing"),
+  });
 
-  if (!parsed.success || parsed.data.ids.length === 0) {
-    return { message: t("admin.coins.packs.reorder_failed"), ok: false };
+  if (!parsed.ok) {
+    return { message: parsed.message, ok: false };
   }
 
-  const { expectedIds, ids, tenantId } = parsed.data;
-
   const result = await withAdminSessionReauth(() =>
-    reorderCoinPacks({ expectedIds, ids, tenantId }, locale)
+    reorderCoinPacks(parsed.value, locale)
   );
 
   // Dropped on a refusal too: a refused order was composed from a list that
   // has changed since.
-  updateTag(coinsCacheTag(tenantId));
+  updateTag(coinsCacheTag(parsed.value.tenantId));
 
   return result.ok ? { ok: true } : { message: result.message, ok: false };
 };

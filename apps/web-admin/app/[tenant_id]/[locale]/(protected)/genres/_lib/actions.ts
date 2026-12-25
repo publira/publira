@@ -18,7 +18,6 @@ import { assertSameOrigin } from "#lib/csrf";
 import {
   flagOneFormSchema,
   isFormText,
-  jsonRecordIdArrayFormSchema,
   optionalCropRectFormSchema,
   optionalTrimmedString,
   requiredRecordId,
@@ -35,6 +34,7 @@ import {
 } from "#lib/genre";
 import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
+import { parseReorderForm } from "#lib/reorder-form";
 
 import type { GenreReorderResult } from "../genre-types";
 import {
@@ -194,13 +194,6 @@ const genreEyeCatchAspectSchema = async (locale: Locale) => {
     ),
   });
 };
-
-const reorderGenresSchema = async (locale: Locale) =>
-  z.object({
-    expectedIds: jsonRecordIdArrayFormSchema,
-    ids: jsonRecordIdArrayFormSchema,
-    tenantId: await tenantIdSchema(locale),
-  });
 
 const rowFormFields = {
   id: { kind: "value", name: "genre_id" },
@@ -387,51 +380,28 @@ export const reorderGenresAction = async (
 ): Promise<GenreReorderResult> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
+  const t = await getMessagesFor(locale);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    reorderGenresSchema(locale),
-  ]);
+  const parsed = parseReorderForm(formData, {
+    expectedIdsField: "expected_genre_ids",
+    failedMessage: t("admin.genres.reorder_failed"),
+    idsField: "genre_ids",
+    tenantMissingMessage: t("admin.genres.validation.tenant_missing"),
+  });
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      expectedIds: {
-        kind: "value",
-        name: "expected_genre_ids",
-      },
-      ids: { kind: "value", name: "genre_ids" },
-      tenantId: { kind: "value", name: "tenant_id" },
-    })
-  );
-
-  if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, {
-        fallback: t("admin.genres.reorder_failed"),
-        locale,
-      }),
-      ok: false,
-    };
-  }
-
-  const { expectedIds, ids, tenantId } = parsed.data;
-
-  if (ids.length === 0 || ids.length !== expectedIds.length) {
-    return {
-      message: t("admin.genres.reorder_failed"),
-      ok: false,
-    };
+  if (!parsed.ok) {
+    return { message: parsed.message, ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderGenres({ expectedIds, ids, tenantId }, locale)
+    reorderGenres(parsed.value, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(genresCacheTag(tenantId));
+  updateTag(genresCacheTag(parsed.value.tenantId));
 
   return { ok: true };
 };
