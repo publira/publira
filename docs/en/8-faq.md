@@ -99,7 +99,7 @@ On a shared install, you can take only what you can download yourself: the [CSV 
 
 Whichever way you go:
 
-- Agree on the handover, its cost, and its deadline before you sign with the first operator.
+- Agree on the handover, its cost, and its deadline before you sign with the first operator. [What to ask an operator before you sign](./7-publishers.md#what-to-ask-an-operator-before-you-sign) lists the questions.
 - Keep the domain, the payment provider account, and the store accounts in your own name.
 - Keep the same domain. [Moving to another one](./3-operations/2-tenants.md#moving-a-tenant-to-another-host-name) signs every reader out, and the app has to be built and submitted again.
 - Do not have the old tenant deleted until the new site works. [Deleting it](./3-operations/2-tenants.md#deleting-a-tenant) cannot be undone, and it does not cancel the subscriptions readers hold with the payment provider or an app store.
