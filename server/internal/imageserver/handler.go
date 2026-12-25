@@ -177,7 +177,8 @@ type Handler struct {
 	cache        ImageCache
 	proxy        http.Handler
 	maxConverted int
-	// processor converts in place of proxy when it is set.
+	// processor converts in place of proxy, and renders the episode previews,
+	// when it is set.
 	processor *imageprocessor.Client
 	// processorTimeout bounds a request that processor converts for.
 	processorTimeout time.Duration
@@ -208,8 +209,8 @@ type imageCredential struct {
 // for the default hour.
 //
 // processorURL is the address of the image processing service, as
-// imageprocessor.URLFromEnv reads it. Images are converted there alone when it
-// is given, and by Manael in this process when it is empty.
+// imageprocessor.URLFromEnv reads it. Images are converted and episode previews
+// rendered there alone when it is given, and in this process when it is empty.
 func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard, cacheTTL time.Duration, processorURL string) (*Server, error) {
 	if logger == nil {
 		logger = slog.Default()

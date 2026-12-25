@@ -17,9 +17,10 @@ import (
 	"github.com/publira/publira/server/internal/storage"
 )
 
-// episodePreviewRendition names the preview in its cache key, apart from every
-// rendition Manael produces of the same object. Changing what
-// imageproc.BuildEpisodePreview renders changes this name too, so a cache
+// episodePreviewRendition names the preview imageproc.BuildEpisodePreview
+// renders in its cache key, apart from every rendition Manael produces of the
+// same object and from the preview the image processing service renders.
+// Changing what BuildEpisodePreview renders changes this name too, so a cache
 // still holding the old rendition is not answered from.
 const episodePreviewRendition = "episode-preview/v1"
 
@@ -34,8 +35,8 @@ const episodePreviewRendition = "episode-preview/v1"
 // not found — so the route is not a way through a whole body, however blurred.
 //
 // Query parameters are ignored. The rendition is one size, so `w` and `h` have
-// nothing to choose between, and passing them on to Manael would be a way to
-// ask for a larger one.
+// nothing to choose between, and passing them on to a converter would be a way
+// to ask for a larger one.
 func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
@@ -87,8 +88,8 @@ func (h *Handler) handleGetEpisodePreviewImage(w http.ResponseWriter, r *http.Re
 }
 
 // servePreview answers with the preview rendered from objectKey, rendering it
-// on a cache miss and keeping the result in the cache the converted renditions
-// share.
+// on a cache miss, through the image processing service when there is one, and
+// keeping the result in the cache the converted renditions share.
 func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost bool, objectKey string) {
 	ctx := r.Context()
 	objects := h.site(adminHost).Objects
@@ -97,9 +98,13 @@ func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost
 	if !ok {
 		return
 	}
-	key := imagecachekey.Entry(objectKey, previewCacheKey(storeVersion, objectKey))
+	key := imagecachekey.Entry(objectKey, previewCacheKey(h.previewRendition(), storeVersion, objectKey))
 	if entry, ok := h.cache.Get(ctx, key); ok {
 		writeImage(w, entry.ContentType, publicImageCacheControl, "hit", http.StatusOK, entry.Data)
+		return
+	}
+	if h.processor != nil {
+		h.serveProcessedPreview(w, r, objects, objectKey, key)
 		return
 	}
 
@@ -140,17 +145,25 @@ func (h *Handler) servePreview(w http.ResponseWriter, r *http.Request, adminHost
 	writeImage(w, preview.ContentType, publicImageCacheControl, "miss", http.StatusOK, preview.Data)
 }
 
-// previewCacheKey keys a preview by the store it was read from and the object
-// it was rendered from. Unlike cacheKey it reads nothing off the request: the
-// preview is one rendition whatever was asked for.
-func previewCacheKey(storeVersion, objectKey string) string {
+// previewRendition names what renders the preview; see [previewCacheKey].
+func (h *Handler) previewRendition() string {
+	if h.processor == nil {
+		return episodePreviewRendition
+	}
+	return processorPreviewRendition
+}
+
+// previewCacheKey keys a preview by what renders it, the store it was read
+// from, and the object it was rendered from. Unlike cacheKey it reads nothing
+// off the request: the preview is one rendition whatever was asked for.
+func previewCacheKey(rendition, storeVersion, objectKey string) string {
 	var b strings.Builder
-	b.Grow(len(storeVersion) + len(objectKey) + len(episodePreviewRendition) + 2)
+	b.Grow(len(storeVersion) + len(objectKey) + len(rendition) + 2)
 	b.WriteString(storeVersion)
 	b.WriteByte(cacheKeySep)
 	b.WriteString(objectKey)
 	b.WriteByte(cacheKeySep)
-	b.WriteString(episodePreviewRendition)
+	b.WriteString(rendition)
 	sum := sha256.Sum256([]byte(b.String()))
 	return hex.EncodeToString(sum[:])
 }

@@ -29,6 +29,26 @@ func (s converterStub) ConvertImage(_ context.Context, req *publiraimagev1.Conve
 	return s.convert(req)
 }
 
+type variantsStub struct {
+	publiraimagev1connect.UnimplementedImageVariantServiceHandler
+	preview func(*publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error)
+}
+
+func (s variantsStub) RenderEpisodePreview(_ context.Context, req *publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error) {
+	return s.preview(req)
+}
+
+func newPreviewService(t *testing.T, preview func(*publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error)) string {
+	t.Helper()
+	rpc := connect.NewServer()
+	publiraimagev1connect.RegisterImageVariantServiceHandler(rpc, variantsStub{preview: preview})
+	mux := http.NewServeMux()
+	connecthttp.Mount(mux, rpc)
+	server := httptest.NewServer(mux)
+	t.Cleanup(server.Close)
+	return server.URL
+}
+
 // newService serves convert, and hands the headers of each request to
 // observed when it is given.
 func newService(t *testing.T, convert func(*publiraimagev1.ConvertImageRequest) (*publiraimagev1.ConvertImageResponse, error), observed func(http.Header)) string {
@@ -146,6 +166,39 @@ func TestConvertRefusesAnAnswerWithoutAnImage(t *testing.T) {
 	}, nil)
 	if _, err := NewClient(url, 1, 1<<20).Convert(t.Context(), Request{Format: FormatWebP}); err == nil {
 		t.Fatal("no error")
+	}
+}
+
+func TestRenderEpisodePreview(t *testing.T) {
+	variant := &publiraimagev1.ImageVariant{Image: []byte("preview"), ContentType: "image/jpeg", Width: 43, Height: 64}
+	for _, tc := range []struct {
+		name    string
+		preview *publiraimagev1.ImageVariant
+		err     error
+		want    error
+	}{
+		{name: "rendered", preview: variant},
+		{name: "refused", err: rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "MALFORMED_IMAGE"), want: ErrRefused},
+		{name: "answered without a preview"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			url := newPreviewService(t, func(req *publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error) {
+				if got := string(req.GetImage()); got != "page" {
+					t.Errorf("page = %q", got)
+				}
+				return &publiraimagev1.RenderEpisodePreviewResponse{Preview: tc.preview}, tc.err
+			})
+			got, err := NewClient(url, 1, 1<<20).RenderEpisodePreview(t.Context(), []byte("page"))
+			if tc.preview == nil {
+				if err == nil || tc.want != nil && !errors.Is(err, tc.want) {
+					t.Fatalf("error = %v, want %v", err, tc.want)
+				}
+				return
+			}
+			if err != nil || string(got.Data) != "preview" || got.ContentType != "image/jpeg" {
+				t.Fatalf("RenderEpisodePreview() = %+v, %v", got, err)
+			}
+		})
 	}
 }
 

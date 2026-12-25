@@ -71,7 +71,8 @@ type Rendition struct {
 }
 
 type Client struct {
-	client publiraimagev1connect.ImageConverterServiceClient
+	converter publiraimagev1connect.ImageConverterServiceClient
+	variants  publiraimagev1connect.ImageVariantServiceClient
 }
 
 // URLFromEnv reads the address of the service, which is empty when the
@@ -96,12 +97,14 @@ func NewClient(baseURL string, connections, maxRendition int) *Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.DialContext = (&net.Dialer{Timeout: dialTimeout, KeepAlive: 30 * time.Second}).DialContext
 	transport.MaxIdleConnsPerHost = connections
+	client := connect.NewClient(connecthttp.NewTransport(
+		&http.Client{Transport: tracing.Transport(transport)},
+		strings.TrimRight(baseURL, "/"),
+		connecthttp.WithReadMaxBytes(maxRendition+messageOverheadBytes),
+	))
 	return &Client{
-		client: publiraimagev1connect.NewImageConverterServiceClient(connect.NewClient(connecthttp.NewTransport(
-			&http.Client{Transport: tracing.Transport(transport)},
-			strings.TrimRight(baseURL, "/"),
-			connecthttp.WithReadMaxBytes(maxRendition+messageOverheadBytes),
-		))),
+		converter: publiraimagev1connect.NewImageConverterServiceClient(client),
+		variants:  publiraimagev1connect.NewImageVariantServiceClient(client),
 	}
 }
 
@@ -109,7 +112,7 @@ func NewClient(baseURL string, connections, maxRendition int) *Client {
 // [ErrAnimated] or [ErrRefused] when the image is why there is none; any other
 // error says nothing about the image. The request takes as long as ctx lets it.
 func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) {
-	response, err := c.client.ConvertImage(ctx, &publiraimagev1.ConvertImageRequest{
+	response, err := c.converter.ConvertImage(ctx, &publiraimagev1.ConvertImageRequest{
 		Original:    input.Original,
 		ContentType: input.ContentType,
 		Format:      input.Format.proto(),
@@ -120,10 +123,27 @@ func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) 
 	if err != nil {
 		return Rendition{}, classify(err)
 	}
-	if len(response.GetImage()) == 0 || response.GetContentType() == "" {
+	return renditionOf(response)
+}
+
+// RenderEpisodePreview asks the service for the preview of page, a stored page
+// of an episode. Its errors are those of [Client.Convert].
+func (c *Client) RenderEpisodePreview(ctx context.Context, page []byte) (Rendition, error) {
+	response, err := c.variants.RenderEpisodePreview(ctx, &publiraimagev1.RenderEpisodePreviewRequest{Image: page})
+	if err != nil {
+		return Rendition{}, classify(err)
+	}
+	return renditionOf(response.GetPreview())
+}
+
+func renditionOf(answer interface {
+	GetImage() []byte
+	GetContentType() string
+}) (Rendition, error) {
+	if len(answer.GetImage()) == 0 || answer.GetContentType() == "" {
 		return Rendition{}, errors.New("the image processing service answered without an image")
 	}
-	return Rendition{Data: response.GetImage(), ContentType: response.GetContentType()}, nil
+	return Rendition{Data: answer.GetImage(), ContentType: answer.GetContentType()}, nil
 }
 
 func (f Format) proto() publiraimagev1.OutputFormat {
@@ -137,7 +157,7 @@ func (f Format) proto() publiraimagev1.OutputFormat {
 	}
 }
 
-// classify marks the errors proto/publira/image/v1/converter.proto lays on the
+// classify marks the errors the contract in proto/publira/image/v1 lays on the
 // image. An invalid_argument without a reason is a request that makes no
 // sense, whatever image it carries.
 func classify(err error) error {
