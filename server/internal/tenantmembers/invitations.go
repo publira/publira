@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/consolesignin"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
@@ -149,7 +150,10 @@ func (p InviteParams) normalize() (email, role string, err error) {
 // role. That includes an account whose password was chosen by whoever typed
 // the address into a sign-up form, whether or not the sign-up's confirmation
 // link was followed since: the role waits for the link mailed to the address,
-// which [ClaimInvited] hands the account over on. A rearmed invitation is
+// which [ClaimInvited] hands the account over on. So does an account the
+// tenant's console [consolesignin.ShutsOut], a member's included, since
+// accepting with a provider account is what gives it a way in; accepting never
+// lowers a role it holds. A rearmed invitation is
 // pending whatever became of it before, so an address whose account accepted
 // one and was deleted since is invited anew.
 //
@@ -175,6 +179,13 @@ func Invite(ctx context.Context, tx *sql.Tx, p InviteParams) (Invited, error) {
 			return Invited{}, err
 		}
 		if !grantable(user) {
+			break
+		}
+		shutOut, err := consolesignin.ShutsOut(ctx, q, p.TenantID, user.ID)
+		if err != nil {
+			return Invited{}, err
+		}
+		if shutOut {
 			break
 		}
 		if role != auth.RoleTenantAdmin {

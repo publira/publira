@@ -238,6 +238,12 @@ const tenantActionName = (action: string) => {
       return <Message message="platform.audit.actions.tenant_admin_invited" />;
     }
 
+    case "tenant_console_password_sign_in_enabled": {
+      return (
+        <Message message="platform.audit.actions.tenant_console_password_sign_in_enabled" />
+      );
+    }
+
     case "tenant_created": {
       return <Message message="platform.audit.actions.tenant_created" />;
     }

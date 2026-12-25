@@ -68,6 +68,11 @@ var tenantGroup = commandGroup{
 			summary: "Have the worker erase a suspended tenant and everything the install keeps for it",
 			setup:   setupTenantDelete,
 		},
+		{
+			name:    "enable-password-sign-in",
+			summary: "Turn the password sign-in to a tenant's console back on, for a tenant whose Google or Microsoft signs no one in",
+			setup:   setupTenantEnablePasswordSignIn,
+		},
 	},
 	groups: []commandGroup{tenantMemberGroup, tenantInviteGroup, tenantAdminGroup},
 }
@@ -395,6 +400,22 @@ func setupTenantDelete(f *commandFlags) func(context.Context, *commandEnv) error
 				return "", err
 			}
 			return fmt.Sprintf("Marked tenant %s for %s for deletion; the worker erases it next\n", marked.PublicID, marked.Domain), nil
+		})
+	}
+}
+
+func setupTenantEnablePasswordSignIn(f *commandFlags) func(context.Context, *commandEnv) error {
+	ref := tenantFlag(f)
+	return func(ctx context.Context, env *commandEnv) error {
+		return env.inTenant(ctx, *ref, func(tx *sql.Tx, tenant dbmodels.Tenant) (string, error) {
+			changed, err := platformtenants.EnableConsolePasswordSignIn(ctx, tx, env.logger, auditlog.SystemPlatformActor, tenant)
+			if err != nil {
+				return "", err
+			}
+			if !changed {
+				return fmt.Sprintf("The password sign-in to the console of tenant %s is on already\n", tenant.PublicID), nil
+			}
+			return fmt.Sprintf("Turned the password sign-in to the console of tenant %s on\n", tenant.PublicID), nil
 		})
 	}
 }

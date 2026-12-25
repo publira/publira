@@ -168,6 +168,12 @@ func (s *adminServer) Login(
 		auth.AuditEvent(ctx, "admin_login", "failure", "", "", "tenant_not_found")
 		return nil, err
 	}
+	// Before the allowance is charged: the answer is the same for every
+	// address, so it tells a guesser nothing.
+	if err := s.refusePasswordSignIn(ctx, tenant.ID); err != nil {
+		auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, "", refusalReason(err))
+		return nil, refusalAnswer(err)
+	}
 	// Looked up as typed: the lookup matches any letter case, and the guard
 	// normalizes the address for its own key.
 	email := strings.TrimSpace(req.Email)

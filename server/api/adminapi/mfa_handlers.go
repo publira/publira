@@ -431,7 +431,9 @@ func (s *adminServer) mfaChallengeFor(
 // actorFromChallenge resolves the account a challenge token names. It repeats
 // every check a session does apart from the audience: the token has to name
 // this tenant, and the account still has to be active, hold a tenant role,
-// and hold the credentials version the token was signed with.
+// and hold the credentials version the token was signed with. Turning the
+// console's password sign-in off ends a pending challenge too, since a
+// challenge is a password sign-in that has not finished.
 func (s *adminServer) actorFromChallenge(
 	ctx context.Context,
 	tenantCtx *publirattypesv1.TenantContext,
@@ -445,6 +447,9 @@ func (s *adminServer) actorFromChallenge(
 	challenge, ok := mfaflow.ParseChallenge(s.tokens, challengeToken, audience)
 	if !ok || challenge.TenantID != tenant.ID.String() {
 		return mfaActor{}, invalidSessionError()
+	}
+	if err := s.refusePasswordSignIn(ctx, tenant.ID); err != nil {
+		return mfaActor{}, refusalAnswer(err)
 	}
 	userRef, err := s.queriesFor(ctx).GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
 		PublicID: challenge.Subject,

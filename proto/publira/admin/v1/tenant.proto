@@ -541,6 +541,9 @@ message UpdateTenantSignInSettingsRequest {
   // with its key left as it is. A malformed value, and an enabled provider
   // missing what it needs, is invalid_argument.
   AppleSignInSettingsUpdate apple = 2;
+  // Turning off the web client, or Microsoft, that is the last one the tenant
+  // console signs in with is refused while the console's password sign-in is
+  // turned off, as UpdateTenantConsoleSignInSettingsRequest describes.
   GoogleSignInSettingsUpdate google = 3;
   // Absent, it leaves the stored Microsoft settings as they are, which is what
   // a client that does not know them sends.
@@ -576,14 +579,18 @@ message TenantConsoleMicrosoftSignInClient {
   string client_secret_hint = 4;
 }
 
-// The clients only the tenant console signs its staff in with. Both are
-// optional.
+// How staff sign in to the tenant console. The clients are the ones only the
+// console signs them in with, and both are optional.
 message TenantConsoleSignInSettings {
   TenantConsoleGoogleSignInClient google = 1;
   TenantConsoleMicrosoftSignInClient microsoft = 2;
   // Version of the settings row these values were read at. It moves with every
   // write. Zero says nothing is saved yet.
   int64 revision = 3;
+  // Whether AdminAuthService.Login is turned off, which leaves Google and
+  // Microsoft as the only ways in to the console. The site signs the same
+  // accounts in as before.
+  bool password_sign_in_disabled = 4;
 }
 
 message GetTenantConsoleSignInSettingsRequest {
@@ -623,7 +630,9 @@ message UpdateTenantConsoleSignInSettingsRequest {
   publira.types.v1.TenantContext tenant = 1;
   // A client left absent is kept as it is stored. Removing one leaves the
   // accounts linked through it linked, and the console goes back to the client
-  // readers sign in with.
+  // readers sign in with. Removing the last one the console can use while the
+  // password sign-in is turned off is refused, as password_sign_in_disabled
+  // describes.
   TenantConsoleGoogleSignInClientUpdate google = 2;
   TenantConsoleMicrosoftSignInClientUpdate microsoft = 3;
   // Required: the revision the request was derived from, as read from
@@ -631,6 +640,16 @@ message UpdateTenantConsoleSignInSettingsRequest {
   // to be saved yet. The write is refused with failed_precondition when the
   // stored row moved on.
   int64 expected_revision = 4;
+  // True turns the password sign-in to the console off and false turns it on;
+  // absent keeps it as it is stored. A save that would leave it off with no
+  // Google or Microsoft client the console can use, of its own or the readers',
+  // is refused with failed_precondition and the ErrorInfo reason
+  // SIGN_IN_CLIENT_REQUIRED. Turning it off ends no session, and a member with
+  // no provider account linked for the console cannot sign in until it is on
+  // again or they accept a new invitation with one. A tenant whose provider
+  // signs no one in any more has an operator turn it on with
+  // `publiractl tenant enable-password-sign-in`.
+  optional bool password_sign_in_disabled = 5;
 }
 
 message UpdateTenantConsoleSignInSettingsResponse {
@@ -1035,7 +1054,8 @@ service TenantSettingsService {
   // Minimum role: tenant_admin.
   rpc GetTenantConsoleSignInSettings(GetTenantConsoleSignInSettingsRequest) returns (GetTenantConsoleSignInSettingsResponse) {}
   // Whoever holds the client a member signs in through is handed ID tokens that
-  // sign in as them.
+  // sign in as them, and turning the password sign-in off decides who can sign
+  // in at all.
   //
   // Requires a recent re-authentication.
   // Minimum role: tenant_admin.

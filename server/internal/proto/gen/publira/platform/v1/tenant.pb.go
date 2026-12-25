@@ -1612,7 +1612,9 @@ type CreateTenantAdminInvitationResponse struct {
 	Invitation *TenantAdminInvitation `protobuf:"bytes,1,opt,name=invitation,proto3" json:"invitation,omitempty"`
 	// True when the address belongs to an active user of the tenant whose owner
 	// confirmed it, who is given the role on the spot instead of being mailed an
-	// invitation.
+	// invitation. False for one with no Google or Microsoft account to sign in to
+	// the tenant's console with while the tenant has its password sign-in turned
+	// off.
 	RoleGrantedImmediately bool `protobuf:"varint,2,opt,name=role_granted_immediately,json=roleGrantedImmediately,proto3" json:"role_granted_immediately,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache

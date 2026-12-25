@@ -451,7 +451,11 @@ message AdminAuthServiceAcceptTenantAdminInvitationRequest {
   // handed over with a new password, is refused with
   // LINK_IDENTITY_AFTER_SIGN_IN unless LoginWithIdToken signs in to it with the
   // provider account already: its owner accepts without an identity, and links
-  // one with LinkIdentity.
+  // one with LinkIdentity. While the password sign-in is turned off, accepting
+  // without an identity is failed_precondition with the ErrorInfo reason
+  // PASSWORD_SIGN_IN_DISABLED, and leaves the invitation as it was, unless
+  // LoginWithIdToken signs in to the invited account already: the member would
+  // have no way in. One who holds a second factor has it removed first.
   AdminAuthServiceIdToken identity = 5;
 }
 
@@ -568,6 +572,8 @@ message AdminAuthServiceSignInProvider {
 message AdminAuthServiceListSignInProvidersResponse {
   // The providers the console has a client for, and no others.
   repeated AdminAuthServiceSignInProvider providers = 1;
+  // Whether Login is turned off, so that the providers are the only ways in.
+  bool password_sign_in_disabled = 2;
 }
 
 message AdminAuthServiceLoginWithIdTokenRequest {
@@ -630,8 +636,12 @@ message AdminAuthServiceLinkIdentityResponse {
 }
 
 service AdminAuthService {
+  // Signs in with a password. While a Tenant admin has the password sign-in to
+  // the console turned off it is failed_precondition with the ErrorInfo reason
+  // PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
+  // so is each MFA RPC given the challenge of a sign-in begun before that.
   rpc Login(AdminAuthServiceLoginRequest) returns (AdminAuthServiceLoginResponse) {}
-  // The providers the sign-in and invitation screens offer.
+  // What the sign-in and invitation screens offer.
   rpc ListSignInProviders(AdminAuthServiceListSignInProvidersRequest) returns (AdminAuthServiceListSignInProvidersResponse) {}
   // Signs in the member of staff a provider account is linked to for the
   // console, by LinkIdentity or by accepting an invitation with it. One linked

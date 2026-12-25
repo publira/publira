@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
+	"github.com/publira/publira/server/internal/consolesignin"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -196,6 +197,16 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 		}
 		if _, err := s.linkForConsole(ctx, txq, member, *account, mayLink); err != nil {
 			return nil, refusalAnswer(err)
+		}
+	} else {
+		// Accepting would spend the only link that can give the member a way in
+		// while the console takes no password.
+		shutOut, err := consolesignin.ShutsOut(ctx, txq, tenant.ID, userID)
+		if err != nil {
+			return nil, s.internalDBError(ctx, "failed to check the invitee's way in", err, "tenant_id", tenant.ID.String(), "user_id", userID.String())
+		}
+		if shutOut {
+			return nil, passwordSignInDisabledError()
 		}
 	}
 

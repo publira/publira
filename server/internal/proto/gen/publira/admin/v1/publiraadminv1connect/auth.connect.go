@@ -356,8 +356,12 @@ var (
 
 // AdminAuthServiceClient is a client for the publira.admin.v1.AdminAuthService service.
 type AdminAuthServiceClient interface {
+	// Signs in with a password. While a Tenant admin has the password sign-in to
+	// the console turned off it is failed_precondition with the ErrorInfo reason
+	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
+	// so is each MFA RPC given the challenge of a sign-in begun before that.
 	Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error)
-	// The providers the sign-in and invitation screens offer.
+	// What the sign-in and invitation screens offer.
 	ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error)
 	// Signs in the member of staff a provider account is linked to for the
 	// console, by LinkIdentity or by accepting an invitation with it. One linked
@@ -457,8 +461,12 @@ func NewAdminAuthServiceClient(client *connect.Client) AdminAuthServiceClient {
 
 // AdminAuthServiceHandler is an implementation of the publira.admin.v1.AdminAuthService service.
 type AdminAuthServiceHandler interface {
+	// Signs in with a password. While a Tenant admin has the password sign-in to
+	// the console turned off it is failed_precondition with the ErrorInfo reason
+	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
+	// so is each MFA RPC given the challenge of a sign-in begun before that.
 	Login(context.Context, *v1.AdminAuthServiceLoginRequest) (*v1.AdminAuthServiceLoginResponse, error)
-	// The providers the sign-in and invitation screens offer.
+	// What the sign-in and invitation screens offer.
 	ListSignInProviders(context.Context, *v1.AdminAuthServiceListSignInProvidersRequest) (*v1.AdminAuthServiceListSignInProvidersResponse, error)
 	// Signs in the member of staff a provider account is linked to for the
 	// console, by LinkIdentity or by accepting an invitation with it. One linked

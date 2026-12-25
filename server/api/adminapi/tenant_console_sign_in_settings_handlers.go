@@ -29,8 +29,13 @@ func tenantConsoleSignInSettingsToProto(config dbmodels.TenantConsoleSignInConfi
 			ClientSecretConfigured: config.MicrosoftClientSecretEncrypted.Valid,
 			ClientSecretHint:       config.MicrosoftClientSecretHint.String,
 		},
-		Revision: config.Revision,
+		Revision:               config.Revision,
+		PasswordSignInDisabled: config.PasswordSignInDisabled,
 	}
+}
+
+func signInClientRequiredError(err error) error {
+	return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSignInClientRequired)
 }
 
 func (s *adminServer) GetTenantConsoleSignInSettings(
@@ -63,7 +68,7 @@ func (s *adminServer) UpdateTenantConsoleSignInSettings(
 	if err != nil {
 		return nil, err
 	}
-	params := consolesignin.SaveParams{TenantID: tenant.ID, ExpectedRevision: req.GetExpectedRevision()}
+	params := consolesignin.SaveParams{TenantID: tenant.ID, PasswordDisabled: req.PasswordSignInDisabled, ExpectedRevision: req.GetExpectedRevision()}
 	if google := req.GetGoogle(); google != nil {
 		params.Google = &signin.ConsoleGoogleClient{
 			ClientID:         google.GetClientId(),
@@ -95,27 +100,31 @@ func (s *adminServer) UpdateTenantConsoleSignInSettings(
 		switch {
 		case errors.Is(err, consolesignin.ErrConflict):
 			return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
+		case errors.Is(err, consolesignin.ErrClientRequired):
+			return nil, signInClientRequiredError(err)
 		case errors.Is(err, signin.ErrSecretManagerUnavailable):
 			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, err, rpcerrors.ReasonSecretEncryptionUnavailable)
 		}
 		return nil, s.internalDBError(ctx, "failed to update tenant console sign-in settings", err, "tenant_id", tenant.ID.String())
 	}
 	resp := &publiraadminv1.UpdateTenantConsoleSignInSettingsResponse{Settings: tenantConsoleSignInSettingsToProto(saved)}
-	if changes == "" {
+	if len(changes) == 0 {
 		return resp, nil
 	}
-	if err := s.writeChangeAudit(ctx, txq, auditlog.TenantEntry{
-		TenantID:    tenant.ID,
-		ActorUserID: session.User.ID,
-		ActorRole:   session.Role,
-		Action:      consolesignin.ActionSettingsUpdated,
-		TargetType:  "tenant_console_sign_in_settings",
-		TargetID:    tenant.PublicID,
-		Outcome:     auditlog.OutcomeSuccess,
-		Reason:      changes,
-		ClientIP:    clientip.FromContext(ctx),
-	}); err != nil {
-		return nil, err
+	for _, change := range changes {
+		if err := s.writeChangeAudit(ctx, txq, auditlog.TenantEntry{
+			TenantID:    tenant.ID,
+			ActorUserID: session.User.ID,
+			ActorRole:   session.Role,
+			Action:      change.Action,
+			TargetType:  "tenant_console_sign_in_settings",
+			TargetID:    tenant.PublicID,
+			Outcome:     auditlog.OutcomeSuccess,
+			Reason:      change.Reason,
+			ClientIP:    clientip.FromContext(ctx),
+		}); err != nil {
+			return nil, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit tenant console sign-in settings", err, "tenant_id", tenant.ID.String())

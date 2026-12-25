@@ -3896,7 +3896,10 @@ type UpdateTenantSignInSettingsRequest struct {
 	// Apple and Google are both written, and an absent one is written disabled
 	// with its key left as it is. A malformed value, and an enabled provider
 	// missing what it needs, is invalid_argument.
-	Apple  *AppleSignInSettingsUpdate  `protobuf:"bytes,2,opt,name=apple,proto3" json:"apple,omitempty"`
+	Apple *AppleSignInSettingsUpdate `protobuf:"bytes,2,opt,name=apple,proto3" json:"apple,omitempty"`
+	// Turning off the web client, or Microsoft, that is the last one the tenant
+	// console signs in with is refused while the console's password sign-in is
+	// turned off, as UpdateTenantConsoleSignInSettingsRequest describes.
 	Google *GoogleSignInSettingsUpdate `protobuf:"bytes,3,opt,name=google,proto3" json:"google,omitempty"`
 	// Absent, it leaves the stored Microsoft settings as they are, which is what
 	// a client that does not know them sends.
@@ -4147,17 +4150,21 @@ func (x *TenantConsoleMicrosoftSignInClient) GetClientSecretHint() string {
 	return ""
 }
 
-// The clients only the tenant console signs its staff in with. Both are
-// optional.
+// How staff sign in to the tenant console. The clients are the ones only the
+// console signs them in with, and both are optional.
 type TenantConsoleSignInSettings struct {
 	state     protoimpl.MessageState              `protogen:"open.v1"`
 	Google    *TenantConsoleGoogleSignInClient    `protobuf:"bytes,1,opt,name=google,proto3" json:"google,omitempty"`
 	Microsoft *TenantConsoleMicrosoftSignInClient `protobuf:"bytes,2,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	// Version of the settings row these values were read at. It moves with every
 	// write. Zero says nothing is saved yet.
-	Revision      int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Revision int64 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Whether AdminAuthService.Login is turned off, which leaves Google and
+	// Microsoft as the only ways in to the console. The site signs the same
+	// accounts in as before.
+	PasswordSignInDisabled bool `protobuf:"varint,4,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3" json:"password_sign_in_disabled,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *TenantConsoleSignInSettings) Reset() {
@@ -4209,6 +4216,13 @@ func (x *TenantConsoleSignInSettings) GetRevision() int64 {
 		return x.Revision
 	}
 	return 0
+}
+
+func (x *TenantConsoleSignInSettings) GetPasswordSignInDisabled() bool {
+	if x != nil {
+		return x.PasswordSignInDisabled
+	}
+	return false
 }
 
 type GetTenantConsoleSignInSettingsRequest struct {
@@ -4444,7 +4458,9 @@ type UpdateTenantConsoleSignInSettingsRequest struct {
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
 	// A client left absent is kept as it is stored. Removing one leaves the
 	// accounts linked through it linked, and the console goes back to the client
-	// readers sign in with.
+	// readers sign in with. Removing the last one the console can use while the
+	// password sign-in is turned off is refused, as password_sign_in_disabled
+	// describes.
 	Google    *TenantConsoleGoogleSignInClientUpdate    `protobuf:"bytes,2,opt,name=google,proto3" json:"google,omitempty"`
 	Microsoft *TenantConsoleMicrosoftSignInClientUpdate `protobuf:"bytes,3,opt,name=microsoft,proto3" json:"microsoft,omitempty"`
 	// Required: the revision the request was derived from, as read from
@@ -4452,8 +4468,18 @@ type UpdateTenantConsoleSignInSettingsRequest struct {
 	// to be saved yet. The write is refused with failed_precondition when the
 	// stored row moved on.
 	ExpectedRevision int64 `protobuf:"varint,4,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// True turns the password sign-in to the console off and false turns it on;
+	// absent keeps it as it is stored. A save that would leave it off with no
+	// Google or Microsoft client the console can use, of its own or the readers',
+	// is refused with failed_precondition and the ErrorInfo reason
+	// SIGN_IN_CLIENT_REQUIRED. Turning it off ends no session, and a member with
+	// no provider account linked for the console cannot sign in until it is on
+	// again or they accept a new invitation with one. A tenant whose provider
+	// signs no one in any more has an operator turn it on with
+	// `publiractl tenant enable-password-sign-in`.
+	PasswordSignInDisabled *bool `protobuf:"varint,5,opt,name=password_sign_in_disabled,json=passwordSignInDisabled,proto3,oneof" json:"password_sign_in_disabled,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *UpdateTenantConsoleSignInSettingsRequest) Reset() {
@@ -4512,6 +4538,13 @@ func (x *UpdateTenantConsoleSignInSettingsRequest) GetExpectedRevision() int64 {
 		return x.ExpectedRevision
 	}
 	return 0
+}
+
+func (x *UpdateTenantConsoleSignInSettingsRequest) GetPasswordSignInDisabled() bool {
+	if x != nil && x.PasswordSignInDisabled != nil {
+		return *x.PasswordSignInDisabled
+	}
+	return false
 }
 
 type UpdateTenantConsoleSignInSettingsResponse struct {
@@ -6928,11 +6961,12 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x128\n" +
 	"\x18client_secret_configured\x18\x03 \x01(\bR\x16clientSecretConfigured\x12,\n" +
-	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\"\xd8\x01\n" +
+	"\x12client_secret_hint\x18\x04 \x01(\tR\x10clientSecretHint\"\x93\x02\n" +
 	"\x1bTenantConsoleSignInSettings\x12I\n" +
 	"\x06google\x18\x01 \x01(\v21.publira.admin.v1.TenantConsoleGoogleSignInClientR\x06google\x12R\n" +
 	"\tmicrosoft\x18\x02 \x01(\v24.publira.admin.v1.TenantConsoleMicrosoftSignInClientR\tmicrosoft\x12\x1a\n" +
-	"\brevision\x18\x03 \x01(\x03R\brevision\"`\n" +
+	"\brevision\x18\x03 \x01(\x03R\brevision\x129\n" +
+	"\x19password_sign_in_disabled\x18\x04 \x01(\bR\x16passwordSignInDisabled\"`\n" +
 	"%GetTenantConsoleSignInSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"s\n" +
 	"&GetTenantConsoleSignInSettingsResponse\x12I\n" +
@@ -6945,12 +6979,14 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12]\n" +
 	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
-	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xbb\x02\n" +
+	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\x99\x03\n" +
 	"(UpdateTenantConsoleSignInSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12O\n" +
 	"\x06google\x18\x02 \x01(\v27.publira.admin.v1.TenantConsoleGoogleSignInClientUpdateR\x06google\x12X\n" +
 	"\tmicrosoft\x18\x03 \x01(\v2:.publira.admin.v1.TenantConsoleMicrosoftSignInClientUpdateR\tmicrosoft\x12+\n" +
-	"\x11expected_revision\x18\x04 \x01(\x03R\x10expectedRevision\"v\n" +
+	"\x11expected_revision\x18\x04 \x01(\x03R\x10expectedRevision\x12>\n" +
+	"\x19password_sign_in_disabled\x18\x05 \x01(\bH\x00R\x16passwordSignInDisabled\x88\x01\x01B\x1c\n" +
+	"\x1a_password_sign_in_disabled\"v\n" +
 	")UpdateTenantConsoleSignInSettingsResponse\x12I\n" +
 	"\bsettings\x18\x01 \x01(\v2-.publira.admin.v1.TenantConsoleSignInSettingsR\bsettings\"\x85\x03\n" +
 	"\x18TenantRetentionOverrides\x129\n" +
@@ -7525,6 +7561,7 @@ func file_publira_admin_v1_tenant_proto_init() {
 	file_publira_admin_v1_tenant_proto_msgTypes[42].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[43].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[46].OneofWrappers = []any{}
+	file_publira_admin_v1_tenant_proto_msgTypes[79].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[81].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[86].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[94].OneofWrappers = []any{}

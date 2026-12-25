@@ -162,6 +162,12 @@ export const getAuditActionOptions = async (
       value: "tenant_admin_invited",
     },
     {
+      label: t(
+        "platform.audit.actions.tenant_console_password_sign_in_enabled"
+      ),
+      value: "tenant_console_password_sign_in_enabled",
+    },
+    {
       label: t("platform.audit.actions.tenant_created"),
       value: "tenant_created",
     },

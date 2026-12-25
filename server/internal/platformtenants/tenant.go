@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auditlog"
+	"github.com/publira/publira/server/internal/consolesignin"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/publicid"
@@ -363,6 +364,36 @@ func setStatus(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor audit
 		return dbmodels.Tenant{}, err
 	}
 	return tenant, nil
+}
+
+// EnableConsolePasswordSignIn turns the password sign-in to the tenant's console
+// back on inside tx, keeping the clients it signs in with, and reports whether
+// it was off.
+func EnableConsolePasswordSignIn(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog.PlatformActor, tenant dbmodels.Tenant) (bool, error) {
+	q := dbmodels.New(tx)
+	if err := consolesignin.Lock(ctx, q, tenant.ID); err != nil {
+		return false, err
+	}
+	config, err := consolesignin.Get(ctx, q, tenant.ID)
+	if err != nil || !config.PasswordSignInDisabled {
+		return false, err
+	}
+	disabled := false
+	// No secret manager: the save keeps both clients, and seals nothing.
+	_, changes, err := consolesignin.Save(ctx, q, nil, consolesignin.SaveParams{
+		TenantID:         tenant.ID,
+		PasswordDisabled: &disabled,
+		ExpectedRevision: config.Revision,
+	})
+	if err != nil {
+		return false, err
+	}
+	for _, change := range changes {
+		if err := writeTenantEntry(ctx, q, logger, actor, change.Action, tenant); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 func writeTenantEntry(ctx context.Context, q *dbmodels.Queries, logger *slog.Logger, actor auditlog.PlatformActor, action string, tenant dbmodels.Tenant) error {

@@ -264,3 +264,20 @@ func TestDBLoginLetsAKnownDeviceInPastWhatStrangersSpent(t *testing.T) {
 		t.Fatalf("the sign-in with the device answered %v, want a session and a fresh device", again)
 	}
 }
+
+// The tenant console's password sign-in is its own: with it off, the site signs
+// a member of staff in with their password as before.
+func TestDBLoginTakesAPasswordTheConsoleRefuses(t *testing.T) {
+	t.Parallel()
+
+	env := newLoginLimitedEnv(t, 3)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	admin := env.PG.SeedTenantAdmin(t, tenant.ID, "ADMINA000001", "admin@tenant-a.example.com", "Admin")
+	if _, err := env.PG.DB.ExecContext(context.Background(), `INSERT INTO tenant_console_sign_in_config (tenant_id, password_sign_in_disabled) VALUES ($1, true)`, tenant.ID); err != nil {
+		t.Fatalf("turn the console's password sign-in off: %v", err)
+	}
+
+	if err := tryLogin(t, env, tenant, admin.Email, testutil.SeededPassword); err != nil {
+		t.Fatalf("Login on the site: %v", err)
+	}
+}
