@@ -1,4 +1,9 @@
 import { toFormDataInput } from "@publira/utils/form-data";
+import {
+  SECRET_FORM_MODES,
+  SECRET_UPDATE_MODE_REPLACE,
+  toSecretUpdateMode,
+} from "@publira/utils/secret-update";
 import { z } from "zod";
 
 import {
@@ -6,11 +11,6 @@ import {
   isFormText,
   optionalFileFormSchema,
 } from "./form-schemas";
-import {
-  SECRET_FORM_MODES,
-  SECRET_UPDATE_MODE_REPLACE,
-  toSecretUpdateMode,
-} from "./secret-update";
 
 /** A key is a few kilobytes; anything far larger is not one. */
 const MAX_SECRET_KEY_BYTES = 64 * 1024;

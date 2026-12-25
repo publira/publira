@@ -1,7 +1,6 @@
-import { toFormDataInput } from "@publira/utils/form-data";
 import { z } from "zod";
 
-import { flagOneFormSchema, isFormText } from "./form-schemas";
+import { toFormDataInput } from "./form-data";
 import {
   SECRET_FORM_MODES,
   SECRET_UPDATE_MODE_REPLACE,
@@ -9,12 +8,16 @@ import {
   toSecretUpdateMode,
 } from "./secret-update";
 
-/** The fields `ProviderCredential` posts for one credential. */
+/**
+ * The fields `ProviderCredential` of `@publira/ui-components` posts for one
+ * credential.
+ */
 const credentialSchema = z.object({
-  configured: flagOneFormSchema,
+  configured: z.preprocess((value) => value === "1", z.boolean()),
   mode: z.enum(SECRET_FORM_MODES),
   value: z
-    .preprocess((value) => (isFormText(value) ? value : ""), z.string())
+    .string()
+    .default("")
     .transform((value) => value.trim()),
 });
 

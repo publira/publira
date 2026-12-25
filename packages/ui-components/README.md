@@ -55,6 +55,9 @@ The props types, hooks, and helpers of a tree are in the same namespace (`Field.
 | [`multi-combobox`](./src/multi-combobox) | `MultiCombobox` | `Root`, `InputGroup`, `Chips`, `Chip`, `ChipRemove`, `Input`, `Popup`, `Empty`, `Items` | searchable multiple selection |
 | [`password-input`](./src/password-input) | `PasswordInput` | `Root`, `Control`, `Toggle` | a password input whose value can be shown and masked again |
 | [`popover`](./src/popover) | `Popover` | `Root`, `Trigger`, `Content`, `Title` | the floating surfaces placed in a header and similar places |
+| [`provider-choice`](./src/provider-choice) | `ProviderChoice` | `Root`, `Select`, `Panel`, `ChangeNotice` | the provider a settings form is for, chosen from the ones the server registers |
+| [`provider-credential`](./src/provider-credential) | `ProviderCredential` | `Root`, `Label`, `While`, `ModeButton`, `Hint`, `SecretInput`, `TextInput` | one credential the chosen provider declares |
+| [`provider-enabled`](./src/provider-enabled) | `ProviderEnabled` | `Root`, `Checkbox`, `RequiredLabel`, `RequiredInput`, `useState` | whether that provider is turned on, and what is required once it is |
 | [`section-error`](./src/section-error) | `SectionError` | `Root`, `Heading`, `Title`, `Description`, `Actions` | one section of a page that failed to load |
 | [`section-error-fallback`](./src/section-error-fallback) | `SectionErrorCatch` | `Root`, `Retry`, `Digest` | a section-level error boundary |
 | [`table`](./src/table) | `Table` | `Root`, `Header`, `Body`, `Row`, `Head`, `Cell`, `EmptyRow`, `LoadingRow`, `Skeleton` | the table primitives |

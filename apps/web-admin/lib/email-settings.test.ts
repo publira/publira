@@ -4,6 +4,10 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -15,10 +19,6 @@ import {
 } from "./email-settings";
 import { TEST_EMAIL_RECIPIENT_TYPE_SELF } from "./email-settings-shared";
 import { getMessagesFor } from "./messages";
-import {
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
-} from "./secret-update";
 import {
   settingsErrorInfo,
   settingsFieldViolation,

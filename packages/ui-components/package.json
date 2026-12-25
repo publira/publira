@@ -107,6 +107,18 @@
       "types": "./dist/popover/index.d.mts",
       "default": "./dist/popover/index.mjs"
     },
+    "./provider-choice": {
+      "types": "./dist/provider-choice/index.d.mts",
+      "default": "./dist/provider-choice/index.mjs"
+    },
+    "./provider-credential": {
+      "types": "./dist/provider-credential/index.d.mts",
+      "default": "./dist/provider-credential/index.mjs"
+    },
+    "./provider-enabled": {
+      "types": "./dist/provider-enabled/index.d.mts",
+      "default": "./dist/provider-enabled/index.mjs"
+    },
     "./qr-code": {
       "types": "./dist/qr-code/index.d.mts",
       "default": "./dist/qr-code/index.mjs"

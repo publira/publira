@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 
 import {
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+  secretFormModeSchema,
+  toSecretUpdateMode,
+} from "@publira/utils/secret-update";
+import {
   cleanup,
   fireEvent,
   render,
@@ -17,13 +24,6 @@ import type { PlatformSmtpSettings } from "#lib/email-settings-shared";
 import { TEST_EMAIL_RECIPIENT_TYPE_CUSTOM } from "#lib/email-settings-shared";
 import { getMessagesFor } from "#lib/messages";
 import type { PlatformMessageAccessor } from "#lib/messages";
-import {
-  SECRET_UPDATE_MODE_CLEAR,
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
-  secretFormModeSchema,
-  toSecretUpdateMode,
-} from "#lib/secret-update";
 
 import type {
   PlatformEmailSettingsFormState,

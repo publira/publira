@@ -3,10 +3,9 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import { Input } from "@publira/ui-components/input";
+import type { SecretFormMode } from "@publira/utils/secret-update";
 import { createContext, use, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-
-import type { SecretFormMode } from "#lib/secret-update";
 
 import type { PlatformEmailSettingsFormState } from "../_lib/actions";
 

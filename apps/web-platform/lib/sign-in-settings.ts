@@ -18,6 +18,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { SECRET_UPDATE_MODE_CLEAR } from "@publira/utils/secret-update";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
@@ -25,7 +26,6 @@ import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { SECRET_UPDATE_MODE_CLEAR } from "./secret-update";
 import { resolveAccessToken } from "./session";
 import { platformSettingsFailureMessage } from "./settings-error";
 import type { SignInProvider } from "./sign-in-provider";

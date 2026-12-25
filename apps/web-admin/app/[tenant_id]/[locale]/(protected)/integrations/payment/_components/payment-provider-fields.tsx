@@ -2,6 +2,8 @@ import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import * as Identifier from "@publira/ui-components/identifier";
+import * as ProviderCredential from "@publira/ui-components/provider-credential";
+import * as ProviderEnabled from "@publira/ui-components/provider-enabled";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { currencyDisplayName } from "@publira/utils";
@@ -9,8 +11,6 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
-import * as ProviderCredential from "#components/provider-credential";
-import * as ProviderEnabled from "#components/provider-enabled";
 import {
   ProviderSecretControls,
   ProviderSecretDescription,

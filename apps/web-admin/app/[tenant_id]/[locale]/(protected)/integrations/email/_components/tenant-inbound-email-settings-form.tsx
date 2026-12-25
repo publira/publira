@@ -5,13 +5,13 @@ import type { BadgeTone } from "@publira/ui-components/badge";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as Identifier from "@publira/ui-components/identifier";
+import * as ProviderChoice from "@publira/ui-components/provider-choice";
+import * as ProviderCredential from "@publira/ui-components/provider-credential";
+import * as ProviderEnabled from "@publira/ui-components/provider-enabled";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import * as ProviderChoice from "#components/provider-choice";
-import * as ProviderCredential from "#components/provider-credential";
-import * as ProviderEnabled from "#components/provider-enabled";
 import {
   ProviderSecretControls,
   ProviderSecretDescription,

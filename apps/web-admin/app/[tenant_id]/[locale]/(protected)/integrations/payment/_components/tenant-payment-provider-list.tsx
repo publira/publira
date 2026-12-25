@@ -8,12 +8,12 @@ import * as Card from "@publira/ui-components/card";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
+import * as ProviderChoice from "@publira/ui-components/provider-choice";
+import * as ProviderEnabled from "@publira/ui-components/provider-enabled";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import * as ProviderChoice from "#components/provider-choice";
-import * as ProviderEnabled from "#components/provider-enabled";
 import * as Reauthentication from "#components/reauthentication";
 import { SettledToast } from "#components/settled-toast";
 import {

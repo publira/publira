@@ -5,6 +5,10 @@ import {
   ErrorInfoSchema,
   RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,10 +18,6 @@ import {
   sendPlatformSmtpTestEmail,
   updatePlatformEmailSettings,
 } from "./email-settings";
-import {
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
-} from "./secret-update";
 
 // The RPCs that ask for a re-authentication carry the session alone here: the
 // step-up token beside it is read from a cookie these tests do not set.

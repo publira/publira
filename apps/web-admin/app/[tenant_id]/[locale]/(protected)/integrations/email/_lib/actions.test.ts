@@ -1,14 +1,14 @@
+import {
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   endSessionOnce,
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
-import {
-  SECRET_UPDATE_MODE_CLEAR,
-  SECRET_UPDATE_MODE_REPLACE,
-  SECRET_UPDATE_MODE_UNCHANGED,
-} from "#lib/secret-update";
 
 const {
   mockAssertSameOrigin,

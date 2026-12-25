@@ -3,6 +3,12 @@
 import type { Locale } from "@publira/i18n";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  secretFormModeSchema,
+  toSecretUpdateMode,
+} from "@publira/utils/secret-update";
+import type { SecretFormMode } from "@publira/utils/secret-update";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
@@ -31,12 +37,6 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
-import {
-  SECRET_UPDATE_MODE_REPLACE,
-  secretFormModeSchema,
-  toSecretUpdateMode,
-} from "#lib/secret-update";
-import type { SecretFormMode } from "#lib/secret-update";
 
 export type PlatformEmailSettingsFormState =
   | {
