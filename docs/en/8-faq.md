@@ -32,7 +32,7 @@ It covers the Publira software alone. You settle the rest separately:
 
 ## Can a single publisher run Publira?
 
-Yes. An install that serves one publisher is a complete one, and nothing in it needs a second. A small one fits on one host, with [the Docker Compose file](./2-deployments/3-docker-compose.md) that every release publishes, and the Platform Console, which manages many publishers from a browser, is optional.
+Yes. An install that serves one publisher is a complete one, and nothing in it needs a second. A small one fits on one host, with [the Docker Compose file](./2-deployments/3-docker-compose.md) that every release publishes.
 
 What it does need is someone who can run a server. That person installs Publira, sets up the domain and the mail server, watches the install, takes backups, and installs new releases. [Deployments](./2-deployments/index.md) and [Operations](./3-operations/index.md) describe that work, so read them to judge whether you have someone for it.
 
