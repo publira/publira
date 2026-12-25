@@ -196,6 +196,21 @@ describe("loginAction", () => {
     expect(mockWritePlatformSessionCookie).not.toHaveBeenCalled();
   });
 
+  it("says the password sign-in is off, not that the password was wrong", async () => {
+    mockLoginPlatform.mockResolvedValueOnce({
+      ok: false,
+      refusal: "password-off",
+    });
+    const t = await getMessagesFor("en");
+
+    const { loginAction } = await import("./actions");
+
+    await expect(loginAction(null, loginFormData())).resolves.toEqual({
+      message: t("platform.auth.errors.password_sign_in_off"),
+      ok: false,
+    });
+  });
+
   it("refuses a cross-origin submission before signing in or writing a cookie", async () => {
     mockAssertSameOrigin.mockRejectedValueOnce(new Error("forbidden"));
 

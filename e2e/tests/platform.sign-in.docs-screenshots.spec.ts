@@ -32,8 +32,11 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 /**
  * Signing in to the Platform Console, as `docs/<locale>/3-operations/` shows
  * it: the sign-in screen before and after the platform registers its Google
- * and Microsoft clients, the screen that registers them, and an operator's
- * linked accounts.
+ * and Microsoft clients, the screen that registers them and turns the password
+ * sign-in off, and an operator's linked accounts.
+ *
+ * Nothing here turns the password sign-in off: every other shot of the console
+ * signs in with a password meanwhile.
  *
  * Which providers the sign-in screen offers is one setting of the whole
  * stack, so every test here, in every locale, is in one group that runs in
@@ -44,9 +47,7 @@ test.use({ baseURL: WEB_PLATFORM_BASE_URL });
 /**
  * Open the sign-in screen once it offers the providers, or no longer does.
  * Dropping the tag revalidates in the background, so the first load after a
- * change can still show the clients as they were. The buttons are streamed in
- * after the form, so their absence is read from the whole response: the page
- * has none for a moment either way.
+ * change can still show the clients as they were.
  */
 const openSignIn = async (
   page: Page,
@@ -55,25 +56,19 @@ const openSignIn = async (
 ): Promise<void> => {
   await setDocsLocale(page, WEB_PLATFORM_BASE_URL, locale);
 
-  const divider = docsText(locale, "platform.auth.providers.divider");
+  const buttons = page.getByRole("button", {
+    name: docsTextPattern(locale, "platform.auth.providers.continue"),
+  });
 
   await expect(async () => {
-    const response = await page.goto("/login");
-    const html = await response?.text();
-
-    expect(html?.includes(`>${divider}<`)).toBe(offered);
+    await page.goto("/login");
+    await expect(
+      page.getByRole("link", {
+        name: docsText(locale, "platform.auth.login.forgot_password"),
+      })
+    ).toBeVisible();
+    await expect(buttons).toHaveCount(offered ? 2 : 0, { timeout: 1000 });
   }).toPass();
-
-  await expect(
-    page.getByRole("link", {
-      name: docsText(locale, "platform.auth.login.forgot_password"),
-    })
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", {
-      name: docsTextPattern(locale, "platform.auth.providers.continue"),
-    })
-  ).toHaveCount(offered ? 2 : 0);
 };
 
 const removeClients = async (): Promise<void> => {
@@ -159,6 +154,32 @@ test.describe("web-platform sign-in documentation screenshots", () => {
         element: page.getByRole("main"),
         page: "operations/platform-console",
         subject: "sign-in-providers",
+      });
+
+      await consoleSessions.signIn(
+        page,
+        SEED_PLATFORM_SUPER_ADMIN,
+        WEB_PLATFORM_BASE_URL
+      );
+      await setDocsLocale(page, WEB_PLATFORM_BASE_URL, locale);
+      await page.goto("/services/sign-in");
+
+      const passwordSignIn = docsSection(
+        page,
+        docsText(locale, "platform.sign_in.password.title")
+      );
+
+      await expect(
+        passwordSignIn.getByRole("button", {
+          name: docsText(locale, "platform.sign_in.password.turn_off"),
+        })
+      ).toBeEnabled();
+
+      await expectDocsScreenshot(page, {
+        locale,
+        element: passwordSignIn,
+        page: "operations/platform-console",
+        subject: "password-sign-in",
       });
 
       await consoleSessions.signIn(

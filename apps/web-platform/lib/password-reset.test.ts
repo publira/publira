@@ -2,6 +2,7 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { describe, expect, it, vi } from "vitest";
 
@@ -142,6 +143,26 @@ describe("confirmPlatformPasswordReset", () => {
       ).resolves.toEqual({ message, ok: false, reason: "password" });
     }
   );
+
+  it("does not call the link expired when the password sign-in is off", async () => {
+    mockConfirmPasswordReset.mockRejectedValueOnce(
+      new ConnectError("off", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "PASSWORD_SIGN_IN_DISABLED" },
+        },
+      ])
+    );
+
+    await expect(
+      confirmPlatformPasswordReset(TOKEN, "new-password", "en")
+    ).resolves.toEqual({
+      message:
+        "Password sign-in to this console is off. Reload the screen and continue with Google or Microsoft.",
+      ok: false,
+      reason: "password",
+    });
+  });
 
   it("treats not_found as an invalid link", async () => {
     mockConfirmPasswordReset.mockRejectedValueOnce(

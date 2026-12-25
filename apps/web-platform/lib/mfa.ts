@@ -157,7 +157,8 @@ const sessionMfaFailureMessage = async (
  *
  * There is no session to re-authenticate here, so an `unauthenticated` that is
  * not about the code means the half-finished sign-in has run out; the screen
- * reports that and sends the operator back to `/login`.
+ * reports that and sends the operator back to `/login`. So does a password
+ * sign-in turned off since the password was taken, which no code finishes.
  */
 const challengeMfaFailure = async (
   cause: unknown,
@@ -172,7 +173,10 @@ const challengeMfaFailure = async (
 
   const t = await getMessagesFor(locale);
 
-  if (isUnauthenticatedRpcError(cause)) {
+  if (
+    isUnauthenticatedRpcError(cause) ||
+    rpcErrorHasReason(cause, RPC_ERROR_REASON.passwordSignInDisabled)
+  ) {
     return {
       challengeExpired: true,
       message: t("platform.auth.mfa.expired"),

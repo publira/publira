@@ -98,16 +98,16 @@ Optional:
 
 ### Signing in with Google and Microsoft
 
-The buttons follow the clients a Super admin registers on `/services/sign-in`. No environment variable configures them, and the callback URL a provider is given is the request host under `PUBLIRA_TENANT_URL_SCHEME`. Each provider answers with an ID token the API verifies, so no client secret is used.
+The buttons follow the clients a Super admin registers on `/services/sign-in`, and the password form is there unless one has turned the password sign-in off on the same screen. No environment variable configures them, and the callback URL a provider is given is the request host under `PUBLIRA_TENANT_URL_SCHEME`. Each provider answers with an ID token the API verifies, so no client secret is used.
 
 | Part | Where it lives |
 | --- | --- |
-| The providers the platform has a client for | `lib/sign-in-providers.ts` |
+| The providers the platform has a client for, and whether a password signs in | `lib/sign-in-providers.ts` |
 | Leaving for a provider, and the request cookie that ties its answer to this browser | `lib/provider-sign-in.ts` |
 | The callback, which signs in, sets up an account, links, unlinks, or confirms it's the operator, by the purpose in that cookie | `app/api/v1/auth/[provider]/callback/route.ts` |
 | The operator's linked accounts | `lib/identities.ts` and `app/[locale]/(protected)/account/_components/linked-accounts-card.tsx` |
 | Confirm it's you through a provider, in a window of its own that reports back over a `BroadcastChannel` | `components/reauthentication.tsx`, `lib/reauthentication-channel.ts`, and `app/[locale]/reauthenticated/` |
-| The platform's clients | `lib/sign-in-settings.ts` and `app/[locale]/(protected)/services/sign-in/` |
+| The platform's clients, and the password sign-in turned off and on | `lib/sign-in-settings.ts` and `app/[locale]/(protected)/services/sign-in/` |
 
 ### Second factor (MFA)
 

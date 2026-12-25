@@ -56,18 +56,24 @@ export const toIdTokenMessage = ({
   provider: fromSignInProvider(provider),
 });
 
-/** The tag the offered providers are filed under, and a save of the clients clears. */
+/** The tag the sign-in options are filed under, and a save of the sign-in settings clears. */
 export const platformSignInProvidersCacheTag = "platform:sign-in-providers";
 
+/** The ways the platform lets operators sign in. */
+export interface SignInOptions {
+  /** One for each provider the platform has a client for. */
+  clients: SignInClient[];
+  /** Whether a Super admin left the providers as the only ways in. */
+  passwordSignInDisabled: boolean;
+}
+
 /**
- * The providers operators can sign in with: those the platform has a client
- * for.
+ * How operators can sign in.
  *
- * A failed read offers none rather than failing the screen, because every
- * screen that shows a provider has another way through beside it. The release
- * before this one's server does not have the RPC at all.
+ * A failed read offers the password alone rather than failing the screen: the
+ * API still refuses one that is turned off, and the form says so.
  */
-export const getSignInClients = async (): Promise<SignInClient[]> => {
+export const getSignInOptions = async (): Promise<SignInOptions> => {
   "use cache";
   cacheLife(SHARED_READ_CACHE_LIFE);
   cacheTag(platformSignInProvidersCacheTag);
@@ -75,20 +81,32 @@ export const getSignInClients = async (): Promise<SignInClient[]> => {
   try {
     const response = await apiClient.auth.listSignInProviders({});
 
-    return response.providers.flatMap(({ clientId, directoryId, provider }) => {
-      const name = toSignInProvider(provider);
+    return {
+      clients: response.providers.flatMap(
+        ({ clientId, directoryId, provider }) => {
+          const name = toSignInProvider(provider);
 
-      return name && clientId
-        ? [{ clientId, directoryId, provider: name }]
-        : [];
-    });
+          return name && clientId
+            ? [{ clientId, directoryId, provider: name }]
+            : [];
+        }
+      ),
+      passwordSignInDisabled: response.passwordSignInDisabled,
+    };
   } catch (error) {
     dropFailedCacheEntry();
 
     if (!isRpcError(error, Code.Unimplemented)) {
-      console.warn("[web-platform] getSignInClients failed", error);
+      console.warn("[web-platform] getSignInOptions failed", error);
     }
 
-    return [];
+    return { clients: [], passwordSignInDisabled: false };
   }
+};
+
+/** The providers operators can sign in with. */
+export const getSignInClients = async (): Promise<SignInClient[]> => {
+  const { clients } = await getSignInOptions();
+
+  return clients;
 };

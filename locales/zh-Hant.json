@@ -95,15 +95,15 @@
       "warning": "如果這不是您本人的操作，請立即重設密碼，並檢查兩步驟驗證的設定。"
     },
     "platform_console_operator_added": {
-      "action": "設定密碼",
-      "body": "請開啟下方按鈕，設定用於登入的密碼。",
-      "expired_help": "如果連結已失效，請在登入畫面選擇「忘記密碼？」以取得新的連結。",
+      "action": "設定帳戶",
+      "body": "請開啟下方按鈕，設定您的登入方式。",
+      "expired_help": "如果連結已失效，請開啟連結並選擇「寄送重設郵件」以取得新的連結。",
       "expires": "此連結將於{$expires_at}失效。",
       "fallback_link": "如果按鈕無法使用，請將以下網址貼到瀏覽器中開啟。",
-      "heading": "設定平台主控台的密碼",
+      "heading": "設定您的平台主控台帳戶",
       "ignore": "如果您並未預期收到這封郵件，可以直接忽略。",
       "intro": "已為您建立Publira平台主控台帳戶。",
-      "preview": "為您新的平台主控台帳戶設定密碼。",
+      "preview": "設定您新的平台主控台帳戶。",
       "subject": "您的Publira平台主控台帳戶"
     },
     "platform_console_operator_role_granted": {
@@ -8904,7 +8904,7 @@
       },
       "confirm_password": {
         "confirm_password_label": "新密碼（確認）",
-        "description": "請設定新密碼。設定後即可立即使用它登入。",
+        "description": "請設定新密碼。",
         "expired": "此重設連結已失效。",
         "failure_help": "請重新申請重設郵件以取得新的連結。",
         "invalid": "此重設連結無效。",
@@ -8914,7 +8914,9 @@
         "submit": "設定新密碼",
         "title": "設定新密碼",
         "to_login": "前往登入",
-        "provider_description": "您也可以不設定密碼，直接使用現有的帳戶登入此主控台。"
+        "provider_description": "您也可以不設定密碼，直接使用現有的帳戶登入此主控台。",
+        "provider_only_description": "請使用您現有的帳戶完成設定。此主控台不支援使用密碼登入。",
+        "provider_only_title": "設定帳戶"
       },
       "errors": {
         "new_password_required": "請輸入新密碼。",
@@ -8925,7 +8927,8 @@
         "reset_request_invalid_email": "請檢查電子郵件地址。",
         "setup_already_completed": "初始設定已完成。請從登入頁面登入。",
         "setup_currency_locked": "以已儲存的預設貨幣銷售的租戶產生了購買，因此無法變更貨幣。請重新載入頁面後再試。",
-        "setup_failed": "初始設定失敗。請稍後再試。"
+        "setup_failed": "初始設定失敗。請稍後再試。",
+        "password_sign_in_off": "此主控台的密碼登入已關閉。請重新載入頁面，然後透過Google或Microsoft繼續。"
       },
       "fields": {
         "email_invalid": "請輸入有效的電子郵件地址。",
@@ -8944,7 +8947,7 @@
         "forgot_password": "忘記密碼？",
         "pending": "正在登入…",
         "processing_failed": "無法完成登入。請稍後再試。",
-        "reset_done": "密碼已重設。請使用新密碼登入。",
+        "reset_done": "密碼已重設。請登入。",
         "session_revoked": "您的登入狀態已過期。請重新登入。",
         "setup_done": "管理員帳戶已建立。請使用該帳戶登入。",
         "submit": "登入",
@@ -8955,7 +8958,7 @@
         "divider": "或",
         "failed": "無法確認您的{$provider}登入。請再試一次。",
         "linked_elsewhere": "此{$provider}帳戶已連結到另一位營運人員。請使用其他帳戶。",
-        "not_linked": "此{$provider}帳戶無法登入此主控台。如果您有密碼，請使用密碼登入，然後在「帳戶」中連結該帳戶。",
+        "not_linked": "此{$provider}帳戶無法登入此主控台。請使用其他方式登入，然後在「帳戶」中連結該帳戶。",
         "set_up": "您的帳戶已準備就緒。請使用{$provider}登入。",
         "unavailable": "目前無法使用{$provider}登入。"
       },
@@ -9437,7 +9440,7 @@
         "unlink_title": "要解除與{$provider}的連結嗎？",
         "unlink_description": "若要解除與{$provider}帳戶的連結，請先確認身分。解除後將無法再使用該帳戶登入此主控台。",
         "unlinked": "已解除與{$provider}帳戶的連結。",
-        "last_method": "您的帳戶沒有密碼，因此無法解除最後一個已連結的帳戶。如需解除，請先設定密碼。",
+        "last_method": "這是您唯一可用於登入的帳戶，因此無法解除連結。如需解除，請先連結其他帳戶；如果密碼登入已開啟，也可以先設定密碼。",
         "unconfirmed": "無法確認身分。請使用已連結的帳戶登入。",
         "failed": "無法變更已連結的帳戶。請稍後再試。"
       },
@@ -9992,7 +9995,7 @@
     },
     "sign_in": {
       "title": "營運人員登入",
-      "description": "讓營運人員除密碼外，還可以使用Google或Microsoft登入此主控台。登入畫面會顯示已在此處註冊用戶端的供應商。",
+      "description": "設定營運人員登入此主控台的方式。登入畫面會顯示已在此處註冊用戶端的供應商。",
       "super_admin_only": "只有超級管理員才能變更此內容。您只有唯讀權限。",
       "registered": "已註冊",
       "not_registered": "未註冊",
@@ -10003,6 +10006,7 @@
       "remove": "移除",
       "remove_title": "要移除{$provider}用戶端嗎？",
       "remove_description": "營運人員將無法再使用{$provider}登入此主控台。沒有密碼的營運人員需要先在登入畫面設定密碼。",
+      "remove_description_password_off": "營運人員將無法再使用{$provider}登入此主控台。由於密碼登入已關閉，未連結另一供應商帳戶的營運人員將完全無法登入。",
       "load_failed": "無法載入登入設定。請重新載入頁面後再試一次。",
       "save_failed": "無法儲存登入設定。請稍後再試。",
       "save_conflict": "其他營運人員已變更登入設定，因此未儲存。請重新載入頁面後再試一次。",
@@ -10020,6 +10024,18 @@
         "directory_id": "目錄（租用戶）識別碼",
         "directory_id_description": "同一「概觀」中顯示的目錄（租用戶）識別碼。只有此目錄中的帳戶才能登入。變更後，連結了其他目錄帳戶的營運人員需要重新連結。",
         "directory_id_invalid": "請輸入Microsoft Entra系統管理中心顯示的目錄（租用戶）識別碼，例如66666666-7777-8888-9999-000000000000。"
+      },
+      "password": {
+        "title": "密碼登入",
+        "description": "設定營運人員是否可以使用電子郵件地址和密碼登入此主控台。關閉期間，只能使用已連結的Google或Microsoft帳戶登入。",
+        "on": "已開啟",
+        "off": "已關閉",
+        "turn_off": "關閉",
+        "turn_on": "開啟",
+        "turn_off_title": "要關閉密碼登入嗎？",
+        "turn_off_description": "未連結Google或Microsoft帳戶的營運人員在重新開啟之前將無法登入。關閉前，請確認您自己可以使用已連結的帳戶登入。已登入的營運人員不會被登出。",
+        "client_required": "如需關閉，請先註冊Google或Microsoft用戶端。沒有用戶端時關閉，將沒有人能夠登入。",
+        "last_client": "密碼登入已關閉，因此無法移除最後一個用戶端。請先開啟密碼登入。"
       }
     },
     "configuration": {

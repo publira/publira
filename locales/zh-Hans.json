@@ -95,15 +95,15 @@
       "warning": "如果这不是您本人的操作，请立即重设密码，并检查两步验证的设置。"
     },
     "platform_console_operator_added": {
-      "action": "设置密码",
-      "body": "请打开下方按钮，设置用于登录的密码。",
-      "expired_help": "如果链接已失效，请在登录页面选择“忘记密码？”以获取新的链接。",
+      "action": "设置账户",
+      "body": "请打开下方按钮，设置您的登录方式。",
+      "expired_help": "如果链接已失效，请打开链接并选择“发送重设邮件”以获取新的链接。",
       "expires": "此链接将于{$expires_at}失效。",
       "fallback_link": "如果按钮无法使用，请将以下URL粘贴到浏览器中打开。",
-      "heading": "设置平台控制台密码",
+      "heading": "设置您的平台控制台账户",
       "ignore": "如果您并未预期收到这封邮件，可以忽略它。",
       "intro": "已为您创建Publira平台控制台账户。",
-      "preview": "为您新的平台控制台账户设置密码。",
+      "preview": "设置您新的平台控制台账户。",
       "subject": "您的Publira平台控制台账户"
     },
     "platform_console_operator_role_granted": {
@@ -8904,7 +8904,7 @@
       },
       "confirm_password": {
         "confirm_password_label": "新密码（确认）",
-        "description": "请设置新密码。设置后即可立即使用它登录。",
+        "description": "请设置新密码。",
         "expired": "此重设链接已失效。",
         "failure_help": "请重新申请重设邮件以获取新的链接。",
         "invalid": "此重设链接无效。",
@@ -8914,7 +8914,9 @@
         "submit": "设置新密码",
         "title": "设置新密码",
         "to_login": "前往登录",
-        "provider_description": "您也可以不设置密码，直接使用已有的账户登录此控制台。"
+        "provider_description": "您也可以不设置密码，直接使用已有的账户登录此控制台。",
+        "provider_only_description": "请使用您已有的账户完成设置。此控制台不支持使用密码登录。",
+        "provider_only_title": "设置账户"
       },
       "errors": {
         "new_password_required": "请输入新密码。",
@@ -8925,7 +8927,8 @@
         "reset_request_invalid_email": "请检查邮箱地址。",
         "setup_already_completed": "初始设置已完成。请从登录页面登录。",
         "setup_currency_locked": "以已保存的默认货币销售的租户产生了购买，因此无法更改货币。请重新加载页面后再试。",
-        "setup_failed": "初始设置失败。请稍后再试。"
+        "setup_failed": "初始设置失败。请稍后再试。",
+        "password_sign_in_off": "此控制台的密码登录已关闭。请重新加载页面，然后通过Google或Microsoft继续。"
       },
       "fields": {
         "email_invalid": "请输入有效的邮箱地址。",
@@ -8944,7 +8947,7 @@
         "forgot_password": "忘记密码？",
         "pending": "正在登录…",
         "processing_failed": "无法完成登录。请稍后再试。",
-        "reset_done": "密码已重设。请使用新密码登录。",
+        "reset_done": "密码已重设。请登录。",
         "session_revoked": "您的会话已过期。请重新登录。",
         "setup_done": "管理员账户已创建。请使用该账户登录。",
         "submit": "登录",
@@ -8955,7 +8958,7 @@
         "divider": "或",
         "failed": "无法确认您的{$provider}登录。请重试。",
         "linked_elsewhere": "此{$provider}账户已关联到另一位运营人员。请使用其他账户。",
-        "not_linked": "此{$provider}账户无法登录此控制台。如果您有密码，请使用密码登录，然后在“账户”中关联该账户。",
+        "not_linked": "此{$provider}账户无法登录此控制台。请使用其他方式登录，然后在“账户”中关联该账户。",
         "set_up": "您的账户已准备就绪。请使用{$provider}登录。",
         "unavailable": "目前无法使用{$provider}登录。"
       },
@@ -9437,7 +9440,7 @@
         "unlink_title": "要解除与{$provider}的关联吗？",
         "unlink_description": "要解除与{$provider}账户的关联，请先确认身份。解除后将无法再使用该账户登录此控制台。",
         "unlinked": "已解除与{$provider}账户的关联。",
-        "last_method": "您的账户没有密码，因此无法解除最后一个关联的账户。如需解除，请先设置密码。",
+        "last_method": "这是您唯一可用于登录的账户，因此无法解除关联。如需解除，请先关联其他账户；如果密码登录已开启，也可以先设置密码。",
         "unconfirmed": "无法确认身份。请使用已关联的账户登录。",
         "failed": "无法更改关联账户。请稍后重试。"
       },
@@ -9992,7 +9995,7 @@
     },
     "sign_in": {
       "title": "运营人员登录",
-      "description": "让运营人员除密码外，还可以使用Google或Microsoft登录此控制台。登录页面会显示已在此处注册客户端的提供商。",
+      "description": "设置运营人员登录此控制台的方式。登录页面会显示已在此处注册客户端的提供商。",
       "super_admin_only": "只有超级管理员才能变更此内容。您只有只读权限。",
       "registered": "已注册",
       "not_registered": "未注册",
@@ -10003,6 +10006,7 @@
       "remove": "移除",
       "remove_title": "要移除{$provider}客户端吗？",
       "remove_description": "运营人员将无法再使用{$provider}登录此控制台。没有密码的运营人员需要先在登录页面设置密码。",
+      "remove_description_password_off": "运营人员将无法再使用{$provider}登录此控制台。由于密码登录已关闭，未关联另一提供商账户的运营人员将完全无法登录。",
       "load_failed": "无法加载登录设置。请重新加载页面后重试。",
       "save_failed": "无法保存登录设置。请稍后重试。",
       "save_conflict": "其他运营人员已更改登录设置，因此未保存。请重新加载页面后重试。",
@@ -10020,6 +10024,18 @@
         "directory_id": "目录（租户）ID",
         "directory_id_description": "同一“概述”中显示的目录（租户）ID。只有此目录中的账户才能登录。更改后，关联了其他目录账户的运营人员需要重新关联。",
         "directory_id_invalid": "请输入Microsoft Entra管理中心显示的目录（租户）ID，例如66666666-7777-8888-9999-000000000000。"
+      },
+      "password": {
+        "title": "密码登录",
+        "description": "设置运营人员是否可以使用邮箱地址和密码登录此控制台。关闭期间，只能使用已关联的Google或Microsoft账户登录。",
+        "on": "已开启",
+        "off": "已关闭",
+        "turn_off": "关闭",
+        "turn_on": "开启",
+        "turn_off_title": "要关闭密码登录吗？",
+        "turn_off_description": "未关联Google或Microsoft账户的运营人员在重新开启之前将无法登录。关闭前，请确认您自己可以使用关联账户登录。已登录的运营人员不会被退出登录。",
+        "client_required": "如需关闭，请先注册Google或Microsoft客户端。没有客户端时关闭，将没有人能够登录。",
+        "last_client": "密码登录已关闭，因此无法移除最后一个客户端。请先开启密码登录。"
       }
     },
     "configuration": {

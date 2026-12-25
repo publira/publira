@@ -69,3 +69,17 @@ export const removeClientFormSchema = async (locale: Locale) => {
     revision: revisionFormSchema(t("platform.policy.revision_invalid")),
   });
 };
+
+export const passwordSignInFormFields = {
+  passwordSignIn: { kind: "value", name: "password_sign_in" },
+  revision: "value",
+} as const;
+
+export const passwordSignInFormSchema = async (locale: Locale) => {
+  const t = await getMessagesFor(locale);
+
+  return z.object({
+    passwordSignIn: z.enum(["off", "on"]),
+    revision: revisionFormSchema(t("platform.policy.revision_invalid")),
+  });
+};

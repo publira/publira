@@ -2,7 +2,7 @@
 title: The Platform Console and publiractl
 description: Choose between publiractl and the Platform Console, create the first operator, manage the operators who sign in, let them sign in with Google or Microsoft, and remove a two-step verification an operator lost.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 An install is managed from one of two places, and most tasks can be done from either. This page says how they differ, how the Platform Console gets its first operator, and how operators are added and given roles after that.
@@ -57,7 +57,7 @@ Each operator holds one of three roles:
 | --- | --- |
 | **Auditor** | See everything: the dashboard, tenants and their members, users, the audit log, and the platform's settings. It changes nothing but its own account |
 | **Operator** | Everything an Auditor may, and change tenants, their members and invitations, readers' accounts, and the platform's settings and services |
-| **Super admin** | Everything an Operator may, and add operators, change their roles, suspend or deactivate them, and register the clients they sign in with Google and Microsoft through |
+| **Super admin** | Everything an Operator may, and add operators, change their roles, suspend or deactivate them, register the clients they sign in with Google and Microsoft through, and turn password sign-in off and on |
 
 Every role can open the same screens. A button for a change your role may not make is not shown, and a form of saved settings your role may not change is read-only, under a line naming the roles that can change it. An Auditor therefore sees every settings screen read-only, and **Sign-in** is read-only for everyone but a Super admin. The full table is in the [`publira server` reference](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#platform-console-role-permissions).
 
@@ -69,7 +69,7 @@ Every role can open the same screens. A button for a change your role may not ma
 
 ### Adding an operator
 
-**Add operator** asks for the operator's **Name**, **Email address**, and **Role**, and creates the account at once. The new operator is mailed a link to a screen that sets the account's first password, and signs in with that password once it is set. If the platform has a client for [Google or Microsoft](#signing-in-with-google-or-microsoft), that screen offers **Continue with Google** or **Continue with Microsoft** as well: the operator who chooses it signs in with that account from then on, and has no password. The link is valid for 24 hours; after that, they get a new one by choosing **Forgot your password?** on the sign-in screen. That mail, like every mail the Platform Console sends, is sent by `publira worker`, from the SMTP settings the platform saved, in the platform's default language.
+**Add operator** asks for the operator's **Name**, **Email address**, and **Role**, and creates the account at once. The new operator is mailed a link to a screen that sets the account's first password, and signs in with that password once it is set. If the platform has a client for [Google or Microsoft](#signing-in-with-google-or-microsoft), that screen offers **Continue with Google** or **Continue with Microsoft** as well: the operator who chooses it signs in with that account from then on, and has no password. The link is valid for 24 hours; after that, they open it and choose **Send reset email** to get a new one. That mail, like every mail the Platform Console sends, is sent by `publira worker`, from the SMTP settings the platform saved, in the platform's default language.
 
 If the address already has a Platform Console account that holds no role, that account is given the role instead of a new one being created. It keeps the way it signs in, so its mail carries no password link and only says it can now sign in.
 
@@ -102,7 +102,7 @@ Neither button creates an operator. An account signs in only once an operator ha
 
 ### Registering the clients
 
-![Sign-in: the Google section with its Callback URL and Client ID, and the Microsoft section with its Callback URL, Application (client) ID, and Directory (tenant) ID.](./platform-console-sign-in-clients.png)
+![Sign-in: the Google section with its Callback URL and Client ID, the Microsoft section with its Callback URL, Application (client) ID, and Directory (tenant) ID, and Password sign-in, which cannot be turned off until a client is registered.](./platform-console-sign-in-clients.png)
 
 Each section shows a **Callback URL**, the address the provider sends an operator back to. It is built from the address you opened the Platform Console on, so open it on the one operators use. Both providers accept only an `https` address there, `localhost` aside.
 
@@ -124,7 +124,32 @@ Only accounts of that directory can sign in. Neither client needs a client secre
 
 Enter the new values and choose **Save** to replace a client. Linked Google accounts stay linked. A Microsoft account of another directory stops signing in when **Directory (tenant) ID** changes, so its operator links an account of the new one.
 
-**Remove** takes the provider off the sign-in screen, and nobody can sign in with it from then on. An operator who has no password sets one first, by choosing **Forgot your password?** on the sign-in screen.
+**Remove** takes the provider off the sign-in screen, and nobody can sign in with it from then on. An operator who has no password sets one first, by choosing **Forgot your password?** on the sign-in screen. While [password sign-in is off](#turning-password-sign-in-off), they link an account of the other provider instead.
+
+### Turning password sign-in off
+
+**Password sign-in**, on **Sign-in** as well, decides whether an email address and a password sign an operator in to the Platform Console. Once every operator signs in with Google or Microsoft, turn it off, and a stolen password no longer signs anyone in.
+
+![Password sign-in on Sign-in while it is on: the status, what it decides, and Turn off.](./platform-console-password-sign-in.png)
+
+Before you choose **Turn off**:
+
+- Register at least one client. Until then the button cannot be chosen, since nobody could sign in. For the same reason, the last client cannot be removed while password sign-in is off.
+- Check that you can sign in with your own linked account, and have every other operator link one from [Account settings](#linked-accounts). An operator who has linked none cannot sign in until password sign-in is turned on again.
+
+While it is off:
+
+- The sign-in screen shows only **Continue with Google** and **Continue with Microsoft**, each if its client is registered, without the password form and **Forgot your password?**
+- Nobody who is signed in is signed out, and a password still answers [Confirm it's you](#confirming-its-you).
+- An operator you add sets their account up with Google or Microsoft from the link they are mailed, not with a password.
+
+**Turn on** lets passwords sign operators in again. If nobody can sign in with Google or Microsoft to choose it, for example because the client was deleted at the provider, turn it on with `publiractl`, which needs no account to run:
+
+```bash
+publiractl operator enable-password-sign-in
+```
+
+The sign-in screen can go on leaving out the password form for a minute or so after the command; reload it until the form appears. The registered clients stay as they are. Each change, from the console or with the command, is recorded in the Platform Console's **Audit logs**.
 
 ## Notifications
 
@@ -142,7 +167,7 @@ The bell in the console's header counts the notifications addressed to you that 
 
 ![Change password on Account settings: Current password, New password, Confirm new password, and the Change password button.](./platform-console-account-password.png)
 
-If you have forgotten the current password, sign out, choose **Forgot your password?** on the sign-in screen, and set a new one from the link you are mailed; the link is valid for 24 hours.
+If you have forgotten the current password, sign out, choose **Forgot your password?** on the sign-in screen, and set a new one from the link you are mailed; the link is valid for 24 hours. The sign-in screen does not show **Forgot your password?** while [password sign-in is off](#turning-password-sign-in-off).
 
 ![The Platform Console's sign-in screen: Email address, Password, Sign in, and Forgot your password?](./platform-console-sign-in.png)
 
@@ -153,7 +178,7 @@ If you have forgotten the current password, sign out, choose **Forgot your passw
 ![Linked accounts on Account settings: a Google account with its address, the date it was linked, and Unlink, and Microsoft, not linked, with Link.](./platform-console-linked-accounts.png)
 
 - **Link** sends you to the provider to sign in, then asks you to confirm it's you: with your password, with a code from your authenticator app, or with an account you have already linked. The account is linked once you have.
-- **Unlink** asks you to confirm it's you in the same ways. An account without a password keeps its last linked account; set a password first, by choosing **Forgot your password?** on the sign-in screen, to unlink it.
+- **Unlink** asks you to confirm it's you in the same ways. An account without a password keeps its last linked account; set a password first, by choosing **Forgot your password?** on the sign-in screen, to unlink it. While [password sign-in is off](#turning-password-sign-in-off), an account with a password keeps its last linked account too.
 
 An account that is already linked to another operator cannot be linked to yours.
 
@@ -178,7 +203,7 @@ The Platform Console keeps you signed in for a day, so the changes a session som
 - Creating a tenant, changing its name or domains, and deleting it.
 - Adding a member to a tenant, inviting one, and changing a member's role.
 - Deleting a user's account.
-- Saving the email, storage, or search settings, and saving or removing a client under **Sign-in**.
+- Saving the email, storage, or search settings, and, under **Sign-in**, saving or removing a client and turning password sign-in off or on.
 - Saving the security, community, or retention policies.
 
 The first of them you make shows **Confirm it's you**. Answer it in one of these ways:

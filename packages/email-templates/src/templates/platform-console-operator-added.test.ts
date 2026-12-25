@@ -52,12 +52,12 @@ describe("PlatformConsoleOperatorAddedEmail", () => {
       return;
     }
 
-    expect(result.html).toContain("Set your Platform Console password");
+    expect(result.html).toContain("Set up your Platform Console account");
     expect(result.html).toContain(data.set_password_url);
     expect(result.html).toContain(
       formatDateTime(data.expires_at, { locale: "en", timeZone })
     );
-    expect(result.html).toContain("Forgot your password?");
+    expect(result.html).toContain("Send reset email");
     expect(result.html).toContain("Publira");
   });
 });

@@ -1,7 +1,9 @@
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_REASON,
   rpcErrorDisposition,
+  rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import { io } from "next/cache";
@@ -28,7 +30,7 @@ export type PlatformPasswordResetConfirmResult =
   | {
       ok: false;
       message: string;
-      /** `password` is a new password the API refused for its length. */
+      /** `password` is a new password the API does not take. */
       reason: "expired" | "invalid" | "password" | "system";
     };
 
@@ -160,6 +162,15 @@ export const confirmPlatformPasswordReset = async (
 
     if (passwordRefusal) {
       return { message: passwordRefusal, ok: false, reason: "password" };
+    }
+
+    // The link is unspent, and still sets the account up with a provider.
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.passwordSignInDisabled)) {
+      return {
+        message: t("platform.auth.errors.password_sign_in_off"),
+        ok: false,
+        reason: "password",
+      };
     }
 
     if (disposition === "precondition") {

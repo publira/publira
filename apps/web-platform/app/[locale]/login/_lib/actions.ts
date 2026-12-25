@@ -66,12 +66,20 @@ export const loginAction = async (
   );
 
   if (!result.ok) {
-    // A refusal for too many attempts came before the password was checked,
-    // so it says nothing about whether the password was right, and neither
-    // does a response the console could not hold.
+    // A refusal for too many attempts, or for a password sign-in that is off,
+    // came before the password was checked, so it says nothing about whether
+    // the password was right, and neither does a response the console could
+    // not hold.
     switch (result.refusal) {
       case "rate-limited": {
         return { message: t("errors.rpc.rate-limited"), ok: false };
+      }
+
+      case "password-off": {
+        return {
+          message: t("platform.auth.errors.password_sign_in_off"),
+          ok: false,
+        };
       }
 
       case "processing": {

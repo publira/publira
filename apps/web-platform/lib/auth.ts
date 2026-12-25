@@ -2,7 +2,9 @@ import {
   isExpectedNullableRpcError,
   isRejectedRequestRpcError,
   isUnauthenticatedRpcError,
+  RPC_ERROR_REASON,
   rpcErrorDisposition,
+  rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import { MfaChallengeKind } from "@publira/api-client/platform/auth";
 import { parseInstant } from "@publira/utils";
@@ -48,8 +50,9 @@ export type GetPlatformCurrentOperatorResult =
 
 /**
  * What a password sign-in came to. A refused one says whether the credentials
- * were wrong or too many attempts had been made for the password to be checked
- * at all: the second is no reason to tell the operator their password is wrong.
+ * were wrong, or why the password was not checked at all — too many attempts,
+ * or a password sign-in that is turned off — which is no reason to tell the
+ * operator their password is wrong.
  *
  * A right password that still owes a second factor earns a challenge rather
  * than a session, and `processing` is a response the console cannot hold: the
@@ -74,7 +77,10 @@ export type PlatformLoginResult =
       device: LoginDevice | null;
       expiresAt: Temporal.Instant;
     }
-  | { ok: false; refusal: "credentials" | "processing" | "rate-limited" };
+  | {
+      ok: false;
+      refusal: "credentials" | "password-off" | "processing" | "rate-limited";
+    };
 
 /**
  * The challenge kind as the console names it, or `null` for a kind this build
@@ -147,6 +153,10 @@ export const loginPlatform = async (
 
     return { kind: "session", ok: true, device, session };
   } catch (error) {
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.passwordSignInDisabled)) {
+      return { ok: false, refusal: "password-off" };
+    }
+
     if (isRejectedRequestRpcError(error)) {
       return {
         ok: false,

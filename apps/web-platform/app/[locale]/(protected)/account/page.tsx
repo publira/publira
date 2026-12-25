@@ -21,7 +21,7 @@ import { getPlatformMfaStatus } from "#lib/mfa";
 import { getOperatorProofOptions } from "#lib/operator-proof";
 import { readPendingLink } from "#lib/pending-link";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
-import { getSignInClients } from "#lib/sign-in-providers";
+import { getSignInOptions } from "#lib/sign-in-providers";
 
 import {
   EmailChangeForm,
@@ -93,9 +93,9 @@ const LinkedAccountsSection = async ({
 }) => {
   const accessToken = await requirePlatformSession();
 
-  const [result, clients, pending, notice] = await Promise.all([
+  const [result, options, pending, notice] = await Promise.all([
     getMyIdentities(),
-    getSignInClients(),
+    getSignInOptions(),
     readPendingLink(accessToken),
     searchParams.then(parseAccountNotice),
   ]);
@@ -122,7 +122,7 @@ const LinkedAccountsSection = async ({
   }
 
   const { hasPassword, identities } = result;
-  const offered = new Set(clients.map(({ provider }) => provider));
+  const offered = new Set(options.clients.map(({ provider }) => provider));
 
   const rows = SIGN_IN_PROVIDERS.flatMap((provider) => {
     const identity = identities.find((linked) => linked.provider === provider);
@@ -134,6 +134,7 @@ const LinkedAccountsSection = async ({
     return null;
   }
 
+  const signsInWithPassword = hasPassword && !options.passwordSignInDisabled;
   const proof = await getOperatorProofOptions(accessToken);
 
   return (
@@ -150,7 +151,7 @@ const LinkedAccountsSection = async ({
         {rows.map(({ identity, provider }) => (
           <LinkedAccountRow
             identity={identity}
-            isOnlySignInMethod={!hasPassword && identities.length === 1}
+            isOnlySignInMethod={identities.length === 1 && !signsInWithPassword}
             key={provider}
             proof={proof}
             provider={provider}

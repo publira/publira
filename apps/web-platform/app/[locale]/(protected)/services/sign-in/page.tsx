@@ -18,6 +18,7 @@ import { getMessages } from "#lib/get-messages";
 import { signInCallbackPath } from "#lib/sign-in-provider";
 import { getPlatformSignInSettings } from "#lib/sign-in-settings";
 
+import { PasswordSignInSection } from "./_components/password-sign-in-section";
 import {
   GoogleClientForm,
   MicrosoftClientForm,
@@ -44,7 +45,7 @@ const SectionsSkeleton = () => (
   </ConsoleSection.Root>
 );
 
-const SignInClients = async () => {
+const SignInSettings = async () => {
   const [result, origin] = await Promise.all([
     getPlatformSignInSettings(),
     getConsoleOrigin(),
@@ -80,7 +81,11 @@ const SignInClients = async () => {
         </CallbackUrl>
         <GoogleClientForm settings={settings} />
         {settings.googleClientId ? (
-          <RemoveClient provider="google" revision={settings.revision} />
+          <RemoveClient
+            passwordSignInDisabled={settings.passwordSignInDisabled}
+            provider="google"
+            revision={settings.revision}
+          />
         ) : null}
       </SignInClientSection>
       <SignInClientSection
@@ -92,9 +97,14 @@ const SignInClients = async () => {
         </CallbackUrl>
         <MicrosoftClientForm settings={settings} />
         {settings.microsoftClientId ? (
-          <RemoveClient provider="microsoft" revision={settings.revision} />
+          <RemoveClient
+            passwordSignInDisabled={settings.passwordSignInDisabled}
+            provider="microsoft"
+            revision={settings.revision}
+          />
         ) : null}
       </SignInClientSection>
+      <PasswordSignInSection settings={settings} />
     </SuperAdminFieldset>
   );
 };
@@ -132,7 +142,7 @@ const PlatformSignInSettingsPage = () => (
       >
         <Suspense fallback={<SectionsSkeleton />}>
           <div className="grid gap-6">
-            <SignInClients />
+            <SignInSettings />
           </div>
         </Suspense>
       </SectionErrorBoundary>

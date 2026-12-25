@@ -36,7 +36,8 @@ import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 /**
  * Signing in to the Platform Console with Google and Microsoft, from the
- * clients a Super admin registers to an operator who has no password at all.
+ * clients a Super admin registers to an operator who has no password at all, and
+ * with the password sign-in turned off.
  *
  * The providers are played by routes that answer their authorization endpoints
  * with an ID token the stack's sign-in-provider stand-in signs; everything
@@ -67,11 +68,11 @@ const stubProvider = async (
 };
 
 /** The page's own content is a section too, so the innermost one is taken. */
-const providerSection = (page: Page, provider: Provider) =>
+const settingsSection = (page: Page, name: Provider | "Password sign-in") =>
   page
     .getByRole("main")
     .locator("section")
-    .filter({ has: page.getByRole("heading", { exact: true, name: provider }) })
+    .filter({ has: page.getByRole("heading", { exact: true, name }) })
     .last();
 
 const continueWith = (page: Page, provider: Provider) =>
@@ -96,7 +97,7 @@ const signInAgainWith = async (
 };
 
 const removeClient = async (page: Page, provider: Provider): Promise<void> => {
-  const section = providerSection(page, provider);
+  const section = settingsSection(page, provider);
   await section.getByRole("button", { name: "Remove" }).click();
   await page
     .getByRole("alertdialog")
@@ -166,8 +167,8 @@ test.describe("web-platform sign-in with Google and Microsoft", () => {
     }).toPass();
 
     await signInAsSeedPlatformSuperAdmin(page, SETTINGS_PATH);
-    const google = providerSection(page, "Google");
-    const microsoft = providerSection(page, "Microsoft");
+    const google = settingsSection(page, "Google");
+    const microsoft = settingsSection(page, "Microsoft");
 
     await expect(
       google.getByText(`${WEB_PLATFORM_BASE_URL}/api/v1/auth/google/callback`, {
@@ -342,24 +343,106 @@ test.describe("web-platform sign-in with Google and Microsoft", () => {
     ).toBeVisible();
   });
 
-  test("the sign-in screen stops offering a provider whose client is removed", async ({
+  test("a Super admin turns the password sign-in off and on, and the sign-in screen follows", async ({
+    browser,
+    page,
+  }) => {
+    const visitor = await browser.newPage({ baseURL: WEB_PLATFORM_BASE_URL });
+
+    const signIn = visitor.getByRole("button", {
+      exact: true,
+      name: "Sign in",
+    });
+
+    // Opened while a password still signed operators in.
+    await visitor.goto("/login");
+    await expect(signIn).toBeVisible();
+
+    await signInAsSeedPlatformSuperAdmin(page, SETTINGS_PATH);
+    const section = settingsSection(page, "Password sign-in");
+    await section.getByRole("button", { name: "Turn off" }).click();
+    await page
+      .getByRole("alertdialog", { name: "Turn off password sign-in?" })
+      .getByRole("button", { name: "Turn off" })
+      .click();
+    await expect(section.getByText("Off", { exact: true })).toBeVisible();
+
+    await fillLoginForm(visitor, PLATFORM_SIGN_IN_OPERATOR);
+    await expect(
+      visitor.getByText(/^Password sign-in to this console is off\./u)
+    ).toBeVisible();
+
+    await visitor.reload();
+    await expect(continueWith(visitor, "Google")).toBeVisible();
+    await expect(signIn).toHaveCount(0);
+    await expect(visitor.getByRole("textbox")).toHaveCount(0);
+    await expect(
+      visitor.getByRole("link", { name: "Forgot your password?" })
+    ).toHaveCount(0);
+
+    // An operator added meanwhile is asked for no password they could not use.
+    const email = `e2e-password-off-${uniqueSuffix()}@example.com`;
+    await page.goto("/operators/new");
+    await addSuperAdmin(page, email);
+    await expect(page.locator("tr", { hasText: email })).toBeVisible();
+
+    const token = tokenFromLink(
+      await waitForMessageTo(email),
+      "/confirm-password"
+    );
+
+    await visitor.goto(`/confirm-password?token=${encodeURIComponent(token)}`);
+    await expect(
+      visitor.getByText("Set up your account", { exact: true }).first()
+    ).toBeVisible();
+    await expect(continueWith(visitor, "Google")).toBeVisible();
+    await expect(visitor.getByLabel(/password/iu)).toHaveCount(0);
+    await page.goto(SETTINGS_PATH);
+
+    // The last client is the only way in left, so it stays.
+    await removeClient(page, "Google");
+    const microsoft = settingsSection(page, "Microsoft");
+    await microsoft.getByRole("button", { name: "Remove" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Remove" })
+      .click();
+    await expect(
+      microsoft.getByText(/^Password sign-in is off, so the last client/u)
+    ).toBeVisible();
+
+    await section.getByRole("button", { name: "Turn on" }).click();
+    await expect(section.getByText("On", { exact: true })).toBeVisible();
+
+    await visitor.goto("/login");
+    await expect(signIn).toBeVisible();
+    await expect(continueWith(visitor, "Microsoft")).toBeVisible();
+    await visitor.close();
+  });
+
+  test("a platform with no client left offers a password alone, and keeps it on", async ({
     browser,
     page,
   }) => {
     await signInAsSeedPlatformSuperAdmin(page, SETTINGS_PATH);
-
-    await removeClient(page, "Google");
     await removeClient(page, "Microsoft");
 
-    const visitor = await browser.newPage({ baseURL: WEB_PLATFORM_BASE_URL });
-    // From the whole response: the buttons are streamed in after the form, so
-    // the page has none for a moment either way. The copy itself is in the
-    // response whenever a Client Component takes it, hence the brackets.
-    const response = await visitor.goto("/login");
-    const html = await response?.text();
+    const section = settingsSection(page, "Password sign-in");
+    await expect(
+      section.getByRole("button", { name: "Turn off" })
+    ).toBeDisabled();
+    await expect(
+      section.getByText(/^Register a Google or Microsoft client/u)
+    ).toBeVisible();
 
-    expect(html).toContain(">Sign in<");
-    expect(html).not.toContain(">Continue with");
+    const visitor = await browser.newPage({ baseURL: WEB_PLATFORM_BASE_URL });
+    await visitor.goto("/login");
+    await expect(
+      visitor.getByRole("button", { exact: true, name: "Sign in" })
+    ).toBeVisible();
+    await expect(
+      visitor.getByRole("button", { name: /^Continue with/u })
+    ).toHaveCount(0);
     await visitor.close();
   });
 });

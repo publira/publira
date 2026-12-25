@@ -1,4 +1,8 @@
-import { Code, ConnectError } from "@publira/api-client/errors";
+import {
+  Code,
+  ConnectError,
+  ErrorInfoSchema,
+} from "@publira/api-client/errors";
 import { MfaChallengeKind } from "@publira/api-client/platform/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -224,6 +228,22 @@ describe("loginPlatform", () => {
     await expect(loginPlatform("a@b.com", "secret", "")).resolves.toEqual({
       ok: false,
       refusal: "rate-limited",
+    });
+  });
+
+  it("reports a password sign-in that is off apart from wrong credentials", async () => {
+    mockLogin.mockRejectedValueOnce(
+      new ConnectError("off", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: { domain: "publira", reason: "PASSWORD_SIGN_IN_DISABLED" },
+        },
+      ])
+    );
+
+    await expect(loginPlatform("a@b.com", "secret", "")).resolves.toEqual({
+      ok: false,
+      refusal: "password-off",
     });
   });
 
