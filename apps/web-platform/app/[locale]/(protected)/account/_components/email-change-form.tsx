@@ -3,7 +3,11 @@ import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import Link from "next/link";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -54,6 +58,32 @@ export const EmailChangeNeedsPassword = () => (
         </Link>
       </Suspense>
     </p>
+  </EmailChangeSection>
+);
+
+/**
+ * Stands where the form would until the page knows whether the operator has a
+ * password. It has no field: what is typed into a fallback goes with it when
+ * the form takes its place.
+ */
+export const EmailChangeFormSkeleton = () => (
+  <EmailChangeSection>
+    <div className="grid gap-4">
+      <div className="grid gap-2">
+        <SkeletonLine className="h-5 w-40" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+      <div className="grid gap-2">
+        <SkeletonLine className="h-5 w-40" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+      <div className="grid gap-2">
+        <SkeletonLine className="h-5 w-32" />
+        <Skeleton className="h-10 w-full" />
+        <SkeletonLine className="h-4 w-64" />
+      </div>
+      <SkeletonButton className="mt-2 w-40 justify-self-end" />
+    </div>
   </EmailChangeSection>
 );
 

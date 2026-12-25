@@ -2,7 +2,11 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import * as PasswordInput from "@publira/ui-components/password-input";
-import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
+import {
+  Skeleton,
+  SkeletonButton,
+  SkeletonLine,
+} from "@publira/ui-components/skeleton";
 import { PASSWORD_MIN_LENGTH } from "@publira/utils/password";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -52,6 +56,28 @@ export const PasswordChangeNeedsPassword = () => (
         </Link>
       </Suspense>
     </p>
+  </PasswordChangeSection>
+);
+
+/** Has no field, for the reason `EmailChangeFormSkeleton` gives. */
+export const PasswordChangeFormSkeleton = () => (
+  <PasswordChangeSection>
+    <div className="grid gap-4">
+      <div className="grid gap-2">
+        <SkeletonLine className="h-5 w-32" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+      <div className="grid gap-2">
+        <SkeletonLine className="h-5 w-32" />
+        <Skeleton className="h-10 w-full" />
+        <SkeletonLine className="h-4 w-48" />
+      </div>
+      <div className="grid gap-2">
+        <SkeletonLine className="h-5 w-40" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+      <SkeletonButton className="mt-2 w-40 justify-self-end" />
+    </div>
   </PasswordChangeSection>
 );
 
