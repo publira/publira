@@ -7695,6 +7695,8 @@
       "icon_upload_failed": "아이콘을 변경하지 못했습니다. 다시 시도해 주세요.",
       "icon_uploaded": "아이콘을 변경했습니다.",
       "icon_uploading": "업로드 중…",
+      "licenses": "라이선스",
+      "licenses_description": "이 앱의 바탕이 되는 Publira와 이 앱이 사용하는 패키지의 라이선스입니다.",
       "linked_accounts": "연결된 계정",
       "manage_billing": "결제 관리",
       "manage_subscription": "구독 관리",

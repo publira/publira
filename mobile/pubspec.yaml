@@ -1,3 +1,5 @@
+# A build lists the LICENSE beside this file, a link to the repository's, under
+# this name in the app's licenses.
 name: publira
 description: "Publira mobile app for iOS, Android, and Web."
 publish_to: "none"

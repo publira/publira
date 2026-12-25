@@ -7695,6 +7695,8 @@
       "icon_upload_failed": "無法更新您的頭像。請重試。",
       "icon_uploaded": "您的頭像已更新。",
       "icon_uploading": "正在上傳…",
+      "licenses": "授權",
+      "licenses_description": "本應用程式所依據的Publira及其所用套件的授權。",
       "linked_accounts": "已連結的帳戶",
       "manage_billing": "管理付款",
       "manage_subscription": "管理訂閱",

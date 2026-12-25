@@ -498,6 +498,16 @@ final class AppMessages {
     return _format('mobile.account.icon_uploading');
   }
 
+  /// `mobile.account.licenses`
+  String get accountLicenses {
+    return _format('mobile.account.licenses');
+  }
+
+  /// `mobile.account.licenses_description`
+  String get accountLicensesDescription {
+    return _format('mobile.account.licenses_description');
+  }
+
   /// `mobile.account.linked_accounts`
   String get accountLinkedAccounts {
     return _format('mobile.account.linked_accounts');
@@ -5284,6 +5294,9 @@ const _jaSources = <String, String>{
   'mobile.account.icon_upload_failed': 'アイコンを更新できませんでした。もう一度お試しください。',
   'mobile.account.icon_uploaded': 'アイコンを更新しました。',
   'mobile.account.icon_uploading': 'アップロード中…',
+  'mobile.account.licenses': 'ライセンス',
+  'mobile.account.licenses_description':
+      'このアプリのもとになっているPubliraと、使用しているパッケージのライセンスです。',
   'mobile.account.linked_accounts': '連携アカウント',
   'mobile.account.manage_billing': '支払いの管理',
   'mobile.account.manage_subscription': 'サブスクリプションの管理',
@@ -6440,6 +6453,9 @@ const _enSources = <String, String>{
   'mobile.account.icon_upload_failed': 'Could not update your icon. Try again.',
   'mobile.account.icon_uploaded': 'Your icon has been updated.',
   'mobile.account.icon_uploading': 'Uploading…',
+  'mobile.account.licenses': 'Licenses',
+  'mobile.account.licenses_description':
+      'The licenses of Publira and the packages this app is built from.',
   'mobile.account.linked_accounts': 'Linked accounts',
   'mobile.account.manage_billing': 'Manage billing',
   'mobile.account.manage_subscription': 'Manage subscription',
@@ -7754,6 +7770,9 @@ const _koSources = <String, String>{
   'mobile.account.icon_upload_failed': '아이콘을 변경하지 못했습니다. 다시 시도해 주세요.',
   'mobile.account.icon_uploaded': '아이콘을 변경했습니다.',
   'mobile.account.icon_uploading': '업로드 중…',
+  'mobile.account.licenses': '라이선스',
+  'mobile.account.licenses_description':
+      '이 앱의 바탕이 되는 Publira와 이 앱이 사용하는 패키지의 라이선스입니다.',
   'mobile.account.linked_accounts': '연결된 계정',
   'mobile.account.manage_billing': '결제 관리',
   'mobile.account.manage_subscription': '구독 관리',
@@ -8894,6 +8913,8 @@ const _zhHansSources = <String, String>{
   'mobile.account.icon_upload_failed': '无法更新您的头像。请重试。',
   'mobile.account.icon_uploaded': '您的头像已更新。',
   'mobile.account.icon_uploading': '正在上传…',
+  'mobile.account.licenses': '许可',
+  'mobile.account.licenses_description': '本应用所基于的Publira及其所用软件包的许可。',
   'mobile.account.linked_accounts': '关联账户',
   'mobile.account.manage_billing': '管理付款',
   'mobile.account.manage_subscription': '管理订阅',
@@ -9924,6 +9945,8 @@ const _zhHantSources = <String, String>{
   'mobile.account.icon_upload_failed': '無法更新您的頭像。請重試。',
   'mobile.account.icon_uploaded': '您的頭像已更新。',
   'mobile.account.icon_uploading': '正在上傳…',
+  'mobile.account.licenses': '授權',
+  'mobile.account.licenses_description': '本應用程式所依據的Publira及其所用套件的授權。',
   'mobile.account.linked_accounts': '已連結的帳戶',
   'mobile.account.manage_billing': '管理付款',
   'mobile.account.manage_subscription': '管理訂閱',

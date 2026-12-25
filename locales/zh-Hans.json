@@ -7695,6 +7695,8 @@
       "icon_upload_failed": "无法更新您的头像。请重试。",
       "icon_uploaded": "您的头像已更新。",
       "icon_uploading": "正在上传…",
+      "licenses": "许可",
+      "licenses_description": "本应用所基于的Publira及其所用软件包的许可。",
       "linked_accounts": "关联账户",
       "manage_billing": "管理付款",
       "manage_subscription": "管理订阅",

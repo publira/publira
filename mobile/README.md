@@ -279,6 +279,7 @@ mobile/
 ├── ios/                          # iOS-specific files
 ├── linux/                        # Linux desktop runner, for the integration tests where no emulator boots
 ├── web/                          # Web-specific files
+├── LICENSE                       # Link to the repository's license, which a build lists in the app with its packages'
 ├── pubspec.yaml
 └── analysis_options.yaml
 ```

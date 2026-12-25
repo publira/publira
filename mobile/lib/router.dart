@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart' show LicensePage;
 import 'package:publira/auth/legal_page_agreements.dart';
 import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/auth/signed_out_notice.dart';
@@ -129,6 +130,8 @@ abstract final class AppRoutes {
   static const accountFollowUpdates = '$account/$followUpdates';
   static const pages = 'pages';
   static const accountPages = '$account/$pages';
+  static const licenses = 'licenses';
+  static const accountLicenses = '$account/$licenses';
 
   /// The pages of the Authors the reader's account is linked to: the first
   /// Author's, one Author's, one closed month of theirs, and the comments on
@@ -567,6 +570,7 @@ bool isHeldByEveryTab(String location) =>
 /// | `/account/delete` | Account | Says what the reader loses with the account (`SubscriptionService/GetMySubscription`, `CoinService/GetCoinBalance`), then deletes it after the password, or a fresh provider sign-in for an account without one, and a second confirmation, then signs out (`AuthService/DeleteMe`) |
 /// | `/account/contact` | Account | A message to the tenant's staff |
 /// | `/account/pages` | Account | The pages the storefront's footer lists, each opening `/page/:pageSlug` (`PublicPagesService/ListPublishedPages`) |
+/// | `/account/licenses` | Account | The licenses of Publira and of the packages the app is built from, as `flutter build` collects them |
 /// | `/verify` | Account | Where a confirmation link is spent; the site's own path, claimed as an App Link |
 /// | `/confirm-password` | Account | Where a password reset link sets the new password; the site's own path, claimed as an App Link |
 /// | `/confirm-email` | Account | Where either link of an email change is confirmed; the site's own path, claimed as an App Link |
@@ -763,6 +767,10 @@ GoRouter createAppRouter({String? initialLocation}) {
                   GoRoute(
                     path: AppRoutes.pages,
                     builder: (context, state) => const PublishedPagesScreen(),
+                  ),
+                  GoRoute(
+                    path: AppRoutes.licenses,
+                    builder: (context, state) => const LicensePage(),
                   ),
                   GoRoute(
                     path: AppRoutes.creatorPages,

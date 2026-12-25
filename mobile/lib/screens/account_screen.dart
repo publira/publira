@@ -73,6 +73,7 @@ class AccountScreen extends StatelessWidget {
                     const Divider(height: 1),
                     const _PagesEntry(),
                     const _ContactEntry(),
+                    const _LicensesEntry(),
                   ],
                 ),
               )
@@ -196,6 +197,7 @@ class AccountScreen extends StatelessWidget {
                     ),
                     const _PagesEntry(),
                     const _ContactEntry(),
+                    const _LicensesEntry(),
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: OutlinedButton(
@@ -1440,6 +1442,30 @@ class _ContactEntry extends StatelessWidget {
           subtitle: AutospacedText(messages.accountContactDescription),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push(AppRoutes.accountContact),
+        ),
+        const Divider(height: 1),
+      ],
+    );
+  }
+}
+
+/// The way to the licenses of Publira and of the packages the app is built
+/// from, which whoever is handed a copy of the app is owed, signed in or not.
+class _LicensesEntry extends StatelessWidget {
+  const _LicensesEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = AppMessages.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          key: const ValueKey('account-licenses'),
+          title: AutospacedText(messages.accountLicenses),
+          subtitle: AutospacedText(messages.accountLicensesDescription),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push(AppRoutes.accountLicenses),
         ),
         const Divider(height: 1),
       ],

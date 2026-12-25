@@ -330,6 +330,8 @@ jobs:
             test_mobile:
               - *docs_excluded
               - 'mobile/**'
+              # What mobile/LICENSE links to.
+              - 'LICENSE'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - 'scripts/setup-flutter.sh'

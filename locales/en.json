@@ -7695,6 +7695,8 @@
       "icon_upload_failed": "Could not update your icon. Try again.",
       "icon_uploaded": "Your icon has been updated.",
       "icon_uploading": "Uploading…",
+      "licenses": "Licenses",
+      "licenses_description": "The licenses of Publira and the packages this app is built from.",
       "linked_accounts": "Linked accounts",
       "manage_billing": "Manage billing",
       "manage_subscription": "Manage subscription",
