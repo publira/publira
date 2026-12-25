@@ -1,11 +1,11 @@
 ---
 title: Your account
-description: Change the email address and the password you sign in to the console with, protect your account with two-step verification, a passkey, and recovery codes, and read the notifications the console sends you.
+description: Change the email address and the password you sign in to the console with, link a Google or Microsoft account, protect your account with two-step verification, a passkey, and recovery codes, and read the notifications the console sends you.
 published: 2026-10-07
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
-Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has three cards: **Change the email address**, **Change password**, and **Two-step verification**.
+Every member of staff, whatever their role, manages their own console account from **Account settings**, in the account menu at the top of the console. It has a card each for **Change the email address**, **Change password**, and **Two-step verification**, and one for **Linked accounts** where the tenant offers Google or Microsoft on the console's sign-in screen.
 
 ![The account menu opened from the top of the console: the member's name, public ID, and role, then Account settings and Sign out.](./your-account-menu.png)
 
@@ -30,6 +30,23 @@ Under **Change password**, enter your **Current password** and the **New passwor
 You stay signed in on the device you change it from, and every other device is signed out, of the console and of the site alike, since both use the one account and its one password. A mail to your address says that the password was changed, and a link to reset the password that was mailed to you before stops working.
 
 If you no longer know your current password, sign out and use **Forgot your password?** on the sign-in screen, which mails you a link to set a new one.
+
+An account whose invitation was accepted with Google or Microsoft has no password. **Change the email address** and **Change password** then show **Set a password**, which has a link mailed to you to set one, in place of their forms, since both ask for the current password.
+
+## Linked accounts
+
+**Linked accounts** lists the Google and Microsoft accounts linked to you, and says which of them sign in to the console. You can link one of each. The card is there only where the tenant [offers them](../7-sign-in.md#signing-in-to-the-console) on the console's sign-in screen, or once you have linked one for the console.
+
+![The Linked accounts card: a Google account with its address and the date it was linked, and Microsoft, not linked, with Link.](./your-account-linked-accounts.png)
+
+1. Choose **Link** beside Google or Microsoft, and sign in there with the account you want to use. Its address need not be the one of your console account.
+2. Back in **Account settings**, confirm it's you: enter your **Password** and choose **Link**, or choose **Continue with Google** or **Continue with Microsoft** to sign in to an account you have already linked for the console. If you use two-step verification, the password also needs a code from your authenticator app, a recovery code, or a passkey.
+
+The account then signs you in to the console, and to the tenant's site as well. The console asks for no code from your authenticator app or passkey when you sign in with it.
+
+An account you linked on the site reads "Linked on the site only. Link it here to sign in to this console with it." until you link it here in the same way. An account that already signs in to another account of the tenant cannot be linked to yours.
+
+To unlink an account, choose **Unlink** beside it under **Settings** › **Security** on the tenant's site. It then signs you in to neither the site nor the console.
 
 ## Two-step verification
 
@@ -128,6 +145,7 @@ The first of them you make shows **Confirm it's you**. Answer it in one of these
 - Enter your **Password** and choose **Continue**.
 - If you have an authenticator app, leave the password empty, enter a code from the app under **Or a code from your authenticator app**, and choose **Continue**. A recovery code works there too, and is spent.
 - If you have a passkey, choose **Use a passkey** and unlock one when the browser asks.
+- If you have an account [linked for the console](#linked-accounts), choose **Continue with Google** or **Continue with Microsoft** and sign in to it in the window that opens.
 
 ![Confirm it's you, opened by Create API key: the Password field above Cancel and Continue.](./your-account-confirm-its-you.png)
 

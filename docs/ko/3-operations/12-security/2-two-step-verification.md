@@ -24,7 +24,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 
 ![보안 정책 페이지의 끝부분: 테넌트 관리자에게 다단계 인증 필수, 일회용 메일 도메인 목록 URL, 보안 정책 저장.](./two-step-verification-mfa-required.png)
 
-`--mfa-required-for-tenant-admin=false`로 요구를 해제합니다. 요구 사항은 테넌트 관리자가 로그인할 때 확인되므로, 이미 열려 있는 세션이 아니라 각 관리자의 다음 로그인부터 적용됩니다. 이 설정이 하는 일과 적용 대상은 [플랫폼 기본값과 정책](../9-platform-policies.md#테넌트-관리자의-2단계-인증)에 있습니다.
+`--mfa-required-for-tenant-admin=false`로 요구를 해제합니다. 요구 사항은 테넌트 관리자가 로그인할 때 확인되므로, 이미 열려 있는 세션이 아니라 각 관리자의 다음 로그인부터 적용됩니다. 이 설정이 하는 일과 적용 대상은 [플랫폼 기본값과 정책](../9-platform-policies.md#테넌트-관리자의-2단계-인증)에 있습니다. 대상은 비밀번호로 하는 로그인입니다. [Google이나 Microsoft](../../4-console/7-sign-in.md#콘솔-로그인)로 테넌트 콘솔에 로그인할 때는 코드를 묻지 않으므로, 이 계정들의 2단계 인증을 Google이나 Microsoft에서도 필수로 설정하도록 테넌트에 요청하세요.
 
 모든 두 번째 인증 수단(인증 앱과 패스키)과 모든 복구 코드를 잃은 스태프는 그 계정에서 2단계 인증이 제거될 때까지 다시 로그인할 수 없습니다. 테넌트의 다른 테넌트 관리자는 [잃어버린 2단계 인증](../../4-console/2-readers/1-accounts.md#잃어버린-2단계-인증)에서 설명하듯이 콘솔에서 제거할 수 있고, 운영자도 [테넌트의 스태프](../3-tenant-staff.md#잃어버린-2단계-인증)에서 설명하듯이 `publiractl tenant member reset-mfa`로 제거할 수 있습니다. 테넌트의 유일한 테넌트 관리자에게는 이것이 돌아오는 방법입니다.
 

@@ -2,7 +2,7 @@
 title: A tenant's staff
 description: Give a tenant's staff access to its console, choose their roles, remove a two-step verification a member lost, and recover a tenant that lost its last administrator.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 A tenant's staff are the people who sign in to its console. This page covers how they get there from the operator's side: inviting the first administrator, the roles staff hold, and what to do when a tenant has no administrator left. Once a tenant has an administrator, that administrator manages the rest of the staff from **Members** in the tenant console, as [Members](../4-console/3-setup/6-members.md) describes, and the operator is needed again only when something goes wrong.
@@ -46,7 +46,7 @@ An invitation is mailed to an address and makes it a Tenant admin when accepted.
 
 Before you invite anyone, open the link to the tenant's console above the form and check that its sign-in screen appears. The invitation links to the same host, so while the host's DNS, certificate, or routing is not ready, the invitee cannot open it. When you create a tenant whose console host is not ready yet, leave **Initial admin emails (optional, multiple allowed)** empty and invite its administrator here afterwards.
 
-The invitee is mailed a link to the tenant's console, in the tenant's default language. On it they enter their **Full name** and a **Password**, choose **Accept invitation**, and sign in. The link is valid for 24 hours.
+The invitee is mailed a link to the tenant's console, in the tenant's default language. On it they enter their **Full name** and a **Password**, choose **Accept invitation**, and sign in. Where the tenant [offers Google or Microsoft](../4-console/7-sign-in.md#signing-in-to-the-console) on its console's sign-in screen, they can accept with one of those accounts instead, and set no password. The link is valid for 24 hours.
 
 An address that belongs to an active account of the tenant, whose owner has confirmed the address and set its password, is not invited: it becomes a Tenant admin at once, and no mail is sent. A password counts as the owner's when it was set through a link mailed to the address, by resetting the password or by accepting an earlier invitation, or when the account was created with `tenant admin create`; an account that signs in only with Apple, Google, or Microsoft has none to check. This replaces any role it held before, so an Editor invited this way becomes a Tenant admin.
 

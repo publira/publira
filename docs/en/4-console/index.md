@@ -2,7 +2,7 @@
 title: Tenant console
 description: The console a publisher's staff run their site from, who may use which part of it, and how to sign in.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 Every tenant has a console of its own, where the publisher's staff manage the works on its site, its readers, and the site's settings. These pages are for those staff. They assume the tenant already exists and that you have been given access to it, as [A tenant's staff](../3-operations/3-tenant-staff.md) describes from the operator's side.
@@ -18,6 +18,10 @@ The console is served on the tenant's console host, which is `admin.` followed b
 If your account has two-step verification turned on, the console then asks for the code from your authenticator app. The operator can require it of every Tenant admin on the install, and a Tenant admin who has not registered an authenticator app yet is then asked to register one before going further. [Your account](./3-setup/9-your-account.md) covers turning it on and what to do when you lose your phone.
 
 ![The console asking for the code from an authenticator app after the password: the Verification code field, the Verify button, and Back to sign-in.](./index-two-step-code.png)
+
+Where the tenant [offers them](./7-sign-in.md#signing-in-to-the-console), **Continue with Google** and **Continue with Microsoft** below the form sign you in with an account that is linked to yours. The console then asks for no code of its own. An account linked only on the tenant's site does not sign in here: sign in with your password first and link it from your [account settings](./3-setup/9-your-account.md#linked-accounts).
+
+![The console's sign-in screen on a tenant that offers both: Continue with Google and Continue with Microsoft below the Sign in button.](./index-sign-in-providers.png)
 
 Your console account is also an account on the tenant's site: you can read and buy there with the same address and password, and the console is simply what your role adds to it.
 
@@ -43,7 +47,7 @@ A Tenant admin gives the other staff their roles under **Members**. [A tenant's 
 - [Selling episodes](./4-selling-episodes.md): pricing an episode, taking payment through Stripe, PAY.JP, PayPay, or Paidy, where episodes are sold, in-app purchase, refunds, and testing a setup before going live.
 - [Subscription plans](./5-subscription-plans.md): selling readers a plan billed every period through Stripe that opens the whole catalog, some labels, or some series, the Price and the webhook events it needs in Stripe, and what a subscriber does on the site.
 - [Reports and royalties](./6-reports-and-royalties.md): what the Dashboard and the Analytics screens count, how each Author's royalties are worked out, closing a month into a statement, and exporting it as CSV.
-- [Sign-in with Apple, Google, and Microsoft](./7-sign-in.md): letting readers sign in to the site and the app with an Apple, Google, or Microsoft account, and what to create in each provider's console for it.
+- [Sign-in with Apple, Google, and Microsoft](./7-sign-in.md): letting readers sign in to the site and the app with an Apple, Google, or Microsoft account, letting staff sign in to the console with Google or Microsoft, and what to create in each provider's console for it.
 - [Google tag](./8-google-tag.md): measuring the site with Google Analytics or Google Tag Manager, the three places the tag can be loaded from, and what to set up in Google Tag Manager for the gateway.
 - [Coins](./9-coins.md): naming the coins readers buy in advance, the disclosures they carry, the packs they are sold in, and turning them on, stopping sales, and turning them off.
 - [API keys and webhooks](./10-api-keys-and-webhooks.md): giving the tenant's own systems a read-only key for the admin API, sending them signed events for sales, refunds, sign-ups, and subscriptions, verifying the signature, and resending a delivery that was given up.

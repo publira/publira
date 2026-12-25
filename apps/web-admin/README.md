@@ -87,6 +87,21 @@ Required environment variables:
 
 The [change-password URL](https://www.w3.org/TR/change-password-url/) a password manager opens for the console, served by `app/[tenant_id]/.well-known/change-password/route.ts` as a `302` to the **Change password** card of `/settings/account` on the same host. A member who is signed out signs in there first, as for any other link to that screen.
 
+### Signing in with Google and Microsoft
+
+The buttons follow the clients the console signs members in with: the console's own, registered under **Sign-in to this console** on `/integrations/sign-in`, or else the one the tenant's readers use. No environment variable configures them, and the callback URL a provider is given is the request host under `PUBLIRA_TENANT_URL_SCHEME`. Each provider answers with an ID token the API verifies, so no client secret is used.
+
+Two cookies carry a sign-in through, both sealed and expiring within minutes: `__Host-publira_web_admin_sign_in`, the state, the nonce, and the purpose of a sign-in at a provider, which is `SameSite=None` because the provider posts the member back from its own site, and `__Host-publira_web_admin_pending_link`, the ID token of an account waiting for the member to confirm it's them before it is linked.
+
+| Part | Where it lives |
+| --- | --- |
+| The providers the console has a client for | `lib/sign-in-providers.ts` |
+| Leaving for a provider, and the request cookie that ties its answer to this browser | `lib/provider-sign-in.ts` |
+| The callback, which signs in, accepts an invitation, links, or confirms it's the member, by the purpose in that cookie | `app/[tenant_id]/api/v1/auth/[provider]/callback/route.ts` |
+| The member's linked accounts | `lib/identities.ts`, `lib/pending-link.ts`, and `app/[tenant_id]/[locale]/(protected)/settings/_components/linked-accounts-card.tsx` |
+| Confirm it's you through a provider, in a window of its own that reports back over a `BroadcastChannel` | `components/reauthentication.tsx`, `lib/reauthentication-channel.ts`, and `app/[tenant_id]/[locale]/reauthenticated/` |
+| The console's own clients | `lib/tenant-console-sign-in-settings.ts` and `app/[tenant_id]/[locale]/(protected)/integrations/sign-in/_components/console-client-section.tsx` |
+
 ### Second factor (MFA)
 
 A password that is accepted but still owes a second factor earns a short-lived challenge instead of a session. `/mfa` is the screen that spends it — a public path in `proxy.ts`, because it is reached without a session — and an administrator manages their own factor from the Two-step verification card on `/settings/account`.

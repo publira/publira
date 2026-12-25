@@ -216,6 +216,7 @@ services:
         coins.localhost
         comment.localhost
         consent.localhost
+        console-sign-in.localhost
         crawlers.localhost
         desk.localhost
         google-tag.localhost
@@ -267,6 +268,7 @@ services:
         admin.coins.localhost
         admin.comment.localhost
         admin.consent.localhost
+        admin.console-sign-in.localhost
         admin.crawlers.localhost
         admin.desk.localhost
         admin.google-tag.localhost

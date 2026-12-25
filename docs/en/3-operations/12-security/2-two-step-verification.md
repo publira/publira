@@ -23,7 +23,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 
 ![The end of the Security policy page: Require multi-factor authentication for tenant administrators, Disposable email domain list URL, and Save security policy.](./two-step-verification-mfa-required.png)
 
-`--mfa-required-for-tenant-admin=false` stops requiring it. The requirement is checked when a Tenant admin signs in, so it applies from each one's next sign-in rather than to sessions already open; what it does, and whom it covers, is in [Platform defaults and policies](../9-platform-policies.md#two-step-verification-for-tenant-administrators).
+`--mfa-required-for-tenant-admin=false` stops requiring it. The requirement is checked when a Tenant admin signs in, so it applies from each one's next sign-in rather than to sessions already open; what it does, and whom it covers, is in [Platform defaults and policies](../9-platform-policies.md#two-step-verification-for-tenant-administrators). It covers signing in with a password. A sign-in to the tenant console with [Google or Microsoft](../../4-console/7-sign-in.md#signing-in-to-the-console) never asks for the code, so have the tenant require a second factor of those accounts at the provider as well.
 
 A member of staff who has lost every second factor — the authenticator and their passkeys — and every recovery code cannot sign in again until it is removed from their account. Another Tenant admin of the tenant can remove it from the console, as [Lost two-step verification](../../4-console/2-readers/1-accounts.md#lost-two-step-verification) describes, and so can you, with `publiractl tenant member reset-mfa`, as [A tenant's staff](../3-tenant-staff.md#lost-two-step-verification) describes, which is the way back for a tenant's only Tenant admin.
 

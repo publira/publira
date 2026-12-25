@@ -606,6 +606,16 @@ export const WEB_STOREFRONT_SIGN_IN_PROVIDERS_BASE_URL = envUrl(
 );
 
 /**
+ * Admin console of the tenant from `db/seeds/scenarios/940_console_sign_in.sql`.
+ * Its suite changes the clients the console's own sign-in screen offers, so it
+ * needs a console of its own.
+ */
+export const WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL = envUrl(
+  "PUBLIRA_E2E_WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL",
+  withHostname(WEB_ADMIN_BASE_URL, "admin.console-sign-in.localhost")
+);
+
+/**
  * Admin console of the royalties tenant from
  * `db/seeds/scenarios/260_royalties.sql`. Its suite closes a month, which is
  * tenant-wide and never undone, so it needs a console of its own.

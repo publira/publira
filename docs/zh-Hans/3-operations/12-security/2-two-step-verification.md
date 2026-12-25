@@ -24,7 +24,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 
 ![安全策略页面的末尾：要求租户管理员使用多因素认证、一次性邮件域名列表URL和保存安全策略。](./two-step-verification-mfa-required.png)
 
-`--mfa-required-for-tenant-admin=false`会取消这项要求。该要求在租户管理员登录时检查，因此从每个人的下一次登录起生效，而不影响已打开的会话；它的作用和覆盖范围请参阅[平台默认值与策略](../9-platform-policies.md#租户管理员的两步验证)。
+`--mfa-required-for-tenant-admin=false`会取消这项要求。该要求在租户管理员登录时检查，因此从每个人的下一次登录起生效，而不影响已打开的会话；它的作用和覆盖范围请参阅[平台默认值与策略](../9-platform-policies.md#租户管理员的两步验证)。这项要求针对的是用密码登录。通过[Google或Microsoft](../../4-console/7-sign-in.md#登录控制台)登录租户控制台时从不要求输入验证码，因此也请让租户在Google或Microsoft一方要求这些账户使用第二重验证。
 
 丢失了所有第二因素——身份验证器及其通行密钥——以及所有恢复码的工作人员，在其账户的两步验证被移除之前将无法再次登录。租户的其他租户管理员可以在控制台中将其移除，详见[丢失两步验证](../../4-console/2-readers/1-accounts.md#丢失两步验证)；您也可以使用`publiractl tenant member reset-mfa`移除，详见[租户的工作人员](../3-tenant-staff.md#丢失两步验证)，这是租户唯一的租户管理员恢复访问的途径。
 

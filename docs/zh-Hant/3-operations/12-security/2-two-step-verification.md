@@ -24,7 +24,7 @@ publiractl policy set --mfa-required-for-tenant-admin
 
 ![「安全性政策」頁面的末尾：「要求租戶管理員使用多重要素驗證」、「一次性郵件網域清單URL」和「儲存安全性政策」。](./two-step-verification-mfa-required.png)
 
-`--mfa-required-for-tenant-admin=false`會停止要求。這項要求會在租戶管理員登入時檢查，因此從每個人的下次登入起適用，而不影響已開啟的工作階段；它的作用和涵蓋的對象，請參閱[平台預設值與政策](../9-platform-policies.md#租戶管理員的兩步驟驗證)。
+`--mfa-required-for-tenant-admin=false`會停止要求。這項要求會在租戶管理員登入時檢查，因此從每個人的下次登入起適用，而不影響已開啟的工作階段；它的作用和涵蓋的對象，請參閱[平台預設值與政策](../9-platform-policies.md#租戶管理員的兩步驟驗證)。這項要求針對的是以密碼登入。透過[Google或Microsoft](../../4-console/7-sign-in.md#登入主控台)登入租戶主控台時從不要求驗證碼，因此也請讓租戶在Google或Microsoft端要求這些帳戶使用第二道驗證。
 
 遺失了所有第二驗證要素——驗證器和通行金鑰——以及所有復原碼的工作人員，在其帳戶的兩步驟驗證被移除之前無法再次登入。租戶的其他租戶管理員可以在主控台中移除它，如[遺失兩步驟驗證](../../4-console/2-readers/1-accounts.md#遺失兩步驟驗證)所述；您也可以使用`publiractl tenant member reset-mfa`來移除，如[租戶的工作人員](../3-tenant-staff.md#遺失兩步驟驗證)所述，這是租戶唯一的租戶管理員恢復存取的途徑。
 

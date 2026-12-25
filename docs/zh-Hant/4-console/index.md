@@ -2,8 +2,8 @@
 title: 租戶主控台
 description: 出版社工作人員用來經營網站的主控台、誰可以使用其中哪些部分，以及如何登入。
 published: 2026-11-03
-updated: 2026-12-24
-source_updated: 2026-12-24
+updated: 2026-12-25
+source_updated: 2026-12-25
 ---
 
 每個租戶都有自己的主控台，出版社的工作人員在這裡管理網站上的作品、讀者與網站設定。這些頁面是寫給這些工作人員的，並假設租戶已經存在、您也已獲得存取權限，也就是[租戶的工作人員](../3-operations/3-tenant-staff.md)從營運人員角度所說明的狀態。
@@ -19,6 +19,10 @@ source_updated: 2026-12-24
 如果您的帳戶已開啟兩步驟驗證，主控台接著會要求輸入驗證器應用程式中的驗證碼。營運人員可以要求安裝實例上的每位租戶管理員都使用兩步驟驗證，此時尚未註冊驗證器應用程式的租戶管理員，必須先註冊一個才能繼續。[您的帳戶](./3-setup/9-your-account.md)說明如何開啟兩步驟驗證，以及手機遺失時該怎麼辦。
 
 ![主控台在輸入密碼後要求輸入驗證器應用程式中的驗證碼：驗證碼欄位、驗證按鈕，以及返回登入。](./index-two-step-code.png)
+
+如果租戶[提供這些方式](./7-sign-in.md#登入主控台)，您可以選擇表單下方的**透過Google繼續**或**透過Microsoft繼續**，以連結到您帳戶的帳戶登入。此時主控台不會再要求輸入自己的驗證碼。只在租戶網站上連結的帳戶無法在此登入：請先以密碼登入，再從[帳戶設定](./3-setup/9-your-account.md#已連結的帳戶)連結它。
+
+![同時提供兩種方式的租戶的主控台登入畫面：登入按鈕下方有透過Google繼續與透過Microsoft繼續。](./index-sign-in-providers.png)
 
 您的主控台帳戶同時也是租戶網站上的帳戶：您可以用同一組電子郵件地址與密碼在網站上閱讀與購買，主控台只是您的角色額外加上的部分。
 
@@ -44,7 +48,7 @@ source_updated: 2026-12-24
 - [販售章節](./4-selling-episodes.md)：為章節定價、透過Stripe、PAY.JP、PayPay或Paidy收款、章節在哪裡販售、應用程式內購買、退款，以及正式上線前測試設定。
 - [訂閱方案](./5-subscription-plans.md)：向讀者販售透過Stripe按期計費、開放整個作品目錄、部分書系或部分系列的方案，它在Stripe中所需的Price與webhook事件，以及訂閱者在網站上會做什麼。
 - [報表與版稅](./6-reports-and-royalties.md)：儀表板與分析畫面計算的項目、每位作者的版稅如何計算、將一個月結算為明細，以及匯出為CSV。
-- [使用Apple、Google與Microsoft登入](./7-sign-in.md)：讓讀者以Apple、Google或Microsoft帳戶登入網站與應用程式，以及為此需要在各服務商的主控台中建立什麼。
+- [使用Apple、Google與Microsoft登入](./7-sign-in.md)：讓讀者以Apple、Google或Microsoft帳戶登入網站與應用程式，讓工作人員以Google或Microsoft登入主控台，以及為此需要在各服務商的主控台中建立什麼。
 - [Google代碼](./8-google-tag.md)：以Google Analytics或Google Tag Manager評估網站成效、代碼可以從哪三個地方載入，以及要在Google Tag Manager中為閘道設定什麼。
 - [代幣](./9-coins.md)：為讀者預先購買的代幣命名、代幣附帶的揭露事項、販售代幣的組合包，以及開啟代幣、停止銷售與關閉代幣。
 - [API金鑰與Webhook](./10-api-keys-and-webhooks.md)：為租戶自有的系統提供管理API的唯讀金鑰、向它們傳送銷售、退款、註冊與訂閱的簽章事件、驗證簽章，以及重新傳送已被放棄的傳送。

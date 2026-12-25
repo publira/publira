@@ -1,13 +1,15 @@
 ---
 title: Sign-in with Apple, Google, and Microsoft
-description: Let readers sign in to the site and the app with an Apple, Google, or Microsoft account, and create what each provider needs for it.
+description: Let readers sign in to the site and the app with an Apple, Google, or Microsoft account, and staff to the console with Google or Microsoft, and create what each provider needs for it.
 published: 2026-10-06
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 Readers sign in to a tenant's site with an email address and a password. **Integrations** › **Sign-in** adds up to three buttons beside that form, **Continue with Apple**, **Continue with Google**, and **Continue with Microsoft**, so a reader can sign up and sign in with an account they already have. This page takes a Tenant admin through each provider for the site, and says what readers see once they are on. You can turn on any of them without the others. The app shares the same setup; what only the app needs is on [In-app purchase and sign-in](../5-mobile-app/5-purchases-and-sign-in.md#sign-in-with-apple-google-and-microsoft).
 
-Only a Tenant admin sees **Sign-in**, and every save is recorded in **Audit logs** as **Sign-in providers updated**.
+The Google and Microsoft setup also lets the tenant's staff sign in to the console, as [Signing in to the console](#signing-in-to-the-console) describes.
+
+Only a Tenant admin sees **Sign-in**. Every save is recorded in **Audit logs**, as **Sign-in providers updated** for what readers use and as **Console sign-in providers updated** for the clients only the console uses.
 
 ## Before you start
 
@@ -177,6 +179,44 @@ The **Apple** section of **Integrations** › **Sign-in** shows the address the 
 
 ## Turning a provider off
 
-Turning **Offer Sign in with Apple**, **Offer Sign in with Google**, or **Offer Sign in with Microsoft** off removes its button wherever it is shown, and keeps everything saved for it, so it can be turned on again as it was. The readers' links stay as well.
+Turning **Offer Sign in with Apple**, **Offer Sign in with Google**, or **Offer Sign in with Microsoft** off removes its button wherever it is shown, and keeps everything saved for it, so it can be turned on again as it was. The readers' links stay as well. The button for Google or Microsoft leaves the console's sign-in screen too, unless the console has [a client of its own](#registering-clients-for-the-console-alone).
 
 A reader who has a password goes on signing in with their email address. A reader who signed up with the provider has none, and cannot sign in until they set one: **Forgot your password?** on the sign-in page mails them a link. Tell such readers before you turn a provider off, for instance with an announcement. A reader with a Hide My Email address receives that mail only if the sender is registered with Apple, as described above.
+
+## Signing in to the console
+
+The tenant's staff can sign in to the console with Google and Microsoft, as well as with a password. **Sign-in to this console**, at the end of **Integrations** › **Sign-in**, says which client the console uses for each:
+
+- **Readers' client**: the client set for readers above. The console uses it as soon as the site offers the provider, and its sign-in screen shows the button. Register the **Callback URL** shown here with that client too, beside the site's. Until you do, the provider refuses to sign staff in.
+- **Console's own client**: a client registered here, which only the console uses.
+- **Not offered**: there is no client, and the sign-in screen shows no button for the provider.
+
+![Sign-in to this console: Google with Readers' client, its Callback URL, and an empty Client ID, and Microsoft with Console's own client, its Callback URL, Application (client) ID, Directory (tenant) ID, Save the client, and Remove.](./sign-in-console-clients.png)
+
+Neither button creates an account or gives anyone a role. A member signs in only with an account linked for the console, by [accepting their invitation](./3-setup/6-members.md#inviting-a-member) with it or from their [account settings](./3-setup/9-your-account.md#linked-accounts).
+
+Signing in this way does not ask for the console's own two-step verification, even where the operator [requires it of Tenant admins](../3-operations/12-security/2-two-step-verification.md#tenant-staff). Require a second factor of those accounts at Google or Microsoft.
+
+### Registering clients for the console alone
+
+With a client of its own, the console can take only your organization's accounts while the site takes any reader's. Its **Callback URL** is built from the address you opened the console on, so open it on the one your staff use. Both providers accept only an `https` address there, `localhost` aside.
+
+For Google, in the Google Cloud console, under **Google Auth Platform**:
+
+1. Use a project other than the one readers sign in through, since the audience is set for a whole project. Under **Audience**, choose **Internal** if every member of the staff has an account in your Google Workspace organization. Otherwise choose **External** and publish the app.
+2. Under **Clients**, create an OAuth client of type **Web application**, and add the **Callback URL** under **Authorized redirect URIs**.
+3. Copy the client ID into **Client ID** under **Sign-in to this console**, and choose **Save the client**.
+
+For Microsoft, in the Microsoft Entra admin center, under **Entra ID** › **App registrations**:
+
+1. Register an app for the accounts of your own directory only, with a redirect URI of the **Web** platform set to the **Callback URL**.
+2. Under **Authentication**, select **ID tokens** under **Implicit grant and hybrid flows**.
+3. Copy **Application (client) ID** and **Directory (tenant) ID** from the app's **Overview** into the fields of the same names under **Sign-in to this console**, and choose **Save the client**.
+
+Only accounts of that directory can sign in. Neither client needs a client secret, so the console asks for none.
+
+### Replacing and removing a client
+
+Enter the new values and choose **Save the client** to replace a client. Linked Google accounts stay linked. A Microsoft account of another directory stops signing in when **Directory (tenant) ID** changes, so its owner links an account of the new one.
+
+**Remove** takes the console back to the readers' client. If there is none, the button leaves the console's sign-in screen, and nobody can sign in to the console with that provider. A member who has no password then sets one, by choosing **Forgot your password?** on the sign-in screen.
