@@ -8,6 +8,7 @@ import (
 	"hash/crc32"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/jpeg"
 	"image/png"
 	"math"
@@ -229,6 +230,52 @@ func withJPEGOrientation(t *testing.T, encoded []byte, orientation uint16) []byt
 	buf.Write(payload)
 	buf.Write(encoded[2:])
 	return buf.Bytes()
+}
+
+// makeTurnedJPEG encodes a JPEG that a browser shows as a width x height image
+// of the quarters makeQuadrantJPEG draws, whichever orientation it is stored in.
+func makeTurnedJPEG(t *testing.T, width, height int, orientation uint16) []byte {
+	t.Helper()
+	upright := [2][2]color.RGBA{
+		{{R: 255, A: 255}, {G: 255, A: 255}},
+		{{B: 255, A: 255}, {R: 255, G: 255, B: 255, A: 255}},
+	}
+	if orientation >= 5 {
+		width, height = height, width
+	}
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for row := range 2 {
+		for col := range 2 {
+			// EXIF names the side of the upright image that the first stored
+			// row and the first stored column are.
+			var x, y int
+			switch orientation {
+			case 1: // top, left
+				x, y = col, row
+			case 2: // top, right
+				x, y = 1-col, row
+			case 3: // bottom, right
+				x, y = 1-col, 1-row
+			case 4: // bottom, left
+				x, y = col, 1-row
+			case 5: // left, top
+				x, y = row, col
+			case 6: // right, top
+				x, y = 1-row, col
+			case 7: // right, bottom
+				x, y = 1-row, 1-col
+			case 8: // left, bottom
+				x, y = row, 1-col
+			}
+			quarter := image.Rect(col*width/2, row*height/2, (col+1)*width/2, (row+1)*height/2)
+			draw.Draw(img, quarter, image.NewUniform(upright[y][x]), image.Point{}, draw.Src)
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 95}); err != nil {
+		t.Fatalf("jpeg.Encode: %v", err)
+	}
+	return withJPEGOrientation(t, buf.Bytes(), orientation)
 }
 
 // colorName names which of the quadrant colors c is closest to.
@@ -567,6 +614,126 @@ func TestBuildVariants_AppliesTheJPEGOrientation(t *testing.T) {
 				t.Errorf("source-width variant is %dx%d, want %dx%d", last.Width, last.Height, tc.width, tc.height)
 			}
 		})
+	}
+}
+
+// TestEveryBuildOfAnUploadStoresItUpright uploads one image stored in each of
+// the eight orientations. Its two sides differ, and a crop lies where the
+// stored pixels have another color or none, so a builder that read the image as
+// it is stored would refuse it or store another part of it.
+func TestEveryBuildOfAnUploadStoresItUpright(t *testing.T) {
+	one := func(variant imageproc.Variant, err error) ([]imageproc.Variant, error) {
+		return []imageproc.Variant{variant}, err
+	}
+	whole := [4]string{"red", "green", "blue", "white"}
+	bottomLeft := [4]string{"blue", "blue", "blue", "blue"}
+	cases := []struct {
+		name          string
+		width, height int
+		build         func(raw []byte) ([]imageproc.Variant, error)
+		// The size of the largest variant, and the colors of the quarters of
+		// every one: top left, top right, bottom left, bottom right.
+		wantWidth, wantHeight int
+		quarters              [4]string
+	}{
+		{"BuildVariants", 300, 600, func(raw []byte) ([]imageproc.Variant, error) {
+			return imageproc.BuildVariants(raw, "image/jpeg")
+		}, 300, 600, whole},
+		// Exactly the smallest upload, whose sides are held to different limits.
+		{"BuildEyeCatchVariants", 2400, 3200, func(raw []byte) ([]imageproc.Variant, error) {
+			return imageproc.BuildEyeCatchVariants(raw, "image/jpeg")
+		}, 1600, 900, whole},
+		{"BuildEyeCatchAspectVariants", 1200, 1600, func(raw []byte) ([]imageproc.Variant, error) {
+			return imageproc.BuildEyeCatchAspectVariants(raw, "image/jpeg", "portrait", nil)
+		}, 1200, 1600, whole},
+		{"BuildEyeCatchAspectVariants with a crop", 2400, 3600, func(raw []byte) ([]imageproc.Variant, error) {
+			return imageproc.BuildEyeCatchAspectVariants(raw, "image/jpeg", "portrait", &imageproc.CropRect{X: 0, Y: 2000, Width: 1200, Height: 1600})
+		}, 1200, 1600, bottomLeft},
+		{"BuildIcon", 300, 600, func(raw []byte) ([]imageproc.Variant, error) {
+			return one(imageproc.BuildIcon(raw, "image/jpeg"))
+		}, 300, 300, whole},
+		{"BuildUserIcon", 300, 600, func(raw []byte) ([]imageproc.Variant, error) {
+			return one(imageproc.BuildUserIcon(raw, "image/jpeg", nil))
+		}, 300, 300, whole},
+		{"BuildUserIcon with a crop", 600, 1000, func(raw []byte) ([]imageproc.Variant, error) {
+			return one(imageproc.BuildUserIcon(raw, "image/jpeg", &imageproc.CropRect{X: 0, Y: 700, Width: 300, Height: 300}))
+		}, 300, 300, bottomLeft},
+		{"BuildCreatorIcon", 300, 600, func(raw []byte) ([]imageproc.Variant, error) {
+			return one(imageproc.BuildCreatorIcon(raw, "image/jpeg", nil))
+		}, 300, 300, whole},
+		{"BuildCreatorIcon with a crop", 600, 1000, func(raw []byte) ([]imageproc.Variant, error) {
+			return one(imageproc.BuildCreatorIcon(raw, "image/jpeg", &imageproc.CropRect{X: 0, Y: 700, Width: 300, Height: 300}))
+		}, 300, 300, bottomLeft},
+		{"BuildLogo", 300, 600, func(raw []byte) ([]imageproc.Variant, error) {
+			return one(imageproc.BuildLogo(raw, "image/jpeg"))
+		}, 300, 600, whole},
+		{"BuildBrandMark", 300, 600, func(raw []byte) ([]imageproc.Variant, error) {
+			return one(imageproc.BuildBrandMark(raw, "image/jpeg", "badge"))
+		}, 300, 600, whole},
+		{"BuildSignInImage", 600, 1000, func(raw []byte) ([]imageproc.Variant, error) {
+			return one(imageproc.BuildSignInImage(raw, "image/jpeg"))
+		}, 600, 1000, whole},
+	}
+	for _, tc := range cases {
+		for orientation := uint16(1); orientation <= 8; orientation++ {
+			t.Run(fmt.Sprintf("%s/orientation %d", tc.name, orientation), func(t *testing.T) {
+				t.Parallel()
+				variants, err := tc.build(makeTurnedJPEG(t, tc.width, tc.height, orientation))
+				if err != nil {
+					t.Fatal(err)
+				}
+				var widest imageproc.Variant
+				for _, v := range variants {
+					if v.Width > widest.Width {
+						widest = v
+					}
+					img, _, err := image.Decode(bytes.NewReader(v.Data))
+					if err != nil {
+						t.Fatalf("variant %s: image.Decode: %v", v.Label, err)
+					}
+					b := img.Bounds()
+					if v.Width != b.Dx() || v.Height != b.Dy() {
+						t.Errorf("variant %s: recorded %dx%d, encoded %dx%d", v.Label, v.Width, v.Height, b.Dx(), b.Dy())
+					}
+					left, right := b.Min.X+b.Dx()/4, b.Min.X+b.Dx()*3/4
+					top, bottom := b.Min.Y+b.Dy()/4, b.Min.Y+b.Dy()*3/4
+					got := [4]string{
+						colorName(img.At(left, top)), colorName(img.At(right, top)),
+						colorName(img.At(left, bottom)), colorName(img.At(right, bottom)),
+					}
+					if got != tc.quarters {
+						t.Errorf("variant %s: quarters are %v, want %v", v.Label, got, tc.quarters)
+					}
+				}
+				if widest.Width != tc.wantWidth || widest.Height != tc.wantHeight {
+					t.Errorf("largest variant is %dx%d, want %dx%d", widest.Width, widest.Height, tc.wantWidth, tc.wantHeight)
+				}
+			})
+		}
+	}
+}
+
+// TestACropOutsideTheUprightImageIsRefused asks for a part that the pixels hold
+// as they are stored, 600x300, and the upright image, 300x600, does not.
+func TestACropOutsideTheUprightImageIsRefused(t *testing.T) {
+	raw := makeTurnedJPEG(t, 300, 600, 6)
+	crop := &imageproc.CropRect{X: 300, Y: 0, Width: 300, Height: 300}
+	if _, err := imageproc.BuildUserIcon(raw, "image/jpeg", crop); !errors.Is(err, imageproc.ErrInvalidCrop) {
+		t.Errorf("BuildUserIcon: error = %v, want ErrInvalidCrop", err)
+	}
+	if _, err := imageproc.BuildCreatorIcon(raw, "image/jpeg", crop); !errors.Is(err, imageproc.ErrInvalidCrop) {
+		t.Errorf("BuildCreatorIcon: error = %v, want ErrInvalidCrop", err)
+	}
+	if _, err := imageproc.BuildEyeCatchAspectVariants(raw, "image/jpeg", "portrait", crop); !errors.Is(err, imageproc.ErrInvalidCrop) {
+		t.Errorf("BuildEyeCatchAspectVariants: error = %v, want ErrInvalidCrop", err)
+	}
+}
+
+// TestBuildEyeCatchVariants_HoldsTheUprightSidesToTheMinimum stores an image
+// that is 3200x2400 upright in pixels that would pass as 2400x3200.
+func TestBuildEyeCatchVariants_HoldsTheUprightSidesToTheMinimum(t *testing.T) {
+	if _, err := imageproc.BuildEyeCatchVariants(makeTurnedJPEG(t, 3200, 2400, 6), "image/jpeg"); err == nil {
+		t.Fatal("an upload 2400 pixels high was accepted")
 	}
 }
 

@@ -200,7 +200,8 @@ type InspectImageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The media type of the format the bytes are in, such as "image/webp".
 	ContentType string `protobuf:"bytes,1,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
-	// The size as it is stored, before any orientation the image records.
+	// The size of the upright image: a JPEG that records a quarter turn has the
+	// height it is stored with as its width.
 	Width         uint32 `protobuf:"varint,2,opt,name=width,proto3" json:"width,omitempty"`
 	Height        uint32 `protobuf:"varint,3,opt,name=height,proto3" json:"height,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -367,8 +368,8 @@ func (x *GeneratePageVariantsResponse) GetVariants() []*ImageVariant {
 	return nil
 }
 
-// A part of an image, in pixels of the image as it is stored, with the origin at
-// its top-left corner.
+// A part of an image, in pixels of the upright image, with the orientation a JPEG
+// records applied, and with the origin at its top-left corner.
 type CropRect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	X             uint32                 `protobuf:"varint,1,opt,name=x,proto3" json:"x,omitempty"`

@@ -719,8 +719,10 @@ pub const IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC: ::connectrpc::Spec 
 /// decide, and arrives in the request.
 ///
 /// JPEG, PNG, GIF, and WebP are taken, and an animated GIF or PNG is read as its
-/// first image. A variant is encoded from the pixels alone, so it carries none
-/// of the metadata or the color profile of the upload.
+/// first image. An upload is read upright: the orientation a JPEG records is
+/// applied to its pixels, and one another format records is dropped. A variant is
+/// encoded from the pixels alone, so it carries none of the metadata or the color
+/// profile of the upload.
 ///
 /// The errors are those of ImageConverterService.ConvertImage, but
 /// UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP alone.
@@ -801,7 +803,7 @@ pub trait ImageVariantService: ::std::marker::Send + ::std::marker::Sync + 'stat
         >,
     > + ::std::marker::Send;
     /// Makes the variants of an episode page: PNG of a PNG or a GIF, and JPEG of
-    /// everything else. The orientation a JPEG records is applied to its pixels.
+    /// everything else.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///
@@ -824,8 +826,7 @@ pub trait ImageVariantService: ::std::marker::Send + ::std::marker::Sync + 'stat
             > + ::std::marker::Send + use<'a, Self>,
         >,
     > + ::std::marker::Send;
-    /// Crops an image and scales it down to each shape. The image is taken as it is
-    /// stored: an orientation it records is dropped and not applied.
+    /// Crops an image and scales it down to each shape.
     ///
     /// `'a` lets the response body borrow from `&self` (e.g. server-resident state).
     ///

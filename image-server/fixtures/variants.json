@@ -523,10 +523,16 @@
   },
   {
     "name": "eye-catch-jpg",
-    "original": "page-orientation-6.jpg",
+    "original": "cover-orientation-8.jpg",
     "contentType": "image/jpeg",
     "build": "BuildEyeCatchAspectVariants",
     "aspect": "landscape",
+    "crop": {
+      "X": 0,
+      "Y": 100,
+      "Width": 1600,
+      "Height": 900
+    },
     "shapes": [
       {
         "aspectHeight": 9,
@@ -743,6 +749,35 @@
     ]
   },
   {
+    "name": "user-icon-turned",
+    "original": "page-orientation-6.jpg",
+    "contentType": "image/jpeg",
+    "build": "BuildUserIcon",
+    "crop": {
+      "X": 0,
+      "Y": 600,
+      "Width": 1000,
+      "Height": 1000
+    },
+    "shapes": [
+      {
+        "aspectHeight": 1,
+        "aspectWidth": 1,
+        "format": "image/jpeg",
+        "maxHeight": 512,
+        "maxWidth": 512
+      }
+    ],
+    "variants": [
+      {
+        "file": "user-icon-turned-original.jpg",
+        "contentType": "image/jpeg",
+        "width": 512,
+        "height": 512
+      }
+    ]
+  },
+  {
     "name": "user-icon-scaled",
     "original": "page-orientation-6.jpg",
     "contentType": "image/jpeg",
@@ -844,8 +879,8 @@
       {
         "file": "sign-in-original.jpg",
         "contentType": "image/jpeg",
-        "width": 1600,
-        "height": 1000
+        "width": 1000,
+        "height": 1600
       }
     ]
   },

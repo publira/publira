@@ -75,10 +75,9 @@ type ImageVariantServiceClient interface {
 	// that is damaged behind its header passes, and is refused by the others.
 	InspectImage(context.Context, *v1.InspectImageRequest) (*v1.InspectImageResponse, error)
 	// Makes the variants of an episode page: PNG of a PNG or a GIF, and JPEG of
-	// everything else. The orientation a JPEG records is applied to its pixels.
+	// everything else.
 	GeneratePageVariants(context.Context, *v1.GeneratePageVariantsRequest) (*v1.GeneratePageVariantsResponse, error)
-	// Crops an image and scales it down to each shape. The image is taken as it is
-	// stored: an orientation it records is dropped and not applied.
+	// Crops an image and scales it down to each shape.
 	CropImage(context.Context, *v1.CropImageRequest) (*v1.CropImageResponse, error)
 	// Renders the preview of a page a reader may not open: a blurred JPEG whose
 	// longest side is at most 64 pixels, on white. The size is fixed here because
@@ -99,10 +98,9 @@ type ImageVariantServiceHandler interface {
 	// that is damaged behind its header passes, and is refused by the others.
 	InspectImage(context.Context, *v1.InspectImageRequest) (*v1.InspectImageResponse, error)
 	// Makes the variants of an episode page: PNG of a PNG or a GIF, and JPEG of
-	// everything else. The orientation a JPEG records is applied to its pixels.
+	// everything else.
 	GeneratePageVariants(context.Context, *v1.GeneratePageVariantsRequest) (*v1.GeneratePageVariantsResponse, error)
-	// Crops an image and scales it down to each shape. The image is taken as it is
-	// stored: an orientation it records is dropped and not applied.
+	// Crops an image and scales it down to each shape.
 	CropImage(context.Context, *v1.CropImageRequest) (*v1.CropImageResponse, error)
 	// Renders the preview of a page a reader may not open: a blurred JPEG whose
 	// longest side is at most 64 pixels, on white. The size is fixed here because

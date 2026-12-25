@@ -17,7 +17,7 @@ const exifOrientationTag = 0x0112
 // image/jpeg decodes the stored pixels and ignores EXIF, while a browser
 // shows a JPEG turned the way its orientation says. A variant encoded from
 // the decoded pixels carries no EXIF, so the turn has to be applied to the
-// pixels before they are encoded, or the page is stored on its side.
+// pixels before they are encoded, or the image is stored on its side.
 func jpegOrientation(raw []byte) int {
 	if len(raw) < 4 || raw[0] != 0xff || raw[1] != 0xd8 {
 		return 1
@@ -98,9 +98,15 @@ func tiffOrientation(tiff []byte) int {
 	return 1
 }
 
+// swapsSides reports whether an image of EXIF orientation o is shown as wide
+// as it is stored high.
+func swapsSides(o int) bool {
+	return o >= 5 && o <= 8
+}
+
 // applyOrientation returns src turned and mirrored the way EXIF orientation o
-// asks for display. Orientations 5 to 8 swap the width and the height. src is
-// returned as it is for orientation 1 and for any value outside 1 to 8.
+// asks for display. src is returned as it is for orientation 1 and for any
+// value outside 1 to 8.
 func applyOrientation(src image.Image, o int) image.Image {
 	if o < 2 || o > 8 {
 		return src
@@ -111,7 +117,7 @@ func applyOrientation(src image.Image, o int) image.Image {
 	draw.Draw(stored, stored.Bounds(), src, b.Min, draw.Src)
 
 	dw, dh := w, h
-	if o >= 5 {
+	if swapsSides(o) {
 		dw, dh = h, w
 	}
 	shown := image.NewRGBA(image.Rect(0, 0, dw, dh))

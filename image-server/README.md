@@ -33,7 +33,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 
 | Function | What it makes |
 | --- | --- |
-| `inspect` | The format and the stored size of an image, from its header alone |
+| `inspect` | The format and the upright size of an image, from its header alone |
 | `page_variants` | An episode page at each width it is wider than, and at its own size |
 | `crop` | A part of an image, or the whole of it, cut to the proportions of each `Shape` and scaled down to fit it |
 | `episode_preview` | A blurred JPEG of a page, no longer than 64 pixels on a side |
@@ -41,7 +41,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 - JPEG, PNG, GIF, and WebP are decoded, whichever image type was declared. An animated GIF or PNG is read as its first image, and an animated WebP is `Error::Animated`.
 - Variants are JPEG at quality 82, or PNG. A page is stored as PNG when it is a PNG or a GIF, and `Shape` names the format of a crop. What is transparent comes out black in a JPEG, and white in a preview.
 - A PNG is written as gray or with a palette when that loses no pixel.
-- `page_variants` applies the orientation a JPEG records. `crop` drops it, and takes its rectangle in pixels of the image as it is stored.
+- An upload is read upright: `inspect`, `page_variants`, and `crop` apply the orientation a JPEG records, and drop one another format records. `crop` takes its rectangle in pixels of the upright image. `episode_preview` applies none, because it reads a stored page.
 - A variant carries no metadata and no color profile.
 - `Limits` and `Cancellation` work as they do for a conversion, and the limit on the output holds all the variants of one image together.
 
