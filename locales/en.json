@@ -9786,9 +9786,9 @@
       "user_not_found": "No user was found with that email address."
     },
     "users": {
-      "affiliated_description": "Tenants this user belongs to.",
+      "affiliated_description": "The tenant this user belongs to.",
       "affiliated_empty": "This user does not belong to any tenant.",
-      "affiliated_title": "Tenants",
+      "affiliated_title": "Tenant",
       "all_statuses": "All statuses",
       "columns_created": "Registered",
       "columns_name": "Name",
@@ -9798,8 +9798,8 @@
       "delete_action": "Delete",
       "delete_description": "This cannot be undone. The user account will be permanently deleted.",
       "delete_title": "Delete this account?",
-      "detail_description": "Review this user's profile and tenants, and manage account status.",
-      "detail_description_tenant_member": "Review this user's profile and tenants. This account is a tenant member, so it is managed from its tenant's console and cannot be suspended or deleted here.",
+      "detail_description": "Review this user's profile and tenant, and manage account status.",
+      "detail_description_tenant_member": "Review this user's profile and tenant. This account is a tenant member, so it is managed from its tenant's console and cannot be suspended or deleted here.",
       "detail_metadata": "User",
       "detail_title": "User: {$name}",
       "empty": "No users have been registered yet.",

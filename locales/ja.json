@@ -9786,7 +9786,7 @@
       "user_not_found": "指定したメールアドレスのユーザーが見つかりません。"
     },
     "users": {
-      "affiliated_description": "このユーザーが所属するテナント一覧を表示します。",
+      "affiliated_description": "このユーザーが所属するテナントです。",
       "affiliated_empty": "所属テナントはありません。",
       "affiliated_title": "所属テナント",
       "all_statuses": "すべての状態",

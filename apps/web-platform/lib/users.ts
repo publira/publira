@@ -28,6 +28,12 @@ import { resolveAccessToken } from "./session";
 import { stepUpCallOptions } from "./step-up";
 import { platformTenantsCacheTag } from "./tenants";
 
+export interface PlatformEndUserTenant {
+  name: string;
+  /** The public ID the tenant's page address carries. */
+  publicId: string;
+}
+
 export interface PlatformEndUserSummary {
   createdAt: string;
   email: string;
@@ -35,9 +41,8 @@ export interface PlatformEndUserSummary {
   name: string;
   publicId: string;
   status: string;
-  /** The user's tenant, by the public ID its page address carries. */
-  tenantPublicId?: string;
-  tenantName?: string;
+  /** Absent when the user belongs to no tenant. */
+  tenant?: PlatformEndUserTenant;
   /**
    * Whether the account holds a role on its tenant. Only the tenant manages
    * such an account, so the platform API refuses to suspend, unsuspend, or
@@ -104,18 +109,18 @@ type RawEndUser = Pick<
 const mapEndUser = (user: RawEndUser): PlatformEndUserSummary => {
   const tenantPublicId = user.tenantPublicId?.trim() ?? "";
   const tenantName = user.tenantName?.trim() ?? "";
-  const { tenantMember } = user;
 
   return {
-    tenantMember,
     createdAt: user.createdAt,
     email: user.email,
     id: user.id,
     name: user.name,
     publicId: user.publicId,
     status: user.status,
-    tenantName: tenantName || undefined,
-    tenantPublicId: tenantPublicId || undefined,
+    tenant: tenantPublicId
+      ? { name: tenantName || tenantPublicId, publicId: tenantPublicId }
+      : undefined,
+    tenantMember: user.tenantMember,
   };
 };
 

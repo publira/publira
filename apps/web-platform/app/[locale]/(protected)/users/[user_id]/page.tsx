@@ -356,17 +356,15 @@ const UserDetailContent = async ({
                 </ConsoleSection.Description>
               </ConsoleSection.Heading>
             </ConsoleSection.Header>
-            {user.tenantPublicId ? (
-              <ul className="grid gap-2">
-                <li>
-                  <Link
-                    className="text-sm text-primary underline-offset-4 hover:underline"
-                    href={encodePath("tenants", user.tenantPublicId)}
-                  >
-                    {user.tenantName || user.tenantPublicId}
-                  </Link>
-                </li>
-              </ul>
+            {user.tenant ? (
+              <p className="text-sm">
+                <Link
+                  className="text-primary underline-offset-4 hover:underline"
+                  href={encodePath("tenants", user.tenant.publicId)}
+                >
+                  {user.tenant.name}
+                </Link>
+              </p>
             ) : (
               <p className="text-sm text-muted-foreground">
                 <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
