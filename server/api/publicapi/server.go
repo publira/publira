@@ -171,10 +171,24 @@ func tenantIDFromContext(ctx *publirattypesv1.TenantContext) (uuid.UUID, error) 
 	return rpcmiddleware.ResolveTenantID(ctx, nil)
 }
 
+type requestTenantKey struct{}
+
+// withRequestTenant carries the row tenantScopedQuerierInterceptor read of the
+// request's tenant to tenantByContext.
+func withRequestTenant(ctx context.Context, tenant dbmodels.Tenant) context.Context {
+	return context.WithValue(ctx, requestTenantKey{}, tenant)
+}
+
+// tenantByContext is the tenant tenantCtx names: the row the interceptor read
+// for this request, or a read of its own where no interceptor ran or the
+// request was bound to another tenant.
 func (s *apiServer) tenantByContext(ctx context.Context, tenantCtx *publirattypesv1.TenantContext) (dbmodels.Tenant, error) {
 	tenantID, err := tenantIDFromContext(tenantCtx)
 	if err != nil {
 		return dbmodels.Tenant{}, err
+	}
+	if tenant, ok := ctx.Value(requestTenantKey{}).(dbmodels.Tenant); ok && tenant.ID == tenantID {
+		return tenant, nil
 	}
 	tenant, err := s.queriesFor(ctx).GetTenantByID(ctx, tenantID)
 	if err != nil {
@@ -454,6 +468,7 @@ func (s *apiServer) tenantScopedQuerierInterceptor() connect.ServerInterceptor {
 
 		tracing.SetTenant(ctx, tenant.PublicID)
 		ctx = rpcmiddleware.WithTenantContext(ctx, rpcmiddleware.TenantContext{TenantID: tenant.ID, TenantPublicID: tenant.PublicID})
+		ctx = withRequestTenant(ctx, tenant)
 		ctx = rpcmiddleware.WithTenantConn(ctx, conn)
 		ctx = rpcmiddleware.WithTenantQueries(ctx, queries)
 		return next(ctx)

@@ -31,7 +31,6 @@ func TestPurchaseListReturnsOnlySessionUsersPurchases(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
@@ -112,7 +111,6 @@ func TestPurchaseListReportsTheTaxOfAPurchase(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
 	row := func(id uuid.UUID, purchasedAt time.Time, rate, tax, store any) []driver.Value {
@@ -172,7 +170,6 @@ func TestPurchaseListReportsAFullyRefundedPurchase(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
@@ -252,7 +249,6 @@ func TestPurchaseListReportsAPurchaseRevokedWithoutARefund(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
@@ -329,7 +325,6 @@ func TestPurchaseListReportsAPartlyRefundedPurchase(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
@@ -410,7 +405,6 @@ func TestPurchaseListReportsARefundStaffAskedFor(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
 	row := func(purchasedAt time.Time, revokedAt, refundedAmount, refundedAt, reason, requested any, disputed bool) []driver.Value {
@@ -487,7 +481,6 @@ func TestPurchaseListForwardPageReturnsNeighborTokens(t *testing.T) {
 
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
 		WithArgs(
@@ -532,7 +525,6 @@ func TestPurchaseListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *testing
 
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesAsc)).
 		WithArgs(
@@ -602,7 +594,6 @@ func TestPurchaseListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 
 			testServer, mock := newTestPublicServer(t)
 			expectTenantScope(mock, tenantID, now)
-			expectTenantLookup(mock, tenantID, "TENANT", now)
 			expectAuthSession(mock, tenantID, userID, now)
 			mock.ExpectQuery(regexp.QuoteMeta(tt.query)).
 				WithArgs(
@@ -654,7 +645,6 @@ func TestPurchaseListRejectsInvalidToken(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -673,7 +663,6 @@ func TestPurchaseListRequiresSignIn(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewPurchaseServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListMyPurchases(context.Background(), &publirav1.ListMyPurchasesRequest{

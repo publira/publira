@@ -73,7 +73,6 @@ func TestCreateUserRecordsTheRequestWithoutLookingUpTheAddress(t *testing.T) {
 	client, mock := newRequestFormClient(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	// Whether the tenant accepts new readers is its setting, and says nothing
 	// about the address either.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantSignUpSettings)).
@@ -106,7 +105,6 @@ func TestRequestPasswordResetRecordsTheRequestWithoutLookingUpTheAddress(t *test
 	client, mock := newRequestFormClient(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectReaderAuthRequest(mock, tenantID, outbox.EventTypeReaderPasswordResetRequest)
 
 	resp, err := client.RequestPasswordReset(context.Background(), &publirav1.RequestPasswordResetRequest{
@@ -128,7 +126,6 @@ func TestRequestEmailVerificationRecordsTheRequestWithoutLookingUpTheAddress(t *
 	client, mock := newRequestFormClient(t)
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectReaderAuthRequest(mock, tenantID, outbox.EventTypeReaderEmailVerificationRequest)
 
 	resp, err := client.RequestEmailVerification(context.Background(), &publirav1.RequestEmailVerificationRequest{

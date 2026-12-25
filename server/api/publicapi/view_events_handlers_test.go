@@ -81,7 +81,6 @@ func newContentViewFixture(t *testing.T) *contentViewFixture {
 
 	now := time.Now()
 	expectTenantScope(mock, fixture.tenantID, now)
-	expectTenantLookup(mock, fixture.tenantID, "TENANT", now)
 	// The client's allowance is charged against the platform policy, which the
 	// test server reads once and keeps.
 	expectNoSavedPlatformPolicy(mock)
@@ -276,14 +275,12 @@ func TestRecordContentViewRefusesAClientPastItsAllowance(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	seriesID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedSeriesID)).
 		WithArgs(tenantID, seriesID, "web").
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(seriesID))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertDebouncedSeriesViewEvent)).
 		WillReturnRows(sqlmock.NewRows(contentEventColumns()))
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	recorded := forbidSeriesViewEventInsert(mock)
 
 	request := &publirav1.RecordContentViewRequest{
@@ -311,7 +308,6 @@ func TestRecordContentViewRecordsASeriesViewForASeriesTarget(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	seriesID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectNoSavedPlatformPolicy(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedSeriesID)).
 		WithArgs(tenantID, seriesID, "web").
@@ -341,8 +337,6 @@ func TestRecordContentViewRecordsASeriesViewForASeriesTarget(t *testing.T) {
 // actor growth this RPC exists to stop.
 func TestRecordContentViewMintsNoActorForARejectedBearer(t *testing.T) {
 	fixture := newContentViewFixture(t)
-	// authenticateAccessToken re-reads the tenant before it verifies the token.
-	expectTenantLookup(fixture.mock, fixture.tenantID, "TENANT", time.Now())
 	recorded := forbidEpisodeViewEventInsert(fixture.mock)
 
 	respCtx, respCall := testutil.NewClientContext(testutil.WithRequestHeader(context.Background(), "Authorization", "Bearer not-a-token"))
@@ -365,7 +359,6 @@ func TestRecordContentViewMintsNoActorForARejectedBearer(t *testing.T) {
 // when the session it also sent is no longer good.
 func TestRecordContentViewFallsBackToTheCookieForARejectedBearer(t *testing.T) {
 	fixture := newContentViewFixture(t)
-	expectTenantLookup(fixture.mock, fixture.tenantID, "TENANT", time.Now())
 	existing := uuid.Must(uuid.NewV7())
 	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.InsertDebouncedEpisodeViewEvent)).
 		WithArgs(
@@ -445,7 +438,6 @@ func TestRecordContentViewRejectsUnknownTarget(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
 			expectTenantScope(mock, tenantID, time.Now())
-			expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 			expectNoSavedPlatformPolicy(mock)
 			switch testCase.target.GetType() {
 			case publirav1.ContentViewTargetType_CONTENT_VIEW_TARGET_TYPE_SERIES:
@@ -520,7 +512,6 @@ func TestGetEpisodeDetailRecordsNoViewEvent(t *testing.T) {
 	now := time.Now()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 		WithArgs("ja", tenantID, nil, "EPISODE001", "web").
 		WillReturnRows(sqlmock.NewRows([]string{
@@ -580,7 +571,6 @@ func TestGetSeriesDetailRecordsNoViewEvent(t *testing.T) {
 	now := time.Now()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetSeriesDetail)).
 		WithArgs("web", "ja", "SERIES001", tenantID).
 		WillReturnRows(sqlmock.NewRows([]string{

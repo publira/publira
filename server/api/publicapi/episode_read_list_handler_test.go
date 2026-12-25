@@ -68,7 +68,6 @@ func TestEpisodeReadListReturnsTheReadersOwnHistory(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	expectMemberScope(mock, userID)
 
@@ -118,7 +117,6 @@ func TestEpisodeReadListForwardPageReturnsNeighborTokens(t *testing.T) {
 
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	expectMemberScope(mock, userID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyEpisodeReadsDesc)).
@@ -164,7 +162,6 @@ func TestEpisodeReadListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *test
 
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	expectMemberScope(mock, userID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyEpisodeReadsAsc)).
@@ -235,7 +232,6 @@ func TestEpisodeReadListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 
 			testServer, mock := newTestPublicServer(t)
 			expectTenantScope(mock, tenantID, now)
-			expectTenantLookup(mock, tenantID, "TENANT", now)
 			expectAuthSession(mock, tenantID, userID, now)
 			expectMemberScope(mock, userID)
 			mock.ExpectQuery(regexp.QuoteMeta(tt.query)).
@@ -287,7 +283,6 @@ func TestEpisodeReadListRejectsInvalidToken(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	expectMemberScope(mock, userID)
 
@@ -307,7 +302,6 @@ func TestEpisodeReadListRequiresSignIn(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewEpisodeReadServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.ListMyEpisodeReads(context.Background(), &publirav1.ListMyEpisodeReadsRequest{

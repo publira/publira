@@ -363,22 +363,12 @@ func (s *apiServer) actorFromChallenge(ctx context.Context, tenant dbmodels.Tena
 	if !ok || challenge.TenantID != tenant.ID.String() {
 		return mfaActor{}, invalidSessionError()
 	}
-	userRef, err := s.queriesFor(ctx).GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
-		PublicID: challenge.Subject,
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
-	})
+	user, err := s.queriesFor(ctx).GetUserByPublicID(ctx, dbmodels.GetUserByPublicIDParams{TenantID: tenant.ID, PublicID: challenge.Subject})
 	if errors.Is(err, sql.ErrNoRows) {
 		return mfaActor{}, invalidSessionError()
 	}
 	if err != nil {
 		return mfaActor{}, s.internalDBError(ctx, "failed to get mfa challenge user by public id", err, "tenant_id", tenant.ID.String())
-	}
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: userRef.ID})
-	if errors.Is(err, sql.ErrNoRows) {
-		return mfaActor{}, invalidSessionError()
-	}
-	if err != nil {
-		return mfaActor{}, s.internalDBError(ctx, "failed to get mfa challenge user", err, "tenant_id", tenant.ID.String(), "user_id", userRef.ID.String())
 	}
 	if user.Status != "active" || !user.EmailVerifiedAt.Valid || user.CredentialsVersion != challenge.CredentialsVersion {
 		return mfaActor{}, invalidSessionError()

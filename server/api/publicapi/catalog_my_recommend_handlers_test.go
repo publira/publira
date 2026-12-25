@@ -45,7 +45,6 @@ func newMyRecommendedFixture(t *testing.T) *myRecommendedFixture {
 		now:      time.Now().UTC().Truncate(time.Microsecond),
 	}
 	expectTenantScope(mock, fixture.tenantID, fixture.now)
-	expectTenantLookup(mock, fixture.tenantID, "TENANT", fixture.now)
 	expectAuthSession(mock, fixture.tenantID, fixture.userID, fixture.now)
 	return fixture
 }
@@ -318,7 +317,6 @@ func TestListMyRecommendedSeriesRequiresASession(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now().UTC())
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 
 	_, err := client.ListMyRecommendedSeries(context.Background(), &publirav1.ListMyRecommendedSeriesRequest{

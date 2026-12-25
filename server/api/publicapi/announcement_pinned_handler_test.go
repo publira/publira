@@ -43,7 +43,6 @@ func TestAuthGetPinnedAnnouncementAnswersWithoutASession(t *testing.T) {
 
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPinnedAnnouncementForTenant)).
 		WithArgs("ja", tenantID).
 		WillReturnRows(pinnedAnnouncementRow(announcementID, tenantID, now, sql.NullTime{Time: until, Valid: true}))
@@ -84,7 +83,6 @@ func TestAuthGetPinnedAnnouncementIsEmptyWhenNothingIsPinned(t *testing.T) {
 
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPinnedAnnouncementForTenant)).
 		WithArgs("ja", tenantID).
 		WillReturnError(sql.ErrNoRows)
@@ -132,7 +130,6 @@ func TestAuthListAnnouncementsAnswersAVisitorWithNoSession(t *testing.T) {
 
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListAnnouncementsForUserDesc)).
 		WithArgs("ja", uuid.NullUUID{}, tenantID, uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(guestAnnouncementRow(announcementID, tenantID, "New Episode", now))

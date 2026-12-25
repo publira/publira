@@ -2072,6 +2072,9 @@ type Querier interface {
 	GetUserByIDAcrossTenants(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserByIDForTenant(ctx context.Context, arg GetUserByIDForTenantParams) (GetUserByIDForTenantRow, error)
 	GetUserByIDForUpdate(ctx context.Context, arg GetUserByIDForUpdateParams) (User, error)
+	// The whole row of the account a token names by its public ID, so that checking
+	// the token takes one read of the account.
+	GetUserByPublicID(ctx context.Context, arg GetUserByPublicIDParams) (User, error)
 	GetUserByPublicIDAcrossTenants(ctx context.Context, publicID string) (GetUserByPublicIDAcrossTenantsRow, error)
 	GetUserByPublicIDForTenant(ctx context.Context, arg GetUserByPublicIDForTenantParams) (GetUserByPublicIDForTenantRow, error)
 	GetUserEmailChangeTokenByHashForTenant(ctx context.Context, arg GetUserEmailChangeTokenByHashForTenantParams) (GetUserEmailChangeTokenByHashForTenantRow, error)

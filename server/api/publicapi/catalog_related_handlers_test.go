@@ -70,7 +70,6 @@ func TestCatalogListRelatedSeriesLeadsWithTheScoredRows(t *testing.T) {
 	now := time.Now().UTC()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(unrelated))
 	// The scoring is decided in SQL, so the snapshot items and the subject id go
@@ -123,7 +122,6 @@ func TestCatalogListRelatedSeriesDefaultsToTheStripSize(t *testing.T) {
 	now := time.Now().UTC()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDs)).
@@ -164,7 +162,6 @@ func TestCatalogListRelatedSeriesPagesOnTheScoreAndTheRank(t *testing.T) {
 	)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDs)).
@@ -222,7 +219,6 @@ func TestCatalogListRelatedSeriesRejectsATokenFromAnotherSeries(t *testing.T) {
 	)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 
 	_, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
@@ -244,7 +240,6 @@ func TestCatalogListRelatedSeriesIsNotFoundWithoutAPublishedSubject(t *testing.T
 	now := time.Now().UTC()
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedSeriesID)).
 		WithArgs(tenantID, subjectID, "web").
 		WillReturnError(sql.ErrNoRows)
@@ -264,7 +259,6 @@ func TestCatalogListRelatedSeriesRequiresASeries(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now().UTC())
 
 	_, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
 		Tenant: &publirattypesv1.TenantContext{TenantId: tenantID.String()},
@@ -295,7 +289,6 @@ func TestCatalogListRelatedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDs)).

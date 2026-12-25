@@ -50,7 +50,6 @@ func TestCatalogListPublishedSeriesPassesEveryFilterToTheQuery(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectGenreLookup(mock, tenantID, "GENRE0000001", true)
 	expectTagLookup(mock, tenantID, "swordplay", true)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
@@ -83,7 +82,6 @@ func TestCatalogListPublishedSeriesTokenNamesTheFilteredList(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectGenreLookup(mock, tenantID, "GENRE0000001", true)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
 		WithArgs(tenantID, "web", false, "GENRE0000001", nil, nil, int16(1), nil, "ja", nil, false, nil, int32(2)).
@@ -129,7 +127,6 @@ func TestCatalogListPublishedSeriesRefusesATokenFromAnotherFilterSet(t *testing.
 	)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectGenreLookup(mock, tenantID, "GENRE0000002", true)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -183,7 +180,6 @@ func TestCatalogListPublishedSeriesRefusesAFilterNamingNothing(t *testing.T) {
 
 			tenantID := uuid.Must(uuid.NewV7())
 			expectTenantScope(mock, tenantID, time.Now())
-			expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 			test.expect(mock, tenantID)
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -205,7 +201,6 @@ func TestCatalogListPublishedSeriesRefusesAWeekdayOutsideTheWeek(t *testing.T) {
 
 		tenantID := uuid.Must(uuid.NewV7())
 		expectTenantScope(mock, tenantID, time.Now())
-		expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 		client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.ListPublishedSeries(context.Background(), &publirav1.ListPublishedSeriesRequest{
@@ -231,7 +226,6 @@ func TestCatalogListPublishedSeriesLatestUpdateOrderCarriesTheEpisodeInstant(t *
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	latestEpisodeAt := now.Add(-time.Hour)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByLatestEpisodeAtDesc)).
 		WithArgs(nil, false, nil, int32(2), "web", tenantID, false, nil, nil, nil, nil, nil, "ja").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "latest_episode_at"}).
@@ -281,7 +275,6 @@ func TestCatalogListPublishedSeriesLatestUpdateOrderReadsBackwardsAscending(t *t
 	)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByLatestEpisodeAtAsc)).
 		WithArgs(boundaryID, false, now, int32(21), "web", tenantID, false, nil, nil, nil, nil, nil, "ja").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "latest_episode_at"}))
@@ -330,7 +323,6 @@ func TestCatalogListPublishedGenresSuccess(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	genreID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedGenresByTenantAsc)).
 		WithArgs(tenantID, "web", "ja", nil, false, nil, int32(21)).
 		WillReturnRows(publishedGenreRows([]driver.Value{genreID, "GENRE0000001", "Fantasy", "ja", "fantasy", int32(1), nil, int32(3)}))
@@ -370,7 +362,6 @@ func TestCatalogListPublishedGenresNamesEachGenreInTheReadersLocale(t *testing.T
 	named := uuid.Must(uuid.NewV7())
 	unnamed := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedGenresByTenantAsc)).
 		WithArgs(tenantID, "web", "en", nil, false, nil, int32(21)).
 		WillReturnRows(publishedGenreRows(
@@ -414,7 +405,6 @@ func TestCatalogListPublishedGenresReadsBackwardsDescending(t *testing.T) {
 	token := webToken(pagination.Backward, "5", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedGenresByTenantDesc)).
 		WithArgs(tenantID, "web", "ja", boundaryID, false, int32(5), int32(21)).
 		WillReturnRows(publishedGenreRows(
@@ -448,7 +438,6 @@ func TestCatalogListPublishedGenresCarriesEachGenresFeaturedSeries(t *testing.T)
 	mysteryID := uuid.Must(uuid.NewV7())
 	imageID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedGenresByTenantAsc)).
 		WithArgs(tenantID, "app", "ja", nil, false, nil, int32(21)).
 		WillReturnRows(publishedGenreRows(
@@ -506,7 +495,6 @@ func TestCatalogListPublishedGenresCarriesTheGenresOwnEyeCatch(t *testing.T) {
 	mysteryID := uuid.Must(uuid.NewV7())
 	imageID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedGenresByTenantAsc)).
 		WithArgs(tenantID, "web", "ja", nil, false, nil, int32(21)).
 		WillReturnRows(publishedGenreRows(
@@ -551,7 +539,6 @@ func TestCatalogListPublishedTagsCarriesTheCountInItsToken(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedTagsByTenantDesc)).
 		WithArgs(nil, nil, false, int32(2), tenantID, "web").
 		WillReturnRows(publishedTagRows(
@@ -592,7 +579,6 @@ func TestCatalogListPublishedTagsReadsBackwardsAscending(t *testing.T) {
 	token := webToken(pagination.Backward, "2", "rivals")
 
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedTagsByTenantAsc)).
 		WithArgs("rivals", int32(2), false, int32(21), tenantID, "web").
 		WillReturnRows(publishedTagRows(
@@ -620,9 +606,7 @@ func TestCatalogPublishedClassificationRejectsAMalformedToken(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	if _, err := client.ListPublishedGenres(context.Background(), &publirav1.ListPublishedGenresRequest{
@@ -650,7 +634,6 @@ func TestCatalogListPublishedGenresRejectsACursorOutsideTheColumnRange(t *testin
 
 		tenantID := uuid.Must(uuid.NewV7())
 		expectTenantScope(mock, tenantID, time.Now())
-		expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 		client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 		_, err := client.ListPublishedGenres(context.Background(), &publirav1.ListPublishedGenresRequest{
@@ -682,7 +665,6 @@ func TestCatalogListPublishedSeriesLatestUpdateEmptyPageKeepsAWayBack(t *testing
 	)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByLatestEpisodeAtDesc)).
 		WithArgs(boundaryID, false, now, int32(21), "web", tenantID, false, nil, nil, nil, nil, nil, "ja").
 		WillReturnRows(sqlmock.NewRows([]string{"id", "latest_episode_at"}))

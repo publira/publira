@@ -321,7 +321,6 @@ func TestRegisterPushDeviceRequiresASession(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	testServer, mock := newTestPublicServer(t)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 
 	client := publirav1connect.NewNotificationServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.RegisterPushDevice(context.Background(), &publirav1.RegisterPushDeviceRequest{

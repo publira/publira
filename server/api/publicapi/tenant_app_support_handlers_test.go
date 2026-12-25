@@ -42,7 +42,6 @@ func TestGetTenantAppSupportAnswersTheInstallReleases(t *testing.T) {
 
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
-			expectTenantScope(mock, tenantID, time.Now())
 			expectTenantLookup(mock, tenantID, "TENANT001", time.Now())
 
 			client := publirav1connect.NewTenantServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -68,7 +67,6 @@ func TestGetTenantAppSupportAnswersTheInstallReleases(t *testing.T) {
 func TestGetTenantAppSupportRefusesAnUnknownTenant(t *testing.T) {
 	testServer, mock := newTestPublicServer(t)
 	tenantID := uuid.Must(uuid.NewV7())
-	expectTenantScope(mock, tenantID, time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByID)).
 		WithArgs(tenantID).
 		WillReturnError(sql.ErrNoRows)

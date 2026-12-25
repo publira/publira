@@ -165,7 +165,6 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 			testServer, mock := newTestPublicServer(t)
 			tenantID := uuid.Must(uuid.NewV7())
 			expectTenantScope(mock, tenantID, now)
-			expectTenantLookup(mock, tenantID, "TENANT", now)
 			tc.expect(mock, tenantID)
 
 			err := tc.call(context.Background(), connecthttp.NewTransport(testServer.Client(), testServer.URL), &publirattypesv1.TenantContext{TenantId: tenantID.String()})
@@ -183,7 +182,6 @@ func TestEpisodeReadListFailsWhenTheSeriesImageReadFails(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectAuthSession(mock, tenantID, userID, now)
 	expectMemberScope(mock, userID)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyEpisodeReadsDesc)).

@@ -241,7 +241,6 @@ func TestStartEpisodeCheckoutRefusesWhenTenantSettingsMissing(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
 	expectNoTenantCommunityLimitOverrides(env.mock, tenantID)
@@ -269,7 +268,6 @@ func TestStartEpisodeCheckoutRefusesWhenTenantDomainMissing(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
-	expectTenantScope(env.mock, tenantID, now)
 	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantByID)).
 		WithArgs(tenantID).
 		WillReturnRows(sqlmock.NewRows(publicTenantColumns()).
@@ -403,7 +401,6 @@ func TestStartEpisodeCheckoutRefusesASurfaceThatMayNotSellTheEpisode(t *testing.
 			userID := uuid.Must(uuid.NewV7())
 			episodeID := uuid.Must(uuid.NewV7())
 			expectTenantScope(env.mock, tenantID, now)
-			expectTenantLookup(env.mock, tenantID, "TENANT", now)
 			expectAuthSession(env.mock, tenantID, userID, now)
 			expectLegalPagesAgreed(env.mock, tenantID, userID)
 			expectNoTenantCommunityLimitOverrides(env.mock, tenantID)
@@ -439,7 +436,6 @@ func TestStartEpisodeCheckoutSellsAnAppOnlyEpisodeInTheApp(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := uuid.Must(uuid.NewV7())
-	expectTenantScope(env.mock, tenantID, now)
 	expectTenantLookupWithDefaultLocale(env.mock, tenantID, "TENANT", now, "en")
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
@@ -474,7 +470,6 @@ func TestStartEpisodeCheckoutRefusesTheAppOfATenantSellingThroughTheStore(t *tes
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
 	expectNoTenantCommunityLimitOverrides(env.mock, tenantID)
@@ -504,7 +499,6 @@ func TestStartEpisodeCheckoutSellsOnTheWebOfATenantWhoseAppSellsThroughTheStore(
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
 	expectNoTenantCommunityLimitOverrides(env.mock, tenantID)
@@ -535,7 +529,6 @@ func TestStartEpisodeCheckoutUsesTenantSecret(t *testing.T) {
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
 	expectNoTenantCommunityLimitOverrides(env.mock, tenantID)
@@ -581,7 +574,6 @@ func TestStartEpisodeCheckoutReturnsMobileCheckoutToApp(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := uuid.Must(uuid.NewV7())
-	expectTenantScope(env.mock, tenantID, now)
 	expectTenantLookupWithDefaultLocale(env.mock, tenantID, "TENANT", now, "en")
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
@@ -628,7 +620,6 @@ func startCheckoutOf(t *testing.T, env publicPaymentServer, encryptor *secretcry
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := uuid.Must(uuid.NewV7())
-	expectTenantScope(env.mock, tenantID, now)
 	expectTenantLookupWithDefaultLocale(env.mock, tenantID, "TENANT", now, "en")
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
@@ -772,7 +763,6 @@ func TestStartEpisodeCheckoutRefusesTheRentalOfAnEpisodeThatIsNotRented(t *testi
 	userID := uuid.Must(uuid.NewV7())
 	episodeID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
 	expectNoTenantCommunityLimitOverrides(env.mock, tenantID)
@@ -797,7 +787,6 @@ func TestStartEpisodeCheckoutRefusesAKindItDoesNotKnow(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	userID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
 
@@ -819,7 +808,6 @@ func startCheckoutOn(t *testing.T, env publicPaymentServer, encryptor *secretcry
 	t.Helper()
 	now := time.Now()
 	surface := "web"
-	expectTenantScope(env.mock, tenantID, now)
 	expectTenantLookupWithDefaultLocale(env.mock, tenantID, "TENANT", now, "en")
 	expectAuthSession(env.mock, tenantID, userID, now)
 	expectLegalPagesAgreed(env.mock, tenantID, userID)
@@ -893,7 +881,6 @@ func TestProcessPaymentWebhookRefusesWhenTenantSettingsMissing(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentProvider)).
 		WithArgs(tenantID, stripe.ID).
 		WillReturnError(sql.ErrNoRows)
@@ -915,7 +902,6 @@ func TestProcessPaymentWebhookRejectsOtherTenantSigningSecret(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectWebhookPaymentProvider(t, env.mock, tenantID, encryptor, testCheckoutSecretKey, testCheckoutWebhookSecret, now)
 
 	payload, header := stripetest.SignedEvent(t, testOtherWebhookSecret, "ping", map[string]any{"id": "cs_other"})
@@ -938,7 +924,6 @@ func TestProcessPaymentWebhookAcceptsTenantSigningSecret(t *testing.T) {
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectWebhookPaymentProvider(t, env.mock, tenantID, encryptor, testCheckoutSecretKey, testCheckoutWebhookSecret, now)
 
 	payload, header := stripetest.SignedEvent(t, testCheckoutWebhookSecret, "ping", map[string]any{"id": "cs_ok"})
@@ -972,7 +957,6 @@ func TestProcessPaymentWebhookReadsTheSignatureHeaderWhateverItsCase(t *testing.
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	expectWebhookPaymentProvider(t, env.mock, tenantID, encryptor, testCheckoutSecretKey, testCheckoutWebhookSecret, now)
 
 	payload, header := stripetest.SignedEvent(t, testCheckoutWebhookSecret, "ping", map[string]any{"id": "cs_case"})
@@ -990,7 +974,6 @@ func TestProcessPaymentWebhookDecryptFailureDoesNotFulfillPurchase(t *testing.T)
 	now := time.Now()
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, tenantID, now)
-	expectTenantLookup(env.mock, tenantID, "TENANT", now)
 	env.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetTenantPaymentProvider)).
 		WithArgs(tenantID, stripe.ID).
 		WillReturnRows(stripeProviderRow(t, tenantID,
@@ -1021,7 +1004,6 @@ func TestProcessPaymentWebhookRejectsCheckoutTenantMismatch(t *testing.T) {
 	pathTenantID := uuid.Must(uuid.NewV7())
 	metadataTenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(env.mock, pathTenantID, now)
-	expectTenantLookup(env.mock, pathTenantID, "TENANT", now)
 	expectWebhookPaymentProvider(t, env.mock, pathTenantID, encryptor, testCheckoutSecretKey, testCheckoutWebhookSecret, now)
 
 	payload, header := stripetest.SignedEvent(t, testCheckoutWebhookSecret, "checkout.session.completed", map[string]any{

@@ -64,7 +64,6 @@ func TestCatalogSearchPublishedSeriesSuccess(t *testing.T) {
 	seriesID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByTitleAsc)).
 		WithArgs("ja", tenantID, "web", false, nil, nil, nil, nil, "%seed%", nil, false, nil, int32(21)).
 		WillReturnRows(searchHitRows(searchHit{seriesID, "Seed Series"}))
@@ -95,7 +94,6 @@ func TestCatalogSearchPublishedSeriesRejectsEmptyQuery(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
@@ -114,7 +112,6 @@ func TestCatalogSearchPublishedSeriesRejectsQueryMismatchOnToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	boundaryID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	token := webToken(pagination.Forward, "alpha", "title_asc+locale:ja", "Beta", boundaryID.String())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -138,7 +135,6 @@ func TestCatalogSearchPublishedSeriesFirstPageReportsNextToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(3)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByTitleAsc)).
 		WithArgs("ja", tenantID, "web", false, nil, nil, nil, nil, "%seed%", nil, false, nil, int32(3)).
@@ -180,7 +176,6 @@ func TestCatalogSearchPublishedSeriesFollowsNextToken(t *testing.T) {
 	token := webToken(pagination.Forward, "seed", "title_asc+locale:ja", "Beta Seed", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(1)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByTitleAsc)).
 		WithArgs("ja", tenantID, "web", false, nil, nil, nil, nil, "%seed%", boundaryID, false, "Beta Seed", int32(3)).
@@ -217,7 +212,6 @@ func TestCatalogSearchPublishedSeriesRejectsInvalidToken(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
@@ -243,7 +237,6 @@ func TestCatalogSearchPublishedSeriesAcceptsRecasedQueryOnToken(t *testing.T) {
 	token := webToken(pagination.Forward, "seed", "title_asc+locale:ja", "Beta Seed", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	ids := newSeriesIDs(1)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByTitleAsc)).
 		WithArgs("ja", tenantID, "web", false, nil, nil, nil, nil, "%seed%", boundaryID, false, "Beta Seed", int32(21)).
@@ -277,7 +270,6 @@ func TestCatalogSearchPublishedSeriesFollowsPreviousTokenBackwards(t *testing.T)
 	token := webToken(pagination.Backward, "seed", "title_asc+locale:ja", "Zeta Seed", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	alphaID := uuid.Must(uuid.NewV7())
 	betaID := uuid.Must(uuid.NewV7())
 	// A backward page scans descending titles, so Zeta's predecessor Beta
@@ -344,7 +336,6 @@ func TestCatalogSearchPublishedSeriesEmptyPageKeepsAWayBack(t *testing.T) {
 			token := webToken(test.direction, "seed", "title_asc+locale:ja", "Beta Seed", boundaryID.String())
 
 			expectTenantScope(mock, tenantID, now)
-			expectTenantLookup(mock, tenantID, "TENANT", now)
 			mock.ExpectQuery(regexp.QuoteMeta(test.wantQuery)).
 				WithArgs("ja", tenantID, "web", false, nil, nil, nil, nil, "%seed%", boundaryID, false, "Beta Seed", int32(21)).
 				WillReturnRows(searchHitRows())
@@ -398,7 +389,6 @@ func TestCatalogSearchPublishedSeriesEmptyRecoveryPageDropsBothTokens(t *testing
 	token := webToken(pagination.Forward, "seed", "title_asc+locale:ja", "Beta Seed", boundaryID.String(), seriesInclusiveKey)
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByTitleAsc)).
 		WithArgs("ja", tenantID, "web", false, nil, nil, nil, nil, "%seed%", boundaryID, true, "Beta Seed", int32(21)).
 		WillReturnRows(searchHitRows())
@@ -454,7 +444,6 @@ func TestCatalogSearchPublishedCreatorsSuccess(t *testing.T) {
 	creatorID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedCreatorsBySearchNameAsc)).
 		WithArgs(tenantID, "%sakura%", "web", nil, false, nil, int32(21)).
 		WillReturnRows(searchHitRows(searchHit{creatorID, "Aoi Sakura"}))
@@ -488,7 +477,6 @@ func TestCatalogSearchPublishedCreatorsRejectsEmptyQuery(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedCreators(context.Background(), &publirav1.SearchPublishedCreatorsRequest{
@@ -507,7 +495,6 @@ func TestCatalogSearchPublishedCreatorsRejectsQueryMismatchOnToken(t *testing.T)
 	tenantID := uuid.Must(uuid.NewV7())
 	boundaryID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	token := webToken(pagination.Forward, "akira", "Akira", boundaryID.String())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -528,7 +515,6 @@ func TestCatalogSearchPublishedCreatorsFirstPageReportsNextToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	akiraID := uuid.Must(uuid.NewV7())
 	mikaID := uuid.Must(uuid.NewV7())
 	overFetchedID := uuid.Must(uuid.NewV7())
@@ -572,7 +558,6 @@ func TestCatalogSearchPublishedCreatorsFollowsPreviousTokenBackwards(t *testing.
 	token := webToken(pagination.Backward, "a", "Yuki", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	akiraID := uuid.Must(uuid.NewV7())
 	mikaID := uuid.Must(uuid.NewV7())
 	// A backward page scans descending names, so Yuki's predecessor Mika comes
@@ -615,7 +600,6 @@ func TestCatalogSearchPublishedLabelsSuccess(t *testing.T) {
 	labelID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsBySearchNameAsc)).
 		WithArgs(tenantID, "%jump%", "web", nil, false, nil, int32(21)).
 		WillReturnRows(searchHitRows(searchHit{labelID, "Jump"}))
@@ -648,7 +632,6 @@ func TestCatalogSearchPublishedLabelsRejectsEmptyQuery(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 	_, err := client.SearchPublishedLabels(context.Background(), &publirav1.SearchPublishedLabelsRequest{
@@ -667,7 +650,6 @@ func TestCatalogSearchPublishedLabelsRejectsQueryMismatchOnToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	boundaryID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	token := webToken(pagination.Forward, "jump", "Jump", boundaryID.String())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -688,7 +670,6 @@ func TestCatalogSearchPublishedLabelsFirstPageReportsNextToken(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	alphaID := uuid.Must(uuid.NewV7())
 	betaID := uuid.Must(uuid.NewV7())
 	overFetchedID := uuid.Must(uuid.NewV7())
@@ -732,7 +713,6 @@ func TestCatalogSearchPublishedLabelsFollowsPreviousTokenBackwards(t *testing.T)
 	token := webToken(pagination.Backward, "comics", "Zeta Comics", boundaryID.String())
 
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	alphaID := uuid.Must(uuid.NewV7())
 	betaID := uuid.Must(uuid.NewV7())
 	// A backward page scans descending names, so Zeta's predecessor Beta comes
@@ -776,7 +756,6 @@ func TestCatalogSearchPublishedLabelsAttachesEyeCatchVariants(t *testing.T) {
 	imageID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsBySearchNameAsc)).
 		WithArgs(tenantID, "%jump%", "web", nil, false, nil, int32(21)).
 		WillReturnRows(searchHitRows(searchHit{labelID, "Jump"}))
@@ -861,7 +840,6 @@ func TestCatalogSearchShowsTheHitsOfTheConfiguredBackend(t *testing.T) {
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedLabelsByIDs)).
 		WithArgs("web", tenantID, sqlmock.AnyArg()).
 		WillReturnRows(searchLabelColumns().
@@ -906,7 +884,6 @@ func TestCatalogSearchAnswersABackendFailure(t *testing.T) {
 
 			tenantID := uuid.Must(uuid.NewV7())
 			expectTenantScope(mock, tenantID, time.Now())
-			expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 
 			client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
 			_, err := client.SearchPublishedSeries(context.Background(), &publirav1.SearchPublishedSeriesRequest{
@@ -969,7 +946,6 @@ func TestCatalogSearchPublishedSeriesHandsTheBackendItsOrderAndFilters(t *testin
 
 			tenantID := uuid.Must(uuid.NewV7())
 			expectTenantScope(mock, tenantID, time.Now())
-			expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 			if test.lookups != nil {
 				test.lookups(mock, tenantID)
 			}
@@ -997,7 +973,6 @@ func TestCatalogSearchPublishedSeriesRefusesAGenreTheTenantDoesNotHave(t *testin
 
 	tenantID := uuid.Must(uuid.NewV7())
 	expectTenantScope(mock, tenantID, time.Now())
-	expectTenantLookup(mock, tenantID, "TENANT", time.Now())
 	expectGenreLookup(mock, tenantID, "GENREFOREIGN", false)
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -1025,7 +1000,6 @@ func TestCatalogSearchPublishedSeriesNarrowsTheListScan(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	ids := newSeriesIDs(2)
 	expectTenantScope(mock, tenantID, now)
-	expectTenantLookup(mock, tenantID, "TENANT", now)
 	expectGenreLookup(mock, tenantID, "GENRE0000001", true)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByPublishedAtDesc)).
 		WithArgs(tenantID, "web", true, "GENRE0000001", nil, "ongoing", nil, "%seed%", "ja", nil, false, nil, int32(2)).
