@@ -16,6 +16,7 @@ import type { RpcErrorDisposition } from "@publira/api-client/errors";
 import { IdentityProvider } from "@publira/api-client/public/auth";
 import type { LinkedIdentity, Passkey } from "@publira/api-client/public/auth";
 import type {
+  AccessToken,
   NotificationPreferences,
   User,
 } from "@publira/api-client/public/types";
@@ -56,7 +57,7 @@ export interface PublicSession {
 
 /** A session the API issued, or `null` when it answered an unusable one. */
 const toPublicSession = (
-  issued: { expiresAt: string; token: string } | undefined
+  issued: Pick<AccessToken, "expiresAt" | "token"> | undefined
 ): PublicSession | null => {
   const expiresAt = parseInstant(issued?.expiresAt ?? "");
 
