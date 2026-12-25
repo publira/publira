@@ -5,6 +5,8 @@
   "description": "Checks the user documentation, the links between the repository's Markdown, and the consoles' help links",
   "type": "module",
   "scripts": {
+    "docs:check": "node check-docs.ts",
+    "help-links:check": "node check-help-links.ts",
     "test": "node --test --test-concurrency=1 \"*.test.ts\"",
     "typecheck": "tsc"
   },

@@ -2,7 +2,7 @@
  * Fail when a public-reader capability of web-storefront has no place in the
  * mobile app's parity matrix.
  *
- *     node scripts/checks/check-reader-parity.ts
+ *     pnpm reader-parity:check
  *
  * `mobile/integration_test/reader_parity.json` lists what a reader can do on
  * the storefront, each with the app's way to do the same thing or an explicit
@@ -350,5 +350,8 @@ const main = async (): Promise<void> => {
 };
 
 if (process.argv[1] === import.meta.filename) {
+  // Every path here is relative to the repository's root, and Turborepo starts
+  // the check in its package's directory.
+  process.chdir(path.resolve(import.meta.dirname, "../.."));
   await main();
 }

@@ -5,6 +5,9 @@
   "description": "Renders the committed images and the logo mark, and benchmarks image delivery",
   "type": "module",
   "scripts": {
+    "bench:image-delivery": "node bench-image-delivery.ts",
+    "generate:images": "node render-images.ts",
+    "generate:logo-mark": "node generate-logo-mark.ts",
     "test": "node --test --test-concurrency=1 \"*.test.ts\"",
     "typecheck": "tsc"
   },

@@ -1869,5 +1869,8 @@ const main = async (): Promise<void> => {
  * the check, so it only starts when this file is the program.
  */
 if (process.argv[1] === import.meta.filename) {
+  // Every path here is relative to the repository's root, and Turborepo starts
+  // the check in its package's directory.
+  process.chdir(path.resolve(import.meta.dirname, "../.."));
   await main();
 }

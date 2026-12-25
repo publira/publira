@@ -56,7 +56,7 @@ interface Conversion {
   readonly width: number;
 }
 
-const { positionals: images, values: options } = parseArgs({
+const { positionals, values: options } = parseArgs({
   allowNegative: true,
   allowPositionals: true,
   options: {
@@ -70,6 +70,13 @@ const { positionals: images, values: options } = parseArgs({
     widths: { default: "640,1200", type: "string" },
   },
 });
+
+// A relative path is the caller's, who runs the command at the repository's
+// root, while Turborepo starts this in its package's directory.
+const images = positionals.map((image) => path.resolve(ROOT, image));
+
+const renditionsPath =
+  options.renditions && path.resolve(ROOT, options.renditions);
 
 const cpuCount = Number(options.cpus);
 const rounds = Number(options.rounds);
@@ -410,14 +417,14 @@ const measureLatency = async (
     }
   }
 
-  if (options.renditions) {
+  if (renditionsPath) {
     for (const [index, bytes] of renditions.entries()) {
       const file = `${nameOf(conversion).replaceAll(" ", "-")}`.replace(
         `-${conversion.format}`,
         `.${CONVERTERS[index]?.name.toLowerCase()}.${conversion.format}`
       );
 
-      writeFileSync(`${options.renditions}/${file}`, bytes);
+      writeFileSync(`${renditionsPath}/${file}`, bytes);
     }
   }
 
@@ -498,8 +505,8 @@ if (options.build) {
   buildConverters();
 }
 
-if (options.renditions) {
-  mkdirSync(options.renditions, { recursive: true });
+if (renditionsPath) {
+  mkdirSync(renditionsPath, { recursive: true });
 }
 
 console.log(

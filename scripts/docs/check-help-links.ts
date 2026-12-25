@@ -3,7 +3,7 @@
  * link, or a Help link leads to a page or a section the documentation does not
  * have.
  *
- *     node scripts/docs/check-help-links.ts
+ *     pnpm help-links:check
  *
  * A screen is a `page.tsx` under the console's `[locale]` segment, and it
  * renders one `<ConsoleHelpLink>` beside its title, in the `TitleRow` of
@@ -312,5 +312,8 @@ const main = async (): Promise<void> => {
 };
 
 if (process.argv[1] === import.meta.filename) {
+  // Every path here is relative to the repository's root, and Turborepo starts
+  // the check in its package's directory.
+  process.chdir(path.resolve(import.meta.dirname, "../.."));
   await main();
 }

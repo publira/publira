@@ -2,6 +2,12 @@
   "$schema": "../../node_modules/turbo/schema.json",
   "extends": ["//"],
   "tasks": {
+    // Reads files all over the repository, none of which is in this package's
+    // hash, and annotates the run when GitHub Actions starts it.
+    "reader-parity:check": {
+      "cache": false,
+      "passThroughEnv": ["GITHUB_ACTIONS"],
+    },
     // The suites read the workflows, the migrations, and the other packages'
     // files, none of which is in this package's hash.
     "test": {

@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // A measurement is taken again each time.
+    "bench:image-delivery": {
+      "cache": false,
+    },
+    // Both write images outside this package.
+    "generate:images": {
+      "cache": false,
+    },
+    "generate:logo-mark": {
+      "cache": false,
+    },
+  },
+}

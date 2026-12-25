@@ -5,6 +5,7 @@
   "description": "Checks that hold the parts of the repository to each other",
   "type": "module",
   "scripts": {
+    "reader-parity:check": "node check-reader-parity.ts",
     "test": "node --test --test-concurrency=1 \"*.test.ts\"",
     "typecheck": "tsc"
   },

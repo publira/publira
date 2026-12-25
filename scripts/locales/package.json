@@ -5,6 +5,8 @@
   "description": "Compiles locales/ into the catalogs the web apps, the server, and the mobile app read",
   "type": "module",
   "scripts": {
+    "locales:check": "node generate-locale-registry.ts --check",
+    "locales:generate": "node generate-locale-registry.ts",
     "test": "node --test --test-concurrency=1 \"*.test.ts\"",
     "typecheck": "tsc"
   },

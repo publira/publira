@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // Both read or write generated files of other packages, none of which is in
+    // this package's hash.
+    "locales:check": {
+      "cache": false,
+    },
+    "locales:generate": {
+      "cache": false,
+    },
+  },
+}

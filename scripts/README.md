@@ -18,6 +18,7 @@ The repository's own tooling: the shell scripts beside this file, and TypeScript
 
 ## Working rules
 
+- A command the root `package.json` names is a script of its package, which the root runs as `turbo run <script>`. `dev/` is started directly, because it runs `turbo run dev` itself, and so is what a hook, a workflow, or a shell script runs, before dependencies are installed or with input and output of its own.
 - Import `shared/` by its relative path, `../shared/<module>.ts`, not by its package name: the Claude Code hooks and several workflow jobs run a script before any dependency is installed. The package still lists `@publira/scripts-shared` in its `devDependencies`, which is what has Turborepo rerun its tests and type check when `shared/` changes.
 - For the same reason `claude/`, and whatever a workflow runs without installing dependencies, imports nothing but Node.js built-ins and files under `scripts/`.
 - Tests are `node --test` suites, named `*.test.ts`.
