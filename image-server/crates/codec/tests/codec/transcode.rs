@@ -4,6 +4,8 @@
 
 use std::io::Cursor;
 use std::num::NonZeroU32;
+use std::thread;
+use std::time::Duration;
 
 use crate::support::fixture;
 use publira_image_codec::{
@@ -649,4 +651,51 @@ fn a_cancelled_conversion_stops() {
         &cancellation,
     );
     assert_eq!(stopped, Err(Error::Cancelled));
+}
+
+/// Cancels `convert` soon after it starts, and returns what it ends with.
+fn cancelled_midway<T>(convert: impl FnOnce(&Cancellation) -> Result<T, Error>) -> Option<Error> {
+    let cancellation = Cancellation::default();
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            thread::sleep(Duration::from_millis(100));
+            cancellation.cancel();
+        });
+        convert(&cancellation).err()
+    })
+}
+
+#[test]
+fn a_conversion_cancelled_while_it_encodes_is_stopped() {
+    const SIDE: u32 = 1024;
+    // Noise, which takes an encoder far longer than the image takes to decode.
+    let mut state = 1_u32;
+    let noise: Vec<u8> = (0..SIDE * SIDE * 3)
+        .map(|_| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            state.to_be_bytes()[0]
+        })
+        .collect();
+    let mut original = Vec::new();
+    let mut encoder = png::Encoder::new(&mut original, SIDE, SIDE);
+    encoder.set_color(png::ColorType::Rgb);
+    let mut writer = encoder.write_header().expect("a header");
+    writer.write_image_data(&noise).expect("the pixels");
+    writer.finish().expect("a PNG");
+
+    let limits = Limits::default();
+    for format in [TranscodeFormat::Avif, TranscodeFormat::Jxl] {
+        let quality = Quality::new(90).expect("a quality");
+        let stopped = cancelled_midway(|cancellation| {
+            transcode(&original, PNG, format, quality, &limits, cancellation)
+        });
+        assert_eq!(stopped, Some(Error::Cancelled), "{format:?}");
+    }
+
+    let jpeg = transcoded(&original, PNG, TranscodeFormat::Jpeg, 90).expect("a JPEG");
+    let to_avif = Transform::new(OutputFormat::Avif);
+    let stopped = cancelled_midway(|cancellation| {
+        convert(&jpeg.bytes, JPEG, &to_avif, &limits, cancellation)
+    });
+    assert_eq!(stopped, Some(Error::Cancelled), "convert");
 }

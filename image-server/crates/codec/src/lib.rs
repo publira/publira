@@ -322,6 +322,7 @@ pub fn convert(
         OutputFormat::WebP => webp::encode(&rendition, quality, limits, cancellation)?,
         OutputFormat::Avif => avif::encode(&rendition, quality, limits)?,
     };
+    cancellation.check()?;
     Ok(Converted {
         bytes,
         format: transform.format,

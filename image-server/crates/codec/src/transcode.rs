@@ -85,6 +85,7 @@ pub fn transcode(
         TranscodeFormat::Png => png::encode_whole(&raster, limits, cancellation)?,
         TranscodeFormat::Jpeg => gain_map::encode(&raster, quality, limits)?,
     };
+    cancellation.check()?;
     Ok(Transcoded {
         bytes,
         width: raster.width,
