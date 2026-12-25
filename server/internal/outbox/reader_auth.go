@@ -668,15 +668,20 @@ func tenantAuthEventIDs(event dbmodels.OutboxEvent, tenantID, tokenID string) (u
 	return parsedTenant, parsedToken, nil
 }
 
-// tenantDelivery is what every tenant-scoped auth mail needs beyond its own
-// row: the tenant the link points into, the language and zone the mail is
-// written in, and where to hand the message to.
-type tenantDelivery struct {
+// mailTenant is what every tenant-scoped mail is written with beyond its own
+// row: the tenant the link points into, the name it is branded with, and the
+// language and zone the mail is written in.
+type mailTenant struct {
 	locale     string
-	settings   emailsettings.SMTPSettings
 	tenant     dbmodels.Tenant
 	tenantName string
 	timeZone   string
+}
+
+// tenantDelivery is a [mailTenant] with where to hand the message to.
+type tenantDelivery struct {
+	mailTenant
+	settings emailsettings.SMTPSettings
 }
 
 // resolveTenantDelivery reads the locale before the SMTP settings on purpose. A
@@ -688,28 +693,46 @@ func resolveTenantDelivery(
 	tenantID uuid.UUID,
 	encryptor emailsettings.SecretManager,
 ) (tenantDelivery, error) {
+	tenant, err := resolveMailTenant(ctx, queries, tenantID)
+	if err != nil {
+		return tenantDelivery{}, err
+	}
+	return tenant.withSMTPSettings(ctx, queries, encryptor)
+}
+
+// resolveMailTenant is the half of resolveTenantDelivery that comes before the
+// SMTP settings, for a handler with work to do or a reason to stop in between.
+// Such a handler finishes with [mailTenant.withSMTPSettings].
+func resolveMailTenant(ctx context.Context, queries *dbmodels.Queries, tenantID uuid.UUID) (mailTenant, error) {
 	tenant, err := queries.GetTenantByID(ctx, tenantID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return tenantDelivery{}, Permanent(fmt.Errorf("tenant %s no longer exists", tenantID))
+		return mailTenant{}, Permanent(fmt.Errorf("tenant %s no longer exists", tenantID))
 	}
 	if err != nil {
-		return tenantDelivery{}, fmt.Errorf("load tenant: %w", err)
+		return mailTenant{}, fmt.Errorf("load tenant: %w", err)
 	}
 	tenantLocale, err := locale.Resolve(tenant.DefaultLocale)
 	if err != nil {
-		return tenantDelivery{}, Permanent(fmt.Errorf("resolve default locale of tenant %s: %w", tenantID, err))
+		return mailTenant{}, Permanent(fmt.Errorf("resolve default locale of tenant %s: %w", tenantID, err))
 	}
-	settings, err := resolveSMTPSettings(ctx, queries, tenant, encryptor)
-	if err != nil {
-		return tenantDelivery{}, fmt.Errorf("resolve smtp settings: %w", err)
-	}
-	return tenantDelivery{
+	return mailTenant{
 		locale:     tenantLocale,
-		settings:   settings,
 		tenant:     tenant,
 		tenantName: tenantDisplayName(tenant.Name),
 		timeZone:   tenanttz.Resolve(tenant.Timezone, platformconfig.DefaultTimeZoneFunc(ctx, queries)),
 	}, nil
+}
+
+func (t mailTenant) withSMTPSettings(
+	ctx context.Context,
+	queries *dbmodels.Queries,
+	encryptor emailsettings.SecretManager,
+) (tenantDelivery, error) {
+	settings, err := resolveSMTPSettings(ctx, queries, t.tenant, encryptor)
+	if err != nil {
+		return tenantDelivery{}, fmt.Errorf("resolve smtp settings: %w", err)
+	}
+	return tenantDelivery{mailTenant: t, settings: settings}, nil
 }
 
 // tenantDisplayName is the name a tenant's mail is branded with. A tenant that

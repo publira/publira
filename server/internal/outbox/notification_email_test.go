@@ -190,12 +190,12 @@ func notificationEmailEvent(t *testing.T, tenantID uuid.UUID, notificationType s
 
 func notificationEmailTestHandler(mailer internalsmtp.RenderedSender, queries notificationEmailQuerier, paging notificationEmailPaging) Handler {
 	resolve := func(context.Context, uuid.UUID) (tenantDelivery, error) {
-		return tenantDelivery{
+		return tenantDelivery{mailTenant: mailTenant{
 			locale:     "en",
 			tenant:     dbmodels.Tenant{Domain: "aoto.example.test"},
 			tenantName: "Aoto Press",
 			timeZone:   "UTC",
-		}, nil
+		}}, nil
 	}
 	return newNotificationEmailHandler(EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer, Unsubscribe: testUnsubscribeSigner}, queries, resolve, paging)
 }
@@ -387,7 +387,7 @@ func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKee
 			}
 			mailer := &failingRecipientMailer{}
 			cfg := EmailHandlerConfig{Mailer: mailer}
-			delivery := tenantDelivery{locale: "en", tenant: dbmodels.Tenant{Domain: "aoto.example.test"}, tenantName: "Aoto Books", timeZone: "UTC"}
+			delivery := tenantDelivery{mailTenant: mailTenant{locale: "en", tenant: dbmodels.Tenant{Domain: "aoto.example.test"}, tenantName: "Aoto Books", timeZone: "UTC"}}
 			references := func(string) []internalsmtp.Header { return nil }
 			if _, err := sendNotificationEmail(t.Context(), cfg, &stubNotificationEmailQuerier{}, delivery, references, links, notificationEmailTemplates[tc.notificationType], row, time.Second); err != nil {
 				t.Fatalf("send notification email: %v", err)
@@ -477,8 +477,8 @@ func TestNotificationEmailRecordsEachMailBeforeTheRelaySeesIt(t *testing.T) {
 			mailer := &deliveryRecordingMailer{queries: queries}
 			resolve := func(context.Context, uuid.UUID) (tenantDelivery, error) {
 				return tenantDelivery{
-					locale: "en", tenant: tenant, tenantName: "Aoto Press", timeZone: "UTC",
-					settings: emailsettings.SMTPSettings{Platform: tc.platform},
+					mailTenant: mailTenant{locale: "en", tenant: tenant, tenantName: "Aoto Press", timeZone: "UTC"},
+					settings:   emailsettings.SMTPSettings{Platform: tc.platform},
 				}, nil
 			}
 			cfg := EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer, Unsubscribe: testUnsubscribeSigner, MailEvents: maileventproviders.Registry()}
