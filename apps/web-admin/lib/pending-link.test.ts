@@ -98,7 +98,9 @@ describe("the account waiting to be linked", () => {
     });
   });
 
-  it("is refused when its token is too large to keep", async () => {
+  it("is refused when its token is too large to keep, with any kept before it", async () => {
+    await writePendingLink(identityWith("t".repeat(3200)), "session-a");
+
     await expect(
       writePendingLink(identityWith("t".repeat(8000)), "session-a")
     ).resolves.toBe(false);

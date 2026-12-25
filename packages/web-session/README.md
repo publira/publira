@@ -14,6 +14,7 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `@publira/web-session/cookie-name` | `profileCookieName`, the local development profile suffix for **any** cookie name, `secureCookies`, and `hostCookieName` with the attributes beside it for a cookie no other host may write |
 | `@publira/web-session/session-reauth` | `createSessionReauth`, the flow that sends a visitor without a session, or with one the API rejected, to sign in again, and `readSessionRejectionProof`. Imports `next/headers` and `next/navigation` |
 | `@publira/web-session/session-rejection` | `isSessionRevokedRedirect`, which a `proxy.ts` asks before it deletes a rejected session's cookie, and the query parameters the login path carries for it |
+| `@publira/web-session/split-cookie` | `writeSplitCookie`, `readSplitCookie`, and `deleteSplitCookie`, for a cookie whose value can outgrow the size a browser keeps of one |
 | `@publira/web-session/tenant-url-scheme` | `tenantUrlScheme`, the scheme readers' browsers reach a tenant on, which the cookies follow and `@publira/utils/tenant-origin` builds links on |
 
 `./cookie-name` and `./tenant-url-scheme` are separate because they have nothing to do with sessions and are imported from places that have no business pulling in `jose` — `@publira/i18n` names the locale cookies through the first.
@@ -50,6 +51,9 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `hostCookieAttributes()` | `path: "/"` and `secure`, which a browser requires before it takes a `__Host-` cookie |
 | `readHostCookie(cookies, name)` | The cookie's value, read under `name` alone, never under the name without the prefix, which a sibling host can write |
 | `hostCookieDeletion(name)` | What to hand `cookies().delete()`: the name with `Secure` and `Path=/`. Deleting by name alone sends no `Secure`, and a browser ignores it for a `__Host-` name |
+| `writeSplitCookie(cookies, cookie)` | `cookies().set()` for an ASCII value that can outgrow a cookie: what one does not hold continues in `<name>_2`. `false` when the value fits neither, which also deletes what was kept before |
+| `readSplitCookie(cookies, name)` | The value `writeSplitCookie` kept, or an empty string |
+| `deleteSplitCookie(cookies, deletion)` | Deletes both cookies, given what `cookies().delete()` takes for the first |
 
 ## Environment variables
 

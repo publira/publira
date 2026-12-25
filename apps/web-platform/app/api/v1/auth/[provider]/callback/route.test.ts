@@ -348,6 +348,55 @@ describe("linking and unlinking", () => {
     expect(mockLinkIdentity).not.toHaveBeenCalled();
   });
 
+  it("links an account whose token outgrows a single cookie", async () => {
+    mockLinkIdentity.mockResolvedValueOnce({});
+    const idToken = "t".repeat(3200);
+
+    const link = await start("microsoft", {
+      accessToken: ACCESS_TOKEN,
+      intent: "link",
+    });
+
+    await expect(
+      answerWith("microsoft", { state: link.state, id_token: idToken })
+    ).resolves.toBe("/account");
+
+    const confirm = await start("google", {
+      accessToken: ACCESS_TOKEN,
+      intent: "link_confirm",
+    });
+
+    await expect(
+      answerWith("google", { state: confirm.state, id_token: "google-token" })
+    ).resolves.toBe("/account?notice=linked&provider=microsoft");
+    expect(mockLinkIdentity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        identity: {
+          idToken,
+          nonce: link.nonce,
+          provider: IdentityProvider.MICROSOFT,
+        },
+      }),
+      SESSION_OPTIONS
+    );
+    expect(cookieJar.size).toBe(0);
+  });
+
+  it("says the link failed when the account's token is too large to keep", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+
+    const { state } = await start("microsoft", {
+      accessToken: ACCESS_TOKEN,
+      intent: "link",
+    });
+
+    await expect(
+      answerWith("microsoft", { state, id_token: "t".repeat(8000) })
+    ).resolves.toBe("/account?notice=failed&provider=microsoft");
+    expect(cookieJar.size).toBe(0);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
   it("links the waiting account with a sign-in to a linked one as the proof", async () => {
     mockLinkIdentity.mockResolvedValueOnce({});
     await writePendingLink(google, ACCESS_TOKEN);
