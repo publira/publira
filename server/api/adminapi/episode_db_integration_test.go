@@ -772,7 +772,38 @@ func TestDBGetEpisodeTenantBoundary(t *testing.T) {
 		PublicId:       theirs.Episode.PublicId,
 	})
 	if connect.CodeOf(err) != connect.CodeNotFound {
-		t.Fatalf("GetEpisode wrong series code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+		t.Fatalf("GetEpisode of tenant B's episode under tenant A's series code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+	}
+
+	// Both series and the episode are tenant A's, so only the series the request
+	// names can refuse this one.
+	mine, err := client.CreateEpisode(testutil.WithBearer(context.Background(), first.token()), &publiraadminv1.CreateEpisodeRequest{
+		Tenant:   first.tenantContext(),
+		SeriesId: env.seriesID(t, mineSeries),
+		Title:    "Tenant A Episode",
+	})
+	if err != nil {
+		t.Fatalf("CreateEpisode for tenant A: %v", err)
+	}
+	otherSeries := createDBSeries(t, client, first, "Tenant A Other Series")
+	_, err = client.GetEpisode(testutil.WithBearer(context.Background(), first.token()), &publiraadminv1.GetEpisodeRequest{
+		Tenant:         first.tenantContext(),
+		SeriesPublicId: otherSeries,
+		PublicId:       mine.Episode.PublicId,
+	})
+	if connect.CodeOf(err) != connect.CodeNotFound {
+		t.Fatalf("GetEpisode under another series of the tenant code = %v, want not_found (err=%v)", connect.CodeOf(err), err)
+	}
+	got, err := client.GetEpisode(testutil.WithBearer(context.Background(), first.token()), &publiraadminv1.GetEpisodeRequest{
+		Tenant:         first.tenantContext(),
+		SeriesPublicId: mineSeries,
+		PublicId:       mine.Episode.PublicId,
+	})
+	if err != nil {
+		t.Fatalf("GetEpisode under its own series: %v", err)
+	}
+	if got.Episode.PublicId != mine.Episode.PublicId {
+		t.Fatalf("GetEpisode under its own series public_id = %q, want %q", got.Episode.PublicId, mine.Episode.PublicId)
 	}
 
 	_, err = client.GetEpisode(testutil.WithBearer(context.Background(), first.token()), &publiraadminv1.GetEpisodeRequest{

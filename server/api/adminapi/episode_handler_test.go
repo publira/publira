@@ -2011,13 +2011,6 @@ func TestAdminGetEpisode(t *testing.T) {
 			rows:           episodeDetailColumns(),
 			wantCode:       connect.CodeNotFound,
 		},
-		{
-			name:           "wrong-series",
-			seriesPublicID: "SERIES_OTHER",
-			publicID:       "EPISODE001",
-			rows:           episodeDetailColumns(),
-			wantCode:       connect.CodeNotFound,
-		},
 	}
 
 	for _, tc := range tests {
