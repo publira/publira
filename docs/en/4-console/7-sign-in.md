@@ -9,7 +9,7 @@ Readers sign in to a tenant's site with an email address and a password. **Integ
 
 The Google and Microsoft setup also lets the tenant's staff sign in to the console, as [Signing in to the console](#signing-in-to-the-console) describes.
 
-Only a Tenant admin sees **Sign-in**. Every save is recorded in **Audit logs**, as **Sign-in providers updated** for what readers use and as **Console sign-in providers updated** for the clients only the console uses.
+Only a Tenant admin sees **Sign-in**. Every save is recorded in **Audit logs**, as **Sign-in providers updated** for what readers use, as **Console sign-in providers updated** for the clients only the console uses, and as **Password sign-in to the console turned off** or **Password sign-in to the console turned on** for whether the console takes a password.
 
 ## Before you start
 
@@ -179,13 +179,13 @@ The **Apple** section of **Integrations** › **Sign-in** shows the address the 
 
 ## Turning a provider off
 
-Turning **Offer Sign in with Apple**, **Offer Sign in with Google**, or **Offer Sign in with Microsoft** off removes its button wherever it is shown, and keeps everything saved for it, so it can be turned on again as it was. The readers' links stay as well. The button for Google or Microsoft leaves the console's sign-in screen too, unless the console has [a client of its own](#registering-clients-for-the-console-alone).
+Turning **Offer Sign in with Apple**, **Offer Sign in with Google**, or **Offer Sign in with Microsoft** off removes its button wherever it is shown, and keeps everything saved for it, so it can be turned on again as it was. The readers' links stay as well. The button for Google or Microsoft leaves the console's sign-in screen too, unless the console has [a client of its own](#registering-clients-for-the-console-alone). While [password sign-in to the console is off](#turning-password-sign-in-off), the last provider the console signs in with cannot be turned off.
 
 A reader who has a password goes on signing in with their email address. A reader who signed up with the provider has none, and cannot sign in until they set one: **Forgot your password?** on the sign-in page mails them a link. Tell such readers before you turn a provider off, for instance with an announcement. A reader with a Hide My Email address receives that mail only if the sender is registered with Apple, as described above.
 
 ## Signing in to the console
 
-The tenant's staff can sign in to the console with Google and Microsoft, as well as with a password. **Sign-in to this console**, at the end of **Integrations** › **Sign-in**, says which client the console uses for each:
+The tenant's staff can sign in to the console with Google and Microsoft, as well as with a password. **Sign-in to this console**, below the readers' providers on **Integrations** › **Sign-in**, says which client the console uses for each:
 
 - **Readers' client**: the client set for readers above. The console uses it as soon as the site offers the provider, and its sign-in screen shows the button. Register the **Callback URL** shown here with that client too, beside the site's. Until you do, the provider refuses to sign staff in.
 - **Console's own client**: a client registered here, which only the console uses.
@@ -219,4 +219,23 @@ Only accounts of that directory can sign in. Neither client needs a client secre
 
 Enter the new values and choose **Save the client** to replace a client. Linked Google accounts stay linked. A Microsoft account of another directory stops signing in when **Directory (tenant) ID** changes, so its owner links an account of the new one.
 
-**Remove** takes the console back to the readers' client. If there is none, the button leaves the console's sign-in screen, and nobody can sign in to the console with that provider. A member who has no password then sets one, by choosing **Forgot your password?** on the sign-in screen.
+**Remove** takes the console back to the readers' client. If there is none, the button leaves the console's sign-in screen, and nobody can sign in to the console with that provider. A member who has no password then sets one, by choosing **Forgot your password?** on the sign-in screen. While [password sign-in is off](#turning-password-sign-in-off), they need an account of the other provider linked instead, and the console's last client cannot be removed.
+
+### Turning password sign-in off
+
+**Password sign-in to this console**, at the end of **Integrations** › **Sign-in**, decides whether an email address and a password sign a member in to the console. Once every member signs in with Google or Microsoft, turn it off, and a stolen password no longer lets anyone in to the console. Signing in to the tenant's site stays as it is.
+
+![Password sign-in to this console while it is on: the status, what it decides, and Turn off.](./sign-in-password-sign-in.png)
+
+Before you choose **Turn off**:
+
+- Make sure the console has a client for Google or Microsoft, its own or the readers'. Until then the button cannot be chosen, since nobody could sign in. For the same reason, the last client cannot be taken away while password sign-in is off.
+- Check that you can sign in with your own linked account, and have every other member link one from their [account settings](./3-setup/9-your-account.md#linked-accounts). A member who has linked none for the console cannot sign in until password sign-in is turned on again. An account linked only on the site does not count.
+
+While it is off:
+
+- The sign-in screen shows only **Continue with Google** and **Continue with Microsoft**, each if the console has a client for it, without the password form and **Forgot your password?**
+- Nobody who is signed in is signed out, and a password still answers [Confirm it's you](./3-setup/9-your-account.md#confirming-its-you).
+- A new member accepts their invitation with Google or Microsoft, not with a password. A member who has linked no account gets one linked the same way, as [Inviting while password sign-in is off](./3-setup/6-members.md#inviting-while-password-sign-in-is-off) describes.
+
+**Turn on** lets passwords sign members in again. If nobody can sign in with Google or Microsoft to choose it, for example because the client was deleted at the provider, ask the operator of the install, who can turn it on as [A tenant's staff](../3-operations/3-tenant-staff.md#turning-password-sign-in-back-on) describes.

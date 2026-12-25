@@ -9,6 +9,7 @@ import {
   removeConsoleClientAction,
   saveConsoleGoogleClientAction,
   saveConsoleMicrosoftClientAction,
+  setConsolePasswordSignInAction,
 } from "./console-client-actions";
 
 const { mockUpdateSettings, mockUpdateTag } = vi.hoisted(() => ({
@@ -210,5 +211,42 @@ describe("the sign-in client Actions", () => {
     );
 
     expect(result?.message).toContain("changed elsewhere");
+  });
+
+  it.each([
+    ["off", true],
+    ["on", false],
+  ])(
+    "turns the password sign-in %s alone, and clears what the sign-in screen reads",
+    async (passwordSignIn, disabled) => {
+      await expect(
+        setConsolePasswordSignInAction(
+          null,
+          formWith({ password_sign_in: passwordSignIn, revision: "4" })
+        )
+      ).resolves.toEqual({ message: "", ok: true });
+      expect(mockUpdateSettings).toHaveBeenCalledWith(
+        {
+          expectedRevision: 4n,
+          passwordSignInDisabled: disabled,
+          tenant: { tenantId: TENANT_ID },
+        },
+        STEP_UP_OPTIONS
+      );
+      expect(mockUpdateTag.mock.calls.flat()).toEqual([
+        `tenant:${TENANT_ID}:console-sign-in-settings`,
+        `tenant:${TENANT_ID}:console-sign-in-providers`,
+      ]);
+    }
+  );
+
+  it("refuses anything but on and off without calling the API", async () => {
+    await expect(
+      setConsolePasswordSignInAction(
+        null,
+        formWith({ password_sign_in: "maybe", revision: "4" })
+      )
+    ).resolves.toMatchObject({ ok: false });
+    expect(mockUpdateSettings).not.toHaveBeenCalled();
   });
 });

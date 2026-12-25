@@ -1,6 +1,6 @@
 ---
 title: A tenant's staff
-description: Give a tenant's staff access to its console, choose their roles, remove a two-step verification a member lost, and recover a tenant that lost its last administrator.
+description: Give a tenant's staff access to its console, choose their roles, remove a two-step verification a member lost, turn password sign-in back on, and recover a tenant that lost its last administrator.
 published: 2026-10-06
 updated: 2026-12-25
 ---
@@ -46,7 +46,7 @@ An invitation is mailed to an address and makes it a Tenant admin when accepted.
 
 Before you invite anyone, open the link to the tenant's console above the form and check that its sign-in screen appears. The invitation links to the same host, so while the host's DNS, certificate, or routing is not ready, the invitee cannot open it. When you create a tenant whose console host is not ready yet, leave **Initial admin emails (optional, multiple allowed)** empty and invite its administrator here afterwards.
 
-The invitee is mailed a link to the tenant's console, in the tenant's default language. On it they enter their **Full name** and a **Password**, choose **Accept invitation**, and sign in. Where the tenant [offers Google or Microsoft](../4-console/7-sign-in.md#signing-in-to-the-console) on its console's sign-in screen, they can accept with one of those accounts instead, and set no password. The link is valid for 24 hours.
+The invitee is mailed a link to the tenant's console, in the tenant's default language. On it they enter their **Full name** and a **Password**, choose **Accept invitation**, and sign in. Where the tenant [offers Google or Microsoft](../4-console/7-sign-in.md#signing-in-to-the-console) on its console's sign-in screen, they can accept with one of those accounts instead, and set no password. While the tenant has [password sign-in to its console turned off](../4-console/7-sign-in.md#turning-password-sign-in-off), those accounts are the only way to accept. The link is valid for 24 hours.
 
 An address that belongs to an active account of the tenant, whose owner has confirmed the address and set its password, is not invited: it becomes a Tenant admin at once, and no mail is sent. A password counts as the owner's when it was set through a link mailed to the address, by resetting the password or by accepting an earlier invitation, or when the account was created with `tenant admin create`; an account that signs in only with Apple, Google, or Microsoft has none to check. This replaces any role it held before, so an Editor invited this way becomes a Tenant admin.
 
@@ -128,6 +128,18 @@ Removing it leaves the account behind its password alone, which is what someone 
 
 The removal is recorded in the Platform Console's **Audit logs**, with **Command line** as the actor. The Platform Console itself has no equivalent.
 
+## Turning password sign-in back on
+
+A Tenant admin can [turn password sign-in to the tenant's console off](../4-console/7-sign-in.md#turning-password-sign-in-off), which leaves Google and Microsoft as the only ways in. If neither signs anyone in any more, for example because the client was deleted at the provider, nobody can turn it on again from the console, and you can:
+
+```bash
+publiractl tenant enable-password-sign-in --tenant comics.example.com
+```
+
+Members then sign in with their password, and one who has none sets one with **Forgot your password?** on the sign-in screen. The screen can go on leaving out the password form for a minute or so after the command; reload it until the form appears. The clients stay as they are. The change is recorded in the Platform Console's **Audit logs**, with **Command line** as the actor. The Platform Console itself has no equivalent.
+
+While password sign-in is off, an account you add with **Add member** or create with `tenant admin create` cannot sign in to the console until a Google or Microsoft account is linked to it. Invite its address, and its owner links one by accepting the invitation.
+
 ## Recovering a tenant with no administrator
 
 The tenant console refuses to demote or remove its last Tenant admin, so a tenant normally always has one. It can still lose the last one in practice: the administrator leaves the publisher, loses access to their mailbox, or has their account taken over.
@@ -137,6 +149,7 @@ The Platform Console and `publiractl` do not keep a last Tenant admin in place, 
 - **Someone on the staff should take over.** Give their account the Tenant admin role, with **Change role** or `tenant member update-role --role tenant_admin`.
 - **The new administrator has no account in the tenant.** Invite them, or create the account with `publiractl tenant admin create` when they cannot receive mail.
 - **The last administrator lost their two-step verification.** Remove it with `tenant member reset-mfa`, as [Lost two-step verification](#lost-two-step-verification) describes, and they sign in again with their password.
+- **No administrator can sign in with Google or Microsoft, and password sign-in is off.** Turn it back on with `tenant enable-password-sign-in`, as [Turning password sign-in back on](#turning-password-sign-in-back-on) describes.
 - **The last administrator's account is compromised.** Give the role to someone else first, then take it from the compromised account with **Remove**, which shuts it out of the console at once. The account can still sign in to the tenant's site as a reader; the new administrator can suspend it from **Readers** in the tenant console.
 
 Each of these changes is recorded in the Platform Console's **Audit logs**, with the operator who made it, or **Command line** for one made from `publiractl`. What the tenant's own staff change from the tenant console is recorded in the tenant's audit log instead.

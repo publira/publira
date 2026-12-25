@@ -309,6 +309,17 @@ describe("passkey verification", () => {
         message: "This sign-in has expired. Sign in again.",
       },
     ],
+    [
+      "a console that stopped taking passwords since, which goes back to the sign-in screen",
+      reasonError(
+        Code.FailedPrecondition,
+        RPC_ERROR_REASON.passwordSignInDisabled
+      ),
+      {
+        challengeExpired: true,
+        message: "This sign-in has expired. Sign in again.",
+      },
+    ],
   ])("words %s", async (_case, error, expected) => {
     mockFinishPasskeyVerification.mockRejectedValueOnce(error);
 
@@ -409,6 +420,17 @@ describe("passkey registration", () => {
     [
       "an enroll challenge another login already settled",
       new ConnectError("invalid token", Code.Unauthenticated),
+      {
+        challengeExpired: true,
+        message: "This sign-in has expired. Sign in again.",
+      },
+    ],
+    [
+      "a console that stopped taking passwords since, which goes back to the sign-in screen",
+      reasonError(
+        Code.FailedPrecondition,
+        RPC_ERROR_REASON.passwordSignInDisabled
+      ),
       {
         challengeExpired: true,
         message: "This sign-in has expired. Sign in again.",
@@ -887,6 +909,14 @@ describe("verifyAdminMfa", () => {
     [
       "a challenge that ran out, which goes back to the password",
       new ConnectError("invalid token", Code.Unauthenticated),
+      { challengeExpired: true, message: EXPIRED_MESSAGE },
+    ],
+    [
+      "a console that stopped taking passwords since, which goes back to the sign-in screen",
+      reasonError(
+        Code.FailedPrecondition,
+        RPC_ERROR_REASON.passwordSignInDisabled
+      ),
       { challengeExpired: true, message: EXPIRED_MESSAGE },
     ],
     [

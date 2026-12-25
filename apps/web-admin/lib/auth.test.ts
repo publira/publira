@@ -3,6 +3,8 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
+  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -97,6 +99,18 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+/** The API's refusal while the console takes no password. */
+const passwordSignInOffError = () =>
+  new ConnectError("refused", Code.FailedPrecondition, undefined, [
+    {
+      desc: ErrorInfoSchema,
+      value: {
+        domain: "publira",
+        reason: RPC_ERROR_REASON.passwordSignInDisabled,
+      },
+    },
+  ]);
 
 describe("loginAdmin", () => {
   const credentials = ["admin@example.com", "hunter2", "tenant_001"] as const;
@@ -301,6 +315,17 @@ describe("loginAdmin", () => {
 
   // Too many attempts are refused before the password is checked, so the
   // person may well have typed it correctly.
+  it("says the password sign-in is off, not that the password is wrong", async () => {
+    mockLogin.mockRejectedValueOnce(passwordSignInOffError());
+
+    await expect(loginAdmin(...credentials, "en", "")).resolves.toMatchObject({
+      message: expect.stringContaining(
+        "Password sign-in to this console is off"
+      ),
+      ok: false,
+    });
+  });
+
   it("asks the person to wait, not to check their password, after too many attempts", async () => {
     mockLogin.mockRejectedValueOnce(
       new ConnectError("rate limited", Code.ResourceExhausted)
@@ -675,6 +700,21 @@ describe("tenant admin invitation", () => {
       acceptTenantAdminInvitation("tenant_001", "token_001", "en", "", "")
     ).resolves.toEqual({
       message: "The submitted values are invalid. Check them and try again.",
+      ok: false,
+    });
+  });
+
+  it("says the password sign-in is off, not that the invitation expired", async () => {
+    mockAcceptTenantAdminInvitation.mockRejectedValueOnce(
+      passwordSignInOffError()
+    );
+
+    await expect(
+      acceptTenantAdminInvitation("tenant_001", "token_001", "en")
+    ).resolves.toEqual({
+      message: expect.stringContaining(
+        "Password sign-in to this console is off"
+      ),
       ok: false,
     });
   });

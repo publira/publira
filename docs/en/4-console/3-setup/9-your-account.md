@@ -29,7 +29,7 @@ Under **Change password**, enter your **Current password** and the **New passwor
 
 You stay signed in on the device you change it from, and every other device is signed out, of the console and of the site alike, since both use the one account and its one password. A mail to your address says that the password was changed, and a link to reset the password that was mailed to you before stops working.
 
-If you no longer know your current password, sign out and use **Forgot your password?** on the sign-in screen, which mails you a link to set a new one.
+If you no longer know your current password, sign out and use **Forgot your password?** on the sign-in screen, which mails you a link to set a new one. While a Tenant admin has [password sign-in to the console turned off](../7-sign-in.md#turning-password-sign-in-off), that link is not there: reset the password from the sign-in page of the tenant's site, which uses the same one.
 
 An account whose invitation was accepted with Google or Microsoft has no password. **Change the email address** and **Change password** then show **Set a password**, which has a link mailed to you to set one, in place of their forms, since both ask for the current password.
 
@@ -46,7 +46,7 @@ The account then signs you in to the console, and to the tenant's site as well. 
 
 An account you linked on the site reads "Linked on the site only. Link it here to sign in to this console with it." until you link it here in the same way. An account that already signs in to another account of the tenant cannot be linked to yours.
 
-To unlink an account, choose **Unlink** beside it under **Settings** › **Security** on the tenant's site. It then signs you in to neither the site nor the console.
+To unlink an account, choose **Unlink** beside it under **Settings** › **Security** on the tenant's site. It then signs you in to neither the site nor the console. While password sign-in to the console is off, keep at least one account linked for the console, since you cannot sign in to it without one.
 
 ## Two-step verification
 

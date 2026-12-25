@@ -89,18 +89,18 @@ The [change-password URL](https://www.w3.org/TR/change-password-url/) a password
 
 ### Signing in with Google and Microsoft
 
-The buttons follow the clients the console signs members in with: the console's own, registered under **Sign-in to this console** on `/integrations/sign-in`, or else the one the tenant's readers use. No environment variable configures them, and the callback URL a provider is given is the request host under `PUBLIRA_TENANT_URL_SCHEME`. Each provider answers with an ID token the API verifies, so no client secret is used.
+The buttons follow the clients the console signs members in with: the console's own, registered under **Sign-in to this console** on `/integrations/sign-in`, or else the one the tenant's readers use. The password form is there unless a Tenant admin has turned the password sign-in off on the same screen. No environment variable configures them, and the callback URL a provider is given is the request host under `PUBLIRA_TENANT_URL_SCHEME`. Each provider answers with an ID token the API verifies, so no client secret is used.
 
 Two values carry a sign-in through, each in a cookie, sealed and expiring within minutes: `__Host-publira_web_admin_sign_in`, the state, the nonce, and the purpose of a sign-in at a provider, which is `SameSite=None` because the provider posts the member back from its own site, and `__Host-publira_web_admin_pending_link`, the ID token of an account waiting for the member to confirm it's them before it is linked. A token too large for one cookie continues in `__Host-publira_web_admin_pending_link_2`, and one too large for both is not linked.
 
 | Part | Where it lives |
 | --- | --- |
-| The providers the console has a client for | `lib/sign-in-providers.ts` |
+| The providers the console has a client for, and whether a password signs in | `lib/sign-in-providers.ts` |
 | Leaving for a provider, and the request cookie that ties its answer to this browser | `lib/provider-sign-in.ts` |
 | The callback, which signs in, accepts an invitation, links, or confirms it's the member, by the purpose in that cookie | `app/[tenant_id]/api/v1/auth/[provider]/callback/route.ts` |
 | The member's linked accounts | `lib/identities.ts`, `lib/pending-link.ts`, and `app/[tenant_id]/[locale]/(protected)/settings/_components/linked-accounts-card.tsx` |
 | Confirm it's you through a provider, in a window of its own that reports back over a `BroadcastChannel` | `components/reauthentication.tsx`, `lib/reauthentication-channel.ts`, and `app/[tenant_id]/[locale]/reauthenticated/` |
-| The console's own clients | `lib/tenant-console-sign-in-settings.ts` and `app/[tenant_id]/[locale]/(protected)/integrations/sign-in/_components/console-client-section.tsx` |
+| The console's own clients, and the password sign-in turned off and on | `lib/tenant-console-sign-in-settings.ts`, and `console-client-section.tsx` and `password-sign-in-section.tsx` in `app/[tenant_id]/[locale]/(protected)/integrations/sign-in/_components/` |
 
 ### Second factor (MFA)
 

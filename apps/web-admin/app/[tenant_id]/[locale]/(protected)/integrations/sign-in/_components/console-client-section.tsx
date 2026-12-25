@@ -164,10 +164,12 @@ export const ConsoleCallbackUrl = ({
 
 /** Removes the console's own client of `provider` once the operator confirms. */
 export const RemoveConsoleClient = ({
+  passwordSignInDisabled,
   provider,
   revision,
   tenantId,
 }: {
+  passwordSignInDisabled: boolean;
   provider: ConsoleSignInProvider;
   revision: bigint;
   tenantId: string;
@@ -198,10 +200,17 @@ export const RemoveConsoleClient = ({
             </ConfirmDialog.Title>
             <ConfirmDialog.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message
-                  message="admin.settings.console_sign_in.remove_description"
-                  values={values}
-                />
+                {passwordSignInDisabled ? (
+                  <Message
+                    message="admin.settings.console_sign_in.remove_description_password_off"
+                    values={values}
+                  />
+                ) : (
+                  <Message
+                    message="admin.settings.console_sign_in.remove_description"
+                    values={values}
+                  />
+                )}
               </Suspense>
             </ConfirmDialog.Description>
           </ConfirmDialog.Header>

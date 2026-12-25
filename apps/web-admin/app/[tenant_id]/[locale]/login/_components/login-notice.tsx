@@ -6,9 +6,11 @@ import type { ConsoleSignInProvider } from "#lib/sign-in-provider";
 /** What a sign-in to `provider` came to, in the sign-in screen's words. */
 export const LoginNoticeMessage = ({
   notice,
+  passwordSignInDisabled,
   provider,
 }: {
   notice: LoginNotice;
+  passwordSignInDisabled: boolean;
   provider: ConsoleSignInProvider;
 }) => {
   const values = { provider: SIGN_IN_PROVIDER_NAMES[provider] };
@@ -21,7 +23,12 @@ export const LoginNoticeMessage = ({
     }
 
     case "not_linked": {
-      return (
+      return passwordSignInDisabled ? (
+        <Message
+          message="admin.auth.providers.not_linked_password_off"
+          values={values}
+        />
+      ) : (
         <Message message="admin.auth.providers.not_linked" values={values} />
       );
     }

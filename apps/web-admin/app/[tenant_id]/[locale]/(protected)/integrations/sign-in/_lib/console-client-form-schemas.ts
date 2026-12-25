@@ -91,3 +91,16 @@ export const removeClientFormSchema = async (locale: Locale) =>
     revision: await revisionFormSchema(locale),
     tenantId: await tenantIdFormSchema(locale),
   });
+
+export const passwordSignInFormFields = {
+  passwordSignIn: { kind: "value", name: "password_sign_in" },
+  revision: "value",
+  tenantId: tenantIdField,
+} as const;
+
+export const passwordSignInFormSchema = async (locale: Locale) =>
+  z.object({
+    passwordSignIn: z.enum(["off", "on"]),
+    revision: await revisionFormSchema(locale),
+    tenantId: await tenantIdFormSchema(locale),
+  });

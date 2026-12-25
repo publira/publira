@@ -1,9 +1,5 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
-import * as ActionForm from "@publira/ui-components/action-form";
-import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { Input } from "@publira/ui-components/input";
-import * as PasswordInput from "@publira/ui-components/password-input";
 import {
   Skeleton,
   SkeletonButton,
@@ -18,13 +14,15 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { ContinueWithProvider } from "#components/continue-with-provider";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
-import { getSignInClients } from "#lib/sign-in-providers";
+import { getSignInOptions } from "#lib/sign-in-providers";
+import type { SignInClient } from "#lib/sign-in-providers";
 import { getTenantId } from "#lib/tenant-id";
 
+import { LoginForm } from "./_components/login-form";
 import { LoginNoticeMessage } from "./_components/login-notice";
-import { loginAction } from "./_lib/actions";
 import { startProviderLoginAction } from "./_lib/provider-actions";
 import { parseLoginSearchParams } from "./_lib/search-params";
+import type { LoginSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -63,148 +61,147 @@ const ForgotPasswordLink = () => (
   </Suspense>
 );
 
-/** A button for each provider the tenant has a client for, if any. */
-const ProviderButtons = async ({
+/**
+ * The notices the query asks for: an accepted invitation, a finished reset, a
+ * revoked session, or what a sign-in to a provider came to.
+ */
+const LoginFlash = ({
+  invitedDone,
+  passwordResetDone,
+  passwordSignInDisabled,
+  providerNotice,
+  sessionRevoked,
+}: Omit<LoginSearchParams, "nextPath"> & {
+  passwordSignInDisabled: boolean;
+}) => (
+  <>
+    {invitedDone ? (
+      <FormMessage variant="success">
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          <Message message="admin.auth.login.invited_done" />
+        </Suspense>
+      </FormMessage>
+    ) : null}
+
+    {passwordResetDone ? (
+      <FormMessage variant="success">
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          {passwordSignInDisabled ? (
+            <Message message="admin.auth.login.reset_done_password_off" />
+          ) : (
+            <Message message="admin.auth.login.reset_done" />
+          )}
+        </Suspense>
+      </FormMessage>
+    ) : null}
+
+    {sessionRevoked ? (
+      <FormMessage variant="destructive">
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          <Message message="admin.auth.login.session_revoked" />
+        </Suspense>
+      </FormMessage>
+    ) : null}
+
+    {providerNotice ? (
+      <FormMessage
+        variant={
+          providerNotice.notice === "accepted" ? "success" : "destructive"
+        }
+      >
+        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+          <LoginNoticeMessage
+            {...providerNotice}
+            passwordSignInDisabled={passwordSignInDisabled}
+          />
+        </Suspense>
+      </FormMessage>
+    ) : null}
+  </>
+);
+
+/** A button for each of `clients`. */
+const ProviderButtons = ({
+  clients,
   nextPath,
   tenantId,
 }: {
+  clients: SignInClient[];
   nextPath: string;
   tenantId: string;
-}) => {
-  const clients = await getSignInClients(tenantId);
+}) =>
+  clients.map(({ provider }) => (
+    <ContinueWithProvider
+      action={startProviderLoginAction}
+      key={provider}
+      provider={provider}
+    >
+      <input name="tenant_id" type="hidden" value={tenantId} />
+      <input name="next" type="hidden" value={nextPath} />
+    </ContinueWithProvider>
+  ));
 
-  if (clients.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="grid gap-3">
-      <p className="text-center text-sm text-muted-foreground">
-        <Suspense fallback={<SkeletonLine className="inline-block h-4 w-8" />}>
-          <Message message="admin.auth.providers.divider" />
-        </Suspense>
-      </p>
-      {clients.map(({ provider }) => (
-        <ContinueWithProvider
-          action={startProviderLoginAction}
-          key={provider}
-          provider={provider}
-        >
-          <input name="tenant_id" type="hidden" value={tenantId} />
-          <input name="next" type="hidden" value={nextPath} />
-        </ContinueWithProvider>
-      ))}
-    </div>
-  );
-};
-
+/**
+ * The ways to sign in. The whole screen below the title waits for the tenant's
+ * sign-in options, since they say whether there is a form at all.
+ */
 const LoginPageContent = async ({
   searchParams,
 }: Pick<LoginPageProps, "searchParams">) => {
   const tenantId = await getTenantId();
 
-  const {
-    invitedDone,
-    nextPath,
-    passwordResetDone,
-    providerNotice,
-    sessionRevoked,
-  } = parseLoginSearchParams(await searchParams);
+  const [query, { clients, passwordSignInDisabled }] = await Promise.all([
+    searchParams,
+    getSignInOptions(tenantId),
+  ]);
+
+  const { nextPath, ...notices } = parseLoginSearchParams(query);
+
+  if (passwordSignInDisabled) {
+    return (
+      <AuthScreen.Body>
+        <LoginFlash {...notices} passwordSignInDisabled />
+        <div className="grid gap-3">
+          <ProviderButtons
+            clients={clients}
+            nextPath={nextPath}
+            tenantId={tenantId}
+          />
+        </div>
+      </AuthScreen.Body>
+    );
+  }
 
   return (
-    <AuthScreen.Body>
-      <ActionForm.Root action={loginAction} className="grid gap-4">
-        <input name="tenant_id" type="hidden" value={tenantId} />
-        <input name="next" type="hidden" value={nextPath} />
-
-        <Field.Root>
-          <Field.Label required>
-            <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
-              <Message message="admin.auth.fields.email_label" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <Input
-              autoComplete="email"
-              name="email"
-              placeholder="admin@example.com"
-              required
-              type="email"
-            />
-          </Field.Content>
-        </Field.Root>
-
-        <Field.Root>
-          <Field.Label required>
-            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-              <Message message="admin.auth.fields.password_label" />
-            </Suspense>
-          </Field.Label>
-          <Field.Content>
-            <PasswordInput.Root>
-              <PasswordInput.Control
-                autoComplete="current-password"
-                name="password"
-                placeholder="••••••••"
-                required
-              />
-              <Suspense fallback={null}>
-                <PasswordInput.Toggle>
-                  <Message message="admin.common.show_password" />
-                </PasswordInput.Toggle>
+    <>
+      <AuthScreen.Body>
+        <LoginForm nextPath={nextPath} tenantId={tenantId}>
+          <LoginFlash {...notices} passwordSignInDisabled={false} />
+        </LoginForm>
+        {clients.length > 0 ? (
+          <div className="grid gap-3">
+            <p className="text-center text-sm text-muted-foreground">
+              <Suspense
+                fallback={<SkeletonLine className="inline-block h-4 w-8" />}
+              >
+                <Message message="admin.auth.providers.divider" />
               </Suspense>
-            </PasswordInput.Root>
-          </Field.Content>
-        </Field.Root>
-
-        {invitedDone ? (
-          <FormMessage variant="success">
-            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-              <Message message="admin.auth.login.invited_done" />
-            </Suspense>
-          </FormMessage>
+            </p>
+            <ProviderButtons
+              clients={clients}
+              nextPath={nextPath}
+              tenantId={tenantId}
+            />
+          </div>
         ) : null}
+      </AuthScreen.Body>
 
-        {passwordResetDone ? (
-          <FormMessage variant="success">
-            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-              <Message message="admin.auth.login.reset_done" />
-            </Suspense>
-          </FormMessage>
-        ) : null}
-
-        {sessionRevoked ? (
-          <FormMessage variant="destructive">
-            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-              <Message message="admin.auth.login.session_revoked" />
-            </Suspense>
-          </FormMessage>
-        ) : null}
-
-        {providerNotice ? (
-          <FormMessage
-            variant={
-              providerNotice.notice === "accepted" ? "success" : "destructive"
-            }
-          >
-            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-              <LoginNoticeMessage {...providerNotice} />
-            </Suspense>
-          </FormMessage>
-        ) : null}
-
-        <Suspense fallback={<SkeletonButton className="w-24" />}>
-          <ActionForm.Submit className="justify-self-start">
-            <Message message="admin.auth.login.submit" />
-          </ActionForm.Submit>
-        </Suspense>
-      </ActionForm.Root>
-
-      {/* Below the form, so nothing moves when the buttons arrive. */}
-      <Suspense fallback={null}>
-        <ProviderButtons nextPath={nextPath} tenantId={tenantId} />
-      </Suspense>
-    </AuthScreen.Body>
+      <AuthScreen.Footer>
+        <p>
+          <ForgotPasswordLink />
+        </p>
+      </AuthScreen.Footer>
+    </>
   );
 };
 
@@ -234,12 +231,6 @@ const LoginPage = ({ searchParams }: LoginPageProps) => (
       <Suspense fallback={<LoginPageFallback />}>
         <LoginPageContent searchParams={searchParams} />
       </Suspense>
-
-      <AuthScreen.Footer>
-        <p>
-          <ForgotPasswordLink />
-        </p>
-      </AuthScreen.Footer>
     </AuthScreen.Main>
 
     <AuthScreen.Panel>

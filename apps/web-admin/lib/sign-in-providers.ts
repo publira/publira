@@ -1,7 +1,7 @@
 import { IdentityProvider } from "@publira/api-client/admin/auth";
 import { Code, isRpcError } from "@publira/api-client/errors";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
 import type { ConsoleSignInProvider } from "./sign-in-provider";
@@ -60,25 +60,36 @@ export const toIdTokenMessage = ({
 });
 
 /**
- * The tag the offered providers are filed under. A save of the console-only
- * clients clears it, and so does one of the site's, which the console signs in
- * with where it has none of its own.
+ * The tag the sign-in options are filed under. A save of the console's sign-in
+ * settings clears it, and so does one of the site's, whose clients the console
+ * signs in with where it has none of its own.
  */
 export const consoleSignInProvidersCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:console-sign-in-providers`;
 
+/** The ways a tenant lets its members sign in to its console. */
+export interface SignInOptions {
+  /** One for each provider the console has a client for. */
+  clients: SignInClient[];
+  /** Whether a Tenant admin left the providers as the only ways in. */
+  passwordSignInDisabled: boolean;
+}
+
 /**
- * The providers operators of `tenantId` can sign in to its console with: those
- * the tenant has a client for.
+ * How members of `tenantId` can sign in to its console.
  *
- * A failed read offers none rather than failing the screen, because every
- * screen that shows a provider has another way through beside it. The release
+ * A failed read offers the password alone rather than failing the screen: the
+ * API still refuses one that is turned off, and the form says so. The release
  * before this one's server does not have the RPC at all.
+ *
+ * `publiractl` turns the password sign-in on without clearing the tag, so the
+ * entry is refetched once it is a minute old.
  */
-export const getSignInClients = async (
+export const getSignInOptions = async (
   tenantId: string
-): Promise<SignInClient[]> => {
+): Promise<SignInOptions> => {
   "use cache";
+  cacheLife("minutes");
   cacheTag(consoleSignInProvidersCacheTag(tenantId));
 
   try {
@@ -86,20 +97,34 @@ export const getSignInClients = async (
       tenant: { tenantId },
     });
 
-    return response.providers.flatMap(({ clientId, directoryId, provider }) => {
-      const name = toSignInProvider(provider);
+    return {
+      clients: response.providers.flatMap(
+        ({ clientId, directoryId, provider }) => {
+          const name = toSignInProvider(provider);
 
-      return name && clientId
-        ? [{ clientId, directoryId, provider: name }]
-        : [];
-    });
+          return name && clientId
+            ? [{ clientId, directoryId, provider: name }]
+            : [];
+        }
+      ),
+      passwordSignInDisabled: response.passwordSignInDisabled,
+    };
   } catch (error) {
     dropFailedCacheEntry();
 
     if (!isRpcError(error, Code.Unimplemented)) {
-      console.warn("[web-admin] getSignInClients failed", error);
+      console.warn("[web-admin] getSignInOptions failed", error);
     }
 
-    return [];
+    return { clients: [], passwordSignInDisabled: false };
   }
+};
+
+/** The providers members of `tenantId` can sign in to its console with. */
+export const getSignInClients = async (
+  tenantId: string
+): Promise<SignInClient[]> => {
+  const { clients } = await getSignInOptions(tenantId);
+
+  return clients;
 };

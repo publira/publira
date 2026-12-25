@@ -16,7 +16,8 @@ import { Message } from "#components/message";
 import { getTenantAdminInvitationState } from "#lib/auth";
 import type { TenantAdminInvitationState } from "#lib/auth";
 import { getMessages } from "#lib/get-messages";
-import { getSignInClients } from "#lib/sign-in-providers";
+import { getSignInOptions } from "#lib/sign-in-providers";
+import type { SignInClient } from "#lib/sign-in-providers";
 import { getTenantId } from "#lib/tenant-id";
 
 import { AcceptInviteForm } from "./_components/accept-invite-form";
@@ -86,44 +87,49 @@ const AcceptInviteUnusable = ({
   }
 };
 
-/** The provider accounts the invitation can be accepted with, if any. */
-const ProviderButtons = async ({
-  accountExists,
+/** A button for each of `clients` the invitation can be accepted with. */
+const ProviderButtons = ({
+  clients,
   tenantId,
   token,
 }: {
-  accountExists: boolean;
+  clients: SignInClient[];
   tenantId: string;
   token: string;
-}) => {
-  const clients = await getSignInClients(tenantId);
+}) =>
+  clients.map(({ provider }) => (
+    <ContinueWithProvider
+      action={startProviderAcceptAction}
+      key={provider}
+      provider={provider}
+    >
+      <input name="tenant_id" type="hidden" value={tenantId} />
+      <input name="token" type="hidden" value={token} />
+    </ContinueWithProvider>
+  ));
 
-  if (clients.length === 0) {
-    return null;
+/**
+ * What the buttons are for. While the console takes no password, the API
+ * accepts the invitation with a provider account alone, so there is no form
+ * they stand beside.
+ */
+const ProviderDescription = ({
+  accountExists,
+  passwordSignInDisabled,
+}: {
+  accountExists: boolean;
+  passwordSignInDisabled: boolean;
+}) => {
+  if (passwordSignInDisabled) {
+    return (
+      <Message message="admin.auth.accept_invite.provider_only_description" />
+    );
   }
 
-  return (
-    <div className="grid gap-3">
-      <p className="text-sm text-muted-foreground">
-        <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-          {accountExists ? (
-            <Message message="admin.auth.accept_invite.provider_description_existing" />
-          ) : (
-            <Message message="admin.auth.accept_invite.provider_description" />
-          )}
-        </Suspense>
-      </p>
-      {clients.map(({ provider }) => (
-        <ContinueWithProvider
-          action={startProviderAcceptAction}
-          key={provider}
-          provider={provider}
-        >
-          <input name="tenant_id" type="hidden" value={tenantId} />
-          <input name="token" type="hidden" value={token} />
-        </ContinueWithProvider>
-      ))}
-    </div>
+  return accountExists ? (
+    <Message message="admin.auth.accept_invite.provider_description_existing" />
+  ) : (
+    <Message message="admin.auth.accept_invite.provider_description" />
   );
 };
 
@@ -132,7 +138,11 @@ const AcceptInviteFormContent = async ({
   token,
 }: AcceptInviteSearchParams) => {
   const tenantId = await getTenantId();
-  const invitation = await getTenantAdminInvitationState(tenantId, token);
+
+  const [invitation, { clients, passwordSignInDisabled }] = await Promise.all([
+    getTenantAdminInvitationState(tenantId, token),
+    getSignInOptions(tenantId),
+  ]);
 
   if (!invitation) {
     return (
@@ -159,7 +169,10 @@ const AcceptInviteFormContent = async ({
       {providerNotice ? (
         <FormMessage variant="destructive">
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-            <InvitationNoticeMessage {...providerNotice} />
+            <InvitationNoticeMessage
+              {...providerNotice}
+              passwordSignInDisabled={passwordSignInDisabled}
+            />
           </Suspense>
         </FormMessage>
       ) : null}
@@ -172,19 +185,31 @@ const AcceptInviteFormContent = async ({
         </Suspense>
       </AuthScreen.Note>
 
-      <AcceptInviteForm
-        accountExists={invitation.accountExists}
-        tenantId={tenantId}
-        token={token}
-      />
-
-      <Suspense fallback={null}>
-        <ProviderButtons
+      {passwordSignInDisabled ? null : (
+        <AcceptInviteForm
           accountExists={invitation.accountExists}
           tenantId={tenantId}
           token={token}
         />
-      </Suspense>
+      )}
+
+      {clients.length > 0 ? (
+        <div className="grid gap-3">
+          <p className="text-sm text-muted-foreground">
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <ProviderDescription
+                accountExists={invitation.accountExists}
+                passwordSignInDisabled={passwordSignInDisabled}
+              />
+            </Suspense>
+          </p>
+          <ProviderButtons
+            clients={clients}
+            tenantId={tenantId}
+            token={token}
+          />
+        </div>
+      ) : null}
     </AuthScreen.Body>
   );
 };

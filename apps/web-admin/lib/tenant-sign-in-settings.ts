@@ -8,8 +8,10 @@ import {
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_REASON,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
@@ -334,6 +336,15 @@ export const updateTenantSignInSettings = async (
 
     if (fieldErrors) {
       return { fieldErrors, message: t("errors.validation"), ok: false };
+    }
+
+    // The console signs in with these clients where it has none of its own, so
+    // the last one stays while its password sign-in is off.
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.signInClientRequired)) {
+      return {
+        message: t("admin.settings.console_sign_in.password.last_site_client"),
+        ok: false,
+      };
     }
 
     return {

@@ -48,6 +48,7 @@ import {
   RemoveConsoleClient,
 } from "./_components/console-client-section";
 import type { ConsoleClientSource } from "./_components/console-client-section";
+import { PasswordSignInSection } from "./_components/password-sign-in-section";
 import { TenantSignInSettingsForm } from "./_components/tenant-sign-in-settings-form";
 import { microsoftAppRedirectUris } from "./_lib/microsoft-app-redirect-uris";
 
@@ -131,7 +132,7 @@ const SignInSettingsSection = async () => {
   );
 };
 
-const ConsoleClientsSkeleton = () => (
+const ConsoleSignInSkeleton = () => (
   <div className="grid gap-4">
     <SkeletonLine className="h-5 w-40" />
     <div className="grid gap-3 sm:max-w-3xl">
@@ -141,7 +142,7 @@ const ConsoleClientsSkeleton = () => (
   </div>
 );
 
-const ConsoleClients = async () => {
+const ConsoleSignIn = async () => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
   const [result, clients, origin] = await Promise.all([
@@ -183,44 +184,57 @@ const ConsoleClients = async () => {
   };
 
   return (
-    <ConsoleClientsSection>
-      <ConsoleClient
-        provider="google"
-        source={sourceOf("google", settings.googleClientId)}
-      >
-        <ConsoleCallbackUrl
-          value={`${origin}${consoleSignInCallbackPath("google")}`}
+    <>
+      <ConsoleClientsSection>
+        <ConsoleClient
+          provider="google"
+          source={sourceOf("google", settings.googleClientId)}
         >
-          <Message message="admin.settings.console_sign_in.google_callback_url_description" />
-        </ConsoleCallbackUrl>
-        <ConsoleGoogleClientForm settings={settings} tenantId={tenantId} />
-        {settings.googleClientId ? (
-          <RemoveConsoleClient
-            provider="google"
-            revision={settings.revision}
-            tenantId={tenantId}
-          />
-        ) : null}
-      </ConsoleClient>
-      <ConsoleClient
-        provider="microsoft"
-        source={sourceOf("microsoft", settings.microsoftClientId)}
-      >
-        <ConsoleCallbackUrl
-          value={`${origin}${consoleSignInCallbackPath("microsoft")}`}
+          <ConsoleCallbackUrl
+            value={`${origin}${consoleSignInCallbackPath("google")}`}
+          >
+            <Message message="admin.settings.console_sign_in.google_callback_url_description" />
+          </ConsoleCallbackUrl>
+          <ConsoleGoogleClientForm settings={settings} tenantId={tenantId} />
+          {settings.googleClientId ? (
+            <RemoveConsoleClient
+              passwordSignInDisabled={settings.passwordSignInDisabled}
+              provider="google"
+              revision={settings.revision}
+              tenantId={tenantId}
+            />
+          ) : null}
+        </ConsoleClient>
+        <ConsoleClient
+          provider="microsoft"
+          source={sourceOf("microsoft", settings.microsoftClientId)}
         >
-          <Message message="admin.settings.console_sign_in.microsoft_callback_url_description" />
-        </ConsoleCallbackUrl>
-        <ConsoleMicrosoftClientForm settings={settings} tenantId={tenantId} />
-        {settings.microsoftClientId ? (
-          <RemoveConsoleClient
-            provider="microsoft"
-            revision={settings.revision}
-            tenantId={tenantId}
-          />
-        ) : null}
-      </ConsoleClient>
-    </ConsoleClientsSection>
+          <ConsoleCallbackUrl
+            value={`${origin}${consoleSignInCallbackPath("microsoft")}`}
+          >
+            <Message message="admin.settings.console_sign_in.microsoft_callback_url_description" />
+          </ConsoleCallbackUrl>
+          <ConsoleMicrosoftClientForm settings={settings} tenantId={tenantId} />
+          {settings.microsoftClientId ? (
+            <RemoveConsoleClient
+              passwordSignInDisabled={settings.passwordSignInDisabled}
+              provider="microsoft"
+              revision={settings.revision}
+              tenantId={tenantId}
+            />
+          ) : null}
+        </ConsoleClient>
+      </ConsoleClientsSection>
+      <PasswordSignInSection
+        disabled={settings.passwordSignInDisabled}
+        hasClient={
+          clients.length > 0 ||
+          Boolean(settings.googleClientId || settings.microsoftClientId)
+        }
+        revision={settings.revision}
+        tenantId={tenantId}
+      />
+    </>
   );
 };
 
@@ -268,8 +282,8 @@ const IntegrationsSignInPage = () => (
               </Suspense>
             }
           >
-            <Suspense fallback={<ConsoleClientsSkeleton />}>
-              <ConsoleClients />
+            <Suspense fallback={<ConsoleSignInSkeleton />}>
+              <ConsoleSignIn />
             </Suspense>
           </SectionErrorBoundary>
         </ConsolePage.Content>

@@ -30,7 +30,8 @@ import { WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL } from "../src/urls";
 
 /**
  * Signing in to a tenant's console with Google and Microsoft, from the clients
- * a tenant admin registers for it to a member who has no password at all.
+ * a tenant admin registers for it to a member who has no password at all, and
+ * turning the password sign-in off beside them.
  *
  * The providers are played by routes that answer their authorization endpoints
  * with an ID token the stack's sign-in-provider stand-in signs; everything
@@ -77,6 +78,19 @@ const consoleClient = (page: Page, provider: Provider) =>
       has: page.getByRole("heading", { exact: true, level: 3, name: provider }),
     })
     .filter({ hasText: callbackUrl(provider) })
+    .last();
+
+/** The page's own content is a section too, so the innermost one is taken. */
+const passwordSection = (page: Page) =>
+  page
+    .getByRole("main")
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", {
+        exact: true,
+        name: "Password sign-in to this console",
+      }),
+    })
     .last();
 
 const invitationRow = (page: Page, email: string) =>
@@ -338,5 +352,96 @@ test.describe("web-admin sign-in with Google and Microsoft", () => {
     await expect(continueWith(visitor, "Google")).toBeVisible();
     await expect(continueWith(visitor, "Microsoft")).toHaveCount(0);
     await visitor.close();
+  });
+
+  test("a Tenant admin turns the password sign-in off and on, and the sign-in screen follows", async ({
+    browser,
+    page,
+  }) => {
+    const name = `e2e-password-off-${uniqueSuffix()}`;
+    const email = `${name}@example.com`;
+
+    const context = await browser.newContext({
+      baseURL: WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL,
+    });
+
+    await stubProvider(context, "Google", name);
+    const visitor = await context.newPage();
+
+    const signIn = visitor.getByRole("button", {
+      exact: true,
+      name: "Sign in",
+    });
+
+    // Opened while a password still signed members in.
+    await visitor.goto("/login");
+    await expect(signIn).toBeVisible();
+
+    await signInAsAdmin(
+      page,
+      CONSOLE_SIGN_IN_ADMIN,
+      SETTINGS_PATH,
+      WEB_ADMIN_CONSOLE_SIGN_IN_BASE_URL
+    );
+    const section = passwordSection(page);
+    await section.getByRole("button", { name: "Turn off" }).click();
+    await page
+      .getByRole("alertdialog", { name: "Turn off password sign-in?" })
+      .getByRole("button", { name: "Turn off" })
+      .click();
+    await expect(section.getByText("Off", { exact: true })).toBeVisible();
+
+    await fillLoginForm(visitor, CONSOLE_SIGN_IN_EDITOR);
+    await expect(
+      visitor.getByText(/^Password sign-in to this console is off\./u)
+    ).toBeVisible();
+
+    await visitor.reload();
+    await expect(continueWith(visitor, "Google")).toBeVisible();
+    await expect(signIn).toHaveCount(0);
+    await expect(visitor.getByRole("textbox")).toHaveCount(0);
+    await expect(
+      visitor.getByRole("link", { name: "Forgot your password?" })
+    ).toHaveCount(0);
+
+    // A member invited meanwhile is asked for no password they could not use.
+    await page.goto(MEMBERS_PATH);
+    await inviteTenantAdmin(page, email);
+    await expect(invitationRow(page, email)).toBeVisible();
+    await visitor.goto(
+      linkFrom(await waitForMessageTo(email), "/accept-invite")
+    );
+    await expect(continueWith(visitor, "Google")).toBeVisible();
+    await expect(visitor.getByRole("textbox")).toHaveCount(0);
+    await continueWith(visitor, "Google").click();
+    await expect(
+      visitor.getByText("The invitation is accepted. Sign in with Google.")
+    ).toBeVisible();
+    await visitor.goto(`/login?next=${encodeURIComponent(ACCOUNT_PATH)}`);
+    await continueWith(visitor, "Google").click();
+    await visitor.waitForURL((url) => url.pathname === ACCOUNT_PATH);
+
+    // The readers' client is the only way in left, so it stays.
+    await page.goto(SETTINGS_PATH);
+    await page
+      .getByRole("group", { exact: true, name: "Google" })
+      .getByRole("checkbox", { name: "Offer Sign in with Google" })
+      .uncheck();
+    await page
+      .getByRole("button", { name: "Save the sign-in providers" })
+      .click();
+    await expect(
+      page.getByText(/^Password sign-in to the console is off, and members/u)
+    ).toBeVisible();
+
+    await page.goto(SETTINGS_PATH);
+    await section.getByRole("button", { name: "Turn on" }).click();
+    await expect(section.getByText("On", { exact: true })).toBeVisible();
+
+    await signOutAdmin(visitor);
+    await visitor.goto("/login");
+    await expect(signIn).toBeVisible();
+    await expect(continueWith(visitor, "Google")).toBeVisible();
+    await context.close();
   });
 });
