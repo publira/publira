@@ -22,6 +22,10 @@ case "${role}" in
     fi
     args=(--build-arg "VERSION=${PUBLIRA_DOCKER_VERSION:-dev}")
     ;;
+  image-processor)
+    image="image-processor"
+    args=()
+    ;;
   *)
     echo "Unknown Docker build role: ${role}" >&2
     exit 2

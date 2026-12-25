@@ -62,6 +62,8 @@ echo "{\"original\": \"$(base64 -w 0 image-server/fixtures/originals/photo.jpg)\
 
 `GET /livez` answers `200 ok`, and `GET /readyz` `200` with `{"status":"ok","checks":{}}`: the service depends on nothing, so it is ready as soon as it listens.
 
+Every release publishes it as `ghcr.io/publira/image-processor`, built by [`infra/docker/image-processor/Dockerfile`](../infra/docker/image-processor/Dockerfile).
+
 ### Environment variables
 
 A variable that is unset or blank keeps its default. The service does not start with a value it cannot use.
@@ -133,7 +135,15 @@ Cargo builds every native library from a pinned source and links it statically, 
 
 PNG and GIF are decoded by the `png` and `gif` crates, which are Rust.
 
-libheif is under the LGPL and linked statically, so whoever distributes a program built from this workspace has to let its recipients relink it with a changed libheif. This source and [`native.env`](crates/native-sys/native.env) are what that takes.
+Every license above allows the library to be linked into this program and redistributed with it, on the condition that its notice goes along. What each asks beyond that:
+
+- libheif is under the LGPL and linked statically, so whoever distributes a program built from this workspace has to say that it uses libheif, hand over the text of the license, and let its recipients relink it with a changed libheif. This source and [`native.env`](crates/native-sys/native.env) are what the last takes. Only the library is linked, not the sample programs, which are under the MIT license.
+- libjpeg-turbo's IJG license asks for the statement that the software is based in part on the work of the Independent JPEG Group.
+- libaom and libwebp come with a patent grant, a `PATENTS` file that goes along with the license. AVIF is written by libaom alone: no HEVC codec, whose patents are licensed separately, is built into libheif.
+
+The release image carries the notices of these libraries, of every crate, and of the Rust standard library in `/app/licenses`, whose `README` holds the statements for libheif and libjpeg-turbo. [`licenses.sh`](../infra/docker/image-processor/licenses.sh) collects them from the sources of the build.
+
+`pnpm scan:dependencies` looks for advisories against the releases `native.env` pins as well as the crates.
 
 ## Building and testing
 

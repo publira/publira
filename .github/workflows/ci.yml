@@ -226,14 +226,16 @@ jobs:
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
-            # osv-scanner reads only the three lock files, so a change to a
-            # manifest alone, which leaves the resolved versions as they are,
-            # does not start it. package.json is here for the TOML parser the
-            # job's script imports.
+            # osv-scanner reads only the three lock files and the native
+            # releases native.env pins, so a change to a manifest alone, which
+            # leaves the resolved versions as they are, does not start it.
+            # package.json is here for the TOML parser the job's script
+            # imports.
             scan_dependencies:
               - 'pnpm-lock.yaml'
               - 'mobile/pubspec.lock'
               - 'image-server/Cargo.lock'
+              - 'image-server/crates/native-sys/native.env'
               - 'osv-scanner.toml'
               - 'scripts/check-cargo-licenses.sh'
               - 'scripts/check-dependency-vulns.sh'
@@ -641,12 +643,24 @@ jobs:
               - '.dockerignore'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
+            # The smoke test sends its conversions with buf, from the schema.
+            docker_image_processor:
+              - *docs_excluded
+              - 'image-server/**'
+              - 'proto/publira/image/**'
+              - 'LICENSE'
+              - 'infra/docker/image-processor/**'
+              - 'infra/docker/build.sh'
+              - '.dockerignore'
+              - '.github/workflows/ci.yml'
+              - 'scripts/ci-plan-jobs.sh'
             docker_core:
               - *docs_excluded
               - 'infra/docker/web/**'
               - 'infra/docker/server/**'
               - 'infra/docker/publiractl/**'
               - 'infra/docker/node/**'
+              - 'infra/docker/image-processor/**'
               - 'infra/docker/build.sh'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
@@ -691,6 +705,7 @@ jobs:
           FILTER_DOCKER_SERVER: ${{ steps.filter.outputs.docker_server }}
           FILTER_DOCKER_PUBLIRACTL: ${{ steps.filter.outputs.docker_publiractl }}
           FILTER_DOCKER_NODE: ${{ steps.filter.outputs.docker_node }}
+          FILTER_DOCKER_IMAGE_PROCESSOR: ${{ steps.filter.outputs.docker_image_processor }}
           FILTER_DOCKER_CORE: ${{ steps.filter.outputs.docker_core }}
         run: bash scripts/ci-plan-jobs.sh
 
@@ -2351,10 +2366,10 @@ jobs:
             xargs -r -n 1 gh cache delete
 
   docker:
-    name: Docker / ${{ matrix.target }}
+    name: Docker / ${{ matrix.target }}${{ matrix.arch == 'arm64' && ' (arm64)' || '' }}
     needs: changes
     if: needs.changes.outputs.docker_any == 'true'
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -2397,6 +2412,10 @@ jobs:
       - name: Smoke / publiractl db migrate and db roles
         if: matrix.role == 'publiractl'
         run: pnpm smoke:docker:publiractl
+
+      - name: Smoke / Image processor WebP and AVIF
+        if: matrix.role == 'image-processor'
+        run: pnpm smoke:docker:image-processor
 
   # Single required status check for the branch ruleset (shown as "CI / Summary").
   # Intermediate jobs may be skipped when their paths did not change.

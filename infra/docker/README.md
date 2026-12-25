@@ -12,6 +12,7 @@ Each Dockerfile builds one runtime role, and build `ARG`s select the target. The
 | [`server/Dockerfile`](./server/Dockerfile) | `server/cmd/publira` as `/app/publira`, the binary behind `publira server` (the API and image delivery, linking Manael / libvips) and `publira worker`; the container argument picks the process (`server`, the default, or `worker`) | `VERSION` (optional); `PREVIOUS_RELEASE` (optional), the release before `VERSION`, from which the server answers the oldest app release it serves |
 | [`publiractl/Dockerfile`](./publiractl/Dockerfile) | `server/cmd/publiractl` as `/app/publiractl`, the command that operates an install: `db migrate` over the `db/migrations` it carries, `db roles` over the `db/seeds/baseline` it carries, `db reseal`, which seals every stored secret again with the primary encryption key, every maintenance job an operator runs by hand (the worker schedules them as well), the `policy` and `retention` commands that change the platform policy and the retention defaults, the `smtp` commands that save and test the platform's SMTP settings, the `storage` commands that save and test the platform's object store, the `tenant` commands that create and manage a tenant, and the `webpush` commands that turn on Web Push; the command is the container arguments (`db migrate`, `db roles`, `job <kind>`) | none |
 | [`node/Dockerfile`](./node/Dockerfile) | Long-running Node.js services in `apps/*` that are not Next.js: package `@publira/${APP_NAME}`, path `apps/${APP_NAME}`, entry `dist/index.mjs` | `APP_NAME` (for example, `email-renderer`); `PORT` (default: `8080`) |
+| [`image-processor/Dockerfile`](./image-processor/Dockerfile) | `publira-image-processor` of [`image-server/`](../../image-server/README.md#the-service) as `/app/publira-image-processor`, the image processing service, with its native codecs linked in and the notices of their licenses in `/app/licenses` | none |
 | [`opensearch/Dockerfile`](./opensearch/Dockerfile) | OpenSearch with the `analysis-kuromoji`, `analysis-icu`, `analysis-nori`, and `analysis-smartcn` plugins, run by the `search` profile of the root `compose.yaml` and of `e2e/compose.yaml`, and by the Go integration tests | none |
 | [`elasticsearch/Dockerfile`](./elasticsearch/Dockerfile) | Elasticsearch as its official image ships it, with no plugin, run by the Go integration tests | none |
 | [`build.sh`](./build.sh) | Shared image build script behind the root package's `build:docker:*` commands | — |
@@ -70,14 +71,18 @@ docker run --rm publira/publiractl:local job purge-content-events
 docker build -f infra/docker/node/Dockerfile \
   --build-arg APP_NAME=email-renderer --build-arg PORT=8080 \
   -t publira/email-renderer:local .
+
+# Image processing service
+docker build -f infra/docker/image-processor/Dockerfile \
+  -t publira/image-processor:local .
 ```
 
 ### Base images
 
 | Stage | Image |
 | --- | --- |
-| Build | Debian 13 (trixie) image with the full toolchain (`node:*-trixie-slim` / `golang:*-trixie`) |
-| Runtime | distroless on Debian 13 (Web / Node: `nodejs*-debian13:nonroot`; publiractl: `static-debian13:nonroot`). The server image alone uses `debian:13.*-slim` plus a libvips built from its release with only the formats image delivery uses, the runtime packages of its libraries, and `libheif-plugin-aomenc` (CGO, for Manael; the plugin encodes AVIF). |
+| Build | Debian 13 (trixie) image with the full toolchain (`node:*-trixie-slim` / `golang:*-trixie` / `rust:*-trixie`) |
+| Runtime | distroless on Debian 13 (Web / Node: `nodejs*-debian13:nonroot`; publiractl: `static-debian13:nonroot`; image-processor: `cc-debian13:nonroot`). The server image alone uses `debian:13.*-slim` plus a libvips built from its release with only the formats image delivery uses, the runtime packages of its libraries, and `libheif-plugin-aomenc` (CGO, for Manael; the plugin encodes AVIF). |
 
 Every base image is pinned by digest under a tag that names its full version and OS release, and Renovate keeps both current.
 
@@ -91,6 +96,7 @@ Every base image is pinned by digest under a tag that names its full version and
 - Web: `PORT`, `HOSTNAME` (an image default is present), **`PUBLIRA_AUTH_SECRET` (required; at least 32 bytes; leaving it unset makes session-Cookie encryption and decryption throw)**, **`PUBLIRA_WEB_SERVICE_TOKEN` for web-admin and `PUBLIRA_PLATFORM_SERVICE_TOKEN` for web-platform (required; the server's value of the same name; without it, the app refuses to start)**, and the [`@publira/next-cache-handlers`](https://www.npmjs.com/package/@publira/next-cache-handlers) variables: `PNCH_REDIS_URL` (the server's `PUBLIRA_REDIS_URL` value) and `PNCH_CACHE_APP` (defaults to `APP_NAME` at build time), `PUBLIRA_REDIS_URL` for web-storefront (the server's value; the search page's rate limit counters, kept in each process alone without it), and `PUBLIRA_REVALIDATE_TOKEN` (the server's value)
 - Server: **`PUBLIRA_AUTH_JWT_SECRET`** (at least 32 bytes, required for `server` and for any `worker` hosting the `outbox` queue. Give both the same value), and the `PUBLIRA_*_DB_URL` of the roles each process connects as. The binary configures its listeners; the `EXPOSE` lines are documentation metadata.
 - Node: `PORT` (default: 8080) and, for the email renderer, `PUBLIRA_EMAIL_RENDERER_HOST` (default: `0.0.0.0`). The email renderer has no external dependencies, so it requires no other variables.
+- Image processor: none is required. [`image-server/README.md`](../../image-server/README.md#environment-variables) lists what it reads; it listens on `8090` by default.
 
 See each service's README and Dockerfile comments for details.
 
@@ -111,10 +117,10 @@ Run from the repository root with pnpm, Docker Engine, and Buildx available. The
 
 ### Representative images (routine verification)
 
-The four primary build paths for Issues and CI are the following representatives, one for each role:
+The primary build paths for Issues and CI are the following representatives, one for each role:
 
 ```bash
-# All at once (web-storefront / publira / publiractl / email-renderer)
+# All at once (web-storefront / publira / publiractl / email-renderer / image-processor)
 pnpm verify:docker
 
 # Or individually
@@ -122,6 +128,7 @@ PUBLIRA_DOCKER_APP=web-storefront PUBLIRA_DOCKER_PORT=3000 pnpm build:docker:web
 pnpm build:docker:server
 pnpm build:docker:publiractl
 PUBLIRA_DOCKER_APP=email-renderer PUBLIRA_DOCKER_PORT=8080 pnpm build:docker:node
+pnpm build:docker:image-processor
 ```
 
 Runtime smoke tests for distroless images without external dependencies:
@@ -129,9 +136,10 @@ Runtime smoke tests for distroless images without external dependencies:
 ```bash
 PUBLIRA_DOCKER_APP=web-storefront PUBLIRA_DOCKER_PORT=3000 pnpm smoke:docker:web
 PUBLIRA_DOCKER_APP=email-renderer PUBLIRA_DOCKER_PORT=8080 pnpm smoke:docker:node
+pnpm smoke:docker:image-processor
 ```
 
-`smoke:web` checks that the image carries no `sharp` or `@img/*` package, that `/livez` answers, and that `/_next/image` answers 404; `smoke:node` checks the response bodies of both `/livez` and `/readyz`. `smoke:publiractl` brings up its own PostgreSQL, on the image `PUBLIRA_TEST_POSTGRES_IMAGE` names when that is set, such as `postgres:19-alpine` for the other major a release is tested against. The server image needs the database and object storage as well, so its runtime check is `pnpm smoke:deploy` (see [`infra/deploy/README.md`](../deploy/README.md)), which runs every image together and has image delivery resize an image through libvips.
+`smoke:web` checks that the image carries no `sharp` or `@img/*` package, that `/livez` answers, and that `/_next/image` answers 404; `smoke:node` checks the response bodies of both `/livez` and `/readyz`; `smoke:image-processor` has the service convert a JPEG to WebP and to AVIF, and checks that the image carries its license notices. `smoke:publiractl` brings up its own PostgreSQL, on the image `PUBLIRA_TEST_POSTGRES_IMAGE` names when that is set, such as `postgres:19-alpine` for the other major a release is tested against. The server image needs the database and object storage as well, so its runtime check is `pnpm smoke:deploy` (see [`infra/deploy/README.md`](../deploy/README.md)), which runs every image together and has image delivery resize an image through libvips.
 
 ### All images (before release or after large Dockerfile changes)
 
@@ -174,10 +182,13 @@ Why a pull request builds only the representatives of the roles it touches: [`AG
 | server | `publira` | `server/**`, `infra/docker/server/**` |
 | publiractl | `publiractl` | `server/**`, `infra/docker/publiractl/**` |
 | node | `email-renderer` | `apps/email-renderer/**`, `packages/**`, `locales/**`, lockfile / turbo, `infra/docker/node/**` |
+| image-processor | `image-processor`, on amd64 and on arm64 | `image-server/**`, `proto/publira/image/**`, `LICENSE`, `infra/docker/image-processor/**` |
+
+The image-processor job runs on a runner of each architecture, because the codecs it compiles have assembly of their own for each. Every other job runs on amd64.
 
 Changes under `server/**` build the server and publiractl representatives because they share modules. `locales/**` is used by web and node because `@publira/i18n/catalog` and `@publira/email-templates` bundle repository-root message catalogs through relative imports.
 
-Implementation: the `docker` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Job planning: [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), which turns path-filter results into the Docker matrix. The local commands are the same: `pnpm build:docker:web|server|publiractl|node` (Web then runs `pnpm smoke:docker:web`, and Node then runs `pnpm smoke:docker:node`).
+Implementation: the `docker` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). Job planning: [`scripts/ci-plan-jobs.sh`](../../scripts/ci-plan-jobs.sh), which turns path-filter results into the Docker matrix. The local commands are the same: `pnpm build:docker:web|server|publiractl|node|image-processor` (each but the server then runs its `pnpm smoke:docker:*`).
 
 Like other jobs, `Docker / <target>` can be skipped by its path filter. The only required check in the branch ruleset is the final aggregation job **`Summary`** (shown as `CI / Summary` in the UI); skipped intermediate jobs count as success.
 
@@ -207,6 +218,7 @@ Use these steps when a `Docker / <target>` job or local `pnpm build:docker:*` fa
    | `turbo prune` / `pnpm install` failure | Lockfile inconsistency, workspace name, or incorrect `APP_NAME` |
    | `pnpm turbo run build` failure | An application build error; first run `pnpm build --filter @publira/<app>` on the host |
    | `go build` failure | A `server/` compile error; first run `pnpm build:server` |
+   | `licenses.sh`: `carries no license file` | A new crate was published without its license file and names a license the Rust toolchain has no text of; replace the crate, or have the script write its notice |
    | Base pull failure / digest | Registry, digest update, or a missed Renovate PR |
    | Web smoke (`/livez`) only | Entrypoint path, `PORT`, or standalone output (the image build succeeded) |
    | Node smoke: `Cannot find package` | A runtime dependency is in `devDependencies` / `peerDependencies`, not `dependencies`, so `pnpm install --prod` omits it |

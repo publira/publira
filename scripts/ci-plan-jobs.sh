@@ -7,7 +7,7 @@
 #   FILTER_FORMAT, FILTER_CHECK, FILTER_CHECK_DOCS, FILTER_LINT_GO, FILTER_LINT_RUST, FILTER_SCAN_GO, FILTER_SCAN_DEPENDENCIES, FILTER_TEST_GO, FILTER_TEST_GO_DOCS, FILTER_TEST_RUST, FILTER_TEST_TS, FILTER_TEST_BASH, FILTER_TEST_DB_MIGRATIONS, FILTER_TEST_MOBILE, FILTER_TEST_MOBILE_E2E, FILTER_TEST_MOBILE_IOS, FILTER_TEST_E2E,
 #   FILTER_TEST_E2E_SEARCH, FILTER_TEST_RESTORE, FILTER_TEST_RESTORE_DOCS, FILTER_TEST_BOOTSTRAP, FILTER_TEST_ROUTING, FILTER_TEST_DEPLOY, FILTER_TEST_UPGRADE,
 #   FILTER_TEST_UPGRADE_DOCS, FILTER_BUILD
-#   FILTER_DOCKER_WEB, FILTER_DOCKER_SERVER, FILTER_DOCKER_PUBLIRACTL, FILTER_DOCKER_NODE, FILTER_DOCKER_CORE
+#   FILTER_DOCKER_WEB, FILTER_DOCKER_SERVER, FILTER_DOCKER_PUBLIRACTL, FILTER_DOCKER_NODE, FILTER_DOCKER_IMAGE_PROCESSOR, FILTER_DOCKER_CORE
 #   GITHUB_OUTPUT (required)
 set -euo pipefail
 
@@ -28,18 +28,22 @@ flag() {
 }
 
 # Fixed matrix rows (JSON objects, no spaces needed for GITHUB_OUTPUT single-line).
-rep_web='{"role":"web","target":"web-storefront","port":"3000"}'
-rep_server='{"role":"server","target":"publira","port":""}'
-rep_publiractl='{"role":"publiractl","target":"publiractl","port":""}'
-rep_node='{"role":"node","target":"email-renderer","port":"8080"}'
+rep_web='{"role":"web","target":"web-storefront","port":"3000","arch":"amd64","runner":"ubuntu-26.04"}'
+rep_server='{"role":"server","target":"publira","port":"","arch":"amd64","runner":"ubuntu-26.04"}'
+rep_publiractl='{"role":"publiractl","target":"publiractl","port":"","arch":"amd64","runner":"ubuntu-26.04"}'
+rep_node='{"role":"node","target":"email-renderer","port":"8080","arch":"amd64","runner":"ubuntu-26.04"}'
 
-full_web_storefront='{"role":"web","target":"web-storefront","port":"3000"}'
-full_web_admin='{"role":"web","target":"web-admin","port":"4000"}'
-full_web_platform='{"role":"web","target":"web-platform","port":"4100"}'
-full_server='{"role":"server","target":"publira","port":""}'
-full_publiractl='{"role":"publiractl","target":"publiractl","port":""}'
-full_node_email_renderer='{"role":"node","target":"email-renderer","port":"8080"}'
-skip_row='{"role":"none","target":"skip","port":""}'
+full_web_storefront='{"role":"web","target":"web-storefront","port":"3000","arch":"amd64","runner":"ubuntu-26.04"}'
+full_web_admin='{"role":"web","target":"web-admin","port":"4000","arch":"amd64","runner":"ubuntu-26.04"}'
+full_web_platform='{"role":"web","target":"web-platform","port":"4100","arch":"amd64","runner":"ubuntu-26.04"}'
+full_server='{"role":"server","target":"publira","port":"","arch":"amd64","runner":"ubuntu-26.04"}'
+full_publiractl='{"role":"publiractl","target":"publiractl","port":"","arch":"amd64","runner":"ubuntu-26.04"}'
+full_node_email_renderer='{"role":"node","target":"email-renderer","port":"8080","arch":"amd64","runner":"ubuntu-26.04"}'
+# The image processing service compiles its native codecs, with the assembly
+# each architecture has of its own, so its one target builds on both.
+image_processor_amd64='{"role":"image-processor","target":"image-processor","port":"","arch":"amd64","runner":"ubuntu-26.04"}'
+image_processor_arm64='{"role":"image-processor","target":"image-processor","port":"","arch":"arm64","runner":"ubuntu-26.04-arm"}'
+skip_row='{"role":"none","target":"skip","port":"","arch":"amd64","runner":"ubuntu-26.04"}'
 
 join_json_array() {
   local first=1
@@ -96,6 +100,8 @@ case "${event}" in
       "${full_server}"
       "${full_publiractl}"
       "${full_node_email_renderer}"
+      "${image_processor_amd64}"
+      "${image_processor_arm64}"
     )
     ;;
   workflow_dispatch)
@@ -130,9 +136,11 @@ case "${event}" in
         "${full_server}"
         "${full_publiractl}"
         "${full_node_email_renderer}"
+        "${image_processor_amd64}"
+        "${image_processor_arm64}"
       )
     else
-      matrix_items=("${rep_web}" "${rep_server}" "${rep_publiractl}" "${rep_node}")
+      matrix_items=("${rep_web}" "${rep_server}" "${rep_publiractl}" "${rep_node}" "${image_processor_amd64}" "${image_processor_arm64}")
     fi
     ;;
   *)
@@ -167,12 +175,15 @@ case "${event}" in
         "${full_server}"
         "${full_publiractl}"
         "${full_node_email_renderer}"
+        "${image_processor_amd64}"
+        "${image_processor_arm64}"
       )
     else
       if flag FILTER_DOCKER_WEB; then matrix_items+=("${rep_web}"); fi
       if flag FILTER_DOCKER_SERVER; then matrix_items+=("${rep_server}"); fi
       if flag FILTER_DOCKER_PUBLIRACTL; then matrix_items+=("${rep_publiractl}"); fi
       if flag FILTER_DOCKER_NODE; then matrix_items+=("${rep_node}"); fi
+      if flag FILTER_DOCKER_IMAGE_PROCESSOR; then matrix_items+=("${image_processor_amd64}" "${image_processor_arm64}"); fi
     fi
     ;;
 esac
@@ -220,6 +231,7 @@ if ((${#matrix_items[@]} > 0)); then
     # shellcheck disable=SC2001
     role="$(sed -n 's/.*"role":"\([^"]*\)".*/\1/p' <<< "${item}")"
     target="$(sed -n 's/.*"target":"\([^"]*\)".*/\1/p' <<< "${item}")"
-    echo "  docker: ${role}/${target}"
+    arch="$(sed -n 's/.*"arch":"\([^"]*\)".*/\1/p' <<< "${item}")"
+    echo "  docker: ${role}/${target} (${arch})"
   done
 fi

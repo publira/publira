@@ -26,6 +26,15 @@
       matchPackageNames: ["ghcr.io/pnpm/pnpm", "pnpm"],
       matchUpdateTypes: ["digest", "patch", "minor", "major"],
     },
+    // The image-processor image is built in the official Rust image, on the
+    // toolchain CI tests with. The image is published some days after the
+    // release, so the toolchain can still arrive first.
+    {
+      groupName: "rust",
+      matchDatasources: ["docker", "rust-version"],
+      matchPackageNames: ["rust"],
+      matchUpdateTypes: ["digest", "patch", "minor", "major"],
+    },
     // CI tests every PostgreSQL major a release supports on a pin of its own,
     // and each pin moves within its major alone: proposed the next major, the
     // older pin would become a second copy of the newer one. Which majors are
