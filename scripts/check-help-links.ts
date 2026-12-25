@@ -19,6 +19,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { headingAnchors } from "./check-docs.ts";
+import { annotationCommand } from "./workflow-command.ts";
 
 const DOCS = "docs";
 
@@ -288,7 +289,7 @@ const checkConsole = async ({
   for (const problem of problems) {
     console.error(
       process.env.GITHUB_ACTIONS
-        ? `::error file=${anchorsPath}::${problem}`
+        ? annotationCommand("error", { file: anchorsPath, message: problem })
         : `${anchorsPath}: ${problem}`
     );
   }

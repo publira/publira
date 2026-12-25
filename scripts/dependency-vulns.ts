@@ -16,8 +16,9 @@
  *
  * The run also fails on an entry whose `ignoreUntil` date has passed, whether
  * or not the finding is still there, and on an ignore file that does not hold
- * to its shape. An entry no finding needs any more is a warning: the
- * vulnerability is gone, and the entry is left to delete.
+ * to its shape. A finding whose entry has expired is judged as if it had none.
+ * An entry no finding needs any more is a warning: the vulnerability is gone,
+ * and the entry is left to delete.
  *
  * With `--base`, the osv-scanner output for the lock files of the commit the
  * change goes onto, a finding fails only when the base does not carry it too:
@@ -33,8 +34,15 @@ import { parseArgs } from "node:util";
 import { parse } from "smol-toml";
 import type { TomlValue } from "smol-toml";
 
-import { isJsonObject, isJsonString } from "./json-value.ts";
+import { isJsonObject, isJsonString, stringField } from "./json-value.ts";
 import type { JsonObject, JsonValue } from "./json-value.ts";
+import { judgeEntries, printProblem, readEntries } from "./vuln-ignore.ts";
+import type {
+  EntryFields,
+  IgnoreEntry,
+  IgnoreFile,
+  Problem,
+} from "./vuln-ignore.ts";
 
 /** One advisory against one version of one package. */
 export interface Finding {
@@ -56,21 +64,6 @@ export interface Finding {
   readonly version: string;
 }
 
-/** One accepted finding in the ignore file. */
-export interface IgnoreEntry {
-  /** The last day the entry suppresses the finding, in UTC. */
-  readonly expires: Temporal.PlainDate;
-  readonly id: string;
-  /** Why the finding is accepted, and what lifts it. */
-  readonly reason: string;
-}
-
-export interface Problem {
-  /** The file the problem is in, when it is in the ignore file. */
-  readonly file?: string;
-  readonly message: string;
-}
-
 export interface Report {
   /** The findings below the severity the run fails on. */
   readonly below: readonly Finding[];
@@ -86,12 +79,6 @@ export const FAILING_SCORE = 7;
 const FAILING_RATINGS = new Set(["CRITICAL", "HIGH"]);
 
 const RATING_ORDER = ["LOW", "MODERATE", "HIGH", "CRITICAL"];
-
-const stringField = (object: JsonObject, key: string): string | undefined => {
-  const value = object[key];
-
-  return isJsonString(value) && value !== "" ? value : undefined;
-};
 
 const objects = (value: JsonValue | undefined): JsonObject[] =>
   Array.isArray(value) ? value.filter(isJsonObject) : [];
@@ -243,12 +230,6 @@ export const fails = (finding: Finding): boolean => {
   return finding.rating === undefined || FAILING_RATINGS.has(finding.rating);
 };
 
-/** What the ignore file holds, or the problems that keep it from being read. */
-export interface IgnoreFile {
-  readonly entries: readonly IgnoreEntry[];
-  readonly problems: readonly Problem[];
-}
-
 const ADVISORY_ID = /^[A-Z][A-Z0-9]*-[A-Za-z0-9-]+$/u;
 
 const ENTRY_KEYS = new Set(["id", "ignoreUntil", "reason"]);
@@ -269,66 +250,18 @@ const isText = (value: TomlValue | undefined): value is string =>
 const tomlString = (value: TomlValue | undefined): string | undefined =>
   isText(value) && value.trim() !== "" ? value.trim() : undefined;
 
-interface EntryReading {
-  readonly entry?: IgnoreEntry;
-  readonly messages: readonly string[];
-}
-
-/**
- * One `[[IgnoredVulns]]` table, or the problems with it: `label` names it in a
- * message when it has no usable `id`, and `seen` holds the IDs before it.
- */
-const readEntry = (
-  value: TomlValue,
-  label: string,
-  seen: ReadonlySet<string>
-): EntryReading => {
-  if (!isTable(value)) {
-    return { messages: [`${label} is not a table`] };
-  }
-
-  const id = tomlString(value.id);
-  const reason = tomlString(value.reason);
-  const until = value.ignoreUntil;
-  const expires = until instanceof Temporal.PlainDate ? until : undefined;
-  const name = id ?? label;
-  const messages: string[] = [];
-
-  if (id === undefined || !ADVISORY_ID.test(id)) {
-    messages.push(
-      `${label} needs an \`id\` naming the advisory, as GHSA-xxxx-xxxx-xxxx or CVE-YYYY-NNNN`
-    );
-  } else if (seen.has(id)) {
-    messages.push(`${id} is listed twice`);
-  }
-
-  if (reason === undefined) {
-    messages.push(`${name} needs a \`reason\` saying why it is accepted`);
-  }
-
-  if (expires === undefined) {
-    messages.push(
-      `${name} needs an \`ignoreUntil\` date, written as a bare TOML date: ignoreUntil = YYYY-MM-DD`
-    );
-  }
-
-  for (const key of Object.keys(value)) {
-    if (!ENTRY_KEYS.has(key)) {
-      messages.push(`${name} has \`${key}\`, which an entry does not take`);
-    }
-  }
-
-  if (
-    messages.length > 0 ||
-    id === undefined ||
-    reason === undefined ||
-    expires === undefined
-  ) {
-    return { messages };
-  }
-
-  return { entry: { expires, id, reason }, messages };
-};
+const readFields = (value: TomlValue): EntryFields | undefined =>
+  isTable(value)
+    ? {
+        expires:
+          value.ignoreUntil instanceof Temporal.PlainDate
+            ? value.ignoreUntil
+            : undefined,
+        id: tomlString(value.id),
+        reason: tomlString(value.reason),
+        unknownKeys: Object.keys(value).filter((key) => !ENTRY_KEYS.has(key)),
+      }
+    : undefined;
 
 /**
  * The entries of the ignore file, an osv-scanner configuration that holds
@@ -376,28 +309,17 @@ export const readIgnoreFile = (source: string, file: string): IgnoreFile => {
     return { entries: [], problems };
   }
 
-  const entries: IgnoreEntry[] = [];
-  const seen = new Set<string>();
+  const read = readEntries<TomlValue>(list, file, {
+    expiresNeeded:
+      "an `ignoreUntil` date, written as a bare TOML date: ignoreUntil = YYYY-MM-DD",
+    idNeeded:
+      "an `id` naming the advisory, as GHSA-xxxx-xxxx-xxxx or CVE-YYYY-NNNN",
+    idPattern: ADVISORY_ID,
+    kind: "a table",
+    read: readFields,
+  });
 
-  for (const [index, value] of list.entries()) {
-    const { entry, messages } = readEntry(value, `entry ${index + 1}`, seen);
-
-    if (entry !== undefined) {
-      entries.push(entry);
-    }
-
-    for (const message of messages) {
-      problems.push({ file, message });
-    }
-
-    const id = isTable(value) ? tomlString(value.id) : undefined;
-
-    if (id !== undefined) {
-      seen.add(id);
-    }
-  }
-
-  return { entries, problems };
+  return { entries: read.entries, problems: [...problems, ...read.problems] };
 };
 
 const describeSeverity = (finding: Finding): string => {
@@ -437,48 +359,33 @@ export interface EvaluateOptions {
 }
 
 /**
- * The findings held to the severity and to the ignore file's entries on
- * `today`. An entry suppresses its finding through the day it expires; from
- * the day after, it is an error whether or not the finding is still there.
- * A finding the base carries too, matched by package and advisory whatever
- * version either side resolves, is a warning.
+ * The findings held to the severity and to the entries of the ignore file that
+ * `judgeEntries` still counts on `today`. A finding the base carries too,
+ * matched by package and advisory whatever version either side resolves, is a
+ * warning.
  */
 export const evaluate = (
   findings: readonly Finding[],
   entries: readonly IgnoreEntry[],
   { base, file, today }: EvaluateOptions
 ): Report => {
-  const errors: Problem[] = [];
-  const warnings: Problem[] = [];
+  const judged = judgeEntries(entries, {
+    file,
+    today,
+    found: new Set(findings.flatMap(({ aliases }) => aliases)),
+    gone: "is no longer found",
+  });
+
+  const errors = [...judged.errors];
+  const warnings = [...judged.warnings];
   const ignored: Finding[] = [];
   const below: Finding[] = [];
   const carried = new Set(base?.flatMap(baseKeys));
-  const found = new Set(findings.flatMap(({ aliases }) => aliases));
-
-  const entryFor = (finding: Finding) =>
-    entries.find(({ id }) => finding.aliases.includes(id));
-
-  for (const entry of entries) {
-    if (Temporal.PlainDate.compare(entry.expires, today) < 0) {
-      errors.push({
-        file,
-        message: `${entry.id} expired on ${entry.expires}: fix it, or judge it again and set a new date. Accepted because: ${entry.reason}`,
-      });
-    } else if (!found.has(entry.id)) {
-      warnings.push({
-        file,
-        message: `${entry.id} is no longer found; delete its entry`,
-      });
-    }
-  }
+  const accepted = new Set(judged.active.map(({ id }) => id));
 
   for (const finding of findings) {
-    const entry = entryFor(finding);
-
-    if (entry !== undefined) {
-      if (Temporal.PlainDate.compare(entry.expires, today) >= 0) {
-        ignored.push(finding);
-      }
+    if (finding.aliases.some((alias) => accepted.has(alias))) {
+      ignored.push(finding);
     } else if (!fails(finding)) {
       below.push(finding);
     } else if (baseKeys(finding).some((key) => carried.has(key))) {
@@ -491,18 +398,6 @@ export const evaluate = (
   }
 
   return { below, errors, ignored, warnings };
-};
-
-const print = (level: "error" | "warning", problem: Problem): void => {
-  if (process.env.GITHUB_ACTIONS) {
-    const file = problem.file === undefined ? "" : ` file=${problem.file}`;
-
-    console.error(`::${level}${file}::${problem.message}`);
-  } else {
-    const file = problem.file === undefined ? "" : `${problem.file}: `;
-
-    console.error(`${level}: ${file}${problem.message}`);
-  }
 };
 
 const readOutput = (file: string, cwd: string): Finding[] =>
@@ -550,11 +445,11 @@ if (import.meta.main) {
   }
 
   for (const warning of report.warnings) {
-    print("warning", warning);
+    printProblem("warning", warning);
   }
 
   for (const error of [...problems, ...report.errors]) {
-    print("error", error);
+    printProblem("error", error);
   }
 
   if (problems.length > 0 || report.errors.length > 0) {

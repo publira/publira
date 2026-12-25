@@ -22,3 +22,13 @@ export const isJsonObject = (
 
 export const isJsonString = (value: JsonValue | undefined): value is string =>
   typeof value === "string";
+
+/** The string `object` holds under `key`, or `undefined` when none or empty. */
+export const stringField = (
+  object: JsonObject,
+  key: string
+): string | undefined => {
+  const value = object[key];
+
+  return isJsonString(value) && value !== "" ? value : undefined;
+};

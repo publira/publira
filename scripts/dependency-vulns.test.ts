@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  describe as describeFinding,
   evaluate,
   fails,
   readFindings,
   readIgnoreFile,
 } from "./dependency-vulns.ts";
-import type { Finding, IgnoreEntry } from "./dependency-vulns.ts";
+import type { Finding } from "./dependency-vulns.ts";
 import type { JsonObject, JsonValue } from "./json-value.ts";
+import type { IgnoreEntry } from "./vuln-ignore.ts";
 
 const FILE = "osv-scanner.toml";
 
@@ -382,34 +384,50 @@ describe("evaluate", () => {
     assert.equal(report.ignored.length, 1);
   });
 
-  it("fails on an expired entry, whether or not the finding is still there", () => {
+  it("fails on an expired entry, and on its finding while that is still there", () => {
     const expired = entry("GHSA-35jh-r3h4-6jhm", "2026-11-07");
+    const options = { file: FILE, today };
 
-    for (const findings of [[finding()], []]) {
-      const report = evaluate(findings, [expired], { file: FILE, today });
+    const expiry = {
+      file: FILE,
+      message:
+        "GHSA-35jh-r3h4-6jhm expired on 2026-11-07: fix it, or judge it again and set a new date. Accepted because: Accepted until the upgrade lands.",
+    };
 
-      assert.deepEqual(
-        report.errors.map(({ file, message }) => ({ file, message })),
-        [
-          {
-            file: FILE,
-            message:
-              "GHSA-35jh-r3h4-6jhm expired on 2026-11-07: fix it, or judge it again and set a new date. Accepted because: Accepted until the upgrade lands.",
-          },
-        ]
-      );
-      assert.deepEqual(report.ignored, []);
-    }
+    const report = evaluate([finding()], [expired], options);
+
+    assert.deepEqual(report.errors, [
+      expiry,
+      { message: describeFinding(finding()) },
+    ]);
+    assert.deepEqual(report.ignored, []);
+    assert.deepEqual(evaluate([], [expired], options).errors, [expiry]);
   });
 
-  it("fails on an expired entry for a finding below high", () => {
+  it("fails on an expired entry but only warns about its finding when the base carries it", () => {
     const report = evaluate(
-      [finding({ score: 5.3 })],
+      [finding()],
+      [entry("GHSA-35jh-r3h4-6jhm", "2026-11-07")],
+      { base: [finding()], file: FILE, today }
+    );
+
+    assert.equal(report.errors.length, 1);
+    assert.match(report.errors[0]?.message ?? "", /expired on 2026-11-07/u);
+    assert.equal(report.warnings.length, 1);
+  });
+
+  it("fails on an expired entry but not on its finding when that is below high", () => {
+    const low = finding({ score: 5.3 });
+
+    const report = evaluate(
+      [low],
       [entry("GHSA-35jh-r3h4-6jhm", "2026-11-07")],
       { file: FILE, today }
     );
 
     assert.equal(report.errors.length, 1);
+    assert.match(report.errors[0]?.message ?? "", /expired on 2026-11-07/u);
+    assert.deepEqual(report.below, [low]);
   });
 
   it("warns about an entry no finding needs any more", () => {

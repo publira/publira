@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { Base, IgnoreEntry, Scan } from "./image-vulns.ts";
+import type { Base, Scan } from "./image-vulns.ts";
 import {
   evaluate,
   readBase,
@@ -9,6 +9,7 @@ import {
   readScan,
   renderSummary,
 } from "./image-vulns.ts";
+import type { IgnoreEntry } from "./vuln-ignore.ts";
 
 const BASE_LAYER = `sha256:${"a".repeat(64)}`;
 const OWN_LAYER = `sha256:${"b".repeat(64)}`;
@@ -322,7 +323,7 @@ describe("evaluate", () => {
     );
   });
 
-  it("fails on an expired entry, whether or not the finding is still there", () => {
+  it("fails on an expired entry, and on its finding while that is still there", () => {
     const report = evaluate(
       [scanOf(vulnerability({ id: "CVE-2026-0002", layer: OWN_LAYER }))],
       [

@@ -28,6 +28,8 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 
+import { annotationCommand } from "./workflow-command.ts";
+
 const run = promisify(execFile);
 
 /** The comment that accepts a statement's lock, with the reason after it. */
@@ -533,7 +535,7 @@ const main = async () => {
 
       console.error(
         process.env.GITHUB_ACTIONS
-          ? `::error file=${path},line=${line}::${accept}`
+          ? annotationCommand("error", { line, file: path, message: accept })
           : `${path}:${line}: ${accept}`
       );
       failed = true;

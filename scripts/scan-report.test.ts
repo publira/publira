@@ -99,6 +99,15 @@ describe("buildReport", () => {
     assert.match(report.body, /Scanned `0123456789abcdef/u);
   });
 
+  it("keeps a finding of several lines in one list item", () => {
+    const { body } = buildReport(
+      results(found("a\n\n# b", "c"), clean),
+      OPTIONS
+    );
+
+    assert.ok(body.includes("- a\n  \n  # b\n- c"));
+  });
+
   it("starts the body with the marker and the fingerprint", () => {
     const report = buildReport(results(found("a"), clean), OPTIONS);
     const [first] = report.body.split("\n");
