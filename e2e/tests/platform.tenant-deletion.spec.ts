@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import { applyScenarioSql, querySql, runSql } from "../src/db";
-import { fillField } from "../src/forms";
+import { FORBIDDEN_MESSAGE, fillField } from "../src/forms";
 import {
   signInAsPlatformOperator,
   signInAsSeedPlatformSuperAdmin,
@@ -13,6 +13,7 @@ import {
   DELETION_TENANT,
   TENANT_DELETION_SCENARIO,
 } from "../src/scenarios/tenant-deletion";
+import { serverActionAnswered } from "../src/server-action";
 import { WEB_PLATFORM_BASE_URL } from "../src/urls";
 
 const TENANT_PATH = `/tenants/${DELETION_TENANT.publicId}`;
@@ -39,6 +40,38 @@ const countTenantRows = (): number =>
       `SELECT count(*) FROM users WHERE tenant_id = '${DELETION_TENANT.id}'`
     )
   );
+
+/** Whether the tenant is marked for the worker to erase, as psql prints it. */
+const deletionRequested = (): string =>
+  querySql(
+    `SELECT deletion_requested_at IS NOT NULL FROM tenants WHERE public_id = '${DELETION_TENANT.publicId}'`
+  );
+
+/**
+ * Open **Delete tenant**'s dialog with the tenant's name typed into it, and
+ * answer its confirming control.
+ */
+const openDeletion = async (page: Page) => {
+  await page
+    .getByRole("button", { exact: true, name: "Delete tenant" })
+    .click();
+
+  // Named, since Confirm it's you opens beside it once the deletion is
+  // submitted.
+  const dialog = page.getByRole("dialog", {
+    name: `Delete ${DELETION_TENANT.name}?`,
+  });
+
+  await expect(dialog).toBeVisible();
+
+  return {
+    dialog,
+    confirm: dialog.getByRole("button", { exact: true, name: "Delete tenant" }),
+    nameField: dialog.getByRole("textbox", {
+      name: /^Type the tenant's name to confirm/u,
+    }),
+  };
+};
 
 const tenantRow = (page: Page) =>
   page.getByRole("row").filter({ hasText: DELETION_TENANT.name });
@@ -82,6 +115,37 @@ test.describe("deleting a tenant", () => {
         page.getByRole("button", { exact: true, name: "Delete tenant" })
       ).toHaveCount(0);
     });
+
+    // The page of a role that may not delete holds no form to send, so the
+    // dialog a Super admin opened is sent on this role's session.
+    test(`is refused to ${role} who sends it anyway`, async ({
+      browser,
+      page,
+    }) => {
+      await signInAsSeedPlatformSuperAdmin(page, TENANT_PATH);
+      const { confirm, nameField } = await openDeletion(page);
+      await fillField(nameField, DELETION_TENANT.name);
+      await expect(confirm).toBeEnabled();
+
+      const roleContext = await browser.newContext();
+      await signInAsPlatformOperator(
+        await roleContext.newPage(),
+        account,
+        TENANT_PATH
+      );
+      await page.context().clearCookies();
+      await page.context().addCookies(await roleContext.cookies());
+      await roleContext.close();
+
+      // Read from the answer rather than the screen: the page is rendered
+      // again for the role that sent the form, which takes the dialog away.
+      const answered = serverActionAnswered(page);
+      await confirm.click();
+      const answer = await answered;
+
+      expect(await answer.text()).toContain(FORBIDDEN_MESSAGE);
+      expect(deletionRequested()).toBe("f");
+    });
   }
 
   test("an Auditor reads the tenant's page without a way to change it", async ({
@@ -106,26 +170,7 @@ test.describe("deleting a tenant", () => {
     test.setTimeout(ERASURE_TIMEOUT + 60_000);
 
     await signInAsSeedPlatformSuperAdmin(page, TENANT_PATH);
-    await page
-      .getByRole("button", { exact: true, name: "Delete tenant" })
-      .click();
-
-    // Named, since Confirm it's you opens beside it once the deletion is
-    // submitted.
-    const dialog = page.getByRole("dialog", {
-      name: `Delete ${DELETION_TENANT.name}?`,
-    });
-
-    await expect(dialog).toBeVisible();
-
-    const nameField = dialog.getByRole("textbox", {
-      name: /^Type the tenant's name to confirm/u,
-    });
-
-    const confirm = dialog.getByRole("button", {
-      exact: true,
-      name: "Delete tenant",
-    });
+    const { confirm, dialog, nameField } = await openDeletion(page);
 
     // The name has to be typed exactly before the control opens.
     await expect(confirm).toBeDisabled();

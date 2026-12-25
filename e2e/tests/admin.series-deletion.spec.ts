@@ -22,7 +22,8 @@ const SEED_SERIES_PATH = "/series/SeedSERSAAA1";
  * Deleting a series from the end of its screen: a Tenant admin deletes one
  * that holds nothing by typing its title, a refused deletion keeps the dialog
  * open with the reason and the screen that holds it, and an Editor is offered
- * no control at all.
+ * no control at all. What a role is refused when it sends a write it is not
+ * offered is `admin.tenant-roles.spec.ts`.
  */
 test.describe("admin series deletion", () => {
   let createdSeriesIds: string[] = [];

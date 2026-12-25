@@ -26,7 +26,8 @@ const SEED_LABEL_PATH = `/labels/${SEED_CATALOG.labelPublicId}`;
  * Deleting a label from the end of its screen: a Tenant admin deletes one that
  * nothing refers to by typing its name, a refused deletion keeps the dialog
  * open with the reason and a link to the series list narrowed to the label,
- * and an Editor is offered no control at all.
+ * and an Editor is offered no control at all. What a role is refused when it
+ * sends a write it is not offered is `admin.tenant-roles.spec.ts`.
  */
 test.describe("admin label deletion", () => {
   let createdSeriesIds: string[] = [];

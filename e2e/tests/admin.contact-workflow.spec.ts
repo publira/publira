@@ -198,7 +198,8 @@ const submitThroughPublicApi = async (
  * handled, so every step reads it back from the screen rather than trusting
  * the toast. Reading and marking a single message on its own is
  * `admin.contact-inbox.spec.ts`; sending one from the public site is
- * `storefront.contact-form.spec.ts`.
+ * `storefront.contact-form.spec.ts`; and what a role is refused when it sends
+ * a write it is not offered is `admin.tenant-roles.spec.ts`.
  */
 test.describe("web-admin contact-message workflow between staff", () => {
   test.describe.configure({ mode: "serial" });

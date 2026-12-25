@@ -76,6 +76,39 @@ export const attachFiles = async (
 };
 
 /**
+ * Open the form `submit` belongs to when the console rendered it closed to the
+ * signed-in role, as that role could in the browser's developer tools, so that
+ * a spec can send the write the console does not offer and see what refuses it
+ * behind the form.
+ */
+export const openClosedForm = async (submit: Locator): Promise<void> => {
+  await submit.evaluate((button) => {
+    const form = button.closest("form");
+
+    if (!form) {
+      throw new TypeError("The submit control is outside a form.");
+    }
+
+    // The console closes a form from inside it, and a whole section of a
+    // screen by a fieldset around its forms.
+    const around = [...document.querySelectorAll("fieldset")].filter(
+      (fieldset) => fieldset.contains(form)
+    );
+
+    for (const control of [...form.elements, ...around]) {
+      control.removeAttribute("disabled");
+    }
+
+    // The stylesheet takes the control's pointer events away by this one.
+    delete button.dataset.disabled;
+  });
+};
+
+/** What a console answers a write the signed-in role may not make. */
+export const FORBIDDEN_MESSAGE =
+  "You do not have permission to perform this action. Go back or use an account that does.";
+
+/**
  * The status messages `scope` is showing. An `ActionForm` keeps its live region
  * on screen, empty, until its Action answers, so a bare `getByRole("status")`
  * also matches every form on the screen that has said nothing yet.

@@ -131,6 +131,8 @@ test.describe("web-admin reader sign-up", () => {
     expect(storedSetting()).toBe(`false|${MESSAGE}`);
   });
 
+  // What a role is refused when it sends a write it is not offered is
+  // `admin.tenant-roles.spec.ts`.
   test("an editor sees the closed sign-up read-only", async ({ page }) => {
     await openSettings(page, SIGN_UP_SETTINGS_EDITOR);
 

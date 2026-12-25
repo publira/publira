@@ -22,7 +22,8 @@ const SEED_CREATOR_PATH = `/creators/${SEED_CATALOG.creatorPublicId}`;
  * Deleting an Author from the end of their screen: a Tenant admin deletes one
  * that nothing refers to by typing their name, a refused deletion keeps the
  * dialog open with the reason and a link to the credits on the same screen,
- * and an Editor is offered no control at all.
+ * and an Editor is offered no control at all. What a role is refused when it
+ * sends a write it is not offered is `admin.tenant-roles.spec.ts`.
  */
 test.describe("admin author deletion", () => {
   let createdCreatorIds: string[] = [];

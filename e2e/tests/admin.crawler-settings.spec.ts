@@ -134,6 +134,8 @@ test.describe("web-admin crawler exclusions", () => {
     await expect.poll(() => pathValues(page)).toEqual(["/drafts"]);
   });
 
+  // What a role is refused when it sends a write it is not offered is
+  // `admin.tenant-roles.spec.ts`.
   test("an editor sees the saved exclusions read-only", async ({ page }) => {
     await openSettings(page, CRAWLER_SETTINGS_EDITOR);
 

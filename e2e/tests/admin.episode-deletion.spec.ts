@@ -43,7 +43,8 @@ const issueTicketToSeedMember = (episodePublicId: string): void => {
  * Deleting an episode from the end of its screen: a Tenant admin deletes one
  * nothing refers to by typing its title, a refused deletion keeps the dialog
  * open with the reason and the list that holds it, and an Editor is offered no
- * control at all.
+ * control at all. What a role is refused when it sends a write it is not
+ * offered is `admin.tenant-roles.spec.ts`.
  */
 test.describe("admin episode deletion", () => {
   let createdSeriesIds: string[] = [];
