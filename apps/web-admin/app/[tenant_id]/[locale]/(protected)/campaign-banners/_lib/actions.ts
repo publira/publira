@@ -2,6 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { encodePath } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -199,10 +200,14 @@ export const createCampaignBannerAction = async (
   // second one. A create whose image cannot be confirmed opens the banner's
   // cover image tab instead, which shows it has none and takes another upload.
   if (unconfirmedImageMessage(t, result.banner, "")) {
-    redirect(`/campaign-banners/${result.banner.publicId}?tab=eye-catch`);
+    redirect(
+      `${encodePath("campaign-banners", result.banner.publicId)}?tab=eye-catch`
+    );
   }
 
-  redirect(`/campaign-banners/${result.banner.publicId}?created=1`);
+  redirect(
+    `${encodePath("campaign-banners", result.banner.publicId)}?created=1`
+  );
 };
 
 /**

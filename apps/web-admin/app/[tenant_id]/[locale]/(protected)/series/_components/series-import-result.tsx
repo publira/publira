@@ -2,7 +2,7 @@
 
 import { Badge } from "@publira/ui-components/badge";
 import * as Table from "@publira/ui-components/table";
-import { formatCount } from "@publira/utils";
+import { encodePath, formatCount } from "@publira/utils";
 import Link from "next/link";
 
 import { useAdminLocale } from "#components/admin-locale-context";
@@ -53,7 +53,12 @@ export const SeriesImportResult = ({
               {row.episodePublicId ? (
                 <Link
                   className="underline"
-                  href={`/series/${seriesPublicId}/episodes/${row.episodePublicId}`}
+                  href={encodePath(
+                    "series",
+                    seriesPublicId,
+                    "episodes",
+                    row.episodePublicId
+                  )}
                 >
                   {row.title}
                 </Link>

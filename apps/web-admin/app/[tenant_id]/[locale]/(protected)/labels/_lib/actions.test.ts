@@ -93,7 +93,7 @@ const eyeCatchFormData = (fields: Record<string, string | File> = {}) => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
   formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
-  formData.set("label_public_id", "LABEL001");
+  formData.set("label_public_id", "SeedLABLAAA1");
   formData.set("clear_eye_catch_image", "0");
 
   for (const [name, value] of Object.entries(fields)) {
@@ -111,7 +111,7 @@ const variant = {
   fileSizeBytes: 1024n,
   height: 1200,
   label: "square_1200w",
-  url: "https://cdn.example.com/labels/LABEL001/square.webp",
+  url: "https://cdn.example.com/labels/SeedLABLAAA1/square.webp",
   variantType: "square",
   width: 1200,
 };
@@ -138,7 +138,7 @@ describe("label actions", () => {
         eyeCatchImageVariants: [],
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Renamed label",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -153,7 +153,7 @@ describe("label actions", () => {
     expect(mockUpdateLabel.mock.calls[0]?.[0]).toMatchObject({
       id: "018f0e6a-5000-7000-8000-000000000001",
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-SeedLABLAAA1");
     expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
   });
 
@@ -164,7 +164,7 @@ describe("label actions", () => {
         eyeCatchImageVariants: [],
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Renamed label",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -182,7 +182,7 @@ describe("label actions", () => {
         eyeCatchImageVariants: [],
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Renamed label",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -209,7 +209,7 @@ describe("label actions", () => {
         eyeCatchImageVariants: [variant],
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Renamed elsewhere",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -224,7 +224,7 @@ describe("label actions", () => {
       {
         id: "018f0e6a-5000-7000-8000-000000000001",
         image: { contentType: "image/png", data: new Uint8Array([1, 2, 3]) },
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
         tenantId: "TENANT001",
       },
       "en"
@@ -239,7 +239,7 @@ describe("label actions", () => {
         eyeCatchImageVariants: [],
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Monthly Novels",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -256,7 +256,7 @@ describe("label actions", () => {
       {
         id: "018f0e6a-5000-7000-8000-000000000001",
         image: null,
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
         tenantId: "TENANT001",
       },
       "en"
@@ -282,7 +282,7 @@ describe("label actions", () => {
         eyeCatchImageVariants: [],
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Monthly Novels",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -301,7 +301,7 @@ describe("label actions", () => {
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-SeedLABLAAA1");
   });
 
   it("an eye-catch that left the saved timestamp where it was reaches every list that shows the label", async () => {
@@ -311,7 +311,7 @@ describe("label actions", () => {
         eyeCatchImageVariants: [variant],
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Monthly Novels",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -333,7 +333,7 @@ describe("label actions", () => {
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-SeedLABLAAA1");
   });
 
   it("a name one character over the limit is refused as too long, not as missing", async () => {
@@ -373,7 +373,7 @@ describe("deleteLabelAction", () => {
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
     formData.set("label_id", LABEL_ID);
-    formData.set("label_public_id", "LABEL001");
+    formData.set("label_public_id", "SeedLABLAAA1");
     formData.set("name_confirmation", nameConfirmation);
 
     return formData;
@@ -384,7 +384,7 @@ describe("deleteLabelAction", () => {
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetLabelForTenant.mockResolvedValue({
-      label: { id: LABEL_ID, name: "Harbor Press", publicId: "LABEL001" },
+      label: { id: LABEL_ID, name: "Harbor Press", publicId: "SeedLABLAAA1" },
       ok: true,
     });
   });
@@ -411,7 +411,7 @@ describe("deleteLabelAction", () => {
       label: {
         id: "018f0e6a-5000-7000-8000-000000000002",
         name: "Harbor Press",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -482,7 +482,7 @@ describe("deleteLabelAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-LABEL001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-SeedLABLAAA1");
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith("/labels?deleted=1");
   });
@@ -617,7 +617,7 @@ describe("a write the request may not make", () => {
       label: {
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Harbor Press",
-        publicId: "LABEL001",
+        publicId: "SeedLABLAAA1",
       },
       ok: true,
     });
@@ -653,7 +653,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) => {
         const formData = renameFormData();
 
-        formData.set("label_public_id", "LABEL001");
+        formData.set("label_public_id", "SeedLABLAAA1");
         formData.set("name_confirmation", "Harbor Press");
 
         return await actions.deleteLabelAction(null, formData);

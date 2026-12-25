@@ -12,7 +12,12 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatCount, formatPercent, formatPlainDate } from "@publira/utils";
+import {
+  encodePath,
+  formatCount,
+  formatPercent,
+  formatPlainDate,
+} from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -210,7 +215,7 @@ const DropOffContent = async ({ params, searchParams }: DropOffPageProps) => {
     getTenantDisplayTimeZone(tenantId),
   ]);
 
-  const path = `/analytics/episodes/${series_id}/${episode_id}`;
+  const path = encodePath("analytics", "episodes", series_id, episode_id);
   const { from, to } = parsePeriodSearchParams(sp);
   const period = resolveAnalyticsPeriod({ from, to }, timeZone);
   const sort = parseSortSearchParams(sp, dropOffColumns, "page");

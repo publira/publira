@@ -5,7 +5,7 @@ import { Badge } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import { FormMessageRegion } from "@publira/ui-components/form-message";
-import { cn, formatDateTime } from "@publira/utils";
+import { cn, encodePath, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { useCallback, useOptimistic, useState, useTransition } from "react";
 import type { ReactNode } from "react";
@@ -170,7 +170,14 @@ const EpisodeLink = ({
   <div className="flex items-center gap-2">
     <LinkButton
       render={
-        <Link href={`/series/${seriesPublicId}/episodes/${episode.publicId}`} />
+        <Link
+          href={encodePath(
+            "series",
+            seriesPublicId,
+            "episodes",
+            episode.publicId
+          )}
+        />
       }
       variant="outline"
     >

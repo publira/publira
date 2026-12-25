@@ -11,7 +11,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
-import { formatDate } from "@publira/utils";
+import { encodePath, formatDate } from "@publira/utils";
 import {
   parseRouteParams,
   routeParamString,
@@ -361,7 +361,7 @@ const UserDetailContent = async ({
                 <li>
                   <Link
                     className="text-sm text-primary underline-offset-4 hover:underline"
-                    href={`/tenants/${user.tenantPublicId}`}
+                    href={encodePath("tenants", user.tenantPublicId)}
                   >
                     {user.tenantName || user.tenantPublicId}
                   </Link>

@@ -1,3 +1,4 @@
+import { encodePath } from "@publira/utils";
 import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
@@ -44,7 +45,7 @@ const membersPagePath = (
   }
 
   const query = search.toString();
-  const pathname = `/tenants/${encodeURIComponent(tenantId)}/members`;
+  const pathname = encodePath("tenants", tenantId, "members");
 
   return query ? `${pathname}?${query}` : pathname;
 };

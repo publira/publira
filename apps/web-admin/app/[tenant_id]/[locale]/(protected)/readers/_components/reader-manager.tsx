@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDate } from "@publira/utils";
+import { encodePath, formatDate } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -134,7 +134,7 @@ const ReaderListBody = ({
                 <ReaderIcon alt="" icon={reader.icon} size={32} />
                 <Link
                   className="font-medium underline-offset-4 hover:underline"
-                  href={`/readers/${reader.publicId}`}
+                  href={encodePath("readers", reader.publicId)}
                 >
                   {reader.name || reader.publicId}
                 </Link>

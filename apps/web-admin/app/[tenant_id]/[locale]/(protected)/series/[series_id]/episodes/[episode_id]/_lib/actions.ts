@@ -3,7 +3,7 @@
 import { getLocales } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { parseInstant, toInstantIsoString } from "@publira/utils";
+import { encodePath, parseInstant, toInstantIsoString } from "@publira/utils";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -63,6 +63,7 @@ import {
   nonNegativeIntFormSchema,
   optionalCropRectFormSchema,
   optionalTrimmedString,
+  requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
   spreadStartPageFormSchema,
@@ -97,10 +98,10 @@ const hiddenParamsSchema = async (locale: Locale) => {
     episodeId: requiredRecordId(
       t("admin.series.episodes.validation.episode_missing")
     ),
-    episodePublicId: requiredTrimmedString(
+    episodePublicId: requiredPublicId(
       t("admin.series.episodes.validation.episode_missing")
     ),
-    seriesPublicId: requiredTrimmedString(
+    seriesPublicId: requiredPublicId(
       t("admin.series.episodes.validation.series_missing")
     ),
     tenantId: requiredTrimmedString(
@@ -209,11 +210,11 @@ const reorderImagesSchema = async (locale: Locale) => {
     episodeId: requiredRecordId(
       t("admin.series.episodes.validation.sort_data_missing")
     ),
-    episodePublicId: requiredTrimmedString(
+    episodePublicId: requiredPublicId(
       t("admin.series.episodes.validation.sort_data_missing")
     ),
     orderedImageIds: jsonStringArrayFormSchema,
-    seriesPublicId: requiredTrimmedString(
+    seriesPublicId: requiredPublicId(
       t("admin.series.episodes.validation.sort_data_missing")
     ),
     tenantId: requiredTrimmedString(
@@ -367,7 +368,7 @@ export const updateEpisodeScheduleAction = async (
   updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
 
   redirect(
-    `/series/${parsed.data.seriesPublicId}/episodes/${parsed.data.episodePublicId}?schedule_updated=1`
+    `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?schedule_updated=1`
   );
 };
 
@@ -412,7 +413,7 @@ export const submitEpisodeForReviewAction = async (
   updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
 
   redirect(
-    `/series/${parsed.data.seriesPublicId}/episodes/${parsed.data.episodePublicId}?review_submitted=1`
+    `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?review_submitted=1`
   );
 };
 
@@ -495,7 +496,7 @@ export const decideEpisodeReviewAction = async (
   updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `/series/${parsed.data.seriesPublicId}/episodes/${parsed.data.episodePublicId}?${
+    `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?${
       decision === "approve" ? "review_approved" : "review_returned"
     }=1`
   );
@@ -591,7 +592,7 @@ export const updateEpisodeTitleAction = async (
 
   redirect(
     translationEditPath(
-      `/series/${seriesPublicId}/episodes/${episodePublicId}`,
+      encodePath("series", seriesPublicId, "episodes", episodePublicId),
       translationLocale,
       "title_updated"
     )
@@ -652,7 +653,7 @@ export const deleteEpisodeTranslationAction = async (
 
   redirect(
     translationEditPath(
-      `/series/${seriesPublicId}/episodes/${episodePublicId}`,
+      encodePath("series", seriesPublicId, "episodes", episodePublicId),
       undefined,
       "translation_deleted"
     )
@@ -758,7 +759,7 @@ export const deleteEpisodeAction = async (
   updateTag(volumesCacheTag(tenantId, seriesId));
   updateTag(promotionCodesCacheTag(tenantId));
 
-  redirect(`/series/${seriesPublicId}/episodes?deleted=1`);
+  redirect(`${encodePath("series", seriesPublicId, "episodes")}?deleted=1`);
 };
 
 const pricingFormSchema = async (locale: Locale) => {
@@ -879,7 +880,7 @@ export const updateEpisodePricingAction = async (
   updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `/series/${seriesPublicId}/episodes/${episodePublicId}?pricing_updated=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?pricing_updated=1`
   );
 };
 
@@ -937,7 +938,7 @@ export const updateEpisodeAvailabilityAction = async (
   updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `/series/${seriesPublicId}/episodes/${episodePublicId}?availability_updated=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?availability_updated=1`
   );
 };
 
@@ -1005,7 +1006,7 @@ export const updateEpisodePurchaseAvailabilityAction = async (
   updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
-    `/series/${seriesPublicId}/episodes/${episodePublicId}?purchase_availability_updated=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?purchase_availability_updated=1`
   );
 };
 
@@ -1100,7 +1101,7 @@ export const updateEpisodeLayoutAction = async (
   updateTag(episodeCacheTag(parsed.data.tenantId, episodeId));
 
   redirect(
-    `/series/${seriesPublicId}/episodes/${episodePublicId}?layout_updated=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?layout_updated=1`
   );
 };
 
@@ -1147,7 +1148,7 @@ export const replaceEpisodeCreditsAction = async (
   updateTag(episodesCacheTag(parsed.data.tenantId));
   updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
   redirect(
-    `/series/${parsed.data.seriesPublicId}/episodes/${parsed.data.episodePublicId}?credits_updated=1`
+    `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?credits_updated=1`
   );
 };
 
@@ -1514,7 +1515,7 @@ export const createEpisodeFreeWindowAction = async (
   updateTag(episodeFreeWindowsCacheTag(tenantId));
 
   redirect(
-    `/series/${seriesPublicId}/episodes/${episodePublicId}?free_window_created=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?free_window_created=1`
   );
 };
 
@@ -1629,7 +1630,7 @@ export const createEpisodeCampaignPriceAction = async (
   updateTag(episodeCampaignPricesCacheTag(tenantId));
 
   redirect(
-    `/series/${seriesPublicId}/episodes/${episodePublicId}?campaign_price_created=1`
+    `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?campaign_price_created=1`
   );
 };
 

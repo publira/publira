@@ -2,6 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { encodePath } from "@publira/utils";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -17,6 +18,7 @@ import {
   jsonRecordIdArrayFormSchema,
   optionalAbsoluteUrlFormSchema,
   optionalTrimmedString,
+  requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
@@ -158,7 +160,7 @@ export const createVolumeAction = async (
   const parsed = base
     .extend({
       ...details.shape,
-      seriesPublicId: requiredTrimmedString(
+      seriesPublicId: requiredPublicId(
         t("admin.series.volumes.validation.series_missing")
       ),
     })
@@ -201,7 +203,7 @@ export const createVolumeAction = async (
   updateTag(volumesCacheTag(tenantId, seriesId));
 
   redirect(
-    `/series/${seriesPublicId}/volumes/${result.volume.publicId}?created=1`
+    `${encodePath("series", seriesPublicId, "volumes", result.volume.publicId)}?created=1`
   );
 };
 

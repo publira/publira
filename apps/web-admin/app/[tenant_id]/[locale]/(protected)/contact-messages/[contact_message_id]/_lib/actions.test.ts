@@ -54,7 +54,7 @@ const staffNoteFormData = (staffNote: string) => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
   formData.set("contact_message_id", contactMessageId);
-  formData.set("public_id", "CONTACT0001");
+  formData.set("public_id", "SeedCNTCAAA1");
   formData.set("staff_note", staffNote);
 
   return formData;
@@ -64,7 +64,7 @@ const replyFormData = (body: string) => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
   formData.set("contact_message_id", contactMessageId);
-  formData.set("public_id", "CONTACT0001");
+  formData.set("public_id", "SeedCNTCAAA1");
   formData.set("body", body);
 
   return formData;
@@ -101,7 +101,7 @@ describe("updateContactMessageStaffNoteAction", () => {
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/contact-messages/CONTACT0001?note_saved=1"
+      "/contact-messages/SeedCNTCAAA1?note_saved=1"
     );
   });
 
@@ -116,7 +116,7 @@ describe("updateContactMessageStaffNoteAction", () => {
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/contact-messages/CONTACT0001?note_cleared=1"
+      "/contact-messages/SeedCNTCAAA1?note_cleared=1"
     );
   });
 
@@ -195,7 +195,7 @@ describe("replyToContactMessageAction", () => {
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/contact-messages/CONTACT0001?replied=1"
+      "/contact-messages/SeedCNTCAAA1?replied=1"
     );
   });
 
@@ -267,7 +267,7 @@ const messageFormData = () => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
   formData.set("contact_message_id", contactMessageId);
-  formData.set("public_id", "CONTACT0001");
+  formData.set("public_id", "SeedCNTCAAA1");
 
   return formData;
 };

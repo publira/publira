@@ -73,7 +73,7 @@ const READER_ID = "01920000-0000-7000-8000-000000000001";
 const readerForm = (): FormData => {
   const data = new FormData();
   data.set("tenant_id", "TENANT001");
-  data.set("public_id", "READER00001");
+  data.set("public_id", "SeedMMBRAAA1");
   data.set("reader_id", READER_ID);
 
   return data;
@@ -91,11 +91,11 @@ beforeEach(() => {
 
 describe("reader moderation actions", () => {
   it.each([
-    ["suspendReaderAction", "suspend", "/readers/READER00001?suspended=1"],
+    ["suspendReaderAction", "suspend", "/readers/SeedMMBRAAA1?suspended=1"],
     [
       "unsuspendReaderAction",
       "unsuspend",
-      "/readers/READER00001?unsuspended=1",
+      "/readers/SeedMMBRAAA1?unsuspended=1",
     ],
   ] as const)(
     "%s clears only the member list a staff account appears in",
@@ -164,7 +164,7 @@ describe("removeReaderIconAction", () => {
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/readers/READER00001?icon_removed=1"
+      "/readers/SeedMMBRAAA1?icon_removed=1"
     );
   });
 
@@ -209,7 +209,7 @@ describe("resetReaderMfaAction", () => {
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/readers/READER00001?mfa_removed=1"
+      "/readers/SeedMMBRAAA1?mfa_removed=1"
     );
   });
 
@@ -261,7 +261,7 @@ describe("setReaderBirthDateAction", () => {
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/readers/READER00001?birth_date_updated=1"
+      "/readers/SeedMMBRAAA1?birth_date_updated=1"
     );
   });
 

@@ -13,6 +13,7 @@ import {
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import {
+  encodePath,
   endOfDayIsoString,
   formatDate,
   startOfDayIsoString,
@@ -470,7 +471,7 @@ const UsersTableSection = async ({
               {user.tenantPublicId ? (
                 <Link
                   className="underline-offset-4 hover:underline"
-                  href={`/tenants/${user.tenantPublicId}`}
+                  href={encodePath("tenants", user.tenantPublicId)}
                 >
                   {user.tenantName || user.tenantPublicId}
                 </Link>
@@ -495,7 +496,7 @@ const UsersTableSection = async ({
                 fallback={<SkeletonButton className="w-38" size="sm" />}
               >
                 <LinkButton
-                  render={<Link href={`/users/${user.publicId}`} />}
+                  render={<Link href={encodePath("users", user.publicId)} />}
                   size="sm"
                   variant="outline"
                 >

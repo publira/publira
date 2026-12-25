@@ -4,6 +4,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -105,7 +106,7 @@ const GenreRow = ({
     <div className="flex flex-wrap items-start gap-2">
       <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
         <LinkButton
-          render={<Link href={`/genres/${genre.publicId}`} />}
+          render={<Link href={encodePath("genres", genre.publicId)} />}
           size="sm"
           variant="outline"
         >
@@ -126,7 +127,7 @@ const ReadOnlyGenreRow = ({ genre }: { genre: GenreListItem }) => (
     </div>
     <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
       <LinkButton
-        render={<Link href={`/genres/${genre.publicId}`} />}
+        render={<Link href={encodePath("genres", genre.publicId)} />}
         size="sm"
         variant="outline"
       >

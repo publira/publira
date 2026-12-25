@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import { encodePath } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -17,6 +18,7 @@ import {
   flagOneFormSchema,
   optionalCropRectFormSchema,
   optionalTrimmedString,
+  requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
@@ -87,7 +89,7 @@ const labelEyeCatchSchema = async (locale: Locale) => {
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
     eyeCatchImage: imageFile.optional(),
     id: requiredRecordId(t("admin.labels.validation.id_missing")),
-    publicId: requiredTrimmedString(t("admin.labels.validation.id_missing")),
+    publicId: requiredPublicId(t("admin.labels.validation.id_missing")),
     tenantId: requiredTrimmedString(
       t("admin.labels.validation.tenant_missing")
     ),
@@ -157,7 +159,7 @@ export const createLabelAction = async (
 
   updateTag(`labels-${tenantId}`);
 
-  redirect(`/labels/${result.label.publicId}?created=1`);
+  redirect(`${encodePath("labels", result.label.publicId)}?created=1`);
 };
 
 /** Drops every read that shows the label, its name included. */
@@ -310,7 +312,7 @@ const deleteLabelSchema = async (locale: Locale) => {
     id: requiredRecordId(t("admin.labels.validation.id_missing")),
     // Compared as it was typed, as the dialog compares it.
     nameConfirmation: z.string().catch(""),
-    publicId: requiredTrimmedString(t("admin.labels.validation.id_missing")),
+    publicId: requiredPublicId(t("admin.labels.validation.id_missing")),
     tenantId: requiredTrimmedString(
       t("admin.labels.validation.tenant_missing")
     ),

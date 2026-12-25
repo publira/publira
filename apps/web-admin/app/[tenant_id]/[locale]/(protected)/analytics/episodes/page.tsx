@@ -6,7 +6,12 @@ import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatCount, formatPercent, formatPlainDate } from "@publira/utils";
+import {
+  encodePath,
+  formatCount,
+  formatPercent,
+  formatPlainDate,
+} from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -284,7 +289,12 @@ const EpisodesContent = async ({
                   <Table.Cell className="font-medium">
                     <Link
                       className="underline-offset-4 hover:underline"
-                      href={`/analytics/episodes/${item.seriesPublicId}/${item.episodePublicId}`}
+                      href={encodePath(
+                        "analytics",
+                        "episodes",
+                        item.seriesPublicId,
+                        item.episodePublicId
+                      )}
                     >
                       {item.episodeTitle}
                     </Link>

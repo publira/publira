@@ -3,6 +3,7 @@ import { Badge } from "@publira/ui-components/badge";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import {
   cn,
+  encodePath,
   formatPlainDate,
   formatWeekdayName,
   WEEKDAY_NUMBERS,
@@ -80,7 +81,12 @@ const EntryLink = ({
 }) => (
   <Link
     className="grid min-w-0 gap-0.5 rounded-control px-1.5 py-1 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-    href={`/series/${episode.seriesPublicId}/episodes/${episode.episodePublicId}`}
+    href={encodePath(
+      "series",
+      episode.seriesPublicId,
+      "episodes",
+      episode.episodePublicId
+    )}
     prefetch={false}
   >
     <span className="line-clamp-2 text-xs break-words text-muted-foreground">

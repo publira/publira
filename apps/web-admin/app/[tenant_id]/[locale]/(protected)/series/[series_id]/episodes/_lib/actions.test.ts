@@ -128,7 +128,7 @@ const createEpisodeFormData = (): FormData => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
   formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
-  formData.set("series_public_id", "SERIES001");
+  formData.set("series_public_id", "SeedSERSAAA1");
   formData.set("title", "Episode title");
   formData.set("price", "0");
   formData.set("price_currency", "JPY");
@@ -174,7 +174,7 @@ describe("episode create actions", () => {
 
   it("creating an episode clears the dashboard tag so the new draft is counted at once", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -188,13 +188,13 @@ describe("episode create actions", () => {
     // The series' episode list now holds one more row.
     expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/EP001?created=1"
+      "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?created=1"
     );
   });
 
   it("goes on to a fresh form in the same series when asked for another", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -205,7 +205,7 @@ describe("episode create actions", () => {
     await createEpisodeAction(null, formData);
 
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/new?created=1"
+      "/series/SeedSERSAAA1/episodes/new?created=1"
     );
   });
 
@@ -227,6 +227,19 @@ describe("episode create actions", () => {
       ok: false,
     });
     expect(mockCreateEpisode).toHaveBeenCalledTimes(1);
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("refuses a series public ID that would lead to another screen", async () => {
+    const { createEpisodeAction } = await import("./actions");
+    const formData = createEpisodeFormData();
+    formData.set("series_public_id", "../settings");
+
+    await expect(createEpisodeAction(null, formData)).resolves.toMatchObject({
+      message: "Series ID is missing.",
+      ok: false,
+    });
+    expect(mockCreateEpisode).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
@@ -252,7 +265,7 @@ describe("episode create actions", () => {
   // rental price that rents it.
   it("creates an episode that is not rented while the rental price is blank", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -271,7 +284,7 @@ describe("episode create actions", () => {
 
   it("creates an episode rented below its price", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -295,7 +308,7 @@ describe("episode create actions", () => {
 
   it("creates a priced episode with the pages it opens before a purchase", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -314,7 +327,7 @@ describe("episode create actions", () => {
 
   it("creates a free episode with no preview, whatever the form posted", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -367,7 +380,7 @@ describe("episode create actions", () => {
 
   it("sends the empty availability as following the series", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -383,7 +396,7 @@ describe("episode create actions", () => {
 
   it("sends the surfaces an episode is created for", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -416,7 +429,7 @@ describe("episode create actions", () => {
 
   it("sends where an episode is created to be sold", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
 
@@ -449,7 +462,7 @@ describe("episode create actions", () => {
 
   it("sends a publication time that has already passed, which the server keeps until the episode has pages", async () => {
     mockCreateEpisode.mockResolvedValueOnce({
-      episode: { publicId: "EP001" },
+      episode: { publicId: "SeedEPSDAAA1" },
       ok: true,
     });
     const formData = createEpisodeFormData();
@@ -464,7 +477,7 @@ describe("episode create actions", () => {
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/EP001?created=1"
+      "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?created=1"
     );
   });
 
@@ -786,7 +799,7 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
       previousToken: "",
     });
     mockListAllCreators.mockResolvedValue({
-      creators: [{ id: "CREATOR001", name: "Example Author" }],
+      creators: [{ id: "SeedAUTHAAA1", name: "Example Author" }],
       nextToken: "",
       ok: true,
       previousToken: "",
@@ -803,7 +816,7 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
     );
 
     expect(result.creators).toEqual([
-      { id: "CREATOR001", name: "Example Author" },
+      { id: "SeedAUTHAAA1", name: "Example Author" },
     ]);
     expect(result.episodes).toEqual([
       {

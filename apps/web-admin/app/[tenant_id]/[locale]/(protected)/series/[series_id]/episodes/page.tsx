@@ -8,6 +8,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -234,7 +235,11 @@ const SeriesEpisodesChrome = async ({
           <Suspense fallback={null}>
             <TenantEditorOnly>
               <LinkButton
-                render={<Link href={`/series/${seriesId}/episodes/new`} />}
+                render={
+                  <Link
+                    href={encodePath("series", seriesId, "episodes", "new")}
+                  />
+                }
               >
                 <Message message="admin.series.episodes.new_action" />
               </LinkButton>
@@ -252,7 +257,7 @@ const SeriesEpisodesChrome = async ({
             </TenantEditorOnly>
           </Suspense>
           <LinkButton
-            render={<Link href={`/series/${seriesId}`} />}
+            render={<Link href={encodePath("series", seriesId)} />}
             variant="outline"
           >
             <Message message="admin.series.episodes.back_to_series" />
@@ -352,7 +357,11 @@ const SeriesEpisodesData = async ({
           {canEdit ? (
             <EmptyState.Actions>
               <LinkButton
-                render={<Link href={`/series/${seriesId}/episodes/new`} />}
+                render={
+                  <Link
+                    href={encodePath("series", seriesId, "episodes", "new")}
+                  />
+                }
               >
                 <Message message="admin.series.episodes.create_action" />
               </LinkButton>

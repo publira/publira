@@ -16,6 +16,7 @@ import {
   optionalSiteLinkFormSchema,
   optionalTrimmedString,
   recordIdListFormSchema,
+  requiredPublicId,
   requiredRecordId,
   requiredSiteLinkFormSchema,
   requiredTrimmedString,
@@ -39,6 +40,31 @@ describe("requiredRecordId", () => {
 
   it("rejects a blank, missing, or malformed value with the given message", () => {
     for (const value of ["", null, "SeedCMNTAAA1"]) {
+      expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
+        "Choose a record."
+      );
+    }
+  });
+});
+
+describe("requiredPublicId", () => {
+  const schema = requiredPublicId("Choose a record.");
+
+  it("trims and accepts twelve Base58 characters", () => {
+    expect(schema.parse(" SeedSERSAAA1 ")).toBe("SeedSERSAAA1");
+  });
+
+  it("rejects a value of any other shape with the given message", () => {
+    for (const value of [
+      "",
+      null,
+      "../settings",
+      "a?b=1&cdefgh",
+      "SeedSERSAAA",
+      "SeedSERSAAA12",
+      "SeedSERS0OIl",
+      "018f0e6a-1000-7000-8000-000000000001",
+    ]) {
       expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
         "Choose a record."
       );

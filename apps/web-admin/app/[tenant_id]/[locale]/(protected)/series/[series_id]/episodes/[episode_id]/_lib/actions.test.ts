@@ -178,8 +178,8 @@ vi.mock("#lib/tenant-timezone", () => ({
 const layoutFormData = (fields: Record<string, string>) => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
-  formData.set("series_public_id", "SERIES001");
-  formData.set("episode_public_id", "EP001");
+  formData.set("series_public_id", "SeedSERSAAA1");
+  formData.set("episode_public_id", "SeedEPSDAAA1");
   formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
 
   for (const [name, value] of Object.entries(fields)) {
@@ -244,7 +244,7 @@ describe("episode actions", () => {
     mockGetEpisode.mockResolvedValue({
       episode: {
         id: "018f0e6a-4000-7000-8000-000000000001",
-        publicId: "EP001",
+        publicId: "SeedEPSDAAA1",
       },
       ok: true,
     });
@@ -254,7 +254,7 @@ describe("episode actions", () => {
     mockGetEpisode.mockResolvedValueOnce({
       episode: {
         id: "018f0e6a-4000-7000-8000-000000000002",
-        publicId: "EP001",
+        publicId: "SeedEPSDAAA1",
       },
       ok: true,
     });
@@ -302,7 +302,7 @@ describe("episode actions", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/EP001?layout_updated=1"
+      "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?layout_updated=1"
     );
   });
 
@@ -424,7 +424,7 @@ describe("episode actions", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/EP001?availability_updated=1"
+      "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?availability_updated=1"
     );
   });
 
@@ -512,7 +512,7 @@ describe("episode actions", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/EP001?purchase_availability_updated=1"
+      "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?purchase_availability_updated=1"
     );
   });
 
@@ -580,8 +580,8 @@ describe("episode actions", () => {
   it("updating the publish schedule returns an error when a hidden parameter is missing", async () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("series_public_id", "SERIES001");
-    formData.set("episode_public_id", "EP001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("publish_at", "2026-06-01T10:00:00Z");
 
@@ -599,8 +599,8 @@ describe("episode actions", () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SERIES001");
-    formData.set("episode_public_id", "EP001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("publish_at", "not-a-date");
 
@@ -619,8 +619,8 @@ describe("episode actions", () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SERIES001");
-    formData.set("episode_public_id", "EP001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("publish_at", "2099-06-01T10:00:00Z");
 
@@ -642,7 +642,7 @@ describe("episode actions", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/EP001?schedule_updated=1"
+      "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?schedule_updated=1"
     );
   });
 
@@ -653,8 +653,8 @@ describe("episode actions", () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SERIES001");
-    formData.set("episode_public_id", "EP001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     // Zone-less wall clock, as posted by <input type="datetime-local">.
     formData.set("publish_at", "2099-06-01T10:00");
@@ -682,8 +682,8 @@ describe("episode actions", () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SERIES001");
-    formData.set("episode_public_id", "EP001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("publish_at", "2020-06-01T10:00:00Z");
 
@@ -698,7 +698,7 @@ describe("episode actions", () => {
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/EP001?schedule_updated=1"
+      "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?schedule_updated=1"
     );
   });
 
@@ -706,8 +706,8 @@ describe("episode actions", () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SERIES001");
-    formData.set("episode_public_id", "EP001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("publish_at", "2099-06-01");
 
@@ -724,8 +724,8 @@ describe("episode actions", () => {
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SERIES001");
-    formData.set("episode_public_id", "EP001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("ordered_image_ids", "not-json");
 
@@ -744,8 +744,8 @@ describe("episode actions", () => {
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SERIES001");
-    formData.set("episode_public_id", "EP001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("ordered_image_ids", JSON.stringify(["IMG1", "IMG2"]));
 
@@ -782,8 +782,8 @@ describe("episode actions", () => {
       const { reorderEpisodeImagesAction } = await import("./actions");
       const formData = new FormData();
       formData.set("tenant_id", "TENANT001");
-      formData.set("series_public_id", "SERIES001");
-      formData.set("episode_public_id", "EP001");
+      formData.set("series_public_id", "SeedSERSAAA1");
+      formData.set("episode_public_id", "SeedEPSDAAA1");
       formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
       formData.set("ordered_image_ids", JSON.stringify(["IMG1", "IMG2"]));
 
@@ -817,7 +817,7 @@ describe("episode actions", () => {
       "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes/EP001?credits_updated=1"
+      "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?credits_updated=1"
     );
   });
 
@@ -843,7 +843,7 @@ describe("episode actions", () => {
         "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?review_submitted=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?review_submitted=1"
       );
     });
 
@@ -889,7 +889,7 @@ describe("episode actions", () => {
       expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
       expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?review_approved=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?review_approved=1"
       );
     });
 
@@ -929,7 +929,7 @@ describe("episode actions", () => {
       );
       expect(mockApproveEpisode).not.toHaveBeenCalled();
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?review_returned=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?review_returned=1"
       );
     });
 
@@ -997,7 +997,7 @@ describe("episode actions", () => {
         "episode-free-windows-TENANT001"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?free_window_created=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?free_window_created=1"
       );
     });
 
@@ -1066,7 +1066,7 @@ describe("episode actions", () => {
         "episode-campaign-prices-TENANT001"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?campaign_price_created=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?campaign_price_created=1"
       );
     });
 
@@ -1166,7 +1166,7 @@ describe("episode actions", () => {
       expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
       expect(mockUpdateTag).toHaveBeenCalledWith("purchases-TENANT001");
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?title_updated=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?title_updated=1"
       );
     });
 
@@ -1228,7 +1228,7 @@ describe("episode actions", () => {
         "en"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?locale=en&title_updated=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?locale=en&title_updated=1"
       );
     });
 
@@ -1273,7 +1273,7 @@ describe("episode actions", () => {
       expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
       expect(mockUpdateTag).toHaveBeenCalledWith("purchases-TENANT001");
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?translation_deleted=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?translation_deleted=1"
       );
     });
 
@@ -1351,7 +1351,7 @@ describe("episode actions", () => {
         "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
-        "/series/SERIES001/episodes/EP001?pricing_updated=1"
+        "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?pricing_updated=1"
       );
     });
 
@@ -1885,7 +1885,7 @@ describe("episode eye-catch actions", () => {
     fileSizeBytes: 1024n,
     height: 3200,
     label: "portrait_2400w",
-    url: "https://cdn.example.com/episodes/EP001/3x4.webp",
+    url: "https://cdn.example.com/episodes/SeedEPSDAAA1/3x4.webp",
     variantType: "portrait",
     width: 2400,
   };
@@ -2054,7 +2054,7 @@ describe("episode eye-catch actions", () => {
     it("refuses an episode id that is not one", async () => {
       const { updateEpisodeEyeCatchAction } = await import("./actions");
       const formData = eyeCatchFormData({ eye_catch_image: image() });
-      formData.set("episode_id", "EP001");
+      formData.set("episode_id", "SeedEPSDAAA1");
 
       const result = await updateEpisodeEyeCatchAction(null, formData);
 
@@ -2263,7 +2263,7 @@ describe("renewEpisodePreviewUrlsAction", () => {
     const { renewEpisodePreviewUrlsAction } = await import("./actions");
 
     await expect(
-      renewEpisodePreviewUrlsAction("TENANT001", "EP001")
+      renewEpisodePreviewUrlsAction("TENANT001", "SeedEPSDAAA1")
     ).resolves.toEqual({});
     expect(mockRenewEpisodeImageUrls).not.toHaveBeenCalled();
   });
@@ -2296,7 +2296,7 @@ describe("deleteEpisodeAction", () => {
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockGetEpisode.mockResolvedValue({
-      episode: { id: episodeId, publicId: "EP001", title: "Chapter 1" },
+      episode: { id: episodeId, publicId: "SeedEPSDAAA1", title: "Chapter 1" },
       ok: true,
     });
   });
@@ -2321,7 +2321,7 @@ describe("deleteEpisodeAction", () => {
     mockGetEpisode.mockResolvedValueOnce({
       episode: {
         id: "018f0e6a-4000-7000-8000-000000000002",
-        publicId: "EP001",
+        publicId: "SeedEPSDAAA1",
         title: "Chapter 1",
       },
       ok: true,
@@ -2378,7 +2378,7 @@ describe("deleteEpisodeAction", () => {
     expect(mockUpdateTag).toHaveBeenCalledWith(`volumes-TENANT001-${seriesId}`);
     expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001/episodes?deleted=1"
+      "/series/SeedSERSAAA1/episodes?deleted=1"
     );
   });
 });
@@ -2452,7 +2452,7 @@ describe("a write the request may not make", () => {
     mockGetEpisode.mockResolvedValue({
       episode: {
         id: "018f0e6a-4000-7000-8000-000000000001",
-        publicId: "EP001",
+        publicId: "SeedEPSDAAA1",
         title: "Episode title",
       },
       ok: true,

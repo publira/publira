@@ -14,7 +14,7 @@ import {
 } from "#lib/auth-input";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import { requiredTrimmedString } from "#lib/form-schemas";
+import { requiredPublicId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import {
   adminMfaStatusCacheTag,
@@ -86,9 +86,7 @@ const parsePasskeyForm = async (
 
   const notFound = t("admin.settings.mfa.passkey_not_found");
 
-  const id = requiredTrimmedString(notFound, 64).safeParse(
-    formData.get("passkey_id")
-  );
+  const id = requiredPublicId(notFound).safeParse(formData.get("passkey_id"));
 
   if (!id.success) {
     return { message: notFound };

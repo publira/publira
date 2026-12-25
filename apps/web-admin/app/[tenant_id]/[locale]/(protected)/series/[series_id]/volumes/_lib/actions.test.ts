@@ -136,7 +136,7 @@ const createForm = (fields: Record<string, string> = {}) =>
   formData({
     price: "1200",
     price_currency: "JPY",
-    series_public_id: "SERIES001",
+    series_public_id: "SeedSERSAAA1",
     title: "Volume 1",
     ...fields,
   });
@@ -173,7 +173,7 @@ describe("createVolumeAction", () => {
     const { createVolumeAction } = await import("./actions");
 
     await expect(createVolumeAction(null, createForm())).rejects.toThrow(
-      "redirect:/series/SERIES001/volumes/VOLUME001?created=1"
+      "redirect:/series/SeedSERSAAA1/volumes/VOLUME001?created=1"
     );
     expect(mockCreateVolume).toHaveBeenCalledWith(
       {
@@ -206,6 +206,18 @@ describe("createVolumeAction", () => {
       expect.objectContaining({ currency: "USD", price: 999 }),
       "en"
     );
+  });
+
+  it("refuses a series public ID that would lead to another screen", async () => {
+    const { createVolumeAction } = await import("./actions");
+
+    await expect(
+      createVolumeAction(null, createForm({ series_public_id: "../settings" }))
+    ).resolves.toEqual({
+      message: "The series ID is missing.",
+      ok: false,
+    });
+    expect(mockCreateVolume).not.toHaveBeenCalled();
   });
 
   // A volume is never free, so the API would refuse it anyway.

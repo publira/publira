@@ -4,6 +4,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { encodePath } from "@publira/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -141,7 +142,9 @@ const CreatorListBody = async ({
               <div className="flex flex-wrap gap-2">
                 <Suspense fallback={<SkeletonButton className="w-40" />}>
                   <LinkButton
-                    render={<Link href={`/creators/${creator.publicId}`} />}
+                    render={
+                      <Link href={encodePath("creators", creator.publicId)} />
+                    }
                     variant="outline"
                   >
                     {canEdit ? (

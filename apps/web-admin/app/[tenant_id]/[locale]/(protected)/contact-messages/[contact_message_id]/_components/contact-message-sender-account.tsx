@@ -1,6 +1,7 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -49,7 +50,7 @@ export const ContactMessageSenderAccount = ({
       <div>
         <Suspense fallback={<SkeletonButton className="w-44" size="sm" />}>
           <LinkButton
-            href={`/readers/${senderPublicId}`}
+            href={encodePath("readers", senderPublicId)}
             rel="noopener"
             size="sm"
             target="_blank"

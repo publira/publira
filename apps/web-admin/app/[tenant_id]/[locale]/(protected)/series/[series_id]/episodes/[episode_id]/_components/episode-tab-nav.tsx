@@ -1,4 +1,5 @@
 import { SkeletonButton } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import { Suspense } from "react";
 
 import * as GroupNav from "#components/group-nav";
@@ -17,7 +18,7 @@ export const EpisodeTabNav = async ({
   seriesId,
 }: EpisodeTabNavProps) => {
   const t = await getMessages();
-  const episodePath = `/series/${seriesId}/episodes/${episodeId}`;
+  const episodePath = encodePath("series", seriesId, "episodes", episodeId);
 
   return (
     <GroupNav.Root aria-label={t("admin.series.episodes.tabs_aria")}>

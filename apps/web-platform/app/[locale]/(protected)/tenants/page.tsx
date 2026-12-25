@@ -11,7 +11,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime } from "@publira/utils";
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
@@ -209,7 +209,9 @@ const TenantsContent = async ({
                       fallback={<SkeletonButton className="w-38" size="sm" />}
                     >
                       <LinkButton
-                        render={<Link href={`/tenants/${tenant.publicId}`} />}
+                        render={
+                          <Link href={encodePath("tenants", tenant.publicId)} />
+                        }
                         size="sm"
                         variant="outline"
                       >

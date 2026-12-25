@@ -7,6 +7,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -102,7 +103,7 @@ const VolumeLoadError = ({
     </SectionError.Heading>
     <SectionError.Actions>
       <LinkButton
-        render={<Link href={`/series/${seriesPublicId}/volumes`} />}
+        render={<Link href={encodePath("series", seriesPublicId, "volumes")} />}
         variant="outline"
       >
         <Message message="admin.series.volumes.back_to_list" />
@@ -116,7 +117,7 @@ const EditVolumeBackLink = async ({ params }: EditVolumePageProps) => {
 
   return (
     <LinkButton
-      render={<Link href={`/series/${seriesPublicId}/volumes`} />}
+      render={<Link href={encodePath("series", seriesPublicId, "volumes")} />}
       variant="outline"
     >
       <Message message="admin.series.volumes.back_to_list" />

@@ -7,6 +7,7 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   parseRouteParams,
@@ -100,13 +101,13 @@ const NewEpisodeActions = async ({
   return (
     <div className="flex gap-2">
       <LinkButton
-        render={<Link href={`/series/${seriesId}/episodes`} />}
+        render={<Link href={encodePath("series", seriesId, "episodes")} />}
         variant="outline"
       >
         <Message message="admin.series.episodes.back_to_list" />
       </LinkButton>
       <LinkButton
-        render={<Link href={`/series/${seriesId}`} />}
+        render={<Link href={encodePath("series", seriesId)} />}
         variant="outline"
       >
         <Message message="admin.series.episodes.back_to_series" />

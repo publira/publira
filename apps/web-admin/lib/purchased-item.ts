@@ -1,3 +1,5 @@
+import { encodePath } from "@publira/utils";
+
 import type { AdminMessageAccessor } from "./messages";
 import type { PurchaseItem } from "./purchase";
 
@@ -38,16 +40,15 @@ export const purchasedItemLabel = (
  * the series.
  */
 export const purchasedItemHref = (purchase: PurchaseItem): string | null => {
-  const seriesHref = `/series/${purchase.seriesPublicId}`;
-  const { item } = purchase;
+  const { item, seriesPublicId } = purchase;
 
   switch (item.kind) {
     case "episode": {
-      return `${seriesHref}/episodes/${item.publicId}`;
+      return encodePath("series", seriesPublicId, "episodes", item.publicId);
     }
 
     case "volume": {
-      return `${seriesHref}/volumes/${item.publicId}`;
+      return encodePath("series", seriesPublicId, "volumes", item.publicId);
     }
 
     case "coin_pack": {
@@ -55,7 +56,7 @@ export const purchasedItemHref = (purchase: PurchaseItem): string | null => {
     }
 
     default: {
-      return seriesHref;
+      return encodePath("series", seriesPublicId);
     }
   }
 };

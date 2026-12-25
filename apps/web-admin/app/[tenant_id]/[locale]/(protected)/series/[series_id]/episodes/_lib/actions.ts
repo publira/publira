@@ -2,7 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { parseInstant, toInstantIsoString } from "@publira/utils";
+import { encodePath, parseInstant, toInstantIsoString } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -40,6 +40,7 @@ import {
   nonNegativeIntFormSchema,
   optionalRecordId,
   optionalTrimmedString,
+  requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
@@ -102,7 +103,7 @@ const createEpisodeSchema = async (locale: Locale) => {
     seriesId: requiredRecordId(
       t("admin.series.episodes.validation.series_missing")
     ),
-    seriesPublicId: requiredTrimmedString(
+    seriesPublicId: requiredPublicId(
       t("admin.series.episodes.validation.series_missing")
     ),
     tenantId: requiredTrimmedString(
@@ -277,12 +278,12 @@ export const createEpisodeAction = async (
   updateTag(episodesCacheTag(parsed.data.tenantId));
   updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
 
-  const episodesPath = `/series/${parsed.data.seriesPublicId}/episodes`;
+  const { afterCreate, seriesPublicId } = parsed.data;
 
   redirect(
-    parsed.data.afterCreate === AFTER_CREATE_ANOTHER
-      ? `${episodesPath}/new?created=1`
-      : `${episodesPath}/${result.episode.publicId}?created=1`
+    afterCreate === AFTER_CREATE_ANOTHER
+      ? `${encodePath("series", seriesPublicId, "episodes", "new")}?created=1`
+      : `${encodePath("series", seriesPublicId, "episodes", result.episode.publicId)}?created=1`
   );
 };
 

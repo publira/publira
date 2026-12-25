@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import { encodePath } from "@publira/utils";
 import { z } from "zod";
 
 import { getMessagesFor } from "./messages";
@@ -118,11 +119,16 @@ export const notificationHref = (
   payload: NotificationPayload
 ): string | undefined => {
   if (payload.series_id && payload.episode_id) {
-    return `/series/${payload.series_id}/episodes/${payload.episode_id}`;
+    return encodePath(
+      "series",
+      payload.series_id,
+      "episodes",
+      payload.episode_id
+    );
   }
 
   if (payload.series_id) {
-    return `/series/${payload.series_id}`;
+    return encodePath("series", payload.series_id);
   }
 
   return undefined;

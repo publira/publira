@@ -75,7 +75,7 @@ const readerOne = {
   id: readerId,
   linkedAt: "2026-09-01T00:00:00Z",
   name: "Reader One",
-  publicId: "READER001",
+  publicId: "SeedMMBRAAA1",
   status: "active",
 };
 
@@ -83,7 +83,7 @@ const formData = (fields: Record<string, string | File>): FormData => {
   const data = new FormData();
   data.set("tenant_id", "TENANT001");
   data.set("creator_id", creatorId);
-  data.set("creator_public_id", "CREATOR001");
+  data.set("creator_public_id", "SeedAUTHAAA1");
 
   for (const [name, value] of Object.entries(fields)) {
     data.set(name, value);
@@ -139,7 +139,9 @@ describe("linkCreatorAccountAction", () => {
       { creatorId, readerId, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("creator-TENANT001-CREATOR001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "creator-TENANT001-SeedAUTHAAA1"
+    );
   });
 
   it("asks for a reader before anything is sent", async () => {
@@ -196,7 +198,9 @@ describe("unlinkCreatorAccountAction", () => {
       { creatorId, readerId, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("creator-TENANT001-CREATOR001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "creator-TENANT001-SeedAUTHAAA1"
+    );
   });
 
   it("refuses a reader ID that is not one", async () => {
@@ -204,7 +208,7 @@ describe("unlinkCreatorAccountAction", () => {
 
     const result = await unlinkCreatorAccountAction(
       null,
-      formData({ reader_id: "READER001" })
+      formData({ reader_id: "SeedMMBRAAA1" })
     );
 
     expect(result).toEqual({
@@ -222,7 +226,7 @@ describe("deleteCreatorAction", () => {
   beforeEach(() => {
     mockGetCreator.mockResolvedValue({
       accounts: [],
-      creator: { id: creatorId, name: "Mina Sato", publicId: "CREATOR001" },
+      creator: { id: creatorId, name: "Mina Sato", publicId: "SeedAUTHAAA1" },
       ok: true,
     });
   });
@@ -247,7 +251,7 @@ describe("deleteCreatorAction", () => {
       creator: {
         id: "018f0e6a-2000-7000-8000-000000000002",
         name: "Mina Sato",
-        publicId: "CREATOR001",
+        publicId: "SeedAUTHAAA1",
       },
       ok: true,
     });
@@ -305,7 +309,9 @@ describe("deleteCreatorAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("creators-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("creator-TENANT001-CREATOR001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "creator-TENANT001-SeedAUTHAAA1"
+    );
     expect(mockRedirect).toHaveBeenCalledWith("/creators?deleted=1");
   });
 

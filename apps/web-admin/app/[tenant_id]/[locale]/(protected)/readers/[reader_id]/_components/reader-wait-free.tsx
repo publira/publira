@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -165,7 +165,7 @@ export const ReaderWaitFree = async ({
                 <Table.Cell>
                   <Link
                     className="font-medium underline-offset-4 hover:underline"
-                    href={`/series/${state.seriesPublicId}`}
+                    href={encodePath("series", state.seriesPublicId)}
                   >
                     {state.seriesTitle || state.seriesPublicId}
                   </Link>
@@ -184,7 +184,12 @@ export const ReaderWaitFree = async ({
                         <li className="grid gap-0.5" key={ticket.episodeId}>
                           <Link
                             className="underline-offset-4 hover:underline"
-                            href={`/series/${state.seriesPublicId}/episodes/${ticket.episodePublicId}`}
+                            href={encodePath(
+                              "series",
+                              state.seriesPublicId,
+                              "episodes",
+                              ticket.episodePublicId
+                            )}
                           >
                             {ticket.episodeTitle || ticket.episodePublicId}
                           </Link>

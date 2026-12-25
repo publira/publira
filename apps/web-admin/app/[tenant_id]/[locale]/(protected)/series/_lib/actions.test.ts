@@ -131,7 +131,7 @@ const eyeCatchFormData = (fields: Record<string, string | File> = {}) => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
   formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
-  formData.set("series_public_id", "SERIES001");
+  formData.set("series_public_id", "SeedSERSAAA1");
   formData.set("clear_eye_catch_image", "0");
 
   for (const [name, value] of Object.entries(fields)) {
@@ -191,7 +191,7 @@ describe("series actions", () => {
         isPublished: true,
         labelId: "018f0e6a-5000-7000-8000-000000000001",
         labelName: "Label",
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
         readingPeriodHours: 24,
         synopsis: "A synopsis",
         title: "Series title",
@@ -252,13 +252,13 @@ describe("series actions", () => {
       },
       "en"
     );
-    expect(mockRedirect).toHaveBeenCalledWith("/series/SERIES001?updated=1");
+    expect(mockRedirect).toHaveBeenCalledWith("/series/SeedSERSAAA1?updated=1");
   });
 
   it("updating the basics clears every read that shows the series' title", async () => {
     mockUpdateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001", title: "Renamed series" },
+      series: { publicId: "SeedSERSAAA1", title: "Renamed series" },
     });
 
     const { updateSeriesAction } = await import("./actions");
@@ -283,14 +283,14 @@ describe("series actions", () => {
     // The access ticket and purchase lists name the series each row belongs
     // to, and the promotion code list the series a code applies to.
     expect(mockUpdateTag.mock.calls).toEqual([
-      ["series-TENANT001-SERIES001"],
+      ["series-TENANT001-SeedSERSAAA1"],
       ["series-list-TENANT001"],
       ["tenant:TENANT001:dashboard"],
       ["access-tickets-TENANT001"],
       ["purchases-TENANT001"],
       ["promotion-codes-TENANT001"],
     ]);
-    expect(mockRedirect).toHaveBeenCalledWith("/series/SERIES001?updated=1");
+    expect(mockRedirect).toHaveBeenCalledWith("/series/SeedSERSAAA1?updated=1");
   });
 
   it("a basics save from a screen another save has moved past keeps the form with the refusal", async () => {
@@ -326,7 +326,7 @@ describe("series actions", () => {
   it("a basics save without a revision states none", async () => {
     mockUpdateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { updateSeriesAction } = await import("./actions");
@@ -360,7 +360,7 @@ describe("series actions", () => {
         isPublished: true,
         labelId: "018f0e6a-5000-7000-8000-000000000001",
         labelName: "Label",
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
         readingPeriodHours: 24,
         synopsis: "A synopsis",
         title: "Series title",
@@ -435,7 +435,7 @@ describe("series actions", () => {
         isPublished: true,
         labelId: "018f0e6a-5000-7000-8000-000000000001",
         labelName: "Label",
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
         readingPeriodHours: 24,
         synopsis: "A synopsis",
         title: "Series title",
@@ -469,7 +469,7 @@ describe("series actions", () => {
     expect(mockReadTenantTimeZone).toHaveBeenCalledWith("TENANT001");
     // The screen has no client-side refresh of its own, so clearing this tag is
     // what puts the saved series back on the page.
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
     // And clearing the list tag is what puts it back on `/series`, which reads
     // its rows from a cache entry the per-series tag does not reach.
     expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
@@ -529,7 +529,7 @@ describe("series actions", () => {
         isPublished: false,
         labelId: "018f0e6a-5000-7000-8000-000000000001",
         labelName: "Label",
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
         readingPeriodHours: 24,
         synopsis: "A synopsis",
         title: "Series title",
@@ -555,13 +555,13 @@ describe("series actions", () => {
 
     expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
-    expect(mockRedirect).toHaveBeenCalledWith("/series/SERIES001?created=1");
+    expect(mockRedirect).toHaveBeenCalledWith("/series/SeedSERSAAA1?created=1");
   });
 
   it("sends the classification the form posted", async () => {
     mockCreateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { createSeriesAction } = await import("./actions");
@@ -607,7 +607,7 @@ describe("series actions", () => {
   it("drops a weekday that is not one of the seven", async () => {
     mockCreateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { createSeriesAction } = await import("./actions");
@@ -673,7 +673,7 @@ describe("series actions", () => {
   it("sends the comment mode the series states", async () => {
     mockCreateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { createSeriesAction } = await import("./actions");
@@ -728,7 +728,7 @@ describe("series actions", () => {
   it("sends the surfaces the series is shown on", async () => {
     mockUpdateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { updateSeriesAction } = await import("./actions");
@@ -787,7 +787,7 @@ describe("series actions", () => {
       series: {
         eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
         eyeCatchImageVariants: [],
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
       },
     });
 
@@ -804,7 +804,7 @@ describe("series actions", () => {
       mode: "update",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
     expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
   });
 
@@ -814,7 +814,7 @@ describe("series actions", () => {
       series: {
         eyeCatchImageUpdatedAt: "2026-09-23T00:00:00Z",
         eyeCatchImageVariants: [{ url: "https://cdn.example.com/square.webp" }],
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
       },
     });
 
@@ -834,7 +834,7 @@ describe("series actions", () => {
       mode: "update",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
     expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
   });
 
@@ -847,7 +847,7 @@ describe("series actions", () => {
       series: {
         eyeCatchImageUpdatedAt: "2026-09-24T00:00:00Z",
         eyeCatchImageVariants: [{ url: "https://cdn.example.com/square.webp" }],
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
       },
     });
 
@@ -870,7 +870,7 @@ describe("series actions", () => {
       {
         id: "018f0e6a-2000-7000-8000-000000000001",
         image: { contentType: "image/png", data: new Uint8Array([1, 2, 3]) },
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
         tenantId: "TENANT001",
       },
       "en"
@@ -881,7 +881,7 @@ describe("series actions", () => {
   it("removing the cover image sends the ids and no image", async () => {
     mockSaveSeriesEyeCatchImage.mockResolvedValueOnce({
       ok: true,
-      series: { eyeCatchImageVariants: [], publicId: "SERIES001" },
+      series: { eyeCatchImageVariants: [], publicId: "SeedSERSAAA1" },
     });
 
     const { updateSeriesEyeCatchAction } = await import("./actions");
@@ -896,7 +896,7 @@ describe("series actions", () => {
       {
         id: "018f0e6a-2000-7000-8000-000000000001",
         image: null,
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
         tenantId: "TENANT001",
       },
       "en"
@@ -906,7 +906,7 @@ describe("series actions", () => {
   it("sends where the series' episodes are sold", async () => {
     mockUpdateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { updateSeriesAction } = await import("./actions");
@@ -964,7 +964,7 @@ describe("series actions", () => {
   it("sends the layout the series states, with the page turned into an index", async () => {
     mockUpdateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { updateSeriesAction } = await import("./actions");
@@ -1055,7 +1055,7 @@ describe("series actions", () => {
   it("sends the credit list the form posted, in the order it posted it", async () => {
     mockCreateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { createSeriesAction } = await import("./actions");
@@ -1221,7 +1221,7 @@ describe("series actions", () => {
   it("sends the bundle discount a new series takes off the rest of it", async () => {
     mockCreateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { createSeriesAction } = await import("./actions");
@@ -1285,7 +1285,7 @@ describe("updateSeriesWaitFreeSettingsAction", () => {
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
     formData.set("series_id", SERIES_ID);
-    formData.set("series_public_id", "SERIES001");
+    formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("recharge_hours", "23");
     formData.set("access_hours", "72");
     formData.set("excluded_latest_count", "1");
@@ -1335,7 +1335,7 @@ describe("updateSeriesWaitFreeSettingsAction", () => {
       `series-wait-free-TENANT001-${SERIES_ID}`
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001?wait_free_updated=1"
+      "/series/SeedSERSAAA1?wait_free_updated=1"
     );
   });
 
@@ -1441,7 +1441,7 @@ describe("updateSeriesFreeAfterSettingsAction", () => {
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
     formData.set("series_id", SERIES_ID);
-    formData.set("series_public_id", "SERIES001");
+    formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("days_after_publication", "30");
     formData.set("excluded_latest_count", "2");
 
@@ -1492,7 +1492,7 @@ describe("updateSeriesFreeAfterSettingsAction", () => {
       "episode-free-windows-TENANT001"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001?free_after_updated=1"
+      "/series/SeedSERSAAA1?free_after_updated=1"
     );
   });
 
@@ -1594,7 +1594,7 @@ describe("updateSeriesFreeAfterSettingsAction", () => {
 const deleteForm = (translationLocale: string): FormData => {
   const formData = new FormData();
   formData.set("tenant_id", "TENANT001");
-  formData.set("series_public_id", "SERIES001");
+  formData.set("series_public_id", "SeedSERSAAA1");
   formData.set("translation_locale", translationLocale);
 
   return formData;
@@ -1634,7 +1634,7 @@ describe("a series' title and synopsis per language", () => {
   it("saves the title and synopsis in the language of the tab the form is on, and returns to that tab", async () => {
     mockUpdateSeries.mockResolvedValueOnce({
       ok: true,
-      series: { publicId: "SERIES001" },
+      series: { publicId: "SeedSERSAAA1" },
     });
 
     const { updateSeriesAction } = await import("./actions");
@@ -1649,10 +1649,10 @@ describe("a series' title and synopsis per language", () => {
       }),
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
     expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001?locale=en&updated=1"
+      "/series/SeedSERSAAA1?locale=en&updated=1"
     );
   });
 
@@ -1671,7 +1671,7 @@ describe("a series' title and synopsis per language", () => {
   it("deletes one language's translation and opens the series on another", async () => {
     mockGetSeriesForTenant.mockResolvedValueOnce({
       ok: true,
-      series: { id: SERIES_ID, publicId: "SERIES001" },
+      series: { id: SERIES_ID, publicId: "SeedSERSAAA1" },
     });
     mockDeleteSeriesTranslation.mockResolvedValueOnce({ ok: true });
 
@@ -1682,7 +1682,7 @@ describe("a series' title and synopsis per language", () => {
     // the service credential.
     expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
     expect(mockGetSeriesForTenant).toHaveBeenCalledWith(
-      { publicId: "SERIES001", tenantId: "TENANT001" },
+      { publicId: "SeedSERSAAA1", tenantId: "TENANT001" },
       "en"
     );
     expect(mockDeleteSeriesTranslation).toHaveBeenCalledWith(
@@ -1692,7 +1692,7 @@ describe("a series' title and synopsis per language", () => {
     // The access tickets, the purchases, and the promotion codes name the
     // series in the title the deleted translation may have given them.
     expect(mockUpdateTag.mock.calls).toEqual([
-      ["series-TENANT001-SERIES001"],
+      ["series-TENANT001-SeedSERSAAA1"],
       ["series-list-TENANT001"],
       ["tenant:TENANT001:dashboard"],
       ["access-tickets-TENANT001"],
@@ -1700,7 +1700,7 @@ describe("a series' title and synopsis per language", () => {
       ["promotion-codes-TENANT001"],
     ]);
     expect(mockRedirect).toHaveBeenCalledWith(
-      "/series/SERIES001?translation_deleted=1"
+      "/series/SeedSERSAAA1?translation_deleted=1"
     );
   });
 
@@ -1709,7 +1709,7 @@ describe("a series' title and synopsis per language", () => {
   it("deletes the translation of the series the public id names, whatever record id the form also carries", async () => {
     mockGetSeriesForTenant.mockResolvedValueOnce({
       ok: true,
-      series: { id: SERIES_ID, publicId: "SERIES001" },
+      series: { id: SERIES_ID, publicId: "SeedSERSAAA1" },
     });
     mockDeleteSeriesTranslation.mockResolvedValueOnce({ ok: true });
 
@@ -1742,7 +1742,7 @@ describe("a series' title and synopsis per language", () => {
   it("keeps the screen with the API's wording when the delete is refused", async () => {
     mockGetSeriesForTenant.mockResolvedValueOnce({
       ok: true,
-      series: { id: SERIES_ID, publicId: "SERIES001" },
+      series: { id: SERIES_ID, publicId: "SeedSERSAAA1" },
     });
     mockDeleteSeriesTranslation.mockResolvedValueOnce({
       message:
@@ -1786,7 +1786,7 @@ describe("deleteSeriesAction", () => {
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
     formData.set("series_id", SERIES_ID);
-    formData.set("series_public_id", "SERIES001");
+    formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("title_confirmation", titleConfirmation);
 
     return formData;
@@ -1800,7 +1800,7 @@ describe("deleteSeriesAction", () => {
       ok: true,
       series: {
         id: SERIES_ID,
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
         title: "Sea Breeze and Letterpress",
       },
     });
@@ -1827,7 +1827,7 @@ describe("deleteSeriesAction", () => {
       ok: true,
       series: {
         id: "018f0e6a-2000-7000-8000-000000000002",
-        publicId: "SERIES001",
+        publicId: "SeedSERSAAA1",
         title: "Sea Breeze and Letterpress",
       },
     });
@@ -1902,7 +1902,7 @@ describe("deleteSeriesAction", () => {
       { id: SERIES_ID, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SERIES001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
     expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith(
       `series-wait-free-TENANT001-${SERIES_ID}`
@@ -2062,7 +2062,7 @@ describe("a write the request may not make", () => {
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
     formData.set("series_id", SERIES_ID);
-    formData.set("series_public_id", "SERIES001");
+    formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("id", SERIES_ID);
     formData.set("title", "Sea Breeze and Letterpress");
     formData.set("title_confirmation", "Sea Breeze and Letterpress");

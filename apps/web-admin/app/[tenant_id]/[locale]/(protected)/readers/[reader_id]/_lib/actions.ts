@@ -2,6 +2,7 @@
 
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { encodePath } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -14,6 +15,7 @@ import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   optionalTrimmedString,
+  requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
@@ -40,12 +42,8 @@ import { tenantMembersCacheTag } from "#lib/tenant-members";
 const readerActionSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
-  const target = requiredTrimmedString(
-    t("admin.readers.validation.target_missing")
-  );
-
   return z.object({
-    publicId: target,
+    publicId: requiredPublicId(t("admin.readers.validation.target_missing")),
     readerId: requiredRecordId(t("admin.readers.validation.target_missing")),
     tenantId: requiredTrimmedString(
       t("admin.readers.validation.tenant_missing")
@@ -61,7 +59,7 @@ const readerActionFormFields = {
 
 /** The reader's page, with the flash flag that raises its toast. */
 const readerPage = (publicId: string, flash: string): string =>
-  `/readers/${encodeURIComponent(publicId)}?${flash}=1`;
+  `${encodePath("readers", publicId)}?${flash}=1`;
 
 /**
  * Runs one moderation action and answers where to go next: the returned state

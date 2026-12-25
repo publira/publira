@@ -3,7 +3,7 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { StatusChip } from "@publira/ui-components/badge";
 import * as Identifier from "@publira/ui-components/identifier";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { cn, formatDateTime } from "@publira/utils";
+import { cn, encodePath, formatDateTime } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -144,7 +144,7 @@ export const ContactMessageDetail = async ({
           {contactMessage.senderPublicId ? (
             <Link
               className="underline-offset-4 hover:underline"
-              href={`/readers/${contactMessage.senderPublicId}`}
+              href={encodePath("readers", contactMessage.senderPublicId)}
             >
               {contactMessage.senderName || contactMessage.senderPublicId}
             </Link>

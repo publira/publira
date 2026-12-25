@@ -1,4 +1,5 @@
 import { SkeletonButton } from "@publira/ui-components/skeleton";
+import { encodePath } from "@publira/utils";
 import { Suspense } from "react";
 
 import * as GroupNav from "#components/group-nav";
@@ -18,7 +19,7 @@ export const GenreTabNav = async ({ current, genreId }: GenreTabNavProps) => {
       <Suspense fallback={<SkeletonButton className="w-36" />}>
         <GroupNav.Link
           current={current === "basic"}
-          href={`/genres/${genreId}`}
+          href={encodePath("genres", genreId)}
           size="md"
         >
           <Message message="admin.genres.basic_tab" />
@@ -27,7 +28,7 @@ export const GenreTabNav = async ({ current, genreId }: GenreTabNavProps) => {
       <Suspense fallback={<SkeletonButton className="w-32" />}>
         <GroupNav.Link
           current={current === "eye-catch"}
-          href={`/genres/${genreId}?tab=eye-catch`}
+          href={`${encodePath("genres", genreId)}?tab=eye-catch`}
           size="md"
         >
           <Message message="admin.genres.eye_catch_tab" />

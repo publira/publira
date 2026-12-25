@@ -4,7 +4,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatCount } from "@publira/utils";
+import { encodePath, formatCount } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -143,7 +143,9 @@ export const SubscriptionPlanList = ({
                 >
                   <LinkButton
                     render={
-                      <Link href={`/subscription-plans/${plan.publicId}`} />
+                      <Link
+                        href={encodePath("subscription-plans", plan.publicId)}
+                      />
                     }
                     size="sm"
                     variant="outline"

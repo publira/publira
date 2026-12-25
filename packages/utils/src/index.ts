@@ -10,6 +10,8 @@ export { cn } from "./cn";
 
 export { decodeBase64Url } from "./base64";
 
+export { encodePath } from "./encode-path";
+
 export {
   currentWeekday,
   DEFAULT_TIME_ZONE,
