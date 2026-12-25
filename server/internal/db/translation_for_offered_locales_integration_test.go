@@ -16,8 +16,8 @@ import (
 // of them: the reads join the translation, so a series answered with none would
 // drop out of the catalog.
 func TestTranslationForPrefersTheLocalesTheTenantOffers(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
