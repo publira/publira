@@ -256,7 +256,7 @@ gh release view vX.Y.Z --json tagName,isPrerelease,isDraft,url,body
 
   ```bash
   version=X.Y.Z
-  for name in publira publiractl web-storefront web-admin web-platform email-renderer; do
+  for name in publira publiractl web-storefront web-admin web-platform email-renderer image-processor; do
     token=$(curl -fsS "https://ghcr.io/token?scope=repository:publira/$name:pull" | jq -r .token)
     curl -fsS -H "Authorization: Bearer $token" -H 'Accept: application/vnd.oci.image.index.v1+json' \
       "https://ghcr.io/v2/publira/$name/manifests/$version" |

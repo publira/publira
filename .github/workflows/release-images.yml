@@ -44,9 +44,9 @@ jobs:
       revision: ${{ steps.revision.outputs.commit }}
     strategy:
       matrix:
-        # The names infra/deploy/compose.yaml composes as
-        # ${PUBLIRA_IMAGE_REGISTRY}/<name>:${PUBLIRA_IMAGE_TAG}, built with the
-        # arguments `pnpm verify:docker:full` passes.
+        # An image infra/deploy/compose.yaml runs has the name it composes as
+        # ${PUBLIRA_IMAGE_REGISTRY}/<name>:${PUBLIRA_IMAGE_TAG}. Each is built
+        # with the arguments `pnpm verify:docker:full` passes.
         image:
           - name: publira
             dockerfile: infra/docker/server/Dockerfile
@@ -72,8 +72,13 @@ jobs:
             dockerfile: infra/docker/node/Dockerfile
             args: "APP_NAME=email-renderer PORT=8080"
             version: false
-        # The publira image links libvips through CGO, which its Dockerfile
-        # does not cross-compile, so each architecture builds on a runner of
+          - name: image-processor
+            dockerfile: infra/docker/image-processor/Dockerfile
+            args: ""
+            version: false
+        # The publira image links libvips through CGO, and image-processor
+        # compiles its native codecs, neither of which their Dockerfiles
+        # cross-compile, so each architecture builds on a runner of
         # its own rather than under QEMU.
         arch:
           - name: amd64
@@ -226,6 +231,13 @@ jobs:
         env:
           SCAN_PATH: ${{ runner.temp }}/scan
         run: node scripts/image-vulns.ts infra/docker/trivy-ignore.json "${SCAN_PATH}"
+
+      # Trivy reads the crates of the image-processor binary, and has no
+      # advisory for the C and C++ releases build.rs links into it beside them.
+      # native.env of this commit is what the image was built from.
+      - name: Scan the native libraries
+        if: ${{ !cancelled() }}
+        run: pnpm scan:native-libraries
 
   publish:
     name: Publish

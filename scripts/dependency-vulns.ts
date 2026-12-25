@@ -2,16 +2,18 @@
  * The findings of `osv-scanner --format json` over the lock files, held to a
  * severity and to the findings a maintainer has accepted.
  * `scripts/check-dependency-vulns.sh` runs osv-scanner over `pnpm-lock.yaml`,
- * `mobile/pubspec.lock`, and `image-server/Cargo.lock` and passes its output
- * here; the `Scan / Dependencies` job runs that script.
+ * `mobile/pubspec.lock`, `image-server/Cargo.lock`, and the native releases
+ * `image-server/crates/native-sys/native.env` pins, and passes its output here;
+ * the `Scan / Dependencies` job runs that script.
  *
  *     node scripts/dependency-vulns.ts osv-scanner.toml head.json
  *     node scripts/dependency-vulns.ts osv-scanner.toml head.json --base base.json
+ *     node scripts/dependency-vulns.ts osv-scanner.toml native.json --critical
  *
  * A finding is one advisory against one version of one package. It fails the
  * run when its severity is high or critical: a CVSS score of 7.0 or more, or,
- * for an advisory that carries no score, a GitHub rating of `HIGH` or
- * `CRITICAL`. An advisory that carries neither cannot be shown to be below
+ * for an advisory that carries no score, a rating of `HIGH` or `CRITICAL`,
+ * GitHub's or OSS-Fuzz's. An advisory that carries neither cannot be shown to be below
  * that, so it fails as well. Every other finding is reported and passes.
  *
  * The run also fails on an entry whose `ignoreUntil` date has passed, whether
@@ -25,6 +27,10 @@
  * the change is held to what it brings, and an advisory published against a
  * package that already merged is a warning there rather than a failure of
  * every unrelated change to a lock file until someone deals with it.
+ *
+ * With `--critical`, for the part of the dependencies an image carries, only
+ * a critical finding fails, a score of 9.0 or more or a rating of `CRITICAL`,
+ * and an entry no finding needs is no warning: it may be for the other part.
  */
 
 import { readFileSync } from "node:fs";
@@ -56,7 +62,7 @@ export interface Finding {
   /** The lock file the package is in, relative to the working directory. */
   readonly lockfile: string;
   readonly packageName: string;
-  /** GitHub's rating, `LOW` to `CRITICAL`, when the advisory carries one. */
+  /** GitHub's or OSS-Fuzz's rating, `LOW` to `CRITICAL`, when there is one. */
   readonly rating: string | undefined;
   /** The highest CVSS base score of the advisory, when it carries one. */
   readonly score: number | undefined;
@@ -73,12 +79,20 @@ export interface Report {
   readonly warnings: readonly Problem[];
 }
 
-/** The CVSS base score from which a finding fails the run. */
-export const FAILING_SCORE = 7;
+/** The severity from which a finding fails the run. */
+export type Threshold = "critical" | "high";
 
-const FAILING_RATINGS = new Set(["CRITICAL", "HIGH"]);
+/** The CVSS base score each threshold starts at, and the ratings in it. */
+const FAILING = {
+  critical: { ratings: new Set(["CRITICAL"]), score: 9 },
+  high: { ratings: new Set(["CRITICAL", "HIGH"]), score: 7 },
+} as const satisfies Record<
+  Threshold,
+  { ratings: ReadonlySet<string>; score: number }
+>;
 
-const RATING_ORDER = ["LOW", "MODERATE", "HIGH", "CRITICAL"];
+// MODERATE is GitHub's word for what OSS-Fuzz calls MEDIUM.
+const RATING_ORDER = ["LOW", "MEDIUM", "MODERATE", "HIGH", "CRITICAL"];
 
 const objects = (value: JsonValue | undefined): JsonObject[] =>
   Array.isArray(value) ? value.filter(isJsonObject) : [];
@@ -109,21 +123,32 @@ const fixedVersionsOf = (
     .map((event) => stringField(event, "fixed"))
     .filter((fixed): fixed is string => fixed !== undefined);
 
-/** The highest of GitHub's ratings among the advisories, if any carries one. */
+/**
+ * The ratings of an advisory: GitHub's, on the advisory itself, and those of
+ * OSS-Fuzz, on each package it affects.
+ */
+const ratingsOf = (vulnerability: JsonObject): string[] =>
+  [
+    vulnerability.database_specific,
+    ...objects(vulnerability.affected).map(
+      (affected) => affected.ecosystem_specific
+    ),
+  ].flatMap((specific) => {
+    const rating = isJsonObject(specific)
+      ? stringField(specific, "severity")
+      : undefined;
+
+    return rating === undefined ? [] : [rating.toUpperCase()];
+  });
+
+/** The highest of the ratings of the advisories, if any carries one. */
 const highestRating = (vulnerabilities: readonly JsonObject[]) => {
   let highest: string | undefined;
 
-  for (const vulnerability of vulnerabilities) {
-    const specific = vulnerability.database_specific;
-
-    const rating = isJsonObject(specific)
-      ? stringField(specific, "severity")?.toUpperCase()
-      : undefined;
-
+  for (const rating of vulnerabilities.flatMap(ratingsOf)) {
     if (
-      rating !== undefined &&
-      (highest === undefined ||
-        RATING_ORDER.indexOf(rating) > RATING_ORDER.indexOf(highest))
+      highest === undefined ||
+      RATING_ORDER.indexOf(rating) > RATING_ORDER.indexOf(highest)
     ) {
       highest = rating;
     }
@@ -222,12 +247,17 @@ export const readFindings = (output: JsonValue, cwd: string): Finding[] => {
 };
 
 /** Whether the finding's severity is one the run fails on. */
-export const fails = (finding: Finding): boolean => {
+export const fails = (
+  finding: Finding,
+  threshold: Threshold = "high"
+): boolean => {
+  const failing = FAILING[threshold];
+
   if (finding.score !== undefined) {
-    return finding.score >= FAILING_SCORE;
+    return finding.score >= failing.score;
   }
 
-  return finding.rating === undefined || FAILING_RATINGS.has(finding.rating);
+  return finding.rating === undefined || failing.ratings.has(finding.rating);
 };
 
 const ADVISORY_ID = /^[A-Z][A-Z0-9]*-[A-Za-z0-9-]+$/u;
@@ -331,9 +361,15 @@ const describeSeverity = (finding: Finding): string => {
 };
 
 export const describe = (finding: Finding): string => {
+  // OSV gives the fix of a Git repository as a commit, not as a version.
+  const unfixed =
+    finding.ecosystem === "GIT"
+      ? "a fix would be named in the advisory"
+      : "no fixed version yet";
+
   const fix =
     finding.fixedVersions.length === 0
-      ? "no fixed version yet"
+      ? unfixed
       : `fixed in ${finding.fixedVersions.join(", ")}`;
 
   const summary = finding.summary === "" ? "" : `: ${finding.summary}`;
@@ -355,6 +391,11 @@ export interface EvaluateOptions {
   readonly base?: readonly Finding[];
   /** The ignore file, named in its problems. */
   readonly file: string;
+  /**
+   * `critical` when the findings are those of the part of the dependencies an
+   * image carries, `high` by default for those of all of them.
+   */
+  readonly threshold?: Threshold;
   readonly today: Temporal.PlainDate;
 }
 
@@ -367,7 +408,7 @@ export interface EvaluateOptions {
 export const evaluate = (
   findings: readonly Finding[],
   entries: readonly IgnoreEntry[],
-  { base, file, today }: EvaluateOptions
+  { base, file, threshold = "high", today }: EvaluateOptions
 ): Report => {
   const judged = judgeEntries(entries, {
     file,
@@ -377,7 +418,8 @@ export const evaluate = (
   });
 
   const errors = [...judged.errors];
-  const warnings = [...judged.warnings];
+  // An entry no critical finding of one part needs may be for another part.
+  const warnings = threshold === "critical" ? [] : [...judged.warnings];
   const ignored: Finding[] = [];
   const below: Finding[] = [];
   const carried = new Set(base?.flatMap(baseKeys));
@@ -386,7 +428,7 @@ export const evaluate = (
   for (const finding of findings) {
     if (finding.aliases.some((alias) => accepted.has(alias))) {
       ignored.push(finding);
-    } else if (!fails(finding)) {
+    } else if (!fails(finding, threshold)) {
       below.push(finding);
     } else if (baseKeys(finding).some((key) => carried.has(key))) {
       warnings.push({
@@ -406,14 +448,14 @@ const readOutput = (file: string, cwd: string): Finding[] =>
 if (import.meta.main) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { base: { type: "string" } },
+    options: { base: { type: "string" }, critical: { type: "boolean" } },
   });
 
   const [file, head] = positionals;
 
   if (file === undefined || head === undefined || positionals.length > 2) {
     console.error(
-      "usage: node scripts/dependency-vulns.ts <ignore-file> <osv-scanner.json> [--base <base osv-scanner.json>]"
+      "usage: node scripts/dependency-vulns.ts <ignore-file> <osv-scanner.json> [--base <base osv-scanner.json>] [--critical]"
     );
     process.exit(2);
   }
@@ -430,14 +472,17 @@ if (import.meta.main) {
     file
   );
 
+  const threshold = values.critical ? "critical" : "high";
+
   const report = evaluate(findings, entries, {
     base,
     file,
+    threshold,
     today: Temporal.Now.plainDateISO("UTC"),
   });
 
   for (const finding of report.below) {
-    console.log(`below high: ${describe(finding)}`);
+    console.log(`below ${threshold}: ${describe(finding)}`);
   }
 
   for (const finding of report.ignored) {
@@ -457,8 +502,10 @@ if (import.meta.main) {
   } else {
     const scope = base === undefined ? "" : " that the base does not carry";
 
+    const severity = values.critical ? "critical" : "high or critical";
+
     console.log(
-      `osv-scanner: no high or critical finding${scope} outside ${file} (${findings.length} found, ${report.below.length} below high, ${report.ignored.length} ignored)`
+      `osv-scanner: no ${severity} finding${scope} outside ${file} (${findings.length} found, ${report.below.length} below ${threshold}, ${report.ignored.length} ignored)`
     );
   }
 }

@@ -147,6 +147,32 @@ describe("readFindings", () => {
     assert.equal(found?.rating, "MODERATE");
   });
 
+  it("reads the rating OSS-Fuzz gives the package an advisory affects", () => {
+    const [found] = readFindings(
+      output([
+        {
+          groups: [{ aliases: [], ids: ["OSV-2023-1129"], max_severity: "" }],
+          package: {
+            ecosystem: "GIT",
+            name: "https://github.com/strukturag/libheif",
+            version: "v1.23.7",
+          },
+          vulnerabilities: [
+            {
+              affected: [{ ecosystem_specific: { severity: "MEDIUM" } }],
+              id: "OSV-2023-1129",
+            },
+          ],
+        },
+      ]),
+      CWD
+    );
+
+    assert.ok(found);
+    assert.equal(found.rating, "MEDIUM");
+    assert.equal(fails(found), false);
+  });
+
   it("keeps only the fixes of the scanned package", () => {
     const [found] = readFindings(
       output([
@@ -209,6 +235,26 @@ describe("fails", () => {
 
   it("fails an advisory with neither a score nor a rating", () => {
     assert.equal(fails(finding({ rating: undefined, score: undefined })), true);
+  });
+});
+
+describe("fails from critical", () => {
+  it("fails from a CVSS score of 9.0", () => {
+    assert.equal(fails(finding({ score: 9 }), "critical"), true);
+    assert.equal(fails(finding({ score: 8.9 }), "critical"), false);
+  });
+
+  it("falls back to the rating, and fails without one", () => {
+    for (const [rating, failing] of [
+      ["CRITICAL", true],
+      ["HIGH", false],
+      [undefined, true],
+    ] as const) {
+      assert.equal(
+        fails(finding({ rating, score: undefined }), "critical"),
+        failing
+      );
+    }
   });
 });
 
@@ -443,6 +489,30 @@ describe("evaluate", () => {
         message: "GHSA-35jh-r3h4-6jhm is no longer found; delete its entry",
       },
     ]);
+  });
+
+  it("holds a part of the dependencies to critical, without judging the entries of the rest", () => {
+    const report = evaluate(
+      [
+        finding(),
+        finding({ aliases: ["CVE-1"], id: "CVE-1", score: 9.8 }),
+        finding({ aliases: ["CVE-2"], id: "CVE-2", score: 9.8 }),
+      ],
+      [entry("CVE-2", "2026-11-30"), entry("CVE-3", "2026-11-30")],
+      { file: FILE, threshold: "critical", today }
+    );
+
+    assert.deepEqual(
+      report.below.map(({ id }) => id),
+      ["GHSA-35jh-r3h4-6jhm"]
+    );
+    assert.deepEqual(
+      report.ignored.map(({ id }) => id),
+      ["CVE-2"]
+    );
+    assert.equal(report.errors.length, 1);
+    assert.match(report.errors[0]?.message ?? "", /^CVE-1/u);
+    assert.deepEqual(report.warnings, []);
   });
 
   it("warns instead of failing on a finding the base carries too", () => {
