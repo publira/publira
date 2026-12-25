@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/ageverification"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/readguard"
 	"github.com/publira/publira/server/internal/requestmeta"
 	"github.com/publira/publira/server/internal/tenantorigin"
@@ -176,6 +177,10 @@ type Handler struct {
 	cache        ImageCache
 	proxy        http.Handler
 	maxConverted int
+	// processor converts in place of proxy when it is set.
+	processor *imageprocessor.Client
+	// processorTimeout bounds a request that processor converts for.
+	processorTimeout time.Duration
 	// conversions holds one token per conversion running now.
 	conversions chan struct{}
 	// reads bounds how fast one client may fetch the images of a tenant's
@@ -201,7 +206,11 @@ type imageCredential struct {
 // counts in this process alone, against the built-in policy. cacheTTL is how
 // long a converted image is kept, as CacheTTLFromEnv reads it; zero keeps it
 // for the default hour.
-func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard, cacheTTL time.Duration) (*Server, error) {
+//
+// processorURL is the address of the image processing service, as
+// imageprocessor.URLFromEnv reads it. Images are converted there alone when it
+// is given, and by Manael in this process when it is empty.
+func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard, cacheTTL time.Duration, processorURL string) (*Server, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -215,14 +224,21 @@ func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenMan
 		tokens:       tokens,
 		cache:        newImageCache(cacheTTL, logger),
 		maxConverted: defaultMaxConvertedBytes,
-		conversions:  newConversionSlots(),
 		reads:        reads,
 	}
-	origin, proxy, err := startOriginAndProxy(h)
-	if err != nil {
-		return nil, err
+	var origin *http.Server
+	if processorURL != "" {
+		h.processor = imageprocessor.NewClient(processorURL, maxProcessorRequests, defaultMaxConvertedBytes)
+		h.processorTimeout = processorTimeout
+		h.conversions = make(chan struct{}, maxProcessorRequests)
+	} else {
+		var err error
+		origin, h.proxy, err = startOriginAndProxy(h)
+		if err != nil {
+			return nil, err
+		}
+		h.conversions = newConversionSlots()
 	}
-	h.proxy = proxy
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /images/campaign-banners/{media_id}/{variant_type}/{width}", h.handleGetCampaignBannerImage)
 	mux.HandleFunc("GET /images/creators/{media_id}", h.handleGetCreatorImage)

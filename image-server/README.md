@@ -1,6 +1,6 @@
 # image-server
 
-A Cargo workspace that converts images by calling each native codec directly, and serves the conversions from a process of its own. Nothing calls that process yet: image delivery in `publira server` converts through Manael and libvips.
+A Cargo workspace that converts images by calling each native codec directly, and serves the conversions from a process of its own. `publira server` converts through that process when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, which no stack does yet, and through Manael and libvips otherwise.
 
 | Crate | What it is |
 | --- | --- |
@@ -79,9 +79,9 @@ On SIGTERM or SIGINT the service takes no more connections and finishes the requ
 
 A native codec that crashes ends the process. Every request it held, converting or queued, loses its connection without an answer, and the service is ready again once whatever runs it has started it again; nothing has to be recovered. A Rust panic in a conversion is caught, and fails that request alone with `internal`.
 
-### Differences from image delivery today
+### Differences from Manael
 
-The tests hold the conversions to what image delivery makes of the same originals. These differ:
+The tests hold the conversions to what image delivery makes of the same originals through Manael. These differ:
 
 - A truncated or corrupt original is an error. libvips fills the missing part of a JPEG with gray.
 - An AVIF of an original that records an orientation is upright. libvips turns the pixels and records the orientation again, which turns the image twice.
@@ -114,6 +114,10 @@ The build needs the Rust toolchain [`rust-toolchain.toml`](rust-toolchain.toml) 
 pnpm test:image-server   # cargo test
 pnpm lint:image-server   # cargo fmt --check and Clippy
 pnpm scan:cargo-licenses # the licenses of the crates in Cargo.lock
+
+# Image delivery of publira server, through the service cargo test built
+(cd server && PUBLIRA_TEST_IMAGE_PROCESSOR="$PWD/../image-server/target/debug/publira-image-processor" \
+  go test -run '^TestImageProcessor' ./internal/imageserver)
 ```
 
 `unsafe` is denied across the workspace and allowed only in the modules that wrap a native codec, where Clippy requires every block to state why it is sound.

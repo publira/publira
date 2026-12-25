@@ -421,7 +421,7 @@ The Go integration tests against RustFS use the Testcontainers helper `StartRust
 
 ## Image delivery (Manael)
 
-After checking permissions, the image routes of `publira server` convert JPEG/PNG/GIF to WebP or AVIF with [Manael](https://github.com/manaelproxy/manael) and resize them with `w` / `h` / `q`. A resize never goes past the original's own size: whatever `fit` a request names, it is converted as `scale-down`, and a `w` or `h` above 16383, the longest side WebP encodes, is answered 400 without the original being read. At most one conversion per available CPU (`GOMAXPROCS`) runs at once, and a request beyond them waits for one to finish. The converted result is kept in an intermediate cache, so the same `Accept` and query does not hit S3 or run the conversion again.
+After checking permissions, the image routes of `publira server` convert JPEG/PNG/GIF to WebP or AVIF with [Manael](https://github.com/manaelproxy/manael) and resize them with `w` / `h` / `q`. A resize never goes past the original's own size: whatever `fit` a request names, it is converted as `scale-down`, and a `w` or `h` above 16383, the longest side WebP encodes, is answered 400 without the original being read. At most one conversion per available CPU (`GOMAXPROCS`) runs at once in this process, and a request beyond them waits for one to finish. The converted result is kept in an intermediate cache, so the same `Accept` and query does not hit S3 or run the conversion again.
 
 For episode body images on a tenant site, the cached converted plaintext is never returned as-is: the server encrypts it just before the response, bound to a JWT and its `sub`. An encrypted response has `Content-Type: application/octet-stream`, and the following headers are the decryption contract. Non-body public images — the tenant icon, logo, sign-in image, and brand marks, eye catches, creator images — and every response on a console host remain ordinary image responses, because the console renders bodies with an `<img>` that cannot decrypt.
 
@@ -448,6 +448,27 @@ Which JWT a body is bound to depends on which rule let the request through:
 - `PUBLIRA_IMAGE_CACHE_TTL`: TTL of the conversion cache (a Go duration above zero or a whole number of seconds of at least 1; default `1h` when unset, and any other value stops `publira server` at startup)
 
 Building requires libvips. For the details, see [cmd/publira/README.md](cmd/publira/README.md).
+
+### Converting through the image processing service
+
+`PUBLIRA_IMAGE_PROCESSOR_URL` is the address of the [image processing service](../image-server/README.md#the-service), such as `http://image-processor:8090`. With it, a miss of the conversion cache reads the original from the object store and has the service convert it, and nothing on this path goes through Manael. Unset, images are converted through Manael in this process. A value that is not an absolute `http` or `https` URL, or that carries credentials, a query, or a fragment, stops `publira server` at startup. The upload-time renditions and the episode preview are made in this process either way.
+
+Everything else stays in `publira server` and is the same on both paths: who may read an image, the formats, `w` / `h` / `q`, the cache, and the encryption. The two make different bytes of one image, so each keeps cache entries of its own.
+
+A request takes at most 30 seconds to wait for a place, read the original, and convert it. At most 16 requests do so at once. An original and a rendition are each up to 20 MiB, and held twice while they are sent and received. The caller's trace context is sent with the conversion.
+
+No failure is kept in the conversion cache. What the reader gets:
+
+| Failure | Answer | `Cache-Control` |
+| --- | --- | --- |
+| The service is unreachable, overloaded, stopping, or too slow, or fails | The original as it is stored | `no-store`, since the next request may be converted |
+| The service refuses the image: malformed, in a format or with a feature it does not take, or with a side, a pixel count, or a rendition past a limit | The original as it is stored | The route's own |
+| None of the 16 places is free in time | `503` | `no-store` |
+| The original is over 20 MiB, or cannot be read | `500` | `no-store` |
+| The object is missing, or no object store is configured | `404`, `503` | `no-store` |
+| The reader hangs up | Nothing; the conversion is stopped |  |
+
+An animated GIF or PNG is not a failure: it is delivered as it is stored, and cached.
 
 ## Platform Console URL
 
@@ -604,7 +625,7 @@ Every process under `cmd/*` emits OpenTelemetry traces. **It is disabled by defa
 | The scheduled publication batch | `internal/publishepisodes` | One parent span per `RunOnce` cycle |
 | A maintenance job's run on the worker | `internal/maintenancejobs` | One parent span per pass, named by its River kind (`maintenance.aggregate_content_stats`) and carrying `river.job.id` and `river.job.attempt`. A failed pass sets the span's status to error |
 | The Outbox worker | `internal/outbox` | One per drain and one per processed event (`outbox.drain` / `outbox.process`) |
-| Outbound HTTP (Next.js revalidation / email-renderer) | The `otelhttp` Transport | A client span and `traceparent` propagation |
+| Outbound HTTP (Next.js revalidation / email-renderer / the image processing service) | The `otelhttp` Transport | A client span and `traceparent` propagation |
 
 Propagation uses W3C Trace Context (`traceparent`) and Baggage. An inbound `traceparent` is **trusted as the parent**, which is what connects the web app, the API, and the DB queries beyond it into a single trace. It can be trusted because the gateway strips inbound headers; the next section describes that boundary.
 
@@ -714,7 +735,7 @@ What is recorded:
 | --- | --- | --- |
 | `publira.outbox.*` | `publira worker` | [`cmd/publira/README.md`](cmd/publira/README.md#logs-and-metrics) |
 | `publira.auditlog.*` | `publira server` | [Operational monitoring for the asynchronous audit log](#operational-monitoring-for-the-asynchronous-audit-log) |
-| `http.server.*` (the image routes) and `http.client.*` (revalidation, email-renderer) | both | `otelhttp`'s semantic conventions |
+| `http.server.*` (the image routes) and `http.client.*` (revalidation, email-renderer, the image processing service) | both | `otelhttp`'s semantic conventions |
 | `db.client.operation.duration` (every database call, by `database/sql` method) | both | `XSAM/otelsql` |
 
 Connect RPCs record no metrics (`otelconnect.WithoutMetrics`); their latency is on their spans.

@@ -193,9 +193,16 @@ func TestImageRequestsLogOnlyTheFailuresOfRequestsStillWaiting(t *testing.T) {
 
 func newTestServerWithLogger(t *testing.T, resolver ResolverQuerier, factory TenantScopedQuerierFactory, store ObjectStore, logger *slog.Logger) *Server {
 	t.Helper()
+	return newTestServerWithProcessor(t, resolver, factory, store, logger, "")
+}
+
+// newTestServerWithProcessor converts through the image processing service at
+// processorURL, or in this process when it is empty.
+func newTestServerWithProcessor(t *testing.T, resolver ResolverQuerier, factory TenantScopedQuerierFactory, store ObjectStore, logger *slog.Logger, processorURL string) *Server {
+	t.Helper()
 	t.Setenv("PUBLIRA_REDIS_URL", "disabled")
 	site := SiteDB{Resolver: resolver, Tenants: factory, Objects: store}
-	srv, err := NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0)
+	srv, err := NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, processorURL)
 	if err != nil {
 		t.Fatalf("NewHandler: %v", err)
 	}

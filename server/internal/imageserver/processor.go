@@ -1,0 +1,211 @@
+package imageserver
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/imageprocessor"
+	"github.com/publira/publira/server/internal/storage"
+)
+
+const (
+	// processorRenditions names what the image processing service makes, in the
+	// cache key. Changing what it makes of the same request changes this name
+	// too, so a cache still holding the old renditions is not answered from.
+	processorRenditions = "image-processor/v1"
+	// maxProcessorRequests bounds the originals and renditions held for the
+	// service at once. Two servers at the bound still fit the smallest
+	// service, which holds one request converting and 32 waiting.
+	maxProcessorRequests = 16
+	// processorTimeout is the time the service itself gives a request.
+	processorTimeout = 30 * time.Second
+	// maxOriginalBytes is the largest original the service takes, and the
+	// largest an upload stores.
+	maxOriginalBytes = imageproc.MaxUploadBytes
+	noStore          = "no-store"
+)
+
+var errOriginalTooLarge = errors.New("original image exceeds size limit")
+
+// renditions names the converter in the cache key; see [cacheKey].
+func (h *Handler) renditions() string {
+	if h.processor == nil {
+		return ""
+	}
+	return processorRenditions
+}
+
+// serveProcessed answers a cache miss through the image processing service. r
+// is the request conversionRequest made.
+//
+// A reader gets the original as it is stored when the service makes no
+// rendition of it, since a page in a heavier format is still a page. What the
+// failure is decides how long that answer lives:
+//
+//   - An animation is delivered as it is stored by design, and is cached like
+//     an original nobody asked to convert.
+//   - An image the service refuses is refused again next time, so the answer
+//     keeps the route's Cache-Control. It stays out of the conversion cache,
+//     where a service that has learned to convert it would not replace it.
+//   - A service that is unreachable, overloaded, or too slow may convert the
+//     next request, so nothing keeps this answer.
+func (h *Handler) serveProcessed(w http.ResponseWriter, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl string, cipher *imageCipher, key, entryKey string) {
+	ctx, cancel := context.WithTimeout(r.Context(), h.processorTimeout)
+	defer cancel()
+
+	if !h.takeConversionSlot(ctx) {
+		// The original is not read without a slot, which is what bounds the
+		// originals in memory, so there is none to answer with.
+		if r.Context().Err() == nil {
+			h.logger.ErrorContext(ctx, "no conversion slot was free in time", "object_key", objectKey)
+		}
+		writeProcessorError(w, http.StatusServiceUnavailable, "image conversion is unavailable")
+		return
+	}
+	entry, status, cacheControl := func() (CacheEntry, int, string) {
+		defer h.freeConversionSlot()
+		return h.process(ctx, r, objects, objectKey, contentType, cacheControl, entryKey)
+	}()
+	if status != http.StatusOK {
+		writeProcessorError(w, status, string(entry.Data))
+		return
+	}
+	h.writeConvertedImage(w, entry.ContentType, cacheControl, "miss", http.StatusOK, entry.Data, cipher, key)
+}
+
+// process reads the original and has it converted. It answers what to deliver
+// and the Cache-Control to deliver it with, or a status other than 200 and its
+// message, and caches what may be answered again.
+func (h *Handler) process(ctx context.Context, r *http.Request, objects ObjectStore, objectKey, contentType, cacheControl, entryKey string) (CacheEntry, int, string) {
+	original, err := loadOriginal(ctx, objects, objectKey, contentType)
+	if err != nil {
+		status, message := http.StatusInternalServerError, "internal server error"
+		switch {
+		case r.Context().Err() != nil:
+			status, message = http.StatusServiceUnavailable, "request canceled"
+		case errors.Is(err, ErrObjectNotFound):
+			status, message = http.StatusNotFound, "image not found"
+		case errors.Is(err, storage.ErrNotConfigured):
+			h.logger.WarnContext(ctx, "no object store to load an original from", "error", err, "object_key", objectKey)
+			status, message = http.StatusServiceUnavailable, "object storage is not configured"
+		default:
+			h.logger.ErrorContext(ctx, "failed to load an original", "error", err, "object_key", objectKey)
+		}
+		return CacheEntry{Data: []byte(message)}, status, ""
+	}
+
+	request, ok := processorRequest(r, original)
+	if !ok {
+		h.cacheProcessed(r.Context(), entryKey, original)
+		return original, http.StatusOK, cacheControl
+	}
+	rendition, err := h.processor.Convert(ctx, request)
+	switch {
+	case err == nil:
+		entry := CacheEntry{ContentType: rendition.ContentType, Data: rendition.Data}
+		h.cacheProcessed(r.Context(), entryKey, entry)
+		return entry, http.StatusOK, cacheControl
+	case r.Context().Err() != nil:
+		return CacheEntry{Data: []byte("request canceled")}, http.StatusServiceUnavailable, ""
+	case errors.Is(err, imageprocessor.ErrAnimated):
+		h.cacheProcessed(r.Context(), entryKey, original)
+		return original, http.StatusOK, cacheControl
+	case errors.Is(err, imageprocessor.ErrRefused):
+		h.logger.ErrorContext(ctx, "the image processing service refused an image", "error", err, "object_key", objectKey)
+		return original, http.StatusOK, cacheControl
+	default:
+		h.logger.ErrorContext(ctx, "failed to convert through the image processing service", "error", err, "object_key", objectKey)
+		return original, http.StatusOK, noStore
+	}
+}
+
+// cacheProcessed keeps what may be answered again, which an empty object is
+// not: it is an upload that went wrong.
+func (h *Handler) cacheProcessed(ctx context.Context, entryKey string, entry CacheEntry) {
+	if len(entry.Data) > 0 {
+		h.cache.Set(ctx, entryKey, entry)
+	}
+}
+
+// loadOriginal reads an object whole. contentType is the type the database
+// names, which the object store's stands in for when it is empty.
+func loadOriginal(ctx context.Context, objects ObjectStore, objectKey, contentType string) (CacheEntry, error) {
+	obj, err := objects.GetObject(ctx, objectKey)
+	if err != nil {
+		return CacheEntry{}, err
+	}
+	defer obj.Body.Close() //nolint:errcheck
+	if obj.ContentLength > maxOriginalBytes {
+		return CacheEntry{}, errOriginalTooLarge
+	}
+	var data bytes.Buffer
+	if obj.ContentLength > 0 {
+		data.Grow(int(obj.ContentLength) + bytes.MinRead)
+	}
+	if _, err := data.ReadFrom(io.LimitReader(obj.Body, maxOriginalBytes+1)); err != nil {
+		return CacheEntry{}, err
+	}
+	if data.Len() > maxOriginalBytes {
+		return CacheEntry{}, errOriginalTooLarge
+	}
+	for _, candidate := range []string{contentType, obj.ContentType, "application/octet-stream"} {
+		if contentType = strings.TrimSpace(candidate); contentType != "" {
+			break
+		}
+	}
+	return CacheEntry{ContentType: contentType, Data: data.Bytes()}, nil
+}
+
+// processorRequest reads the conversion r asks for of original, and reports
+// false when it asks for none. r names at most one format per type of
+// original, and only now is that type certain.
+func processorRequest(r *http.Request, original CacheEntry) (imageprocessor.Request, bool) {
+	formats := candidateFormats(r.Header.Get("Accept"), original.ContentType)
+	if len(formats) == 0 {
+		return imageprocessor.Request{}, false
+	}
+	format, name := imageprocessor.FormatWebP, "webp"
+	if formats[0] == formatAVIF {
+		format, name = imageprocessor.FormatAVIF, "avif"
+	}
+	q := r.URL.Query()
+	return imageprocessor.Request{
+		Original:    original.Data,
+		ContentType: original.ContentType,
+		Format:      format,
+		Width:       restatedInt(q, "w"),
+		Height:      restatedInt(q, "h"),
+		Quality:     restatedQuality(q.Get("q"), name),
+	}, true
+}
+
+// restatedInt reads a dimension conversionRequest wrote, zero when it wrote
+// none.
+func restatedInt(q url.Values, name string) int {
+	n, _ := strconv.Atoi(q.Get(name))
+	return n
+}
+
+// restatedQuality reads the quality qualityFor stated for format, zero when it
+// stated none.
+func restatedQuality(pairs, format string) int {
+	for pair := range strings.SplitSeq(pairs, ",") {
+		if name, raw, _ := strings.Cut(pair, ":"); name == format {
+			n, _ := strconv.Atoi(raw)
+			return n
+		}
+	}
+	return 0
+}
+
+func writeProcessorError(w http.ResponseWriter, status int, message string) {
+	writeImage(w, "text/plain; charset=utf-8", "", "miss", status, []byte(message+"\n"))
+}

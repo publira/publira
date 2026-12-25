@@ -34,6 +34,15 @@ type delivery struct {
 	Size        [2]int `json:"size"`
 }
 
+func readDeliveries(t *testing.T) []delivery {
+	t.Helper()
+	var deliveries []delivery
+	if err := json.Unmarshal(readFixture(t, "conversions.json"), &deliveries); err != nil {
+		t.Fatal(err)
+	}
+	return deliveries
+}
+
 func readFixture(t *testing.T, name string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(fixturesDir, name))
@@ -43,12 +52,13 @@ func readFixture(t *testing.T, name string) []byte {
 	return data
 }
 
-// deliver converts an original as delivery does, through the handler.
-func deliver(t *testing.T, d delivery) *httptest.ResponseRecorder {
+// deliver converts an original as delivery does, through the handler, which
+// converts through the service at processorURL when it is given.
+func deliver(t *testing.T, d delivery, processorURL string) *httptest.ResponseRecorder {
 	t.Helper()
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("55555555-5555-5555-5555-555555555555")
-	srv := newTestServer(t,
+	srv := newTestServerWithProcessor(t,
 		stubResolver{tenant: dbmodels.Tenant{ID: tenantID, Domain: "example.test"}},
 		stubFactory{q: stubTenantQueries{
 			creator: dbmodels.GetCreatorImageByIDForTenantRow{
@@ -60,6 +70,8 @@ func deliver(t *testing.T, d delivery) *httptest.ResponseRecorder {
 		&countingStore{objects: map[string]storedObject{
 			d.Original: {data: readFixture(t, "originals/"+d.Original), contentType: d.ContentType},
 		}},
+		nil,
+		processorURL,
 	)
 	query := url.Values{}
 	for name, value := range map[string]int{"w": d.Width, "h": d.Height, "q": d.Quality} {
@@ -67,7 +79,11 @@ func deliver(t *testing.T, d delivery) *httptest.ResponseRecorder {
 			query.Set(name, strconv.Itoa(value))
 		}
 	}
-	rec := getImage(srv, "/images/creators/"+mediaID.String()+"?"+query.Encode())
+	accept := formatWebP
+	if d.Format == formatAVIF {
+		accept = formatAVIF
+	}
+	rec := getImageAccepting(srv, "/images/creators/"+mediaID.String()+"?"+query.Encode(), accept)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())
 	}
@@ -107,16 +123,12 @@ func meanDifference(a, b image.Image) float64 {
 // is left to them: libheif encodes it only where its AV1 plugin is installed,
 // and nothing here decodes it.
 func TestDeliveredFixturesAreWhatImageDeliveryMakes(t *testing.T) {
-	var deliveries []delivery
-	if err := json.Unmarshal(readFixture(t, "conversions.json"), &deliveries); err != nil {
-		t.Fatal(err)
-	}
-	for _, d := range deliveries {
+	for _, d := range readDeliveries(t) {
 		if d.Format != formatWebP {
 			continue
 		}
 		t.Run(d.Delivered, func(t *testing.T) {
-			got := decodeWebP(t, deliver(t, d).Body.Bytes())
+			got := decodeWebP(t, deliver(t, d, "").Body.Bytes())
 			if size := got.Bounds().Size(); size != image.Pt(d.Size[0], d.Size[1]) {
 				t.Fatalf("size = %v, want %v", size, d.Size)
 			}
@@ -140,7 +152,7 @@ func TestAnimationIsDeliveredUnconverted(t *testing.T) {
 		"animation.png": "image/png",
 	} {
 		t.Run(name, func(t *testing.T) {
-			rec := deliver(t, delivery{Original: name, ContentType: contentType, Format: contentType, Width: 60})
+			rec := deliver(t, delivery{Original: name, ContentType: contentType, Format: contentType, Width: 60}, "")
 			if !bytes.Equal(rec.Body.Bytes(), readFixture(t, "originals/"+name)) {
 				t.Fatal("the animation was changed")
 			}

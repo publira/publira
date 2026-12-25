@@ -195,12 +195,18 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/main-cache-save/**'
+            # The job also converts through the service from image delivery, so
+            # it watches both ends of the call.
             test_rust:
               - *docs_excluded
               - 'image-server/**'
+              - 'server/internal/imageprocessor/**'
+              - 'server/internal/imageserver/**'
+              - 'proto/publira/image/**'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
+              - '.github/actions/go-setup/**'
               - '.github/actions/main-cache-save/**'
             # govulncheck reads the Go sources and server/go.mod, and the
             # ignore file sits beside them, so like lint_go it needs nothing
@@ -1016,6 +1022,25 @@ jobs:
 
       - name: Validate / Rust Tests
         run: cargo test --workspace --locked
+
+      # Image delivery converts through the service `cargo test` has just
+      # built. The two speak Protobuf, so one architecture is enough.
+      - name: Setup / Go
+        if: matrix.arch == 'amd64'
+        uses: ./.github/actions/go-setup
+
+      - name: Setup / libvips
+        if: matrix.arch == 'amd64'
+        uses: ./.github/actions/apt-install
+        with:
+          packages: libvips-dev pkg-config
+
+      - name: Validate / Image delivery through the service
+        if: matrix.arch == 'amd64'
+        working-directory: server
+        env:
+          PUBLIRA_TEST_IMAGE_PROCESSOR: ${{ github.workspace }}/image-server/target/debug/publira-image-processor
+        run: go test -count=1 -run '^TestImageProcessor' ./internal/imageserver
 
   test-db-migrations:
     name: Test / DB Migrations (PostgreSQL ${{ matrix.postgres }})
