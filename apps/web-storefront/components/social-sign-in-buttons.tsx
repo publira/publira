@@ -53,10 +53,12 @@ const SignInFields = ({
  * offers as `children`, and nothing where there is neither.
  *
  * Every way in is a form, so the block shows only while it holds one: a
- * passkey control the browser cannot use renders nothing, and the divider
- * would otherwise stand above an empty space. The caller's ways in come last
- * because such a control appears only once the page has hydrated, and below
- * the providers it moves none of their buttons as it does.
+ * passkey control the browser cannot use renders none, and the divider would
+ * otherwise stand above an empty space. The caller's ways in come last because
+ * such a control appears only once the page has hydrated, and below the
+ * providers it moves none of their buttons as it does. From `lg` up, where the
+ * screen centres the form, a block without a way in is invisible and keeps its
+ * space, so the password form above does not move either.
  *
  * An Apple or Google button carries the mark the tenant uploaded for it, and
  * its label alone where it uploaded none.
@@ -83,7 +85,7 @@ export const SocialSignInButtons = async ({
   const googleMark = resolveTenantBrandMarkVariant(tenant, "google_sign_in");
 
   return (
-    <div className="hidden gap-2 has-[form]:grid">
+    <div className="hidden gap-2 has-[form]:grid lg:invisible lg:grid lg:has-[form]:visible">
       <p className="text-center text-sm text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="inline-block h-4 w-8" />}>
           <Message message="storefront.auth.social.divider" />

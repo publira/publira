@@ -1,6 +1,7 @@
 "use client";
 
 import * as ActionForm from "@publira/ui-components/action-form";
+import { SkeletonButton } from "@publira/ui-components/skeleton";
 import {
   browserSupportsWebAuthn,
   browserSupportsWebAuthnAutofill,
@@ -158,6 +159,19 @@ const PasskeySignInForm = ({ children }: { children: ReactNode }) => {
 };
 
 /**
+ * The control's space, empty, from `lg` up, where `AuthScreen.Main` centres
+ * the form: a control that added its height there as the page hydrates would
+ * move every button above it, and a press under way on one of them would end
+ * off the button and be lost. A narrower screen is not centred, so what
+ * appears at the end moves nothing above it.
+ */
+const PasskeySignInSpace = () => (
+  <div className="hidden lg:invisible lg:grid">
+    <SkeletonButton className="w-full" />
+  </div>
+);
+
+/**
  * Signs a reader in with a passkey alone, from the button among `children`
  * and from the autofill of the email field. A browser without WebAuthn is
  * offered neither, and the password form beside it is untouched either way.
@@ -169,5 +183,9 @@ export const PasskeySignIn = ({ children }: { children: ReactNode }) => {
     supportedOnServer
   );
 
-  return supported ? <PasskeySignInForm>{children}</PasskeySignInForm> : null;
+  return supported ? (
+    <PasskeySignInForm>{children}</PasskeySignInForm>
+  ) : (
+    <PasskeySignInSpace />
+  );
 };

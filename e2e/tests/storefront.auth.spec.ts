@@ -29,6 +29,7 @@ import {
   sessionCookieValue,
 } from "../src/session";
 import {
+  holdStorefrontHydration,
   signInAsMember,
   signInAsSeedMember,
   signOutStorefront,
@@ -72,6 +73,30 @@ test.describe("web-storefront auth", () => {
       page.getByRole("heading", { name: "Reading history" })
     ).toBeVisible();
     expect(await currentSession(page)).toBeTruthy();
+  });
+
+  // The passkey control appears as the page hydrates, and must not move the
+  // button out from under a press that is under way.
+  test("a press the page hydrates under signs in", async ({ page }) => {
+    const hydrate = await holdStorefrontHydration(page);
+    await page.goto(storefrontUrl("/login"), { waitUntil: "commit" });
+    await page.getByLabel(/Email address/u).fill(SEED_MEMBER.email);
+    await page.getByLabel(/Password/u).fill(SEED_MEMBER.password);
+
+    const passkey = page.getByRole("button", {
+      name: "Sign in with a passkey",
+    });
+
+    await page.getByRole("button", { exact: true, name: "Sign in" }).hover();
+    await expect(passkey).toHaveCount(0);
+
+    await page.mouse.down();
+    hydrate();
+    await expect(passkey).toBeVisible();
+    await page.mouse.up();
+
+    await page.waitForURL(storefrontUrl("/"));
+    expect(await currentSession(page)).toBeDefined();
   });
 
   test("a wrong password neither signs in nor issues a cookie", async ({
