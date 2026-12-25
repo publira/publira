@@ -278,6 +278,27 @@ test.describe("web-platform operator settings", () => {
     ).toBeVisible();
   });
 
+  // A form in the streamed page twice is a form in a Suspense fallback, which
+  // takes what was typed into it off the screen once the page has loaded.
+  test("the account screen sends each form's fields once, so nothing typed while it loads is lost", async ({
+    page,
+  }) => {
+    await signIn(page, "/account");
+
+    const response = await page.request.get(platformUrl("/account"));
+    const html = await response.text();
+
+    for (const name of [
+      "current_email",
+      "new_email",
+      "new_password",
+      "confirm_password",
+    ]) {
+      const copies = html.split(` name="${name}"`).length - 1;
+      expect(copies, `fields named ${name}`).toBe(1);
+    }
+  });
+
   test("the account screen refuses an email change whose current password is wrong", async ({
     page,
   }) => {

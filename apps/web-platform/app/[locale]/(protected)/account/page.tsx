@@ -25,6 +25,7 @@ import { getSignInClients } from "#lib/sign-in-providers";
 
 import {
   EmailChangeForm,
+  EmailChangeFormSkeleton,
   EmailChangeNeedsPassword,
 } from "./_components/email-change-form";
 import { LinkAccountForm } from "./_components/link-account-form";
@@ -36,6 +37,7 @@ import {
 import { MfaSettingsCard } from "./_components/mfa-settings-card";
 import {
   PasswordChangeForm,
+  PasswordChangeFormSkeleton,
   PasswordChangeNeedsPassword,
 } from "./_components/password-change-form";
 import { parseAccountNotice } from "./_lib/search-params";
@@ -219,7 +221,7 @@ const PlatformAccountSettingsPage = ({
             </Suspense>
           }
         >
-          <Suspense fallback={<EmailChangeForm />}>
+          <Suspense fallback={<EmailChangeFormSkeleton />}>
             <EmailChange />
           </Suspense>
         </SectionErrorBoundary>
@@ -230,7 +232,7 @@ const PlatformAccountSettingsPage = ({
             </Suspense>
           }
         >
-          <Suspense fallback={<PasswordChangeForm />}>
+          <Suspense fallback={<PasswordChangeFormSkeleton />}>
             <PasswordChange />
           </Suspense>
         </SectionErrorBoundary>
