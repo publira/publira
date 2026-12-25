@@ -77,9 +77,11 @@ export const CallbackUrl = ({
 
 /** Removes the client of `provider` once the operator confirms. */
 export const RemoveClient = ({
+  passwordSignInDisabled,
   provider,
   revision,
 }: {
+  passwordSignInDisabled: boolean;
   provider: SignInProvider;
   revision: bigint;
 }) => {
@@ -108,10 +110,17 @@ export const RemoveClient = ({
             </ConfirmDialog.Title>
             <ConfirmDialog.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                <Message
-                  message="platform.sign_in.remove_description"
-                  values={values}
-                />
+                {passwordSignInDisabled ? (
+                  <Message
+                    message="platform.sign_in.remove_description_password_off"
+                    values={values}
+                  />
+                ) : (
+                  <Message
+                    message="platform.sign_in.remove_description"
+                    values={values}
+                  />
+                )}
               </Suspense>
             </ConfirmDialog.Description>
           </ConfirmDialog.Header>

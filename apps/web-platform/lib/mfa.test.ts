@@ -227,6 +227,20 @@ describe("verifyPlatformMfa", () => {
     });
   });
 
+  it("ends the challenge of a password sign-in turned off meanwhile", async () => {
+    const { verifyPlatformMfa } = await import("./mfa");
+
+    mockVerifyMfa.mockRejectedValueOnce(
+      reasonError(
+        Code.FailedPrecondition,
+        RPC_ERROR_REASON.passwordSignInDisabled
+      )
+    );
+    await expect(verifyPlatformMfa("c", "123456", "en")).resolves.toMatchObject(
+      { challengeExpired: true, ok: false }
+    );
+  });
+
   // A passing code with nothing to sign in with is no sign-in at all.
   it("refuses a verification that returns no session", async () => {
     mockVerifyMfa.mockResolvedValueOnce({

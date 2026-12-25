@@ -2,6 +2,7 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +12,7 @@ import {
   removeClientAction,
   saveGoogleClientAction,
   saveMicrosoftClientAction,
+  setPasswordSignInAction,
 } from "./actions";
 
 const { mockUpdatePlatformSignInSettings, mockUpdateTag } = vi.hoisted(() => ({
@@ -83,6 +85,15 @@ const formWith = (fields: Record<string, string>): FormData => {
 
   return formData;
 };
+
+/** What the API answers a save that would leave no way to sign in. */
+const clientRequiredError = () =>
+  new ConnectError("client required", Code.FailedPrecondition, undefined, [
+    {
+      desc: ErrorInfoSchema,
+      value: { domain: "publira", reason: "SIGN_IN_CLIENT_REQUIRED" },
+    },
+  ]);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -208,5 +219,73 @@ describe("the sign-in client Actions", () => {
     );
 
     expect(result?.message).toContain("Another operator changed");
+  });
+
+  it("says to turn the password sign-in on before the last client is removed", async () => {
+    mockUpdatePlatformSignInSettings.mockRejectedValueOnce(
+      clientRequiredError()
+    );
+
+    const result = await removeClientAction(
+      null,
+      formWith({ provider: "google", revision: "2" })
+    );
+
+    expect(result).toEqual({
+      message:
+        "Password sign-in is off, so the last client can't be removed. Turn password sign-in on first.",
+      ok: false,
+    });
+  });
+});
+
+describe("setPasswordSignInAction", () => {
+  it.each([
+    ["off", true],
+    ["on", false],
+  ])(
+    "turns the password sign-in %s alone, and clears the sign-in screen's options",
+    async (value, passwordSignInDisabled) => {
+      await expect(
+        setPasswordSignInAction(
+          null,
+          formWith({ password_sign_in: value, revision: "5" })
+        )
+      ).resolves.toMatchObject({ ok: true });
+      expect(mockUpdatePlatformSignInSettings).toHaveBeenCalledWith(
+        { expectedRevision: 5n, passwordSignInDisabled },
+        STEP_UP_OPTIONS
+      );
+      expect(mockUpdateTag.mock.calls.flat()).toEqual([
+        "platform:sign-in-settings",
+        "platform:sign-in-providers",
+        "platform:audit-logs",
+      ]);
+    }
+  );
+
+  it("says a client is needed when the API refuses to turn it off without one", async () => {
+    mockUpdatePlatformSignInSettings.mockRejectedValueOnce(
+      clientRequiredError()
+    );
+
+    const result = await setPasswordSignInAction(
+      null,
+      formWith({ password_sign_in: "off", revision: "0" })
+    );
+
+    expect(result).toMatchObject({ ok: false });
+    expect(result?.message).toContain("Register a Google or Microsoft client");
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing for a value the form does not post", async () => {
+    await expect(
+      setPasswordSignInAction(
+        null,
+        formWith({ password_sign_in: "", revision: "0" })
+      )
+    ).resolves.toMatchObject({ ok: false });
+    expect(mockUpdatePlatformSignInSettings).not.toHaveBeenCalled();
   });
 });

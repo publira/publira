@@ -13,7 +13,8 @@ import { ConsoleHelpLink } from "#components/console-help-link";
 import { ContinueWithProvider } from "#components/continue-with-provider";
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
-import { getSignInClients } from "#lib/sign-in-providers";
+import { getSignInOptions } from "#lib/sign-in-providers";
+import type { SignInClient } from "#lib/sign-in-providers";
 
 import { LoginForm } from "./_components/login-form";
 import { LoginNoticeMessage } from "./_components/login-notice";
@@ -74,60 +75,91 @@ const LoginFlash = ({
   </>
 );
 
-/** A button for each provider the platform has a client for, if any. */
-const ProviderButtons = async ({ nextPath }: { nextPath: string }) => {
-  const clients = await getSignInClients();
-
-  if (clients.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="grid gap-3">
-      <p className="text-center text-sm text-muted-foreground">
-        <Suspense fallback={<SkeletonLine className="inline-block h-4 w-8" />}>
-          <Message message="platform.auth.providers.divider" />
-        </Suspense>
-      </p>
-      {clients.map(({ provider }) => (
-        <ContinueWithProvider
-          action={startProviderLoginAction}
-          key={provider}
-          provider={provider}
-        >
-          <input name="next" type="hidden" value={nextPath} />
-        </ContinueWithProvider>
-      ))}
-    </div>
-  );
-};
+/** A button for each of `clients`. */
+const ProviderButtons = ({
+  clients,
+  nextPath,
+}: {
+  clients: SignInClient[];
+  nextPath: string;
+}) =>
+  clients.map(({ provider }) => (
+    <ContinueWithProvider
+      action={startProviderLoginAction}
+      key={provider}
+      provider={provider}
+    >
+      <input name="next" type="hidden" value={nextPath} />
+    </ContinueWithProvider>
+  ));
 
 /**
- * The form, once the query has resolved.
+ * The ways to sign in, once the query and the platform's settings have
+ * resolved.
  *
  * The path the operator is sent back to rides in a hidden field, and every
  * label around it is in the static shell. A form rendered beside a boundary of
  * that field's own could be submitted before the field streamed in, and would
  * send the operator to the dashboard instead, so the whole form waits for the
- * query.
+ * query. It waits for the settings too, which say whether there is a form.
  */
 const LoginFormContent = async ({
   searchParams,
 }: {
   searchParams: PageProps<"/[locale]/login">["searchParams"];
 }) => {
-  const { nextPath, ...notices } = parseLoginSearchParams(await searchParams);
+  const [query, { clients, passwordSignInDisabled }] = await Promise.all([
+    searchParams,
+    getSignInOptions(),
+  ]);
+
+  const { nextPath, ...notices } = parseLoginSearchParams(query);
+
+  if (passwordSignInDisabled) {
+    return (
+      <AuthScreen.Body>
+        <LoginFlash {...notices} />
+        <div className="grid gap-3">
+          <ProviderButtons clients={clients} nextPath={nextPath} />
+        </div>
+      </AuthScreen.Body>
+    );
+  }
 
   return (
-    <LoginForm
-      flash={<LoginFlash {...notices} />}
-      nextField={<input name="next" type="hidden" value={nextPath} />}
-    >
-      {/* Below the form, so nothing moves when the buttons arrive. */}
-      <Suspense fallback={null}>
-        <ProviderButtons nextPath={nextPath} />
-      </Suspense>
-    </LoginForm>
+    <>
+      <AuthScreen.Body>
+        <LoginForm
+          flash={<LoginFlash {...notices} />}
+          nextField={<input name="next" type="hidden" value={nextPath} />}
+        />
+        {clients.length > 0 ? (
+          <div className="grid gap-3">
+            <p className="text-center text-sm text-muted-foreground">
+              <Suspense
+                fallback={<SkeletonLine className="inline-block h-4 w-8" />}
+              >
+                <Message message="platform.auth.providers.divider" />
+              </Suspense>
+            </p>
+            <ProviderButtons clients={clients} nextPath={nextPath} />
+          </div>
+        ) : null}
+      </AuthScreen.Body>
+
+      <AuthScreen.Footer>
+        <p>
+          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+            <Link
+              className="text-primary underline underline-offset-4"
+              href="/reset-password"
+            >
+              <Message message="platform.auth.login.forgot_password" />
+            </Link>
+          </Suspense>
+        </p>
+      </AuthScreen.Footer>
+    </>
   );
 };
 
@@ -167,19 +199,6 @@ const LoginPage = ({ searchParams }: PageProps<"/[locale]/login">) => (
       <Suspense fallback={<LoginFormSkeleton />}>
         <LoginFormContent searchParams={searchParams} />
       </Suspense>
-
-      <AuthScreen.Footer>
-        <p>
-          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
-            <Link
-              className="text-primary underline underline-offset-4"
-              href="/reset-password"
-            >
-              <Message message="platform.auth.login.forgot_password" />
-            </Link>
-          </Suspense>
-        </p>
-      </AuthScreen.Footer>
     </AuthScreen.Main>
 
     <AuthScreen.Panel>

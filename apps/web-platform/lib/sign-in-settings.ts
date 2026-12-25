@@ -1,11 +1,13 @@
-/** The clients the platform registered with Google and Microsoft for its operators to sign in with. */
+/** How operators sign in: the platform's Google and Microsoft clients, and whether a password is taken. */
 
 import {
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_REASON,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type {
   PlatformGoogleSignInClient,
@@ -37,6 +39,7 @@ export interface PlatformSignInSettings {
   /** Empty while the platform has no client for Microsoft. */
   microsoftClientId: string;
   microsoftDirectoryId: string;
+  passwordSignInDisabled: boolean;
   /** The revision the settings were read at. */
   revision: bigint;
 }
@@ -45,7 +48,10 @@ export interface PlatformSignInSettings {
 export const platformSignInSettingsCacheTag = "platform:sign-in-settings";
 
 const toPlatformSignInSettings = (
-  settings?: Pick<RawPlatformSignInSettings, "revision"> & {
+  settings?: Pick<
+    RawPlatformSignInSettings,
+    "passwordSignInDisabled" | "revision"
+  > & {
     google?: Pick<PlatformGoogleSignInClient, "clientId">;
     microsoft?: Pick<PlatformMicrosoftSignInClient, "clientId" | "directoryId">;
   }
@@ -53,6 +59,7 @@ const toPlatformSignInSettings = (
   googleClientId: settings?.google?.clientId ?? "",
   microsoftClientId: settings?.microsoft?.clientId ?? "",
   microsoftDirectoryId: settings?.microsoft?.directoryId ?? "",
+  passwordSignInDisabled: settings?.passwordSignInDisabled ?? false,
   revision: settings?.revision ?? 0n,
 });
 
@@ -107,7 +114,7 @@ const getPlatformSignInSettingsForSession = async (
   }
 };
 
-/** The registered clients, which are the same for every operator. */
+/** The saved settings, which are the same for every operator. */
 export const getPlatformSignInSettings =
   async (): Promise<GetPlatformSignInSettingsResult> => {
     const [locale, accessToken] = await Promise.all([
@@ -125,7 +132,12 @@ export type SignInClientUpdate =
   | { clientId: string; provider: "google" }
   | { clientId: string; directoryId: string; provider: "microsoft" };
 
-export type SavePlatformSignInClientResult =
+/** Whether to turn the password sign-in off, or on again. */
+export interface PasswordSignInUpdate {
+  passwordSignInDisabled: boolean;
+}
+
+export type SavePlatformSignInSettingsResult =
   | { ok: true }
   | {
       fieldErrors?: { client_id?: string; directory_id?: string };
@@ -134,10 +146,14 @@ export type SavePlatformSignInClientResult =
     };
 
 /**
- * The client as the API takes it. Signing in verifies an ID token and takes no
+ * The update as the API takes it. Signing in verifies an ID token and takes no
  * client secret, so the console asks for none and leaves none stored.
  */
-const toUpdateMessage = (update: SignInClientUpdate) => {
+const toUpdateMessage = (update: SignInClientUpdate | PasswordSignInUpdate) => {
+  if ("passwordSignInDisabled" in update) {
+    return { passwordSignInDisabled: update.passwordSignInDisabled };
+  }
+
   const clientSecretUpdateMode = SECRET_UPDATE_MODE_CLEAR;
 
   return update.provider === "google"
@@ -163,16 +179,16 @@ const clientIdInvalidMessage = async (
 };
 
 /**
- * Save or remove the client of one provider, leaving the other's as it is.
- * `expectedRevision` is the revision the screen was rendered at, so a save
- * based on clients another operator has since replaced is refused instead of
- * rolling their change back.
+ * Save the client of one provider or the password sign-in, leaving the rest as
+ * it is. `expectedRevision` is the revision the screen was rendered at, so a
+ * save based on settings another operator has since replaced is refused instead
+ * of rolling their change back.
  */
-export const savePlatformSignInClient = async (
-  update: SignInClientUpdate,
+export const savePlatformSignInSettings = async (
+  update: SignInClientUpdate | PasswordSignInUpdate,
   expectedRevision: bigint,
   locale: Locale
-): Promise<SavePlatformSignInClientResult> => {
+): Promise<SavePlatformSignInSettingsResult> => {
   const [t, accessToken] = await Promise.all([
     getMessagesFor(locale),
     resolveAccessToken(),
@@ -194,7 +210,22 @@ export const savePlatformSignInClient = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    if (rpcErrorHasFieldViolation(error, `${update.provider}.client_id`)) {
+    // Refused both ways: turning the password sign-in off without a client,
+    // and removing the last client while it is off.
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.signInClientRequired)) {
+      return {
+        message:
+          "provider" in update
+            ? t("platform.sign_in.password.last_client")
+            : t("platform.sign_in.password.client_required"),
+        ok: false,
+      };
+    }
+
+    if (
+      "provider" in update &&
+      rpcErrorHasFieldViolation(error, `${update.provider}.client_id`)
+    ) {
       return {
         fieldErrors: {
           client_id: await clientIdInvalidMessage(update.provider, locale),

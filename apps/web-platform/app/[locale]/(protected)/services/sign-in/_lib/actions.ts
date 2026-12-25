@@ -18,28 +18,33 @@ import {
 import { platformSignInProvidersCacheTag } from "#lib/sign-in-providers";
 import {
   platformSignInSettingsCacheTag,
-  savePlatformSignInClient,
+  savePlatformSignInSettings,
 } from "#lib/sign-in-settings";
-import type { SignInClientUpdate } from "#lib/sign-in-settings";
+import type {
+  PasswordSignInUpdate,
+  SignInClientUpdate,
+} from "#lib/sign-in-settings";
 
 import {
   googleClientFormFields,
   googleClientFormSchema,
   microsoftClientFormFields,
   microsoftClientFormSchema,
+  passwordSignInFormFields,
+  passwordSignInFormSchema,
   removeClientFormFields,
   removeClientFormSchema,
 } from "./form-schemas";
 
 /** Send `update` and clear what it changed, or answer why it was refused. */
-const saveClient = async (
-  update: SignInClientUpdate,
+const saveSettings = async (
+  update: SignInClientUpdate | PasswordSignInUpdate,
   revision: bigint,
   locale: Locale
 ): Promise<ActionForm.State> => {
   const result = await withPlatformSessionReauth(() =>
     withReauthentication(locale, "platform_super_admin", () =>
-      savePlatformSignInClient(update, revision, locale)
+      savePlatformSignInSettings(update, revision, locale)
     )
   );
 
@@ -50,6 +55,11 @@ const saveClient = async (
   updateTag(platformSignInSettingsCacheTag);
   updateTag(platformSignInProvidersCacheTag);
   updateTag(platformAuditLogsCacheTag);
+
+  // The section the page renders again says whether it is on.
+  if ("passwordSignInDisabled" in update) {
+    return { message: "", ok: true };
+  }
 
   const t = await getMessagesFor(locale);
 
@@ -80,7 +90,7 @@ export const saveGoogleClientAction = async (
 
   const { clientId, revision } = parsed.data;
 
-  return saveClient({ clientId, provider: "google" }, revision, locale);
+  return saveSettings({ clientId, provider: "google" }, revision, locale);
 };
 
 export const saveMicrosoftClientAction = async (
@@ -101,7 +111,7 @@ export const saveMicrosoftClientAction = async (
 
   const { clientId, directoryId, revision } = parsed.data;
 
-  return saveClient(
+  return saveSettings(
     { clientId, directoryId, provider: "microsoft" },
     revision,
     locale
@@ -126,10 +136,35 @@ export const removeClientAction = async (
 
   const { provider, revision } = parsed.data;
 
-  return saveClient(
+  return saveSettings(
     provider === "google"
       ? { clientId: "", provider }
       : { clientId: "", directoryId: "", provider },
+    revision,
+    locale
+  );
+};
+
+export const setPasswordSignInAction = async (
+  _prevState: ActionForm.State,
+  formData: FormData
+): Promise<ActionForm.State> => {
+  await assertSameOrigin();
+  const locale = await getPlatformLocale();
+  const schema = await passwordSignInFormSchema(locale);
+
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, passwordSignInFormFields)
+  );
+
+  if (!parsed.success) {
+    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+  }
+
+  const { passwordSignIn, revision } = parsed.data;
+
+  return saveSettings(
+    { passwordSignInDisabled: passwordSignIn === "off" },
     revision,
     locale
   );

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getPlatformSignInSettings,
-  savePlatformSignInClient,
+  savePlatformSignInSettings,
 } from "./sign-in-settings";
 
 const { mockGet, mockResolveAccessToken, mockUpdate } = vi.hoisted(() => ({
@@ -45,11 +45,12 @@ beforeEach(() => {
 });
 
 describe("getPlatformSignInSettings", () => {
-  it("reads the clients as the signed-in operator", async () => {
+  it("reads the clients and the password sign-in as the signed-in operator", async () => {
     mockGet.mockResolvedValueOnce({
       settings: {
         google: { clientId: GOOGLE_CLIENT_ID },
         microsoft: { clientId: "", directoryId: "" },
+        passwordSignInDisabled: true,
         revision: 4n,
       },
     });
@@ -60,6 +61,7 @@ describe("getPlatformSignInSettings", () => {
         googleClientId: GOOGLE_CLIENT_ID,
         microsoftClientId: "",
         microsoftDirectoryId: "",
+        passwordSignInDisabled: true,
         revision: 4n,
       },
     });
@@ -81,12 +83,12 @@ describe("getPlatformSignInSettings", () => {
   });
 });
 
-describe("savePlatformSignInClient", () => {
+describe("savePlatformSignInSettings", () => {
   it("saves one provider's client and leaves the other's out of the request", async () => {
     mockUpdate.mockResolvedValueOnce({});
 
     await expect(
-      savePlatformSignInClient(
+      savePlatformSignInSettings(
         { clientId: GOOGLE_CLIENT_ID, provider: "google" },
         4n,
         "en"
@@ -107,7 +109,7 @@ describe("savePlatformSignInClient", () => {
     );
 
     await expect(
-      savePlatformSignInClient(
+      savePlatformSignInSettings(
         { clientId: GOOGLE_CLIENT_ID, provider: "google" },
         4n,
         "en"

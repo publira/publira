@@ -4,7 +4,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderServerComponent } from "#lib/render-server-component";
-import type { SignInClient } from "#lib/sign-in-providers";
+import type { SignInOptions } from "#lib/sign-in-providers";
 
 import LoginPage from "./page";
 
@@ -23,7 +23,7 @@ vi.mock("./_lib/provider-actions", () => ({
 }));
 
 vi.mock("#lib/sign-in-providers", () => ({
-  getSignInClients: () => Promise.resolve(clients),
+  getSignInOptions: () => Promise.resolve(options),
 }));
 
 // The Help link reads the platform's Help policy through a cached read,
@@ -32,8 +32,14 @@ vi.mock("#components/console-help-link", () => ({
   ConsoleHelpLink: () => null,
 }));
 
-/** The clients the platform has registered, as the mocked read answers. */
-const clients: SignInClient[] = [];
+/** How the platform lets operators sign in, as the mocked read answers. */
+const options: SignInOptions = { clients: [], passwordSignInDisabled: false };
+
+const GOOGLE_CLIENT = {
+  clientId: "google-client",
+  directoryId: "",
+  provider: "google",
+} as const;
 
 const SETUP_DONE =
   "Your administrator account has been created. Sign in with it.";
@@ -48,7 +54,8 @@ const renderPage = (searchParams: Record<string, string>) =>
 
 afterEach(() => {
   cleanup();
-  clients.length = 0;
+  options.clients = [];
+  options.passwordSignInDisabled = false;
 });
 
 describe("LoginPage", () => {
@@ -68,11 +75,7 @@ describe("LoginPage", () => {
   });
 
   it("offers the providers the platform has a client for", async () => {
-    clients.push({
-      clientId: "google-client",
-      directoryId: "",
-      provider: "google",
-    });
+    options.clients = [GOOGLE_CLIENT];
     await renderPage({});
 
     expect(
@@ -81,5 +84,20 @@ describe("LoginPage", () => {
     expect(
       screen.queryByRole("button", { name: "Continue with Microsoft" })
     ).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDefined();
+  });
+
+  it("leaves only the providers, and the notice, while the password sign-in is off", async () => {
+    options.clients = [GOOGLE_CLIENT];
+    options.passwordSignInDisabled = true;
+    await renderPage({ reason: "session_revoked" });
+
+    expect(
+      screen.getByRole("button", { name: "Continue with Google" })
+    ).toBeDefined();
+    expect(screen.getByText(/^Your session has expired/u)).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Forgot/u })).toBeNull();
   });
 });

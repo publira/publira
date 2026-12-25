@@ -222,7 +222,7 @@ describe("unlinkIdentityAction", () => {
       unlinkIdentityAction(null, formWith({ code: "123456", target: "google" }))
     ).resolves.toEqual({
       message:
-        "Your account has no password, so its last linked account stays linked. Set a password to unlink it.",
+        "This is the only account you can sign in with, so it stays linked. To unlink it, link another account first, or set a password if password sign-in is on.",
       ok: false,
     });
   });
