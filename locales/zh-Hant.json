@@ -1148,7 +1148,10 @@
         "provider_description": "您也可以不設定密碼，直接使用現有的帳戶接受邀請。",
         "provider_description_existing": "您也可以使用下列帳戶接受邀請，之後即可用該帳戶登入此主控台。",
         "provider_already_linked": "受邀帳戶已連結另一個{$provider}帳戶。請使用該帳戶接受邀請，或使用下方的表單。",
-        "provider_link_after_sign_in": "受邀帳戶啟用了兩步驟驗證。請使用下方的表單接受邀請並登入，然後在「帳戶設定」中連結。"
+        "provider_already_linked_password_off": "受邀帳戶已連結另一個{$provider}帳戶。請使用該帳戶接受邀請。",
+        "provider_link_after_sign_in": "受邀帳戶啟用了兩步驟驗證。請使用下方的表單接受邀請並登入，然後在「帳戶設定」中連結。",
+        "provider_link_after_sign_in_password_off": "受邀帳戶啟用了兩步驟驗證，因此無法透過邀請連結其他帳戶。請租戶管理員移除其兩步驟驗證，然後重新開啟邀請。",
+        "provider_only_description": "請使用下列任一帳戶接受邀請，之後即用該帳戶登入此主控台。此主控台不能使用密碼登入。"
       },
       "confirm_email": {
         "changed": "您的電子郵件地址已變更。",
@@ -1191,7 +1194,8 @@
         "reset_link_invalid": "此重設連結無效。請重新申請重設郵件。",
         "reset_request_failed": "無法寄送重設郵件。請稍後再試。",
         "reset_request_invalid_email": "請檢查電子郵件地址。",
-        "tenant_missing": "找不到租戶識別碼。"
+        "tenant_missing": "找不到租戶識別碼。",
+        "password_sign_in_off": "此主控台的密碼登入已關閉。請重新載入頁面，然後透過Google或Microsoft繼續。"
       },
       "fields": {
         "email_invalid": "請輸入有效的電子郵件地址。",
@@ -1219,6 +1223,7 @@
         "forgot_password": "忘記密碼？",
         "invited_done": "邀請已接受。請登入。",
         "reset_done": "密碼已重設。請使用新密碼登入。",
+        "reset_done_password_off": "密碼已重設。此主控台不能使用密碼登入，請透過Google或Microsoft繼續。",
         "session_revoked": "您的登入狀態已過期。請重新登入。",
         "submit": "登入",
         "title": "登入"
@@ -1230,6 +1235,7 @@
         "failed": "無法確認您的{$provider}登入。請再試一次。",
         "linked_elsewhere": "此{$provider}帳戶已連結到本站的另一個帳戶。請使用其他帳戶。",
         "not_linked": "此{$provider}帳戶無法登入此主控台。如果您的帳戶有密碼，請使用密碼登入，然後在「帳戶設定」中連結該{$provider}帳戶。",
+        "not_linked_password_off": "此{$provider}帳戶無法登入此主控台。請使用已連結的帳戶登入，或請租戶管理員重新邀請您，並使用此帳戶接受邀請。",
         "unavailable": "目前無法使用{$provider}登入。"
       },
       "mfa": {
@@ -4914,7 +4920,7 @@
       },
       "console_sign_in": {
         "title": "登入此主控台",
-        "description": "除密碼外，成員還可以使用Google與Microsoft登入此主控台。主控台使用上方為讀者設定的用戶端；如果在此處註冊了專用用戶端，則使用專用用戶端。",
+        "description": "成員登入此主控台時使用的Google與Microsoft用戶端。主控台使用上方為讀者設定的用戶端；如果在此處註冊了專用用戶端，則使用專用用戶端。",
         "source": {
           "own": "主控台專用",
           "own_description": "成員透過在此處註冊的用戶端使用{$provider}登入。",
@@ -4937,10 +4943,24 @@
         "remove": "移除",
         "remove_title": "要移除{$provider}用戶端嗎？",
         "remove_description": "主控台將改用讀者使用的{$provider}用戶端。如果沒有該用戶端，成員將無法再使用{$provider}登入此主控台，沒有密碼的成員需要先在登入畫面設定密碼。",
-        "load_failed": "無法載入主控台的登入用戶端。請稍後再試。",
-        "save_failed": "無法儲存主控台的登入用戶端。請稍後再試。",
+        "remove_description_password_off": "主控台將改用讀者使用的{$provider}用戶端。如果沒有該用戶端，成員將無法再使用{$provider}登入此主控台。由於密碼登入已關閉，未為此主控台連結另一供應商帳戶的成員將完全無法登入。",
+        "load_failed": "無法載入主控台的登入設定。請稍後再試。",
+        "save_failed": "無法儲存主控台的登入設定。請稍後再試。",
         "save_conflict": "此頁面開啟期間，設定已在他處被變更，因此未儲存。請重新載入頁面後再試一次。",
-        "revision_invalid": "請重新載入頁面後再儲存。"
+        "revision_invalid": "請重新載入頁面後再儲存。",
+        "password": {
+          "title": "此主控台的密碼登入",
+          "description": "設定成員是否可以使用電子郵件地址和密碼登入此主控台。關閉期間，只能使用已為此主控台連結的Google或Microsoft帳戶登入。網站的登入方式不受影響。",
+          "on": "已開啟",
+          "off": "已關閉",
+          "turn_off": "關閉",
+          "turn_on": "開啟",
+          "turn_off_title": "要關閉密碼登入嗎？",
+          "turn_off_description": "未為此主控台連結Google或Microsoft帳戶的成員在重新開啟之前將無法登入。關閉前，請確認您自己可以使用已連結的帳戶登入。已登入的成員不會被登出。",
+          "client_required": "如需關閉，請先設定此主控台使用的Google或Microsoft用戶端。沒有用戶端時關閉，將沒有人能夠登入。",
+          "last_client": "此主控台的密碼登入已關閉，因此無法移除最後一個用戶端。請先開啟密碼登入。",
+          "last_site_client": "主控台的密碼登入已關閉，成員只能透過此處設定的Google或Microsoft用戶端登入。請先開啟密碼登入，或為主控台註冊專用用戶端。"
+        }
       },
       "google_tag": {
         "description": "網站會在讀者登入或付款的頁面以外的各個頁面上，載入此處所填ID的Google代碼。兩個ID都留空則不載入代碼。",

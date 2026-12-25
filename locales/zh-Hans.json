@@ -1148,7 +1148,10 @@
         "provider_description": "您也可以不设置密码，直接使用已有的账户接受邀请。",
         "provider_description_existing": "您也可以使用以下账户接受邀请，之后即可用该账户登录此控制台。",
         "provider_already_linked": "受邀账户已关联了另一个{$provider}账户。请使用该账户接受邀请，或使用下方的表单。",
-        "provider_link_after_sign_in": "受邀账户启用了两步验证。请使用下方的表单接受邀请并登录，然后在“账户设置”中关联。"
+        "provider_already_linked_password_off": "受邀账户已关联了另一个{$provider}账户。请使用该账户接受邀请。",
+        "provider_link_after_sign_in": "受邀账户启用了两步验证。请使用下方的表单接受邀请并登录，然后在“账户设置”中关联。",
+        "provider_link_after_sign_in_password_off": "受邀账户启用了两步验证，因此无法通过邀请关联其他账户。请让租户管理员移除其两步验证，然后重新打开邀请。",
+        "provider_only_description": "请使用以下任一账户接受邀请，之后即用该账户登录此控制台。此控制台不能使用密码登录。"
       },
       "confirm_email": {
         "changed": "您的邮箱地址已变更。",
@@ -1191,7 +1194,8 @@
         "reset_link_invalid": "此重设链接无效。请重新申请重设邮件。",
         "reset_request_failed": "无法发送重设邮件。请稍后再试。",
         "reset_request_invalid_email": "请检查邮箱地址。",
-        "tenant_missing": "找不到租户标识符。"
+        "tenant_missing": "找不到租户标识符。",
+        "password_sign_in_off": "此控制台的密码登录已关闭。请重新加载页面，然后通过Google或Microsoft继续。"
       },
       "fields": {
         "email_invalid": "请输入有效的邮箱地址。",
@@ -1219,6 +1223,7 @@
         "forgot_password": "忘记密码？",
         "invited_done": "邀请已接受。请登录。",
         "reset_done": "密码已重设。请使用新密码登录。",
+        "reset_done_password_off": "密码已重设。此控制台不能使用密码登录，请通过Google或Microsoft继续。",
         "session_revoked": "您的会话已过期。请重新登录。",
         "submit": "登录",
         "title": "登录"
@@ -1230,6 +1235,7 @@
         "failed": "无法确认您的{$provider}登录。请重试。",
         "linked_elsewhere": "此{$provider}账户已关联到本站的另一个账户。请使用其他账户。",
         "not_linked": "此{$provider}账户无法登录此控制台。如果您的账户有密码，请使用密码登录，然后在“账户设置”中关联该{$provider}账户。",
+        "not_linked_password_off": "此{$provider}账户无法登录此控制台。请使用已关联的账户登录，或请租户管理员重新邀请您，并使用此账户接受邀请。",
         "unavailable": "目前无法使用{$provider}登录。"
       },
       "mfa": {
@@ -4914,7 +4920,7 @@
       },
       "console_sign_in": {
         "title": "登录此控制台",
-        "description": "除密码外，成员还可以使用Google和Microsoft登录此控制台。控制台使用上方为读者设置的客户端；如果在此处注册了专用客户端，则使用专用客户端。",
+        "description": "成员登录此控制台时使用的Google和Microsoft客户端。控制台使用上方为读者设置的客户端；如果在此处注册了专用客户端，则使用专用客户端。",
         "source": {
           "own": "控制台专用",
           "own_description": "成员通过在此处注册的客户端使用{$provider}登录。",
@@ -4937,10 +4943,24 @@
         "remove": "移除",
         "remove_title": "要移除{$provider}客户端吗？",
         "remove_description": "控制台将改用读者使用的{$provider}客户端。如果没有该客户端，成员将无法再使用{$provider}登录此控制台，没有密码的成员需要先在登录页面设置密码。",
-        "load_failed": "无法加载控制台的登录客户端。请稍后重试。",
-        "save_failed": "无法保存控制台的登录客户端。请稍后重试。",
+        "remove_description_password_off": "控制台将改用读者使用的{$provider}客户端。如果没有该客户端，成员将无法再使用{$provider}登录此控制台。由于密码登录已关闭，未为此控制台关联另一提供商账户的成员将完全无法登录。",
+        "load_failed": "无法加载控制台的登录设置。请稍后重试。",
+        "save_failed": "无法保存控制台的登录设置。请稍后重试。",
         "save_conflict": "此页面打开期间，设置已在别处被更改，因此未保存。请重新加载页面后重试。",
-        "revision_invalid": "请重新加载页面后再保存。"
+        "revision_invalid": "请重新加载页面后再保存。",
+        "password": {
+          "title": "此控制台的密码登录",
+          "description": "设置成员是否可以使用邮箱地址和密码登录此控制台。关闭期间，只能使用已为此控制台关联的Google或Microsoft账户登录。网站的登录方式不受影响。",
+          "on": "已开启",
+          "off": "已关闭",
+          "turn_off": "关闭",
+          "turn_on": "开启",
+          "turn_off_title": "要关闭密码登录吗？",
+          "turn_off_description": "未为此控制台关联Google或Microsoft账户的成员在重新开启之前将无法登录。关闭前，请确认您自己可以使用关联账户登录。已登录的成员不会被退出登录。",
+          "client_required": "如需关闭，请先设置此控制台使用的Google或Microsoft客户端。没有客户端时关闭，将没有人能够登录。",
+          "last_client": "此控制台的密码登录已关闭，因此无法移除最后一个客户端。请先开启密码登录。",
+          "last_site_client": "控制台的密码登录已关闭，成员只能通过此处设置的Google或Microsoft客户端登录。请先开启密码登录，或为控制台注册专用客户端。"
+        }
       },
       "google_tag": {
         "description": "网站会在除读者登录或付款页面以外的各个页面上，加载此处所填ID对应的Google代码。两个ID都留空则不加载代码。",

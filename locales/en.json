@@ -1148,7 +1148,10 @@
         "provider_description": "Or accept with an account you already have, and set no password.",
         "provider_description_existing": "Or accept with one of these accounts, and sign in to this console with it from then on.",
         "provider_already_linked": "The invited account already has a different {$provider} account linked. Accept with that one, or use the form below.",
-        "provider_link_after_sign_in": "The invited account uses two-step verification. Accept the invitation with the form below, sign in, and then link the account from your account settings."
+        "provider_already_linked_password_off": "The invited account already has a different {$provider} account linked. Accept with that one.",
+        "provider_link_after_sign_in": "The invited account uses two-step verification. Accept the invitation with the form below, sign in, and then link the account from your account settings.",
+        "provider_link_after_sign_in_password_off": "The invited account uses two-step verification, so another account can't be linked from an invitation. Ask a Tenant admin to remove its two-step verification, and then open the invitation again.",
+        "provider_only_description": "Accept with one of these accounts, and sign in to this console with it from then on. This console takes no passwords to sign in."
       },
       "confirm_email": {
         "changed": "Your email address has been changed.",
@@ -1191,7 +1194,8 @@
         "reset_link_invalid": "This reset link is invalid. Request the reset email again.",
         "reset_request_failed": "Could not send the reset email. Please try again later.",
         "reset_request_invalid_email": "Check the email address.",
-        "tenant_missing": "The tenant identifier could not be found. Check the URL and try again."
+        "tenant_missing": "The tenant identifier could not be found. Check the URL and try again.",
+        "password_sign_in_off": "Password sign-in to this console is off. Reload the screen and continue with Google or Microsoft."
       },
       "fields": {
         "email_invalid": "Enter a valid email address.",
@@ -1219,6 +1223,7 @@
         "forgot_password": "Forgot your password?",
         "invited_done": "The invitation has been accepted. Please sign in.",
         "reset_done": "Your password has been reset. Sign in with the new password.",
+        "reset_done_password_off": "Your password has been reset. This console takes no passwords to sign in, so continue with Google or Microsoft.",
         "session_revoked": "Your session has expired. Please sign in again.",
         "submit": "Sign in",
         "title": "Sign in"
@@ -1230,6 +1235,7 @@
         "failed": "Could not confirm your sign-in with {$provider}. Please try again.",
         "linked_elsewhere": "This {$provider} account is already linked to another account on this site. Use a different account.",
         "not_linked": "This {$provider} account can't sign in to this console. If your account has a password, sign in with it and link the {$provider} account from your account settings.",
+        "not_linked_password_off": "This {$provider} account can't sign in to this console. Sign in with an account you have linked for it, or ask a Tenant admin to invite you again and accept the invitation with this account.",
         "unavailable": "Signing in with {$provider} is not available right now."
       },
       "mfa": {
@@ -4914,7 +4920,7 @@
       },
       "console_sign_in": {
         "title": "Sign-in to this console",
-        "description": "Members can sign in to this console with Google and Microsoft as well as with a password. The console uses the clients set for readers above, unless you register clients of its own here.",
+        "description": "The Google and Microsoft clients members sign in to this console with. The console uses the clients set for readers above, unless you register clients of its own here.",
         "source": {
           "own": "Console's own client",
           "own_description": "Members sign in with {$provider} through the client registered here.",
@@ -4937,10 +4943,24 @@
         "remove": "Remove",
         "remove_title": "Remove the {$provider} client?",
         "remove_description": "The console goes back to the {$provider} client readers use. Without one, members can no longer sign in to this console with {$provider}, and anyone who has no password has to set one from the sign-in screen first.",
-        "load_failed": "Could not load the console's sign-in clients. Please try again later.",
-        "save_failed": "Could not save the console's sign-in clients. Please try again later.",
+        "remove_description_password_off": "The console goes back to the {$provider} client readers use. Without one, members can no longer sign in to this console with {$provider}. Password sign-in is off, so anyone who has not linked an account of the other provider for this console can't sign in at all.",
+        "load_failed": "Could not load the console's sign-in settings. Please try again later.",
+        "save_failed": "Could not save the console's sign-in settings. Please try again later.",
         "save_conflict": "These settings were changed elsewhere while this page was open, so nothing was saved. Reload the page and try again.",
-        "revision_invalid": "Reload the page before saving."
+        "revision_invalid": "Reload the page before saving.",
+        "password": {
+          "title": "Password sign-in to this console",
+          "description": "Whether members can sign in to this console with an email address and a password. While it is off, they sign in only with the Google or Microsoft account they have linked for this console. Signing in to the site stays as it is.",
+          "on": "On",
+          "off": "Off",
+          "turn_off": "Turn off",
+          "turn_on": "Turn on",
+          "turn_off_title": "Turn off password sign-in?",
+          "turn_off_description": "A member who hasn't linked a Google or Microsoft account for this console can't sign in until it is turned on again. Before you turn it off, make sure you can sign in with yours. Nobody who is signed in now is signed out.",
+          "client_required": "Set up a Google or Microsoft client for this console to turn it off. Without one, nobody could sign in.",
+          "last_client": "Password sign-in to this console is off, so its last client can't be removed. Turn password sign-in on first.",
+          "last_site_client": "Password sign-in to the console is off, and members have no other way in than the Google or Microsoft client set here. Turn password sign-in on, or register a client for the console alone, first."
+        }
       },
       "google_tag": {
         "description": "The site loads the Google tag for the IDs entered here on its pages, except those where readers sign in or pay. Leave both IDs empty to load no tag.",

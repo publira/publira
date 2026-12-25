@@ -23,6 +23,8 @@ Where the tenant [offers them](./7-sign-in.md#signing-in-to-the-console), **Cont
 
 ![The console's sign-in screen on a tenant that offers both: Continue with Google and Continue with Microsoft below the Sign in button.](./index-sign-in-providers.png)
 
+Where a Tenant admin has [turned password sign-in off](./7-sign-in.md#turning-password-sign-in-off), the screen shows those buttons alone. If you have linked no account, ask a Tenant admin to invite you again, and accept the invitation with a Google or Microsoft account.
+
 Your console account is also an account on the tenant's site: you can read and buy there with the same address and password, and the console is simply what your role adds to it.
 
 ## Roles

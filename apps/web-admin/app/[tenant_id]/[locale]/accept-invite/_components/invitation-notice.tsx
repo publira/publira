@@ -6,16 +6,23 @@ import type { ConsoleSignInProvider } from "#lib/sign-in-provider";
 /** Why a sign-in to `provider` did not accept the invitation. */
 export const InvitationNoticeMessage = ({
   notice,
+  passwordSignInDisabled,
   provider,
 }: {
   notice: InvitationNotice;
+  passwordSignInDisabled: boolean;
   provider: ConsoleSignInProvider;
 }) => {
   const values = { provider: SIGN_IN_PROVIDER_NAMES[provider] };
 
   switch (notice) {
     case "already_linked": {
-      return (
+      return passwordSignInDisabled ? (
+        <Message
+          message="admin.auth.accept_invite.provider_already_linked_password_off"
+          values={values}
+        />
+      ) : (
         <Message
           message="admin.auth.accept_invite.provider_already_linked"
           values={values}
@@ -24,7 +31,9 @@ export const InvitationNoticeMessage = ({
     }
 
     case "link_after_sign_in": {
-      return (
+      return passwordSignInDisabled ? (
+        <Message message="admin.auth.accept_invite.provider_link_after_sign_in_password_off" />
+      ) : (
         <Message message="admin.auth.accept_invite.provider_link_after_sign_in" />
       );
     }

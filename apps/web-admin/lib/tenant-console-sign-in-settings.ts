@@ -1,6 +1,7 @@
 /**
- * The clients a tenant registered with Google and Microsoft for its console
- * alone. Without one for a provider, the console signs in with the client
+ * How a tenant's members sign in to its console: the clients registered with
+ * Google and Microsoft for the console alone, and whether a password is taken.
+ * Without a client of its own for a provider, the console signs in with the one
  * readers sign in to the site with, which `tenant-sign-in-settings.ts` holds.
  */
 
@@ -14,8 +15,10 @@ import {
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
+  RPC_ERROR_REASON,
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
+  rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
@@ -24,9 +27,10 @@ import {
   settleCachedRead,
 } from "@publira/utils/cached-read";
 import { SECRET_UPDATE_MODE_CLEAR } from "@publira/utils/secret-update";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
@@ -39,6 +43,7 @@ export interface TenantConsoleSignInSettings {
   /** Empty while the console has no client of its own for Microsoft. */
   microsoftClientId: string;
   microsoftDirectoryId: string;
+  passwordSignInDisabled: boolean;
   /** The revision the settings were read at. */
   revision: bigint;
 }
@@ -47,7 +52,10 @@ export const tenantConsoleSignInSettingsCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:console-sign-in-settings`;
 
 const toTenantConsoleSignInSettings = (
-  settings?: Pick<RpcTenantConsoleSignInSettings, "revision"> & {
+  settings?: Pick<
+    RpcTenantConsoleSignInSettings,
+    "passwordSignInDisabled" | "revision"
+  > & {
     google?: Pick<TenantConsoleGoogleSignInClient, "clientId">;
     microsoft?: Pick<
       TenantConsoleMicrosoftSignInClient,
@@ -58,6 +66,7 @@ const toTenantConsoleSignInSettings = (
   googleClientId: settings?.google?.clientId ?? "",
   microsoftClientId: settings?.microsoft?.clientId ?? "",
   microsoftDirectoryId: settings?.microsoft?.directoryId ?? "",
+  passwordSignInDisabled: settings?.passwordSignInDisabled ?? false,
   revision: settings?.revision ?? 0n,
 });
 
@@ -71,6 +80,7 @@ const getTenantConsoleSignInSettingsForSession = async (
   accessToken: string
 ): Promise<CachedRead<GetTenantConsoleSignInSettingsResult>> => {
   "use cache: private";
+  cacheLife(OUTSIDE_CHANGE_CACHE_LIFE);
   cacheTag(tenantConsoleSignInSettingsCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
@@ -112,7 +122,7 @@ const getTenantConsoleSignInSettingsForSession = async (
   }
 };
 
-/** The console-only clients of `tenantId`. */
+/** The saved settings of `tenantId`. */
 export const getTenantConsoleSignInSettings = async (
   tenantId: string,
   locale: Locale
@@ -130,7 +140,12 @@ export type ConsoleSignInClientUpdate =
   | { clientId: string; provider: "google" }
   | { clientId: string; directoryId: string; provider: "microsoft" };
 
-export type SaveConsoleSignInClientResult =
+/** Whether to turn the password sign-in off, or on again. */
+export interface PasswordSignInUpdate {
+  passwordSignInDisabled: boolean;
+}
+
+export type SaveTenantConsoleSignInSettingsResult =
   | { ok: true }
   | {
       fieldErrors?: { client_id?: string; directory_id?: string };
@@ -139,10 +154,16 @@ export type SaveConsoleSignInClientResult =
     };
 
 /**
- * The client as the API takes it. Signing in verifies an ID token and takes no
+ * The update as the API takes it. Signing in verifies an ID token and takes no
  * client secret, so the console asks for none and leaves none stored.
  */
-const toUpdateMessage = (update: ConsoleSignInClientUpdate) => {
+const toUpdateMessage = (
+  update: ConsoleSignInClientUpdate | PasswordSignInUpdate
+) => {
+  if ("passwordSignInDisabled" in update) {
+    return { passwordSignInDisabled: update.passwordSignInDisabled };
+  }
+
   const clientSecretUpdateMode = SECRET_UPDATE_MODE_CLEAR;
 
   return update.provider === "google"
@@ -168,17 +189,17 @@ const clientIdInvalidMessage = async (
 };
 
 /**
- * Save or remove the client of one provider, leaving the other's as it is.
- * `expectedRevision` is the revision the screen was rendered at, so a save
- * based on clients another operator has since replaced is refused instead of
- * rolling their change back.
+ * Save or remove the client of one provider, or turn the password sign-in off
+ * or on, leaving the rest as it is. `expectedRevision` is the revision the
+ * screen was rendered at, so a save based on settings another operator has
+ * since replaced is refused instead of rolling their change back.
  */
-export const saveConsoleSignInClient = async (
+export const saveTenantConsoleSignInSettings = async (
   tenantId: string,
-  update: ConsoleSignInClientUpdate,
+  update: ConsoleSignInClientUpdate | PasswordSignInUpdate,
   expectedRevision: bigint,
   locale: Locale
-): Promise<SaveConsoleSignInClientResult> => {
+): Promise<SaveTenantConsoleSignInSettingsResult> => {
   const [t, accessToken] = await Promise.all([
     getMessagesFor(locale),
     getAccessToken(),
@@ -200,7 +221,22 @@ export const saveConsoleSignInClient = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    if (rpcErrorHasFieldViolation(error, `${update.provider}.client_id`)) {
+    // Refused both ways: turning the password sign-in off without a client,
+    // and removing the last client while it is off.
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.signInClientRequired)) {
+      return {
+        message:
+          "provider" in update
+            ? t("admin.settings.console_sign_in.password.last_client")
+            : t("admin.settings.console_sign_in.password.client_required"),
+        ok: false,
+      };
+    }
+
+    if (
+      "provider" in update &&
+      rpcErrorHasFieldViolation(error, `${update.provider}.client_id`)
+    ) {
       return {
         fieldErrors: {
           client_id: await clientIdInvalidMessage(update.provider, locale),

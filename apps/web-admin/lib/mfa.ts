@@ -217,11 +217,20 @@ const sessionMfaFailureMessage = async (
 };
 
 /**
+ * Whether the half-finished login a challenge token stands for cannot be
+ * finished any more: it ran out, or the console's password sign-in was turned
+ * off since the password was taken.
+ */
+const isChallengeOver = (cause: unknown): boolean =>
+  isUnauthenticatedRpcError(cause) ||
+  rpcErrorHasReason(cause, RPC_ERROR_REASON.passwordSignInDisabled);
+
+/**
  * Wording for a failure on an RPC a *challenge token* authorized.
  *
  * There is no session to re-authenticate here, so an `unauthenticated` that is
- * not about the code means the half-finished login has run out; the screen
- * reports that and sends the operator back to `/login`.
+ * not about the code means the half-finished login is over; the screen reports
+ * that and sends the operator back to `/login`.
  */
 const challengeMfaFailure = async (
   cause: unknown,
@@ -236,7 +245,7 @@ const challengeMfaFailure = async (
 
   const t = await getMessagesFor(locale);
 
-  if (isUnauthenticatedRpcError(cause)) {
+  if (isChallengeOver(cause)) {
     return {
       challengeExpired: true,
       message: t("admin.auth.mfa.expired"),
@@ -288,7 +297,7 @@ const challengePasskeyFailure = async (
     };
   }
 
-  if (isUnauthenticatedRpcError(cause)) {
+  if (isChallengeOver(cause)) {
     return { challengeExpired: true, message: t("admin.auth.mfa.expired") };
   }
 

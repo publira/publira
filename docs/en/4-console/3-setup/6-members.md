@@ -37,6 +37,12 @@ An invitee whose own account already uses two-step verification may be told to a
 
 An invitation is mailed by the platform's mail server unless the tenant sends through its own, as [Email](./7-email.md) describes. If one does not arrive, check the invitee's spam folder, then the tenant's mail settings.
 
+### Inviting while password sign-in is off
+
+While [password sign-in to the console is off](../7-sign-in.md#turning-password-sign-in-off), an invitation offers **Continue with Google** and **Continue with Microsoft** alone, without the form. Anyone who could not sign in to the console otherwise is mailed one, including an account that would be given the role at once while it is on, and a member who has linked no Google or Microsoft account for the console. Accepting it links the account, and never lowers a role they already hold.
+
+If their account uses two-step verification, remove it before they accept, from their page under **Readers**, as [Lost two-step verification](../2-readers/1-accounts.md#lost-two-step-verification) describes. An invitation does not ask for the second factor, so it links no account to one that has it.
+
 ## Changing a role
 
 In **Members**, choose the new role in the member's **Role** column and choose **Change role**. The change applies to the member's next action in the console, including in a console they already have open.

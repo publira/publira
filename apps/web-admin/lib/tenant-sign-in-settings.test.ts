@@ -2,6 +2,8 @@ import {
   BadRequestSchema,
   Code,
   ConnectError,
+  ErrorInfoSchema,
+  RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -324,6 +326,30 @@ describe("tenant-sign-in-settings", () => {
           "Enter the application (client) ID as the Microsoft Entra admin center shows it, such as 11111111-2222-3333-4444-555555555555.",
       },
       message: "Please check the information you entered.",
+      ok: false,
+    });
+  });
+
+  it("says the console's last client can't go while its password sign-in is off", async () => {
+    mockUpdateTenantSignInSettingsApi.mockRejectedValueOnce(
+      new ConnectError("refused", Code.FailedPrecondition, undefined, [
+        {
+          desc: ErrorInfoSchema,
+          value: {
+            domain: "publira",
+            reason: RPC_ERROR_REASON.signInClientRequired,
+          },
+        },
+      ])
+    );
+
+    const { updateTenantSignInSettings } =
+      await import("./tenant-sign-in-settings");
+
+    await expect(updateTenantSignInSettings(INPUT, "en")).resolves.toEqual({
+      message: expect.stringContaining(
+        "Password sign-in to the console is off"
+      ),
       ok: false,
     });
   });

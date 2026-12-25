@@ -206,6 +206,10 @@ const toErrorMessage = async (
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
+  if (rpcErrorHasReason(cause, RPC_ERROR_REASON.passwordSignInDisabled)) {
+    return t("admin.auth.errors.password_sign_in_off");
+  }
+
   return rpcErrorMessage(
     cause,
     t("admin.auth.errors.login_processing_failed"),
@@ -574,6 +578,13 @@ export const acceptTenantAdminInvitation = async (
     };
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
+
+    if (rpcErrorHasReason(error, RPC_ERROR_REASON.passwordSignInDisabled)) {
+      return {
+        message: t("admin.auth.errors.password_sign_in_off"),
+        ok: false,
+      };
+    }
 
     const overrides: RpcErrorMessageOverrides = {
       "not-found": t("admin.auth.accept_invite.not_found"),
