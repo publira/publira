@@ -286,6 +286,25 @@ describe("tenant", () => {
     expect(mockGetTenantByDomain).toHaveBeenCalledOnce();
   });
 
+  it("shares one lookup between concurrent requests for a host", async () => {
+    const tenantId = "018f0e6a-1000-7000-8000-000000000001";
+
+    mockGetTenantByDomain.mockResolvedValue({ defaultLocale: "en", tenantId });
+
+    const { resolveTenantRouting } = await import("./tenant");
+
+    await expect(
+      Promise.all([
+        resolveTenantRouting(["admin.busy.example"]),
+        resolveTenantRouting(["admin.busy.example"]),
+      ])
+    ).resolves.toEqual([
+      { defaultLocale: "en", tenantId },
+      { defaultLocale: "en", tenantId },
+    ]);
+    expect(mockGetTenantByDomain).toHaveBeenCalledOnce();
+  });
+
   it("holds an unknown host without asking about any tag", async () => {
     mockGetTenantByDomain.mockRejectedValue(
       new ConnectError("tenant not found", Code.NotFound)

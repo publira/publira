@@ -22,6 +22,7 @@ export default defineConfig({
     "src/request-host.ts",
     "src/resolved-locale.ts",
     "src/revalidate.ts",
+    "src/revalidated-cache.ts",
     "src/route-params.ts",
     "src/same-origin-request.ts",
     "src/search-params.ts",

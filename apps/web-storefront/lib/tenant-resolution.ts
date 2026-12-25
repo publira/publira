@@ -6,7 +6,7 @@ import type { PublicApiClient } from "@publira/api-client/public/client";
 import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
-import { LRUCache } from "lru-cache";
+import { createRevalidatedCache } from "@publira/utils/revalidated-cache";
 
 import { toSupportedLocales } from "./supported-locales";
 
@@ -35,12 +35,6 @@ export interface ResolvedTenant {
  * that moment.
  */
 export const SUSPENDED_TENANT = "suspended";
-
-interface TenantCacheValue {
-  /** When the lookup that produced `tenant` started (ms since the epoch). */
-  readAt: number;
-  tenant: ResolvedTenant | null;
-}
 
 const toResolvedTenant = (
   defaultLocale: string,
@@ -96,46 +90,21 @@ export const createTenantResolver = (
     ttl?: number;
   }
 ) => {
-  const now = options?.now ?? (() => Temporal.Now.instant().epochMilliseconds);
-  const readRevalidatedAt = options?.readRevalidatedAt ?? readTagRevalidatedAt;
-
-  const tenantCache = new LRUCache<string, TenantCacheValue>({
+  const cache = createRevalidatedCache<
+    ResolvedTenant | null,
+    ResolvedTenant | typeof SUSPENDED_TENANT
+  >({
     max: options?.max ?? 500,
+    now: options?.now,
+    readRevalidatedAt: options?.readRevalidatedAt ?? readTagRevalidatedAt,
+    tagOf: (_key, tenant) =>
+      tenant ? tenantSiteCacheTag(tenant.tenantId) : undefined,
     ttl: options?.ttl ?? 300_000,
   });
 
-  const isCurrent = async ({
-    readAt,
-    tenant,
-  }: TenantCacheValue): Promise<boolean> => {
-    if (!tenant) {
-      return true;
-    }
-
-    const revalidatedAt = await readRevalidatedAt(
-      tenantSiteCacheTag(tenant.tenantId)
-    );
-
-    // `undefined` is a Redis that cannot be read; the entry's TTL covers it.
-    return revalidatedAt === undefined || readAt > revalidatedAt;
-  };
-
-  return async function resolveTenant(
+  const readTenant = async (
     domainCandidates: readonly string[]
-  ): Promise<ResolvedTenant | typeof SUSPENDED_TENANT | null> {
-    if (domainCandidates.length === 0) {
-      return null;
-    }
-
-    const cacheKey = domainCandidates.join("\0");
-    const cached = tenantCache.get(cacheKey);
-
-    if (cached !== undefined && (await isCurrent(cached))) {
-      return cached.tenant;
-    }
-
-    const readAt = now();
-
+  ): Promise<ResolvedTenant | null> => {
     try {
       const response = await publicApiClient.domain.getTenantByDomain({
         domains: [...domainCandidates],
@@ -147,37 +116,46 @@ export const createTenantResolver = (
       // the platform setting itself, so a value that fails to parse is one this
       // build does not serve. The proxy serves a path without a locale prefix
       // in this locale, and there is no second choice worth serving it in.
-      const tenant = tenantId
+      return tenantId
         ? toResolvedTenant(
             response.defaultLocale,
             response.supportedLocales ?? [],
             tenantId
           )
         : null;
-
-      tenantCache.set(cacheKey, { readAt, tenant });
-
-      return tenant;
     } catch (error) {
-      // Only an unknown domain is cached as "no tenant"; a transient failure
+      // Only an unknown domain is held as "no tenant"; a transient failure
       // must not pin every request on this host to 404 for the whole TTL.
       if (isMissingResourceRpcError(error)) {
-        tenantCache.set(cacheKey, { readAt, tenant: null });
-
         return null;
-      }
-
-      if (isTenantSuspendedRpcError(error)) {
-        return SUSPENDED_TENANT;
-      }
-
-      // A held tenant whose tag moved keeps serving what was read rather than
-      // taking the host down until the API answers again.
-      if (cached?.tenant) {
-        return cached.tenant;
       }
 
       throw error;
     }
+  };
+
+  return async function resolveTenant(
+    domainCandidates: readonly string[]
+  ): Promise<ResolvedTenant | typeof SUSPENDED_TENANT | null> {
+    if (domainCandidates.length === 0) {
+      return null;
+    }
+
+    return await cache.get(domainCandidates.join("\0"), {
+      onFailure: (error, held) => {
+        if (isTenantSuspendedRpcError(error)) {
+          return SUSPENDED_TENANT;
+        }
+
+        // A held tenant whose tag moved keeps serving what was read rather than
+        // taking the host down until the API answers again.
+        if (held) {
+          return held;
+        }
+
+        throw error;
+      },
+      read: () => readTenant(domainCandidates),
+    });
   };
 };

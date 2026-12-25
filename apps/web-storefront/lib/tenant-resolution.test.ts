@@ -321,6 +321,21 @@ describe("createTenantResolver", () => {
     expect(getTenantByDomain).toHaveBeenCalledOnce();
   });
 
+  it("shares one lookup between concurrent requests for a host", async () => {
+    const { getTenantByDomain, resolver } = setupRevalidation(() => 0);
+
+    const tenants = await Promise.all([
+      resolver(["shop.example.com"]),
+      resolver(["shop.example.com"]),
+    ]);
+
+    expect(tenants).toEqual([
+      expect.objectContaining({ tenantId: TENANT_ID }),
+      expect.objectContaining({ tenantId: TENANT_ID }),
+    ]);
+    expect(getTenantByDomain).toHaveBeenCalledOnce();
+  });
+
   it("holds an unknown host without asking about any tag", async () => {
     const getTenantByDomain = vi
       .fn()

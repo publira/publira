@@ -1,11 +1,5 @@
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
-import { LRUCache } from "lru-cache";
-
-interface PublishedPageSlugsEntry {
-  /** When the read that produced `slugs` started (ms since the epoch). */
-  readAt: number;
-  slugs: ReadonlySet<string>;
-}
+import { createRevalidatedCache } from "@publira/utils/revalidated-cache";
 
 /** The one call the resolver makes to the public API, and what it reads back. */
 interface PageSlugsClient {
@@ -45,78 +39,38 @@ export const createPublishedPageSlugResolver = (
     ttl?: number;
   }
 ) => {
-  const now = options?.now ?? (() => Temporal.Now.instant().epochMilliseconds);
-  const readRevalidatedAt = options?.readRevalidatedAt ?? readTagRevalidatedAt;
-
-  const cache = new LRUCache<string, PublishedPageSlugsEntry>({
+  const cache = createRevalidatedCache<
+    ReadonlySet<string>,
+    ReadonlySet<string> | null
+  >({
     max: options?.max ?? 500,
+    now: options?.now,
+    readRevalidatedAt: options?.readRevalidatedAt ?? readTagRevalidatedAt,
+    tagOf: pagesCacheTag,
     ttl: options?.ttl ?? 60_000,
   });
 
-  const inFlight = new Map<string, Promise<PublishedPageSlugsEntry | null>>();
-
-  const read = async (
-    tenantId: string
-  ): Promise<PublishedPageSlugsEntry | null> => {
-    const readAt = now();
-
-    try {
-      const response = await publicApiClient.pages.listPublishedPageSlugs({
-        tenant: { tenantId },
-      });
-
-      const entry = { readAt, slugs: new Set(response.slugs) };
-      cache.set(tenantId, entry);
-
-      return entry;
-    } catch (error) {
-      // The proxy runs this on every page request, so a throw would take the
-      // whole site down over the few paths a published page serves.
-      console.warn("[web-storefront] listPublishedPageSlugs failed", error);
-
-      return null;
-    }
-  };
-
-  const readOnce = (tenantId: string) => {
-    const pending = inFlight.get(tenantId);
-
-    if (pending) {
-      return pending;
-    }
-
-    const started = (async () => {
-      try {
-        return await read(tenantId);
-      } finally {
-        inFlight.delete(tenantId);
-      }
-    })();
-
-    inFlight.set(tenantId, started);
-
-    return started;
-  };
-
   /** `null` when the slugs cannot be read and nothing was held. */
-  return async function resolvePublishedPageSlugs(
+  return function resolvePublishedPageSlugs(
     tenantId: string
   ): Promise<ReadonlySet<string> | null> {
-    const cached = cache.get(tenantId);
-    const revalidatedAt = await readRevalidatedAt(pagesCacheTag(tenantId));
+    return cache.get(tenantId, {
+      // The proxy runs this on every page request, so a throw would take the
+      // whole site down over the few paths a published page serves. A failed
+      // read keeps serving what was held rather than dropping every page to
+      // the app's 404 until the API answers again.
+      onFailure: (error, held) => {
+        console.warn("[web-storefront] listPublishedPageSlugs failed", error);
 
-    // `undefined` is a Redis that cannot be read; the entry's TTL covers it.
-    if (
-      cached &&
-      (revalidatedAt === undefined || cached.readAt > revalidatedAt)
-    ) {
-      return cached.slugs;
-    }
+        return held ?? null;
+      },
+      read: async () => {
+        const response = await publicApiClient.pages.listPublishedPageSlugs({
+          tenant: { tenantId },
+        });
 
-    const entry = await readOnce(tenantId);
-
-    // A failed read keeps serving what was held rather than dropping every
-    // page to the app's 404 until the API answers again.
-    return entry?.slugs ?? cached?.slugs ?? null;
+        return new Set(response.slugs);
+      },
+    });
   };
 };
