@@ -109,6 +109,16 @@ describe("PasskeySignIn", () => {
     expect(beginPasskeyLogin).not.toHaveBeenCalled();
   });
 
+  it("keeps the control's space empty, and no form, in a browser without WebAuthn", async () => {
+    browserSupportsWebAuthn.mockReturnValue(false);
+
+    const { container } = await renderControl();
+
+    expect(container.querySelector("form")).toBeNull();
+    expect(container.firstElementChild?.classList).toContain("lg:invisible");
+    expect(container.firstElementChild?.textContent).toBe("");
+  });
+
   it("asks for a passkey with the options the server began and finishes with the assertion", async () => {
     await renderControl();
     fireEvent.click(signInButton());

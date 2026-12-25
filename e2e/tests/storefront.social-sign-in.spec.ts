@@ -22,6 +22,7 @@ import type {
   MicrosoftAccount,
 } from "../src/sign-in-provider";
 import {
+  holdStorefrontHydration,
   openStorefrontUserMenu,
   signInAsMember,
   signOutStorefront,
@@ -248,6 +249,32 @@ test.describe("Sign in with a provider on the public site", () => {
     await expectSignedInAs(page, NEWCOMER.name);
 
     expect(accountCount(SOCIAL_SIGN_IN_TENANT, NEWCOMER.email)).toBe("1");
+  });
+
+  // The passkey control appears as the page hydrates. A button it moved would
+  // no longer be under the pointer when the press ends, and the browser makes
+  // no click of a press that ends elsewhere.
+  test("starts the sign-in from a press the page hydrates under", async ({
+    page,
+  }) => {
+    await stubGoogleSignIn(page, NEWCOMER);
+    const hydrate = await holdStorefrontHydration(page);
+    await page.goto(socialUrl("/login"), { waitUntil: "commit" });
+
+    const passkey = page.getByRole("button", {
+      name: "Sign in with a passkey",
+    });
+
+    await page.getByRole("button", { name: CONTINUE_WITH_GOOGLE }).hover();
+    await expect(passkey).toHaveCount(0);
+
+    await page.mouse.down();
+    hydrate();
+    await expect(passkey).toBeVisible();
+    await page.mouse.up();
+
+    await page.waitForURL(socialUrl("/"));
+    await expectSignedInAs(page, NEWCOMER.name);
   });
 
   test("refuses an address Google does not vouch for, without linking the account holding it", async ({

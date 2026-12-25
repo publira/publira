@@ -37,6 +37,36 @@ export const storefrontDocument = async (
   return await response.text();
 };
 
+/**
+ * Holds the app's scripts back, so the page stays the server's HTML, until the
+ * function it returns is called. React's external browser runtime is let
+ * through: it puts the streamed boundaries in place, the sign-in form among
+ * them, and hydrates nothing.
+ */
+export const holdStorefrontHydration = async (
+  page: Page
+): Promise<() => void> => {
+  const { promise: released, resolve: release } = Promise.withResolvers<true>();
+
+  await page.route(
+    (url) =>
+      url.pathname.startsWith("/_next/static/chunks/") &&
+      url.pathname.endsWith(".js"),
+    async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+
+      if (!body.includes("installFizzInstrObserver")) {
+        await released;
+      }
+
+      await route.fulfill({ body, response });
+    }
+  );
+
+  return () => release(true);
+};
+
 export const signInAsMember = async (
   page: Page,
   credentials: { email: string; password: string } = SEED_MEMBER,
