@@ -1,5 +1,5 @@
-//! The image processing service: converts the images it is sent, and reaches
-//! for nothing itself.
+//! The image processing service: converts the images it is sent, makes the
+//! variants an upload is stored as, and reaches for nothing itself.
 
 mod config;
 #[allow(
@@ -44,6 +44,7 @@ mod slots;
 mod telemetry;
 #[cfg(test)]
 mod tests;
+mod variants;
 
 use std::env;
 use std::error::Error;

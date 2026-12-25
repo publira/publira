@@ -17,7 +17,8 @@ pub struct Limits {
     /// until its last scan. The resize and the rotation that follow each hold one
     /// more copy, no larger than the pixels.
     pub decoded_bytes: u64,
-    /// The size of the rendition. libheif hands over an AVIF only once it is
+    /// The size of what is made of the original, all of its variants together.
+    /// libheif hands over an AVIF only once it is
     /// complete, so this keeps a larger one from being copied and returned,
     /// and `pixels` is what bounds the encoder.
     pub output_bytes: u64,

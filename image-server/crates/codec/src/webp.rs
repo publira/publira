@@ -1,7 +1,8 @@
-//! WebP encoding through libwebp.
+//! WebP decoding and encoding through libwebp.
 #![allow(unsafe_code)]
 
 use std::ffi::{c_int, c_void};
+use std::mem::MaybeUninit;
 use std::ptr::{self, NonNull};
 use std::slice;
 
@@ -9,7 +10,81 @@ use libwebp_sys as native;
 
 use crate::raster::{Channels, Raster};
 use crate::sink::Sink;
-use crate::{Cancellation, Error, Limit, Limits, OutputFormat, Quality};
+use crate::{Cancellation, Error, InputFormat, Limit, Limits, OutputFormat, Quality};
+
+/// Reads the size of a still image, and whether it has transparency.
+fn read_header(webp: &[u8], limits: &Limits) -> Result<(u32, u32, Channels), Error> {
+    let mut features = MaybeUninit::<native::WebPBitstreamFeatures>::zeroed();
+    // SAFETY: the input is only read, within the length given, and the
+    // out-pointer outlives the call.
+    let status =
+        unsafe { native::WebPGetFeatures(webp.as_ptr(), webp.len(), features.as_mut_ptr()) };
+    if status != native::VP8StatusCode::VP8_STATUS_OK {
+        return Err(malformed());
+    }
+    // SAFETY: the structure is made of integers, which zero initializes.
+    let features = unsafe { features.assume_init() };
+    let (width, height) = (
+        features.width.cast_unsigned(),
+        features.height.cast_unsigned(),
+    );
+    limits.check_size(width, height)?;
+    if features.has_animation != 0 {
+        return Err(Error::Animated {
+            format: InputFormat::WebP,
+        });
+    }
+    let channels = if features.has_alpha == 0 {
+        Channels::Rgb
+    } else {
+        Channels::Rgba
+    };
+    Ok((width, height, channels))
+}
+
+fn malformed() -> Error {
+    Error::malformed(InputFormat::WebP, "libwebp cannot read it")
+}
+
+pub(crate) fn size(webp: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
+    read_header(webp, limits).map(|(width, height, _)| (width, height))
+}
+
+/// Decodes a still image at its own size, without its color profile.
+pub(crate) fn decode(webp: &[u8], limits: &Limits) -> Result<Raster, Error> {
+    let (width, height, channels) = read_header(webp, limits)?;
+    let row = width as usize * channels.count();
+    // A lossless image is decoded into four bytes a pixel of libwebp's own.
+    let pixels = u64::from(width) * u64::from(height);
+    limits.check(Limit::DecodedBytes, pixels * (channels.count() as u64 + 4))?;
+    let decode = match channels {
+        Channels::Rgb => native::WebPDecodeRGBInto,
+        Channels::Rgba => native::WebPDecodeRGBAInto,
+    };
+    let stride = c_int::try_from(row).map_err(Error::processing)?;
+    let mut pixels = vec![0; row * height as usize];
+    // SAFETY: the input is only read, within the length given, and the output
+    // is written within its length, in rows of `stride` bytes.
+    let decoded = unsafe {
+        decode(
+            webp.as_ptr(),
+            webp.len(),
+            pixels.as_mut_ptr(),
+            pixels.len(),
+            stride,
+        )
+    };
+    if decoded.is_null() {
+        return Err(malformed());
+    }
+    Ok(Raster {
+        width,
+        height,
+        channels,
+        pixels,
+        profile: None,
+    })
+}
 
 struct Picture(native::WebPPicture);
 
@@ -28,7 +103,7 @@ pub(crate) fn encode(
     cancellation: &Cancellation,
 ) -> Result<Vec<u8>, Error> {
     let unencodable = Error::UnencodableSize {
-        format: OutputFormat::WebP,
+        content_type: OutputFormat::WebP.content_type(),
         width: raster.width,
         height: raster.height,
     };
@@ -43,7 +118,7 @@ pub(crate) fn encode(
     )
     .map_err(|()| failure("refused the quality"))?;
 
-    let mut sink = Sink::new(limits);
+    let mut sink = Sink::new(limits, 0);
     let mut picture = Picture(native::WebPPicture::new().map_err(|()| failure("has another ABI"))?);
     picture.0.width = raster.width.cast_signed();
     picture.0.height = raster.height.cast_signed();
@@ -156,7 +231,7 @@ fn attach_profile(webp: &[u8], profile: &[u8], limits: &Limits) -> Result<Vec<u8
     if status != native::WebPMuxError::WEBP_MUX_OK {
         return Err(failure());
     }
-    let mut sink = Sink::new(limits);
+    let mut sink = Sink::new(limits, 0);
     // SAFETY: on success `assembled` holds `size` initialized bytes.
     sink.write(unsafe { slice::from_raw_parts(assembled.bytes, assembled.size) });
     // SAFETY: the bytes are libwebp's own, handed over to be freed.

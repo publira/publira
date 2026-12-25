@@ -176,9 +176,10 @@ fn generate_bindings(out: &Path, prefixes: &[&PathBuf]) {
             "native.h",
             "#include <turbojpeg.h>\n#include <libheif/heif.h>\n",
         )
-        .allowlist_function("tj3(InitVersion|Destroy|GetErrorStr|Set|Get|Free)")
+        .allowlist_function("tj3(InitVersion|Destroy|GetErrorStr|GetErrorCode|Set|Get|Free)")
+        .allowlist_function("tj3Compress8")
         .allowlist_function("tj3(DecompressHeader|SetScalingFactor|GetICCProfile|Decompress8)")
-        .allowlist_type("TJ(INIT|PARAM|CS|PF)")
+        .allowlist_type("TJ(INIT|PARAM|CS|PF|SAMP|ERR)")
         .allowlist_var("TURBOJPEG_VERSION_NUMBER")
         .allowlist_function("heif_(init|decode_image)")
         .allowlist_function("heif_context_(alloc|free|get_encoder_for_format)")

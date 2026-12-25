@@ -1,7 +1,8 @@
-//! JPEG decoding through libjpeg-turbo's TurboJPEG API, which reports an error
+//! JPEG decoding and encoding through libjpeg-turbo's TurboJPEG API, which reports an error
 //! as a return value where the libjpeg API would `longjmp` across Rust frames.
 #![allow(unsafe_code)]
 
+use std::borrow::Cow;
 use std::ffi::{CStr, c_int, c_uchar, c_void};
 use std::ptr::{self, NonNull};
 use std::slice;
@@ -10,33 +11,43 @@ use publira_image_native_sys as native;
 
 use crate::color::{cmyk_to_srgb, rgb_profile};
 use crate::orientation::Orientation;
-use crate::plan::Plan;
+use crate::plan::{Bounds, Plan};
 use crate::raster::{Channels, Raster};
-use crate::{Error, InputFormat, Limit, Limits, Transform};
+use crate::sink::Sink;
+use crate::{Error, InputFormat, Limit, Limits, Quality, VariantFormat};
 
 /// The scans a progressive JPEG may hold. An encoder writes about ten, and
 /// each one costs a pass over the whole image however few bytes it takes.
 const MAX_SCANS: c_int = 100;
 
-struct Decoder(NonNull<c_void>);
+const START_OF_SCAN: u8 = 0xda;
+const END_OF_IMAGE: u8 = 0xd9;
 
-impl Drop for Decoder {
+/// The longest side libjpeg-turbo writes, `JPEG_MAX_DIMENSION`.
+const MAX_DIMENSION: u32 = 65_500;
+
+/// An instance of TurboJPEG, which decodes or encodes as `new` was told.
+struct TurboJpeg(NonNull<c_void>);
+
+impl Drop for TurboJpeg {
     fn drop(&mut self) {
         // SAFETY: the handle came from tj3InitVersion and is destroyed once.
         unsafe { native::tj3Destroy(self.0.as_ptr()) }
     }
 }
 
-impl Decoder {
-    fn new(limits: &Limits) -> Result<Self, Error> {
+impl TurboJpeg {
+    fn new(kind: native::TJINIT) -> Result<Self, Error> {
         let version = native::TURBOJPEG_VERSION_NUMBER.cast_signed();
-        let kind = native::TJINIT_DECOMPRESS.cast_signed();
         // SAFETY: takes two integers, and returns null on failure.
-        let handle = unsafe { native::tj3InitVersion(kind, version) };
-        let decoder = NonNull::new(handle)
+        let handle = unsafe { native::tj3InitVersion(kind.cast_signed(), version) };
+        NonNull::new(handle)
             .map(Self)
-            .ok_or_else(|| Error::processing("libjpeg-turbo did not start"))?;
+            .ok_or_else(|| Error::processing("libjpeg-turbo did not start"))
+    }
 
+    fn decoder(limits: &Limits) -> Result<Self, Error> {
+        let decoder = Self::new(native::TJINIT_DECOMPRESS)?;
         let megabytes = c_int::try_from(limits.decoded_bytes.div_ceil(1 << 20));
         for (parameter, value) in [
             // A truncated or corrupt image is a warning by default, answered
@@ -84,16 +95,45 @@ impl Decoder {
         Error::malformed(InputFormat::Jpeg, self.message())
     }
 
-    fn read_header(&self, jpeg: &[u8]) -> Result<(), Error> {
+    /// Whether the last call stopped at bytes between the last scan and the end
+    /// marker, which some cameras write.
+    ///
+    /// The message is that of the first warning alone. This one is about the
+    /// last marker there is, so all that comes before it was read without one.
+    fn stopped_before_the_end_marker(&self) -> bool {
+        // SAFETY: the handle is live.
+        let code = unsafe { native::tj3GetErrorCode(self.0.as_ptr()) };
+        code == native::TJERR_WARNING.cast_signed()
+            && self
+                .message()
+                .ends_with("extraneous bytes before marker 0xd9")
+    }
+
+    /// Reads the header, and returns the size it states.
+    fn read_header(&self, jpeg: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
         // SAFETY: the handle is live, and the buffer is only read, within the
         // length given.
         let status =
             unsafe { native::tj3DecompressHeader(self.0.as_ptr(), jpeg.as_ptr(), jpeg.len()) };
-        if status == 0 {
-            Ok(())
-        } else {
-            Err(self.malformed())
+        if status != 0 {
+            return Err(self.malformed());
         }
+        let side = |parameter| {
+            u32::try_from(self.get(parameter))
+                .ok()
+                .filter(|side| *side > 0)
+                .ok_or_else(|| Error::malformed(InputFormat::Jpeg, "the image has no size"))
+        };
+        let width = side(native::TJPARAM_JPEGWIDTH)?;
+        let height = side(native::TJPARAM_JPEGHEIGHT)?;
+        limits.check_size(width, height)?;
+        if self.get(native::TJPARAM_PRECISION) != 8 {
+            return Err(Error::UnsupportedFeature {
+                format: InputFormat::Jpeg,
+                feature: "samples of more than 8 bits",
+            });
+        }
+        Ok((width, height))
     }
 
     /// The color profile of the header read last.
@@ -135,50 +175,111 @@ impl Decoder {
         let row = width as usize * samples;
         let pitch = c_int::try_from(row).map_err(Error::processing)?;
         let mut pixels = vec![0; row * height as usize];
-        // SAFETY: the handle is live, the input is only read, within the
-        // length given, and the output holds `height` rows of `pitch` bytes,
-        // the size the scaling factor makes of the header read before.
-        let status = unsafe {
-            native::tj3Decompress8(
-                self.0.as_ptr(),
-                jpeg.as_ptr(),
-                jpeg.len(),
-                pixels.as_mut_ptr(),
-                pitch,
-                format,
-            )
+        let output: *mut u8 = pixels.as_mut_ptr();
+        let call = || {
+            // SAFETY: the handle is live, the input is only read, within the
+            // length given, and the output holds `height` rows of `pitch`
+            // bytes, the size the scaling factor makes of the header read
+            // before, and is not used elsewhere during the call.
+            unsafe {
+                native::tj3Decompress8(
+                    self.0.as_ptr(),
+                    jpeg.as_ptr(),
+                    jpeg.len(),
+                    output,
+                    pitch,
+                    format,
+                )
+            }
         };
-        if status == 0 {
-            Ok((width, height, pixels))
-        } else {
-            Err(self.malformed())
+        let mut status = call();
+        if status != 0 && self.stopped_before_the_end_marker() {
+            self.set(native::TJPARAM_STOPONWARNING, 0)?;
+            status = call();
+        }
+        if status != 0 && !self.stopped_before_the_end_marker() {
+            return Err(self.malformed());
+        }
+        Ok((width, height, pixels))
+    }
+}
+
+/// Drops the bytes before the first scan that belong to no segment. Decoders
+/// skip them, and libjpeg-turbo with a warning that would hide the next one.
+///
+/// What is no JPEG up to its first scan is left for the decoder to refuse.
+fn without_stray_bytes(jpeg: &[u8]) -> Cow<'_, [u8]> {
+    const PREFIX: u8 = 0xff;
+
+    // The strays, as they lie in the file.
+    let mut strays = Vec::new();
+    let mut at = 2;
+    loop {
+        let start = at;
+        // A marker is a prefix, however often repeated, and a byte that is not
+        // zero.
+        let marker = loop {
+            let Some(prefix) = jpeg[at.min(jpeg.len())..]
+                .iter()
+                .position(|byte| *byte == PREFIX)
+                .map(|skipped| at + skipped)
+            else {
+                return Cow::Borrowed(jpeg);
+            };
+            let Some(repeated) = jpeg[prefix..].iter().position(|byte| *byte != PREFIX) else {
+                return Cow::Borrowed(jpeg);
+            };
+            at = prefix + repeated + 1;
+            if jpeg[at - 1] != 0 {
+                if prefix > start {
+                    strays.push(start..prefix);
+                }
+                break jpeg[at - 1];
+            }
+        };
+        match marker {
+            START_OF_SCAN | END_OF_IMAGE => break,
+            // These have no length.
+            0x01 | 0xd0..=0xd7 => {}
+            _ => {
+                let Some(length) = jpeg.get(at..at + 2) else {
+                    return Cow::Borrowed(jpeg);
+                };
+                at += usize::from(u16::from_be_bytes([length[0], length[1]]));
+            }
         }
     }
+    if strays.is_empty() {
+        return Cow::Borrowed(jpeg);
+    }
+
+    let mut kept = Vec::with_capacity(jpeg.len());
+    let mut from = 0;
+    for stray in strays {
+        kept.extend_from_slice(&jpeg[from..stray.start]);
+        from = stray.end;
+    }
+    kept.extend_from_slice(&jpeg[from..]);
+    Cow::Owned(kept)
+}
+
+pub(crate) fn size(jpeg: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
+    TurboJpeg::decoder(limits)?.read_header(&without_stray_bytes(jpeg), limits)
 }
 
 pub(crate) fn decode(
     jpeg: &[u8],
     orientation: Orientation,
-    transform: &Transform,
+    bounds: Bounds,
     limits: &Limits,
 ) -> Result<(Raster, Plan), Error> {
-    let decoder = Decoder::new(limits)?;
-    decoder.read_header(jpeg)?;
-    let side = |parameter| {
-        u32::try_from(decoder.get(parameter))
-            .ok()
-            .filter(|side| *side > 0)
-            .ok_or_else(|| Error::malformed(InputFormat::Jpeg, "the image has no size"))
+    let jpeg = without_stray_bytes(jpeg);
+    let copied = match &jpeg {
+        Cow::Borrowed(_) => 0,
+        Cow::Owned(copy) => copy.len() as u64,
     };
-    let width = side(native::TJPARAM_JPEGWIDTH)?;
-    let height = side(native::TJPARAM_JPEGHEIGHT)?;
-    limits.check_size(width, height)?;
-    if decoder.get(native::TJPARAM_PRECISION) != 8 {
-        return Err(Error::UnsupportedFeature {
-            format: InputFormat::Jpeg,
-            feature: "samples of more than 8 bits",
-        });
-    }
+    let decoder = TurboJpeg::decoder(limits)?;
+    let (width, height) = decoder.read_header(&jpeg, limits)?;
 
     let color_space = decoder.get(native::TJPARAM_COLORSPACE);
     let is_cmyk = [native::TJCS_CMYK, native::TJCS_YCCK]
@@ -190,7 +291,7 @@ pub(crate) fn decode(
         (native::TJPF_RGB, 3)
     };
 
-    let plan = Plan::new(width, height, orientation, transform);
+    let plan = Plan::new(width, height, orientation, bounds);
     // A lossless JPEG has no coefficients to scale by.
     let shrink = if decoder.get(native::TJPARAM_LOSSLESS) == 1 {
         1
@@ -208,12 +309,12 @@ pub(crate) fn decode(
     let converted = if is_cmyk { pixels * 3 } else { 0 };
     limits.check(
         Limit::DecodedBytes,
-        pixels * samples as u64 + coefficients.max(converted),
+        copied + pixels * samples as u64 + coefficients.max(converted),
     )?;
 
     let profile = decoder.profile();
     let (width, height, pixels) =
-        decoder.decode(jpeg, (width, height), shrink, (format, samples))?;
+        decoder.decode(&jpeg, (width, height), shrink, (format, samples))?;
     let (pixels, profile) = if is_cmyk {
         (cmyk_to_srgb(&pixels, profile.as_deref())?, None)
     } else {
@@ -246,4 +347,72 @@ fn shrink_on_load(factor: f64) -> u32 {
     } else {
         1
     }
+}
+
+/// What TurboJPEG allocated for an image it wrote.
+struct Buffer(*mut c_uchar);
+
+impl Drop for Buffer {
+    fn drop(&mut self) {
+        // SAFETY: the buffer is TurboJPEG's own or null, and is freed once.
+        unsafe { native::tj3Free(self.0.cast()) }
+    }
+}
+
+/// Encodes an opaque image without its color profile, with the chroma of a
+/// color one halved in both directions, as Go's `image/jpeg` does.
+pub(crate) fn encode(
+    raster: &Raster,
+    quality: Quality,
+    limits: &Limits,
+    used: u64,
+) -> Result<Vec<u8>, Error> {
+    if raster.channels != Channels::Rgb {
+        return Err(Error::processing("JPEG is made of an opaque image only"));
+    }
+    if raster.width.max(raster.height) > MAX_DIMENSION {
+        return Err(Error::UnencodableSize {
+            content_type: VariantFormat::Jpeg.content_type(),
+            width: raster.width,
+            height: raster.height,
+        });
+    }
+    let subsampling = if raster.is_gray() {
+        native::TJSAMP_GRAY
+    } else {
+        native::TJSAMP_420
+    };
+    let encoder = TurboJpeg::new(native::TJINIT_COMPRESS)?;
+    encoder.set(native::TJPARAM_QUALITY, quality.get().into())?;
+    encoder.set(native::TJPARAM_SUBSAMP, subsampling)?;
+
+    let pitch = c_int::try_from(raster.row_bytes()).map_err(Error::processing)?;
+    debug_assert_eq!(
+        raster.pixels.len(),
+        raster.row_bytes() * raster.height as usize
+    );
+    let mut buffer = Buffer(ptr::null_mut());
+    let mut length = 0;
+    // SAFETY: the handle is live, the pixels hold `height` rows of `pitch`
+    // bytes and are only read, and a null buffer is one TurboJPEG allocates and
+    // grows itself.
+    let status = unsafe {
+        native::tj3Compress8(
+            encoder.0.as_ptr(),
+            raster.pixels.as_ptr(),
+            raster.width.cast_signed(),
+            pitch,
+            raster.height.cast_signed(),
+            native::TJPF_RGB,
+            &raw mut buffer.0,
+            &raw mut length,
+        )
+    };
+    if status != 0 || buffer.0.is_null() {
+        return Err(Error::processing(encoder.message()));
+    }
+    let mut sink = Sink::new(limits, used);
+    // SAFETY: on success the buffer holds `length` initialized bytes.
+    sink.write(unsafe { slice::from_raw_parts(buffer.0, length) });
+    sink.finish(None)
 }

@@ -1,13 +1,13 @@
 use buffa::MessageName;
 use connectrpc::{ConnectError, ErrorCode, ErrorDetail};
 use connectrpc_types::google::rpc::ErrorInfo;
-use publira_image_codec::Error;
+use publira_image_codec::{Error, Limit};
 
 /// The domain `publira server` scopes its own reasons with.
 const DOMAIN: &str = "publira";
 
-/// Why a request got no rendition, as `proto/publira/image/v1/converter.proto`
-/// tells the caller.
+/// Why a request got no image, as the files in `proto/publira/image/v1/` tell
+/// the caller.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Refusal {
     pub(crate) code: ErrorCode,
@@ -26,6 +26,14 @@ impl Refusal {
 
     pub(crate) fn invalid_argument(message: impl Into<String>) -> Self {
         Self::new(ErrorCode::InvalidArgument, None, message)
+    }
+
+    pub(crate) fn image_too_large(message: impl Into<String>) -> Self {
+        Self::new(
+            ErrorCode::ResourceExhausted,
+            Some("IMAGE_TOO_LARGE"),
+            message,
+        )
     }
 
     pub(crate) fn overloaded() -> Self {
@@ -63,9 +71,13 @@ impl From<Error> for Refusal {
             }
             Error::Animated { .. } => (ErrorCode::InvalidArgument, Some("ANIMATED_IMAGE")),
             Error::Malformed { .. } => (ErrorCode::InvalidArgument, Some("MALFORMED_IMAGE")),
-            Error::LimitExceeded { .. } | Error::UnencodableSize { .. } => {
-                (ErrorCode::ResourceExhausted, None)
+            Error::InvalidCrop { .. } => (ErrorCode::InvalidArgument, Some("INVALID_CROP")),
+            Error::LimitExceeded {
+                limit: Limit::OutputBytes,
+                ..
             }
+            | Error::UnencodableSize { .. } => (ErrorCode::ResourceExhausted, None),
+            Error::LimitExceeded { .. } => return Self::image_too_large(error.to_string()),
             // `Processing`, and what a later codec adds without a code here.
             _ => (ErrorCode::Internal, None),
         };

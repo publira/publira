@@ -24,13 +24,10 @@ use opentelemetry_sdk::trace::{Sampler, SdkTracerProvider};
 use tokio::runtime::Handle;
 
 use crate::config::InvalidVariable;
-use crate::connect::publira::image::v1::IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC;
 use crate::error::Refusal;
 
 /// `publira server` reports its image routes as `publira-image-server`.
 pub(crate) const SERVICE_NAME: &str = "publira-image-processor";
-
-const ROUTE: &str = IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC.procedure;
 
 /// The share of root spans sampled outside development, as in
 /// `server/internal/tracing`.
@@ -181,7 +178,7 @@ impl<C: HttpClient + Clone + 'static> HttpClient for OnRuntime<C> {
     }
 }
 
-/// The span of one conversion request, a child of the caller's. It ends when
+/// The span of one request, a child of the caller's. It ends when
 /// it is dropped, whether the request was answered or the caller hung up.
 pub(crate) struct RequestSpan {
     context: Context,
@@ -189,18 +186,18 @@ pub(crate) struct RequestSpan {
 }
 
 impl RequestSpan {
-    pub(crate) fn start(headers: &HeaderMap) -> Self {
+    pub(crate) fn start(route: &'static str, headers: &HeaderMap) -> Self {
         let caller = global::get_text_map_propagator(|propagator| {
             propagator.extract(&HeaderExtractor(headers))
         });
         let tracer = global::tracer(SERVICE_NAME);
         let span = tracer
-            .span_builder(format!("POST {ROUTE}"))
+            .span_builder(format!("POST {route}"))
             .with_kind(SpanKind::Server)
             .with_attributes([
                 KeyValue::new("http.request.method", "POST"),
-                KeyValue::new("http.route", ROUTE),
-                KeyValue::new("url.path", ROUTE),
+                KeyValue::new("http.route", route),
+                KeyValue::new("url.path", route),
             ])
             .start_with_context(&tracer, &caller);
         Self {

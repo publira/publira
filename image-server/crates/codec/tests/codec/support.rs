@@ -2,6 +2,7 @@
 #![allow(unsafe_code)]
 
 use std::fs;
+use std::io::Cursor;
 use std::path::PathBuf;
 use std::ptr;
 use std::slice;
@@ -18,6 +19,23 @@ pub struct Pixels {
 }
 
 impl Pixels {
+    /// The mean difference of a channel from `other`, transparency included.
+    pub fn exact_difference(&self, other: &Self) -> f64 {
+        // A transparent pixel has no color.
+        let color = |pixel: &[u8; 4]| if pixel[3] == 0 { [0; 4] } else { *pixel };
+        let differences = self
+            .rgba
+            .iter()
+            .zip(&other.rgba)
+            .flat_map(|(ours, theirs)| {
+                let (ours, theirs) = (color(ours), color(theirs));
+                (0..4).map(move |channel| f64::from(ours[channel].abs_diff(theirs[channel])))
+            });
+        #[expect(clippy::cast_precision_loss, reason = "a few million samples")]
+        let samples = (self.rgba.len() * 4) as f64;
+        differences.sum::<f64>() / samples
+    }
+
     /// The mean difference of a channel from `other`, as both look on white.
     pub fn difference(&self, other: &Self) -> f64 {
         let on_white = |[red, green, blue, alpha]: [u8; 4]| {
@@ -50,6 +68,8 @@ pub fn decode(content_type: &str, bytes: &[u8]) -> Pixels {
     match content_type {
         "image/webp" => decode_webp(bytes),
         "image/avif" => decode_avif(bytes),
+        "image/png" => decode_png(bytes),
+        "image/jpeg" => decode_jpeg(bytes),
         other => panic!("no decoder for {other}"),
     }
 }
@@ -174,5 +194,69 @@ fn decode_avif(bytes: &[u8]) -> Pixels {
         height,
         rgba,
         profile,
+    }
+}
+
+fn decode_png(bytes: &[u8]) -> Pixels {
+    let mut decoder = png::Decoder::new(Cursor::new(bytes));
+    let color = png::Transformations::normalize_to_color8();
+    decoder.set_transformations(color | png::Transformations::ALPHA);
+    let mut reader = decoder.read_info().expect("a header");
+    let mut samples = vec![0; reader.output_buffer_size().expect("a size")];
+    let frame = reader.next_frame(&mut samples).expect("the pixels");
+    let rgba = match frame.color_type {
+        png::ColorType::Rgba => samples.as_chunks::<4>().0.to_vec(),
+        png::ColorType::GrayscaleAlpha => {
+            let gray = samples.as_chunks::<2>().0.iter();
+            gray.map(|&[gray, alpha]| [gray, gray, gray, alpha])
+                .collect()
+        }
+        other => panic!("{other:?} was not expanded"),
+    };
+    Pixels {
+        width: frame.width as usize,
+        height: frame.height as usize,
+        rgba,
+        profile: reader.info().icc_profile.as_deref().map(<[u8]>::to_vec),
+    }
+}
+
+fn decode_jpeg(bytes: &[u8]) -> Pixels {
+    let version = native::TURBOJPEG_VERSION_NUMBER.cast_signed();
+    let kind = native::TJINIT_DECOMPRESS.cast_signed();
+    // SAFETY: takes two integers, and returns null on failure.
+    let handle = unsafe { native::tj3InitVersion(kind, version) };
+    assert!(!handle.is_null(), "libjpeg-turbo did not start");
+    // SAFETY: the handle is live, and the input is read within its length.
+    let status = unsafe { native::tj3DecompressHeader(handle, bytes.as_ptr(), bytes.len()) };
+    assert_eq!(status, 0, "libjpeg-turbo cannot read the header");
+    let side = |parameter: native::TJPARAM| {
+        // SAFETY: the handle is live.
+        let side = unsafe { native::tj3Get(handle, parameter.cast_signed()) };
+        side.cast_unsigned() as usize
+    };
+    let width = side(native::TJPARAM_JPEGWIDTH);
+    let height = side(native::TJPARAM_JPEGHEIGHT);
+    let mut rgba = vec![[0_u8; 4]; width * height];
+    // SAFETY: the handle is live, the input is read within its length, and the
+    // output holds the packed rows of the size in the header.
+    let status = unsafe {
+        native::tj3Decompress8(
+            handle,
+            bytes.as_ptr(),
+            bytes.len(),
+            rgba.as_mut_ptr().cast(),
+            0,
+            native::TJPF_RGBA,
+        )
+    };
+    assert_eq!(status, 0, "libjpeg-turbo cannot read the image");
+    // SAFETY: the handle is destroyed once.
+    unsafe { native::tj3Destroy(handle) };
+    Pixels {
+        width,
+        height,
+        rgba,
+        profile: None,
     }
 }

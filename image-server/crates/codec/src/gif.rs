@@ -1,27 +1,41 @@
 use gif::{ColorOutput, DecodeOptions, DecodingError};
 
 use crate::orientation::Orientation;
-use crate::plan::Plan;
+use crate::plan::{Bounds, Plan};
 use crate::raster::{Channels, Raster};
-use crate::{Error, InputFormat, Limit, Limits, Transform};
+use crate::{Animation, Error, InputFormat, Limit, Limits};
 
-/// Decodes the frame of a still GIF onto its canvas.
-pub(crate) fn decode(
-    gif: &[u8],
-    transform: &Transform,
-    limits: &Limits,
-) -> Result<(Raster, Plan), Error> {
-    let error = |error: DecodingError| Error::malformed(InputFormat::Gif, error);
+type Decoder<'a> = gif::Decoder<&'a [u8]>;
 
+fn read_header<'a>(gif: &'a [u8], limits: &Limits) -> Result<(Decoder<'a>, u32, u32), Error> {
     let mut options = DecodeOptions::new();
     options.set_color_output(ColorOutput::RGBA);
-    let mut decoder = options.read_info(gif).map_err(error)?;
+    let decoder = options
+        .read_info(gif)
+        .map_err(|error| Error::malformed(InputFormat::Gif, error))?;
     let (width, height) = (u32::from(decoder.width()), u32::from(decoder.height()));
     if width == 0 || height == 0 {
         return Err(Error::malformed(InputFormat::Gif, "the canvas has no size"));
     }
     limits.check_size(width, height)?;
+    Ok((decoder, width, height))
+}
 
+/// The size of the canvas.
+pub(crate) fn size(gif: &[u8], limits: &Limits) -> Result<(u32, u32), Error> {
+    read_header(gif, limits).map(|(_, width, height)| (width, height))
+}
+
+/// Decodes the first frame of a GIF onto its canvas.
+pub(crate) fn decode(
+    gif: &[u8],
+    bounds: Bounds,
+    animation: Animation,
+    limits: &Limits,
+) -> Result<(Raster, Plan), Error> {
+    let error = |error: DecodingError| Error::malformed(InputFormat::Gif, error);
+
+    let (mut decoder, width, height) = read_header(gif, limits)?;
     let frame = decoder
         .next_frame_info()
         .map_err(error)?
@@ -49,7 +63,7 @@ pub(crate) fn decode(
     }
 
     // What follows the only frame, damaged or not, is not displayed.
-    if matches!(decoder.next_frame_info(), Ok(Some(_))) {
+    if animation == Animation::Refused && matches!(decoder.next_frame_info(), Ok(Some(_))) {
         return Err(Error::Animated {
             format: InputFormat::Gif,
         });
@@ -78,6 +92,6 @@ pub(crate) fn decode(
         pixels,
         profile: None,
     };
-    let plan = Plan::new(width, height, Orientation::default(), transform);
+    let plan = Plan::new(width, height, Orientation::default(), bounds);
     Ok((raster, plan))
 }

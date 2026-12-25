@@ -1,5 +1,5 @@
-//! The Connect service `publira.image.v1.ImageConverterService`, and the health
-//! checks beside it.
+//! What the Connect services of `publira.image.v1` share, the service
+//! `ImageConverterService`, and the health checks beside them.
 
 use std::future::pending;
 use std::num::NonZeroU32;
@@ -29,7 +29,10 @@ use tokio::time::timeout;
 
 use crate::config::Config;
 use crate::connect::publira::image::v1::{
-    IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC, ImageConverterService, ImageConverterServiceExt,
+    IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC, IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC,
+    IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC, IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC,
+    IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC, ImageConverterService,
+    ImageConverterServiceExt, ImageVariantServiceExt,
 };
 use crate::error::Refusal;
 use crate::proto::publira::image::v1::{self as proto, ConvertImageRequest, ConvertImageResponse};
@@ -51,7 +54,7 @@ pub(crate) type Convert = dyn Fn(&[u8], &str, &Transform, &Limits, &Cancellation
 
 pub(crate) struct Service {
     slots: Slots,
-    limits: Limits,
+    pub(crate) limits: Limits,
     max_message_bytes: usize,
     request_timeout: Duration,
     convert: Arc<Convert>,
@@ -86,13 +89,13 @@ impl Service {
         }
     }
 
-    async fn converted(
+    /// Runs `work` on a codec slot, once one is free, and stops it when the
+    /// request is over.
+    pub(crate) async fn run<T: Send + 'static>(
         &self,
-        request: ServiceRequest<'_, ConvertImageRequest>,
         Admitted { place, span }: &Admitted,
-    ) -> Result<Converted, Refusal> {
-        let transform = transform(request)?;
-
+        work: impl FnOnce(&Cancellation) -> Result<T, Error> + Send + 'static,
+    ) -> Result<T, Refusal> {
         let waiting = span.child("wait for a codec slot");
         let slot = self.slots.codec().await;
         drop(waiting);
@@ -100,22 +103,13 @@ impl Service {
         let _converting = span.child("convert");
         let cancellation = CancelOnDrop(Cancellation::default());
         let job = {
-            let (convert, limits) = (Arc::clone(&self.convert), self.limits);
             let (cancellation, place) = (cancellation.0.clone(), Arc::clone(place));
-            let request = request.to_owned_view();
             move || {
                 let _place = place;
-                let request = request.reborrow();
-                convert(
-                    request.original,
-                    request.content_type,
-                    &transform,
-                    &limits,
-                    &cancellation,
-                )
+                work(&cancellation)
             }
         };
-        let converted = slot.run(job).await.map_err(|error| match error {
+        let made = slot.run(job).await.map_err(|error| match error {
             JobError::Spawn(error) => {
                 Refusal::internal(format!("no thread to convert on: {error}"))
             }
@@ -123,7 +117,28 @@ impl Service {
                 Refusal::internal(format!("the conversion panicked: {message}"))
             }
         })??;
-        Ok(converted)
+        Ok(made)
+    }
+
+    async fn converted(
+        &self,
+        request: ServiceRequest<'_, ConvertImageRequest>,
+        admitted: &Admitted,
+    ) -> Result<Converted, Refusal> {
+        let transform = transform(request)?;
+        let (convert, limits) = (Arc::clone(&self.convert), self.limits);
+        let request = request.to_owned_view();
+        self.run(admitted, move |cancellation| {
+            let request = request.reborrow();
+            convert(
+                request.original,
+                request.content_type,
+                &transform,
+                &limits,
+                cancellation,
+            )
+        })
+        .await
     }
 }
 
@@ -137,21 +152,14 @@ impl ImageConverterService for Service {
         ctx: RequestContext,
         request: ServiceRequest<'_, ConvertImageRequest>,
     ) -> ServiceResult<ConvertImageResponse> {
-        let admitted = ctx
-            .extensions()
-            .get::<Admitted>()
-            .expect("`hold` admits every request");
-        match self.converted(request, admitted).await {
-            Ok(converted) => connectrpc::Response::ok(ConvertImageResponse {
+        let admitted = Admitted::of(&ctx);
+        admitted.answer(self.converted(request, admitted).await, |converted| {
+            ConvertImageResponse {
                 image: converted.bytes,
                 content_type: converted.format.content_type().into(),
                 ..Default::default()
-            }),
-            Err(refusal) => {
-                admitted.span.refused(&refusal);
-                Err(refusal.into())
             }
-        }
+        })
     }
 }
 
@@ -191,16 +199,44 @@ impl Drop for CancelOnDrop {
 
 /// What a request is given once the service holds it.
 #[derive(Clone)]
-struct Admitted {
+pub(crate) struct Admitted {
     place: Place,
     span: Arc<RequestSpan>,
 }
 
+impl Admitted {
+    pub(crate) fn of(context: &RequestContext) -> &Self {
+        context
+            .extensions()
+            .get()
+            .expect("`hold` admits every request")
+    }
+
+    /// Answers with the message of what was made, or records why nothing was.
+    pub(crate) fn answer<T, M>(
+        &self,
+        made: Result<T, Refusal>,
+        message: impl FnOnce(T) -> M,
+    ) -> ServiceResult<M> {
+        match made {
+            Ok(made) => connectrpc::Response::ok(message(made)),
+            Err(refusal) => {
+                self.span.refused(&refusal);
+                Err(refusal.into())
+            }
+        }
+    }
+}
+
 /// Gives a request its place before its body is read, so that one past the
 /// queue costs no memory, and takes it back when its answer has been sent.
-async fn hold(State(service): State<Arc<Service>>, request: Request, next: Next) -> Response {
+async fn hold(
+    State((service, route)): State<(Arc<Service>, &'static str)>,
+    request: Request,
+    next: Next,
+) -> Response {
     let (mut parts, body) = request.into_parts();
-    let span = Arc::new(RequestSpan::start(&parts.headers));
+    let span = Arc::new(RequestSpan::start(route, &parts.headers));
     let body = Body::new(Discarding(Some(body)));
     let headers = parts.headers.clone();
     let refuse = |refusal: Refusal| {
@@ -210,6 +246,15 @@ async fn hold(State(service): State<Arc<Service>>, request: Request, next: Next)
             .map(Body::new)
     };
 
+    // The Connect library refuses such a request as well, without a reason.
+    let length = headers.get(header::CONTENT_LENGTH);
+    let length = length.and_then(|length| length.to_str().ok()?.parse::<usize>().ok());
+    if length.is_some_and(|length| length > service.max_message_bytes) {
+        return refuse(Refusal::image_too_large(format!(
+            "the image exceeds the limit of {} input bytes",
+            service.limits.input_bytes
+        )));
+    }
     let Some(place) = service.slots.admit() else {
         return refuse(Refusal::overloaded());
     };
@@ -312,22 +357,31 @@ pub(crate) fn router(service: Arc<Service>) -> Router {
     let deadline = DeadlinePolicy::new()
         .with_default_timeout(service.request_timeout)
         .with_max(service.request_timeout);
-    let converter =
-        ConnectRpcService::new(Arc::clone(&service).register(connectrpc::Router::new()))
-            .with_limits(limits)
-            .with_deadline_policy(deadline);
+    let procedures = connectrpc::Router::new();
+    let procedures = ImageConverterServiceExt::register(Arc::clone(&service), procedures);
+    let procedures = ImageVariantServiceExt::register(Arc::clone(&service), procedures);
+    let procedures = ConnectRpcService::new(procedures)
+        .with_limits(limits)
+        .with_deadline_policy(deadline);
 
-    Router::new()
-        .route(
-            IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC.procedure,
-            any_service(converter).layer(from_fn_with_state(service, hold)),
-        )
-        .route("/livez", get(async || (NO_STORE, "ok")))
-        .route(
-            "/readyz",
-            get(async || {
-                let json = [(header::CONTENT_TYPE, "application/json")];
-                (NO_STORE, json, r#"{"status":"ok","checks":{}}"#)
-            }),
-        )
+    [
+        IMAGE_CONVERTER_SERVICE_CONVERT_IMAGE_SPEC,
+        IMAGE_VARIANT_SERVICE_INSPECT_IMAGE_SPEC,
+        IMAGE_VARIANT_SERVICE_GENERATE_PAGE_VARIANTS_SPEC,
+        IMAGE_VARIANT_SERVICE_CROP_IMAGE_SPEC,
+        IMAGE_VARIANT_SERVICE_RENDER_EPISODE_PREVIEW_SPEC,
+    ]
+    .into_iter()
+    .fold(Router::new(), |router, spec| {
+        let hold = from_fn_with_state((Arc::clone(&service), spec.procedure), hold);
+        router.route(spec.procedure, any_service(procedures.clone()).layer(hold))
+    })
+    .route("/livez", get(async || (NO_STORE, "ok")))
+    .route(
+        "/readyz",
+        get(async || {
+            let json = [(header::CONTENT_TYPE, "application/json")];
+            (NO_STORE, json, r#"{"status":"ok","checks":{}}"#)
+        }),
+    )
 }

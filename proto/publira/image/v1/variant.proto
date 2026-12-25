@@ -1,0 +1,127 @@
+syntax = "proto3";
+
+package publira.image.v1;
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/image/v1;publiraimagev1";
+
+// A format a variant is stored in.
+enum VariantFormat {
+  VARIANT_FORMAT_UNSPECIFIED = 0;
+  // Has no transparency: what is transparent comes out on black.
+  VARIANT_FORMAT_JPEG = 1;
+  VARIANT_FORMAT_PNG = 2;
+}
+
+// One image made of an upload.
+message ImageVariant {
+  bytes image = 1;
+  // The media type of `image`, "image/jpeg" or "image/png".
+  string content_type = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+}
+
+message InspectImageRequest {
+  bytes image = 1;
+  // The media type the image was uploaded with. Anything but image/* is
+  // refused. Empty leaves it to the bytes, which name the format either way.
+  string content_type = 2;
+}
+
+message InspectImageResponse {
+  // The media type of the format the bytes are in, such as "image/webp".
+  string content_type = 1;
+  // The size as it is stored, before any orientation the image records.
+  uint32 width = 2;
+  uint32 height = 3;
+}
+
+message GeneratePageVariantsRequest {
+  bytes image = 1;
+  // As in InspectImageRequest.
+  string content_type = 2;
+  // The widths to scale the page down to, at most 16 and none of them zero. One
+  // the page is no wider than is left out.
+  repeated uint32 widths = 3;
+}
+
+message GeneratePageVariantsResponse {
+  // One for each width that was not left out, in the order of the request, and
+  // last the page at its own size.
+  repeated ImageVariant variants = 1;
+}
+
+// A part of an image, in pixels of the image as it is stored, with the origin at
+// its top-left corner.
+message CropRect {
+  uint32 x = 1;
+  uint32 y = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+}
+
+// What to make of the part of an image that is kept.
+message VariantShape {
+  // The proportions to cut the part to, around its centre, such as 3 and 4.
+  // Both zero keeps the proportions it has.
+  uint32 aspect_width = 1;
+  uint32 aspect_height = 2;
+  // The box to scale the cut down to, in pixels, with its proportions kept.
+  // Zero leaves that side unbounded, and a cut that fits the box keeps its size.
+  uint32 max_width = 3;
+  uint32 max_height = 4;
+  VariantFormat format = 5;
+}
+
+message CropImageRequest {
+  bytes image = 1;
+  // As in InspectImageRequest.
+  string content_type = 2;
+  // The part to keep. Unset keeps the whole image.
+  CropRect crop = 3;
+  // From 1 to 16.
+  repeated VariantShape shapes = 4;
+}
+
+message CropImageResponse {
+  // One for each shape, in the order of the request.
+  repeated ImageVariant variants = 1;
+}
+
+message RenderEpisodePreviewRequest {
+  // The page as it is stored.
+  bytes image = 1;
+}
+
+message RenderEpisodePreviewResponse {
+  ImageVariant preview = 1;
+}
+
+// Makes the images `publira server` stores of an upload, and the preview of an
+// episode, in the process that converts images for delivery. Which sizes an
+// upload has to have and which variants are made of it is the caller's to
+// decide, and arrives in the request.
+//
+// JPEG, PNG, GIF, and WebP are taken, and an animated GIF or PNG is read as its
+// first image. A variant is encoded from the pixels alone, so it carries none
+// of the metadata or the color profile of the upload.
+//
+// The errors are those of ImageConverterService.ConvertImage, but
+// UNSUPPORTED_CONVERSION, and with ANIMATED_IMAGE for an animated WebP alone.
+// CropImage adds INVALID_CROP, an invalid_argument for a crop that is empty or
+// reaches outside the image.
+service ImageVariantService {
+  // Checks an image and reads its size without decoding its pixels, so an image
+  // that is damaged behind its header passes, and is refused by the others.
+  rpc InspectImage(InspectImageRequest) returns (InspectImageResponse) {}
+  // Makes the variants of an episode page: PNG of a PNG or a GIF, and JPEG of
+  // everything else. The orientation a JPEG records is applied to its pixels.
+  rpc GeneratePageVariants(GeneratePageVariantsRequest) returns (GeneratePageVariantsResponse) {}
+  // Crops an image and scales it down to each shape. The image is taken as it is
+  // stored: an orientation it records is dropped and not applied.
+  rpc CropImage(CropImageRequest) returns (CropImageResponse) {}
+  // Renders the preview of a page a reader may not open: a blurred JPEG whose
+  // longest side is at most 64 pixels, on white. The size is fixed here because
+  // it is what keeps the page from being read.
+  rpc RenderEpisodePreview(RenderEpisodePreviewRequest) returns (RenderEpisodePreviewResponse) {}
+}

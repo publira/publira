@@ -13,7 +13,7 @@ use std::thread::{self, JoinHandle, sleep};
 use std::time::{Duration, Instant};
 
 use connectrpc::ErrorCode;
-use publira_image_codec::{Cancellation, Converted, Error, InputFormat, Limit, OutputFormat};
+use publira_image_codec::{Cancellation, Converted, Error, InputFormat, Limit, OutputFormat, Rect};
 use tokio::net::TcpListener;
 use tokio::runtime::Runtime;
 use tokio::sync::{oneshot, watch};
@@ -294,7 +294,8 @@ fn an_original_past_the_limit_is_refused() {
     let reply = convert(service.address, &webp("image/jpeg", &[0; 1000]));
     assert_eq!(reply.converted().image, b"1000");
     let reply = convert(service.address, &webp("image/jpeg", &vec![0; 16 << 20]));
-    assert_eq!(reply.error(), ("resource_exhausted".into(), String::new()));
+    let too_large = ("resource_exhausted".into(), "IMAGE_TOO_LARGE".into());
+    assert_eq!(reply.error(), too_large);
 
     // No length to refuse it by before it is read.
     let mut chunked = client::send_head(service.address, "transfer-encoding: chunked\r\n");
@@ -383,11 +384,33 @@ fn each_codec_error_has_an_answer_of_its_class() {
                 maximum: 1,
             },
             ErrorCode::ResourceExhausted,
+            Some("IMAGE_TOO_LARGE"),
+        ),
+        (
+            Error::LimitExceeded {
+                limit: Limit::OutputBytes,
+                maximum: 1,
+            },
+            ErrorCode::ResourceExhausted,
             None,
         ),
         (
+            Error::InvalidCrop {
+                crop: Rect {
+                    x: 0,
+                    y: 0,
+                    width: 2,
+                    height: 1,
+                },
+                width: 1,
+                height: 1,
+            },
+            ErrorCode::InvalidArgument,
+            Some("INVALID_CROP"),
+        ),
+        (
             Error::UnencodableSize {
-                format: OutputFormat::WebP,
+                content_type: "image/webp",
                 width: 1,
                 height: 1,
             },

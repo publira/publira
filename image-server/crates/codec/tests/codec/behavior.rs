@@ -100,7 +100,11 @@ fn a_type_that_is_not_what_the_bytes_hold_is_refused() {
             "image/svg+xml",
             None,
         ),
-        (b"RIFF\x00\x00\x00\x00WEBPVP8 ", "image/jpeg", None),
+        (
+            b"RIFF\x00\x00\x00\x00WEBPVP8 ",
+            "image/webp",
+            Some(InputFormat::WebP),
+        ),
         (b"", "image/jpeg", None),
     ] {
         let refused = to_webp(bytes, content_type, &Limits::default());
@@ -370,7 +374,7 @@ fn an_image_too_wide_for_webp_is_refused() {
     assert_eq!(
         to_webp(&wide, "image/jpeg", &Limits::default()),
         Err(Error::UnencodableSize {
-            format: OutputFormat::WebP,
+            content_type: "image/webp",
             width: 20_000,
             height: 8,
         })

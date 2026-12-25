@@ -3,6 +3,23 @@ use std::num::NonZeroU32;
 use crate::Transform;
 use crate::orientation::Orientation;
 
+/// The box an image is scaled down to fit, as it is displayed. A side left out
+/// does not limit it.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Bounds {
+    pub(crate) width: Option<NonZeroU32>,
+    pub(crate) height: Option<NonZeroU32>,
+}
+
+impl From<&Transform> for Bounds {
+    fn from(transform: &Transform) -> Self {
+        Self {
+            width: transform.width,
+            height: transform.height,
+        }
+    }
+}
+
 /// The size an image is scaled down to, as it is stored: the orientation is
 /// applied after the resize.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -14,16 +31,11 @@ pub(crate) struct Plan {
 }
 
 impl Plan {
-    pub(crate) fn new(
-        width: u32,
-        height: u32,
-        orientation: Orientation,
-        transform: &Transform,
-    ) -> Self {
+    pub(crate) fn new(width: u32, height: u32, orientation: Orientation, bounds: Bounds) -> Self {
         let (box_width, box_height) = if orientation.swaps_sides() {
-            (transform.height, transform.width)
+            (bounds.height, bounds.width)
         } else {
-            (transform.width, transform.height)
+            (bounds.width, bounds.height)
         };
         let shrink = |side: u32, limit: Option<NonZeroU32>| {
             limit.map_or(1.0, |limit| f64::from(side) / f64::from(limit.get()))
@@ -66,15 +78,13 @@ impl Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::OutputFormat;
 
     fn plan(size: (u32, u32), limits: (u32, u32)) -> (u32, u32) {
-        let transform = Transform {
+        let bounds = Bounds {
             width: NonZeroU32::new(limits.0),
             height: NonZeroU32::new(limits.1),
-            ..Transform::new(OutputFormat::WebP)
         };
-        let plan = Plan::new(size.0, size.1, Orientation::default(), &transform);
+        let plan = Plan::new(size.0, size.1, Orientation::default(), bounds);
         (plan.width, plan.height)
     }
 

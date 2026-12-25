@@ -92,7 +92,7 @@ pub(crate) fn encode(raster: &Raster, quality: Quality, limits: &Limits) -> Resu
         )
     })?;
 
-    let mut sink = Sink::new(limits);
+    let mut sink = Sink::new(limits, 0);
     let mut writer = native::heif_writer {
         writer_api_version: 1,
         write: Some(write),
