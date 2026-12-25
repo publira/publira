@@ -12,7 +12,7 @@ export type DocumentationPath = `/${string}`;
 
 /**
  * The anchor each translation gives an English heading, by page: a
- * translated heading has an anchor of its own. `scripts/check-help-links.ts`
+ * translated heading has an anchor of its own. `scripts/docs/check-help-links.ts`
  * holds every `ConsoleHelpLink` to a page and an anchor every locale has.
  */
 const anchors: Readonly<

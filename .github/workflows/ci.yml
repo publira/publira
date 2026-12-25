@@ -139,7 +139,7 @@ jobs:
               # alone, left unregenerated, would otherwise reach main and fail
               # the next pull request that touches locales/.
               - 'scripts/**/*.ts'
-              - 'scripts/tsconfig.json'
+              - 'scripts/**/*.{json,jsonc}'
               # The generated code the job compares, where the paths above leave
               # it out, so a hand edit to it is caught.
               - 'mobile/lib/api/gen/**'
@@ -162,11 +162,11 @@ jobs:
             check_docs:
               - 'docs/**'
               - '**/*.md'
-              - 'scripts/check-docs.ts'
-              - 'scripts/check-help-links.ts'
-              - 'scripts/half-width-parentheses.ts'
-              - 'scripts/json-value.ts'
-              - 'scripts/workflow-command.ts'
+              - 'scripts/docs/check-docs.ts'
+              - 'scripts/docs/check-help-links.ts'
+              - 'scripts/shared/half-width-parentheses.ts'
+              - 'scripts/shared/json-value.ts'
+              - 'scripts/shared/workflow-command.ts'
               # A script holds the commands a page quotes from it.
               - '**/*.sh'
               - deleted|renamed: '**'
@@ -217,10 +217,10 @@ jobs:
               - *docs_excluded
               - 'server/**'
               - 'scripts/check-go-vulns.sh'
-              - 'scripts/go-vulns.ts'
-              - 'scripts/json-value.ts'
-              - 'scripts/vuln-ignore.ts'
-              - 'scripts/workflow-command.ts'
+              - 'scripts/vulns/go-vulns.ts'
+              - 'scripts/shared/json-value.ts'
+              - 'scripts/vulns/vuln-ignore.ts'
+              - 'scripts/shared/workflow-command.ts'
               - '.github/workflows/ci.yml'
               - '.github/workflows/scan.yml'
               - 'scripts/ci-plan-jobs.sh'
@@ -230,8 +230,8 @@ jobs:
             # osv-scanner reads only the three lock files and the native
             # releases native.env pins, so a change to a manifest alone, which
             # leaves the resolved versions as they are, does not start it.
-            # package.json is here for the TOML parser the job's script
-            # imports.
+            # package.json is here for osv-scanner, and scripts/vulns/package.json
+            # for the TOML parser the job's script imports.
             scan_dependencies:
               - 'pnpm-lock.yaml'
               - 'mobile/pubspec.lock'
@@ -240,10 +240,11 @@ jobs:
               - 'osv-scanner.toml'
               - 'scripts/check-cargo-licenses.sh'
               - 'scripts/check-dependency-vulns.sh'
-              - 'scripts/dependency-vulns.ts'
-              - 'scripts/json-value.ts'
-              - 'scripts/vuln-ignore.ts'
-              - 'scripts/workflow-command.ts'
+              - 'scripts/vulns/dependency-vulns.ts'
+              - 'scripts/shared/json-value.ts'
+              - 'scripts/vulns/vuln-ignore.ts'
+              - 'scripts/vulns/package.json'
+              - 'scripts/shared/workflow-command.ts'
               - 'package.json'
               - '.github/workflows/ci.yml'
               - '.github/workflows/scan.yml'
@@ -284,10 +285,9 @@ jobs:
               - 'apps/**'
               - 'locales/**'
               - 'packages/**'
-              # scripts/ is outside the pnpm workspace, so `pnpm test` cannot
-              # reach it; this job runs its `node --test` suite as well.
-              - 'scripts/*.ts'
-              # Read by scripts/ci-path-filters.test.ts, which holds the check
+              - 'scripts/**/*.ts'
+              - 'scripts/**/*.{json,jsonc}'
+              # Read by scripts/checks/ci-path-filters.test.ts, which holds the check
               # filter to the directories buf writes.
               - 'buf.gen.yaml'
               # Every package.json, wherever it is added, so the suite holds
@@ -321,8 +321,8 @@ jobs:
               - 'db/**'
               - 'sqlc.yaml'
               - 'scripts/check-migration-order.sh'
-              - 'scripts/check-migration-locks.ts'
-              - 'scripts/workflow-command.ts'
+              - 'scripts/checks/check-migration-locks.ts'
+              - 'scripts/shared/workflow-command.ts'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/pnpm-setup/**'
@@ -512,7 +512,7 @@ jobs:
               - 'compose.yaml'
               - 'db/**'
               - 'e2e/bootstrap/**'
-              - 'scripts/dev.ts'
+              - 'scripts/dev/dev.ts'
               # pnpm dev:all starts every app and server, so any of their sources
               # can break startup — Test / E2E covers web-storefront /
               # web-admin / web-platform and their APIs, not the full pnpm dev:all
@@ -1149,11 +1149,11 @@ jobs:
         with:
           node-version-file: package.json
 
-      # scripts/check-migration-locks.ts carries the reasoning; run it locally
+      # scripts/checks/check-migration-locks.ts carries the reasoning; run it locally
       # before pushing. It reads only the migrations the branch adds.
       - name: Validate / Migrations Lock No Existing Table For A Scan
         if: matrix.postgres == '18'
-        run: node scripts/check-migration-locks.ts
+        run: node scripts/checks/check-migration-locks.ts
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
@@ -1189,9 +1189,6 @@ jobs:
 
       - name: Validate / TypeScript Tests
         run: pnpm test
-
-      - name: Validate / Script Tests
-        run: pnpm test:scripts
 
   test-bash:
     name: Test / Bash

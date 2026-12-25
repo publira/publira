@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The suite runs the root package's `dev:server`, which is not in this
+    // package's hash.
+    "test": {
+      "cache": false,
+    },
+  },
+}

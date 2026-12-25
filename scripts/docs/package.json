@@ -1,0 +1,24 @@
+{
+  "name": "@publira/scripts-docs",
+  "version": "0.10.0",
+  "private": true,
+  "description": "Checks the user documentation, the links between the repository's Markdown, and the consoles' help links",
+  "type": "module",
+  "scripts": {
+    "docs:check": "node check-docs.ts",
+    "help-links:check": "node check-help-links.ts",
+    "test": "node --test --test-concurrency=1 \"*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@publira/scripts-shared": "workspace:*",
+    "@publira/tsconfig": "workspace:*",
+    "@types/mdast": "4.0.4",
+    "@types/node": "catalog:",
+    "mdast-util-from-markdown": "catalog:",
+    "mdast-util-gfm": "catalog:",
+    "micromark-extension-gfm": "catalog:",
+    "typescript": "catalog:",
+    "yaml": "catalog:"
+  }
+}

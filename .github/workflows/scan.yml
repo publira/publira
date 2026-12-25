@@ -24,7 +24,7 @@ on:
         type: boolean
       report:
         description: >-
-          Upload each job's output and exit status as the artifact `scan-report-<job>`, for scripts/scan-report.ts.
+          Upload each job's output and exit status as the artifact `scan-report-<job>`, for scripts/vulns/scan-report.ts.
         default: false
         type: boolean
 

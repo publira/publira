@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - scripts/*
   - e2e
 
 # npm reads devEngines.packageManager too, and refuses every command run at the
@@ -35,6 +36,9 @@ catalog:
   jose: 6.3.1
   jsdom: 31.3.0
   lru-cache: 11.6.6
+  mdast-util-from-markdown: 2.1.0
+  mdast-util-gfm: 3.1.0
+  micromark-extension-gfm: 3.0.0
   next: 16.5.3
   oxlint: 1.99.0
   react: 19.3.1
@@ -44,6 +48,7 @@ catalog:
   tsdown: 0.23.11
   typescript: 7.1.2
   vitest: 5.1.2
+  yaml: 2.9.1
   zod: 4.6.7
 
 # These packages come from this organization, so there is no reason to wait out

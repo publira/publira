@@ -135,7 +135,7 @@ Use import attributes (`with { type: "json" }`) for JSON imports in generated fi
 
 ### Go
 
-The server reads no catalog file at runtime. `scripts/generate-locale-registry.ts` compiles the `email` and `checkout` namespaces into `server/internal/locale/gen/messages.go`, which holds every locale's messages as their MessageFormat 2 source, and writes each locale's `intl` tag into `server/internal/locale/gen/locales.go`. `locale.Message` formats a message with [`github.com/kaptinlin/messageformat-go`](https://pkg.go.dev/github.com/kaptinlin/messageformat-go) in that tag. A variable with no value, or any other error the library reports, is an error rather than the fallback text MessageFormat would write in its place.
+The server reads no catalog file at runtime. `scripts/locales/generate-locale-registry.ts` compiles the `email` and `checkout` namespaces into `server/internal/locale/gen/messages.go`, which holds every locale's messages as their MessageFormat 2 source, and writes each locale's `intl` tag into `server/internal/locale/gen/locales.go`. `locale.Message` formats a message with [`github.com/kaptinlin/messageformat-go`](https://pkg.go.dev/github.com/kaptinlin/messageformat-go) in that tag. A variable with no value, or any other error the library reports, is an error rather than the fallback text MessageFormat would write in its place.
 
 ```go
 subject, err := locale.Message(code, "email.reader_password_reset.subject", map[string]any{
@@ -149,7 +149,7 @@ It also writes `server/internal/locale/gen/currency.go`: the group and decimal s
 
 ### Flutter
 
-The app reads no catalog file at runtime. `scripts/generate-locale-registry.ts` compiles the `mobile` and `errors` namespaces into `mobile/lib/l10n/gen/app_messages.dart`: a typed class whose members are the keys, whose parameters are the variables of each message, and which holds every locale's messages as their MessageFormat 2 source. Each member formats its source with [`package:messageformat`](https://pub.dev/packages/messageformat) in the catalog's `intl` locale. `pnpm locales:check` fails when that file is behind the catalogs. The Localization section of [`mobile/README.md`](../mobile/README.md#localization) covers how the app reads it, and `resolveAppLocale` in `mobile/lib/l10n/locale_negotiation.dart` documents how it resolves its locale.
+The app reads no catalog file at runtime. `scripts/locales/generate-locale-registry.ts` compiles the `mobile` and `errors` namespaces into `mobile/lib/l10n/gen/app_messages.dart`: a typed class whose members are the keys, whose parameters are the variables of each message, and which holds every locale's messages as their MessageFormat 2 source. Each member formats its source with [`package:messageformat`](https://pub.dev/packages/messageformat) in the catalog's `intl` locale. `pnpm locales:check` fails when that file is behind the catalogs. The Localization section of [`mobile/README.md`](../mobile/README.md#localization) covers how the app reads it, and `resolveAppLocale` in `mobile/lib/l10n/locale_negotiation.dart` documents how it resolves its locale.
 
 ## Adding a key
 

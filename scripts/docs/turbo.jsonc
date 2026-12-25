@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // Both read files all over the repository, none of which is in this package's
+    // hash, and annotate the run when GitHub Actions starts it.
+    "docs:check": {
+      "cache": false,
+      "passThroughEnv": ["GITHUB_ACTIONS"],
+    },
+    "help-links:check": {
+      "cache": false,
+      "passThroughEnv": ["GITHUB_ACTIONS"],
+    },
+  },
+}

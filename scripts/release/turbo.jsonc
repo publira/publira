@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // The suite reads every tracked package.json, none of which but its own is
+    // in this package's hash.
+    "test": {
+      "cache": false,
+    },
+  },
+}

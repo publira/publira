@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a Publira release, from choosing its version to checking the published Release. Use when asked to cut, tag, ship, or publish a release, to choose or bump the next version, to open the `chore(release): vX.Y.Z` pull request, to push a `v` tag, or to recover a release whose `Release notes` run was refused or failed. Decides between a minor and a patch release from the pull requests merged since the previous release tag and the rules in docs/en/2-deployments/10-releases.md, checks the preconditions, makes the release commit with scripts/release-version.ts, tags the commit that merges it, watches Check version, Images, and Publish release, and verifies the tag, the prerelease flag, the Upgrade notes, every image pulled signed out with its attestations and a signature that verifies, and the Compose install archive and its signature attached to the Release, then publishes the draft security advisories that the maintainer's release plan puts in the release, once scripts/advisory-fixes.ts shows the plan left out none that are fixed.
+description: Cut a Publira release, from choosing its version to checking the published Release. Use when asked to cut, tag, ship, or publish a release, to choose or bump the next version, to open the `chore(release): vX.Y.Z` pull request, to push a `v` tag, or to recover a release whose `Release notes` run was refused or failed. Decides between a minor and a patch release from the pull requests merged since the previous release tag and the rules in docs/en/2-deployments/10-releases.md, checks the preconditions, makes the release commit with scripts/release/release-version.ts, tags the commit that merges it, watches Check version, Images, and Publish release, and verifies the tag, the prerelease flag, the Upgrade notes, every image pulled signed out with its attestations and a signature that verifies, and the Compose install archive and its signature attached to the Release, then publishes the draft security advisories that the maintainer's release plan puts in the release, once scripts/release/advisory-fixes.ts shows the plan left out none that are fixed.
 ---
 
 # Cut a Release
@@ -32,7 +32,7 @@ git log --format=%s "$previous"..origin/main
 git log --format=%s "$previous"..origin/main | sed -nE 's/.*\(#([0-9]+)\)$/\1/p' |
   while read -r n; do gh pr view "$n" --json number,title,body; done |
   jq -s --arg previousTag "$previous" '{pulls: ., previousTag: $previousTag}' |
-  node scripts/upgrade-notes.ts render
+  node scripts/release/upgrade-notes.ts render
 ```
 
 `main` is squash-merged through its queue, so every commit subject ends in `(#N)`; a commit without one reached `main` some other way, and its change has to be judged from its diff.
@@ -40,7 +40,7 @@ git log --format=%s "$previous"..origin/main | sed -nE 's/.*\(#([0-9]+)\)$/\1/p'
 Which draft security advisories the release publishes is decided by the release plan the maintainer hands to whoever cuts the release, not by a script. Read which advisories the plan puts in this release, then list the draft advisories and how far each has got at the commit the release is cut from:
 
 ```bash
-node scripts/advisory-fixes.ts origin/main
+node scripts/release/advisory-fixes.ts origin/main
 ```
 
 The list checks the plan; it does not choose. An advisory is under **Fixed** when every pull request recorded on it is merged into that commit, and under **In progress** while any of them is open — a stack whose top layer is still open is fixed by the release that carries that layer. Hold the plan against it:
@@ -148,8 +148,8 @@ The release commit sets `version` in every tracked `package.json` to the bare nu
 
 ```bash
 git switch -c release/vX.Y.Z origin/main
-node scripts/release-version.ts set X.Y.Z
-node scripts/release-version.ts check X.Y.Z
+node scripts/release/release-version.ts set X.Y.Z
+node scripts/release/release-version.ts check X.Y.Z
 git add -- package.json '*/package.json'
 git diff --staged
 git commit --allow-empty -m "chore(release): vX.Y.Z" --trailer "Assisted-by: <AGENT_NAME>:<MODEL_VERSION>"
@@ -157,7 +157,7 @@ git commit --allow-empty -m "chore(release): vX.Y.Z" --trailer "Assisted-by: <AG
 
 Stage the manifests by path and never commit with `-a`: `git switch` carries any tracked edit already in the checkout onto the new branch, and `-a` would put it into the tagged release. Read `git diff --staged` before committing; it holds nothing but the `version` line of each `package.json`. If it holds anything else, the checkout had edits of its own, so stop and cut the release from a clean worktree instead (`git worktree add -b release/vX.Y.Z <path> origin/main`). `--allow-empty` is there for a release whose files already carry the number: it still gets its commit and its pull request, so the tag always goes on the commit that merges a release pull request.
 
-Open the pull request with the `create-pr` skill, titled `chore(release): vX.Y.Z`. In its Summary, say why the release is a minor or a patch release, naming what decided it, so the reviewer can check the choice before the tag exists. Its own Upgrade notes are `None.`, since the release's notes are collected from the pull requests it carries, and its How to Test is `node scripts/release-version.ts check X.Y.Z`. Use `Fixes #N` when an Issue asked for this release.
+Open the pull request with the `create-pr` skill, titled `chore(release): vX.Y.Z`. In its Summary, say why the release is a minor or a patch release, naming what decided it, so the reviewer can check the choice before the tag exists. Its own Upgrade notes are `None.`, since the release's notes are collected from the pull requests it carries, and its How to Test is `node scripts/release/release-version.ts check X.Y.Z`. Use `Fixes #N` when an Issue asked for this release.
 
 The release commit changes `package.json`, so the pull request's `CI` run includes `Test / Upgrade`: it installs the previous release from the archive and the images that release published, upgrades it to this commit's images the way [Upgrading](../../docs/en/2-deployments/8-upgrading.md) describes while it keeps serving, goes back to the previous release from the backup, and checks the records at every step (`scripts/smoke-upgrade-compose.sh`). Report that job's result with the URL of its run, which is what the maintainer's release plan records as the rolling upgrade from the previous release; a failure holds the release as any failed check does.
 
@@ -187,7 +187,7 @@ git push origin vX.Y.Z
 Before pushing the tag, list the advisories at the commit it is on:
 
 ```bash
-node scripts/advisory-fixes.ts <merge commit>
+node scripts/release/advisory-fixes.ts <merge commit>
 ```
 
 Hold it against the plan again, as in step 2: every advisory the plan puts in this release is under **Fixed**, and nothing under **Fixed** is missing from the plan. A pull request that merged after step 2 and before the release pull request can have completed a fix; when the list names an advisory step 2 did not, ask the maintainer about it as in step 2, and read that pull request's Upgrade notes before tagging, stopping when they change the version.
@@ -237,7 +237,7 @@ published=<the last release that published a Release>
 git log --format=%s "$published"..vX.Y.Z | sed -nE 's/.*\(#([0-9]+)\)$/\1/p' |
   while read -r n; do gh pr view "$n" --json number,title,body; done |
   jq -s --arg previousTag "$published" '{pulls: ., previousTag: $previousTag}' |
-  node scripts/upgrade-notes.ts render > /tmp/notes.md
+  node scripts/release/upgrade-notes.ts render > /tmp/notes.md
 { echo; gh api --method POST repos/publira/publira/releases/generate-notes \
   -f tag_name=vX.Y.Z -f previous_tag_name="$published" --jq .body; } >> /tmp/notes.md
 ```

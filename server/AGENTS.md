@@ -49,7 +49,7 @@ No lint covers this. The read paths are in `api/*/`, `internal/outbox/`, and `in
 
 ## A mail's own words are the catalogs', not the renderer's
 
-`emailrenderer` answers with the HTML part of a mail and nothing else. The subject line and the plain-text alternative are composed in `internal/outbox` out of `locales/*.json`, through `locale.Message` and `locale.FormatDateTime` over the tables `scripts/generate-locale-registry.ts` compiles into `internal/locale/gen/`. Putting a subject back into `RenderEmailResponse` would make a separate service the only source of one again, and a mail unsendable for as long as that service is down.
+`emailrenderer` answers with the HTML part of a mail and nothing else. The subject line and the plain-text alternative are composed in `internal/outbox` out of `locales/*.json`, through `locale.Message` and `locale.FormatDateTime` over the tables `scripts/locales/generate-locale-registry.ts` compiles into `internal/locale/gen/`. Putting a subject back into `RenderEmailResponse` would make a separate service the only source of one again, and a mail unsendable for as long as that service is down.
 
 The same reasoning makes the renderer optional: a worker started without `PUBLIRA_EMAIL_RENDERER_URL` delivers the text it composed and calls nothing, and no default URL may be reintroduced — one would point every deployment that runs no renderer at a service that is not there.
 

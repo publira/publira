@@ -10,7 +10,7 @@
 # bring it. An expired entry fails either way.
 #
 # govulncheck has no ignore file of its own, and its JSON output exits zero
-# whatever it finds, so scripts/go-vulns.ts reads that output and decides.
+# whatever it finds, so scripts/vulns/go-vulns.ts reads that output and decides.
 # CI runs this script in `Scan / Go`; run it locally before pushing a
 # dependency change. Like `Lint / Go`, it needs the libvips headers, since
 # loading the packages runs cgo.
@@ -51,4 +51,4 @@ if [[ -n "${base}" ]]; then
 fi
 
 cd "${repo_root}"
-node scripts/go-vulns.ts "${args[@]}" < "${scratch}/head.json"
+node scripts/vulns/go-vulns.ts "${args[@]}" < "${scratch}/head.json"

@@ -17,7 +17,7 @@ The vector originals of every JPEG and PNG this repository commits, and the map 
 pnpm generate:images
 ```
 
-Renders every entry with sharp, at the version the root `package.json` pins, into the paths `images.json` names. An output's size is the SVG's own `width` and `height` unless it names one of its own; `scripts/render-images.ts` holds the encoder settings and says why they are what they are.
+Renders every entry with sharp, at the version `scripts/images/package.json` pins, into the paths `images.json` names. An output's size is the SVG's own `width` and `height` unless it names one of its own; `scripts/images/render-images.ts` holds the encoder settings and says why they are what they are.
 
 Edit the SVG, run the task, and commit both — the render is reproducible, so a run on a clean tree leaves it clean and a JPEG that changes on its own is one somebody forgot to regenerate.
 
@@ -29,6 +29,6 @@ A source maps to a list rather than to one path because the same picture can ser
 pnpm generate:logo-mark
 ```
 
-which downloads the font from `google/fonts` at the commit `scripts/generate-logo-mark.ts` pins, refuses it unless its SHA-256 matches, and writes the glyph's outline with a comment naming the family, weight, version, source, and license. The font is never written to disk. Run `pnpm generate:images` after it.
+which downloads the font from `google/fonts` at the commit `scripts/images/generate-logo-mark.ts` pins, refuses it unless its SHA-256 matches, and writes the glyph's outline with a comment naming the family, weight, version, source, and license. The font is never written to disk. Run `pnpm generate:images` after it.
 
 `db/seeds/objects/` is where the development seed's images land, and `pnpm seed:storage` uploads exactly what is there — see [`db/seeds/README.md`](../db/seeds/README.md).

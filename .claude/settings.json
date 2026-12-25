@@ -28,7 +28,7 @@
           {
             "type": "command",
             "if": "Bash(git *)",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude-commit-trailer.ts\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/claude-commit-trailer.ts\"",
             "timeout": 30
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/worktree-deps.ts\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/worktree-deps.ts\"",
             "timeout": 900
           }
         ]
@@ -52,7 +52,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/worktree-deps.ts\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude/worktree-deps.ts\"",
             "timeout": 900
           }
         ]

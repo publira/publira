@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:publira/router.dart';
 
 /// The app routes `integration_test/reader_parity.json` names as the way to
-/// each public-reader capability. `scripts/check-reader-parity.ts` holds the
+/// each public-reader capability. `scripts/checks/check-reader-parity.ts` holds the
 /// rest of the matrix to web-storefront and to the app's calls; only the router
 /// can say whether a route pattern is one it serves.
 List<String> _mobileRoutes() {
