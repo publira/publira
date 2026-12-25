@@ -39,10 +39,33 @@ Each area carries its own documentation: the `README.md` of a directory is the r
 
 ## Ways to contribute
 
-- **Issues.** Open one on GitHub for a bug, a feature, or a task. Write the title and body in English, say what happened and what you expected, and name the app or service it concerns.
+Report a suspected vulnerability privately, never in a public Issue, whichever repository it is in. The [security policy](https://github.com/publira/.github/blob/main/SECURITY.md) says where to send the report and what to put in it.
+
+- **Issues.** Open one on GitHub for a bug, a feature, or a task, in [the repository that maintains what it concerns](#where-to-open-an-issue). [What to put in an Issue](#what-to-put-in-an-issue) says what makes it useful.
 - **Pull requests.** Every change to `main` arrives as a pull request from a branch, as described under [Commits and pull requests](#commits-and-pull-requests). For anything larger than a fix, open an Issue first so the approach can be agreed before the work is done.
 - **Payment providers.** A payment provider whose specification and sandbox are public, such as PayPay or Paidy, is welcome here. One whose specification is given to merchants under contract only is not contributed here, because nobody without a contract could review it or keep it working; the operator who holds the contract implements it in their own fork. [Adding a payment provider](server/README.md#adding-a-payment-provider) in the server README says what to implement and how to record the notifications that keep it tested, in this repository or in a fork.
 - **Discussion** happens on the Issue or the pull request itself. There is no separate forum or chat.
+
+### Where to open an Issue
+
+An Issue, and the pull request that resolves it, goes to the repository that holds what has to change:
+
+| What it is about | Repository | How to contribute there |
+| --- | --- | --- |
+| Publira itself: a bug, a feature, or a code change in the storefront, the consoles, the mobile app, the server, or the deployment files, and the translations of its screens under [`locales/`](locales/) | [publira/publira](https://github.com/publira/publira/issues), this one | This guide |
+| What a page of the documentation says, in any language: a wrong or missing step, a mistranslated passage, an outdated screenshot, or a new translation | [publira/publira](https://github.com/publira/publira/issues), under `docs/<locale>/` | [`docs/README.md`](docs/README.md), whose [Languages](docs/README.md#languages) section says how a translation follows its English page |
+| How [www.publira.dev](https://www.publira.dev/) shows those pages, and the rest of that site: the rendering of a table or a code block, the navigation, the search, the language and version menus, and the site's own copy | [publira/website](https://github.com/publira/website/issues) | [Its README](https://github.com/publira/website#readme) |
+| A library or a tool used on its own, such as the comic viewer in your own React app | Its own repository, such as [publira/comic-viewer](https://github.com/publira/comic-viewer/issues); [the organization's page](https://github.com/publira) lists them all | That repository's README |
+
+A mistranslated instruction and a language menu that does not open can share a URL and still belong to different repositories: the words of the page, its title in the navigation included, are here, and everything drawn around them is in `publira/website`. When a defect shows up in a Publira install and you cannot tell whether a library causes it, open the Issue here.
+
+### What to put in an Issue
+
+Write the title and the body in English, whatever language the page or the screen is in, and quote the text on it exactly as it appears.
+
+- **A bug** names the app or service and the release you ran, and gives the steps to reproduce it, what you expected, and what happened instead. Add the URL of the page when it happened in a browser.
+- **A documentation problem** gives the page's URL, the passage, and what it should say. Name the language and the release you were reading, which the page's language and version menus show: `https://www.publira.dev/ja/docs/v0.10/getting-started` is the Japanese page for the 0.10 releases, and a URL with no version in it shows the newest release.
+- **A feature** starts from the problem: who runs into it, and what they cannot do today.
 
 ## Development environment
 
@@ -251,7 +274,7 @@ The hooks are a shortcut, not the gate: linting, type checks, and tests run only
 
 ## Language
 
-Everything this repository publishes is English: the Markdown documents, GitHub Issues, pull request titles and bodies, commit messages, and the labels of automated tests (`describe` / `it`, `test`, `t.Run`, `group` / `testWidgets`). Japanese appears only where it is quoted as code: a UI string in an example and the values in `locales/*.json`. Test fixtures, development seed rows, and the copy a test asserts are English too, except in a test whose subject is the language itself. The rule, the two kinds of test that may use Japanese, and the other edge cases are in the [Documentation, test labels, and GitHub Issues: English](AGENTS.md#documentation-test-labels-and-github-issues-english) section of `AGENTS.md`.
+Everything this repository publishes is English, except the translations of the user documentation in the trees beside `docs/en/`: the Markdown documents, GitHub Issues, pull request titles and bodies, commit messages, and the labels of automated tests (`describe` / `it`, `test`, `t.Run`, `group` / `testWidgets`). Outside those trees, Japanese appears only where it is quoted as code: a UI string in an example and the values in `locales/*.json`. Test fixtures, development seed rows, and the copy a test asserts are English too, except in a test whose subject is the language itself. The rule, the two kinds of test that may use Japanese, and the other edge cases are in the [Documentation, test labels, and GitHub Issues: English](AGENTS.md#documentation-test-labels-and-github-issues-english) section of `AGENTS.md`.
 
 ## Where the conventions live
 
