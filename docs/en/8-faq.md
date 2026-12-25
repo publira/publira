@@ -24,7 +24,7 @@ The software comes without a warranty, and its contributors accept no liability 
 
 It covers the Publira software alone. You settle the rest separately:
 
-- **Your comics.** You need the right to distribute each work, from its Authors or whoever else holds it. Publishing a work on Publira does not put it under the Apache License or give the project any right to it.
+- **Your comics.** You need the right to distribute each work, from its Authors or whoever else holds it. Publishing a work on Publira does not put it under the Apache License 2.0 or give the project any right to it.
 - **Your agreement with readers.** You write your own [terms of service and privacy policy](./4-console/3-setup/3-pages.md).
 - **Services you connect.** Payment providers, app stores, hosting companies, and mail services each have their own terms and fees.
 - **Other software.** The libraries Publira is built with, and the database and other software an install runs beside it, come under licenses of their own.
@@ -38,7 +38,7 @@ What it does need is someone who can run a server. That person installs Publira,
 
 ## Who operates Publira if I hire someone or share an install?
 
-Whoever you make the agreement with, never the Publira project. The project publishes the source code, the images and the Compose file of each release, and this documentation, and takes [reports of problems](./1-getting-started.md#who-these-pages-are-for) in public. It does not host sites, offer a support contract, or keep anyone on call.
+Whoever you make the agreement with, never the Publira project. The project publishes the source code, the images and the Docker Compose file of each release, and this documentation, and takes [reports of problems](./1-getting-started.md#who-these-pages-are-for) in public. It does not host sites, offer a support contract, or keep anyone on call.
 
 - **You hire someone to run an install of your own.** They do the work, and you agree on when to upgrade, how often to back up, and what happens when the contract ends.
 - **You join an install that serves several publishers.** You are one [tenant](./3-operations/2-tenants.md) on it. Your staff run your site from the [tenant console](./4-console/index.md). The operator sets the [policies every tenant follows](./3-operations/9-platform-policies.md), upgrades everyone at once, and can suspend or delete a tenant.
