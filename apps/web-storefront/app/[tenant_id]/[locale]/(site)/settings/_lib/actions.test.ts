@@ -128,7 +128,8 @@ describe("a request from another origin", () => {
     ],
     [
       "deleteAccountAction",
-      (loaded: ActionsModule) => loaded.deleteAccountAction(passwordForm()),
+      (loaded: ActionsModule) =>
+        loaded.deleteAccountAction(null, passwordForm()),
     ],
     [
       "deleteAccountWithPasskeyAction",
@@ -228,7 +229,7 @@ describe("deleteAccountAction", () => {
   it("deletes the account with the password, signs the reader out, and ends on the sign-in page", async () => {
     const { deleteAccountAction } = await importActions();
 
-    await expect(deleteAccountAction(passwordForm())).rejects.toThrow(
+    await expect(deleteAccountAction(null, passwordForm())).rejects.toThrow(
       deletedPath
     );
     expect(mockAssertSameOrigin).toHaveBeenCalled();
@@ -249,61 +250,49 @@ describe("deleteAccountAction", () => {
     mockRequirePublicSession.mockRejectedValueOnce(new Error(loginRedirect));
     const { deleteAccountAction } = await importActions();
 
-    await expect(deleteAccountAction(passwordForm())).rejects.toThrow(
+    await expect(deleteAccountAction(null, passwordForm())).rejects.toThrow(
       loginRedirect
     );
     expect(mockDeleteMe).not.toHaveBeenCalled();
     expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
   });
 
-  it.each([["a missing password", { password: "" }, "password_required"]])(
-    "returns %s to settings with the reason, before the session is read",
-    async (_case, values, notice) => {
+  it.each([
+    ["without a password", { password: "" }],
+    [
+      "with a password longer than any the API accepts",
+      { password: "a".repeat(1025) },
+    ],
+    ["with a malformed tenant ID", { tenantId: "not-a-tenant" }],
+  ])(
+    "refuses a submission %s in the dialog, before the session is read",
+    async (_case, values) => {
       const { deleteAccountAction } = await importActions();
 
-      await expect(deleteAccountAction(passwordForm(values))).rejects.toThrow(
-        settingsPath(notice)
-      );
+      await expect(
+        deleteAccountAction(null, passwordForm(values))
+      ).resolves.toEqual({ message: deleteFailed, ok: false });
       expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
     }
   );
 
-  it("returns a malformed tenant ID to settings in the form's language, before the session is read", async () => {
-    const { deleteAccountAction } = await importActions();
-
-    await expect(
-      deleteAccountAction(passwordForm({ tenantId: "not-a-tenant" }))
-    ).rejects.toThrow(noticePath("/en/settings", "invalid"));
-    expectNothingSent();
-  });
-
-  it("refuses a password longer than any the API accepts before the session is read", async () => {
-    const { deleteAccountAction } = await importActions();
-
-    await expect(
-      deleteAccountAction(passwordForm({ password: "a".repeat(1025) }))
-    ).rejects.toThrow(settingsPath("invalid"));
-    expectNothingSent();
-  });
-
   it.each([
-    ["a deletion the API refused", "failed", "delete_failed"],
-    ["a wrong password", "wrong_password", "confirm_wrong_password"],
-    [
-      "the tenant's last admin",
-      "last_tenant_admin",
-      "delete_last_tenant_admin",
-    ],
+    ["a deletion the API refused", "failed", deleteFailed],
+    ["a wrong password", "wrong_password", "The password is incorrect."],
+    ["the tenant's last admin", "last_tenant_admin", lastTenantAdmin],
   ])(
-    "returns %s to settings and keeps the reader signed in",
-    async (_case, outcome, notice) => {
+    "keeps %s in the dialog and the reader signed in",
+    async (_case, outcome, message) => {
       mockDeleteMe.mockResolvedValueOnce(outcome);
       const { deleteAccountAction } = await importActions();
 
-      await expect(deleteAccountAction(passwordForm())).rejects.toThrow(
-        settingsPath(notice)
-      );
+      await expect(deleteAccountAction(null, passwordForm())).resolves.toEqual({
+        message,
+        ok: false,
+      });
       expect(mockClearPublicSessionCookie).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
     }
   );
 });
@@ -387,7 +376,8 @@ describe("a session the API turns away", () => {
     ],
     [
       "deleteAccountAction",
-      (loaded: ActionsModule) => loaded.deleteAccountAction(passwordForm()),
+      (loaded: ActionsModule) =>
+        loaded.deleteAccountAction(null, passwordForm()),
       mockDeleteMe,
     ],
     [

@@ -8,10 +8,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { accountCacheTag, deleteMe, updateMe } from "#lib/auth";
-import type { DeleteMeOutcome } from "#lib/auth";
+import type { AccountConfirmation, DeleteMeOutcome } from "#lib/auth";
 import {
   birthDateFormSchema,
   passkeyCredentialFormSchema,
+  passwordFormSchema,
   submittedTenantId,
   tenantIdFormSchema,
   tenantIdSchema,
@@ -25,15 +26,10 @@ import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { NOTICE_PARAM_NAME } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
-import {
-  passwordFieldNotice,
-  settingsFormNotice,
-  settingsNoticePath,
-} from "#lib/settings-notice";
-import type { SettingsNotice, SettingsScreen } from "#lib/settings-notice";
+import type { StorefrontMessageAccessor } from "#lib/messages";
+import { settingsFormNotice, settingsNoticePath } from "#lib/settings-notice";
+import type { SettingsScreen } from "#lib/settings-notice";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
-
-import { parseDeleteAccountForm } from "./settings-form";
 
 const SETTINGS_RETURN_TO = "/settings" satisfies SettingsScreen;
 
@@ -129,67 +125,54 @@ export const updateProfileAction = async (
   redirect(successPath);
 };
 
-const DELETE_REFUSAL_NOTICES = {
-  failed: "delete_failed",
-  last_tenant_admin: "delete_last_tenant_admin",
-  wrong_password: "confirm_wrong_password",
-} as const satisfies Record<
-  Exclude<DeleteMeOutcome, "deleted">,
-  SettingsNotice
->;
+const deletionRefusalMessage = (
+  t: StorefrontMessageAccessor,
+  refusal: Exclude<DeleteMeOutcome, "deleted">
+): string => {
+  switch (refusal) {
+    case "last_tenant_admin": {
+      return t("storefront.settings.delete_last_tenant_admin");
+    }
+
+    case "wrong_password": {
+      return t("storefront.settings.confirm_wrong_password");
+    }
+
+    default: {
+      return t("storefront.settings.delete_failed");
+    }
+  }
+};
 
 /**
- * Delete the account of a reader who confirms with their password. A refusal
- * returns to the settings screen with the reason; a deletion signs them out
- * and ends on the sign-in page.
+ * Delete the account the session belongs to, once `confirmation` proves it is
+ * the reader's. A refusal is returned for the dialog to show; a deletion signs
+ * the reader out and ends on the sign-in page.
  */
-export const deleteAccountAction = async (
-  formData: FormData
-): Promise<void> => {
-  await assertSameOrigin();
-  const submittedLocale = requireFormLocale(formData.get("locale"));
-
-  const parsed = await parseDeleteAccountForm(submittedLocale, formData);
-
-  if (!parsed.success) {
-    const errorPath = await settingsNoticePath(
-      submittedLocale,
-      submittedTenantId(formData),
-      SETTINGS_RETURN_TO,
-      settingsFormNotice(parsed.error, {
-        password: passwordFieldNotice,
-      })
-    );
-
-    redirect(errorPath);
-  }
-
-  const { locale, password, tenantId } = parsed.data;
-
+const deleteConfirmedAccount = async (
+  locale: Locale,
+  tenantId: string,
+  confirmation: AccountConfirmation
+): Promise<ActionForm.State> => {
   const accessToken = await requirePublicSession(
     locale,
     SETTINGS_RETURN_TO,
     tenantId
   );
 
-  // A wrong `password` is `invalid_argument` with a field violation, not
+  // A confirmation that does not verify is `invalid_argument`, not
   // `unauthenticated`, so it stays a form error instead of ending the session.
   const outcome = await withPublicSessionReauth(
     locale,
     SETTINGS_RETURN_TO,
-    () => deleteMe(tenantId, { password }, accessToken),
+    () => deleteMe(tenantId, confirmation, accessToken),
     tenantId
   );
 
   if (outcome !== "deleted") {
-    const errorPath = await settingsNoticePath(
-      locale,
-      tenantId,
-      SETTINGS_RETURN_TO,
-      DELETE_REFUSAL_NOTICES[outcome]
-    );
+    const t = await getMessagesFor(locale);
 
-    redirect(errorPath);
+    return { message: deletionRefusalMessage(t, outcome), ok: false };
   }
 
   await clearPublicSessionCookie();
@@ -202,6 +185,41 @@ export const deleteAccountAction = async (
   redirect(`${loginPath}?${params.toString()}`);
 };
 
+const deleteAccountFormSchema = async (locale: Locale) =>
+  z.object({
+    locale: localeFormSchema,
+    password: await passwordFormSchema(locale),
+    tenantId: tenantIdSchema,
+  });
+
+/** Delete the account of a reader who confirms with their password. */
+export const deleteAccountAction = async (
+  _prevState: ActionForm.State,
+  formData: FormData
+): Promise<ActionForm.State> => {
+  await assertSameOrigin();
+  const submittedLocale = requireFormLocale(formData.get("locale"));
+  const schema = await deleteAccountFormSchema(submittedLocale);
+
+  const parsed = schema.safeParse(
+    toFormDataInput(formData, {
+      locale: "value",
+      password: "value",
+      tenantId: "value",
+    })
+  );
+
+  if (!parsed.success) {
+    const t = await getMessagesFor(submittedLocale);
+
+    return { message: t("storefront.settings.delete_failed"), ok: false };
+  }
+
+  const { locale, password, tenantId } = parsed.data;
+
+  return await deleteConfirmedAccount(locale, tenantId, { password });
+};
+
 const deleteAccountWithPasskeyFormSchema = z.object({
   locale: localeFormSchema,
   passkeyCredential: passkeyCredentialFormSchema,
@@ -210,16 +228,13 @@ const deleteAccountWithPasskeyFormSchema = z.object({
 
 /**
  * Delete the account of a reader without a password, confirmed with an
- * assertion one of their passkeys made. A refusal stays in the dialog, beside
- * the button the reader can try again with; a deletion signs them out and
- * ends on the sign-in page, as one confirmed with a password does.
+ * assertion one of their passkeys made.
  */
 export const deleteAccountWithPasskeyAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const submittedLocale = requireFormLocale(formData.get("locale"));
-  const t = await getMessagesFor(submittedLocale);
 
   const parsed = deleteAccountWithPasskeyFormSchema.safeParse(
     toFormDataInput(formData, {
@@ -230,43 +245,12 @@ export const deleteAccountWithPasskeyAction = async (
   );
 
   if (!parsed.success) {
+    const t = await getMessagesFor(submittedLocale);
+
     return { message: t("storefront.settings.delete_failed"), ok: false };
   }
 
   const { locale, passkeyCredential, tenantId } = parsed.data;
 
-  const accessToken = await requirePublicSession(
-    locale,
-    SETTINGS_RETURN_TO,
-    tenantId
-  );
-
-  // An assertion that does not verify is `invalid_argument`, not
-  // `unauthenticated`, so it stays a form error instead of ending the session.
-  const outcome = await withPublicSessionReauth(
-    locale,
-    SETTINGS_RETURN_TO,
-    () => deleteMe(tenantId, { passkeyCredential }, accessToken),
-    tenantId
-  );
-
-  if (outcome === "last_tenant_admin") {
-    return {
-      message: t("storefront.settings.delete_last_tenant_admin"),
-      ok: false,
-    };
-  }
-
-  if (outcome !== "deleted") {
-    return { message: t("storefront.settings.delete_failed"), ok: false };
-  }
-
-  await clearPublicSessionCookie();
-
-  const params = new URLSearchParams({
-    [NOTICE_PARAM_NAME]: "account_deleted",
-  });
-
-  const loginPath = await tenantLocalePath(tenantId, locale, "/login");
-  redirect(`${loginPath}?${params.toString()}`);
+  return await deleteConfirmedAccount(locale, tenantId, { passkeyCredential });
 };

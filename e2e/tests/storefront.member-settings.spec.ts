@@ -402,6 +402,28 @@ test.describe("web-storefront member settings", () => {
     await expect(download).toBeHidden();
   });
 
+  test("a wrong password keeps the account deletion dialog open with the reason", async ({
+    page,
+  }) => {
+    await signIn(page, "/settings");
+    await page.getByRole("button", { name: "Delete account" }).click();
+
+    const dialog = page.getByRole("dialog", {
+      name: "Confirm account deletion",
+    });
+
+    await dialog.getByLabel("Current password").fill("not-the-password");
+    await dialog.getByRole("button", { name: "Delete my account" }).click();
+
+    await expect(
+      dialog.getByRole("status").filter({
+        hasText: "The password is incorrect.",
+      })
+    ).toBeVisible();
+    await expect(page).toHaveURL(storefrontUrl("/settings"));
+    expect(memberField("email")).toBe(MEMBER_SETTINGS_MEMBER.email);
+  });
+
   test("the notification grid saves one cell off and leaves every other cell as it was", async ({
     page,
   }) => {
