@@ -20,14 +20,27 @@
 -- calls would race on the insert instead, and the loser would take the conflict
 -- path having seen no row at all. The advisory lock is taken on the identity of
 -- the rating rather than on a row, so it holds whether one exists yet or not.
-SELECT pg_advisory_xact_lock(
-    hashtextextended(
-        sqlc.arg('tenant_id')::uuid::text
-        || sqlc.arg('user_id')::uuid::text
-        || sqlc.arg('episode_id')::uuid::text,
-        0
-    )
-);
+--
+-- The second key is the one the previous release takes. Its processes run beside
+-- this release's during an upgrade, and with no key in common a press on each
+-- would both claim the same points. The score itself cannot pass 5 either way.
+-- #8331 removes the key once a release that takes the first one is out.
+SELECT
+    pg_advisory_xact_lock(
+        hashtextextended(
+            'episode-rating:' || sqlc.arg('tenant_id')::uuid::text || ':' ||
+                sqlc.arg('user_id')::uuid::text || ':' || sqlc.arg('episode_id')::uuid::text,
+            0
+        )
+    ),
+    pg_advisory_xact_lock(
+        hashtextextended(
+            sqlc.arg('tenant_id')::uuid::text
+            || sqlc.arg('user_id')::uuid::text
+            || sqlc.arg('episode_id')::uuid::text,
+            0
+        )
+    );
 
 -- name: RateEpisode :one
 -- Records the rating, or raises the one already there, and answers with the

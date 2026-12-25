@@ -222,6 +222,67 @@ func TestDBConcurrentPressesFileExactlyThePointsTheyAdded(t *testing.T) {
 	}
 }
 
+// A press the previous release is still storing shares a lock with this
+// release's, so the points the two file add up to the score as well.
+func TestDBAPressWaitsForOneThePreviousReleaseIsStoring(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTRATEP", "rate-p.example.com", "Rate P")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERRATEP", "member-rate-p@example.com", "Member P")
+	series := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESRATEP", Title: "Public series", Published: true})
+	episode := env.PG.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODERATEP", Title: "Free episode", Status: testutil.EpisodeStatusPublished})
+	client := env.ratingClient()
+	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, member))
+
+	previous, err := env.PG.DB.BeginTx(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("begin the previous release's press: %v", err)
+	}
+	defer previous.Rollback() //nolint:errcheck
+	if _, err := previous.ExecContext(context.Background(),
+		"SELECT pg_advisory_xact_lock(hashtextextended($1::uuid::text || $2::uuid::text || $3::uuid::text, 0))",
+		tenant.ID, member.ID, episode.ID); err != nil {
+		t.Fatalf("take the previous release's lock: %v", err)
+	}
+	if _, err := previous.ExecContext(context.Background(),
+		"INSERT INTO episode_ratings (tenant_id, user_id, episode_id, score) VALUES ($1, $2, $3, 3)",
+		tenant.ID, member.ID, episode.ID); err != nil {
+		t.Fatalf("store the previous release's rating: %v", err)
+	}
+	if _, err := previous.ExecContext(context.Background(), `
+		INSERT INTO content_events (id, tenant_id, event_type, user_id, series_id, episode_id, rating_score)
+		VALUES ($1, $2, 'rating', $3, $4, $5, 3)
+	`, uuid.Must(uuid.NewV7()), tenant.ID, member.ID, series.ID, episode.ID); err != nil {
+		t.Fatalf("file the previous release's points: %v", err)
+	}
+
+	pressed := make(chan error, 1)
+	go func() {
+		_, err := client.RateEpisode(ctx, rateEpisodeRequest(tenant, episode.ID.String(), 1))
+		pressed <- err
+	}()
+	testutil.WaitForBlockedCall(t, env.PG.DB, pressed)
+	if err := previous.Commit(); err != nil {
+		t.Fatalf("commit the previous release's press: %v", err)
+	}
+	if err := <-pressed; err != nil {
+		t.Fatalf("RateEpisode beside the previous release: %v", err)
+	}
+
+	score := env.countRows(t, "SELECT score FROM episode_ratings WHERE tenant_id = $1 AND user_id = $2 AND episode_id = $3",
+		tenant.ID, member.ID, episode.ID)
+	if score != 5 {
+		t.Fatalf("stored score = %d, want 5", score)
+	}
+	points := env.countRows(t,
+		"SELECT COALESCE(sum(rating_score), 0) FROM content_events WHERE tenant_id = $1 AND event_type = 'rating' AND episode_id = $2",
+		tenant.ID, episode.ID)
+	if points != score {
+		t.Fatalf("points filed = %d, want the %d the reader ended at", points, score)
+	}
+}
+
 // Changing the mode leaves stored scores exactly as they were, in either
 // direction: that is what makes a single press worth the whole 5.
 func TestDBChangingTheRatingModeLeavesStoredScoresAlone(t *testing.T) {
