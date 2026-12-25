@@ -1,3 +1,4 @@
+import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
 import { unstable_rethrow as rethrow } from "next/navigation";
 
 import {
@@ -9,6 +10,16 @@ import type { NamedAgeRating, RestrictedAgeRating } from "./age-rating";
 import { readAgeRatingConfirmation } from "./age-rating-confirmation-cookie";
 import { getMe } from "./auth";
 import { getTenantDisplayTimeZone } from "./tenant";
+
+/**
+ * Logs a failed read its caller answers as it answers a guest. A session the
+ * API turned away is a guest's, not a failure, so it leaves no line.
+ */
+const logFailedRead = (read: string, cause: unknown): void => {
+  if (!isUnauthenticatedRpcError(cause)) {
+    console.warn(`[web-storefront] ${read} failed`, cause);
+  }
+};
 
 /**
  * The highest rating this reader's stored birth date carries, counted on the
@@ -33,7 +44,7 @@ export const getReaderProvenAgeRating = async (
     return provenAgeRating(birthDate, Temporal.Now.plainDateISO(timeZone));
   } catch (error) {
     rethrow(error);
-    console.warn("[web-storefront] getReaderProvenAgeRating failed", error);
+    logFailedRead("getReaderProvenAgeRating", error);
 
     return undefined;
   }
@@ -53,7 +64,7 @@ export const readerHasBirthDate = async (
     return Boolean(me?.birthDate.trim());
   } catch (error) {
     rethrow(error);
-    console.warn("[web-storefront] readerHasBirthDate failed", error);
+    logFailedRead("readerHasBirthDate", error);
 
     return false;
   }

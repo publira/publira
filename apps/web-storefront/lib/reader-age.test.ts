@@ -1,3 +1,4 @@
+import { Code, ConnectError } from "@publira/api-client/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -95,6 +96,18 @@ describe("getReaderProvenAgeRating", () => {
     await expect(getReaderProvenAgeRating("TENANT_001")).rejects.toBe(end);
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it("Proves nothing for a session the API turned away, and logs nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    mockGetMe.mockRejectedValueOnce(
+      new ConnectError("invalid token", Code.Unauthenticated)
+    );
+
+    await expect(
+      getReaderProvenAgeRating("TENANT_001")
+    ).resolves.toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+  });
 });
 
 describe("readerHasBirthDate", () => {
@@ -128,6 +141,16 @@ describe("readerHasBirthDate", () => {
     mockGetMe.mockRejectedValueOnce(end);
 
     await expect(readerHasBirthDate("TENANT_001")).rejects.toBe(end);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("Answers false for a session the API turned away, and logs nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    mockGetMe.mockRejectedValueOnce(
+      new ConnectError("invalid token", Code.Unauthenticated)
+    );
+
+    await expect(readerHasBirthDate("TENANT_001")).resolves.toBe(false);
     expect(warn).not.toHaveBeenCalled();
   });
 });
