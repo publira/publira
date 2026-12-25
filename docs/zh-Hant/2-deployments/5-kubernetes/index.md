@@ -523,4 +523,4 @@ kubectl logs job/publiractl-setup
 
 ## 後續步驟
 
-[邊緣](../4-edge/index.md)完整說明了Gateway或Ingress必須做到的事，[監控](../../3-operations/11-monitoring.md)則說明安裝實例開始提供服務後要觀察什麼。每個處理程序讀取的變數列在[部署參考文件](https://github.com/publira/publira/blob/main/infra/deploy/README.md)中，選用的處理程序則依[啟用選用處理程序](../2-installing.md#啟用選用處理程序)的說明啟用，各自是與上述相同的一個Deployment與一個Service。不要給`image-processor`任何Secret，也不要從邊緣路由到它；[依它同時處理的圖片數量](../2-installing.md#使用image-processor的圖片處理服務)設定記憶體限制，並以一個NetworkPolicy只允許來自`publira-server`的Pod連到連接埠`8090`。
+[邊緣](../4-edge/index.md)完整說明了Gateway或Ingress必須做到的事，[監控](../../3-operations/11-monitoring.md)則說明安裝實例開始提供服務後要觀察什麼。每個處理程序讀取的變數列在[部署參考文件](https://github.com/publira/publira/blob/main/infra/deploy/README.md)中，選用的處理程序則依[啟用選用處理程序](../2-installing.md#啟用選用處理程序)的說明啟用，各自是與上述相同的一個Deployment與一個Service。`image-processor`就緒後，將`publira-server`的`PUBLIRA_IMAGE_PROCESSOR_URL`設為`http://image-processor:8090`。不要給它任何Secret，也不要從邊緣路由到它；[依它同時處理的圖片數量](../2-installing.md#使用image-processor的圖片處理服務)設定記憶體限制，並以一個NetworkPolicy只允許來自`publira-server`的Pod連到連接埠`8090`。若您也執行[在Kubernetes上營運](./2-operating.md)中的`publira-storefront`與`publira-images`，請在它們上面也設定該變數，並允許它們的Pod連線。

@@ -38,6 +38,7 @@ import { viewerPageCanvas } from "../src/viewer";
  */
 const STEP_SERIES = {
   candidate: "SeedSERSAA2A",
+  "image-processor": "SeedSERSAA24",
   migrated: "SeedSERSAA1A",
   previous: "SeedSERSAAA9",
   restored: "SeedSERSAA22",

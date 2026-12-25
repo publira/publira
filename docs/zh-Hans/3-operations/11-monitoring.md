@@ -108,6 +108,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | `auditlog: queue is full; dropping entry`、`auditlog: failed to persist; dropping entry` | `publira server` | 租户或平台的审计日志中丢失了一个条目 |
 | `readiness check failed` | `publira server`、`publira worker` | 其指明的检查失败；`error`字段说明原因 |
 | `opentelemetry error` | `publira server`、`publira worker` | 无法导出指标或链路追踪，通常是因为无法连接到收集器 |
+| `failed to convert through the image processing service`，反复出现 | `publira server` | `image-processor`无法访问、过载或出现故障。在它恢复响应之前，图片会按存储的原样分发，既不转换也不调整大小 |
 | `failed to initialize …` | `publira server`、`publira worker` | 进程无法启动并已退出。编排系统会重启它，在原因解决之前，同样的行会反复出现 |
 
 worker进程的定时任务如何在日志和`river_job`表中记录失败，请参阅[任务失败记录在哪里](./10-scheduled-jobs.md#任务失败记录在哪里)。

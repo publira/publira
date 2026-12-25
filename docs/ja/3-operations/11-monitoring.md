@@ -117,6 +117,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | `auditlog: queue is full; dropping entry`、`auditlog: failed to persist; dropping entry` | `publira server` | テナントまたはプラットフォームの監査ログのエントリーが失われました |
 | `readiness check failed` | `publira server`、`publira worker` | 示されたチェックが失敗しました。理由は`error`フィールドでわかります |
 | `opentelemetry error` | `publira server`、`publira worker` | メトリクスまたはトレースをエクスポートできませんでした。多くの場合、コレクターに到達できないことが原因です |
+| `failed to convert through the image processing service`の繰り返し | `publira server` | `image-processor`に到達できないか、過負荷または異常な状態です。復旧するまで、画像は変換も縮小もされず、保存されているまま配信されます |
 | `failed to initialize …` | `publira server`、`publira worker` | プロセスが起動できずに終了しました。オーケストレーターが再起動しますが、原因を取り除くまで同じ行が出続けます |
 
 ワーカーの定期ジョブがログと`river_job`テーブルに失敗をどう記録するかは、[ジョブの失敗の記録先](./10-scheduled-jobs.md#ジョブの失敗の記録先)を参照してください。

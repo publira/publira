@@ -208,6 +208,7 @@ services:
       # Valkey asks for no password, so its URL is no secret.
       PUBLIRA_REDIS_URL: redis://valkey:6379
       PUBLIRA_EMAIL_RENDERER_URL: ${PUBLIRA_EMAIL_RENDERER_URL:-}
+      PUBLIRA_IMAGE_PROCESSOR_URL: ${PUBLIRA_IMAGE_PROCESSOR_URL:-}
       PUBLIRA_PLATFORM_APP_URL: ${PUBLIRA_PLATFORM_APP_URL:-}
       # Where cache revalidation is sent. The Platform Console's URL is left
       # empty unless it runs, since a destination that never answers keeps the
@@ -347,8 +348,9 @@ services:
         - "fetch('http://127.0.0.1:8080/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
       timeout: 3s
 
-  # Optional: the image processing service, which converts images in a process
-  # apart from `server`. Runs when COMPOSE_PROFILES names `image-processor`. It
+  # Optional: the image processing service, which converts the images `server`
+  # delivers in a process apart from it. Runs when COMPOSE_PROFILES names
+  # `image-processor`, together with PUBLIRA_IMAGE_PROCESSOR_URL in .env. It
   # authenticates no caller and decodes files readers and staff uploaded with
   # native codecs, so it is given no port, no secret, and no address of another
   # service, and shares a network with `server` alone.

@@ -159,12 +159,13 @@ docker run --rm -it \
 
 ### 使用`image-processor`提供图片处理服务
 
-`image-processor`在独立的进程中转换图片，使解码上传文件的原生编解码器与`publira server`分开运行。只有`publira server`会调用它：通过`PUBLIRA_IMAGE_PROCESSOR_URL`提供该服务的地址后，服务器就会开始调用，详见[`publira server`参考](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。没有该变量时，无论该服务是否运行，服务器都会自行转换所有图片。运行它需要：
+`image-processor`在独立的进程中转换图片，使解码上传文件的原生编解码器与`publira server`分开运行。只有`publira server`会调用它：通过`PUBLIRA_IMAGE_PROCESSOR_URL`提供该服务的地址后，服务器就会开始调用。没有该变量时，无论该服务是否运行，服务器都会自行转换所有图片。运行它需要：
 
 - 不带参数启动`ghcr.io/publira/image-processor:<tag>`。它监听端口`8090`。
 - 只允许`publira server`访问它。它不会确认发送者是谁，收到什么就转换什么，因此请把它留在私有网络内，切勿让边缘路由到它。
 - 不要给它任何密钥、数据库URL或对象存储的凭据。它处理的每张图片都随请求到达，它自己不保存任何图片。
 - 根据它同时处理的图片数量分配内存。
+- 等它就绪后，将`publira server`的`PUBLIRA_IMAGE_PROCESSOR_URL`设为它在私有网络上的地址，例如`http://image-processor:8090`，然后重启`publira server`。如果您[按角色拆分了服务器](./7-scaling-out.md#按角色拆分服务器)，请在每个提供图片的进程上都设置它。
 
 `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`是它同时处理的图片数量，未设置时等于它可用的CPU数量；`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`是在此之外它还会保留多少个等待的请求，未设置时为32；超出两者的请求会被拒绝。这两个值决定了它的内存上限：
 
@@ -173,6 +174,8 @@ concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
 ```
 
 同时处理数（concurrency）为2、等待数（queue depth）为8时，上限为4.25 GiB。1.5 GiB是它接受的最大图片（4000万像素）可能占用的内存；600万像素的单话页面大约只占其十分之一。因此您可以分配低于上限的内存，但当图片使它超出限制时，平台会终止该进程，它持有的所有请求都会失败。在CPU较多的主机上运行小容器时，请调低同时处理数，而不要保留默认值。
+
+从此，安装实例分发的图片由该服务转换和调整大小；读者尚不能打开某个章节时看到的、经过模糊处理的开头几页，也由它生成。浏览器和应用收到的图片格式和尺寸与之前相同。判断谁可以查看图片、缓存转换后的图片，以及在上传时处理图片，仍由`publira server`完成。图片的分发从此依赖该服务：在它没有响应期间，对于缓存中没有的图片，`publira server`会按存储的原样分发，既不转换也不调整大小，也不会显示经过模糊处理的页面。该服务恢复响应后，转换会立即恢复。每种失败对应的响应见[`publira server`参考](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。
 
 它在同一端口上响应`/livez`和`/readyz`，并导出链路追踪，详见[监控](../3-operations/11-monitoring.md)。端口等其他变量见[该服务的参考](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)。
 

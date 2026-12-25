@@ -150,7 +150,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 | --- | --- | --- |
 | `email-renderer` | 为每封邮件添加HTML部分 | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
 | `web-platform` | 平台控制台 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`；将`PUBLIRA_PLATFORM_APP_URL`设为运营人员打开它的地址，例如`https://platform.example.com`；将`PUBLIRA_EDGE_PLATFORM_HOSTS`设为该地址中的主机名，例如`platform.example.com`。`env generate`已经填入了它的会话密钥`PUBLIRA_WEB_PLATFORM_AUTH_SECRET`和服务令牌`PUBLIRA_PLATFORM_SERVICE_TOKEN` |
-| `image-processor` | 图片处理服务，在独立于`server`的进程中转换图片 | 没有必须设置的变量。`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`和`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`决定它的内存上限；前者为空时，上限随主机的CPU数量增加 |
+| `image-processor` | 图片处理服务，在独立于`server`的进程中转换图片 | `PUBLIRA_IMAGE_PROCESSOR_URL=http://image-processor:8090`。`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`和`PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`决定它的内存上限；`PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`为空时，上限随主机的CPU数量增加 |
 
 例如，要运行前两个：
 
@@ -160,7 +160,7 @@ COMPOSE_PROFILES=web-platform,email-renderer
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`或`PUBLIRA_PLATFORM_SERVICE_TOKEN`为空时`docker compose`不会停止，因为它们只在该配置文件运行时才有意义，但没有前者，任何运营人员都无法登录平台控制台，没有后者，`web-platform`不会启动，因此请保留`env generate`写入的值。它的主机名同样需要指向这台主机的DNS，并且设置了`PUBLIRA_EDGE_ACME_EMAIL`时，代理会与其他证书一同获取它的证书。
 
-运行`image-processor`不会改变图片的分发方式：图片由`server`自行转换。如果主机的内存相对CPU数量较少，请在运行它之前设置这两个变量，取值方法见[使用`image-processor`提供图片处理服务](./2-installing.md#使用image-processor提供图片处理服务)。
+只有同时设置了配置文件和`PUBLIRA_IMAGE_PROCESSOR_URL`，图片才会由`image-processor`转换。只设置配置文件时，`server`仍会自行转换；只设置该变量时，`server`会按存储的原样分发图片，既不转换也不调整大小。如果主机的内存相对CPU数量较少，请在运行它之前设置决定内存上限的两个变量，取值方法见[使用`image-processor`提供图片处理服务](./2-installing.md#使用image-processor提供图片处理服务)。
 
 您可以现在选择，也可以以后再选。要在已经运行的安装实例中启用某个可选进程，请将其加入`COMPOSE_PROFILES`，设置它的变量，然后再次运行`docker compose up -d`：它会启动新的进程，并重启变量发生变化的进程。每个进程运行后做什么，见[启用可选进程](./2-installing.md#启用可选进程)。
 

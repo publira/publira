@@ -150,7 +150,7 @@ error while interpolating services.proxy.environment.PUBLIRA_EDGE_ADMIN_HOSTS: r
 | --- | --- | --- |
 | `email-renderer` | 모든 메일의 HTML 파트 | `PUBLIRA_EMAIL_RENDERER_URL=http://email-renderer:8080` |
 | `web-platform` | 플랫폼 콘솔 | `PUBLIRA_WEB_PLATFORM_INTERNAL_URL=http://web-platform:4100`, 운영자가 플랫폼 콘솔을 여는 주소(예: `https://platform.example.com`)로 설정한 `PUBLIRA_PLATFORM_APP_URL`, 그 주소의 호스트 이름(예: `platform.example.com`)으로 설정한 `PUBLIRA_EDGE_PLATFORM_HOSTS`. 세션 키 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`과 서비스 토큰 `PUBLIRA_PLATFORM_SERVICE_TOKEN`은 `env generate`가 이미 채워 넣었습니다 |
-| `image-processor` | `server`와 분리된 프로세스에서 이미지를 변환하는 이미지 처리 서비스 | 필수 항목은 없습니다. `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`와 `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`가 메모리의 상한을 정하며, 앞의 값이 비어 있으면 상한은 호스트의 CPU 수에 따라 커집니다 |
+| `image-processor` | `server`와 분리된 프로세스에서 이미지를 변환하는 이미지 처리 서비스 | `PUBLIRA_IMAGE_PROCESSOR_URL=http://image-processor:8090`. `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`와 `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH`가 메모리의 상한을 정하며, `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY`가 비어 있으면 상한은 호스트의 CPU 수에 따라 커집니다 |
 
 예를 들어 위의 두 가지를 실행하려면 다음과 같이 설정합니다.
 
@@ -160,7 +160,7 @@ COMPOSE_PROFILES=web-platform,email-renderer
 
 `PUBLIRA_WEB_PLATFORM_AUTH_SECRET`과 `PUBLIRA_PLATFORM_SERVICE_TOKEN`은 해당 프로필이 실행될 때만 의미가 있으므로 비어 있어도 `docker compose`가 멈추지 않지만, 앞의 값이 없으면 어떤 운영자도 플랫폼 콘솔에 로그인할 수 없고 뒤의 값이 없으면 `web-platform`이 시작하지 않으므로 `env generate`가 쓴 값을 그대로 두세요. 플랫폼 콘솔의 호스트 이름도 이 호스트를 가리키는 DNS가 필요하며, `PUBLIRA_EDGE_ACME_EMAIL`을 설정했다면 프록시가 다른 인증서와 함께 그 인증서도 발급받습니다.
 
-`image-processor`를 실행해도 이미지를 전달하는 방식은 바뀌지 않으며, 이미지는 `server`가 직접 변환합니다. CPU 수에 비해 메모리가 적은 호스트에서는 실행하기 전에 두 환경 변수를 설정하세요. 값을 정하는 방법은 [`image-processor`로 이미지 처리 서비스 실행하기](./2-installing.md#image-processor로-이미지-처리-서비스-실행하기)에서 설명합니다.
+이미지는 프로필과 `PUBLIRA_IMAGE_PROCESSOR_URL`을 모두 설정했을 때만 `image-processor`에서 변환됩니다. 프로필만 설정하면 `server`가 계속 직접 변환하고, 환경 변수만 설정하면 `server`가 이미지를 변환하거나 크기를 조정하지 않고 저장된 그대로 전달합니다. CPU 수에 비해 메모리가 적은 호스트에서는 실행하기 전에 메모리의 상한을 정하는 두 환경 변수를 설정하세요. 값을 정하는 방법은 [`image-processor`로 이미지 처리 서비스 실행하기](./2-installing.md#image-processor로-이미지-처리-서비스-실행하기)에서 설명합니다.
 
 이 프로세스들은 지금 골라도 되고 나중에 골라도 됩니다. 이미 실행 중인 설치 환경에서 하나를 켜려면 `COMPOSE_PROFILES`에 추가하고, 그 환경 변수를 설정한 다음 `docker compose up -d`를 다시 실행하세요. 새 프로세스가 시작되고 환경 변수가 바뀐 프로세스가 다시 시작됩니다. 각 프로세스가 실행된 뒤 하는 일은 [선택 프로세스 켜기](./2-installing.md#선택-프로세스-켜기)에서 설명합니다.
 

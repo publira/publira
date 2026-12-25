@@ -107,6 +107,7 @@ An alert on every `ERROR` record of `publira server` and `publira worker` is a r
 | `auditlog: queue is full; dropping entry`, `auditlog: failed to persist; dropping entry` | `publira server` | An entry of the tenant's or the platform's audit log was lost |
 | `readiness check failed` | `publira server`, `publira worker` | The check it names failed; the `error` field says why |
 | `opentelemetry error` | `publira server`, `publira worker` | Metrics or traces could not be exported, usually because the collector is unreachable |
+| `failed to convert through the image processing service`, repeated | `publira server` | `image-processor` cannot be reached, is overloaded, or is failing. Images are delivered as they are stored, neither converted nor resized, until it answers again |
 | `failed to initialize …` | `publira server`, `publira worker` | The process could not start and exited. The orchestrator restarts it, and the same line comes back until the cause is fixed |
 
 How the worker's scheduled jobs record their failures, in the log and in the `river_job` table, is in [Where a job's failures are recorded](./10-scheduled-jobs.md#where-a-jobs-failures-are-recorded).

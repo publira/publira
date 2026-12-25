@@ -158,12 +158,13 @@ Open it and create its first operator on the setup screen. That operator is sepa
 
 ### The image processing service with `image-processor`
 
-`image-processor` converts images in a process of its own, so that the native codecs that decode the files people upload run apart from `publira server`. The server is its only caller, and calls it once `PUBLIRA_IMAGE_PROCESSOR_URL` gives it the service's address, as the [`publira server` reference](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service) describes. Without that variable the server converts every image itself, whether the service runs or not. To run it:
+`image-processor` converts images in a process of its own, so that the native codecs that decode the files people upload run apart from `publira server`. The server is its only caller, and calls it once `PUBLIRA_IMAGE_PROCESSOR_URL` gives it the service's address. Without that variable the server converts every image itself, whether the service runs or not. To run it:
 
 - Start `ghcr.io/publira/image-processor:<tag>` with no argument. It listens on port `8090`.
 - Let `publira server` reach it, and nothing else. It converts whatever it is sent without asking who sent it, so keep it on the private network and never route the edge to it.
 - Give it no secret, no database URL, and no credential for the object store. Every image it works on arrives in the request, and it stores none.
 - Size its memory for the images it works on at once.
+- Once it is ready, set `PUBLIRA_IMAGE_PROCESSOR_URL` on `publira server` to its address on the private network, such as `http://image-processor:8090`, and restart the server. If you [split the server by role](./7-scaling-out.md#splitting-the-server-by-role), set it on every process that serves images.
 
 `PUBLIRA_IMAGE_PROCESSOR_CONCURRENCY` is how many images it works on at once, as many as the CPUs available to it unless set, and `PUBLIRA_IMAGE_PROCESSOR_QUEUE_DEPTH` how many more requests it holds beyond those, 32 unless set; a request past both is refused. The two bound its memory:
 
@@ -172,6 +173,8 @@ concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
 ```
 
 With a concurrency of 2 and a queue depth of 8, that is 4.25 GiB. The 1.5 GiB is what an image of 40 million pixels, the largest it accepts, can take; an episode page of 6 million pixels takes about a tenth of that. You may therefore give it less memory than the bound, but when images take it past its limit, the platform kills the process, and every request it holds fails. Lower the concurrency rather than leave a small container on a host with many CPUs at the default.
+
+From then on, the service converts and resizes the images the install delivers, and blurs the opening pages of an episode for a reader who cannot open it yet. Browsers and the app receive the same formats and sizes as before. The server still decides who may see an image, keeps the converted ones in its cache, and processes an image itself when it is uploaded. Delivering images now depends on the service: while it does not answer, the server delivers an image that is not in its cache as it is stored, neither converted nor resized, and shows no blurred page in place of the ones a reader cannot open. Images are converted again as soon as the service answers. The [`publira server` reference](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service) lists what each failure is answered with.
 
 It answers `/livez` and `/readyz` on the same port, and exports traces, as [Monitoring](../3-operations/11-monitoring.md) describes. Its other variables, such as its port, are in the [service's reference](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables).
 
