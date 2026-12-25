@@ -132,7 +132,8 @@ func NewClient(baseURL string, connections, maxRenditions int) *Client {
 
 // Convert asks the service for the rendition input names. The error wraps
 // [ErrAnimated] or [ErrRefused] when the image is why there is none; any other
-// error, [ErrNotStarted] among them, says nothing about the image. The request takes as long as ctx lets it.
+// error, [ErrNotStarted] among them, says nothing about the image. The request
+// takes as long as ctx lets it.
 func (c *Client) Convert(ctx context.Context, input Request) (Rendition, error) {
 	response, err := c.converter.ConvertImage(ctx, &publiraimagev1.ConvertImageRequest{
 		Original:    input.Original,
