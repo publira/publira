@@ -382,9 +382,25 @@ const resolveSiteTenant = async (
   return response ? { response } : tenant;
 };
 
+/**
+ * The path with every `%` escaped when one of its escape sequences is
+ * malformed, and the path as it is otherwise. Next.js answers `500` when it
+ * cannot decode the segment of a dynamic route; escaped, the route receives
+ * the segment as the reader typed it, and finds nothing under it.
+ */
+const decodablePathname = (pathname: string): string => {
+  try {
+    decodeURIComponent(pathname);
+
+    return pathname;
+  } catch {
+    return pathname.replaceAll("%", "%25");
+  }
+};
+
 const rewriteTo = (request: NextRequest, pathname: string): NextResponse => {
   const url = request.nextUrl.clone();
-  url.pathname = pathname;
+  url.pathname = decodablePathname(pathname);
 
   return NextResponse.rewrite(url);
 };

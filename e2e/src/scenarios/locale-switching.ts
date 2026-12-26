@@ -38,8 +38,9 @@ export const JAPANESE_DEFAULT_TENANT = {
  * in the reader's language is read off: `translated` and its episode are
  * written in both languages, and `untranslated` in Japanese alone, so its
  * English URL falls back. Its two genres and its two announcements follow the
- * same pattern, and `translated` carries the translated genre. It excludes
- * one crawler and one path, which its robots.txt alone reads.
+ * same pattern, and `translated` carries the translated genre and the tag,
+ * whose slug is not ASCII. It excludes one crawler and one path, which its
+ * robots.txt alone reads.
  */
 export const BILINGUAL_TENANT = {
   announcements: {
@@ -79,6 +80,7 @@ export const BILINGUAL_TENANT = {
   },
   name: "Bilingual Tenant",
   publicId: "BnguTNNTAAA1",
+  tag: { encodedSlug: "%E6%81%8B%E6%84%9B", name: "恋愛" },
   translated: {
     englishSynopsis: "The English synopsis of Night Train.",
     englishTitle: "Night Train",
