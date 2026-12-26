@@ -30,10 +30,6 @@ vi.mock("#lib/locale", () => ({
   getLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("#lib/tenant", () => ({
-  getTenantDefaultLocale: () => Promise.resolve("en"),
-}));
-
 vi.mock("#lib/episode-rating", () => ({
   getMyEpisodeRating: mockGetMyEpisodeRating,
 }));
@@ -42,9 +38,10 @@ vi.mock("#lib/episode-rating-actions", () => ({
   rateEpisodeAction: vi.fn(),
 }));
 
+// `null` is what the provider answers while the tenant cannot be read.
 vi.mock("./locale-context", () => ({
   useLocale: () => "en",
-  useTenantDefaultLocale: () => "en",
+  useTenantDefaultLocale: () => null,
 }));
 
 vi.mock("./client-message", () => ({
@@ -89,6 +86,19 @@ describe("EpisodeReactionControl", () => {
     expect(
       screen.getByRole("button", { name: /React to this episode/u })
     ).toBeTruthy();
+  });
+
+  it("sends a guest to sign in while the tenant cannot be read", async () => {
+    mockGetMyEpisodeRating.mockResolvedValueOnce({
+      ...signedInRating,
+      signedIn: false,
+    });
+
+    await renderControl();
+
+    expect(screen.getByRole("link").getAttribute("href")).toBe(
+      "/en/login?returnTo=%2Fseries%2FSERIES_001%2Fepisodes%2FEP_010"
+    );
   });
 
   it("withholds the reaction from the episode's author", async () => {

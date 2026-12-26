@@ -6,6 +6,7 @@ import {
   buildLoginPath,
   buildLoginUrl,
   hasActivePublicSessionCookie,
+  loginHref,
   PUBLIC_SESSION_COOKIE_NAME,
   sanitizeRedirectPath,
 } from "./auth-shared";
@@ -84,6 +85,13 @@ describe("web-storefront auth-shared", () => {
     expect(buildLoginPath("ja", "ja", "/settings", { revoked: true })).toBe(
       "/login?returnTo=%2Fsettings&reason=session_revoked"
     );
+  });
+
+  it("loginHref answers a locale-less link with a sanitized returnTo", () => {
+    expect(loginHref("/en/ranking?rating=r18")).toBe(
+      "/login?returnTo=%2Franking%3Frating%3Dr18"
+    );
+    expect(loginHref("https://evil.example.com")).toBe("/login?returnTo=%2F");
   });
 
   describe("hasActivePublicSessionCookie", () => {

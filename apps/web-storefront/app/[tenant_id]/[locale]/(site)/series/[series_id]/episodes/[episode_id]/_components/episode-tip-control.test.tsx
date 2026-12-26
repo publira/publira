@@ -29,13 +29,13 @@ vi.mock("#components/message", () => ({
   }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
-vi.mock("#components/locale-context", () => ({ useLocale: () => "en" }));
+// `null` is what the provider answers while the tenant cannot be read.
+vi.mock("#components/locale-context", () => ({
+  useLocale: () => "en",
+  useTenantDefaultLocale: () => null,
+}));
 
 vi.mock("#lib/locale", () => ({ getLocale: () => Promise.resolve("en") }));
-
-vi.mock("#lib/tenant", () => ({
-  getTenantDefaultLocale: () => Promise.resolve("en"),
-}));
 
 vi.mock("#lib/episode-rating", () => ({
   getMyEpisodeRating: mockGetMyEpisodeRating,
@@ -139,13 +139,13 @@ describe("EpisodeTipControl", () => {
     expect(dialog.textContent).not.toMatch(/\bTo\b/u);
   });
 
-  it("sends a guest to sign in and back to the episode", async () => {
+  it("sends a guest to sign in and back to the episode while the tenant cannot be read", async () => {
     mockGetMyEpisodeRating.mockResolvedValue({ ...reader, signedIn: false });
 
     await renderControl();
 
-    expect(screen.getByRole("link", CONTROL).getAttribute("href")).toContain(
-      encodeURIComponent("/series/SERIES_001/episodes/EPISODE_001")
+    expect(screen.getByRole("link", CONTROL).getAttribute("href")).toBe(
+      "/en/login?returnTo=%2Fseries%2FSERIES_001%2Fepisodes%2FEPISODE_001"
     );
     expect(screen.queryByRole("button", CONTROL)).toBeNull();
   });

@@ -3,10 +3,9 @@ import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import { buildLoginPath } from "#lib/auth-shared";
+import { loginHref } from "#lib/auth-shared";
 import { getMyEpisodeRating } from "#lib/episode-rating";
 import { getLocale } from "#lib/locale";
-import { getTenantDefaultLocale } from "#lib/tenant";
 
 import * as EpisodeReaction from "./episode-reaction";
 import { LocaleField } from "./locale-field";
@@ -38,11 +37,7 @@ export const EpisodeReactionControl = async ({
   tenantId: string;
 }) => {
   const locale = await getLocale();
-
-  const [defaultLocale, result] = await Promise.all([
-    getTenantDefaultLocale(tenantId),
-    getMyEpisodeRating(tenantId, episodeId, locale),
-  ]);
+  const result = await getMyEpisodeRating(tenantId, episodeId, locale);
 
   if (!result.ok) {
     return (
@@ -89,7 +84,7 @@ export const EpisodeReactionControl = async ({
           }
         >
           <EpisodeReaction.Login
-            href={buildLoginPath(locale, defaultLocale, returnTo)}
+            href={loginHref(returnTo)}
             ratingCount={ratingCount}
           >
             <EpisodeReaction.Name>

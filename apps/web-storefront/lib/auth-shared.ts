@@ -56,6 +56,14 @@ export const buildLoginPath = (
   });
 
 /**
+ * The sign-in link that brings the reader back to `returnTo`. It is
+ * locale-less because `<LocaleLink>` adds the prefix, from a read that keeps
+ * the link standing while the tenant cannot be read.
+ */
+export const loginHref = (returnTo: string): string =>
+  loginPaths.buildLoginPath(returnTo);
+
+/**
  * A session cookie is valid only when it decrypts as this site's session
  * issued on `tenantId`, the tenant the host resolves to, and its local expiry
  * has not elapsed. The proxy uses this before allowing a protected route or

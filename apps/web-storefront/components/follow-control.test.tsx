@@ -1,46 +1,75 @@
 // @vitest-environment jsdom
 
+import { bindMessages } from "@publira/i18n";
+import type { MessageKey, MessageValues } from "@publira/i18n";
+import { sharedCatalog } from "@publira/i18n/catalog";
+import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
-import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FollowControlSkeleton, FollowLoginLink } from "./follow-control";
+import { FollowControl, FollowControlSkeleton } from "./follow-control";
 
-// `getLocale()` is a root-parameter read that only the Next.js compiler can
-// provide, and neither the link nor the skeleton reads it.
+const { mockGetMyFollowStatus } = vi.hoisted(() => ({
+  mockGetMyFollowStatus: vi.fn(),
+}));
+
+// `<Message>`, `getLocale()`, and `getMessagesFor()` are async Server
+// Components / root-parameter reads that only the Next.js compiler can provide.
+// The catalog is the real one, so the assertions stay on the copy a reader
+// actually sees.
+vi.mock("#components/message", () => ({
+  Message: ({
+    message,
+    values,
+  }: {
+    message: MessageKey<SharedMessages>;
+    values?: MessageValues;
+  }) => bindMessages(sharedCatalog("en"), "en")(message, values),
+}));
+
 vi.mock("#lib/locale", () => ({
   getLocale: () => Promise.resolve("en"),
 }));
 
-vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: React.ComponentProps<"a">) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
+vi.mock("#lib/messages", () => ({
+  getMessagesFor: () =>
+    Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
 }));
 
-afterEach(() => {
-  cleanup();
-});
+vi.mock("#lib/follow", () => ({
+  getMyFollowStatus: mockGetMyFollowStatus,
+}));
 
-describe("FollowLoginLink", () => {
-  it("sends a guest to login with returnTo", () => {
+vi.mock("#lib/follow-actions", () => ({
+  toggleFollowAction: vi.fn(),
+}));
+
+// `null` is what the provider answers while the tenant cannot be read.
+vi.mock("./locale-context", () => ({
+  useLocale: () => "en",
+  useTenantDefaultLocale: () => null,
+}));
+
+afterEach(cleanup);
+
+describe("FollowControl", () => {
+  it("sends a guest to sign in and back while the tenant cannot be read", async () => {
+    mockGetMyFollowStatus.mockResolvedValue({ ok: true, signedIn: false });
+
     render(
-      <FollowLoginLink
-        aria-label="Sign in to follow Published Series"
-        href="/login?returnTo=%2Fseries%2FSERIES01"
-      >
-        Follow
-      </FollowLoginLink>
+      await FollowControl({
+        returnTo: "/series/SERIES01",
+        targetId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        targetKind: "series",
+        targetName: "Published Series",
+        tenantId: "TENANT_001",
+      })
     );
 
-    const link = screen.getByRole("link", {
-      name: "Sign in to follow Published Series",
-    });
+    const link = screen.getByRole("link", { name: /Published Series/u });
 
     expect(link.getAttribute("href")).toBe(
-      "/login?returnTo=%2Fseries%2FSERIES01"
+      "/en/login?returnTo=%2Fseries%2FSERIES01"
     );
     expect(link.textContent).toBe("Follow");
   });
