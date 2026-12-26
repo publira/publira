@@ -26,7 +26,7 @@ const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 const session = {
   accessToken: "fresh-token",
-  expiresAt: new Date("2026-01-01T00:00:00.000Z"),
+  expiresAt: Temporal.Instant.from("2026-01-01T00:00:00Z"),
 };
 
 beforeEach(() => {
@@ -43,11 +43,13 @@ describe("writePublicSessionCookie", () => {
 
     expect(mockSetCookie).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        expires: session.expiresAt,
         httpOnly: true,
         name: PUBLIC_SESSION_COOKIE_NAME,
         path: "/",
       })
+    );
+    expect(mockSetCookie.mock.calls[0]?.[0].expires.getTime()).toBe(
+      session.expiresAt.epochMilliseconds
     );
     await expect(
       decryptSessionPayload(mockSetCookie.mock.calls[0]?.[0].value, SECRET, {
@@ -56,7 +58,7 @@ describe("writePublicSessionCookie", () => {
       })
     ).resolves.toEqual({
       accessToken: "fresh-token",
-      expiresAt: "2026-01-01T00:00:00.000Z",
+      expiresAt: "2026-01-01T00:00:00Z",
       tenantId: TENANT_ID,
     });
     expect(mockUpdateTag).toHaveBeenCalledExactlyOnceWith(

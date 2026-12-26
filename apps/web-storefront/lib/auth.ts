@@ -16,9 +16,11 @@ import type { RpcErrorDisposition } from "@publira/api-client/errors";
 import { IdentityProvider } from "@publira/api-client/public/auth";
 import type { LinkedIdentity, Passkey } from "@publira/api-client/public/auth";
 import type {
+  AccessToken,
   NotificationPreferences,
   User,
 } from "@publira/api-client/public/types";
+import { parseInstant } from "@publira/utils";
 import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { toLoginDevice } from "@publira/web-session";
 import type { LoginDevice } from "@publira/web-session";
@@ -47,17 +49,22 @@ export interface PublicCurrentUser {
   publicId: string;
 }
 
-/**
- * An access token and the moment it stops being one.
- *
- * The expiry is a `Date` because it ends up as the session cookie's `expires`,
- * which the Next.js cookie API types that way. Every other timestamp in
- * web-storefront is a `Temporal` instant.
- */
+/** An access token and the moment it stops being one. */
 export interface PublicSession {
   accessToken: string;
-  expiresAt: Date;
+  expiresAt: Temporal.Instant;
 }
+
+/** A session the API issued, or `null` when it answered an unusable one. */
+const toPublicSession = (
+  issued: Pick<AccessToken, "expiresAt" | "token"> | undefined
+): PublicSession | null => {
+  const expiresAt = parseInstant(issued?.expiresAt ?? "");
+
+  return issued?.token && expiresAt
+    ? { accessToken: issued.token, expiresAt }
+    : null;
+};
 
 /** The stored rendition of a reader's icon. */
 export interface AccountIcon {
@@ -238,17 +245,13 @@ export const loginPublic = async (
       return { device, mfaChallenge, ok: true };
     }
 
-    const { token: accessToken, expiresAt } = response.accessToken ?? {};
+    const session = toPublicSession(response.accessToken);
 
-    if (!accessToken || !expiresAt) {
+    if (!session) {
       return { ok: false, refusal: "credentials" };
     }
 
-    return {
-      device,
-      ok: true,
-      session: { accessToken, expiresAt: new Date(expiresAt) },
-    };
+    return { device, session, ok: true };
   } catch (error) {
     if (isAccountSuspendedRpcError(error)) {
       return { ok: false, refusal: "suspended" };
@@ -296,17 +299,17 @@ export const verifyMfaPublic = async (
       await buildClientAddressHeaders()
     );
 
-    const { token: accessToken, expiresAt } = response.accessToken ?? {};
+    const session = toPublicSession(response.accessToken);
 
-    if (!(accessToken && expiresAt)) {
-      throw new Error("VerifyMfa answered without an access token");
+    if (!session) {
+      throw new Error("VerifyMfa answered without a usable access token");
     }
 
     return {
       kind: "signed_in",
       recoveryCodeUsed: response.recoveryCodeUsed,
       remainingRecoveryCodes: response.remainingRecoveryCodes,
-      session: { accessToken, expiresAt: new Date(expiresAt) },
+      session,
     };
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
@@ -391,16 +394,13 @@ export const finishPasskeyLoginPublic = async (
       await buildClientAddressHeaders()
     );
 
-    const { token: accessToken, expiresAt } = response.accessToken ?? {};
+    const session = toPublicSession(response.accessToken);
 
-    if (!accessToken || !expiresAt) {
+    if (!session) {
       return { ok: false, refusal: "refused" };
     }
 
-    return {
-      ok: true,
-      session: { accessToken, expiresAt: new Date(expiresAt) },
-    };
+    return { ok: true, session };
   } catch (error) {
     if (isAccountSuspendedRpcError(error)) {
       return { ok: false, refusal: "suspended" };
@@ -500,16 +500,15 @@ export const loginWithIdToken = async (
       return { challenge, kind: "mfa_required" };
     }
 
-    const { token: accessToken, expiresAt } = response.accessToken ?? {};
+    const session = toPublicSession(response.accessToken);
 
-    if (!accessToken || !expiresAt) {
-      throw new Error("LoginWithIdToken answered without an access token");
+    if (!session) {
+      throw new Error(
+        "LoginWithIdToken answered without a usable access token"
+      );
     }
 
-    return {
-      kind: "signed_in",
-      session: { accessToken, expiresAt: new Date(expiresAt) },
-    };
+    return { kind: "signed_in", session };
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 
@@ -1298,16 +1297,13 @@ export const changePublicPassword = async (
       buildSessionHeaders(sid)
     );
 
-    const { token, expiresAt } = response.accessToken ?? {};
+    const session = toPublicSession(response.accessToken);
 
-    if (!token || !expiresAt) {
+    if (!session) {
       return { ok: false };
     }
 
-    return {
-      ok: true,
-      session: { accessToken: token, expiresAt: new Date(expiresAt) },
-    };
+    return { ok: true, session };
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
       throw error;

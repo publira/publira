@@ -161,12 +161,6 @@ export default defineConfig({
         "packages/web-session/src/index.ts",
         // Exercises the cookie `expires` boundary above.
         "packages/web-session/src/index.test.ts",
-        // Login responses become the session cookie's `expires`.
-        "apps/*/lib/auth.ts",
-        "apps/*/lib/auth.test.ts",
-        // Builds the expiry that `writePublicSessionCookie` hands to the same
-        // cookie boundary.
-        "apps/web-storefront/lib/session-cookie.test.ts",
         // The Google tag's js command takes a Date.
         "apps/web-storefront/lib/analytics-consent.ts",
       ],

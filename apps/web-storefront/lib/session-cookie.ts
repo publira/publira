@@ -2,6 +2,7 @@ import {
   encryptSessionPayload,
   resolveAuthSecret,
   sessionCookieOptions,
+  toCookieExpires,
 } from "@publira/web-session";
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
@@ -24,7 +25,7 @@ export const sealPublicSessionCookie = async (
   const sealed = await encryptSessionPayload(
     {
       accessToken: session.accessToken,
-      expiresAt: session.expiresAt.toISOString(),
+      expiresAt: session.expiresAt.toString(),
     },
     resolveAuthSecret(),
     publicSessionAudience(tenantId)
@@ -33,7 +34,7 @@ export const sealPublicSessionCookie = async (
   const cookieStore = await cookies();
 
   cookieStore.set({
-    ...sessionCookieOptions(session.expiresAt),
+    ...sessionCookieOptions(toCookieExpires(session.expiresAt)),
     name: PUBLIC_SESSION_COOKIE_NAME,
     value: sealed,
   });
