@@ -217,3 +217,4 @@ return {
 
 - Everything under `src/gen/` is generated; never edit it by hand
 - An API change starts in `proto/`, then `pnpm generate` regenerates the client
+- A client key added to a `create*ApiClient` function is singular, as the `proto/` service names are: the service's name in camel case without its `Admin`, `Platform`, or `Public` prefix and its `Service` suffix, so `AdminCommentService` would be `comment`. The plural keys already there (`comments`, `coins`, `tenants`) keep their names and are not a precedent

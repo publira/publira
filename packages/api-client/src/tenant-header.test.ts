@@ -18,14 +18,14 @@ const OTHER_TENANT_ID = "018f0e6a-1000-7000-8000-000000000002";
 
 /** Runs `interceptor` on a request with `header` and `message`, and returns the `next` it called. */
 const run = async (
-  interceptor: Interceptor | undefined,
+  interceptor: Interceptor,
   header: Headers,
   message: RequestMessage
 ) => {
   const next = vi.fn<Parameters<Interceptor>[0]>();
   // SAFETY: the interceptor reads only `header` and `message` from the request
   // and hands it to `next` as it is, which does not read it.
-  await interceptor?.(next)({ header, message } as UnaryRequest);
+  await interceptor(next)({ header, message } as UnaryRequest);
 
   return next;
 };
