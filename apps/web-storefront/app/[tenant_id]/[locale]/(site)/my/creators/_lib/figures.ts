@@ -1,4 +1,3 @@
-import { toIntlLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { formatPercent } from "@publira/utils";
 
@@ -15,13 +14,3 @@ export const formatReadThroughRate = (
   memberViewCount > 0n
     ? formatPercent(Number(completeCount) / Number(memberViewCount), { locale })
     : null;
-
-/** A credit's share for display, as the console's statement shows it: `30%`. */
-export const formatShareBps = (bps: number, locale: Locale): string =>
-  new Intl.NumberFormat(toIntlLocale(locale), {
-    maximumFractionDigits: 2,
-    style: "percent",
-  }).format(bps / 10_000);
-
-export const formatCount = (count: bigint | number, locale: Locale): string =>
-  new Intl.NumberFormat(toIntlLocale(locale)).format(count);

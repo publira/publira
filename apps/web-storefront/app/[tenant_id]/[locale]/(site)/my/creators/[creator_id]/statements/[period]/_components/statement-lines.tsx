@@ -1,13 +1,16 @@
 import type { Locale } from "@publira/i18n";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPlainYearMonth, formatPrice } from "@publira/utils";
+import {
+  formatBasisPoints,
+  formatCount,
+  formatPlainYearMonth,
+  formatPrice,
+} from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import type { MyCreatorStatementLineItem } from "#lib/creator-pages";
-
-import { formatCount, formatShareBps } from "../../../../_lib/figures";
 
 /**
  * The column labels, which name nothing the statement says, so the skeleton
@@ -128,7 +131,7 @@ export const StatementLines = ({
               )}
             </Table.Cell>
             <Table.Cell className="text-right">
-              {formatCount(line.saleCount, locale)}
+              {formatCount(line.saleCount, { locale })}
             </Table.Cell>
             <Table.Cell className="text-right">
               {formatPrice(line.grossAmount, { currency, locale })}
@@ -137,7 +140,7 @@ export const StatementLines = ({
               {formatPrice(line.refundedAmount, { currency, locale })}
             </Table.Cell>
             <Table.Cell className="text-right">
-              {formatShareBps(line.shareBps, locale)}
+              {formatBasisPoints(line.shareBps, { locale })}
             </Table.Cell>
             <Table.Cell className="text-right">
               {formatPrice(line.payoutAmount, { currency, locale })}

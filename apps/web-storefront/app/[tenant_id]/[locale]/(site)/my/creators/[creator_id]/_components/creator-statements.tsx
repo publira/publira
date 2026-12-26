@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPlainYearMonth, formatPrice } from "@publira/utils";
+import { formatCount, formatPlainYearMonth, formatPrice } from "@publira/utils";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
@@ -14,8 +14,6 @@ import { creatorPageHref, creatorStatementHref } from "#lib/creator-page-paths";
 import { listMyCreatorStatements } from "#lib/creator-pages";
 import { getMessages } from "#lib/get-messages";
 import { getMessagesFor } from "#lib/messages";
-
-import { formatCount } from "../../_lib/figures";
 
 /**
  * Its heading names the section, which is what turns the `<section>` into a
@@ -150,7 +148,7 @@ export const CreatorStatements = async ({
                   </LocaleLink>
                 </Table.Cell>
                 <Table.Cell className="text-right">
-                  {formatCount(statement.saleCount, locale)}
+                  {formatCount(statement.saleCount, { locale })}
                 </Table.Cell>
                 <Table.Cell className="text-right">
                   {formatPrice(statement.grossAmount, {

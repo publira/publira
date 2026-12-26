@@ -1,11 +1,10 @@
 "use client";
 
-import { toIntlLocale } from "@publira/i18n";
 import { HeartIcon } from "@publira/icons";
 import { Button, LinkButton } from "@publira/ui-components/button";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Skeleton } from "@publira/ui-components/skeleton";
-import { cn } from "@publira/utils";
+import { cn, formatCount } from "@publira/utils";
 import {
   createContext,
   use,
@@ -160,11 +159,7 @@ const EpisodeReactionCount = () => {
   const locale = useLocale();
   const { ratingCount } = useEpisodeReactionFace();
 
-  return (
-    <span aria-hidden="true">
-      {ratingCount.toLocaleString(toIntlLocale(locale))}
-    </span>
-  );
+  return <span aria-hidden="true">{formatCount(ratingCount, { locale })}</span>;
 };
 
 const EpisodeReactionLogin = ({
@@ -370,7 +365,7 @@ const EpisodeReactionNameReaders = ({
   const locale = useLocale();
   const t = useClientMessages();
   const { ratingCount } = useEpisodeReactionFace();
-  const count = ratingCount.toLocaleString(toIntlLocale(locale));
+  const count = formatCount(ratingCount, { locale });
 
   return `. ${t(message, { count })}`;
 };

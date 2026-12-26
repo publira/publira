@@ -3,7 +3,7 @@ import * as FigureLine from "@publira/ui-components/figure-line";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatPlainDate, formatPrice } from "@publira/utils";
+import { formatCount, formatPlainDate, formatPrice } from "@publira/utils";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -18,7 +18,7 @@ import type { MyCreatorEpisodeStatsItem } from "#lib/creator-pages";
 import { getMessages } from "#lib/get-messages";
 import { getMessagesFor } from "#lib/messages";
 
-import { formatCount, formatReadThroughRate } from "../../_lib/figures";
+import { formatReadThroughRate } from "../../_lib/figures";
 
 const ZERO = 0n;
 
@@ -73,10 +73,10 @@ const EpisodeRow = ({
       </LocaleLink>
     </Table.Cell>
     <Table.Cell className="text-right">
-      {formatCount(episode.memberViewCount, locale)}
+      {formatCount(episode.memberViewCount, { locale })}
     </Table.Cell>
     <Table.Cell className="text-right">
-      {formatCount(episode.completeCount, locale)}
+      {formatCount(episode.completeCount, { locale })}
     </Table.Cell>
     <Table.Cell className="text-right">
       {formatReadThroughRate(
@@ -88,7 +88,7 @@ const EpisodeRow = ({
     {salesCurrency === null ? null : (
       <>
         <Table.Cell className="text-right">
-          {formatCount(episode.purchaseCount ?? ZERO, locale)}
+          {formatCount(episode.purchaseCount ?? ZERO, { locale })}
         </Table.Cell>
         <Table.Cell className="text-right">
           {formatPrice(episode.netAmount ?? ZERO, {
@@ -170,7 +170,7 @@ export const CreatorStats = async ({
               {t("storefront.my_creator.followers")}
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(stats.followerCount, locale)}
+              {formatCount(stats.followerCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -178,7 +178,7 @@ export const CreatorStats = async ({
               {t("storefront.my_creator.member_views")}
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(stats.totalMemberViewCount, locale)}
+              {formatCount(stats.totalMemberViewCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>
@@ -186,7 +186,7 @@ export const CreatorStats = async ({
               {t("storefront.my_creator.completions")}
             </FigureLine.Label>
             <FigureLine.Value>
-              {formatCount(stats.totalCompleteCount, locale)}
+              {formatCount(stats.totalCompleteCount, { locale })}
             </FigureLine.Value>
           </FigureLine.Figure>
           <FigureLine.Figure>

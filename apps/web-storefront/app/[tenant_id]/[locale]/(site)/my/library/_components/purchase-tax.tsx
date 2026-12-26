@@ -1,6 +1,5 @@
-import { toIntlLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
-import { formatPrice } from "@publira/utils";
+import { formatBasisPoints, formatPrice } from "@publira/utils";
 
 import type { StorefrontMessageAccessor } from "#lib/messages";
 import type { PurchaseItem } from "#lib/purchases";
@@ -14,13 +13,6 @@ export type PurchaseIssuer = Pick<
   TenantInvoice,
   "legalName" | "registrationNumber"
 >;
-
-/** A tax rate as the console writes it: `10%`, `8%`, `7.5%`. */
-const formatTaxRate = (bps: number, locale: Locale): string =>
-  new Intl.NumberFormat(toIntlLocale(locale), {
-    maximumFractionDigits: 2,
-    style: "percent",
-  }).format(bps / 10_000);
 
 /**
  * The tax a purchase includes, and the name and registration number it was
@@ -57,7 +49,7 @@ export const PurchaseTax = ({
               currency: purchase.currency,
               locale,
             }),
-            rate: formatTaxRate(purchase.tax.rateBps, locale),
+            rate: formatBasisPoints(purchase.tax.rateBps, { locale }),
           })}
         </dd>
       </div>
