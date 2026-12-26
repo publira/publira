@@ -14,7 +14,7 @@ import { getActionLocale } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
-  optionalTrimmedString,
+  optionalPlainDate,
   requiredPublicId,
   requiredRecordId,
   requiredTrimmedString,
@@ -153,15 +153,22 @@ const birthDateFormFields = {
   birthDate: { kind: "value", name: "birth_date" },
 } as const;
 
-/** An empty date clears the stored one; the API validates a present one. */
+/** An empty date clears the stored one; the API refuses one not yet past. */
 export const setReaderBirthDateAction = async (
   _prevState: ActionForm.State,
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
-  const readerSchema = await readerActionSchema(locale);
-  const schema = readerSchema.extend({ birthDate: optionalTrimmedString() });
+
+  const [t, readerSchema] = await Promise.all([
+    getMessagesFor(locale),
+    readerActionSchema(locale),
+  ]);
+
+  const schema = readerSchema.extend({
+    birthDate: optionalPlainDate(t("admin.readers.birth_date_invalid")),
+  });
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, birthDateFormFields)

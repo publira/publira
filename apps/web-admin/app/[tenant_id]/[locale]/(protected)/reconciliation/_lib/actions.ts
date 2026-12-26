@@ -1,6 +1,7 @@
 "use server";
 
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { plainDateOrNull } from "@publira/utils";
 import { toFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
@@ -9,38 +10,18 @@ import { z } from "zod";
 import { getActionLocale } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import { requiredTrimmedString } from "#lib/form-schemas";
+import { requiredPlainDate, requiredTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { startPaymentReconciliation } from "#lib/payment-reconciliation";
 
 import { reconciliationPeriodProblem } from "./period";
 
-const PLAIN_DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
-
-/** A calendar day as `<input type="date">` posts it, and one that exists. */
-const isPlainDate = (value: string): boolean => {
-  if (!PLAIN_DATE_RE.test(value)) {
-    return false;
-  }
-
-  try {
-    Temporal.PlainDate.from(value, { overflow: "reject" });
-
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const plainDateSchema = (message: string) =>
-  requiredTrimmedString(message).refine(isPlainDate, message);
-
 const startReconciliationSchema = (t: AdminMessageAccessor) =>
   z
     .object({
-      endDate: plainDateSchema(t("admin.reconciliation.period.end_required")),
-      startDate: plainDateSchema(
+      endDate: requiredPlainDate(t("admin.reconciliation.period.end_required")),
+      startDate: requiredPlainDate(
         t("admin.reconciliation.period.start_required")
       ),
       tenantId: requiredTrimmedString(t("admin.reconciliation.start_failed")),
@@ -48,7 +29,9 @@ const startReconciliationSchema = (t: AdminMessageAccessor) =>
     .superRefine((value, ctx) => {
       // zod runs this after a field has failed too, and a field that is not a
       // day has already said so.
-      if (!(isPlainDate(value.startDate) && isPlainDate(value.endDate))) {
+      if (!(
+        plainDateOrNull(value.startDate) && plainDateOrNull(value.endDate)
+      )) {
         return;
       }
 

@@ -4,7 +4,7 @@
  * messages / limits at the call site.
  */
 
-import { isSameOriginPath } from "@publira/utils";
+import { isSameOriginPath, plainDateOrNull } from "@publira/utils";
 import { z } from "zod";
 
 import { MAX_CREDIT_SHARE_BPS } from "./credit-share";
@@ -80,6 +80,30 @@ export const optionalTrimmedString = (
       return value.trim();
     },
     z.string().max(maxLength, message)
+  );
+
+/**
+ * A calendar day (`YYYY-MM-DD`), as `<input type="date">` posts it. One that
+ * is not on the calendar is refused with `message`, as a blank one is.
+ */
+export const requiredPlainDate = (
+  message: string
+): z.ZodType<string, unknown> =>
+  requiredTrimmedString(message).refine(
+    (value) => plainDateOrNull(value) !== null,
+    message
+  );
+
+/**
+ * {@link requiredPlainDate} for a field that may be left blank, which reads as
+ * an empty string.
+ */
+export const optionalPlainDate = (
+  message: string
+): z.ZodType<string, unknown> =>
+  optionalTrimmedString(undefined, message).refine(
+    (value) => value === "" || plainDateOrNull(value) !== null,
+    message
   );
 
 /**

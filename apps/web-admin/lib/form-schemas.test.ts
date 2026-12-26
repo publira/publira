@@ -12,10 +12,12 @@ import {
   optionalCropRectFormSchema,
   isSiteLink,
   optionalAbsoluteUrlFormSchema,
+  optionalPlainDate,
   optionalRecordId,
   optionalSiteLinkFormSchema,
   optionalTrimmedString,
   recordIdListFormSchema,
+  requiredPlainDate,
   requiredPublicId,
   requiredRecordId,
   requiredSiteLinkFormSchema,
@@ -176,6 +178,49 @@ describe("optionalTrimmedString", () => {
       optionalTrimmedString(4, "Enter at most 4 characters.").safeParse("12345")
         .error?.issues[0]?.message
     ).toBe("Enter at most 4 characters.");
+  });
+});
+
+const notCalendarDays = [
+  "2026-02-30",
+  "2026-10",
+  "2026-10-01T00:00:00Z",
+  "10/01/2026",
+];
+
+describe("requiredPlainDate", () => {
+  const schema = requiredPlainDate("Choose a day.");
+
+  it("trims and accepts a calendar day", () => {
+    expect(schema.parse(" 2024-02-29 ")).toBe("2024-02-29");
+  });
+
+  it.each(["", null, ...notCalendarDays])(
+    "refuses %j with the given message",
+    (value) => {
+      expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
+        "Choose a day."
+      );
+    }
+  );
+});
+
+describe("optionalPlainDate", () => {
+  const schema = optionalPlainDate("Enter a calendar date.");
+
+  it("reads a blank or missing value as an empty string", () => {
+    expect(schema.parse("  ")).toBe("");
+    expect(schema.parse(null)).toBe("");
+  });
+
+  it("trims and accepts a calendar day", () => {
+    expect(schema.parse(" 2024-02-29 ")).toBe("2024-02-29");
+  });
+
+  it.each(notCalendarDays)("refuses %j with the given message", (value) => {
+    expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
+      "Enter a calendar date."
+    );
   });
 });
 

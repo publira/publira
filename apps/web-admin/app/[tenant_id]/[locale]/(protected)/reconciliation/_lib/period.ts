@@ -1,5 +1,5 @@
-/** The longest period one reconciliation covers, as the API bounds it. */
-export const MAX_RECONCILIATION_DAYS = 366;
+import { findPeriodProblem, MAX_PERIOD_DAYS } from "#lib/period-problem";
+import type { PeriodProblem } from "#lib/period-problem";
 
 /** Inclusive calendar days (`YYYY-MM-DD`) of the tenant. */
 export interface ReconciliationPeriod {
@@ -31,20 +31,11 @@ export const previousMonth = (
 export const reconciliationPeriodProblem = ({
   endDate,
   startDate,
-}: ReconciliationPeriod): "reversed" | "too_long" | null => {
-  const start = Temporal.PlainDate.from(startDate);
-  const end = Temporal.PlainDate.from(endDate);
-
-  if (Temporal.PlainDate.compare(start, end) > 0) {
-    return "reversed";
-  }
-
-  if (
-    start.until(end, { largestUnit: "days" }).days + 1 >
-    MAX_RECONCILIATION_DAYS
-  ) {
-    return "too_long";
-  }
-
-  return null;
-};
+}: ReconciliationPeriod): PeriodProblem | null =>
+  findPeriodProblem(
+    {
+      end: Temporal.PlainDate.from(endDate),
+      start: Temporal.PlainDate.from(startDate),
+    },
+    MAX_PERIOD_DAYS
+  );

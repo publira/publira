@@ -2,15 +2,15 @@ import type { SearchParamValue } from "@publira/utils/search-params";
 import { searchParamDate } from "@publira/utils/search-params";
 import { z } from "zod";
 
+import { findPeriodProblem, MAX_PERIOD_DAYS } from "#lib/period-problem";
+import type { PeriodProblem } from "#lib/period-problem";
+
 /**
  * How many of the tenant's days a report covers when the URL names none: four
  * whole weeks, so every weekday is in it the same number of times, and the
  * same window the read-through report is counted over.
  */
 export const DEFAULT_PERIOD_DAYS = 28;
-
-/** The longest period the statistics RPCs accept. */
-export const MAX_PERIOD_DAYS = 366;
 
 /** Inclusive calendar days (`YYYY-MM-DD`) of the tenant. */
 export interface AnalyticsPeriodDates {
@@ -24,7 +24,7 @@ export interface AnalyticsPeriodDates {
  */
 export type AnalyticsPeriod =
   | ({ ok: true } & AnalyticsPeriodDates)
-  | ({ ok: false; reason: "reversed" | "too_long" } & AnalyticsPeriodDates);
+  | ({ ok: false; reason: PeriodProblem } & AnalyticsPeriodDates);
 
 /**
  * `from` and `to` as the period form submits them. A value that is not a
@@ -68,13 +68,7 @@ export const resolveAnalyticsPeriod = (
   const start = from ?? end.subtract({ days: DEFAULT_PERIOD_DAYS - 1 });
   const dates = { end: end.toString(), start: start.toString() };
 
-  if (Temporal.PlainDate.compare(start, end) > 0) {
-    return { ...dates, ok: false, reason: "reversed" };
-  }
+  const reason = findPeriodProblem({ end, start }, MAX_PERIOD_DAYS);
 
-  if (start.until(end, { largestUnit: "days" }).days + 1 > MAX_PERIOD_DAYS) {
-    return { ...dates, ok: false, reason: "too_long" };
-  }
-
-  return { ...dates, ok: true };
+  return reason ? { ...dates, ok: false, reason } : { ...dates, ok: true };
 };

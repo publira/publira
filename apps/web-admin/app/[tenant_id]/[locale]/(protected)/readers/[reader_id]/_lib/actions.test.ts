@@ -277,6 +277,22 @@ describe("setReaderBirthDateAction", () => {
     );
   });
 
+  it("refuses a value that is not a calendar date without asking the API", async () => {
+    const { setReaderBirthDateAction } = await import("./actions");
+
+    const result = await setReaderBirthDateAction(
+      null,
+      birthDateForm("2001-02-30")
+    );
+
+    expect(result).toEqual({
+      message: "Enter the birth date as a past calendar date.",
+      ok: false,
+    });
+    expect(mockSetReaderBirthDate).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
   it("shows the refusal beside the field and stays on the page", async () => {
     mockSetReaderBirthDate.mockResolvedValueOnce({
       message: "Enter a date in the past.",

@@ -1,8 +1,4 @@
-/**
- * The most days one download covers, as the API bounds the exports of a list
- * that is filtered by day: the audit log and the purchases.
- */
-export const MAX_EXPORT_DAYS = 366;
+import { findPeriodProblem, MAX_PERIOD_DAYS } from "./period-problem";
 
 /**
  * The days a download covers, or why the filters shown cannot be one. Both
@@ -32,12 +28,9 @@ export const resolveExportPeriod = (
     end = from;
   }
 
-  const start = from ?? end.subtract({ days: MAX_EXPORT_DAYS - 1 });
+  const start = from ?? end.subtract({ days: MAX_PERIOD_DAYS - 1 });
 
-  if (
-    Temporal.PlainDate.compare(start, end) > 0 ||
-    start.until(end, { largestUnit: "days" }).days + 1 > MAX_EXPORT_DAYS
-  ) {
+  if (findPeriodProblem({ end, start }, MAX_PERIOD_DAYS)) {
     return { ok: false };
   }
 
