@@ -53,17 +53,6 @@ vi.mock("next/headers", async (importOriginal) => {
   };
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
-
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
 }));
@@ -126,7 +115,7 @@ vi.mock("#lib/tenant-timezone", () => ({
 
 const createEpisodeFormData = (): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
   formData.set("series_public_id", "SeedSERSAAA1");
   formData.set("title", "Episode title");
@@ -184,9 +173,9 @@ describe("episode create actions", () => {
 
     // The dashboard counts drafts and lists them in its publishing queue, so a
     // new episode changes what it shows.
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:dashboard`);
     // The series' episode list now holds one more row.
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?created=1"
     );
@@ -521,7 +510,7 @@ const fortyEpisodes = Array.from({ length: 40 }, (_, index) => ({
 
 const bulkCreditFormData = (): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
   formData.set("operation", "replace");
   formData.set(
@@ -599,11 +588,11 @@ describe("bulkEditEpisodeCreditsAction", () => {
           type: "replace",
         },
         seriesId: "018f0e6a-2000-7000-8000-000000000001",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(result).toMatchObject({
       ok: true,
     });
@@ -843,7 +832,7 @@ describe("bulkEditEpisodeCreditsAction", () => {
 
 const reorderFormData = (): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
   formData.set(
     "current_episode_ids",
@@ -871,7 +860,7 @@ describe("reorderEpisodesAction", () => {
     const result = await reorderEpisodesAction(reorderFormData());
 
     expect(result).toEqual({ ok: true });
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
   });
 
   it("clears the episode tag when the episodes changed meanwhile, so the answer carries their order", async () => {
@@ -885,7 +874,7 @@ describe("reorderEpisodesAction", () => {
     const result = await reorderEpisodesAction(reorderFormData());
 
     expect(result).toEqual({ message: "The episodes changed.", ok: false });
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
   });
 
   it("leaves the cache alone when the order cannot be saved for another reason", async () => {
@@ -925,7 +914,7 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
     const { listEpisodeCreditRangeOptionsAction } = await import("./actions");
 
     const result = await listEpisodeCreditRangeOptionsAction(
-      "TENANT001",
+      TENANT_ID,
       "018f0e6a-2000-7000-8000-000000000001"
     );
 
@@ -946,16 +935,16 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
         title: "Episode 2",
       },
     ]);
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockListAllEpisodes).toHaveBeenCalledWith(
       {
         seriesId: "018f0e6a-2000-7000-8000-000000000001",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockListAllCreators).toHaveBeenCalledWith("TENANT001", "en");
-    expect(mockListCreatorRoles).toHaveBeenCalledWith("TENANT001", "en");
+    expect(mockListAllCreators).toHaveBeenCalledWith(TENANT_ID, "en");
+    expect(mockListCreatorRoles).toHaveBeenCalledWith(TENANT_ID, "en");
   });
 
   // An Action's arguments come from the client, so the language it reads in
@@ -1007,7 +996,7 @@ describe("createSeriesFreeWindowsAction", () => {
 
   const bulkFormData = (fields: Record<string, string>): FormData => {
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("series_id", SERIES_ID);
     formData.set("starts_at", startsAt);
     formData.set("ends_at", endsAt);
@@ -1053,19 +1042,19 @@ describe("createSeriesFreeWindowsAction", () => {
       })
     );
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockCreateSeriesFreeWindows).toHaveBeenCalledWith(
       {
         endsAt,
         startsAt,
         episodeIds: [campaignEpisodeId(1), campaignEpisodeId(3)],
         seriesId: SERIES_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:episode-free-windows"
+      `tenant:${TENANT_ID}:episode-free-windows`
     );
     expect(result).toEqual({
       message: "Added a free reading period to 2 episodes.",
@@ -1202,7 +1191,7 @@ describe("createSeriesCampaignPricesAction", () => {
 
   const bulkFormData = (fields: Record<string, string>): FormData => {
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("series_id", SERIES_ID);
     formData.set("starts_at", startsAt);
     formData.set("ends_at", endsAt);
@@ -1246,7 +1235,7 @@ describe("createSeriesCampaignPricesAction", () => {
       bulkFormData({})
     );
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockCreateSeriesCampaignPrices).toHaveBeenCalledWith(
       {
         endsAt,
@@ -1255,12 +1244,12 @@ describe("createSeriesCampaignPricesAction", () => {
         episodeIds: [campaignEpisodeId(1), campaignEpisodeId(3)],
         price: 300,
         seriesId: SERIES_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:episode-campaign-prices"
+      `tenant:${TENANT_ID}:episode-campaign-prices`
     );
     expect(result).toEqual({
       message: "Added a campaign price to 2 episodes.",
@@ -1360,7 +1349,7 @@ describe("createSeriesCampaignPricesAction", () => {
 const campaignFormData = (): FormData => {
   const now = Temporal.Now.instant();
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("series_id", "018f0e6a-2000-7000-8000-000000000001");
   formData.set("starts_at", now.add({ hours: 1 }).toString());
   formData.set("ends_at", now.add({ hours: 25 }).toString());
@@ -1474,7 +1463,7 @@ describe("an operator the tenant turns away", () => {
       "listEpisodeCreditRangeOptionsAction",
       async (actions: typeof import("./actions")) =>
         await actions.listEpisodeCreditRangeOptionsAction(
-          "TENANT001",
+          TENANT_ID,
           "018f0e6a-2000-7000-8000-000000000001"
         ),
     ],
@@ -1499,7 +1488,7 @@ describe("an operator the tenant turns away", () => {
   ])("%s reads and writes nothing for the tenant", async (_name, run) => {
     await expect(run(await import("./actions"))).rejects.toBe(loginRedirect);
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockListAllEpisodes).not.toHaveBeenCalled();
     expect(mockListAllCreators).not.toHaveBeenCalled();
     expect(mockListCreatorRoles).not.toHaveBeenCalled();

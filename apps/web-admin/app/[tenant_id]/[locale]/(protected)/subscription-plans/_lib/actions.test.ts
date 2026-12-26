@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCreateSubscriptionPlan,
@@ -32,8 +34,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -72,7 +74,7 @@ const createFormData = (
   fields: Record<string, string | string[] | null> = {}
 ) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("name", "  Monthly pass  ");
   formData.set("description", "Every episode of the label.");
   formData.set("stripe_price_id", " price_monthly ");
@@ -101,7 +103,7 @@ const updateFormData = (
 /** What a row's delete button posts. */
 const deleteFormData = () => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("subscription_plan_id", PLAN_ID);
 
   return formData;
@@ -146,12 +148,12 @@ describe("createSubscriptionPlanAction", () => {
         scope: "label",
         seriesIds: [SERIES_ID],
         stripePriceId: "price_monthly",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:subscription-plans"
+      `tenant:${TENANT_ID}:subscription-plans`
     );
   });
 
@@ -287,12 +289,12 @@ describe("updateSubscriptionPlanAction", () => {
         scope: "label",
         seriesIds: [SERIES_ID],
         stripePriceId: "price_monthly",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:subscription-plans"
+      `tenant:${TENANT_ID}:subscription-plans`
     );
   });
 
@@ -322,11 +324,11 @@ describe("deleteSubscriptionPlanAction", () => {
       deleteSubscriptionPlanAction(null, deleteFormData())
     ).resolves.toEqual({ message: "Subscription plan deleted.", ok: true });
     expect(mockDeleteSubscriptionPlan).toHaveBeenCalledWith(
-      { id: PLAN_ID, tenantId: "TENANT001" },
+      { id: PLAN_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:subscription-plans"
+      `tenant:${TENANT_ID}:subscription-plans`
     );
   });
 

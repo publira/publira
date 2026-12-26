@@ -8,7 +8,7 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import {
   assignContactMessage,
@@ -22,7 +22,6 @@ import {
   optionalRecordId,
   requiredPublicId,
   requiredRecordId,
-  requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 
@@ -41,9 +40,6 @@ const contactMessageActionSchema = async (locale: Locale) => {
     publicId: requiredPublicId(
       t("admin.contact_messages.validation.target_missing")
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.contact_messages.validation.tenant_missing")
-    ),
   });
 };
 
@@ -54,7 +50,6 @@ const contactMessageActionSchema = async (locale: Locale) => {
 const contactMessageActionFormFields = {
   contactMessageId: { kind: "value", name: "contact_message_id" },
   publicId: { kind: "value", name: "public_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /**
@@ -71,7 +66,7 @@ const mark = async (
   formData: FormData
 ): Promise<{ publicId: string } | { state: ActionForm.State }> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await contactMessageActionSchema(locale);
 
   const parsed = schema.safeParse(
@@ -91,8 +86,8 @@ const mark = async (
     markContactMessageHandled(
       {
         handled,
+        tenantId,
         contactMessageId: parsed.data.contactMessageId,
-        tenantId: parsed.data.tenantId,
       },
       locale
     )
@@ -165,7 +160,7 @@ export const assignContactMessageAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await assignActionSchema(locale);
 
   const parsed = schema.safeParse(
@@ -184,7 +179,7 @@ export const assignContactMessageAction = async (
       {
         assigneeUserId: parsed.data.assigneeUserId,
         contactMessageId: parsed.data.contactMessageId,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
@@ -238,7 +233,7 @@ export const updateContactMessageStaffNoteAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await staffNoteActionSchema(locale);
 
   const parsed = schema.safeParse(
@@ -257,7 +252,7 @@ export const updateContactMessageStaffNoteAction = async (
       {
         contactMessageId: parsed.data.contactMessageId,
         staffNote: parsed.data.staffNote,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
@@ -314,7 +309,7 @@ export const replyToContactMessageAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await replyActionSchema(locale);
 
   const parsed = schema.safeParse(
@@ -333,7 +328,7 @@ export const replyToContactMessageAction = async (
       {
         body: parsed.data.body,
         contactMessageId: parsed.data.contactMessageId,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )

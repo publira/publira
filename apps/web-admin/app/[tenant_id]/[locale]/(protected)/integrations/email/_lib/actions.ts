@@ -12,7 +12,7 @@ import {
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -97,7 +97,6 @@ const tenantSmtpFormSchema = async (locale: Locale) => {
       recipientType: recipientTypeFormSchema,
       replyTo: optionalTrimmedString(),
       smtpOverrideEnabled: checkboxOnFormSchema,
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
       username: optionalTrimmedString(),
     })
     .transform(({ password, passwordMode, ...fields }) => {
@@ -124,7 +123,6 @@ const tenantSmtpFormFields = {
   recipientType: { kind: "value", name: "recipient_type" },
   replyTo: { kind: "value", name: "reply_to" },
   smtpOverrideEnabled: { kind: "value", name: "smtp_override_enabled" },
-  tenantId: { kind: "value", name: "tenant_id" },
   username: "value",
 } as const;
 
@@ -159,7 +157,7 @@ export const updateTenantEmailSettingsAction = async (
   formData: FormData
 ): Promise<TenantEmailSettingsFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, parsed, revision] = await Promise.all([
     getMessagesFor(locale),
@@ -178,10 +176,14 @@ export const updateTenantEmailSettingsAction = async (
     };
   }
 
-  const input = { ...parsed.data, expectedRevision: revision.data.revision };
+  const input = {
+    ...parsed.data,
+    expectedRevision: revision.data.revision,
+    tenantId,
+  };
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(input.tenantId, locale, () =>
+    withReauthentication(tenantId, locale, () =>
       updateTenantEmailSettings(input, locale)
     )
   );
@@ -198,7 +200,7 @@ export const updateTenantEmailSettingsAction = async (
     };
   }
 
-  updateTag(tenantEmailSettingsCacheTag(input.tenantId));
+  updateTag(tenantEmailSettingsCacheTag(tenantId));
 
   return {
     message: t("admin.settings.email.saved"),
@@ -212,7 +214,7 @@ export const sendTenantSmtpTestEmailAction = async (
   formData: FormData
 ): Promise<TenantSmtpTestFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, parsed] = await Promise.all([
     getMessagesFor(locale),
@@ -223,10 +225,8 @@ export const sendTenantSmtpTestEmailAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const input = parsed.data;
-
   const result = await withAdminSessionReauth(() =>
-    sendTenantSmtpTestEmail(input, locale)
+    sendTenantSmtpTestEmail({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -264,7 +264,6 @@ const tenantInboundEmailSettingsSchema = async (locale: Locale) => {
       provider: requiredTrimmedString(
         t("admin.settings.inbound_email.validation.provider_invalid")
       ),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .superRefine((input, context) => {
       if (input.enabled && input.domain === "") {
@@ -282,7 +281,7 @@ export const updateTenantInboundEmailSettingsAction = async (
   formData: FormData
 ): Promise<TenantInboundEmailSettingsFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -294,7 +293,6 @@ export const updateTenantInboundEmailSettingsAction = async (
       domain: "value",
       enabled: "value",
       provider: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -307,7 +305,7 @@ export const updateTenantInboundEmailSettingsAction = async (
   }
 
   const declared = await withAdminSessionReauth(() =>
-    getInboundEmailProvider(parsed.data.tenantId, parsed.data.provider, locale)
+    getInboundEmailProvider(tenantId, parsed.data.provider, locale)
   );
 
   if (!declared.ok) {
@@ -334,14 +332,14 @@ export const updateTenantInboundEmailSettingsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(parsed.data.tenantId, locale, () =>
+    withReauthentication(tenantId, locale, () =>
       updateTenantInboundEmailSettings(
         {
           domain: parsed.data.domain,
           enabled: parsed.data.enabled,
           fields: credentials.fields,
           provider: declared.provider.id,
-          tenantId: parsed.data.tenantId,
+          tenantId,
         },
         locale
       )
@@ -364,7 +362,7 @@ export const updateTenantInboundEmailSettingsAction = async (
       : { message: result.message, ok: false };
   }
 
-  updateTag(tenantInboundEmailSettingsCacheTag(parsed.data.tenantId));
+  updateTag(tenantInboundEmailSettingsCacheTag(tenantId));
 
   return {
     message: t("admin.settings.inbound_email.saved"),
@@ -380,7 +378,6 @@ const tenantMailEventSettingsSchema = async (locale: Locale) => {
     provider: requiredTrimmedString(
       t("admin.settings.mail_events.validation.provider_invalid")
     ),
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });
 };
 
@@ -389,7 +386,7 @@ export const updateTenantMailEventSettingsAction = async (
   formData: FormData
 ): Promise<TenantMailEventSettingsFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema, revision] = await Promise.all([
     getMessagesFor(locale),
@@ -401,7 +398,6 @@ export const updateTenantMailEventSettingsAction = async (
     toFormDataInput(formData, {
       enabled: "value",
       provider: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -416,7 +412,7 @@ export const updateTenantMailEventSettingsAction = async (
     };
   }
 
-  const { enabled, tenantId } = parsed.data;
+  const { enabled } = parsed.data;
 
   const declared = await withAdminSessionReauth(() =>
     getMailEventProvider(tenantId, parsed.data.provider, locale)

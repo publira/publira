@@ -7,7 +7,7 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
@@ -28,17 +28,10 @@ import {
 
 import { TENANT_MEMBER_ROLES } from "../member-roles";
 
-const tenantIdSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return requiredTrimmedString(t("admin.members.validation.tenant_missing"));
-};
-
 const memberSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    tenantId: await tenantIdSchema(locale),
     userId: requiredRecordId(t("admin.members.validation.member_missing")),
   });
 };
@@ -63,7 +56,6 @@ const invitationSchema = async (locale: Locale) => {
     invitationId: requiredRecordId(
       t("admin.members.validation.invitation_missing")
     ),
-    tenantId: await tenantIdSchema(locale),
   });
 };
 
@@ -77,18 +69,15 @@ const inviteSchema = async (locale: Locale) => {
     role: z.enum(TENANT_MEMBER_ROLES, {
       error: t("admin.members.validation.role_invalid"),
     }),
-    tenantId: await tenantIdSchema(locale),
   });
 };
 
 const memberFormFields = {
-  tenantId: { kind: "value", name: "tenant_id" },
   userId: { kind: "value", name: "user_id" },
 } as const;
 
 const invitationFormFields = {
   invitationId: { kind: "value", name: "invitation_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const updateTenantMemberRoleAction = async (
@@ -96,7 +85,7 @@ export const updateTenantMemberRoleAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -111,7 +100,7 @@ export const updateTenantMemberRoleAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { role, tenantId, userId } = parsed.data;
+  const { role, userId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(tenantId, locale, () =>
@@ -137,7 +126,7 @@ export const removeTenantMemberAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -150,7 +139,7 @@ export const removeTenantMemberAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { tenantId, userId } = parsed.data;
+  const { userId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     removeTenantMember({ tenantId, userId }, locale)
@@ -170,7 +159,7 @@ export const createTenantAdminInvitationAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -181,7 +170,6 @@ export const createTenantAdminInvitationAction = async (
     toFormDataInput(formData, {
       email: "value",
       role: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -189,7 +177,7 @@ export const createTenantAdminInvitationAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { email, role, tenantId } = parsed.data;
+  const { email, role } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(tenantId, locale, () =>
@@ -229,7 +217,7 @@ export const resendTenantAdminInvitationAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -244,7 +232,7 @@ export const resendTenantAdminInvitationAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { invitationId, tenantId } = parsed.data;
+  const { invitationId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     resendTenantAdminInvitation({ invitationId, tenantId }, locale)
@@ -264,7 +252,7 @@ export const cancelTenantAdminInvitationAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -279,7 +267,7 @@ export const cancelTenantAdminInvitationAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { invitationId, tenantId } = parsed.data;
+  const { invitationId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     cancelTenantAdminInvitation({ invitationId, tenantId }, locale)

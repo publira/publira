@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCreateCreatorRole,
@@ -31,8 +33,8 @@ vi.mock("next/headers", async () => {
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/messages", async () => {
@@ -65,7 +67,7 @@ const otherRoleId = "018f0e6a-8000-7000-8000-000000000002";
 
 const formData = (fields: Record<string, string>): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
 
   for (const [name, value] of Object.entries(fields)) {
     data.set(name, value);
@@ -105,11 +107,11 @@ describe("createCreatorRoleAction", () => {
 
     expect(result).toEqual({ message: "Role created.", ok: true });
     expect(mockCreateCreatorRole).toHaveBeenCalledWith(
-      { name: "Colorist", tenantId: "TENANT001" },
+      { name: "Colorist", tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-creator-roles"
+      `tenant:${TENANT_ID}:console-creator-roles`
     );
   });
 
@@ -162,11 +164,11 @@ describe("renameCreatorRoleAction", () => {
 
     expect(result).toEqual({ message: "Role updated.", ok: true });
     expect(mockUpdateCreatorRole).toHaveBeenCalledWith(
-      { id: roleId, name: "Letterer", tenantId: "TENANT001" },
+      { id: roleId, name: "Letterer", tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-creator-roles"
+      `tenant:${TENANT_ID}:console-creator-roles`
     );
   });
 
@@ -218,11 +220,11 @@ describe("deleteCreatorRoleAction", () => {
 
     expect(result).toEqual({ message: "Role deleted.", ok: true });
     expect(mockDeleteCreatorRole).toHaveBeenCalledWith(
-      { id: roleId, tenantId: "TENANT001" },
+      { id: roleId, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-creator-roles"
+      `tenant:${TENANT_ID}:console-creator-roles`
     );
   });
 
@@ -276,12 +278,12 @@ describe("reorderCreatorRolesAction", () => {
       {
         expectedIds: [roleId, otherRoleId],
         ids: [otherRoleId, roleId],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-creator-roles"
+      `tenant:${TENANT_ID}:console-creator-roles`
     );
   });
 

@@ -36,16 +36,9 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("#lib/mfa", () => ({
   beginAdminPasskeyRegistration: mockBeginAdminPasskeyRegistration,
@@ -564,7 +557,7 @@ describe("enrollment actions", () => {
 
     const { confirmMfaEnrollmentAction } = await import("./actions");
     await expect(confirmMfaEnrollmentAction(null, data)).rejects.toThrow(
-      redirectsTo("/login?next=%2Fseries&reason=session_revoked")
+      "tenant_id is missing or is not a tenant id"
     );
 
     expect(mockConfirmAdminMfaEnrollment).not.toHaveBeenCalled();

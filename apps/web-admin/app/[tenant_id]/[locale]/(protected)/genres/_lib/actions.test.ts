@@ -6,6 +6,8 @@ import {
 } from "#lib/auth-session.testing";
 import type { GenreItem } from "#lib/genre";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCreateGenre,
@@ -34,8 +36,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -79,7 +81,7 @@ const savedGenre = (overrides: Partial<GenreItem> = {}) => ({
 
 const eyeCatchFormData = (fields: Record<string, string | File> = {}) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("genre_id", "018f0e6a-6000-7000-8000-000000000001");
   formData.set("clear_eye_catch_image", "0");
   formData.set("current_eye_catch_image_updated_at", "");
@@ -93,7 +95,7 @@ const eyeCatchFormData = (fields: Record<string, string | File> = {}) => {
 
 const aspectFormData = (fields: Record<string, string | File> = {}) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("genre_id", "018f0e6a-6000-7000-8000-000000000001");
   formData.set("variant_type", "square");
 
@@ -127,7 +129,7 @@ const namesFormData = (
   savedNames: Record<string, string> = {}
 ) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("genre_id", "018f0e6a-6000-7000-8000-000000000001");
   formData.set("default_locale", "en");
 
@@ -168,7 +170,7 @@ describe("createGenreAction", () => {
     );
 
     expect(mockCreateGenre).toHaveBeenCalledWith(
-      { name: "Fantasy", tenantId: "TENANT001", translationLocale: "en" },
+      { name: "Fantasy", tenantId: TENANT_ID, translationLocale: "en" },
       "en"
     );
     expect(mockSaveGenreNames).toHaveBeenCalledWith(
@@ -176,13 +178,13 @@ describe("createGenreAction", () => {
         id: "018f0e6a-6000-7000-8000-000000000001",
         names: [{ name: "Fantaji", translationLocale: "ja" }],
         removedLocales: [],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(result).toEqual({ message: "Genre created.", ok: true });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 
@@ -206,7 +208,7 @@ describe("createGenreAction", () => {
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 });
@@ -242,20 +244,20 @@ describe("renameGenreAction", () => {
         id: "018f0e6a-6000-7000-8000-000000000001",
         names: [{ name: "Fantaji", translationLocale: "ja" }],
         removedLocales: ["ko"],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(result).toEqual({ message: "Genre updated.", ok: true });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 
   it("writes the one name a form without languages posts in the default language", async () => {
     mockSaveGenreNames.mockResolvedValueOnce({ ok: true });
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("genre_id", "018f0e6a-6000-7000-8000-000000000001");
     formData.set("name", "Mystery");
     formData.set("saved_name", "Fantasy");
@@ -268,7 +270,7 @@ describe("renameGenreAction", () => {
         id: "018f0e6a-6000-7000-8000-000000000001",
         names: [{ name: "Mystery", translationLocale: undefined }],
         removedLocales: [],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -292,7 +294,7 @@ describe("renameGenreAction", () => {
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 
@@ -305,7 +307,7 @@ describe("renameGenreAction", () => {
       renameGenreAction(null, namesFormData({ en: "Mystery", ja: "Fantaji" }))
     ).rejects.toBe(error);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 });
@@ -327,7 +329,7 @@ describe("updateGenreEyeCatchAction", () => {
         eyeCatchImageContentType: "image/png",
         eyeCatchImageData: new Uint8Array([1, 2, 3]),
         id: "018f0e6a-6000-7000-8000-000000000001",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -356,7 +358,7 @@ describe("updateGenreEyeCatchAction", () => {
     );
 
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 
@@ -382,7 +384,7 @@ describe("updateGenreEyeCatchAction", () => {
     });
     expect(result?.ok).toBe(true);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 
@@ -405,7 +407,7 @@ describe("updateGenreEyeCatchAction", () => {
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 
@@ -427,7 +429,7 @@ describe("updateGenreEyeCatchAction", () => {
       "The upload has not been applied. Select the image again and try again."
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 
@@ -472,7 +474,7 @@ describe("uploadGenreEyeCatchAspectImageAction", () => {
         id: "018f0e6a-6000-7000-8000-000000000001",
         imageContentType: "image/png",
         imageData: new Uint8Array([1, 2, 3]),
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         variantType: "square",
       },
       "en"
@@ -482,7 +484,7 @@ describe("uploadGenreEyeCatchAspectImageAction", () => {
       ok: true,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-genres"
+      `tenant:${TENANT_ID}:console-genres`
     );
   });
 
@@ -635,7 +637,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) => {
         const formData = new FormData();
 
-        formData.set("tenant_id", "TENANT001");
+        formData.set("tenant_id", TENANT_ID);
         formData.set("genre_id", genreId);
 
         return await actions.deleteGenreAction(null, formData);
@@ -646,7 +648,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) => {
         const formData = new FormData();
 
-        formData.set("tenant_id", "TENANT001");
+        formData.set("tenant_id", TENANT_ID);
         formData.set("genre_ids", JSON.stringify([genreId]));
         formData.set("expected_genre_ids", JSON.stringify([genreId]));
 

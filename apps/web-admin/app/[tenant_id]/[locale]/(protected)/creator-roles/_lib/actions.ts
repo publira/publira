@@ -7,7 +7,7 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import {
   createCreatorRole,
@@ -36,14 +36,6 @@ const nameSchema = async (locale: Locale) => {
   );
 };
 
-const tenantIdSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return requiredTrimmedString(
-    t("admin.creator_roles.validation.tenant_missing")
-  );
-};
-
 const idSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
@@ -53,25 +45,21 @@ const idSchema = async (locale: Locale) => {
 const createCreatorRoleSchema = async (locale: Locale) =>
   z.object({
     name: await nameSchema(locale),
-    tenantId: await tenantIdSchema(locale),
   });
 
 const renameCreatorRoleSchema = async (locale: Locale) =>
   z.object({
     id: await idSchema(locale),
     name: await nameSchema(locale),
-    tenantId: await tenantIdSchema(locale),
   });
 
 const deleteCreatorRoleSchema = async (locale: Locale) =>
   z.object({
     id: await idSchema(locale),
-    tenantId: await tenantIdSchema(locale),
   });
 
 const rowFormFields = {
   id: { kind: "value", name: "creator_role_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const createCreatorRoleAction = async (
@@ -79,7 +67,7 @@ export const createCreatorRoleAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -89,7 +77,6 @@ export const createCreatorRoleAction = async (
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       name: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -97,7 +84,7 @@ export const createCreatorRoleAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { name, tenantId } = parsed.data;
+  const { name } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     createCreatorRole({ name, tenantId }, locale)
@@ -120,7 +107,7 @@ export const renameCreatorRoleAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -135,7 +122,7 @@ export const renameCreatorRoleAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { name, id, tenantId } = parsed.data;
+  const { name, id } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateCreatorRole({ id, name, tenantId }, locale)
@@ -158,7 +145,7 @@ export const deleteCreatorRoleAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -171,7 +158,7 @@ export const deleteCreatorRoleAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, tenantId } = parsed.data;
+  const { id } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     deleteCreatorRole({ id, tenantId }, locale)
@@ -193,14 +180,13 @@ export const reorderCreatorRolesAction = async (
   formData: FormData
 ): Promise<CreatorRoleReorderResult> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = parseReorderForm(formData, {
     expectedIdsField: "expected_creator_role_ids",
     failedMessage: t("admin.creator_roles.reorder_failed"),
     idsField: "creator_role_ids",
-    tenantMissingMessage: t("admin.creator_roles.validation.tenant_missing"),
   });
 
   if (!parsed.ok) {
@@ -208,14 +194,14 @@ export const reorderCreatorRolesAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderCreatorRoles(parsed.value, locale)
+    reorderCreatorRoles({ ...parsed.value, tenantId }, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(creatorRolesCacheTag(parsed.value.tenantId));
+  updateTag(creatorRolesCacheTag(tenantId));
 
   return { ok: true };
 };

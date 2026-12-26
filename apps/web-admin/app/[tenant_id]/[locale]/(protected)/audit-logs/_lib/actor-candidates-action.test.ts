@@ -12,6 +12,10 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
+
 vi.mock("#lib/audit", () => ({
   listAuditActorCandidates: mockListAuditActorCandidates,
 }));
@@ -30,12 +34,19 @@ describe("searchAuditActorsAction", () => {
     mockListAuditActorCandidates.mockResolvedValueOnce({ actors, ok: true });
 
     await expect(
-      searchAuditActorsAction(TENANT_ID, "  mina ", "en")
+      searchAuditActorsAction(TENANT_ID, "  mina ")
     ).resolves.toEqual({ actors, ok: true });
     expect(mockListAuditActorCandidates).toHaveBeenCalledWith(TENANT_ID, "en", {
       limit: 20,
       query: "mina",
     });
+  });
+
+  it("reads nothing for a tenant ID that is not one", async () => {
+    await expect(
+      searchAuditActorsAction("not-a-tenant", "mina")
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
+    expect(mockListAuditActorCandidates).not.toHaveBeenCalled();
   });
 
   it("sends a search without a session to sign-in", async () => {
@@ -46,8 +57,6 @@ describe("searchAuditActorsAction", () => {
       requiresSignIn: true,
     });
 
-    await expectSignInRedirect(
-      searchAuditActorsAction(TENANT_ID, "mina", "en")
-    );
+    await expectSignInRedirect(searchAuditActorsAction(TENANT_ID, "mina"));
   });
 });

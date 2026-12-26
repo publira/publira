@@ -5,7 +5,7 @@ import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { getMessagesFor } from "#lib/messages";
@@ -26,7 +26,7 @@ export const updateAppLinksAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -41,7 +41,7 @@ export const updateAppLinksAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { association, tenantId } = parsed.data;
+  const { association } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantMobileAppAssociation({ association, tenantId }, locale)

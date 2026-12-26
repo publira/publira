@@ -10,7 +10,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import {
   announcementsCacheTag,
   countAnnouncementAudience,
@@ -32,9 +32,7 @@ import {
   optionalSiteLinkFormSchema,
   optionalTrimmedString,
   requiredRecordId,
-  requiredTrimmedString,
 } from "#lib/form-schemas";
-import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
@@ -328,9 +326,6 @@ const announcementFormSchema = (t: AdminMessageAccessor) =>
       z.boolean()
     ),
     pinnedUntil: optionalTrimmedString(64),
-    tenantId: requiredTrimmedString(
-      t("admin.announcements.validation.tenant_missing")
-    ),
     translations: translationsSchema(t),
   });
 
@@ -377,7 +372,7 @@ type ParsedAnnouncementForm =
 const parseAnnouncementForm = async (
   formData: FormData
 ): Promise<ParsedAnnouncementForm> => {
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const { bodies, titles, translationLocales, ...fields } = toFormDataInput(
@@ -390,7 +385,6 @@ const parseAnnouncementForm = async (
       linkUrl: { kind: "value", name: "link_url" },
       pinned: "value",
       pinnedUntil: { kind: "value", name: "pinned_until" },
-      tenantId: { kind: "value", name: "tenant_id" },
       titles: { kind: "values", name: "title" },
       translationLocales: { kind: "values", name: "translation_locale" },
     }
@@ -474,7 +468,7 @@ const parseAnnouncementForm = async (
 
   const timeZone =
     data.deliverAt || (data.pinned && data.pinnedUntil)
-      ? await readTenantTimeZone(data.tenantId)
+      ? await readTenantTimeZone(tenantId)
       : "";
 
   if (timeZone === null) {
@@ -534,11 +528,11 @@ const parseAnnouncementForm = async (
     input: {
       audience,
       pinnedUntil,
+      tenantId,
       deliverAt: deliverAt.value,
       delivery: data.delivery,
       linkUrl: data.linkUrl,
       pinned: data.pinned,
-      tenantId: data.tenantId,
       translations: data.translations,
     },
     ok: true,
@@ -580,22 +574,19 @@ const announcementRowFormSchema = async (locale: Locale) => {
     // Both fields are written by the page rather than typed, so a failure here
     // is a bug in the page and gets the shared validation wording.
     announcementId: requiredRecordId(t("errors.validation")),
-    tenantId: requiredTrimmedString(
-      t("admin.announcements.validation.tenant_missing")
-    ),
   });
 };
 
 const parseAnnouncementRowForm = async (formData: FormData) => {
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await announcementRowFormSchema(locale);
 
   return {
     locale,
+    tenantId,
     parsed: schema.safeParse(
       toFormDataInput(formData, {
         announcementId: { kind: "value", name: "announcement_id" },
-        tenantId: { kind: "value", name: "tenant_id" },
       })
     ),
   };
@@ -651,7 +642,7 @@ export const deleteAnnouncementAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const { locale, parsed } = await parseAnnouncementRowForm(formData);
+  const { locale, parsed, tenantId } = await parseAnnouncementRowForm(formData);
 
   if (!parsed.success) {
     return {
@@ -664,7 +655,7 @@ export const deleteAnnouncementAction = async (
     deleteAnnouncement(
       {
         announcementId: parsed.data.announcementId,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
@@ -677,7 +668,7 @@ export const deleteAnnouncementAction = async (
     };
   }
 
-  updateTag(announcementsCacheTag(parsed.data.tenantId));
+  updateTag(announcementsCacheTag(tenantId));
   redirect("/announcements?deleted=1");
 };
 
@@ -691,7 +682,7 @@ export const unpinAnnouncementAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const { locale, parsed } = await parseAnnouncementRowForm(formData);
+  const { locale, parsed, tenantId } = await parseAnnouncementRowForm(formData);
 
   if (!parsed.success) {
     return {
@@ -704,7 +695,7 @@ export const unpinAnnouncementAction = async (
     unpinAnnouncement(
       {
         announcementId: parsed.data.announcementId,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
@@ -717,7 +708,7 @@ export const unpinAnnouncementAction = async (
     };
   }
 
-  updateTag(announcementsCacheTag(parsed.data.tenantId));
+  updateTag(announcementsCacheTag(tenantId));
   const t = await getMessagesFor(locale);
 
   return { message: t("admin.announcements.unpinned"), ok: true };
@@ -733,13 +724,8 @@ export const countAnnouncementAudienceAction = async (input: {
   conditions: unknown;
 }): Promise<CountAnnouncementAudienceResult> => {
   await assertSameOrigin();
-  const tenantId = z.string().trim().min(1).safeParse(input.tenantId);
-
-  if (!tenantId.success) {
-    return { ok: false };
-  }
-
-  const t = await getMessagesFor(await getAdminLocale(tenantId.data));
+  const { locale, tenantId } = await getActionContext(input.tenantId);
+  const t = await getMessagesFor(locale);
   const conditions = audienceConditionsSchema(t).safeParse(input.conditions);
 
   if (!conditions.success) {
@@ -749,7 +735,7 @@ export const countAnnouncementAudienceAction = async (input: {
   return withAdminSessionReauth(() =>
     countAnnouncementAudience({
       audience: conditions.data,
-      tenantId: tenantId.data,
+      tenantId,
     })
   );
 };

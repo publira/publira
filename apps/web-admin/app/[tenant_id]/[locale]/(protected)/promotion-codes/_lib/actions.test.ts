@@ -56,10 +56,6 @@ vi.mock("next/headers", async (importOriginal) => {
   };
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
-}));
-
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
 }));
@@ -111,7 +107,7 @@ const SERIES_ID = "018f0e6a-7000-7000-8000-000000000201";
 /** What the create form posts, a percentage off the whole catalog. */
 const createFormData = (fields: Record<string, string | null> = {}) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("discount_currency", "JPY");
   formData.set("code", " welcome10 ");
   formData.set("discount_kind", "percent");
@@ -196,12 +192,12 @@ describe("createPromotionCodeAction", () => {
         },
         targetId: "",
         targetKind: "catalog",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:promotion-codes"
+      `tenant:${TENANT_ID}:promotion-codes`
     );
   });
 
@@ -321,7 +317,7 @@ describe("updatePromotionCodeAction", () => {
     });
 
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("promotion_code_id", CODE_ID);
     formData.set("list_token", "page-2");
     formData.set("starts_at", "");
@@ -343,12 +339,12 @@ describe("updatePromotionCodeAction", () => {
           maxRedemptionsPerReader: 0,
           startsAt: "",
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:promotion-codes"
+      `tenant:${TENANT_ID}:promotion-codes`
     );
   });
 
@@ -356,7 +352,7 @@ describe("updatePromotionCodeAction", () => {
     mockReadTenantTimeZone.mockResolvedValue(null);
 
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("promotion_code_id", CODE_ID);
     formData.set("list_token", "");
     formData.set("starts_at", "");
@@ -378,7 +374,7 @@ describe("updatePromotionCodeAction", () => {
 
   it("refuses an end that names no instant rather than dropping the end", async () => {
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("promotion_code_id", CODE_ID);
     formData.set("list_token", "");
     formData.set("starts_at", "");
@@ -409,7 +405,7 @@ describe("setPromotionCodePausedAction", () => {
     });
 
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("promotion_code_id", CODE_ID);
     formData.set("paused", paused);
 
@@ -418,13 +414,13 @@ describe("setPromotionCodePausedAction", () => {
     const state = await setPromotionCodePausedAction(null, formData);
 
     expect(mockSetPromotionCodePaused).toHaveBeenCalledWith(
-      { id: CODE_ID, paused: expected, tenantId: "TENANT001" },
+      { id: CODE_ID, paused: expected, tenantId: TENANT_ID },
       "en"
     );
     expect(state?.ok).toBe(true);
     expect(state?.message).toContain(message);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:promotion-codes"
+      `tenant:${TENANT_ID}:promotion-codes`
     );
   });
 });
@@ -439,7 +435,7 @@ describe("deletePromotionCodeAction", () => {
       mockDeletePromotionCode.mockResolvedValueOnce({ ok: true });
 
       const formData = new FormData();
-      formData.set("tenant_id", "TENANT001");
+      formData.set("tenant_id", TENANT_ID);
       formData.set("promotion_code_id", CODE_ID);
       formData.set("list_token", token);
 
@@ -449,11 +445,11 @@ describe("deletePromotionCodeAction", () => {
         url
       );
       expect(mockDeletePromotionCode).toHaveBeenCalledWith(
-        { id: CODE_ID, listToken: token, tenantId: "TENANT001" },
+        { id: CODE_ID, listToken: token, tenantId: TENANT_ID },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:promotion-codes"
+        `tenant:${TENANT_ID}:promotion-codes`
       );
     }
   );
@@ -472,13 +468,13 @@ describe("listPromotionCodeTargetOptionsAction", () => {
       listPromotionCodeTargetOptionsAction({
         kind: "volume",
         seriesId: SERIES_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       })
     ).resolves.toEqual({
       ok: true,
       options: [{ id: "VOLUME-UUID", label: "Vol. 1" }],
     });
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
   });
 
   it("offers a series' episodes with their public IDs", async () => {
@@ -495,13 +491,13 @@ describe("listPromotionCodeTargetOptionsAction", () => {
       listPromotionCodeTargetOptionsAction({
         kind: "episode",
         seriesId: SERIES_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       })
     ).resolves.toEqual({
       ok: true,
       options: [{ id: "EPISODE-UUID", label: "Episode 1 (EPISODE001)" }],
     });
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
   });
 
   // An Action's arguments come from the client, so the language it answers in
@@ -577,11 +573,11 @@ describe("listPromotionCodeTargetOptionsAction", () => {
         listPromotionCodeTargetOptionsAction({
           kind,
           seriesId: SERIES_ID,
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         })
       ).rejects.toBe(loginRedirect);
 
-      expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+      expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
       expect(mockListAllEpisodesForTenant).not.toHaveBeenCalled();
       expect(mockListVolumes).not.toHaveBeenCalled();
     }
@@ -591,7 +587,7 @@ describe("listPromotionCodeTargetOptionsAction", () => {
 /** The fields a row's controls post: the code they act on, and the list page. */
 const rowFormData = (fields: Record<string, string> = {}) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("promotion_code_id", CODE_ID);
   formData.set("list_token", "");
 

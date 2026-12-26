@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -23,8 +25,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -49,7 +51,7 @@ const googleTagFormData = (values: Record<string, string>): FormData => {
   for (const [name, value] of Object.entries({
     consent_mode: "not_required",
     serving_mode: "google",
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
     ...values,
   })) {
     formData.set(name, value);
@@ -110,12 +112,12 @@ describe("updateGoogleTagAction", () => {
           serverContainerUrl: "https://sgtm.example.com",
           servingMode: "server_container",
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-analytics-settings"
+      `tenant:${TENANT_ID}:console-analytics-settings`
     );
   });
 
@@ -149,7 +151,7 @@ describe("updateGoogleTagAction", () => {
           serverContainerUrl: "",
           servingMode: "google",
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );

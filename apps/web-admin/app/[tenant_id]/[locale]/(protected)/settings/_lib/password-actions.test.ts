@@ -25,8 +25,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -193,7 +193,7 @@ describe("changePasswordAction", () => {
     expect(mockChangeAdminPassword).not.toHaveBeenCalled();
   });
 
-  it("refuses a malformed tenant ID in the form's own message", async () => {
+  it("refuses a malformed tenant ID before anything is sent", async () => {
     const { changePasswordAction } = await import("./password-actions");
 
     await expect(
@@ -201,11 +201,7 @@ describe("changePasswordAction", () => {
         null,
         passwordFormData({ tenant_id: "not-a-tenant" })
       )
-    ).resolves.toEqual({
-      fieldErrors: {},
-      message: "The tenant ID could not be found. Check the URL and try again.",
-      ok: false,
-    });
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
 
     expect(mockChangeAdminPassword).not.toHaveBeenCalled();
   });

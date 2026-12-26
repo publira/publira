@@ -46,10 +46,10 @@ export {
  * console cannot read, throws: rendering the operator a console in a language
  * nobody chose would hide the failure behind chrome that looks like it worked.
  *
- * `tenantId` is the caller's to supply: a Server Action takes it from the form
- * (`getActionLocale`) or from its arguments, and a Route Handler from the
- * request it is serving. An Action never takes the locale itself as an
- * argument: the client can send anything, and the locale goes on to the
+ * `tenantId` is the caller's to supply: a Server Action resolves it through
+ * `getActionContext`, from its form or its arguments, and a Route Handler takes
+ * it from the request it is serving. An Action never takes the locale itself as
+ * an argument: the client can send anything, and the locale goes on to the
  * catalog loader and into `"use cache"` keys.
  *
  * **Server Actions and Route Handlers only**: `cookies()` here makes a page

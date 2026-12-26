@@ -40,8 +40,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
@@ -72,7 +72,6 @@ type MfaActions = typeof import("./mfa-actions");
 
 const TENANT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const STATUS_TAG = `tenant:${TENANT_ID}:admin-mfa-status`;
-const TENANT_MISSING = "The tenant ID is missing.";
 const CODE_REQUIRED = "Enter the code.";
 
 const PASSKEY_FAILED =
@@ -225,9 +224,9 @@ describe("every account two-step verification Action", () => {
       await expect(
         run(
           await import("./mfa-actions"),
-          formData({ ...form, tenant_id: "TENANT001" })
+          formData({ ...form, tenant_id: "not-a-tenant" })
         )
-      ).resolves.toEqual({ message: TENANT_MISSING, ok: false });
+      ).rejects.toThrow("tenant_id is missing or is not a tenant id");
 
       expect(call).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();

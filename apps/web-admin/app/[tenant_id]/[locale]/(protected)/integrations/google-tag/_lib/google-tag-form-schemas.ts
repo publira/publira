@@ -1,11 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { z } from "zod";
 
-import {
-  checkboxOnFormSchema,
-  isFormText,
-  requiredTrimmedString,
-} from "#lib/form-schemas";
+import { checkboxOnFormSchema, isFormText } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { UpdateTenantAnalyticsSettingsInput } from "#lib/tenant-analytics-settings";
 import {
@@ -64,7 +60,6 @@ export const googleTagFormFields = {
   regenerateGatewayPath: { kind: "value", name: "regenerate_gateway_path" },
   serverContainerUrl: { kind: "value", name: "server_container_url" },
   servingMode: { kind: "value", name: "serving_mode" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 const trimmed = z.preprocess(
@@ -79,7 +74,9 @@ const trimmed = z.preprocess(
  */
 export const googleTagFormSchema = async (
   locale: Locale
-): Promise<z.ZodType<UpdateTenantAnalyticsSettingsInput, unknown>> => {
+): Promise<
+  z.ZodType<Omit<UpdateTenantAnalyticsSettingsInput, "tenantId">, unknown>
+> => {
   const t = await getMessagesFor(locale);
 
   return z
@@ -98,7 +95,6 @@ export const googleTagFormSchema = async (
       servingMode: z.enum(GOOGLE_TAG_SERVING_MODES, {
         error: t("admin.settings.google_tag.validation.serving_mode_invalid"),
       }),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .superRefine((value, ctx) => {
       if (value.ga4MeasurementId.startsWith("UA-")) {
@@ -190,6 +186,5 @@ export const googleTagFormSchema = async (
         serverContainerUrl: value.serverContainerUrl,
         servingMode: value.servingMode,
       },
-      tenantId: value.tenantId,
     }));
 };

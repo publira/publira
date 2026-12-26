@@ -5,13 +5,10 @@ import { toFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import {
-  optionalBoundedIntFormSchema,
-  requiredTrimmedString,
-} from "#lib/form-schemas";
+import { optionalBoundedIntFormSchema } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { updateRoyaltyClosePolicy } from "#lib/royalties";
 import {
@@ -24,7 +21,6 @@ import type { RoyaltyCloseSettingsFormState } from "../../royalty-types";
 const royaltyCloseSettingsFormFields = {
   autoCloseDay: { kind: "value", name: "auto_close_day" },
   closeMode: { kind: "value", name: "close_mode" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 const royaltyCloseSettingsSchema = async (locale: Locale) => {
@@ -40,7 +36,6 @@ const royaltyCloseSettingsSchema = async (locale: Locale) => {
       closeMode: z.enum(ROYALTY_CLOSE_MODES, {
         error: t("admin.settings.royalties.validation.mode_required"),
       }),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .superRefine((value, ctx) => {
       if (value.closeMode === "automatic" && value.autoCloseDay === undefined) {
@@ -58,7 +53,7 @@ export const updateRoyaltyCloseSettingsAction = async (
   formData: FormData
 ): Promise<RoyaltyCloseSettingsFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -77,7 +72,7 @@ export const updateRoyaltyCloseSettingsAction = async (
     };
   }
 
-  const { autoCloseDay, closeMode, tenantId } = parsed.data;
+  const { autoCloseDay, closeMode } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateRoyaltyClosePolicy({ autoCloseDay, closeMode, tenantId }, locale)

@@ -5,7 +5,7 @@ import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { apiKeysCacheTag, createApiKey, revokeApiKey } from "#lib/api-keys";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
@@ -44,7 +44,7 @@ export const createApiKeyAction = async (
   formData: FormData
 ): Promise<IssuedSecretFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -59,7 +59,7 @@ export const createApiKeyAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { name, scopes, tenantId } = parsed.data;
+  const { name, scopes } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(tenantId, locale, () =>
@@ -89,7 +89,7 @@ export const revokeApiKeyAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -104,7 +104,7 @@ export const revokeApiKeyAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { apiKeyId, tenantId } = parsed.data;
+  const { apiKeyId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     revokeApiKey(tenantId, apiKeyId, locale)
@@ -124,7 +124,7 @@ export const createWebhookEndpointAction = async (
   formData: FormData
 ): Promise<IssuedSecretFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -140,8 +140,8 @@ export const createWebhookEndpointAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(parsed.data.tenantId, locale, () =>
-      createWebhookEndpoint(parsed.data, locale)
+    withReauthentication(tenantId, locale, () =>
+      createWebhookEndpoint({ ...parsed.data, tenantId }, locale)
     )
   );
 
@@ -153,7 +153,7 @@ export const createWebhookEndpointAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(webhookEndpointsCacheTag(parsed.data.tenantId));
+  updateTag(webhookEndpointsCacheTag(tenantId));
 
   return {
     message: t("admin.settings.webhooks.created"),
@@ -167,7 +167,7 @@ export const updateWebhookEndpointAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema, idSchema] = await Promise.all([
     getMessagesFor(locale),
@@ -195,8 +195,12 @@ export const updateWebhookEndpointAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(parsed.data.tenantId, locale, () =>
-      updateWebhookEndpoint(parsedId.data.endpointId, parsed.data, locale)
+    withReauthentication(tenantId, locale, () =>
+      updateWebhookEndpoint(
+        parsedId.data.endpointId,
+        { ...parsed.data, tenantId },
+        locale
+      )
     )
   );
 
@@ -209,8 +213,8 @@ export const updateWebhookEndpointAction = async (
   }
 
   // A delivery is listed with its endpoint's URL as it stands now.
-  updateTag(webhookEndpointsCacheTag(parsed.data.tenantId));
-  updateTag(webhookDeliveriesCacheTag(parsed.data.tenantId));
+  updateTag(webhookEndpointsCacheTag(tenantId));
+  updateTag(webhookDeliveriesCacheTag(tenantId));
 
   return { message: t("admin.settings.webhooks.saved"), ok: true };
 };
@@ -220,7 +224,7 @@ export const rotateWebhookSecretAction = async (
   formData: FormData
 ): Promise<IssuedSecretFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -235,7 +239,7 @@ export const rotateWebhookSecretAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { endpointId, tenantId } = parsed.data;
+  const { endpointId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(tenantId, locale, () =>
@@ -265,7 +269,7 @@ export const deleteWebhookEndpointAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -280,7 +284,7 @@ export const deleteWebhookEndpointAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { endpointId, tenantId } = parsed.data;
+  const { endpointId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     deleteWebhookEndpoint(tenantId, endpointId, locale)
@@ -302,7 +306,7 @@ export const sendTestWebhookAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -317,7 +321,7 @@ export const sendTestWebhookAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { endpointId, tenantId } = parsed.data;
+  const { endpointId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     sendTestWebhook(tenantId, endpointId, locale)
@@ -337,7 +341,7 @@ export const resendWebhookDeliveryAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -352,7 +356,7 @@ export const resendWebhookDeliveryAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { deliveryId, tenantId } = parsed.data;
+  const { deliveryId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     resendWebhookDelivery(tenantId, deliveryId, locale)

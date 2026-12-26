@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockAssignContactMessage,
@@ -29,8 +31,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
@@ -52,7 +54,7 @@ const contactMessageId = "018f0f80-0003-7000-8000-000000000001";
 
 const staffNoteFormData = (staffNote: string) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("contact_message_id", contactMessageId);
   formData.set("public_id", "SeedCNTCAAA1");
   formData.set("staff_note", staffNote);
@@ -62,7 +64,7 @@ const staffNoteFormData = (staffNote: string) => {
 
 const replyFormData = (body: string) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("contact_message_id", contactMessageId);
   formData.set("public_id", "SeedCNTCAAA1");
   formData.set("body", body);
@@ -96,7 +98,7 @@ describe("updateContactMessageStaffNoteAction", () => {
       {
         contactMessageId,
         staffNote: "Asked the reader for their device.",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -190,7 +192,7 @@ describe("replyToContactMessageAction", () => {
       {
         contactMessageId,
         body: "Every episode marked free.\nThe rest need a ticket.",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -265,7 +267,7 @@ describe("replyToContactMessageAction", () => {
 
 const messageFormData = () => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("contact_message_id", contactMessageId);
   formData.set("public_id", "SeedCNTCAAA1");
 

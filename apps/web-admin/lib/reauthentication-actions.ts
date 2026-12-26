@@ -5,12 +5,8 @@ import { randomUUID } from "node:crypto";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { z } from "zod";
 
-import { getActionLocale } from "./action-messages";
-import {
-  mfaCodeFormSchema,
-  passkeyCredentialFormSchema,
-  tenantIdFormSchema,
-} from "./auth-input";
+import { getActionContext } from "./action-messages";
+import { mfaCodeFormSchema, passkeyCredentialFormSchema } from "./auth-input";
 import { requireAdminSession, withAdminSessionReauth } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { getMessagesFor } from "./messages";
@@ -21,7 +17,6 @@ import { reauthenticateAdmin } from "./reauthentication";
 import type { ReauthenticateAdminInput } from "./reauthentication";
 import { CONSOLE_SIGN_IN_PROVIDERS } from "./sign-in-provider";
 import type { ConsoleSignInProvider } from "./sign-in-provider";
-import { isTenantIdFormat } from "./tenant-id-format";
 
 const proofFieldSchema = z.string().max(1024).catch("");
 
@@ -65,18 +60,9 @@ export const reauthenticateAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, tenantIdSchema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
-
-  const tenantId = tenantIdSchema.safeParse(formData.get("tenant_id"));
-
-  if (!tenantId.success) {
-    return { message: t("admin.settings.tenant_missing"), ok: false };
-  }
+  const t = await getMessagesFor(locale);
 
   const proof = parseProof(formData);
 
@@ -96,7 +82,7 @@ export const reauthenticateAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    reauthenticateAdmin(tenantId.data, proof, locale)
+    reauthenticateAdmin(tenantId, proof, locale)
   );
 
   if (!result.ok) {
@@ -118,21 +104,10 @@ export const beginReauthenticationPasskeyAction = async (
   formData: FormData
 ): Promise<PasskeyCeremonyStartState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-
-  const [t, tenantIdSchema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
-
-  const tenantId = tenantIdSchema.safeParse(formData.get("tenant_id"));
-
-  if (!tenantId.success) {
-    return { message: t("admin.settings.tenant_missing"), ok: false };
-  }
+  const { locale, tenantId } = await getActionContext(formData);
 
   const result = await withAdminSessionReauth(() =>
-    beginAdminPasskeyConfirmation(tenantId.data, locale)
+    beginAdminPasskeyConfirmation(tenantId, locale)
   );
 
   if (!result.ok) {
@@ -144,7 +119,6 @@ export const beginReauthenticationPasskeyAction = async (
 
 const startReauthenticationSchema = z.object({
   provider: z.enum(CONSOLE_SIGN_IN_PROVIDERS),
-  tenantId: z.string().refine(isTenantIdFormat),
 });
 
 /**
@@ -153,12 +127,12 @@ const startReauthenticationSchema = z.object({
  * be signed in to right now.
  */
 export const startReauthenticationAction = async (
-  tenantId: string,
+  tenantIdInput: string,
   provider: ConsoleSignInProvider
 ): Promise<{ attempt: string; url: string } | null> => {
   await assertSameOrigin();
-
-  const parsed = startReauthenticationSchema.safeParse({ provider, tenantId });
+  const { tenantId } = await getActionContext(tenantIdInput);
+  const parsed = startReauthenticationSchema.safeParse({ provider });
 
   if (!parsed.success) {
     return null;
@@ -167,11 +141,11 @@ export const startReauthenticationAction = async (
   const accessToken = await requireAdminSession();
   const attempt = randomUUID();
 
-  const url = await startProviderSignIn(
-    parsed.data.tenantId,
-    parsed.data.provider,
-    { accessToken, attempt, intent: "reauthenticate" }
-  );
+  const url = await startProviderSignIn(tenantId, parsed.data.provider, {
+    accessToken,
+    attempt,
+    intent: "reauthenticate",
+  });
 
   return url ? { attempt, url } : null;
 };

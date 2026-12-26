@@ -11,7 +11,6 @@ const parse = (fields: Record<string, string>) => {
   for (const [name, value] of Object.entries({
     expected_row_ids: JSON.stringify([FIRST_ID, SECOND_ID]),
     row_ids: JSON.stringify([SECOND_ID, FIRST_ID]),
-    tenant_id: "TENANT001",
     ...fields,
   })) {
     formData.set(name, value);
@@ -21,7 +20,6 @@ const parse = (fields: Record<string, string>) => {
     expectedIdsField: "expected_row_ids",
     failedMessage: "Could not change the order.",
     idsField: "row_ids",
-    tenantMissingMessage: "Tenant ID is missing.",
   });
 };
 
@@ -32,7 +30,6 @@ describe("parseReorderForm", () => {
       value: {
         expectedIds: [FIRST_ID, SECOND_ID],
         ids: [SECOND_ID, FIRST_ID],
-        tenantId: "TENANT001",
       },
     });
   });
@@ -54,11 +51,5 @@ describe("parseReorderForm", () => {
       message: "Could not change the order.",
       ok: false,
     });
-  });
-
-  it("names a missing tenant ID, even beside an unreadable order", () => {
-    expect(
-      parse({ row_ids: JSON.stringify(["SeedGNRAAAA1"]), tenant_id: " " })
-    ).toEqual({ message: "Tenant ID is missing.", ok: false });
   });
 });

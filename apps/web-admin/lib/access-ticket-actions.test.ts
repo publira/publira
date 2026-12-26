@@ -46,10 +46,6 @@ vi.mock("#lib/auth-session", async (importOriginal) => ({
   verifyAdminSession: mockVerifyAdminSession,
 }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
-}));
-
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
 }));
@@ -79,6 +75,8 @@ vi.mock("#lib/episode", () => ({
   listAllEpisodesForTenant: mockListAllEpisodesForTenant,
 }));
 
+const TENANT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+
 const setLocaleCookie = (value?: string) => {
   mockCookies.mockResolvedValue({
     get: (name: string) =>
@@ -90,7 +88,7 @@ const setLocaleCookie = (value?: string) => {
 
 const issueFormData = (): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("user_id", "018f0e6a-5000-7000-8000-000000000001");
   formData.set("episode_id", "018f0e6a-5000-7000-8000-000000000002");
   formData.set("expires_at", "");
@@ -122,6 +120,10 @@ beforeAll(async () => {
   await import("./access-ticket-actions");
 });
 
+beforeEach(() => {
+  setLocaleCookie("en");
+});
+
 describe("issueAccessTicketAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -142,7 +144,7 @@ describe("issueAccessTicketAction", () => {
     await issueAccessTicketAction(null, issueFormData());
 
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:access-tickets"
+      `tenant:${TENANT_ID}:access-tickets`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/access-tickets?created=1");
   });
@@ -164,7 +166,7 @@ describe("issueAccessTicketAction", () => {
     });
     // The message points at the list, which has to show that ticket.
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:access-tickets"
+      `tenant:${TENANT_ID}:access-tickets`
     );
     expect(mockRedirect).not.toHaveBeenCalled();
   });
@@ -185,6 +187,27 @@ describe("issueAccessTicketAction", () => {
       ok: false,
     });
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("a malformed tenant ID", () => {
+  it("is refused with a locale cookie set, before anything is sent", async () => {
+    vi.clearAllMocks();
+    mockGetAccessToken.mockResolvedValue("session-token");
+
+    const { issueAccessTicketInPlaceAction } =
+      await import("./access-ticket-actions");
+
+    const formData = issueFormData();
+    formData.set("tenant_id", "not-a-tenant");
+
+    await expect(
+      issueAccessTicketInPlaceAction(null, formData)
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
+    expect(mockGetTenantDisplayLocale).not.toHaveBeenCalled();
+    expect(mockGetAccessToken).not.toHaveBeenCalled();
+    expect(mockIssueAccessTicket).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });
 
@@ -212,7 +235,7 @@ describe("issueAccessTicketInPlaceAction", () => {
       ok: true,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:access-tickets"
+      `tenant:${TENANT_ID}:access-tickets`
     );
     expect(mockRedirect).not.toHaveBeenCalled();
   });
@@ -237,7 +260,7 @@ describe("issueAccessTicketInPlaceAction", () => {
 
 const revokeFormData = (ticketId: string): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("access_ticket_id", ticketId);
 
   return formData;
@@ -265,12 +288,12 @@ describe("revokeAccessTicketAction", () => {
 
     expect(result).toEqual({ message: "The ticket was revoked.", ok: true });
     expect(mockRevokeAccessTicket).toHaveBeenCalledWith(
-      "TENANT001",
+      TENANT_ID,
       ticketId,
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:access-tickets"
+      `tenant:${TENANT_ID}:access-tickets`
     );
   });
 
@@ -315,12 +338,10 @@ describe("revokeAccessTicketAction", () => {
 
 describe("listEpisodeOptionsAction", () => {
   const SERIES_ID = "018f0e6a-5000-7000-8000-000000000010";
-  const TENANT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
-    setLocaleCookie("en");
   });
 
   it("offers the series' episodes for the tenant the session is confirmed for", async () => {
@@ -339,7 +360,7 @@ describe("listEpisodeOptionsAction", () => {
       await import("./access-ticket-actions");
 
     await expect(
-      listEpisodeOptionsAction("TENANT001", SERIES_ID)
+      listEpisodeOptionsAction(TENANT_ID, SERIES_ID)
     ).resolves.toEqual({
       episodes: [
         {
@@ -350,9 +371,9 @@ describe("listEpisodeOptionsAction", () => {
       ],
       ok: true,
     });
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockListAllEpisodesForTenant).toHaveBeenCalledWith(
-      { seriesId: SERIES_ID, tenantId: "TENANT001" },
+      { seriesId: SERIES_ID, tenantId: TENANT_ID },
       "en"
     );
   });
@@ -367,7 +388,7 @@ describe("listEpisodeOptionsAction", () => {
       await import("./access-ticket-actions");
 
     await expect(
-      listEpisodeOptionsAction("TENANT001", SERIES_ID)
+      listEpisodeOptionsAction(TENANT_ID, SERIES_ID)
     ).resolves.toEqual({
       episodes: [],
       message: "The episodes could not be read.",
@@ -379,7 +400,7 @@ describe("listEpisodeOptionsAction", () => {
     const { listEpisodeOptionsAction } =
       await import("./access-ticket-actions");
 
-    const result = await listEpisodeOptionsAction("TENANT001", "SERIES001");
+    const result = await listEpisodeOptionsAction(TENANT_ID, "SERIES001");
 
     expect(result).toMatchObject({ episodes: [], ok: false });
     expect(mockVerifyAdminSession).not.toHaveBeenCalled();
@@ -436,11 +457,11 @@ describe("listEpisodeOptionsAction", () => {
     const { listEpisodeOptionsAction } =
       await import("./access-ticket-actions");
 
-    await expect(listEpisodeOptionsAction("TENANT001", SERIES_ID)).rejects.toBe(
+    await expect(listEpisodeOptionsAction(TENANT_ID, SERIES_ID)).rejects.toBe(
       loginRedirect
     );
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockListAllEpisodesForTenant).not.toHaveBeenCalled();
   });
 });

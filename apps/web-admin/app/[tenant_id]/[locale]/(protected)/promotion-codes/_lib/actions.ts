@@ -9,7 +9,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { listAllEpisodesForTenant } from "#lib/episode";
@@ -19,9 +19,7 @@ import {
   nonNegativeIntFormSchema,
   optionalRecordId,
   requiredRecordId,
-  requiredTrimmedString,
 } from "#lib/form-schemas";
-import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
@@ -51,9 +49,6 @@ const instantFormSchema = z.preprocess(
   (value) => (isFormText(value) ? value : ""),
   z.string()
 );
-
-const tenantIdSchema = (t: AdminMessageAccessor) =>
-  requiredTrimmedString(t("admin.promotion_codes.validation.tenant_missing"));
 
 /** A blank limit is no limit, which the API takes as `0`. */
 const limitsSchema = (t: AdminMessageAccessor) =>
@@ -182,7 +177,6 @@ const createSchema = (t: AdminMessageAccessor) =>
     targetKind: z.enum(PROMOTION_CODE_TARGET_KINDS, {
       error: t("admin.promotion_codes.validation.target_kind_required"),
     }),
-    tenantId: tenantIdSchema(t),
   });
 
 /** A discount the form posted that cannot be read, said beside its field. */
@@ -248,7 +242,7 @@ export const createPromotionCodeAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = createSchema(t)
@@ -270,7 +264,6 @@ export const createPromotionCodeAction = async (
         discountValue: { kind: "value", name: "discount_value" },
         targetId: { kind: "value", name: "target_id" },
         targetKind: { kind: "value", name: "target_kind" },
-        tenantId: { kind: "value", name: "tenant_id" },
       })
     );
 
@@ -278,10 +271,8 @@ export const createPromotionCodeAction = async (
     return invalidState(parsed.error, locale);
   }
 
-  const { tenantId } = parsed.data;
-
   const [discount, timeZone] = await Promise.all([
-    toDiscountValue(parsed.data, locale, t),
+    toDiscountValue({ ...parsed.data, tenantId }, locale, t),
     readTenantTimeZone(tenantId),
   ]);
 
@@ -352,21 +343,19 @@ export const updatePromotionCodeAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = limitsSchema(t)
     .extend({
       id: codeIdSchema(t),
       listToken: z.string().trim().catch(""),
-      tenantId: tenantIdSchema(t),
     })
     .safeParse(
       toFormDataInput(formData, {
         ...limitsFormFields,
         id: { kind: "value", name: "promotion_code_id" },
         listToken: { kind: "value", name: "list_token" },
-        tenantId: { kind: "value", name: "tenant_id" },
       })
     );
 
@@ -374,7 +363,7 @@ export const updatePromotionCodeAction = async (
     return invalidState(parsed.error, locale);
   }
 
-  const { id, listToken, tenantId } = parsed.data;
+  const { id, listToken } = parsed.data;
 
   const timeZone = await readTenantTimeZone(tenantId);
 
@@ -429,20 +418,18 @@ export const setPromotionCodePausedAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = z
     .object({
       id: codeIdSchema(t),
       paused: z.enum(["0", "1"]).transform((value) => value === "1"),
-      tenantId: tenantIdSchema(t),
     })
     .safeParse(
       toFormDataInput(formData, {
         id: { kind: "value", name: "promotion_code_id" },
         paused: "value",
-        tenantId: { kind: "value", name: "tenant_id" },
       })
     );
 
@@ -451,14 +438,14 @@ export const setPromotionCodePausedAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    setPromotionCodePaused(parsed.data, locale)
+    setPromotionCodePaused({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
     return result;
   }
 
-  updateTag(promotionCodesCacheTag(parsed.data.tenantId));
+  updateTag(promotionCodesCacheTag(tenantId));
 
   return {
     message: parsed.data.paused
@@ -474,20 +461,18 @@ export const deletePromotionCodeAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = z
     .object({
       id: codeIdSchema(t),
       listToken: z.string().trim().catch(""),
-      tenantId: tenantIdSchema(t),
     })
     .safeParse(
       toFormDataInput(formData, {
         id: { kind: "value", name: "promotion_code_id" },
         listToken: { kind: "value", name: "list_token" },
-        tenantId: { kind: "value", name: "tenant_id" },
       })
     );
 
@@ -496,14 +481,14 @@ export const deletePromotionCodeAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deletePromotionCode(parsed.data, locale)
+    deletePromotionCode({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
     return result;
   }
 
-  updateTag(promotionCodesCacheTag(parsed.data.tenantId));
+  updateTag(promotionCodesCacheTag(tenantId));
 
   const query = promotionCodeListQuery({ token: parsed.data.listToken });
   const separator = query === "?" ? "" : "&";
@@ -517,7 +502,6 @@ const targetOptionsSchema = (t: AdminMessageAccessor) =>
     seriesId: requiredRecordId(
       t("admin.promotion_codes.validation.series_missing")
     ),
-    tenantId: tenantIdSchema(t),
   });
 
 /**
@@ -530,7 +514,7 @@ export const listPromotionCodeTargetOptionsAction = async (input: {
   seriesId: string;
   tenantId: string;
 }): Promise<ListPromotionCodeTargetOptionsResult> => {
-  const locale = await getAdminLocale(input.tenantId);
+  const { locale, tenantId } = await getActionContext(input.tenantId);
   const t = await getMessagesFor(locale);
   const parsed = targetOptionsSchema(t).safeParse(input);
 
@@ -544,11 +528,11 @@ export const listPromotionCodeTargetOptionsAction = async (input: {
 
   // The tenant comes from the client, and the episodes are read with the
   // service credential, which answers for any tenant.
-  await verifyAdminSession(parsed.data.tenantId);
+  await verifyAdminSession(tenantId);
 
   if (parsed.data.kind === "volume") {
     const result = await listVolumes(
-      { seriesId: parsed.data.seriesId, tenantId: parsed.data.tenantId },
+      { seriesId: parsed.data.seriesId, tenantId },
       locale
     );
 
@@ -564,7 +548,7 @@ export const listPromotionCodeTargetOptionsAction = async (input: {
   }
 
   const result = await listAllEpisodesForTenant(
-    { seriesId: parsed.data.seriesId, tenantId: parsed.data.tenantId },
+    { seriesId: parsed.data.seriesId, tenantId },
     locale
   );
 

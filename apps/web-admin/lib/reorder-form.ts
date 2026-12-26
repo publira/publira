@@ -1,11 +1,7 @@
-import { toFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { z } from "zod";
 
-import {
-  jsonRecordIdArrayFormSchema,
-  requiredTrimmedString,
-} from "./form-schemas";
+import { jsonRecordIdArrayFormSchema } from "./form-schemas";
 
 export interface ReorderFormOptions {
   /** The field holding the order the list was showing. */
@@ -14,13 +10,11 @@ export interface ReorderFormOptions {
   idsField: string;
   /** Words an order that cannot be read, or that lost or gained a row. */
   failedMessage: string;
-  tenantMissingMessage: string;
 }
 
 export interface ReorderInput {
   expectedIds: string[];
   ids: string[];
-  tenantId: string;
 }
 
 export type ReorderFormResult =
@@ -39,23 +33,17 @@ export const parseReorderForm = (
     .object({
       expectedIds: jsonRecordIdArrayFormSchema,
       ids: jsonRecordIdArrayFormSchema,
-      tenantId: requiredTrimmedString(options.tenantMissingMessage),
     })
     .safeParse(
       toFormDataInput(formData, {
         expectedIds: { kind: "value", name: options.expectedIdsField },
         ids: { kind: "value", name: options.idsField },
-        tenantId: { kind: "value", name: "tenant_id" },
       })
     );
 
   if (!parsed.success) {
-    // A malformed ID carries zod's own English message, so only the tenant's
-    // message is passed on.
-    return {
-      message: toFieldErrors(parsed.error).tenantId ?? options.failedMessage,
-      ok: false,
-    };
+    // A malformed ID carries zod's own English message, so it is not passed on.
+    return { message: options.failedMessage, ok: false };
   }
 
   const { expectedIds, ids } = parsed.data;

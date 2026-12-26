@@ -7,8 +7,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
-import { tenantIdFormSchema } from "#lib/auth-input";
+import { getActionContext } from "#lib/action-messages";
 import { requireAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -34,21 +33,17 @@ const leaveFor = async (
   formData: FormData,
   intent: Extract<SignInPurpose["intent"], "link" | "link_confirm">
 ): Promise<never> => {
-  const parsed = z
-    .object({
-      provider: providerSchema,
-      tenantId: await tenantIdFormSchema(await getActionLocale(formData)),
-    })
-    .safeParse({
-      provider: formData.get("provider"),
-      tenantId: formData.get("tenant_id"),
-    });
+  const { tenantId } = await getActionContext(formData);
+
+  const parsed = z.object({ provider: providerSchema }).safeParse({
+    provider: formData.get("provider"),
+  });
 
   if (!parsed.success) {
     redirect(ACCOUNT_PATH);
   }
 
-  const { provider, tenantId } = parsed.data;
+  const { provider } = parsed.data;
   const accessToken = await requireAdminSession();
 
   const url = await startProviderSignIn(tenantId, provider, {
@@ -121,25 +116,19 @@ export const linkIdentityAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, tenantIdSchema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
-  const parsed = z
-    .object({ target: providerSchema, tenantId: tenantIdSchema })
-    .safeParse({
-      target: formData.get("target"),
-      tenantId: formData.get("tenant_id"),
-    });
+  const parsed = z.object({ target: providerSchema }).safeParse({
+    target: formData.get("target"),
+  });
 
   if (!parsed.success) {
     redirect(ACCOUNT_PATH);
   }
 
-  const { target, tenantId } = parsed.data;
+  const { target } = parsed.data;
   const password = z.string().min(1).safeParse(formData.get("password"));
 
   if (!password.success) {

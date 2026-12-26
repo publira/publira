@@ -6,6 +6,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockApproveEpisode,
   mockAssertSameOrigin,
@@ -74,16 +76,9 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -179,7 +174,7 @@ vi.mock("#lib/tenant-timezone", () => ({
 
 const layoutFormData = (fields: Record<string, string>) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("series_public_id", "SeedSERSAAA1");
   formData.set("episode_public_id", "SeedEPSDAAA1");
   formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -196,7 +191,7 @@ const endsAt = () => Temporal.Now.instant().add({ hours: 25 }).toString();
 
 const deleteFormData = (freeWindowId: string) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("free_window_id", freeWindowId);
 
   return formData;
@@ -213,7 +208,7 @@ const campaignFormData = (fields: Record<string, string>) =>
 
 const deleteCampaignPriceFormData = (campaignPriceId: string) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("campaign_price_id", campaignPriceId);
 
   return formData;
@@ -221,7 +216,7 @@ const deleteCampaignPriceFormData = (campaignPriceId: string) => {
 
 const deleteImageFormData = (imageId: string) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
   formData.set("image_id", imageId);
 
@@ -274,7 +269,7 @@ describe("episode actions", () => {
     });
     expect(mockUpdateEpisodeLayout).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
   });
 
   it("updating the layout sends the page the episode states as an index", async () => {
@@ -295,14 +290,14 @@ describe("episode actions", () => {
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
         readingDirection: "ltr",
         spreadStartIndex: 0,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+      `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?layout_updated=1"
     );
@@ -328,7 +323,7 @@ describe("episode actions", () => {
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
         readingDirection: "",
         spreadStartIndex: undefined,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -417,14 +412,14 @@ describe("episode actions", () => {
       {
         availability: "app",
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+      `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?availability_updated=1"
     );
@@ -505,14 +500,14 @@ describe("episode actions", () => {
       {
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
         purchaseAvailability: "app",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+      `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?purchase_availability_updated=1"
     );
@@ -579,7 +574,7 @@ describe("episode actions", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it("updating the publish schedule returns an error when a hidden parameter is missing", async () => {
+  it("updating the publish schedule is refused when the tenant ID is missing", async () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
     formData.set("series_public_id", "SeedSERSAAA1");
@@ -587,12 +582,9 @@ describe("episode actions", () => {
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("publish_at", "2026-06-01T10:00:00Z");
 
-    const result = await updateEpisodeScheduleAction(null, formData);
-
-    expect(result).toEqual({
-      message: "Tenant ID is missing.",
-      ok: false,
-    });
+    await expect(updateEpisodeScheduleAction(null, formData)).rejects.toThrow(
+      "tenant_id is missing or is not a tenant id"
+    );
     expect(mockUpdateEpisodePublishSchedule).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
@@ -600,7 +592,7 @@ describe("episode actions", () => {
   it("updating the publish schedule returns an error when publish_at is malformed", async () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -620,7 +612,7 @@ describe("episode actions", () => {
 
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -632,17 +624,17 @@ describe("episode actions", () => {
       {
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
         publishAt: "2099-06-01T10:00:00Z",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     // The dashboard counts drafts and scheduled episodes and lists them in its
     // publishing queue, so a new schedule changes what it shows.
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:dashboard`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+      `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?schedule_updated=1"
     );
@@ -654,7 +646,7 @@ describe("episode actions", () => {
 
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -668,11 +660,11 @@ describe("episode actions", () => {
       {
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
         publishAt: "2099-06-01T17:00:00Z",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockReadTenantTimeZone).toHaveBeenCalledWith("TENANT001");
+    expect(mockReadTenantTimeZone).toHaveBeenCalledWith(TENANT_ID);
   });
 
   // The API publishes a draft at once with a time that has passed, and leaves
@@ -683,7 +675,7 @@ describe("episode actions", () => {
 
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -695,7 +687,7 @@ describe("episode actions", () => {
       {
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
         publishAt: "2020-06-01T10:00:00Z",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -707,7 +699,7 @@ describe("episode actions", () => {
   it("updating the publish schedule rejects a date-only publish_at as malformed", async () => {
     const { updateEpisodeScheduleAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
@@ -730,7 +722,7 @@ describe("episode actions", () => {
   it("reordering images refuses an order holding something other than an image id", async () => {
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set(
       "ordered_image_ids",
@@ -747,7 +739,7 @@ describe("episode actions", () => {
   it("reordering images returns an error for invalid ordered_image_ids", async () => {
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("ordered_image_ids", "not-json");
 
@@ -765,7 +757,7 @@ describe("episode actions", () => {
 
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("ordered_image_ids", JSON.stringify(imageIds));
 
@@ -775,19 +767,22 @@ describe("episode actions", () => {
       {
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
         imageIds: [...imageIds],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+      `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(result).toEqual({ ok: true });
   });
 
   it.each([
-    [true, ["tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"]],
+    [
+      true,
+      [`tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`],
+    ],
     [false, []],
   ])(
     "refusing an order of the images clears the episode's tag only when the pages changed (%s)",
@@ -801,7 +796,7 @@ describe("episode actions", () => {
 
       const { reorderEpisodeImagesAction } = await import("./actions");
       const formData = new FormData();
-      formData.set("tenant_id", "TENANT001");
+      formData.set("tenant_id", TENANT_ID);
       formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
       formData.set("ordered_image_ids", JSON.stringify(imageIds));
 
@@ -826,13 +821,13 @@ describe("episode actions", () => {
       {
         creatorCredits: [],
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+      `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
     );
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?credits_updated=1"
@@ -850,15 +845,19 @@ describe("episode actions", () => {
       expect(mockSubmitEpisodeForReview).toHaveBeenCalledWith(
         {
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
       // The dashboard and the episode list mark what waits on review.
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+        `tenant:${TENANT_ID}:dashboard`
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:episodes`
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
       );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?review_submitted=1"
@@ -899,13 +898,17 @@ describe("episode actions", () => {
         {
           comment: "Looks good.",
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
       expect(mockReturnEpisode).not.toHaveBeenCalled();
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:dashboard`
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:episodes`
+      );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?review_approved=1"
       );
@@ -941,7 +944,7 @@ describe("episode actions", () => {
         {
           comment: "Fix page 3.",
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
@@ -1007,12 +1010,12 @@ describe("episode actions", () => {
           endsAt: end,
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
           startsAt: start,
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episode-free-windows"
+        `tenant:${TENANT_ID}:episode-free-windows`
       );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?free_window_created=1"
@@ -1076,12 +1079,12 @@ describe("episode actions", () => {
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
           price: 300,
           startsAt: start,
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episode-campaign-prices"
+        `tenant:${TENANT_ID}:episode-campaign-prices`
       );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?campaign_price_created=1"
@@ -1171,20 +1174,24 @@ describe("episode actions", () => {
       expect(mockUpdateEpisodeTitle).toHaveBeenCalledWith(
         {
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
           title: "Episode 1 — Morning",
         },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+        `tenant:${TENANT_ID}:episodes`
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
       );
       // The access ticket and purchase lists name the episode each row opens.
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:access-tickets"
+        `tenant:${TENANT_ID}:access-tickets`
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:purchases`
+      );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?title_updated=1"
       );
@@ -1241,7 +1248,7 @@ describe("episode actions", () => {
       expect(mockUpdateEpisodeTitle).toHaveBeenCalledWith(
         {
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
           title: "Episode 1 — Morning",
           translationLocale: "en",
         },
@@ -1281,19 +1288,23 @@ describe("episode actions", () => {
       expect(mockDeleteEpisodeTranslation).toHaveBeenCalledWith(
         {
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
           translationLocale: "en",
         },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+        `tenant:${TENANT_ID}:episodes`
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:access-tickets"
+        `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:access-tickets`
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:purchases`
+      );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?translation_deleted=1"
       );
@@ -1364,13 +1375,15 @@ describe("episode actions", () => {
           readingPeriodHours: 72,
           rentalPeriodHours: 0,
           rentalPrice: 0,
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+        `tenant:${TENANT_ID}:episodes`
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
       );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?pricing_updated=1"
@@ -1674,13 +1687,15 @@ describe("episode actions", () => {
         {
           episodeId: "018f0e6a-4000-7000-8000-000000000001",
           imageId: "018f0e6a-5000-7000-8000-000000000001",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
+        `tenant:${TENANT_ID}:episodes`
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:episodes:018f0e6a-4000-7000-8000-000000000001`
       );
       expect(result).toEqual({ message: "Page deleted.", ok: true });
     });
@@ -1737,12 +1752,12 @@ describe("episode actions", () => {
       expect(mockDeleteEpisodeFreeWindow).toHaveBeenCalledWith(
         {
           freeWindowId: "018f0e6a-4000-7000-8000-0000000000f1",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episode-free-windows"
+        `tenant:${TENANT_ID}:episode-free-windows`
       );
       expect(result).toEqual({
         message: "Free reading period deleted.",
@@ -1764,7 +1779,7 @@ describe("episode actions", () => {
       );
 
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episode-free-windows"
+        `tenant:${TENANT_ID}:episode-free-windows`
       );
       expect(result).toEqual({
         message: "This free reading period has already been deleted.",
@@ -1822,12 +1837,12 @@ describe("episode actions", () => {
       expect(mockDeleteEpisodeCampaignPrice).toHaveBeenCalledWith(
         {
           campaignPriceId: "018f0e6a-4000-7000-8000-0000000000c1",
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episode-campaign-prices"
+        `tenant:${TENANT_ID}:episode-campaign-prices`
       );
       expect(result).toEqual({ message: "Campaign price deleted.", ok: true });
     });
@@ -1846,7 +1861,7 @@ describe("episode actions", () => {
       );
 
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:TENANT001:episode-campaign-prices"
+        `tenant:${TENANT_ID}:episode-campaign-prices`
       );
       expect(result).toEqual({
         message: "This campaign price has already been deleted.",
@@ -1914,7 +1929,7 @@ describe("episode eye-catch actions", () => {
 
   const eyeCatchFormData = (fields: Record<string, string | File>) => {
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("episode_id", episodeId);
 
     for (const [name, value] of Object.entries(fields)) {
@@ -1955,14 +1970,16 @@ describe("episode eye-catch actions", () => {
           episodeId,
           imageContentType: "image/png",
           imageData: new Uint8Array([1, 2, 3]),
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         },
         "en"
       );
       expect(mockDeleteEpisodeEyeCatchImage).not.toHaveBeenCalled();
-      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        `tenant:TENANT001:episodes:${episodeId}`
+        `tenant:${TENANT_ID}:episodes`
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:episodes:${episodeId}`
       );
     });
 
@@ -1980,12 +1997,12 @@ describe("episode eye-catch actions", () => {
 
       expect(result).toEqual({ message: "Cover image updated.", ok: true });
       expect(mockDeleteEpisodeEyeCatchImage).toHaveBeenCalledWith(
-        { episodeId, tenantId: "TENANT001" },
+        { episodeId, tenantId: TENANT_ID },
         "en"
       );
       expect(mockUploadEpisodeEyeCatchImage).not.toHaveBeenCalled();
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        `tenant:TENANT001:episodes:${episodeId}`
+        `tenant:${TENANT_ID}:episodes:${episodeId}`
       );
     });
 
@@ -2113,13 +2130,13 @@ describe("episode eye-catch actions", () => {
           crop: undefined,
           imageContentType: "image/png",
           imageData: new Uint8Array([1, 2, 3]),
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
           variantType: "landscape",
         },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        `tenant:TENANT001:episodes:${episodeId}`
+        `tenant:${TENANT_ID}:episodes:${episodeId}`
       );
     });
 
@@ -2255,14 +2272,14 @@ describe("renewEpisodePreviewUrlsAction", () => {
 
     await expect(
       renewEpisodePreviewUrlsAction(
-        "TENANT001",
+        TENANT_ID,
         "018f0e6a-4000-7000-8000-000000000001"
       )
     ).resolves.toEqual({ IMG001: "/images/episodes/IMG001?t=fresh" });
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockRenewEpisodeImageUrls).toHaveBeenCalledWith({
       episodeId: "018f0e6a-4000-7000-8000-000000000001",
-      tenantId: "TENANT001",
+      tenantId: TENANT_ID,
     });
   });
 
@@ -2273,11 +2290,11 @@ describe("renewEpisodePreviewUrlsAction", () => {
 
     await expect(
       renewEpisodePreviewUrlsAction(
-        "TENANT001",
+        TENANT_ID,
         "018f0e6a-4000-7000-8000-000000000001"
       )
     ).rejects.toBe(loginRedirect);
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockRenewEpisodeImageUrls).not.toHaveBeenCalled();
   });
 
@@ -2285,7 +2302,7 @@ describe("renewEpisodePreviewUrlsAction", () => {
     const { renewEpisodePreviewUrlsAction } = await import("./actions");
 
     await expect(
-      renewEpisodePreviewUrlsAction("TENANT001", "SeedEPSDAAA1")
+      renewEpisodePreviewUrlsAction(TENANT_ID, "SeedEPSDAAA1")
     ).resolves.toEqual({});
     expect(mockRenewEpisodeImageUrls).not.toHaveBeenCalled();
   });
@@ -2296,7 +2313,7 @@ describe("renewEpisodePreviewUrlsAction", () => {
 
     await expect(
       renewEpisodePreviewUrlsAction(
-        "TENANT001",
+        TENANT_ID,
         "018f0e6a-4000-7000-8000-000000000001"
       )
     ).resolves.toEqual({});
@@ -2390,18 +2407,18 @@ describe("deleteEpisodeAction", () => {
     await deleteEpisodeAction(null, deleteEpisodeFormData("Chapter 1"));
 
     expect(mockDeleteEpisode).toHaveBeenCalledWith(
-      { episodeId, tenantId: "TENANT001" },
+      { episodeId, tenantId: TENANT_ID },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:episodes`);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:TENANT001:episodes:${episodeId}`
+      `tenant:${TENANT_ID}:episodes:${episodeId}`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:TENANT001:volumes:${seriesId}`
+      `tenant:${TENANT_ID}:volumes:${seriesId}`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:promotion-codes"
+      `tenant:${TENANT_ID}:promotion-codes`
     );
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes?deleted=1"
@@ -2587,7 +2604,7 @@ describe("an operator the tenant turns away", () => {
       loginRedirect
     );
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
 
     for (const call of [
       mockGetEpisode,

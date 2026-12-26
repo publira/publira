@@ -4,9 +4,8 @@ import type { Locale } from "@publira/i18n";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { z } from "zod";
 
+import { getActionContext } from "./action-messages";
 import { redirectToLoginIfSessionRejected } from "./auth-session";
-import { requiredTrimmedString } from "./form-schemas";
-import { getAdminLocale } from "./locale";
 import { getMessagesFor } from "./messages";
 import { listReaders } from "./reader";
 import type { ListReaderOptionsResult } from "./reader-options";
@@ -31,9 +30,6 @@ const listReaderOptionsSchema = async (locale: Locale) => {
           count: READER_QUERY_MAX_LENGTH,
         })
       ),
-    tenantId: requiredTrimmedString(
-      t("admin.reader_picker.validation.tenant_missing")
-    ),
   });
 };
 
@@ -44,15 +40,15 @@ const listReaderOptionsSchema = async (locale: Locale) => {
  * what a reader did whatever state their account is in now.
  */
 export const listReaderOptionsAction = async (
-  tenantId: string,
+  tenantIdInput: string,
   query: string,
   everyStatus = false
 ): Promise<ListReaderOptionsResult> => {
   // This Server Action only reads reader options; the same-origin check
   // applies to mutations.
-  const locale = await getAdminLocale(tenantId);
+  const { locale, tenantId } = await getActionContext(tenantIdInput);
   const schema = await listReaderOptionsSchema(locale);
-  const parsed = schema.safeParse({ everyStatus, query, tenantId });
+  const parsed = schema.safeParse({ everyStatus, query });
 
   if (!parsed.success) {
     return {
@@ -62,7 +58,7 @@ export const listReaderOptionsAction = async (
     };
   }
 
-  const result = await listReaders(parsed.data.tenantId, locale, {
+  const result = await listReaders(tenantId, locale, {
     limit: READER_OPTION_LIMIT,
     query: parsed.data.query,
     status: parsed.data.everyStatus ? "" : "active",

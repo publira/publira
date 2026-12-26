@@ -54,9 +54,9 @@ describe("listReaderOptionsAction", () => {
   it("searches the active readers with the trimmed query", async () => {
     const { listReaderOptionsAction } = await import("./reader-options-action");
 
-    await listReaderOptionsAction("TENANT001", "  one  ");
+    await listReaderOptionsAction(TENANT_ID, "  one  ");
 
-    expect(mockListReaders).toHaveBeenCalledWith("TENANT001", "en", {
+    expect(mockListReaders).toHaveBeenCalledWith(TENANT_ID, "en", {
       limit: 20,
       query: "one",
       status: "active",
@@ -79,7 +79,7 @@ describe("listReaderOptionsAction", () => {
 
     const { listReaderOptionsAction } = await import("./reader-options-action");
 
-    expect(await listReaderOptionsAction("TENANT001", "one")).toEqual({
+    expect(await listReaderOptionsAction(TENANT_ID, "one")).toEqual({
       ok: true,
       readers: [
         {
@@ -95,9 +95,9 @@ describe("listReaderOptionsAction", () => {
   it("searches readers in every state for a picker that asks for them", async () => {
     const { listReaderOptionsAction } = await import("./reader-options-action");
 
-    await listReaderOptionsAction("TENANT001", "one", true);
+    await listReaderOptionsAction(TENANT_ID, "one", true);
 
-    expect(mockListReaders).toHaveBeenCalledWith("TENANT001", "en", {
+    expect(mockListReaders).toHaveBeenCalledWith(TENANT_ID, "en", {
       limit: 20,
       query: "one",
       status: "",
@@ -107,7 +107,7 @@ describe("listReaderOptionsAction", () => {
   it("refuses a query longer than an email address before it is searched", async () => {
     const { listReaderOptionsAction } = await import("./reader-options-action");
 
-    const result = await listReaderOptionsAction("TENANT001", "a".repeat(255));
+    const result = await listReaderOptionsAction(TENANT_ID, "a".repeat(255));
 
     expect(result).toEqual({
       message: "Shorten the search to 254 characters or fewer.",
@@ -121,7 +121,7 @@ describe("listReaderOptionsAction", () => {
     const { listReaderOptionsAction } = await import("./reader-options-action");
 
     const result = await listReaderOptionsAction(
-      "TENANT001",
+      TENANT_ID,
       // SAFETY: deliberately not a string. A Server Action's arguments come
       // from the client unchecked, and this is what its check has to refuse.
       42 as never

@@ -50,8 +50,8 @@ vi.mock("#lib/auth-session", () => ({
   withAdminSessionReauth: <T>(run: () => Promise<T>) => run(),
 }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/identities", async (importOriginal) => {

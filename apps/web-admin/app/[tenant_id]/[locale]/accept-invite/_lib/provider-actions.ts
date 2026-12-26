@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
-import { inviteTokenFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import { getActionContext } from "#lib/action-messages";
+import { inviteTokenFormSchema } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { startProviderSignIn } from "#lib/provider-sign-in";
 import { invitationNoticePath } from "#lib/sign-in-notice";
@@ -16,17 +16,15 @@ export const startProviderAcceptAction = async (
 ): Promise<void> => {
   await assertSameOrigin();
 
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const parsed = z
     .object({
       provider: z.enum(CONSOLE_SIGN_IN_PROVIDERS),
-      tenantId: await tenantIdFormSchema(locale),
       token: await inviteTokenFormSchema(locale),
     })
     .safeParse({
       provider: formData.get("provider"),
-      tenantId: formData.get("tenant_id"),
       token: formData.get("token"),
     });
 
@@ -34,7 +32,7 @@ export const startProviderAcceptAction = async (
     redirect("/accept-invite");
   }
 
-  const { provider, tenantId, token } = parsed.data;
+  const { provider, token } = parsed.data;
 
   const url = await startProviderSignIn(tenantId, provider, {
     intent: "accept_invite",

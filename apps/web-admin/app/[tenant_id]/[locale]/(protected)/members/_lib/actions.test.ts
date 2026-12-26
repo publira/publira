@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCancelInvitation,
@@ -33,8 +35,8 @@ vi.mock("next/headers", async () => {
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -56,7 +58,7 @@ vi.mock("#lib/tenant-members", () => ({
 
 const formData = (fields: Record<string, string>): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
 
   for (const [name, value] of Object.entries(fields)) {
     data.set(name, value);
@@ -98,12 +100,12 @@ describe("createTenantAdminInvitationAction", () => {
       {
         email: "new-editor@example.com",
         role: "tenant_editor",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:admin-invitations"
+      `tenant:${TENANT_ID}:admin-invitations`
     );
   });
 
@@ -126,7 +128,7 @@ describe("createTenantAdminInvitationAction", () => {
         "reader@example.com already has an account in this tenant and is now an auditor. No invitation email was sent.",
       ok: true,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:members");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:members`);
   });
 
   it("refuses an address that is not one", async () => {
@@ -208,12 +210,12 @@ describe("updateTenantMemberRoleAction", () => {
     expect(mockUpdateRole).toHaveBeenCalledWith(
       {
         role: "tenant_auditor",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         userId: "018f0e6a-3000-7000-8000-000000000001",
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:members");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:members`);
   });
 });
 
@@ -231,7 +233,7 @@ describe("removeTenantMemberAction", () => {
     );
 
     expect(result).toEqual({ message: "Member removed.", ok: true });
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:members");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:members`);
   });
 
   it("sends no request for a member ID that is not a UUID", async () => {
@@ -264,11 +266,11 @@ describe("resendTenantAdminInvitationAction", () => {
       ok: true,
     });
     expect(mockResendInvitation).toHaveBeenCalledWith(
-      { invitationId, tenantId: "TENANT001" },
+      { invitationId, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:admin-invitations"
+      `tenant:${TENANT_ID}:admin-invitations`
     );
   });
 
@@ -318,11 +320,11 @@ describe("cancelTenantAdminInvitationAction", () => {
 
     expect(result).toEqual({ message: "Invitation canceled.", ok: true });
     expect(mockCancelInvitation).toHaveBeenCalledWith(
-      { invitationId, tenantId: "TENANT001" },
+      { invitationId, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:admin-invitations"
+      `tenant:${TENANT_ID}:admin-invitations`
     );
   });
 

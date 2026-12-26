@@ -6,6 +6,8 @@ import {
 } from "#lib/auth-session.testing";
 import type * as CoinsModule from "#lib/coins";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCreateCoinPack,
@@ -38,8 +40,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -75,7 +77,7 @@ const PACK_TWO = "018f0e6a-6000-7000-8000-0000000000d2";
 
 const formData = (fields: Record<string, string>) => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
 
   for (const [name, value] of Object.entries(fields)) {
     data.set(name, value);
@@ -154,11 +156,11 @@ describe("coin settings actions", () => {
           selling: true,
           termsUrl: "https://example.com/terms",
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:coins");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:coins`);
   });
 
   it("refuses a save without the name in the default language, naming that field", async () => {
@@ -279,11 +281,11 @@ describe("coin settings actions", () => {
           price: 1000,
           sortOrder: 5,
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:coins");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:coins`);
   });
 
   it("refuses a pack that would be free", async () => {
@@ -335,7 +337,7 @@ describe("coin settings actions", () => {
           price: 500,
           sortOrder: 3,
         }),
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -364,11 +366,11 @@ describe("coin settings actions", () => {
       {
         expectedIds: [PACK_ONE, PACK_TWO],
         ids: [PACK_TWO, PACK_ONE],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:coins");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:coins`);
   });
 
   it("refuses a pack order that does not match the one it replaces before anything is sent", async () => {

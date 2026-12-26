@@ -7,13 +7,12 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { confirmAdminPasswordReset } from "#lib/auth";
 import {
   authTokenFormSchema,
   newPasswordFormSchema,
   passwordFormSchema,
-  tenantIdFormSchema,
 } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { getMessagesFor } from "#lib/messages";
@@ -35,7 +34,6 @@ const confirmPasswordFormSchema = async (locale: Locale) => {
     .object({
       confirmPassword: await passwordFormSchema(locale),
       password: await newPasswordFormSchema(locale),
-      tenantId: await tenantIdFormSchema(locale),
       token: await authTokenFormSchema(locale),
     })
     .refine((value) => value.password === value.confirmPassword, {
@@ -56,13 +54,11 @@ export const confirmPasswordAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const input = toFormDataInput(formData, {
     confirmPassword: { kind: "value", name: "confirm_password" },
     password: "value",
-    tenantId: { kind: "value", name: "tenant_id" },
     token: "value",
   });
 
@@ -71,22 +67,18 @@ export const confirmPasswordAction = async (
 
   if (!parsed.success) {
     const token = await tokenOrEmpty(locale, input.token);
-    const tenantIdResultSchema = await tenantIdFormSchema(locale);
-    const tenantIdResult = tenantIdResultSchema.safeParse(input.tenantId);
 
     if (!token) {
       redirect(buildFailurePath("invalid"));
     }
 
     return {
-      message: tenantIdResult.success
-        ? toFormErrorMessage(parsed.error, { locale })
-        : t("admin.auth.errors.tenant_missing"),
+      message: toFormErrorMessage(parsed.error, { locale }),
       ok: false,
     };
   }
 
-  const { password, tenantId, token } = parsed.data;
+  const { password, token } = parsed.data;
 
   const result = await confirmAdminPasswordReset(
     tenantId,
