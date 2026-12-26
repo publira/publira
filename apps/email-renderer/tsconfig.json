@@ -1,5 +1,5 @@
 {
-  "extends": "@publira/tsconfig/library.json",
+  "extends": "@publira/tsconfig/base.json",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
