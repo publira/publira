@@ -78,7 +78,7 @@ func TestRunOnceAnnouncesTheEpisodesAddedWhileTheSeriesWasPrivate(t *testing.T) 
 
 	// A delivery of the console's event while the series is private reaches
 	// nobody, and leaves what the episode owes where the publication put it.
-	handler := outbox.NewEpisodePublishedNotificationHandler(outbox.EpisodePublishedNotificationHandlerConfig{DB: pg.OpenOutboxDB(t)})
+	handler := outbox.NewEpisodePublishedNotificationHandler(outbox.HandlerConfig{DB: pg.OpenOutboxDB(t)})
 	if err := handler(ctx, consolePublicationEvent(t, tenant.ID, added.ID)); err != nil {
 		t.Fatalf("console publication handler: %v", err)
 	}

@@ -32,7 +32,7 @@ func TestMemberPushNotificationSendsOneMessagePerDevice(t *testing.T) {
 	}}
 	sender := &stubPushSender{}
 
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, defaultMemberPushPaging)
 	if err := handler(context.Background(), memberPushEvent(t, tenantID, "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestAnnouncementPushShowsEachReadersTitleAndOpensTheAnnouncement(t *testing
 	}}
 	fcm := &stubPushSender{}
 	web := &stubWebPushSender{}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: fcm, WebSender: web}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: fcm, WebPushSender: web}, queries, defaultMemberPushPaging)
 
 	payload, err := json.Marshal(MemberPushNotificationPayload{
 		TenantID:         tenantID.String(),
@@ -165,7 +165,7 @@ func TestMemberPushNotificationSendsWebPushAndDeletesGoneEndpoint(t *testing.T) 
 		Endpoint: sql.NullString{String: endpoint, Valid: true}, P256dh: sql.NullString{String: "p256dh", Valid: true}, Auth: sql.NullString{String: "auth", Valid: true},
 	}}}
 	sender := &stubWebPushSender{err: push.ErrEndpointGone}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{WebSender: sender}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{WebPushSender: sender}, queries, defaultMemberPushPaging)
 	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -197,7 +197,7 @@ func TestMemberPushNotificationSkipsMobileDevicesOfATenantWithoutFCM(t *testing.
 		"token-b": fcmsettings.ErrNotConfigured,
 	}}
 	webSender := &stubWebPushSender{}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender, WebSender: webSender}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender, WebPushSender: webSender}, queries, defaultMemberPushPaging)
 	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -216,7 +216,7 @@ func TestMemberPushNotificationCompletesWhenTheTenantHasNoFCM(t *testing.T) {
 		{NotificationID: uuid.New(), UserID: uuid.New(), Token: "token-a", Platform: "android"},
 	}}
 	sender := &stubPushSender{errs: map[string]error{"token-a": fcmsettings.ErrNotConfigured}}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, defaultMemberPushPaging)
 	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -234,7 +234,7 @@ func TestMemberPushNotificationSkipsATypeThatIsNotPushed(t *testing.T) {
 			queries := &stubPushDeviceQuerier{}
 			sender := &stubPushSender{}
 
-			handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, defaultMemberPushPaging)
+			handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, defaultMemberPushPaging)
 			event := memberPushEvent(t, uuid.New(), notificationType)
 			if err := handler(context.Background(), event); err != nil {
 				t.Fatalf("handler: %v", err)
@@ -257,7 +257,7 @@ func TestMemberPushNotificationDeletesARevokedToken(t *testing.T) {
 	}}
 	sender := &stubPushSender{errs: map[string]error{"revoked": push.ErrTokenGone}}
 
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, defaultMemberPushPaging)
 	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -301,7 +301,7 @@ func TestMemberPushNotificationDeletesARegistrationOfAnotherProject(t *testing.T
 	}
 	queries := &stubPushDeviceQuerier{devices: androidDevices("old-project", "new-project")}
 
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: fcmClientSender{client: client}}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: fcmClientSender{client: client}}, queries, defaultMemberPushPaging)
 	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -321,7 +321,7 @@ func TestMemberPushNotificationRetriesWhenNothingWasDelivered(t *testing.T) {
 		"token-b": errors.New("fcm is unavailable"),
 	}}
 
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, defaultMemberPushPaging)
 	err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published"))
 	if err == nil {
 		t.Fatal("handler error = nil, want an error")
@@ -345,7 +345,7 @@ func TestMemberPushNotificationCompletesWhenSomeDevicesTookIt(t *testing.T) {
 	}}
 	sender := &stubPushSender{errs: map[string]error{"token-b": errors.New("fcm rate limit")}}
 
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, defaultMemberPushPaging)
 	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -366,7 +366,7 @@ func TestMemberPushNotificationCompletesWhenOnlyARevokedTokenFailed(t *testing.T
 		"token-b": errors.New("fcm rate limit"),
 	}}
 
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, defaultMemberPushPaging)
 	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -380,7 +380,7 @@ func TestMemberPushNotificationPagesThroughEveryDevice(t *testing.T) {
 	sender := &stubPushSender{}
 	tenantID := uuid.New()
 
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, testMemberPushPaging(2))
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, testMemberPushPaging(2))
 	if err := handler(context.Background(), memberPushEvent(t, tenantID, "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -404,7 +404,7 @@ func TestMemberPushNotificationResumesAcrossJobs(t *testing.T) {
 	tokens := []string{"token-1", "token-2", "token-3", "token-4", "token-5"}
 	queries := &stubPushDeviceQuerier{devices: androidDevices(tokens...)}
 	sender := &stubPushSender{}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, testMemberPushPaging(2))
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, testMemberPushPaging(2))
 
 	event := memberPushEvent(t, uuid.New(), "episode_published")
 	runs := 0
@@ -438,7 +438,7 @@ func TestMemberPushNotificationResumesAcrossJobs(t *testing.T) {
 func TestMemberPushNotificationRetryStartsAfterTheDevicesAlreadyReached(t *testing.T) {
 	queries := &stubPushDeviceQuerier{devices: androidDevices("token-1", "token-2", "token-3", "token-4")}
 	sender := &stubPushSender{}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, testMemberPushPaging(2))
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, testMemberPushPaging(2))
 	event := memberPushEvent(t, uuid.New(), "episode_published")
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -474,7 +474,7 @@ func TestMemberPushNotificationSendsAPageConcurrently(t *testing.T) {
 	const pageSize = 4
 	queries := &stubPushDeviceQuerier{devices: androidDevices("token-1", "token-2", "token-3", "token-4")}
 	sender := &barrierPushSender{want: pageSize, arrived: make(chan struct{})}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, memberPushPaging{
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, memberPushPaging{
 		pageSize:    pageSize,
 		sendTimeout: 5 * time.Second,
 	})
@@ -494,7 +494,7 @@ func TestMemberPushNotificationSplitsOneReadersDevicesAcrossPages(t *testing.T) 
 		{NotificationID: uuid.New(), UserID: reader, Token: "token-c", Platform: "android"},
 	}}
 	sender := &stubPushSender{}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, testMemberPushPaging(2))
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, testMemberPushPaging(2))
 
 	if err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published")); err != nil {
 		t.Fatalf("handler: %v", err)
@@ -506,7 +506,7 @@ func TestMemberPushNotificationSplitsOneReadersDevicesAcrossPages(t *testing.T) 
 
 func TestMemberPushNotificationRejectsAnUnreadableCursor(t *testing.T) {
 	queries := &stubPushDeviceQuerier{devices: androidDevices("token-1")}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: &stubPushSender{}}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: &stubPushSender{}}, queries, defaultMemberPushPaging)
 
 	event := memberPushEvent(t, uuid.New(), "episode_published")
 	event.ProgressCursor = sql.NullString{String: "token-1", Valid: true}
@@ -517,7 +517,7 @@ func TestMemberPushNotificationRejectsAnUnreadableCursor(t *testing.T) {
 
 func TestMemberPushNotificationRejectsAPayloadNamingAnotherTenant(t *testing.T) {
 	queries := &stubPushDeviceQuerier{}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: &stubPushSender{}}, queries, defaultMemberPushPaging)
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: &stubPushSender{}}, queries, defaultMemberPushPaging)
 
 	event := memberPushEvent(t, uuid.New(), "episode_published")
 	event.TenantID = uuid.NullUUID{UUID: uuid.New(), Valid: true}
@@ -532,7 +532,7 @@ func TestMemberPushNotificationRejectsAPayloadNamingAnotherTenant(t *testing.T) 
 func TestMemberPushNotificationStopsWhenAnotherRunTookTheClaim(t *testing.T) {
 	queries := &stubPushDeviceQuerier{devices: androidDevices("token-1", "token-2", "token-3"), claimLost: true}
 	sender := &stubPushSender{}
-	handler := newMemberPushNotificationHandler(PushHandlerConfig{Sender: sender}, queries, testMemberPushPaging(2))
+	handler := newMemberPushNotificationHandler(HandlerConfig{PushSender: sender}, queries, testMemberPushPaging(2))
 
 	err := handler(context.Background(), memberPushEvent(t, uuid.New(), "episode_published"))
 	if err == nil || IsPermanent(err) || errors.Is(err, ErrResume) {

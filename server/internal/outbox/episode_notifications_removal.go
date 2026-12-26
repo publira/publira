@@ -87,12 +87,6 @@ func QueueEpisodeNotificationsRemoval(ctx context.Context, q outboxevent.Inserte
 	return nil
 }
 
-// NotificationRemovalHandlerConfig is what the worker resolves once at startup
-// for the notification removal handler.
-type NotificationRemovalHandlerConfig struct {
-	DB *sql.DB
-}
-
 // notificationRemover is the deletes the handler runs, named so a test can
 // drive it without a database behind it.
 type notificationRemover interface {
@@ -106,7 +100,8 @@ type notificationRemover interface {
 //
 // Deleting what is already gone deletes nothing, so a redelivered event
 // completes as the first one did.
-func NewEpisodeNotificationsRemovalHandler(cfg NotificationRemovalHandlerConfig) Handler {
+func NewEpisodeNotificationsRemovalHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	if cfg.DB == nil {
 		// [Blocked] rather than [Permanent]: an operator restarting the worker
 		// with a database makes the event deliverable, and it waits for that

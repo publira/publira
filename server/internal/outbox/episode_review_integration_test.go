@@ -96,7 +96,7 @@ func (e episodeReviewReturnedEnv) handler(mailer *recordingMailer) outbox.Handle
 }
 
 func (e episodeReviewReturnedEnv) handlerLogging(mailer *recordingMailer, logger *slog.Logger) outbox.Handler {
-	return outbox.NewEpisodeReviewReturnedNotificationHandler(outbox.EmailHandlerConfig{
+	return outbox.NewEpisodeReviewReturnedNotificationHandler(outbox.HandlerConfig{
 		DB: e.pg.DB, Encryptor: e.encryptor, Logger: logger, Mailer: mailer,
 	})
 }

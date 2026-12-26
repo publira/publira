@@ -52,10 +52,10 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerAcknowledgesTheSubscriptionOnce
 
 	// The worker drains as publira_outbox, so the credentials are read through
 	// the grants that role holds.
-	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	event := acknowledgeEvent(t, tenantID)
 	if err := handler(context.Background(), event); err != nil {
@@ -81,10 +81,10 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerLeavesASubscriptionTheAppAcknow
 	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
 	play.AcknowledgeInApp(consumePackageName, acknowledgeToken)
 
-	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	if err := handler(context.Background(), acknowledgeEvent(t, tenantID)); err != nil {
 		t.Fatalf("handler: %v", err)
@@ -105,10 +105,10 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerAcknowledgesThroughAStoreSwitch
 	play := googleplaytest.NewServer(t)
 	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
 
-	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	if err := handler(context.Background(), acknowledgeEvent(t, tenantID)); err != nil {
 		t.Fatalf("handler: %v", err)
@@ -130,10 +130,10 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerWaitsWhileTheStoreHasNoKey(t *t
 	play := googleplaytest.NewServer(t)
 	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
 
-	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	event := acknowledgeEvent(t, tenantID)
 	err := handler(context.Background(), event)
@@ -156,10 +156,10 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerDropsASubscriptionGooglePlayDoe
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
 
-	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	if err := handler(context.Background(), acknowledgeEvent(t, tenantID)); !outbox.IsPermanent(err) {
 		t.Fatalf("handler error = %v, want a permanent error", err)
@@ -179,10 +179,10 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerRefusesAPayloadOfAnotherTenant(
 	play := googleplaytest.NewServer(t)
 	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
 
-	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	for name, eventTenant := range map[string]uuid.NullUUID{
 		"event of another tenant": {UUID: otherTenantID, Valid: true},
@@ -213,10 +213,10 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerRetriesThroughAnOutage(t *testi
 	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
 	play.FailReads(http.StatusServiceUnavailable)
 
-	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	assertRetryable(t, handler(context.Background(), acknowledgeEvent(t, tenantID)))
 	if got := play.Acknowledgments(consumePackageName, acknowledgeToken); got != 0 {
@@ -236,10 +236,10 @@ func TestGooglePlaySubscriptionAcknowledgeHandlerDropsASubscriptionGoneBeforeThe
 	play.PutSubscription(t, consumePackageName, acknowledgeToken, googleplaytest.SubscriptionActive, acknowledgeProductID, uuid.NewString(), time.Now().Add(30*24*time.Hour))
 	play.FailSettlements(http.StatusNotFound)
 
-	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlaySubscriptionAcknowledgeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	if err := handler(context.Background(), acknowledgeEvent(t, tenantID)); !outbox.IsPermanent(err) {
 		t.Fatalf("handler error = %v, want a permanent error", err)

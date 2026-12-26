@@ -47,7 +47,7 @@ func TestEpisodePublishedNotificationReachesTheFollowersInTheDatabase(t *testing
 		t.Fatalf("follow creator: %v", err)
 	}
 
-	handler := NewEpisodePublishedNotificationHandler(EpisodePublishedNotificationHandlerConfig{DB: pg.DB})
+	handler := NewEpisodePublishedNotificationHandler(HandlerConfig{DB: pg.DB})
 	for _, episodeID := range []uuid.UUID{published.ID, draft.ID} {
 		if err := handler(ctx, episodePublishedEvent(t, tenant.ID, episodeID)); err != nil {
 			t.Fatalf("handler for %s: %v", episodeID, err)
@@ -177,7 +177,7 @@ func TestEpisodePublishedNotificationReachesNobodyWhileReadersCannotOpenTheEpiso
 			t.Fatalf("follow series: %v", err)
 		}
 	}
-	handler := NewEpisodePublishedNotificationHandler(EpisodePublishedNotificationHandlerConfig{DB: pg.DB})
+	handler := NewEpisodePublishedNotificationHandler(HandlerConfig{DB: pg.DB})
 	for _, episodeID := range episodes {
 		pg.SeedEpisodeCreator(t, tenant.ID, episodeID, creator.ID, "")
 		if _, err := pg.DB.ExecContext(ctx, "INSERT INTO episode_follows (tenant_id, user_id, episode_id) VALUES ($1, $2, $3)", tenant.ID, episodeFollower.ID, episodeID); err != nil {
@@ -222,7 +222,7 @@ func TestEpisodePublishedNotificationIsFiledForTheSurfacesTheEpisodeIsShownOn(t 
 		t.Fatalf("follow series: %v", err)
 	}
 
-	handler := NewEpisodePublishedNotificationHandler(EpisodePublishedNotificationHandlerConfig{DB: pg.DB})
+	handler := NewEpisodePublishedNotificationHandler(HandlerConfig{DB: pg.DB})
 	for i, tc := range []struct {
 		availability string
 		want         string

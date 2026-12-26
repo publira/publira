@@ -43,7 +43,7 @@ func (e purchaseReceiptEnv) refundNoticeEvent(t *testing.T, purchaseID uuid.UUID
 }
 
 func (e purchaseReceiptEnv) refundNoticeHandler(mailer internalsmtp.RenderedSender, renderer emailrenderer.Renderer) outbox.Handler {
-	return outbox.NewPurchaseRefundNoticeEmailHandler(outbox.EmailHandlerConfig{
+	return outbox.NewPurchaseRefundNoticeEmailHandler(outbox.HandlerConfig{
 		DB: e.pg.DB, Encryptor: e.encryptor, Mailer: mailer, Renderer: renderer,
 	})
 }
@@ -143,7 +143,7 @@ func TestPurchaseRefundNoticeEmailDropsAPurchaseWhoseReaderIsGone(t *testing.T) 
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPurchaseRefundNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPurchaseRefundNoticeEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	event := env.refundNoticeEvent(t, purchase.ID, 500, 500, true)
@@ -200,7 +200,7 @@ func TestPurchaseRefundNoticeEmailDropsAPurchaseOfAnotherTenant(t *testing.T) {
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPurchaseRefundNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPurchaseRefundNoticeEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {

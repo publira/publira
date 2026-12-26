@@ -70,10 +70,10 @@ func (f *subscriptionCancelFixture) registry() *paymentprovider.Registry {
 }
 
 func (f *subscriptionCancelFixture) handler(t *testing.T) outbox.Handler {
-	return outbox.NewSubscriptionCancelHandler(outbox.SubscriptionCancelHandlerConfig{
-		DB:        f.pg.OpenOutboxDB(t),
-		Encryptor: f.encryptor,
-		Providers: f.registry(),
+	return outbox.NewSubscriptionCancelHandler(outbox.HandlerConfig{
+		DB:               f.pg.OpenOutboxDB(t),
+		Encryptor:        f.encryptor,
+		PaymentProviders: f.registry(),
 	})
 }
 

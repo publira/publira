@@ -86,7 +86,7 @@ func TestWorkerRetriesTenantAdminInvitationEmail(t *testing.T) {
 
 	mailer := &retryingInvitationMailer{}
 	handlers := outbox.NewRegistry()
-	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: invitationRendererStub{},
 	}))
 	worker := startTestWorker(t, pg.DB, outbox.Config{Handlers: handlers})
@@ -139,7 +139,7 @@ func TestWorkerFinishesAnInvitationEmailWhoseRecipientIsRefusedForGood(t *testin
 
 	mailer := &refusingInvitationMailer{}
 	handlers := outbox.NewRegistry()
-	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: invitationRendererStub{},
 	}))
 	worker := startTestWorker(t, pg.DB, outbox.Config{Handlers: handlers})
@@ -255,7 +255,7 @@ func TestTenantAdminInvitationEmailCarriesTheRoleItGrants(t *testing.T) {
 	event := seedInvitationEventAs(t, pg, tenant, "tenant-admin-invitation-role", auth.RoleTenantEditor)
 
 	renderer := &recordingInvitationRenderer{}
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: &recordingInvitationMailer{}, Renderer: renderer,
 	})
 	if err := handler(context.Background(), event); err != nil {
@@ -297,7 +297,7 @@ func TestTenantAdminInvitationEmailUsesTheTenantDefaultLocale(t *testing.T) {
 	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-locale")
 
 	renderer := &recordingInvitationRenderer{}
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: &recordingInvitationMailer{}, Renderer: renderer,
 	})
 	if err := handler(context.Background(), event); err != nil {
@@ -322,7 +322,7 @@ func TestTenantAdminInvitationEmailLinksTheDeploymentOrigin(t *testing.T) {
 	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-origin")
 
 	renderer := &recordingInvitationRenderer{}
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: &recordingInvitationMailer{}, Renderer: renderer,
 		TenantURLScheme: tenantorigin.HTTP,
 	})
@@ -431,7 +431,7 @@ func TestTenantAdminInvitationEmailDropsAnInvitationItMustNotSend(t *testing.T) 
 			renderer := &recordingInvitationRenderer{}
 			mailer := &recordingInvitationMailer{}
 			logger, logs := newDropLogger(t)
-			handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 			})
 			if err := handler(ctx, event); err != nil {
@@ -465,7 +465,7 @@ func TestTenantAdminInvitationEmailLogsAnInvitationThatIsGone(t *testing.T) {
 
 	mailer := &recordingInvitationMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: &recordingInvitationRenderer{},
 	})
 	if err := handler(context.Background(), event); err != nil {
@@ -491,7 +491,7 @@ func TestTenantAdminInvitationEmailFailsPermanentlyOnAnUnusableLocale(t *testing
 
 	renderer := &recordingInvitationRenderer{}
 	mailer := &recordingInvitationMailer{}
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	err := handler(context.Background(), event)
@@ -521,7 +521,7 @@ func TestTenantAdminInvitationEmailFailsPermanentlyOnAnUnusableLocaleWithoutSMTP
 
 	renderer := &recordingInvitationRenderer{}
 	mailer := &recordingInvitationMailer{}
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: newInvitationEncryptor(t), Mailer: mailer, Renderer: renderer,
 	})
 	err := handler(context.Background(), event)
@@ -553,7 +553,7 @@ func TestTenantAdminInvitationEmailGoesThroughARelayWithoutCredentials(t *testin
 	}
 	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-relay")
 
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Mailer: internalsmtp.NewClient(), Renderer: invitationRendererStub{},
 	})
 	if err := handler(ctx, event); err != nil {
@@ -576,13 +576,13 @@ func TestTenantAdminInvitationEmailWaitsForTheSMTPClientAndSettings(t *testing.T
 	tenant := pg.SeedTenant(t, "OUTBOXINV012", "outbox-smtp-later.example.com", "Outbox SMTP Later Tenant")
 	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-smtp-later")
 
-	withoutClient := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	withoutClient := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Renderer: invitationRendererStub{},
 	})
 	if err := withoutClient(ctx, event); !outbox.IsBlocked(err) {
 		t.Fatalf("handler without an smtp client = %v, want it blocked", err)
 	}
-	withClient := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	withClient := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Mailer: internalsmtp.NewClient(), Renderer: invitationRendererStub{},
 	})
 	if err := withClient(ctx, event); !outbox.IsBlocked(err) {
@@ -626,7 +626,7 @@ func TestTenantAdminInvitationEmailGoesThroughTheTenantsOwnRelay(t *testing.T) {
 	}
 	event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-tenant-relay")
 
-	refused := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	refused := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Mailer: internalsmtp.NewClient(), Renderer: invitationRendererStub{},
 	})
 	if err := refused(ctx, event); !errors.Is(err, publicaddr.ErrRestricted) {
@@ -636,7 +636,7 @@ func TestTenantAdminInvitationEmailGoesThroughTheTenantsOwnRelay(t *testing.T) {
 		t.Fatalf("messages the relay took before its address was allowed = %d, want 0", got)
 	}
 
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: pg.DB, Mailer: loopbackMailer(), Renderer: invitationRendererStub{},
 	})
 	if err := handler(ctx, event); err != nil {
@@ -699,7 +699,7 @@ func TestTenantAdminInvitationEmailNamesTheTenantsOwnSender(t *testing.T) {
 			}
 			event := seedInvitationEvent(t, pg, tenant, "tenant-admin-invitation-sender-"+tc.publicID)
 
-			handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Mailer: loopbackMailer(), Renderer: invitationRendererStub{},
 			})
 			if err := handler(ctx, event); err != nil {

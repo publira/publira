@@ -53,7 +53,7 @@ func TestSubscriptionEndedEmailTellsTheReaderWhenItEnded(t *testing.T) {
 
 	mailer := &recordingMailer{}
 	renderer := &recordingRenderer{}
-	handler := outbox.NewSubscriptionEndedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewSubscriptionEndedEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	if err := handler(ctx, event); err != nil {
@@ -105,7 +105,7 @@ func TestSubscriptionEndedEmailDropsASubscriptionWhoseReaderIsGone(t *testing.T)
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewSubscriptionEndedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewSubscriptionEndedEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {
@@ -148,7 +148,7 @@ func TestSubscriptionEndedEmailFailsForGoodOnAnEventItCannotWord(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			mailer := &recordingMailer{}
-			handler := outbox.NewSubscriptionEndedEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewSubscriptionEndedEmailHandler(outbox.HandlerConfig{
 				DB: env.pg.DB, Encryptor: env.encryptor, Mailer: mailer,
 			})
 			if err := handler(ctx, event); !outbox.IsPermanent(err) {
@@ -176,7 +176,7 @@ func TestSubscriptionEndedEmailDropsASubscriptionOfAnotherTenant(t *testing.T) {
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewSubscriptionEndedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewSubscriptionEndedEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {

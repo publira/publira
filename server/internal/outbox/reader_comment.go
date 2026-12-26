@@ -2,7 +2,6 @@ package outbox
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -95,15 +94,10 @@ func QueueCommentApprovedNotification(ctx context.Context, q outboxevent.Inserte
 	return nil
 }
 
-// CommentApprovedNotificationHandlerConfig is what the worker resolves once at
-// startup for the comment approved handler.
-type CommentApprovedNotificationHandlerConfig struct {
-	DB *sql.DB
-}
-
 // NewCommentApprovedNotificationHandler writes the bell notification a queued
 // approval owes its comment's author.
-func NewCommentApprovedNotificationHandler(cfg CommentApprovedNotificationHandlerConfig) Handler {
+func NewCommentApprovedNotificationHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	if cfg.DB == nil {
 		// [Blocked] rather than [Permanent]: an operator restarting the worker
 		// with a database makes the event deliverable, and it waits for that

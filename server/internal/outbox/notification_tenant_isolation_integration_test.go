@@ -119,7 +119,7 @@ func (f notificationPreferencesFixture) push(t *testing.T, ctx context.Context, 
 	t.Helper()
 	fcm := &stubPushSender{}
 	web := &stubWebPushSender{}
-	handler := NewMemberPushNotificationHandler(PushHandlerConfig{DB: f.pg.OpenOutboxDB(t), Sender: fcm, WebSender: web})
+	handler := NewMemberPushNotificationHandler(HandlerConfig{DB: f.pg.OpenOutboxDB(t), PushSender: fcm, WebPushSender: web})
 	if err := handler(ctx, f.queuedEvent(t, ctx, idempotencyKey)); err != nil {
 		t.Fatalf("member push handler: %v", err)
 	}

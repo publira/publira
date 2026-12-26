@@ -323,7 +323,7 @@ var defaultNotificationEmailPaging = notificationEmailPaging{
 // NewNotificationEmailHandler mails one reader notification to every
 // recipient whose email cell for it is on, from the tenant's SMTP settings and
 // in the tenant's language, as every mail to a reader is.
-func NewNotificationEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewNotificationEmailHandler(cfg HandlerConfig) Handler {
 	queries := dbmodels.New(cfg.DB)
 	resolve := func(ctx context.Context, tenantID uuid.UUID) (tenantDelivery, error) {
 		return resolveTenantDelivery(ctx, queries, tenantID, cfg.Encryptor)
@@ -332,13 +332,14 @@ func NewNotificationEmailHandler(cfg EmailHandlerConfig) Handler {
 }
 
 func newNotificationEmailHandler(
-	cfg EmailHandlerConfig,
+	cfg HandlerConfig,
 	queries notificationEmailQuerier,
 	resolve func(ctx context.Context, tenantID uuid.UUID) (tenantDelivery, error),
 	paging notificationEmailPaging,
 ) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("notification email"); err != nil {
+		if err := cfg.requireMail("notification email"); err != nil {
 			return err
 		}
 		if cfg.Unsubscribe == nil {
@@ -455,13 +456,11 @@ func newNotificationEmailHandler(
 				}
 				switch {
 				case IsUndeliverable(err):
-					if cfg.Logger != nil {
-						cfg.Logger.WarnContext(ctx, "notification email recipient refused",
-							"event_id", event.ID,
-							"user_id", recipient.UserID,
-							"error", err,
-						)
-					}
+					cfg.Logger.WarnContext(ctx, "notification email recipient refused",
+						"event_id", event.ID,
+						"user_id", recipient.UserID,
+						"error", err,
+					)
 					if err := queries.MarkUserEmailUndeliverable(ctx, dbmodels.MarkUserEmailUndeliverableParams{
 						TenantID: tenantID,
 						ID:       recipient.UserID,
@@ -543,7 +542,7 @@ func mailReferences(ctx context.Context, queries notificationEmailQuerier, regis
 // by that id.
 func sendNotificationEmail(
 	ctx context.Context,
-	cfg EmailHandlerConfig,
+	cfg HandlerConfig,
 	queries notificationEmailQuerier,
 	delivery tenantDelivery,
 	references func(messageID string) []internalsmtp.Header,

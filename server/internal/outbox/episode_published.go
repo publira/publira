@@ -392,13 +392,6 @@ func enqueueEpisodePublishedPush(ctx context.Context, q EpisodeFollowerQuerier, 
 	return nil
 }
 
-// EpisodePublishedNotificationHandlerConfig is what the worker resolves once
-// at startup for the episode published handler.
-type EpisodePublishedNotificationHandlerConfig struct {
-	DB     *sql.DB
-	Logger *slog.Logger
-}
-
 // episodePublishedNotificationQuerier is the statements the handler runs, named
 // so a test can drive the fan-out without a database behind it.
 type episodePublishedNotificationQuerier interface {
@@ -420,7 +413,7 @@ type episodeFollowerPageQuerier interface {
 // episode and records how far the walk has got, and an episode whose followers
 // do not fit in one job is filed across as many as it takes: the push and the
 // mail are queued with the last page.
-func NewEpisodePublishedNotificationHandler(cfg EpisodePublishedNotificationHandlerConfig) Handler {
+func NewEpisodePublishedNotificationHandler(cfg HandlerConfig) Handler {
 	if cfg.DB == nil {
 		// [Blocked] rather than [Permanent]: an operator restarting the worker
 		// with a database makes the event deliverable, and it waits for that
@@ -435,11 +428,12 @@ func NewEpisodePublishedNotificationHandler(cfg EpisodePublishedNotificationHand
 }
 
 func episodePublishedNotificationHandler(
-	cfg EpisodePublishedNotificationHandlerConfig,
+	cfg HandlerConfig,
 	queries episodePublishedNotificationQuerier,
 	hold episodeHold[episodeFollowerPageQuerier],
 	paging fanOutPaging,
 ) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		var payload EpisodePublishedNotificationPayload
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
@@ -523,9 +517,6 @@ func episodePublishedNotificationHandler(
 }
 
 func logEpisodePublished(ctx context.Context, logger *slog.Logger, message string, event dbmodels.OutboxEvent, attrs ...any) {
-	if logger == nil {
-		return
-	}
 	logger.InfoContext(ctx, message, append([]any{
 		"event_id", event.ID,
 		"event_type", event.EventType,

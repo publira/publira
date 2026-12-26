@@ -52,9 +52,10 @@ func QueueGooglePlaySubscriptionAcknowledgement(ctx context.Context, queries dbm
 
 // NewGooglePlaySubscriptionAcknowledgeHandler acknowledges the subscription an
 // event names, unless the app or an earlier delivery already has.
-func NewGooglePlaySubscriptionAcknowledgeHandler(cfg GooglePlayHandlerConfig) Handler {
+func NewGooglePlaySubscriptionAcknowledgeHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.DB == nil || cfg.Purchases == nil {
+		if cfg.DB == nil || cfg.GooglePlay == nil {
 			return Blocked(errors.New("google play subscription handler is not configured"))
 		}
 		var payload GooglePlaySubscriptionAcknowledgePayload
@@ -77,7 +78,7 @@ func NewGooglePlaySubscriptionAcknowledgeHandler(cfg GooglePlayHandlerConfig) Ha
 		}
 		key := []byte(credentials.ServiceAccountKey)
 
-		subscription, err := cfg.Purchases.GetSubscriptionPurchase(ctx, key, credentials.PackageName, token)
+		subscription, err := cfg.GooglePlay.GetSubscriptionPurchase(ctx, key, credentials.PackageName, token)
 		if errors.Is(err, googleplay.ErrPurchaseNotFound) {
 			return Permanent(err)
 		}
@@ -87,20 +88,18 @@ func NewGooglePlaySubscriptionAcknowledgeHandler(cfg GooglePlayHandlerConfig) Ha
 		if subscription.AcknowledgementState == googleplay.AcknowledgementStateAcknowledged {
 			return nil
 		}
-		err = cfg.Purchases.AcknowledgeSubscriptionPurchase(ctx, key, credentials.PackageName, productID, token)
+		err = cfg.GooglePlay.AcknowledgeSubscriptionPurchase(ctx, key, credentials.PackageName, productID, token)
 		if errors.Is(err, googleplay.ErrPurchaseNotFound) {
 			return Permanent(err)
 		}
 		if err != nil {
 			return fmt.Errorf("acknowledge google play subscription: %w", err)
 		}
-		if cfg.Logger != nil {
-			cfg.Logger.InfoContext(ctx, "acknowledged a google play subscription",
-				"tenant_id", tenantID,
-				"subscription_id", payload.SubscriptionID,
-				"outbox_event_id", event.ID,
-			)
-		}
+		cfg.Logger.InfoContext(ctx, "acknowledged a google play subscription",
+			"tenant_id", tenantID,
+			"subscription_id", payload.SubscriptionID,
+			"event_id", event.ID,
+		)
 		return nil
 	}
 }

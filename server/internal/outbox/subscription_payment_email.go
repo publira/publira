@@ -66,13 +66,13 @@ const myPagePath = "/my"
 
 // NewSubscriptionStartedEmailHandler sends the reader the mail of their
 // subscription's start.
-func NewSubscriptionStartedEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewSubscriptionStartedEmailHandler(cfg HandlerConfig) Handler {
 	return newSubscriptionPaymentEmailHandler(cfg, EventTypeSubscriptionStarted)
 }
 
 // NewSubscriptionRenewedEmailHandler sends the reader the mail of a renewal of
 // their subscription that was paid.
-func NewSubscriptionRenewedEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewSubscriptionRenewedEmailHandler(cfg HandlerConfig) Handler {
 	return newSubscriptionPaymentEmailHandler(cfg, EventTypeSubscriptionRenewed)
 }
 
@@ -83,10 +83,11 @@ func NewSubscriptionRenewedEmailHandler(cfg EmailHandlerConfig) Handler {
 //
 // A subscription whose reader's account is gone has nobody to send it to, and
 // the event is dropped rather than retried.
-func newSubscriptionPaymentEmailHandler(cfg EmailHandlerConfig, template string) Handler {
+func newSubscriptionPaymentEmailHandler(cfg HandlerConfig, template string) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require(template + " email"); err != nil {
+		if err := cfg.requireMail(template + " email"); err != nil {
 			return err
 		}
 		tenantID, paymentID, err := subscriptionPaymentEmailIDs(event)

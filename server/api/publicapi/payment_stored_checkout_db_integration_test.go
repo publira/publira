@@ -501,11 +501,11 @@ func testRefundFollowUpRecordsWhatTheProviderSettled(t *testing.T, env storedChe
 	if err != nil {
 		t.Fatalf("read the follow-up: %v", err)
 	}
-	handle := paymentrecord.NewPaymentRefundFollowHandler(paymentrecord.FollowConfig{
-		DB:        env.pg.OpenOutboxDB(t),
-		Encryptor: env.encryptor,
-		Providers: env.registry,
-		Logger:    slog.Default(),
+	handle := paymentrecord.NewPaymentRefundFollowHandler(outbox.HandlerConfig{
+		DB:               env.pg.OpenOutboxDB(t),
+		Encryptor:        env.encryptor,
+		PaymentProviders: env.registry,
+		Logger:           slog.Default(),
 	})
 	refunded := func() int {
 		return env.count(t, "SELECT count(*) FROM purchases WHERE tenant_id = $1 AND refunded_at IS NOT NULL")

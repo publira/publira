@@ -76,7 +76,8 @@ type readerSignup struct {
 
 // NewReaderSignupRequestHandler opens the account a sign-up asked for, or, when
 // the address already has one, tells that account's owner about the attempt.
-func NewReaderSignupRequestHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderSignupRequestHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if cfg.DB == nil {
 			return Blocked(errors.New("reader signup request handler database is not configured"))
@@ -237,7 +238,8 @@ func processReaderSignup(ctx context.Context, db *sql.DB, event dbmodels.OutboxE
 
 // NewReaderPasswordResetRequestHandler issues the reset link an address asked
 // for, when an account holds it.
-func NewReaderPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderPasswordResetRequestHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if cfg.DB == nil {
 			return Blocked(errors.New("reader password reset request handler database is not configured"))
@@ -342,7 +344,8 @@ func processUserPasswordReset(
 // NewReaderEmailVerificationRequestHandler issues a fresh activation link to an
 // address whose account has never been confirmed. A confirmed account and an
 // address with no account are sent nothing.
-func NewReaderEmailVerificationRequestHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderEmailVerificationRequestHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if cfg.DB == nil {
 			return Blocked(errors.New("reader email verification request handler database is not configured"))
@@ -480,10 +483,7 @@ func newAuthToken() (string, error) {
 
 // logAuthRequest records which case a request turned out to be. The form
 // answered every case alike, so this log is the one place they are told apart.
-func (cfg EmailHandlerConfig) logAuthRequest(ctx context.Context, event dbmodels.OutboxEvent, outcome string) {
-	if cfg.Logger == nil {
-		return
-	}
+func (cfg HandlerConfig) logAuthRequest(ctx context.Context, event dbmodels.OutboxEvent, outcome string) {
 	attrs := []any{"event_id", event.ID, "event_type", event.EventType, "outcome", outcome}
 	if event.TenantID.Valid {
 		attrs = append(attrs, "tenant_id", event.TenantID.UUID)

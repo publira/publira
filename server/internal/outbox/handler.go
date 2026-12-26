@@ -142,13 +142,7 @@ func eventTenant(event dbmodels.OutboxEvent, payloadTenantID string) (uuid.UUID,
 // ordinary operation rather than a failure someone has to look into, so the
 // handler returns nil and the event is done, not dead; this warning is the one
 // record of what it did not do. subjectID is the row the reason is about.
-//
-// A nil logger keeps direct handler tests and embedders that do not own a
-// worker compatible; the outbox worker always supplies its configured logger.
 func logDroppedEvent(ctx context.Context, logger *slog.Logger, event dbmodels.OutboxEvent, subjectID, reason string) {
-	if logger == nil {
-		return
-	}
 	attrs := []any{
 		"event_id", event.ID,
 		"event_type", event.EventType,

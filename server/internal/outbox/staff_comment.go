@@ -2,7 +2,6 @@ package outbox
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -90,13 +89,6 @@ type StaffCommentNotificationPayload struct {
 	SeriesTitle  string `json:"series_title"`
 }
 
-// StaffNotificationHandlerConfig is what the worker resolves once at startup
-// for the staff notification handlers.
-type StaffNotificationHandlerConfig struct {
-	DB     *sql.DB
-	Logger *slog.Logger
-}
-
 // staffNotificationQuerier is the statement pair the handlers run, named so a
 // test can drive the fan-out without a database behind it.
 type staffNotificationQuerier interface {
@@ -106,17 +98,17 @@ type staffNotificationQuerier interface {
 
 // NewCommentAwaitingApprovalNotificationHandler tells the tenant's staff that
 // an episode has comments waiting in the approval queue.
-func NewCommentAwaitingApprovalNotificationHandler(cfg StaffNotificationHandlerConfig) Handler {
+func NewCommentAwaitingApprovalNotificationHandler(cfg HandlerConfig) Handler {
 	return newStaffCommentNotificationHandler(cfg, NotificationTypeCommentAwaitingApproval)
 }
 
 // NewCommentReportedNotificationHandler tells the tenant's staff that an
 // episode has comments readers reported.
-func NewCommentReportedNotificationHandler(cfg StaffNotificationHandlerConfig) Handler {
+func NewCommentReportedNotificationHandler(cfg HandlerConfig) Handler {
 	return newStaffCommentNotificationHandler(cfg, NotificationTypeCommentReported)
 }
 
-func newStaffCommentNotificationHandler(cfg StaffNotificationHandlerConfig, notificationType string) Handler {
+func newStaffCommentNotificationHandler(cfg HandlerConfig, notificationType string) Handler {
 	if cfg.DB == nil {
 		// Reported per event rather than at registration, and as [Blocked]
 		// rather than [Permanent]: an operator restarting the worker with a
@@ -131,10 +123,11 @@ func newStaffCommentNotificationHandler(cfg StaffNotificationHandlerConfig, noti
 }
 
 func staffCommentNotificationHandler(
-	cfg StaffNotificationHandlerConfig,
+	cfg HandlerConfig,
 	notificationType string,
 	hold episodeHold[staffNotificationQuerier],
 ) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		var payload StaffCommentNotificationPayload
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
@@ -181,7 +174,7 @@ func staffCommentNotificationHandler(
 // of the tenant's staff.
 func fileStaffCommentNotifications(
 	ctx context.Context,
-	cfg StaffNotificationHandlerConfig,
+	cfg HandlerConfig,
 	event dbmodels.OutboxEvent,
 	queries staffNotificationQuerier,
 	tenantID uuid.UUID,
@@ -238,9 +231,6 @@ type staffCommentNotificationBody struct {
 }
 
 func logStaffComment(ctx context.Context, logger *slog.Logger, message string, event dbmodels.OutboxEvent, attrs ...any) {
-	if logger == nil {
-		return
-	}
 	logger.InfoContext(ctx, message, append([]any{
 		"event_id", event.ID,
 		"event_type", event.EventType,

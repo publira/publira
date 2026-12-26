@@ -66,7 +66,7 @@ func (e purchaseReceiptEnv) subscriptionStartedEvent(t *testing.T, tenantID, sub
 }
 
 func (e purchaseReceiptEnv) subscriptionStartedHandler(mailer internalsmtp.RenderedSender, renderer emailrenderer.Renderer) outbox.Handler {
-	return outbox.NewSubscriptionStartedEmailHandler(outbox.EmailHandlerConfig{
+	return outbox.NewSubscriptionStartedEmailHandler(outbox.HandlerConfig{
 		DB: e.pg.DB, Encryptor: e.encryptor, Mailer: mailer, Renderer: renderer,
 	})
 }
@@ -159,7 +159,7 @@ func TestSubscriptionStartedEmailDropsASubscriptionWhoseReaderIsGone(t *testing.
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewSubscriptionStartedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewSubscriptionStartedEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	event := env.subscriptionStartedEvent(t, env.tenantID, subscriptionID, payment.ID)
@@ -209,7 +209,7 @@ func TestSubscriptionStartedEmailDropsAPaymentOfAnotherTenant(t *testing.T) {
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewSubscriptionStartedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewSubscriptionStartedEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {
@@ -284,7 +284,7 @@ func TestSubscriptionRenewedEmailTellsTheReaderTheNewPeriod(t *testing.T) {
 
 			mailer := &recordingMailer{}
 			renderer := &recordingRenderer{}
-			handler := outbox.NewSubscriptionRenewedEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewSubscriptionRenewedEmailHandler(outbox.HandlerConfig{
 				DB: env.pg.DB, Encryptor: env.encryptor, Mailer: mailer, Renderer: renderer,
 			})
 			if err := handler(ctx, env.subscriptionRenewedEvent(t, env.tenantID, renewal.ID)); err != nil {

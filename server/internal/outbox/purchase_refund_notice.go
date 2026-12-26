@@ -79,10 +79,11 @@ func QueuePurchaseRefundNotice(ctx context.Context, queries dbmodels.Querier, pu
 //
 // A purchase whose reader's account is gone has nobody to send it to, and the
 // event is dropped rather than retried.
-func NewPurchaseRefundNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPurchaseRefundNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("purchase refund notice email"); err != nil {
+		if err := cfg.requireMail("purchase refund notice email"); err != nil {
 			return err
 		}
 		tenantID, purchaseID, payload, err := purchaseRefundNoticePayload(event)

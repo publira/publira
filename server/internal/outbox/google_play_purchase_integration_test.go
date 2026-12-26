@@ -137,10 +137,10 @@ func TestGooglePlayPurchaseConsumeHandlerConsumesThePurchaseOnce(t *testing.T) {
 
 	// The worker drains as publira_outbox, so the credentials are read through
 	// the grants that role holds.
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	event := consumeEvent(t, tenantID)
 	if err := handler(context.Background(), event); err != nil {
@@ -163,10 +163,10 @@ func TestGooglePlayPurchaseConsumeHandlerLeavesAPurchaseTheAppConsumed(t *testin
 	play := googleplaytest.NewServer(t)
 	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Consumed, uuid.NewString())
 
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	if err := handler(context.Background(), consumeEvent(t, tenantID)); err != nil {
 		t.Fatalf("handler: %v", err)
@@ -187,10 +187,10 @@ func TestGooglePlayPurchaseConsumeHandlerConsumesThroughAStoreSwitchedOff(t *tes
 	play := googleplaytest.NewServer(t)
 	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
 
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	if err := handler(context.Background(), consumeEvent(t, tenantID)); err != nil {
 		t.Fatalf("handler: %v", err)
@@ -210,10 +210,10 @@ func TestGooglePlayPurchaseConsumeHandlerWaitsWhileTheStoreHasNoKey(t *testing.T
 	play := googleplaytest.NewServer(t)
 	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
 
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	event := consumeEvent(t, tenantID)
 	err := handler(context.Background(), event)
@@ -236,10 +236,10 @@ func TestGooglePlayPurchaseConsumeHandlerDropsAPurchaseGooglePlayDoesNotKnow(t *
 	tenantID := seedGooglePlayTenant(t, pg, encryptor, true)
 	play := googleplaytest.NewServer(t)
 
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	if err := handler(context.Background(), consumeEvent(t, tenantID)); !outbox.IsPermanent(err) {
 		t.Fatalf("handler error = %v, want a permanent error", err)
@@ -259,10 +259,10 @@ func TestGooglePlayPurchaseConsumeHandlerRefusesAPayloadOfAnotherTenant(t *testi
 	play := googleplaytest.NewServer(t)
 	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
 
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	for name, eventTenant := range map[string]uuid.NullUUID{
 		"event of another tenant": {UUID: otherTenantID, Valid: true},
@@ -294,10 +294,10 @@ func TestGooglePlayPurchaseConsumeHandlerRefusesAPayloadNamingNoPurchase(t *test
 	play.FailReads(http.StatusServiceUnavailable)
 	play.FailSettlements(http.StatusServiceUnavailable)
 
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	for name, edit := range map[string]func(*outbox.GooglePlayPurchaseConsumePayload){
 		"no product": func(p *outbox.GooglePlayPurchaseConsumePayload) { p.ProductID = "" },
@@ -325,10 +325,10 @@ func TestGooglePlayPurchaseConsumeHandlerRetriesThroughAnOutage(t *testing.T) {
 	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
 	play.FailReads(http.StatusServiceUnavailable)
 
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	assertRetryable(t, handler(context.Background(), consumeEvent(t, tenantID)))
 	if got := play.Consumes(consumePackageName, consumeProductID, consumeToken); got != 0 {
@@ -348,10 +348,10 @@ func TestGooglePlayPurchaseConsumeHandlerDropsAPurchaseGoneBeforeTheConsume(t *t
 	play.Put(t, consumePackageName, consumeProductID, consumeToken, googleplaytest.Purchased, uuid.NewString())
 	play.FailSettlements(http.StatusNotFound)
 
-	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.GooglePlayHandlerConfig{
-		DB:        pg.OpenOutboxDB(t),
-		Encryptor: encryptor,
-		Purchases: play.Client(),
+	handler := outbox.NewGooglePlayPurchaseConsumeHandler(outbox.HandlerConfig{
+		DB:         pg.OpenOutboxDB(t),
+		Encryptor:  encryptor,
+		GooglePlay: play.Client(),
 	})
 	if err := handler(context.Background(), consumeEvent(t, tenantID)); !outbox.IsPermanent(err) {
 		t.Fatalf("handler error = %v, want a permanent error", err)

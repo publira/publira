@@ -68,7 +68,7 @@ func TestCatalogIndexSyncHandlerSyncsTheRowTheEventNames(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	seriesID := uuid.Must(uuid.NewV7())
 
-	err := NewCatalogIndexSyncHandler(indexer, &stubCacheRecorder{})(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
+	err := NewCatalogIndexSyncHandler(HandlerConfig{CatalogIndexer: indexer, SearchCacheRecorder: &stubCacheRecorder{}})(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
 		TenantID: tenantID.String(),
 		Kind:     "series",
 		ID:       seriesID.String(),
@@ -94,7 +94,7 @@ func TestCatalogIndexSyncHandlerRecordsTheSearchCacheDropOnceTheSearchCanFindThe
 	} {
 		t.Run(kind, func(t *testing.T) {
 			recorder := &stubCacheRecorder{}
-			err := NewCatalogIndexSyncHandler(&stubCatalogIndexer{searched: true}, recorder)(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
+			err := NewCatalogIndexSyncHandler(HandlerConfig{CatalogIndexer: &stubCatalogIndexer{searched: true}, SearchCacheRecorder: recorder})(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
 				TenantID: tenantID.String(),
 				Kind:     kind,
 				ID:       uuid.Must(uuid.NewV7()).String(),
@@ -114,7 +114,7 @@ func TestCatalogIndexSyncHandlerRecordsTheSearchCacheDropOnceTheSearchCanFindThe
 func TestCatalogIndexSyncHandlerRecordsEveryKindsDropForATenantEvent(t *testing.T) {
 	tenantID := uuid.Must(uuid.NewV7())
 	recorder := &stubCacheRecorder{}
-	err := NewCatalogIndexSyncHandler(&stubCatalogIndexer{searched: true}, recorder)(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
+	err := NewCatalogIndexSyncHandler(HandlerConfig{CatalogIndexer: &stubCatalogIndexer{searched: true}, SearchCacheRecorder: recorder})(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
 		TenantID: tenantID.String(),
 		Kind:     "tenant",
 		ID:       tenantID.String(),
@@ -137,7 +137,7 @@ func TestCatalogIndexSyncHandlerRecordsEveryKindsDropForATenantEvent(t *testing.
 // being built: either way no search was answered from what changed.
 func TestCatalogIndexSyncHandlerOwesNoDropForAnIndexTheSearchDoesNotAnswerFrom(t *testing.T) {
 	recorder := &stubCacheRecorder{}
-	err := NewCatalogIndexSyncHandler(&stubCatalogIndexer{searched: false}, recorder)(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
+	err := NewCatalogIndexSyncHandler(HandlerConfig{CatalogIndexer: &stubCatalogIndexer{searched: false}, SearchCacheRecorder: recorder})(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
 		TenantID: uuid.Must(uuid.NewV7()).String(),
 		Kind:     "series",
 		ID:       uuid.Must(uuid.NewV7()).String(),
@@ -154,7 +154,7 @@ func TestCatalogIndexSyncHandlerOwesNoDropForAnIndexTheSearchDoesNotAnswerFrom(t
 // document is still written.
 func TestCatalogIndexSyncHandlerWritesWithoutARecorder(t *testing.T) {
 	indexer := &stubCatalogIndexer{searched: true}
-	err := NewCatalogIndexSyncHandler(indexer, nil)(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
+	err := NewCatalogIndexSyncHandler(HandlerConfig{CatalogIndexer: indexer})(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
 		TenantID: uuid.Must(uuid.NewV7()).String(),
 		Kind:     "label",
 		ID:       uuid.Must(uuid.NewV7()).String(),
@@ -170,7 +170,7 @@ func TestCatalogIndexSyncHandlerWritesWithoutARecorder(t *testing.T) {
 // A drop that could not be recorded is still owed, so the event is retried.
 func TestCatalogIndexSyncHandlerRetriesWhenTheDropCannotBeRecorded(t *testing.T) {
 	recorder := &stubCacheRecorder{err: errors.New("the database is unreachable")}
-	err := NewCatalogIndexSyncHandler(&stubCatalogIndexer{searched: true}, recorder)(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
+	err := NewCatalogIndexSyncHandler(HandlerConfig{CatalogIndexer: &stubCatalogIndexer{searched: true}, SearchCacheRecorder: recorder})(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
 		TenantID: uuid.Must(uuid.NewV7()).String(),
 		Kind:     "series",
 		ID:       uuid.Must(uuid.NewV7()).String(),
@@ -184,7 +184,7 @@ func TestCatalogIndexSyncHandlerRetriesWhenTheDropCannotBeRecorded(t *testing.T)
 // every event is done as it is claimed.
 func TestCatalogIndexSyncHandlerIsDoneAtOnceWithoutAnIndex(t *testing.T) {
 	recorder := &stubCacheRecorder{}
-	if err := NewCatalogIndexSyncHandler(nil, recorder)(context.Background(), catalogIndexSyncEvent(t, map[string]any{})); err != nil {
+	if err := NewCatalogIndexSyncHandler(HandlerConfig{SearchCacheRecorder: recorder})(context.Background(), catalogIndexSyncEvent(t, map[string]any{})); err != nil {
 		t.Fatalf("handler error = %v, want nil", err)
 	}
 	if len(recorder.calls) != 0 {
@@ -197,7 +197,7 @@ func TestCatalogIndexSyncHandlerRetriesWhenTheEngineFails(t *testing.T) {
 	indexer := &stubCatalogIndexer{err: errors.New("opensearch is unreachable")}
 	recorder := &stubCacheRecorder{}
 
-	err := NewCatalogIndexSyncHandler(indexer, recorder)(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
+	err := NewCatalogIndexSyncHandler(HandlerConfig{CatalogIndexer: indexer, SearchCacheRecorder: recorder})(context.Background(), catalogIndexSyncEvent(t, CatalogIndexSyncPayload{
 		TenantID: uuid.Must(uuid.NewV7()).String(),
 		Kind:     "creator",
 		ID:       uuid.Must(uuid.NewV7()).String(),
@@ -217,7 +217,7 @@ func TestCatalogIndexSyncHandlerDropsAPayloadItCannotRead(t *testing.T) {
 		[]string{"not", "an", "object"},
 	} {
 		indexer := &stubCatalogIndexer{}
-		err := NewCatalogIndexSyncHandler(indexer, &stubCacheRecorder{})(context.Background(), catalogIndexSyncEvent(t, payload))
+		err := NewCatalogIndexSyncHandler(HandlerConfig{CatalogIndexer: indexer, SearchCacheRecorder: &stubCacheRecorder{}})(context.Background(), catalogIndexSyncEvent(t, payload))
 		if !IsPermanent(err) {
 			t.Fatalf("handler error for %v = %v, want a permanent error", payload, err)
 		}

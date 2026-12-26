@@ -80,15 +80,6 @@ type WebPushSender interface {
 	Send(ctx context.Context, subscription push.WebPushSubscription, message push.WebPushMessage) error
 }
 
-// PushHandlerConfig is what the worker resolves once at startup for the push
-// handler. Both senders resolve their credentials per delivery.
-type PushHandlerConfig struct {
-	DB        *sql.DB
-	Sender    PushSender
-	WebSender WebPushSender
-	Logger    *slog.Logger
-}
-
 // pushDeviceQuerier is the statements the handler runs, named so a test can
 // drive the send loop without a database behind it.
 type pushDeviceQuerier interface {
@@ -131,7 +122,7 @@ var defaultMemberPushPaging = memberPushPaging{
 // copy from the shared catalog that internal/locale renders: a title rendered
 // in the tenant's language would reach a reader whose device is set to another
 // one. Content is what both readers can read.
-func NewMemberPushNotificationHandler(cfg PushHandlerConfig) Handler {
+func NewMemberPushNotificationHandler(cfg HandlerConfig) Handler {
 	if cfg.DB == nil {
 		// Reported per event rather than at registration, and as [Blocked]
 		// rather than [Permanent]: an operator restarting the worker with a
@@ -144,9 +135,10 @@ func NewMemberPushNotificationHandler(cfg PushHandlerConfig) Handler {
 	return newMemberPushNotificationHandler(cfg, dbmodels.New(cfg.DB), defaultMemberPushPaging)
 }
 
-func newMemberPushNotificationHandler(cfg PushHandlerConfig, queries pushDeviceQuerier, paging memberPushPaging) Handler {
+func newMemberPushNotificationHandler(cfg HandlerConfig, queries pushDeviceQuerier, paging memberPushPaging) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.Sender == nil && cfg.WebSender == nil {
+		if cfg.PushSender == nil && cfg.WebPushSender == nil {
 			return Blocked(errors.New("member push notification handler sender is not configured"))
 		}
 
@@ -246,16 +238,14 @@ func newMemberPushNotificationHandler(cfg PushHandlerConfig, queries pushDeviceQ
 				return fmt.Errorf("send member push notification to all %d devices failed: %w",
 					attempted, joined)
 			}
-			if cfg.Logger != nil {
-				cfg.Logger.WarnContext(ctx, "member push notification reached some devices and not others",
-					"event_id", event.ID,
-					"event_type", event.EventType,
-					"idempotency_key", event.IdempotencyKey,
-					"settled", settled,
-					"failed", len(failures),
-					"error", joined,
-				)
-			}
+			cfg.Logger.WarnContext(ctx, "member push notification reached some devices and not others",
+				"event_id", event.ID,
+				"event_type", event.EventType,
+				"idempotency_key", event.IdempotencyKey,
+				"settled", settled,
+				"failed", len(failures),
+				"error", joined,
+			)
 		}
 		if !finished {
 			return ErrResume
@@ -294,7 +284,7 @@ func memberPushHasRoomForPage(ctx context.Context, paging memberPushPaging) bool
 
 // memberPushSender sends one event's message to a page of devices.
 type memberPushSender struct {
-	cfg              PushHandlerConfig
+	cfg              HandlerConfig
 	queries          pushDeviceQuerier
 	event            dbmodels.OutboxEvent
 	tenantID         uuid.UUID
@@ -340,16 +330,16 @@ func (s memberPushSender) device(ctx context.Context, device dbmodels.ListPushDe
 	var sendErr error
 	switch device.Platform {
 	case "android", "ios":
-		if s.cfg.Sender == nil {
+		if s.cfg.PushSender == nil {
 			sendErr = errors.New("FCM sender is not configured")
 		} else {
-			sendErr = s.cfg.Sender.Send(sendCtx, s.tenantID, push.Message{Token: device.Token, TokenType: pushTokenType(device.TokenType), Title: title, Body: body, Data: data})
+			sendErr = s.cfg.PushSender.Send(sendCtx, s.tenantID, push.Message{Token: device.Token, TokenType: pushTokenType(device.TokenType), Title: title, Body: body, Data: data})
 		}
 	case "web":
-		if s.cfg.WebSender == nil {
+		if s.cfg.WebPushSender == nil {
 			sendErr = errors.New("web push sender is not configured")
 		} else {
-			sendErr = s.cfg.WebSender.Send(sendCtx, push.WebPushSubscription{Endpoint: device.Endpoint.String, P256dh: device.P256dh.String, Auth: device.Auth.String}, push.WebPushMessage{Title: title, Body: body, Data: data})
+			sendErr = s.cfg.WebPushSender.Send(sendCtx, push.WebPushSubscription{Endpoint: device.Endpoint.String, P256dh: device.P256dh.String, Auth: device.Auth.String}, push.WebPushMessage{Title: title, Body: body, Data: data})
 		}
 	default:
 		sendErr = fmt.Errorf("unsupported push platform %q", device.Platform)
@@ -415,9 +405,6 @@ func memberPushData(
 }
 
 func logPush(ctx context.Context, logger *slog.Logger, message string, event dbmodels.OutboxEvent, attrs ...any) {
-	if logger == nil {
-		return
-	}
 	logger.InfoContext(ctx, message, append([]any{
 		"event_id", event.ID,
 		"event_type", event.EventType,

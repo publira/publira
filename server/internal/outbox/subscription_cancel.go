@@ -2,11 +2,9 @@ package outbox
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 
 	"github.com/google/uuid"
@@ -15,7 +13,6 @@ import (
 	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // EventTypeSubscriptionCancel cancels, through the tenant's payment provider,
@@ -31,15 +28,6 @@ const EventTypeSubscriptionCancel = "subscription_cancel"
 type SubscriptionCancelPayload struct {
 	TenantID       string `json:"tenant_id"`
 	SubscriptionID string `json:"subscription_id"`
-}
-
-// SubscriptionCancelHandlerConfig is what the worker resolves once at startup.
-// The tenant's credentials are read per event.
-type SubscriptionCancelHandlerConfig struct {
-	DB        *sql.DB
-	Encryptor secretcrypto.SecretManager
-	Providers *paymentprovider.Registry
-	Logger    *slog.Logger
 }
 
 // QueueSubscriptionCancellation queues the cancellation of the subscription
@@ -93,9 +81,10 @@ func QueueSubscriptionCancellationsForUser(ctx context.Context, queries dbmodels
 // credentials missing, refused, or naming an account that holds no such
 // subscription. The subscription bills the reader all the while, and a
 // deleted reader has no other way to end it.
-func NewSubscriptionCancelHandler(cfg SubscriptionCancelHandlerConfig) Handler {
+func NewSubscriptionCancelHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.DB == nil || cfg.Providers == nil {
+		if cfg.DB == nil || cfg.PaymentProviders == nil {
 			return Blocked(errors.New("subscription cancel handler is not configured"))
 		}
 		var payload SubscriptionCancelPayload
@@ -112,7 +101,7 @@ func NewSubscriptionCancelHandler(cfg SubscriptionCancelHandlerConfig) Handler {
 		}
 
 		// Stripe goes on billing the subscription after the tenant retired it.
-		store := paymentsettings.New(dbmodels.New(cfg.DB), cfg.Encryptor, cfg.Providers, nil, cfg.Logger)
+		store := paymentsettings.New(dbmodels.New(cfg.DB), cfg.Encryptor, cfg.PaymentProviders, nil, cfg.Logger)
 		held, err := store.Held(ctx, tenantID)
 		if err != nil {
 			return fmt.Errorf("list the payment providers: %w", err)
@@ -139,13 +128,11 @@ func NewSubscriptionCancelHandler(cfg SubscriptionCancelHandlerConfig) Handler {
 		if err := subscriptions.CancelSubscription(ctx, credentials, subscriptionID); err != nil {
 			return subscriptionCallError("cancel the subscription", err)
 		}
-		if cfg.Logger != nil {
-			cfg.Logger.InfoContext(ctx, "canceled the subscription of a deleted account",
-				"tenant_id", tenantID,
-				"subscription_id", subscriptionID,
-				"outbox_event_id", event.ID,
-			)
-		}
+		cfg.Logger.InfoContext(ctx, "canceled the subscription of a deleted account",
+			"tenant_id", tenantID,
+			"subscription_id", subscriptionID,
+			"event_id", event.ID,
+		)
 		return nil
 	}
 }

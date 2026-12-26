@@ -64,7 +64,7 @@ func TestDBListAnnouncementsCountsTheReadersDeliveredToAndThoseWhoOpenedIt(t *te
 	everyone := post("For everyone", nil, "")
 	scheduled := post("For later", nil, time.Now().Add(time.Hour).UTC().Format(time.RFC3339))
 
-	handler := outbox.NewAnnouncementNotificationHandler(outbox.AnnouncementNotificationHandlerConfig{DB: env.PG.OpenOutboxDB(t)})
+	handler := outbox.NewAnnouncementNotificationHandler(outbox.HandlerConfig{DB: env.PG.OpenOutboxDB(t)})
 	env.PG.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
 		outbox.EventTypeAnnouncementNotification:         handler,
 		outbox.EventTypeTargetedAnnouncementNotification: handler,

@@ -336,11 +336,11 @@ func (c *contractTenant) FollowCheckout(t *testing.T, checkoutID string) bool {
 	if err != nil {
 		t.Fatalf("read the reading back of the checkout: %v", err)
 	}
-	err = paymentrecord.NewPaymentCheckoutFollowHandler(paymentrecord.FollowConfig{
-		DB:        c.harness.outboxDB,
-		Encryptor: c.harness.encryptor,
-		Providers: c.harness.registry,
-		Logger:    slog.Default(),
+	err = paymentrecord.NewPaymentCheckoutFollowHandler(outbox.HandlerConfig{
+		DB:               c.harness.outboxDB,
+		Encryptor:        c.harness.encryptor,
+		PaymentProviders: c.harness.registry,
+		Logger:           slog.Default(),
 	})(ctx, event)
 	if err != nil && !outbox.IsBlocked(err) {
 		t.Fatalf("read the checkout back: %v", err)

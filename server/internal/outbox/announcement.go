@@ -132,13 +132,6 @@ type announcementNotificationBody struct {
 	AnnouncementTitle string `json:"announcement_title,omitempty"`
 }
 
-// AnnouncementNotificationHandlerConfig is what the worker resolves once at
-// startup for the announcement handler.
-type AnnouncementNotificationHandlerConfig struct {
-	DB     *sql.DB
-	Logger *slog.Logger
-}
-
 // announcementNotificationQuerier is the statements the handler runs, named so
 // a test can drive the fan-out without a database behind it.
 type announcementNotificationQuerier interface {
@@ -165,7 +158,7 @@ type announcementCursor struct {
 // The readers are filed a page at a time, and a tenant whose readers do not
 // fit in one job is filed across as many as it takes: the mail and the push are
 // queued once the last page is.
-func NewAnnouncementNotificationHandler(cfg AnnouncementNotificationHandlerConfig) Handler {
+func NewAnnouncementNotificationHandler(cfg HandlerConfig) Handler {
 	if cfg.DB == nil {
 		// Reported per event rather than at registration, and as [Blocked]
 		// rather than [Permanent]: an operator restarting the worker with a
@@ -179,10 +172,11 @@ func NewAnnouncementNotificationHandler(cfg AnnouncementNotificationHandlerConfi
 }
 
 func announcementNotificationHandler(
-	cfg AnnouncementNotificationHandlerConfig,
+	cfg HandlerConfig,
 	queries announcementNotificationQuerier,
 	paging fanOutPaging,
 ) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		var payload AnnouncementNotificationPayload
 		if err := json.Unmarshal(event.Payload, &payload); err != nil {
@@ -370,9 +364,6 @@ func announcementCategory(delivery string) (string, error) {
 }
 
 func logAnnouncement(ctx context.Context, logger *slog.Logger, message string, event dbmodels.OutboxEvent, attrs ...any) {
-	if logger == nil {
-		return
-	}
 	logger.InfoContext(ctx, message, append([]any{
 		"event_id", event.ID,
 		"event_type", event.EventType,

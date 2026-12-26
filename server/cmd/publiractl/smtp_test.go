@@ -288,7 +288,7 @@ func TestSMTPSetReachesARunningWorker(t *testing.T) {
 		t.Fatalf("NewManager: %v", err)
 	}
 	db := pg.OpenOutboxDB(t)
-	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewTenantAdminInvitationHandler(outbox.HandlerConfig{
 		DB: db, Encryptor: encryptor, Mailer: internalsmtp.NewClient(), Renderer: invitationRenderer{},
 	})
 	events := invitationEvents(t, pg.DB)

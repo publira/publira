@@ -39,7 +39,7 @@ func TestNextCacheRevalidationHandlerDropsTheTagsTheEventNames(t *testing.T) {
 	invalidator := &stubCacheInvalidator{}
 	tags := []string{"tenant:t:site", "tenant:t:pages"}
 
-	err := NewNextCacheRevalidationHandler(invalidator)(
+	err := NewNextCacheRevalidationHandler(HandlerConfig{CacheInvalidator: invalidator})(
 		context.Background(),
 		revalidationEvent(t, NextCacheRevalidationPayload{TenantID: uuid.Nil.String(), Tags: tags}),
 	)
@@ -56,7 +56,7 @@ func TestNextCacheRevalidationHandlerDropsTheTagsTheEventNames(t *testing.T) {
 func TestNextCacheRevalidationHandlerRetriesWhenAnAppIsUnreachable(t *testing.T) {
 	invalidator := &stubCacheInvalidator{err: errors.New("web-storefront is unreachable")}
 
-	err := NewNextCacheRevalidationHandler(invalidator)(
+	err := NewNextCacheRevalidationHandler(HandlerConfig{CacheInvalidator: invalidator})(
 		context.Background(),
 		revalidationEvent(t, NextCacheRevalidationPayload{Tags: []string{"tenant:t:site"}}),
 	)
@@ -71,7 +71,7 @@ func TestNextCacheRevalidationHandlerRetriesWhenAnAppIsUnreachable(t *testing.T)
 // A worker without a token belongs to an install whose web apps take no drop,
 // so the event is done rather than left to fail or to wait for one.
 func TestNextCacheRevalidationHandlerCompletesWhenRevalidationIsOff(t *testing.T) {
-	err := NewNextCacheRevalidationHandler(nil)(
+	err := NewNextCacheRevalidationHandler(HandlerConfig{})(
 		context.Background(),
 		revalidationEvent(t, NextCacheRevalidationPayload{Tags: []string{"tenant:t:site"}}),
 	)
@@ -82,7 +82,7 @@ func TestNextCacheRevalidationHandlerCompletesWhenRevalidationIsOff(t *testing.T
 
 func TestNextCacheRevalidationHandlerKillsAnEventItCanNeverSend(t *testing.T) {
 	invalidator := &stubCacheInvalidator{}
-	handler := NewNextCacheRevalidationHandler(invalidator)
+	handler := NewNextCacheRevalidationHandler(HandlerConfig{CacheInvalidator: invalidator})
 
 	tests := map[string]dbmodels.OutboxEvent{
 		"a payload that is not the event's": {

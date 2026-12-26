@@ -57,7 +57,7 @@ func TestAnnouncementNotificationReachesEachReaderInTheirLocaleInTheDatabase(t *
 		t.Fatalf("insert announcement translations: %v", err)
 	}
 
-	handler := NewAnnouncementNotificationHandler(AnnouncementNotificationHandlerConfig{DB: pg.DB})
+	handler := NewAnnouncementNotificationHandler(HandlerConfig{DB: pg.DB})
 	if err := handler(ctx, announcementEvent(t, tenant.ID, announcementID)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -143,7 +143,7 @@ func TestTargetedAnnouncementRetryQueuesTheMailOfAnEarlierAttemptInTheDatabase(t
 	}
 	pg.SeedPurchase(t, tenant.ID, reader.ID, episode.ID, 100)
 
-	handler := NewAnnouncementNotificationHandler(AnnouncementNotificationHandlerConfig{DB: pg.DB})
+	handler := NewAnnouncementNotificationHandler(HandlerConfig{DB: pg.DB})
 	if err := handler(ctx, announcementEvent(t, tenant.ID, announcementID)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -202,8 +202,8 @@ func TestAnnouncementPushReachesOnlyAReaderWhoAskedForItInTheDatabase(t *testing
 
 	fcm := &stubPushSender{}
 	web := &stubWebPushSender{}
-	announce := NewAnnouncementNotificationHandler(AnnouncementNotificationHandlerConfig{DB: pg.DB})
-	deliverPush := NewMemberPushNotificationHandler(PushHandlerConfig{DB: pg.DB, Sender: fcm, WebSender: web})
+	announce := NewAnnouncementNotificationHandler(HandlerConfig{DB: pg.DB})
+	deliverPush := NewMemberPushNotificationHandler(HandlerConfig{DB: pg.DB, PushSender: fcm, WebPushSender: web})
 
 	deliver := func(delivery, englishTitle, defaultTitle, wantCategory string) {
 		t.Helper()

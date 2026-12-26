@@ -93,8 +93,8 @@ func (f *appleSignInFixture) seal(t *testing.T, purpose secretcrypto.Purpose, pl
 	return sealed
 }
 
-func (f *appleSignInFixture) handlerConfig(t *testing.T) outbox.AppleSignInHandlerConfig {
-	return outbox.AppleSignInHandlerConfig{DB: f.pg.OpenOutboxDB(t), Encryptor: f.encryptor, Tokens: f.tokens}
+func (f *appleSignInFixture) handlerConfig(t *testing.T) outbox.HandlerConfig {
+	return outbox.HandlerConfig{DB: f.pg.OpenOutboxDB(t), Encryptor: f.encryptor, AppleTokens: f.tokens}
 }
 
 func (f *appleSignInFixture) event(t *testing.T, eventType string, payload any) dbmodels.OutboxEvent {
@@ -184,7 +184,7 @@ func TestAppleSignInHandlersRefuseAPayloadNamingAnotherTenant(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name    string
-		handler func(outbox.AppleSignInHandlerConfig) outbox.Handler
+		handler func(outbox.HandlerConfig) outbox.Handler
 		event   func(f *appleSignInFixture, t *testing.T, payloadTenant string) dbmodels.OutboxEvent
 	}{
 		{
@@ -416,7 +416,7 @@ func TestAppleCodeExchangeRetriesAKeyLookupTheDatabaseFailed(t *testing.T) {
 		CodeEncrypted: sealed,
 	})
 
-	err = outbox.NewAppleSignInCodeExchangeHandler(outbox.AppleSignInHandlerConfig{DB: db, Encryptor: f.encryptor, Tokens: f.tokens})(context.Background(), event)
+	err = outbox.NewAppleSignInCodeExchangeHandler(outbox.HandlerConfig{DB: db, Encryptor: f.encryptor, AppleTokens: f.tokens})(context.Background(), event)
 	if err == nil || outbox.IsPermanent(err) {
 		t.Fatalf("handle error = %v, want a failure the worker retries", err)
 	}
@@ -433,7 +433,7 @@ func TestAppleSignInHandlersOnAV1Envelope(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		eventType string
-		handler   func(outbox.AppleSignInHandlerConfig) outbox.Handler
+		handler   func(outbox.HandlerConfig) outbox.Handler
 		payload   func(f *appleSignInFixture, sealed string) any
 		answers   func(error) bool
 	}{

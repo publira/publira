@@ -54,7 +54,7 @@ func TestPlatformConsoleURL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PlatformAppURLFromEnv: %v", err)
 	}
-	cfg := EmailHandlerConfig{PlatformAppURL: base}
+	cfg := HandlerConfig{PlatformAppURL: base}
 
 	got, err := cfg.platformConsoleURL("/confirm-password", "a token")
 	if err != nil {
@@ -73,7 +73,7 @@ func TestPlatformConsoleURL(t *testing.T) {
 }
 
 func TestPlatformConsoleURLWaitsForAnOrigin(t *testing.T) {
-	if _, err := (EmailHandlerConfig{}).platformConsoleURL("/login", ""); !IsBlocked(err) {
+	if _, err := (HandlerConfig{}).platformConsoleURL("/login", ""); !IsBlocked(err) {
 		t.Fatalf("platformConsoleURL error = %v, want a Blocked one", err)
 	}
 }

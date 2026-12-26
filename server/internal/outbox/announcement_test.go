@@ -33,7 +33,7 @@ func TestAnnouncementNotificationWritesOneRowPerTenantUserInTheirLocale(t *testi
 	}
 	queries := &stubAnnouncementQuerier{users: recipients}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	if err := handler(context.Background(), announcementEvent(t, tenantID, announcementID)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -117,7 +117,7 @@ func TestAnnouncementNotificationFilesItsRowsByItsDelivery(t *testing.T) {
 				users:    []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Terms of use updated"}},
 			}
 
-			handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+			handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 			if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); err != nil {
 				t.Fatalf("handler: %v", err)
 			}
@@ -139,7 +139,7 @@ func TestAnnouncementNotificationLeavesADeliveryItDoesNotKnowForANewerWorker(t *
 		users:    []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Scheduled maintenance"}},
 	}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); !IsUnrecognized(err) || IsPermanent(err) {
 		t.Fatalf("handler error = %v, want an unrecognized error", err)
 	}
@@ -169,7 +169,7 @@ func TestAnnouncementNotificationRejectsAnAudienceItCannotRead(t *testing.T) {
 				users:    []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Scheduled maintenance"}},
 			}
 
-			handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+			handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 			err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New()))
 			if tc.newer && (!IsUnrecognized(err) || IsPermanent(err)) {
 				t.Fatalf("handler error = %v, want an unrecognized error", err)
@@ -190,7 +190,7 @@ func TestAnnouncementNotificationCompletesWhenTheAnnouncementIsGone(t *testing.T
 		users:       []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Scheduled maintenance"}},
 	}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -209,7 +209,7 @@ func TestAnnouncementNotificationWalksEveryRecipientPage(t *testing.T) {
 	queries := &stubAnnouncementQuerier{users: users}
 	tenantID := uuid.New()
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	if err := handler(context.Background(), announcementEvent(t, tenantID, uuid.New())); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -234,7 +234,7 @@ func TestAnnouncementNotificationResumesWhereTheLastJobStopped(t *testing.T) {
 	queries := &stubAnnouncementQuerier{users: users}
 	// A reserve longer than the job leaves every run room for its first page
 	// only.
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries,
+	handler := announcementNotificationHandler(HandlerConfig{}, queries,
 		fanOutPaging{pageSize: 2, reserve: time.Hour})
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -276,7 +276,7 @@ func TestAnnouncementNotificationResumesWhereTheLastJobStopped(t *testing.T) {
 func TestAnnouncementNotificationCompletesWhenTheTenantHasNoUsers(t *testing.T) {
 	queries := &stubAnnouncementQuerier{}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -293,7 +293,7 @@ func TestAnnouncementNotificationQueuesTheMailOfAnEarlierAttemptsRows(t *testing
 		written:  true,
 	}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	if err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New())); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -307,7 +307,7 @@ func TestAnnouncementNotificationQueuesTheMailOfAnEarlierAttemptsRows(t *testing
 func TestAnnouncementNotificationRetriesAFailedLookup(t *testing.T) {
 	queries := &stubAnnouncementQuerier{listErr: errors.New("connection refused")}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New()))
 	if err == nil {
 		t.Fatal("handler error = nil, want a retriable error")
@@ -325,7 +325,7 @@ func TestAnnouncementNotificationRetriesAFailedWrite(t *testing.T) {
 		createErr: errors.New("connection reset"),
 	}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	err := handler(context.Background(), announcementEvent(t, uuid.New(), uuid.New()))
 	if err == nil || IsPermanent(err) {
 		t.Fatalf("handler error = %v, want a retriable error", err)
@@ -338,7 +338,7 @@ func TestAnnouncementNotificationRetriesAFailedWrite(t *testing.T) {
 func TestAnnouncementNotificationRejectsAPayloadNamingAnotherTenant(t *testing.T) {
 	queries := &stubAnnouncementQuerier{users: []dbmodels.ListAnnouncementRecipientsRow{{UserID: uuid.New(), Title: "Scheduled maintenance"}}}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	event := announcementEvent(t, uuid.New(), uuid.New())
 	event.TenantID = uuid.NullUUID{UUID: uuid.New(), Valid: true}
 
@@ -358,7 +358,7 @@ func TestAnnouncementNotificationRejectsAPayloadWithoutAnAnnouncement(t *testing
 		t.Fatalf("encode payload: %v", err)
 	}
 
-	handler := announcementNotificationHandler(AnnouncementNotificationHandlerConfig{}, queries, defaultFanOutPaging)
+	handler := announcementNotificationHandler(HandlerConfig{}, queries, defaultFanOutPaging)
 	event := announcementEvent(t, tenantID, uuid.New())
 	event.Payload = payload
 

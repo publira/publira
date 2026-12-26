@@ -46,7 +46,7 @@ func TestDataExportReadyNotificationSkipsAReaderWhoIsGone(t *testing.T) {
 	}
 
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewDataExportReadyNotificationHandler(outbox.DataExportReadyNotificationHandlerConfig{
+	handler := outbox.NewDataExportReadyNotificationHandler(outbox.HandlerConfig{
 		DB: pg.OpenOutboxDB(t), Logger: logger,
 	})
 	if err := handler(ctx, event); err != nil {

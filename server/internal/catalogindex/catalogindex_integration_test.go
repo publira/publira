@@ -144,7 +144,9 @@ func (i index) assertHitsIn(t *testing.T, search searchFunc, tenantID uuid.UUID,
 // records no drop.
 func syncHandler(t *testing.T, pg *testutil.PostgresEnv, idx index) outbox.Handler {
 	t.Helper()
-	return outbox.NewCatalogIndexSyncHandler(syncerIndexer{catalogindex.NewSyncer(pg.OpenOutboxDB(t), idx.backend)}, nil)
+	return outbox.NewCatalogIndexSyncHandler(outbox.HandlerConfig{
+		CatalogIndexer: syncerIndexer{catalogindex.NewSyncer(pg.OpenOutboxDB(t), idx.backend)},
+	})
 }
 
 // syncerIndexer reports every write as one into the index the search answers

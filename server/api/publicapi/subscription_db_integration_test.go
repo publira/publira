@@ -129,10 +129,10 @@ func (f *subscriptionFixture) countRows(t *testing.T, query string, args ...any)
 func (f *subscriptionFixture) cancelSubscriptions(t *testing.T) {
 	t.Helper()
 	f.pg.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
-		outbox.EventTypeSubscriptionCancel: outbox.NewSubscriptionCancelHandler(outbox.SubscriptionCancelHandlerConfig{
-			DB:        f.pg.OpenOutboxDB(t),
-			Encryptor: f.encryptor,
-			Providers: paymentprovider.NewRegistry(f.stripe.Provider()),
+		outbox.EventTypeSubscriptionCancel: outbox.NewSubscriptionCancelHandler(outbox.HandlerConfig{
+			DB:               f.pg.OpenOutboxDB(t),
+			Encryptor:        f.encryptor,
+			PaymentProviders: paymentprovider.NewRegistry(f.stripe.Provider()),
 		}),
 	})
 }

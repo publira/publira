@@ -61,10 +61,11 @@ const libraryPath = "/my/library"
 //
 // A purchase whose reader's account is gone has nobody to send the receipt to,
 // and the event is dropped rather than retried.
-func NewPurchaseReceiptEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPurchaseReceiptEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("purchase receipt email"); err != nil {
+		if err := cfg.requireMail("purchase receipt email"); err != nil {
 			return err
 		}
 		tenantID, purchaseID, err := purchaseReceiptEmailIDs(event)

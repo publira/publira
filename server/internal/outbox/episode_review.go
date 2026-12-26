@@ -54,10 +54,11 @@ type episodeReviewReturnedNotificationBody struct {
 // round, so a mail that fails and is retried finds it already there, and it
 // records the mail once the relay accepts it, so a redelivered event mails
 // nobody twice.
-func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler {
+func NewEpisodeReviewReturnedNotificationHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("episode review returned notification"); err != nil {
+		if err := cfg.requireMail("episode review returned notification"); err != nil {
 			return err
 		}
 		tenantID, reviewID, err := episodeReviewReturnedIDs(event)

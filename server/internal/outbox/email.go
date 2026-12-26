@@ -2,11 +2,8 @@ package outbox
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
-	"log/slog"
-	"net/url"
 	"strings"
 
 	"connectrpc.com/connect/v2"
@@ -14,43 +11,14 @@ import (
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
-	"github.com/publira/publira/server/internal/mailevent"
-	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
-	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
-// EmailHandlerConfig provides the worker-owned dependencies every mail handler
-// needs. One type rather than one per handler family: the worker resolves them
-// once at startup and hands the same set to each registration. Renderer is
-// the one that may be absent, and a nil one means text-only mail.
-type EmailHandlerConfig struct {
-	DB        *sql.DB
-	Encryptor secretcrypto.SecretManager
-	Logger    *slog.Logger
-	Mailer    internalsmtp.RenderedSender
-	Renderer  emailrenderer.Renderer
-	// PlatformAppURL is the origin the Platform Console's links are built on,
-	// read once by [PlatformAppURLFromEnv]. A Platform Console mail handled
-	// without one waits as [Blocked].
-	PlatformAppURL *url.URL
-	// TenantURLScheme is the scheme the links to a tenant's site and console
-	// are built on, read once by tenantorigin.SchemeFromEnv.
-	TenantURLScheme tenantorigin.Scheme
-	// Unsubscribe is required by the notification email handler to sign its
-	// one-click unsubscribe URLs.
-	Unsubscribe EmailUnsubscribeSigner
-	// MailEvents are the providers a relay may report bounces and complaints
-	// through. The notification email handler sends each mail with what the
-	// relay's provider needs to name the mail in a report.
-	MailEvents *mailevent.Registry
-}
-
-// require reports a dependency the process was started without. It is
-// [Blocked] rather than [Permanent], because an operator who starts the worker
-// with it makes a pending event deliverable again, and the event waits for that
-// without spending its budget.
-func (cfg EmailHandlerConfig) require(kind string) error {
+// requireMail reports a dependency of every mail handler the process was
+// started without. It is [Blocked] rather than [Permanent], because an operator
+// who starts the worker with it makes a pending event deliverable again, and
+// the event waits for that without spending its budget.
+func (cfg HandlerConfig) requireMail(kind string) error {
 	switch {
 	case cfg.DB == nil:
 		return Blocked(fmt.Errorf("%s handler database is not configured", kind))
@@ -79,7 +47,7 @@ func (cfg EmailHandlerConfig) require(kind string) error {
 // not give, whatever the recipient, so the mail is [Blocked] until they do.
 func deliverEmail(
 	ctx context.Context,
-	cfg EmailHandlerConfig,
+	cfg HandlerConfig,
 	settings emailsettings.SMTPSettings,
 	recipient string,
 	request emailrenderer.Request,
@@ -105,7 +73,7 @@ type mailHeaders struct {
 // own: one that is part of an exchange, or one the recipient can stop.
 func deliverEmailWithHeaders(
 	ctx context.Context,
-	cfg EmailHandlerConfig,
+	cfg HandlerConfig,
 	settings emailsettings.SMTPSettings,
 	recipient string,
 	request emailrenderer.Request,
@@ -130,11 +98,7 @@ func deliverEmailWithHeaders(
 		rendered, err := cfg.Renderer.Render(ctx, request)
 		switch {
 		case connect.CodeOf(err) == connect.CodeInvalidArgument:
-			logger := cfg.Logger
-			if logger == nil {
-				logger = slog.Default()
-			}
-			logger.WarnContext(ctx, "email renderer refused the mail; sending it as text alone",
+			cfg.Logger.WarnContext(ctx, "email renderer refused the mail; sending it as text alone",
 				"template", request.Template,
 				"locale", request.Locale,
 				"error", err,

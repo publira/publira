@@ -352,7 +352,7 @@ func TestRunPendingBuildsStoresAndNotifiesInOnePass(t *testing.T) {
 	}
 
 	f.pg.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
-		outbox.EventTypeDataExportReadyNotification: outbox.NewDataExportReadyNotificationHandler(outbox.DataExportReadyNotificationHandlerConfig{DB: f.pg.OpenOutboxDB(t)}),
+		outbox.EventTypeDataExportReadyNotification: outbox.NewDataExportReadyNotificationHandler(outbox.HandlerConfig{DB: f.pg.OpenOutboxDB(t)}),
 	})
 	var category string
 	var inInbox bool

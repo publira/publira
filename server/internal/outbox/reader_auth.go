@@ -127,10 +127,11 @@ type ReaderSignupAttemptNoticeEmailPayload struct {
 // activates their account. A verification row that is gone, already used, or
 // expired is a sign-up this event no longer speaks for, and the event is
 // dropped rather than delivered.
-func NewReaderEmailVerificationEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderEmailVerificationEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("reader email verification email"); err != nil {
+		if err := cfg.requireMail("reader email verification email"); err != nil {
 			return err
 		}
 		var payload ReaderEmailVerificationEmailPayload
@@ -206,10 +207,11 @@ func readerEmailVerificationEmailRequest(delivery tenantDelivery, expiresAt time
 // NewReaderEmailChangeConfirmationEmailHandler sends one side of an address
 // change its confirmation link. The stored token hashes decide which side, so a
 // mail can never invite the wrong address to confirm.
-func NewReaderEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderEmailChangeConfirmationEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("reader email change confirmation email"); err != nil {
+		if err := cfg.requireMail("reader email change confirmation email"); err != nil {
 			return err
 		}
 		var payload ReaderEmailChangeConfirmationEmailPayload
@@ -284,10 +286,11 @@ func readerEmailChangeConfirmationEmailRequest(delivery tenantDelivery, change e
 // NewReaderEmailChangedNoticeEmailHandler tells the previous address that the
 // change went through. The completed request row holds both addresses, so the
 // notice names what was actually stored rather than what was asked for.
-func NewReaderEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderEmailChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("reader email changed notice email"); err != nil {
+		if err := cfg.requireMail("reader email changed notice email"); err != nil {
 			return err
 		}
 		var payload ReaderEmailChangedNoticeEmailPayload
@@ -341,10 +344,11 @@ func readerEmailChangedNoticeEmailRequest(delivery tenantDelivery, previousEmail
 // NewReaderPasswordResetEmailHandler sends the reader's password reset link. A
 // token row that is gone, completed, or expired is a request this event no
 // longer speaks for, and the event is dropped rather than delivered.
-func NewReaderPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderPasswordResetEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("reader password reset email"); err != nil {
+		if err := cfg.requireMail("reader password reset email"); err != nil {
 			return err
 		}
 		var payload ReaderPasswordResetEmailPayload
@@ -422,10 +426,11 @@ func readerPasswordResetEmailRequest(delivery tenantDelivery, expiresAt time.Tim
 // old password leaves the reader locked out and told nothing, so this mail is
 // the one report of it, and the link it carries is the reset form — the way
 // back in for the owner of the mailbox, and no help to whoever made the change.
-func NewReaderPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderPasswordChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("reader password changed notice email"); err != nil {
+		if err := cfg.requireMail("reader password changed notice email"); err != nil {
 			return err
 		}
 		var payload ReaderPasswordChangedNoticeEmailPayload
@@ -482,10 +487,11 @@ func readerPasswordChangedNoticeEmailRequest(delivery tenantDelivery, email, res
 // added is a way in that outlives a password change, and a provider unlinked
 // may be the owner's only one. The link it carries is the storefront's
 // security settings, where both can be put right after signing in.
-func NewReaderSignInMethodChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderSignInMethodChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("reader sign-in method changed notice email"); err != nil {
+		if err := cfg.requireMail("reader sign-in method changed notice email"); err != nil {
 			return err
 		}
 		var payload ReaderSignInMethodChangedNoticeEmailPayload
@@ -575,10 +581,11 @@ func signInProviderName(provider string) string {
 // address were free, so this mail is the only report the attempt produces, and
 // it carries no link that acts on the account — only the page that leads back
 // into the account the reader already has.
-func NewReaderSignupAttemptNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewReaderSignupAttemptNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("reader signup attempt notice email"); err != nil {
+		if err := cfg.requireMail("reader signup attempt notice email"); err != nil {
 			return err
 		}
 		var payload ReaderSignupAttemptNoticeEmailPayload

@@ -183,7 +183,7 @@ func TestPlatformPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -226,7 +226,7 @@ func TestPlatformPasswordResetEmailSendsAnAddedOperatorTheirFirstPasswordLink(t 
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -278,7 +278,7 @@ func TestPlatformPasswordResetEmailSkipsAnAddedOperatorWhoIsNoLongerActive(t *te
 			renderer := &recordingPlatformRenderer{}
 			mailer := &recordingPlatformMailer{}
 			logger, logs := newDropLogger(t)
-			handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 			})
 			added := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -320,7 +320,7 @@ func TestPlatformPasswordResetEmailRefusesAnUnknownPurpose(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -344,7 +344,7 @@ func TestPlatformOperatorRoleGrantedEmailLinksToSignIn(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformOperatorRoleGrantedEmail,
@@ -381,7 +381,7 @@ func TestPlatformOperatorRoleGrantedEmailSkipsAnAccountThatIsNoLongerActive(t *t
 			renderer := &recordingPlatformRenderer{}
 			mailer := &recordingPlatformMailer{}
 			logger, logs := newDropLogger(t)
-			handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 			})
 			event := newPlatformOutboxEvent(t, outbox.EventTypePlatformOperatorRoleGrantedEmail,
@@ -410,7 +410,7 @@ func TestPlatformOperatorRoleGrantedEmailSkipsAUserThatIsGone(t *testing.T) {
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformOperatorRoleGrantedEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformOperatorRoleGrantedEmail,
@@ -441,7 +441,7 @@ func TestPlatformPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -466,7 +466,7 @@ func TestPlatformPasswordResetEmailLogsAMismatchedTokenID(t *testing.T) {
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -492,7 +492,7 @@ func TestPlatformPasswordResetEmailFailsPermanentlyOnAnUnusableLocale(t *testing
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -522,7 +522,7 @@ func TestPlatformPasswordResetEmailRetriesWithoutASecretManager(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: nil, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -561,7 +561,7 @@ func TestPlatformEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo(t
 		t.Run(tc.name, func(t *testing.T) {
 			renderer := &recordingPlatformRenderer{}
 			mailer := &recordingPlatformMailer{}
-			handler := outbox.NewPlatformEmailChangeConfirmationEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewPlatformEmailChangeConfirmationEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 			})
 			event := newPlatformOutboxEvent(t, outbox.EventTypePlatformEmailChangeConfirmationEmail,
@@ -606,7 +606,7 @@ func TestPlatformEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformEmailChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformEmailChangedNoticeEmail,
@@ -638,7 +638,7 @@ func TestPlatformAuthEmailFailsPermanentlyOnATenantScopedEvent(t *testing.T) {
 	tenant := pg.SeedTenant(t, "PLATOUTBOX06", "platform-outbox.example.com", "Platform Outbox Tenant")
 
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingPlatformRenderer{}, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -685,7 +685,7 @@ func TestWorkerDeliversTenantlessPlatformPasswordResetEmail(t *testing.T) {
 
 	mailer := &recordingPlatformMailer{}
 	handlers := outbox.NewRegistry()
-	handlers.Register(outbox.EventTypePlatformPasswordResetEmail, outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handlers.Register(outbox.EventTypePlatformPasswordResetEmail, outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingPlatformRenderer{}, PlatformAppURL: platformAppURL,
 	}))
 	startTestWorker(t, pg.DB, outbox.Config{Handlers: handlers})
@@ -717,7 +717,7 @@ func TestPlatformPasswordChangedNoticeEmailGoesToTheOperator(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordChangedNoticeEmail,
@@ -753,7 +753,7 @@ func TestPlatformPasswordChangedNoticeEmailSkipsAnOperatorThatIsGone(t *testing.
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPlatformPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordChangedNoticeEmail,
@@ -775,7 +775,7 @@ func TestPlatformMfaChangedNoticeEmailGoesToTheOperator(t *testing.T) {
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformMfaChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformMfaChangedNoticeEmail,
@@ -809,7 +809,7 @@ func TestPlatformMfaChangedNoticeEmailDefersAPasskeyChange(t *testing.T) {
 	operator := seedPlatformOperator(t, pg, "PLATOUTBOX21", "operator@example.com")
 
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformMfaChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingPlatformRenderer{}, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformMfaChangedNoticeEmail,
@@ -836,7 +836,7 @@ func TestPlatformAuthEmailsDropAStaleRequest(t *testing.T) {
 	t.Parallel()
 	emails := []struct {
 		name       string
-		newHandler func(outbox.EmailHandlerConfig) outbox.Handler
+		newHandler func(outbox.HandlerConfig) outbox.Handler
 		seedToken  func(t *testing.T, pg *testutil.PostgresEnv, userID uuid.UUID, token string, expiresAt time.Time) uuid.UUID
 		complete   func(ctx context.Context, queries *dbmodels.Queries, tokenID uuid.UUID) error
 		event      func(t *testing.T, tokenID uuid.UUID, token string) dbmodels.OutboxEvent
@@ -911,7 +911,7 @@ func TestPlatformAuthEmailsDropAStaleRequest(t *testing.T) {
 					renderer := &recordingPlatformRenderer{}
 					mailer := &recordingPlatformMailer{}
 					logger, logs := newDropLogger(t)
-					handler := email.newHandler(outbox.EmailHandlerConfig{
+					handler := email.newHandler(outbox.HandlerConfig{
 						DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 					})
 					event := email.event(t, tokenID, tc.sent)
@@ -945,7 +945,7 @@ func TestPlatformPasswordResetEmailSkipsAnOperatorThatIsGone(t *testing.T) {
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformPasswordResetEmail,
@@ -981,7 +981,7 @@ func TestPlatformEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) {
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPlatformEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformEmailChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformEmailChangedNoticeEmail,
@@ -1007,7 +1007,7 @@ func TestPlatformEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t 
 
 	renderer := &recordingPlatformRenderer{}
 	mailer := &recordingPlatformMailer{}
-	handler := outbox.NewPlatformEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPlatformEmailChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer, PlatformAppURL: platformAppURL,
 	})
 	event := newPlatformOutboxEvent(t, outbox.EventTypePlatformEmailChangedNoticeEmail,

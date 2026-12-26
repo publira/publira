@@ -83,10 +83,11 @@ func newTenantMessageID(tenant dbmodels.Tenant) (string, error) {
 // tenant. The Message-ID is the one stored on the entry, and In-Reply-To and
 // References name the entries before it, so the reader's mail client threads
 // the answers to one message together.
-func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewContactMessageReplyEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("contact message reply email"); err != nil {
+		if err := cfg.requireMail("contact message reply email"); err != nil {
 			return err
 		}
 		tenantID, entryID, err := contactMessageReplyEmailIDs(event)

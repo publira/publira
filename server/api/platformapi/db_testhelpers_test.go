@@ -167,7 +167,7 @@ func countOutboxEvents(t *testing.T, pg *testutil.PostgresEnv, eventType string)
 func processPasswordResetRequests(t *testing.T, pg *testutil.PostgresEnv) {
 	t.Helper()
 
-	cfg := outbox.EmailHandlerConfig{DB: pg.OpenOutboxDB(t)}
+	cfg := outbox.HandlerConfig{DB: pg.OpenOutboxDB(t)}
 	pg.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
 		outbox.EventTypePlatformPasswordResetRequest: outbox.NewPlatformPasswordResetRequestHandler(cfg),
 	})

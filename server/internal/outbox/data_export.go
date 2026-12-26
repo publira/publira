@@ -2,7 +2,6 @@ package outbox
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -79,16 +78,10 @@ func QueueDataExportReadyNotification(ctx context.Context, q outboxevent.Inserte
 	return nil
 }
 
-// DataExportReadyNotificationHandlerConfig is what the worker resolves once
-// at startup for the handler.
-type DataExportReadyNotificationHandlerConfig struct {
-	DB     *sql.DB
-	Logger *slog.Logger
-}
-
 // NewDataExportReadyNotificationHandler writes the bell notification and
 // queues the mail a ready archive owes its reader.
-func NewDataExportReadyNotificationHandler(cfg DataExportReadyNotificationHandlerConfig) Handler {
+func NewDataExportReadyNotificationHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	if cfg.DB == nil {
 		// [Blocked] rather than [Permanent]: an operator restarting the worker
 		// with a database makes the event deliverable, and it waits for that

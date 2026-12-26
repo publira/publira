@@ -74,7 +74,7 @@ func (e contactMessageEnv) replyEvent(t *testing.T, entryID uuid.UUID) dbmodels.
 }
 
 func (e contactMessageEnv) replyHandler(mailer internalsmtp.RenderedSender) outbox.Handler {
-	return outbox.NewContactMessageReplyEmailHandler(outbox.EmailHandlerConfig{
+	return outbox.NewContactMessageReplyEmailHandler(outbox.HandlerConfig{
 		DB: e.pg.DB, Encryptor: e.encryptor, Mailer: mailer,
 	})
 }
@@ -310,7 +310,7 @@ func TestContactMessageReplyEmailDropsAnAnswerThatIsGone(t *testing.T) {
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewContactMessageReplyEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewContactMessageReplyEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	event := env.replyEvent(t, entry.ID)

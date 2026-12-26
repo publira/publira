@@ -2,17 +2,14 @@ package outbox
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // EventTypeGooglePlayPurchaseConsume consumes a Google Play purchase the
@@ -50,20 +47,11 @@ type GooglePlayPurchases interface {
 	AcknowledgeSubscriptionPurchase(ctx context.Context, serviceAccountKey []byte, packageName, productID, token string) error
 }
 
-// GooglePlayHandlerConfig is what the worker resolves once at startup for the
-// consume and acknowledge handlers. The tenant's credentials are read per
-// event.
-type GooglePlayHandlerConfig struct {
-	DB        *sql.DB
-	Encryptor secretcrypto.SecretManager
-	Purchases GooglePlayPurchases
-	Logger    *slog.Logger
-}
-
 // NewGooglePlayPurchaseConsumeHandler consumes the purchase an event names.
-func NewGooglePlayPurchaseConsumeHandler(cfg GooglePlayHandlerConfig) Handler {
+func NewGooglePlayPurchaseConsumeHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.DB == nil || cfg.Purchases == nil {
+		if cfg.DB == nil || cfg.GooglePlay == nil {
 			return Blocked(errors.New("google play purchase handler is not configured"))
 		}
 		var payload GooglePlayPurchaseConsumePayload
@@ -84,7 +72,7 @@ func NewGooglePlayPurchaseConsumeHandler(cfg GooglePlayHandlerConfig) Handler {
 		}
 		key := []byte(credentials.ServiceAccountKey)
 
-		purchase, err := cfg.Purchases.GetProductPurchase(ctx, key, credentials.PackageName, payload.ProductID, payload.PurchaseToken)
+		purchase, err := cfg.GooglePlay.GetProductPurchase(ctx, key, credentials.PackageName, payload.ProductID, payload.PurchaseToken)
 		if errors.Is(err, googleplay.ErrPurchaseNotFound) {
 			return Permanent(err)
 		}
@@ -96,20 +84,18 @@ func NewGooglePlayPurchaseConsumeHandler(cfg GooglePlayHandlerConfig) Handler {
 		if purchase.ConsumptionState == googleplay.ConsumptionStateConsumed {
 			return nil
 		}
-		err = cfg.Purchases.ConsumeProductPurchase(ctx, key, credentials.PackageName, payload.ProductID, payload.PurchaseToken)
+		err = cfg.GooglePlay.ConsumeProductPurchase(ctx, key, credentials.PackageName, payload.ProductID, payload.PurchaseToken)
 		if errors.Is(err, googleplay.ErrPurchaseNotFound) {
 			return Permanent(err)
 		}
 		if err != nil {
 			return fmt.Errorf("consume google play purchase: %w", err)
 		}
-		if cfg.Logger != nil {
-			cfg.Logger.InfoContext(ctx, "consumed a google play purchase",
-				"tenant_id", tenantID,
-				"purchase_id", payload.PurchaseID,
-				"outbox_event_id", event.ID,
-			)
-		}
+		cfg.Logger.InfoContext(ctx, "consumed a google play purchase",
+			"tenant_id", tenantID,
+			"purchase_id", payload.PurchaseID,
+			"event_id", event.ID,
+		)
 		return nil
 	}
 }

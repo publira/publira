@@ -66,10 +66,11 @@ func SubscriptionPaymentFailedIdempotencyKey(tenantID uuid.UUID, notificationID 
 //
 // A subscription whose reader's account is gone has nobody to send it to, and
 // the event is dropped rather than retried.
-func NewSubscriptionPaymentFailedEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewSubscriptionPaymentFailedEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require(EventTypeSubscriptionPaymentFailed + " email"); err != nil {
+		if err := cfg.requireMail(EventTypeSubscriptionPaymentFailed + " email"); err != nil {
 			return err
 		}
 		payload, tenantID, subscriptionID, planID, err := subscriptionPaymentFailedEmailPayload(event)

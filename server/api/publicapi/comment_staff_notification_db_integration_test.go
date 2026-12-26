@@ -78,7 +78,7 @@ func (e *publicDBEnv) drainStaffAlerts(t *testing.T, tenant testutil.Tenant, eve
 		t.Fatalf("read queued %s alerts: %v", eventType, err)
 	}
 
-	cfg := outbox.StaffNotificationHandlerConfig{DB: e.PG.DB}
+	cfg := outbox.HandlerConfig{DB: e.PG.DB}
 	var handler outbox.Handler
 	switch eventType {
 	case outbox.EventTypeCommentAwaitingApprovalNotification:

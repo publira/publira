@@ -59,7 +59,7 @@ func TestStaffCommentNotificationFilesNothingForADeletedEpisode(t *testing.T) {
 	queries := &stubStaffNotificationQuerier{episodeDeleted: true, staff: []uuid.UUID{uuid.New()}}
 
 	handler := staffCommentNotificationHandler(
-		StaffNotificationHandlerConfig{}, NotificationTypeCommentReported, queries.hold())
+		HandlerConfig{}, NotificationTypeCommentReported, queries.hold())
 	if err := handler(context.Background(), staffCommentEvent(t, uuid.New(), EventTypeCommentReportedNotification)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestStaffCommentNotificationWritesOneRowPerStaffMember(t *testing.T) {
 	queries := &stubStaffNotificationQuerier{staff: []uuid.UUID{first, second}}
 
 	handler := staffCommentNotificationHandler(
-		StaffNotificationHandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
+		HandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
 	if err := handler(context.Background(), staffCommentEvent(t, tenantID, EventTypeCommentAwaitingApprovalNotification)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -130,7 +130,7 @@ func TestStaffCommentNotificationWritesTheReportedType(t *testing.T) {
 	queries := &stubStaffNotificationQuerier{staff: []uuid.UUID{uuid.New()}}
 
 	handler := staffCommentNotificationHandler(
-		StaffNotificationHandlerConfig{}, NotificationTypeCommentReported, queries.hold())
+		HandlerConfig{}, NotificationTypeCommentReported, queries.hold())
 	if err := handler(context.Background(), staffCommentEvent(t, tenantID, EventTypeCommentReportedNotification)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -144,7 +144,7 @@ func TestStaffCommentNotificationCompletesWhenTheTenantHasNoStaff(t *testing.T) 
 	queries := &stubStaffNotificationQuerier{}
 
 	handler := staffCommentNotificationHandler(
-		StaffNotificationHandlerConfig{}, NotificationTypeCommentReported, queries.hold())
+		HandlerConfig{}, NotificationTypeCommentReported, queries.hold())
 	if err := handler(context.Background(), staffCommentEvent(t, uuid.New(), EventTypeCommentReportedNotification)); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
@@ -157,7 +157,7 @@ func TestStaffCommentNotificationRetriesAFailedLookup(t *testing.T) {
 	queries := &stubStaffNotificationQuerier{listErr: errors.New("connection refused")}
 
 	handler := staffCommentNotificationHandler(
-		StaffNotificationHandlerConfig{}, NotificationTypeCommentReported, queries.hold())
+		HandlerConfig{}, NotificationTypeCommentReported, queries.hold())
 	err := handler(context.Background(), staffCommentEvent(t, uuid.New(), EventTypeCommentReportedNotification))
 	if err == nil {
 		t.Fatal("handler error = nil, want a retriable error")
@@ -171,7 +171,7 @@ func TestStaffCommentNotificationRejectsAPayloadNamingAnotherTenant(t *testing.T
 	queries := &stubStaffNotificationQuerier{staff: []uuid.UUID{uuid.New()}}
 
 	handler := staffCommentNotificationHandler(
-		StaffNotificationHandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
+		HandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
 	event := staffCommentEvent(t, uuid.New(), EventTypeCommentAwaitingApprovalNotification)
 	event.TenantID = uuid.NullUUID{UUID: uuid.New(), Valid: true}
 
@@ -193,7 +193,7 @@ func TestStaffCommentNotificationRejectsAPayloadWithoutASubject(t *testing.T) {
 	}
 
 	handler := staffCommentNotificationHandler(
-		StaffNotificationHandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
+		HandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
 	event := staffCommentEvent(t, tenantID, EventTypeCommentAwaitingApprovalNotification)
 	event.Payload = payload
 
@@ -214,7 +214,7 @@ func TestStaffCommentNotificationRejectsAPayloadThatDoesNotDecode(t *testing.T) 
 		t.Run(name, func(t *testing.T) {
 			queries := &stubStaffNotificationQuerier{staff: []uuid.UUID{uuid.New()}}
 			handler := staffCommentNotificationHandler(
-				StaffNotificationHandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
+				HandlerConfig{}, NotificationTypeCommentAwaitingApproval, queries.hold())
 			event := staffCommentEvent(t, tenantID, EventTypeCommentAwaitingApprovalNotification)
 			event.Payload = []byte(payload)
 
@@ -234,7 +234,7 @@ func TestStaffCommentNotificationRetriesAFailedWrite(t *testing.T) {
 	queries := &stubStaffNotificationQuerier{staff: []uuid.UUID{uuid.New()}, createErr: errors.New("connection reset")}
 
 	handler := staffCommentNotificationHandler(
-		StaffNotificationHandlerConfig{}, NotificationTypeCommentReported, queries.hold())
+		HandlerConfig{}, NotificationTypeCommentReported, queries.hold())
 	err := handler(context.Background(), staffCommentEvent(t, uuid.New(), EventTypeCommentReportedNotification))
 	if err == nil || IsPermanent(err) {
 		t.Fatalf("handler error = %v, want a retriable error", err)

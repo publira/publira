@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -58,15 +57,6 @@ type AppleSignInTokenRevokePayload struct {
 type AppleTokens interface {
 	ExchangeCode(ctx context.Context, creds signin.AppleCredentials, clientID, code, redirectURI string) (string, error)
 	RevokeRefreshToken(ctx context.Context, creds signin.AppleCredentials, clientID, refreshToken string) error
-}
-
-// AppleSignInHandlerConfig is what the worker resolves once at startup. The
-// tenant's key is read per event.
-type AppleSignInHandlerConfig struct {
-	DB        *sql.DB
-	Encryptor secretcrypto.SecretManager
-	Tokens    AppleTokens
-	Logger    *slog.Logger
 }
 
 // QueueAppleSignInCodeExchange queues the exchange of code, sealed with
@@ -138,9 +128,10 @@ func QueueAppleSignInTokenRevocationsForUser(ctx context.Context, queries dbmode
 
 // NewAppleSignInCodeExchangeHandler exchanges the code an event carries and
 // keeps the refresh token on its link.
-func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
+func NewAppleSignInCodeExchangeHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.DB == nil || cfg.Tokens == nil {
+		if cfg.DB == nil || cfg.AppleTokens == nil {
 			return Blocked(errors.New("apple sign-in handler is not configured"))
 		}
 		var payload AppleSignInCodeExchangePayload
@@ -171,7 +162,7 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 			}
 			return fmt.Errorf("load the apple sign-in key: %w", err)
 		}
-		refreshToken, err := cfg.Tokens.ExchangeCode(ctx, creds, payload.ClientID, code, payload.RedirectURI)
+		refreshToken, err := cfg.AppleTokens.ExchangeCode(ctx, creds, payload.ClientID, code, payload.RedirectURI)
 		if errors.Is(err, signin.ErrInvalidGrant) || errors.Is(err, signin.ErrInvalidClient) {
 			return Permanent(err)
 		}
@@ -183,7 +174,7 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 		// fails is given up with it, because a retry would only exchange the
 		// spent code again and be refused.
 		revokeUnkept := func() error {
-			if err := cfg.Tokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken); err != nil {
+			if err := cfg.AppleTokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken); err != nil {
 				return fmt.Errorf("revoke the refresh token that was not kept: %w", err)
 			}
 			return nil
@@ -210,16 +201,17 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 			logDroppedEvent(ctx, cfg.Logger, event, identityID.String(), "link_not_found_or_keeps_a_token")
 			return nil
 		}
-		cfg.log(ctx, "exchanged an apple authorization code", event, tenantID)
+		cfg.Logger.InfoContext(ctx, "exchanged an apple authorization code", "tenant_id", tenantID, "event_id", event.ID)
 		return nil
 	}
 }
 
 // NewAppleSignInTokenRevokeHandler revokes the refresh token an event
 // carries.
-func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
+func NewAppleSignInTokenRevokeHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.DB == nil || cfg.Tokens == nil {
+		if cfg.DB == nil || cfg.AppleTokens == nil {
 			return Blocked(errors.New("apple sign-in handler is not configured"))
 		}
 		var payload AppleSignInTokenRevokePayload
@@ -251,7 +243,7 @@ func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
 			}
 			return fmt.Errorf("load the apple sign-in key: %w", err)
 		}
-		err = cfg.Tokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken)
+		err = cfg.AppleTokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken)
 		if errors.Is(err, signin.ErrInvalidGrant) {
 			// Revoked or expired already, which is the state asked for.
 			return nil
@@ -259,7 +251,7 @@ func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("revoke the apple refresh token: %w", err)
 		}
-		cfg.log(ctx, "revoked an apple refresh token", event, tenantID)
+		cfg.Logger.InfoContext(ctx, "revoked an apple refresh token", "tenant_id", tenantID, "event_id", event.ID)
 		return nil
 	}
 }
@@ -270,11 +262,4 @@ func isUnusableAppleKey(err error) bool {
 	return errors.Is(err, signin.ErrAppleNotConfigured) ||
 		errors.Is(err, signin.ErrDecryptFailed) ||
 		errors.Is(err, secretcrypto.ErrUnavailable)
-}
-
-func (cfg AppleSignInHandlerConfig) log(ctx context.Context, message string, event dbmodels.OutboxEvent, tenantID uuid.UUID) {
-	if cfg.Logger == nil {
-		return
-	}
-	cfg.Logger.InfoContext(ctx, message, "tenant_id", tenantID, "outbox_event_id", event.ID)
 }
