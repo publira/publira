@@ -349,7 +349,7 @@ const main = async (): Promise<void> => {
   );
 };
 
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   // Every path here is relative to the repository's root, and Turborepo starts
   // the check in its package's directory.
   process.chdir(path.resolve(import.meta.dirname, "../.."));

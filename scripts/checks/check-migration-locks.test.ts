@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
@@ -386,9 +393,11 @@ describe("check-migration-locks", () => {
   };
 
   /** The script's exit code and standard error, run against `main`. */
-  const runScript = async (): Promise<{ code: number; stderr: string }> => {
+  const runScript = async (
+    entry = script
+  ): Promise<{ code: number; stderr: string }> => {
     try {
-      await run(process.execPath, [script], {
+      await run(process.execPath, [entry], {
         cwd: repository,
         env: {
           ...process.env,
@@ -447,5 +456,20 @@ describe("check-migration-locks", () => {
       /^db\/migrations\/20260102000000_price\.up\.sql:2: episodes_price_check, a CHECK added valid to episodes/mu
     );
     assert.doesNotMatch(stderr, /down\.sql|20260101000000/u);
+  });
+
+  it("runs when it is started through a symbolic link", async () => {
+    await commit(
+      "20260102000000_price.up.sql",
+      sql("ALTER TABLE episodes ADD CONSTRAINT c CHECK (price >= 0);")
+    );
+
+    const link = path.join(repository, "linked.ts");
+    await symlink(script, link);
+
+    const { code, stderr } = await runScript(link);
+
+    assert.equal(code, 1);
+    assert.match(stderr, /20260102000000_price\.up\.sql:1: /u);
   });
 });

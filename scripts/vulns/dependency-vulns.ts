@@ -449,7 +449,7 @@ export const evaluate = (
 const readOutput = (file: string, cwd: string): Finding[] =>
   readFindings(JSON.parse(readFileSync(file, "utf-8")), cwd);
 
-if (import.meta.main) {
+const main = (): void => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: { base: { type: "string" }, critical: { type: "boolean" } },
@@ -461,7 +461,9 @@ if (import.meta.main) {
     console.error(
       "usage: node scripts/vulns/dependency-vulns.ts <ignore-file> <osv-scanner.json> [--base <base osv-scanner.json>] [--critical]"
     );
-    process.exit(2);
+    process.exitCode = 2;
+
+    return;
   }
 
   const findings = readOutput(head, process.cwd());
@@ -512,4 +514,8 @@ if (import.meta.main) {
       `osv-scanner: no ${severity} finding${scope} outside ${file} (${findings.length} found, ${report.below.length} below ${threshold}, ${report.ignored.length} ignored)`
     );
   }
+};
+
+if (import.meta.main) {
+  main();
 }

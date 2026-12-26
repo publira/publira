@@ -232,7 +232,7 @@ const readReport = (dir: string): ScanReport | undefined => {
   }
 };
 
-if (import.meta.main) {
+const main = (): void => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
@@ -252,7 +252,9 @@ if (import.meta.main) {
     console.error(
       "usage: node scripts/vulns/scan-report.ts <report-dir> --commit <sha> --run <url>"
     );
-    process.exit(2);
+    process.exitCode = 2;
+
+    return;
   }
 
   const results = new Map(
@@ -267,4 +269,8 @@ if (import.meta.main) {
       buildReport(results, { commit: values.commit, runUrl: values.run })
     )
   );
+};
+
+if (import.meta.main) {
+  main();
 }

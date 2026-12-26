@@ -1868,7 +1868,7 @@ const main = async (): Promise<void> => {
  * The unit test imports {@link checkPage} and {@link scan} rather than running
  * the check, so it only starts when this file is the program.
  */
-if (process.argv[1] === import.meta.filename) {
+if (import.meta.main) {
   // Every path here is relative to the repository's root, and Turborepo starts
   // the check in its package's directory.
   process.chdir(path.resolve(import.meta.dirname, "../.."));
