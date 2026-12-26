@@ -60,7 +60,9 @@ describe("listTagSuggestions", () => {
     const { listTagSuggestions } = await import("./tag");
     await listTagSuggestions("TENANT001", "en");
 
-    expect(mockCacheTag).toHaveBeenCalledWith("series-list-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series"
+    );
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:list");
   });
 

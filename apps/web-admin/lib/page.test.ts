@@ -522,8 +522,10 @@ describe("listPageTranslations", () => {
         },
       ],
     });
-    expect(mockCacheTag).toHaveBeenCalledWith("pages-TENANT001");
-    expect(mockCacheTag).toHaveBeenCalledWith("page-TENANT001-PAGE001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:console-pages");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-pages:PAGE001"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 

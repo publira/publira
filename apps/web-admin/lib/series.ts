@@ -37,6 +37,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { toSeriesTranslations } from "./catalog-translation";
 import type { SeriesTranslationItem } from "./catalog-translation";
 import type { CropRect } from "./crop-rect";
@@ -91,7 +92,7 @@ import {
  * that submitted — the forms do not refresh the router themselves.
  */
 export const seriesCacheTag = (tenantId: string, publicId: string): string =>
-  `series-${tenantId}-${publicId}`;
+  tenantCacheTag(tenantId, "console-series", publicId);
 
 /**
  * The tag every series read is filed under — the lists and one series. The tag
@@ -102,7 +103,7 @@ export const seriesCacheTag = (tenantId: string, publicId: string): string =>
  * changes for every series at once.
  */
 export const seriesListCacheTag = (tenantId: string): string =>
-  `series-list-${tenantId}`;
+  tenantCacheTag(tenantId, "console-series");
 
 /**
  * The tag `publira server` drops in every app when the tenant's series change
@@ -112,7 +113,7 @@ export const seriesListCacheTag = (tenantId: string): string =>
  * before.
  */
 export const seriesPublicationListCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId}:series:list`;
+  tenantCacheTag(tenantId, "series", "list");
 
 /**
  * The tag `publira server` drops in every app when one series changes without
@@ -123,7 +124,7 @@ export const seriesPublicationListCacheTag = (tenantId: string): string =>
 export const seriesPublicationCacheTag = (
   tenantId: string,
   publicId: string
-): string => `tenant:${tenantId}:series:${publicId}`;
+): string => tenantCacheTag(tenantId, "series", publicId);
 
 /**
  * One credit line of a series: who, and in what role. The pair is the identity

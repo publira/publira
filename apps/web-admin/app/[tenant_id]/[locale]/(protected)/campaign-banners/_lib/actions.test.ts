@@ -62,7 +62,8 @@ vi.mock("#lib/tenant-timezone", () => ({
 }));
 
 vi.mock("#lib/campaign-banner", () => ({
-  campaignBannersCacheTag: (tenantId: string) => `campaign-banners-${tenantId}`,
+  campaignBannersCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:console-campaign-banners`,
   createCampaignBanner: mockCreateCampaignBanner,
   deleteCampaignBanner: mockDeleteCampaignBanner,
   readCampaignBannerForWrite: mockReadCampaignBannerForWrite,
@@ -198,7 +199,9 @@ describe("createCampaignBannerAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("campaign-banners-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-campaign-banners"
+    );
   });
 
   it("refuses a banner with no image before it reaches the API", async () => {
@@ -340,7 +343,9 @@ describe("updateCampaignBannerAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("campaign-banners-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-campaign-banners"
+    );
   });
 
   it("leaves a window already over to the API, so an expired banner can be unpublished", async () => {
@@ -388,7 +393,9 @@ describe("updateCampaignBannerImageAction", () => {
       }),
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("campaign-banners-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-campaign-banners"
+    );
   });
 
   // Someone unpublished the banner, moved its link, rewrote its words, and
@@ -526,7 +533,9 @@ describe("deleteCampaignBannerAction", () => {
       { id: BANNER_ID, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("campaign-banners-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-campaign-banners"
+    );
   });
 });
 
@@ -556,7 +565,9 @@ describe("reorderCampaignBannersAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("campaign-banners-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-campaign-banners"
+    );
   });
 
   it("refuses an order that does not match the one it replaces", async () => {

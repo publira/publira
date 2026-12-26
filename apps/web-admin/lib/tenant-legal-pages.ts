@@ -16,6 +16,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { pagesCacheTag } from "./page";
 import { getAccessToken } from "./session";
@@ -36,7 +37,7 @@ export type TenantLegalPagesResult =
  * reports about a nominated page.
  */
 export const tenantLegalPagesCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:legal-pages`;
+  tenantCacheTag(tenantId, "legal-pages");
 
 type RawTenantLegalPage = Pick<
   RpcTenantLegalPage,

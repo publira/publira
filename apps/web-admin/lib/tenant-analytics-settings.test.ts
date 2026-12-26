@@ -113,7 +113,7 @@ describe("tenant-analytics-settings", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:analytics-settings"
+      "tenant:TENANT001:console-analytics-settings"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });

@@ -68,11 +68,12 @@ vi.mock("#lib/public-api", () => ({
 }));
 
 vi.mock("#lib/promotion-code", () => ({
-  promotionCodesCacheTag: (tenantId: string) => `promotion-codes-${tenantId}`,
+  promotionCodesCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:promotion-codes`,
 }));
 
 vi.mock("#lib/purchase", () => ({
-  purchasesCacheTag: (tenantId: string) => `purchases-${tenantId}`,
+  purchasesCacheTag: (tenantId: string) => `tenant:${tenantId}:purchases`,
 }));
 
 vi.mock("#lib/volume", () => ({
@@ -85,7 +86,7 @@ vi.mock("#lib/volume", () => ({
   updateVolume: mockUpdateVolume,
   uploadVolumeCoverImage: mockUploadVolumeCoverImage,
   volumesCacheTag: (tenantId: string, seriesId: string) =>
-    `volumes-${tenantId}-${seriesId}`,
+    `tenant:${tenantId}:volumes:${seriesId}`,
 }));
 
 const SERIES_ID = "018f0e6a-6000-7000-8000-0000000000a1";
@@ -186,7 +187,7 @@ describe("createVolumeAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `volumes-TENANT001-${SERIES_ID}`
+      `tenant:TENANT001:volumes:${SERIES_ID}`
     );
   });
 
@@ -305,9 +306,9 @@ describe("updateVolumeAction", () => {
     );
     // The purchase and promotion code lists show the volume's title as well.
     expect(mockUpdateTag.mock.calls).toEqual([
-      [`volumes-TENANT001-${SERIES_ID}`],
-      ["purchases-TENANT001"],
-      ["promotion-codes-TENANT001"],
+      [`tenant:TENANT001:volumes:${SERIES_ID}`],
+      ["tenant:TENANT001:purchases"],
+      ["tenant:TENANT001:promotion-codes"],
     ]);
   });
 });
@@ -381,7 +382,7 @@ describe("setVolumeEpisodesAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `volumes-TENANT001-${SERIES_ID}`
+      `tenant:TENANT001:volumes:${SERIES_ID}`
     );
   });
 
@@ -446,7 +447,7 @@ describe("setVolumeBookstoreLinksAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `volumes-TENANT001-${SERIES_ID}`
+      `tenant:TENANT001:volumes:${SERIES_ID}`
     );
   });
 
@@ -616,12 +617,12 @@ describe("reorderVolumesAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `volumes-TENANT001-${SERIES_ID}`
+      `tenant:TENANT001:volumes:${SERIES_ID}`
     );
   });
 
   it.each([
-    [true, [`volumes-TENANT001-${SERIES_ID}`]],
+    [true, [`tenant:TENANT001:volumes:${SERIES_ID}`]],
     [false, []],
   ])(
     "clears the volumes' tag on a refusal only when the volumes changed (%s)",

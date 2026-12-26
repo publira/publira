@@ -28,6 +28,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type { CropRect } from "./crop-rect";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
@@ -177,13 +178,21 @@ const mapLabel = (label: RawLabel): LabelItem => ({
   publicId: label.publicId,
 });
 
+/** The tag every label read is filed under, and every write to a label drops. */
+export const labelsCacheTag = (tenantId: string): string =>
+  tenantCacheTag(tenantId, "console-labels");
+
+/** The tag one label's read carries. */
+export const labelCacheTag = (tenantId: string, publicId: string): string =>
+  tenantCacheTag(tenantId, "console-labels", publicId);
+
 const listLabelsForTenant = async (
   tenantId: string,
   locale: Locale,
   options: CursorPageOptions
 ): Promise<CachedRead<ListLabelsResult>> => {
   "use cache";
-  cacheTag(`labels-${tenantId}`);
+  cacheTag(labelsCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
 
@@ -241,7 +250,7 @@ const listAllLabelsForTenant = async (
   locale: Locale
 ): Promise<CachedRead<ListLabelsResult>> => {
   "use cache";
-  cacheTag(`labels-${tenantId}`);
+  cacheTag(labelsCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
 
@@ -604,8 +613,8 @@ const readLabelForTenant = async (
     return { notFound: true, ok: false };
   }
 
-  cacheTag(`labels-${parsed.data.tenantId}`);
-  cacheTag(`label-${parsed.data.tenantId}-${parsed.data.publicId}`);
+  cacheTag(labelsCacheTag(parsed.data.tenantId));
+  cacheTag(labelCacheTag(parsed.data.tenantId, parsed.data.publicId));
 
   const t = await getMessagesFor(locale);
 

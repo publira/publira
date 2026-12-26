@@ -49,8 +49,8 @@ vi.mock("#lib/tenant-members", () => ({
   removeTenantMember: mockRemoveMember,
   resendTenantAdminInvitation: mockResendInvitation,
   tenantAdminInvitationsCacheTag: (tenantId: string) =>
-    `tenant-admin-invitations-${tenantId}`,
-  tenantMembersCacheTag: (tenantId: string) => `tenant-members-${tenantId}`,
+    `tenant:${tenantId}:admin-invitations`,
+  tenantMembersCacheTag: (tenantId: string) => `tenant:${tenantId}:members`,
   updateTenantMemberRole: mockUpdateRole,
 }));
 
@@ -103,7 +103,7 @@ describe("createTenantAdminInvitationAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant-admin-invitations-TENANT001"
+      "tenant:TENANT001:admin-invitations"
     );
   });
 
@@ -126,7 +126,7 @@ describe("createTenantAdminInvitationAction", () => {
         "reader@example.com already has an account in this tenant and is now an auditor. No invitation email was sent.",
       ok: true,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant-members-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:members");
   });
 
   it("refuses an address that is not one", async () => {
@@ -213,7 +213,7 @@ describe("updateTenantMemberRoleAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant-members-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:members");
   });
 });
 
@@ -231,7 +231,7 @@ describe("removeTenantMemberAction", () => {
     );
 
     expect(result).toEqual({ message: "Member removed.", ok: true });
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant-members-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:members");
   });
 
   it("sends no request for a member ID that is not a UUID", async () => {
@@ -268,7 +268,7 @@ describe("resendTenantAdminInvitationAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant-admin-invitations-TENANT001"
+      "tenant:TENANT001:admin-invitations"
     );
   });
 
@@ -319,7 +319,7 @@ describe("cancelTenantAdminInvitationAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant-admin-invitations-TENANT001"
+      "tenant:TENANT001:admin-invitations"
     );
   });
 

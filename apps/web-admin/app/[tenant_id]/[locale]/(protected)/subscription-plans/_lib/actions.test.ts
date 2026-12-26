@@ -54,7 +54,7 @@ vi.mock("#lib/subscription-plan", () => ({
   createSubscriptionPlan: mockCreateSubscriptionPlan,
   deleteSubscriptionPlan: mockDeleteSubscriptionPlan,
   subscriptionPlansCacheTag: (tenantId: string) =>
-    `subscription-plans-${tenantId}`,
+    `tenant:${tenantId}:subscription-plans`,
   updateSubscriptionPlan: mockUpdateSubscriptionPlan,
 }));
 
@@ -150,7 +150,9 @@ describe("createSubscriptionPlanAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("subscription-plans-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:subscription-plans"
+    );
   });
 
   it("saves an unchecked box as unpublished", async () => {
@@ -289,7 +291,9 @@ describe("updateSubscriptionPlanAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("subscription-plans-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:subscription-plans"
+    );
   });
 
   it("refuses a form that names no plan", async () => {
@@ -321,7 +325,9 @@ describe("deleteSubscriptionPlanAction", () => {
       { id: PLAN_ID, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("subscription-plans-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:subscription-plans"
+    );
   });
 
   it("reports a plan the API keeps", async () => {

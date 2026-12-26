@@ -103,7 +103,7 @@ vi.mock("#lib/creator-roles", () => ({
 vi.mock("#lib/episode", () => ({
   bulkEditEpisodeCredits: mockBulkEditEpisodeCredits,
   createEpisode: mockCreateEpisode,
-  episodesCacheTag: (tenantId: string) => `episodes-${tenantId}`,
+  episodesCacheTag: (tenantId: string) => `tenant:${tenantId}:episodes`,
   listAllEpisodesForTenant: mockListAllEpisodes,
   reorderEpisodePage: mockReorderEpisodePage,
 }));
@@ -111,13 +111,13 @@ vi.mock("#lib/episode", () => ({
 vi.mock("#lib/episode-campaign-price", () => ({
   createSeriesCampaignPrices: mockCreateSeriesCampaignPrices,
   episodeCampaignPricesCacheTag: (tenantId: string) =>
-    `episode-campaign-prices-${tenantId}`,
+    `tenant:${tenantId}:episode-campaign-prices`,
 }));
 
 vi.mock("#lib/episode-free-window", () => ({
   createSeriesFreeWindows: mockCreateSeriesFreeWindows,
   episodeFreeWindowsCacheTag: (tenantId: string) =>
-    `episode-free-windows-${tenantId}`,
+    `tenant:${tenantId}:episode-free-windows`,
 }));
 
 vi.mock("#lib/tenant-timezone", () => ({
@@ -186,7 +186,7 @@ describe("episode create actions", () => {
     // new episode changes what it shows.
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
     // The series' episode list now holds one more row.
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?created=1"
     );
@@ -592,7 +592,7 @@ describe("bulkEditEpisodeCreditsAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(result).toMatchObject({
       ok: true,
     });
@@ -757,7 +757,7 @@ describe("reorderEpisodesAction", () => {
     const result = await reorderEpisodesAction(reorderFormData());
 
     expect(result).toEqual({ ok: true });
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
   });
 
   it("clears the episode tag when the episodes changed meanwhile, so the answer carries their order", async () => {
@@ -771,7 +771,7 @@ describe("reorderEpisodesAction", () => {
     const result = await reorderEpisodesAction(reorderFormData());
 
     expect(result).toEqual({ message: "The episodes changed.", ok: false });
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
   });
 
   it("leaves the cache alone when the order cannot be saved for another reason", async () => {
@@ -951,7 +951,7 @@ describe("createSeriesFreeWindowsAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-free-windows-TENANT001"
+      "tenant:TENANT001:episode-free-windows"
     );
     expect(result).toEqual({
       message: "Added a free reading period to 2 episodes.",
@@ -1146,7 +1146,7 @@ describe("createSeriesCampaignPricesAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-campaign-prices-TENANT001"
+      "tenant:TENANT001:episode-campaign-prices"
     );
     expect(result).toEqual({
       message: "Added a campaign price to 2 episodes.",

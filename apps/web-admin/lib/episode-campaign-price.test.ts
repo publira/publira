@@ -141,9 +141,9 @@ describe("listEpisodeCampaignPrices", () => {
       { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
-      "episode-campaign-prices-TENANT001"
+      "tenant:TENANT001:episode-campaign-prices"
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     // An API key's episode title reaches the list through the tag publira
     // server drops for it.
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");

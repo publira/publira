@@ -164,7 +164,7 @@ describe("listPurchases", () => {
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("purchases-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
     expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result).toMatchObject({
       nextToken: "next-page",
@@ -343,7 +343,7 @@ describe("listReaderPurchases", () => {
       },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("purchases-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
     expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result).toMatchObject({
       nextToken: "",
@@ -394,7 +394,7 @@ describe("getPurchase", () => {
       { purchaseId: PURCHASE_ID, tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("purchases-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
     expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result).toMatchObject({
       ok: true,

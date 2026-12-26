@@ -4,6 +4,7 @@ import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type { ConsoleSignInProvider } from "./sign-in-provider";
 
 /** The client the console signs in with at one provider, as the authorization request names it. */
@@ -65,7 +66,7 @@ export const toIdTokenMessage = ({
  * signs in with where it has none of its own.
  */
 export const consoleSignInProvidersCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:console-sign-in-providers`;
+  tenantCacheTag(tenantId, "console-sign-in-providers");
 
 /** The ways a tenant lets its members sign in to its console. */
 export interface SignInOptions {

@@ -121,7 +121,9 @@ describe("listVolumes", () => {
       { seriesId: SERIES_ID, tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith(`volumes-TENANT001-${SERIES_ID}`);
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      `tenant:TENANT001:volumes:${SERIES_ID}`
+    );
   });
 
   it("drops a cover variant the API sent without a URL", async () => {

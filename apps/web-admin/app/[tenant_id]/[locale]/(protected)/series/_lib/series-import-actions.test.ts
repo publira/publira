@@ -17,8 +17,8 @@ vi.mock("#lib/auth-session", () => ({
 
 vi.mock("#lib/series-import", () => ({
   seriesImportCacheTags: (tenantId: string, publicId: string) => [
-    `series-list-${tenantId}`,
-    `series-${tenantId}-${publicId}`,
+    `tenant:${tenantId}:console-series`,
+    `tenant:${tenantId}:console-series:${publicId}`,
   ],
 }));
 
@@ -41,8 +41,8 @@ describe("refreshAfterSeriesImportAction", () => {
     expect(mockAssertSameOrigin).toHaveBeenCalledOnce();
     expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockUpdateTag.mock.calls).toEqual([
-      [`series-list-${TENANT_ID}`],
-      [`series-${TENANT_ID}-SeedSERSAAA1`],
+      [`tenant:${TENANT_ID}:console-series`],
+      [`tenant:${TENANT_ID}:console-series:SeedSERSAAA1`],
     ]);
   });
 

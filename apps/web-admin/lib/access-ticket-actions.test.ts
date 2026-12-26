@@ -69,7 +69,8 @@ vi.mock("#lib/session", () => ({
 }));
 
 vi.mock("#lib/access-ticket", () => ({
-  accessTicketsCacheTag: (tenantId: string) => `access-tickets-${tenantId}`,
+  accessTicketsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:access-tickets`,
   issueAccessTicket: mockIssueAccessTicket,
   revokeAccessTicket: mockRevokeAccessTicket,
 }));
@@ -140,7 +141,9 @@ describe("issueAccessTicketAction", () => {
     const { issueAccessTicketAction } = await import("./access-ticket-actions");
     await issueAccessTicketAction(null, issueFormData());
 
-    expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:access-tickets"
+    );
     expect(mockRedirect).toHaveBeenCalledWith("/access-tickets?created=1");
   });
 
@@ -160,7 +163,9 @@ describe("issueAccessTicketAction", () => {
       ok: false,
     });
     // The message points at the list, which has to show that ticket.
-    expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:access-tickets"
+    );
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
@@ -206,7 +211,9 @@ describe("issueAccessTicketInPlaceAction", () => {
       message: "The ticket was issued.",
       ok: true,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:access-tickets"
+    );
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
@@ -262,7 +269,9 @@ describe("revokeAccessTicketAction", () => {
       ticketId,
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:access-tickets"
+    );
   });
 
   it("sends no request for a ticket ID that is not one", async () => {

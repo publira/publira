@@ -20,6 +20,7 @@ import type { ProviderCredentialUpdate } from "@publira/utils/provider-credentia
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type {
   InboundEmailProvider,
   TenantInboundEmailSettings,
@@ -94,7 +95,7 @@ export type InboundEmailProviderResult =
  * instead of leaving the previous public view in the private cache.
  */
 export const tenantInboundEmailSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:inbound-email-settings`;
+  tenantCacheTag(tenantId, "inbound-email-settings");
 
 const inboundEmailSaveRefusals = [
   secretEncryptionUnavailableCopy,

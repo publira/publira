@@ -21,6 +21,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
@@ -100,11 +101,11 @@ export type TenantAdminInvitationWriteResult =
 
 /** The tag every member read is filed under, and every member write drops. */
 export const tenantMembersCacheTag = (tenantId: string): string =>
-  `tenant-members-${tenantId}`;
+  tenantCacheTag(tenantId, "members");
 
 /** The tag every invitation read is filed under, and every invitation write drops. */
 export const tenantAdminInvitationsCacheTag = (tenantId: string): string =>
-  `tenant-admin-invitations-${tenantId}`;
+  tenantCacheTag(tenantId, "admin-invitations");
 
 type RawTenantMember = Pick<
   TenantMember,

@@ -16,6 +16,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 import { siteVerificationCodeMessage } from "./tenant-site-verification-shared";
@@ -56,7 +57,7 @@ export type UpdateTenantSiteVerificationResult =
  * the previous ones in the private cache.
  */
 export const tenantSiteVerificationCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:site-verification`;
+  tenantCacheTag(tenantId, "site-verification");
 
 type RawTenantSiteVerification = Pick<
   RpcTenantSiteVerification,

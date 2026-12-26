@@ -23,6 +23,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
@@ -69,7 +70,7 @@ export type DeleteEpisodeCampaignPriceResult =
  * change.
  */
 export const episodeCampaignPricesCacheTag = (tenantId: string): string =>
-  `episode-campaign-prices-${tenantId}`;
+  tenantCacheTag(tenantId, "episode-campaign-prices");
 
 /** The generated fields {@link mapCampaignPrice} reads. */
 type RawEpisodeCampaignPrice = Pick<

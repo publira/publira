@@ -24,6 +24,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { CREATOR_ROLE_NAME_MAX_LENGTH } from "./creator-roles-shared";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
@@ -61,7 +62,7 @@ export type DeleteCreatorRoleResult =
 
 /** The tag every role read is filed under, and every role write drops. */
 export const creatorRolesCacheTag = (tenantId: string): string =>
-  `creator-roles-${tenantId}`;
+  tenantCacheTag(tenantId, "console-creator-roles");
 
 /**
  * The name rules the API enforces, worded once for both writes that carry a

@@ -23,6 +23,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 
@@ -52,7 +53,7 @@ export type TenantMobileAppAssociationResult =
 export const MAX_ANDROID_CERT_FINGERPRINTS = 10;
 
 export const tenantMobileAppAssociationCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:mobile-app-association`;
+  tenantCacheTag(tenantId, "console-mobile-app-association");
 
 type RawTenantAndroidAppAssociation = Pick<
   RpcTenantAndroidAppAssociation,

@@ -8,6 +8,7 @@ import type { TenantTheme } from "@publira/utils/theme-css-variables";
 import { LRUCache } from "lru-cache";
 import { cacheLife, cacheTag } from "next/cache";
 
+import { tenantCacheTag } from "./cache-tag";
 import { readCurrency } from "./price";
 
 /**
@@ -64,7 +65,7 @@ interface TenantPublicInfo {
  * once a revalidation lands.
  */
 export const tenantSiteCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:site`;
+  tenantCacheTag(tenantId, "site");
 
 const applyTenantSiteCacheTag = (tenantId: string) => {
   try {

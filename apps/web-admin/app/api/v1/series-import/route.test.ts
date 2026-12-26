@@ -59,9 +59,9 @@ vi.mock("#lib/public-api", () => ({
 
 vi.mock("#lib/series-import", () => ({
   seriesImportCacheTags: (tenantId: string, publicId: string) => [
-    `series-list-${tenantId}`,
-    `series-${tenantId}-${publicId}`,
-    `episodes-${tenantId}`,
+    `tenant:${tenantId}:console-series`,
+    `tenant:${tenantId}:console-series:${publicId}`,
+    `tenant:${tenantId}:episodes`,
     `dashboard-${tenantId}`,
   ],
   startSeriesImport: mockStartSeriesImport,
@@ -193,9 +193,9 @@ describe("POST /api/v1/series-import", () => {
     await runAfterTasks();
 
     for (const tag of [
-      `series-list-${TENANT_ID}`,
-      `series-${TENANT_ID}-SERIES001`,
-      `episodes-${TENANT_ID}`,
+      `tenant:${TENANT_ID}:console-series`,
+      `tenant:${TENANT_ID}:console-series:SERIES001`,
+      `tenant:${TENANT_ID}:episodes`,
       `dashboard-${TENANT_ID}`,
     ]) {
       expect(mockRevalidateTag).toHaveBeenCalledWith(tag, { expire: 0 });
@@ -294,9 +294,12 @@ describe("POST /api/v1/series-import", () => {
     resolve([importedRow]);
     await tasks;
 
-    expect(mockRevalidateTag).toHaveBeenCalledWith(`episodes-${TENANT_ID}`, {
-      expire: 0,
-    });
+    expect(mockRevalidateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:episodes`,
+      {
+        expire: 0,
+      }
+    );
   });
 
   it("creates nothing for a manifest naming a page not in the ZIP, and names it", async () => {

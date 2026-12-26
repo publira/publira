@@ -19,6 +19,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type { CropRect } from "./crop-rect";
 import {
   mentionsAspectImageRejection,
@@ -103,7 +104,7 @@ export type DeleteCampaignBannerResult =
 
 /** The tag every banner read is filed under, and every banner write drops. */
 export const campaignBannersCacheTag = (tenantId: string): string =>
-  `campaign-banners-${tenantId}`;
+  tenantCacheTag(tenantId, "console-campaign-banners");
 
 /**
  * The rules the API holds a create and an update to. `invalid-argument` names

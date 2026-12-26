@@ -25,7 +25,7 @@ vi.mock("#lib/action-messages", () => ({
 vi.mock("#lib/auth", () => ({
   acceptTenantAdminInvitation: mockAcceptInvitation,
   tenantAdminInvitationCacheTag: (tenantId: string) =>
-    `tenant-admin-invitation-${tenantId}`,
+    `tenant:${tenantId}:admin-invitation`,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -147,7 +147,7 @@ describe("acceptInviteAction", () => {
       acceptInviteAction(null, acceptFormData("correct horse"))
     ).rejects.toThrow("NEXT_REDIRECT:/login?");
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant-admin-invitation-${TENANT_ID}`
+      `tenant:${TENANT_ID}:admin-invitation`
     );
   });
 

@@ -25,6 +25,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
@@ -204,14 +205,14 @@ export type DeleteWebhookEndpointResult = { ok: true } | WebhookFailure;
 
 /** The tag the endpoint list carries; only this console changes it. */
 export const webhookEndpointsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:webhook-endpoints`;
+  tenantCacheTag(tenantId, "webhook-endpoints");
 
 /**
  * The tag the delivery list carries. The worker moves a delivery on without
  * this console, so the list also declares `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const webhookDeliveriesCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:webhook-deliveries`;
+  tenantCacheTag(tenantId, "webhook-deliveries");
 
 type RawWebhookEndpoint = Pick<
   WebhookEndpoint,

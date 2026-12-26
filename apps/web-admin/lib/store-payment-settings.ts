@@ -25,6 +25,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
@@ -119,7 +120,7 @@ export type TenantStoreProductsResult =
  * because a store is ready only once the app it sells in is named there.
  */
 export const tenantStorePaymentSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:store-payment-settings`;
+  tenantCacheTag(tenantId, "store-payment-settings");
 
 /**
  * The generated fields {@link toTenantStorePaymentSettings} reads, so a proto

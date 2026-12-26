@@ -10,6 +10,7 @@ import { cacheTag } from "next/cache";
 
 import { verifyAdminPageSession } from "./admin-page-session";
 import { apiClient, withServiceHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { episodePublicationCacheTag, episodesCacheTag } from "./episode";
 import type { EpisodeReviewStateValue } from "./episode-review-state";
 import { toEpisodeReviewStateValue } from "./episode-review-state-enum";
@@ -46,7 +47,7 @@ export type GetDashboardResult =
  * cache.
  */
 export const tenantDashboardCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:dashboard`;
+  tenantCacheTag(tenantId, "dashboard");
 
 const mapErrorToMessage = async (
   cause: unknown,

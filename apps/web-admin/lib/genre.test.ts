@@ -177,7 +177,9 @@ describe("listGenres", () => {
       headers: { Authorization: "Bearer service-token" },
     });
     expect(mockGetAccessToken).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 

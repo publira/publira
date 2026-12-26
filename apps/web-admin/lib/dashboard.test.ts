@@ -199,7 +199,7 @@ describe("dashboard", () => {
     expect(mockCacheTag).toHaveBeenCalledWith(
       tenantDashboardCacheTag("TENANT001")
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
   });
 

@@ -18,6 +18,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 import { MAX_EMAIL_REJECTION_ENTRIES } from "./tenant-email-rejection-settings-shared";
@@ -58,7 +59,7 @@ export type TenantEmailRejectionSettingsResult =
  */
 export const tenantEmailRejectionSettingsCacheTag = (
   tenantId: string
-): string => `tenant:${tenantId.trim()}:email-rejection-settings`;
+): string => tenantCacheTag(tenantId, "email-rejection-settings");
 
 type RawTenantEmailRejectionSettings = Pick<
   RpcTenantEmailRejectionSettings,

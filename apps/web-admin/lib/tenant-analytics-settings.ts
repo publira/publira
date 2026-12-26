@@ -20,6 +20,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 import type {
@@ -57,7 +58,7 @@ export type TenantAnalyticsSettingsResult =
     };
 
 export const tenantAnalyticsSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:analytics-settings`;
+  tenantCacheTag(tenantId, "console-analytics-settings");
 
 type RawTenantAnalyticsSettings = Pick<
   RpcTenantAnalyticsSettings,

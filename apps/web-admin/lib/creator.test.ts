@@ -110,7 +110,9 @@ describe("listCreators", () => {
       previousToken: "previous-page",
     });
     expect(mockGetAccessToken).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledWith("creators-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creators"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
@@ -460,10 +462,16 @@ describe("listCreatorCredits", () => {
       "en"
     );
 
-    expect(mockCacheTag).toHaveBeenCalledWith("creators-TENANT001");
-    expect(mockCacheTag).toHaveBeenCalledWith("series-list-TENANT001");
-    expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
-    expect(mockCacheTag).toHaveBeenCalledWith("creator-roles-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creators"
+    );
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series"
+    );
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creator-roles"
+    );
   });
 
   it("keeps the server's order and tells a series credit from an episode's", async () => {
@@ -635,7 +643,9 @@ describe("listAllCreators", () => {
       result.creators.some((creator) => creator.publicId === "CREATOR101")
     ).toBe(true);
     expect(mockGetAccessToken).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledWith("creators-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creators"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 

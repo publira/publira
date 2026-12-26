@@ -13,6 +13,8 @@ import { getActionLocale } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import {
   createCreator,
+  creatorCacheTag,
+  creatorsCacheTag,
   deleteCreator,
   getCreator,
   linkCreatorAccount,
@@ -135,7 +137,7 @@ export const createCreatorAction = async (
     return toFailure(result.message, "create");
   }
 
-  updateTag(`creators-${tenantId}`);
+  updateTag(creatorsCacheTag(tenantId));
 
   redirect(`${encodePath("creators", result.creator.publicId)}?created=1`);
 };
@@ -192,8 +194,8 @@ export const updateCreatorAction = async (
     return toFailure(result.message, "update");
   }
 
-  updateTag(`creators-${tenantId}`);
-  updateTag(`creator-${tenantId}-${result.creator.publicId}`);
+  updateTag(creatorsCacheTag(tenantId));
+  updateTag(creatorCacheTag(tenantId, result.creator.publicId));
 
   return {
     creator: result.creator,
@@ -278,8 +280,8 @@ export const deleteCreatorAction = async (
     return { message: result.message, ok: false, reference: result.reference };
   }
 
-  updateTag(`creators-${tenantId}`);
-  updateTag(`creator-${tenantId}-${publicId}`);
+  updateTag(creatorsCacheTag(tenantId));
+  updateTag(creatorCacheTag(tenantId, publicId));
 
   redirect("/creators?deleted=1");
 };
@@ -340,7 +342,7 @@ export const linkCreatorAccountAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(`creator-${tenantId}-${creatorPublicId}`);
+  updateTag(creatorCacheTag(tenantId, creatorPublicId));
 
   const account = result.accounts.find((item) => item.id === readerId);
 
@@ -382,7 +384,7 @@ export const unlinkCreatorAccountAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(`creator-${tenantId}-${creatorPublicId}`);
+  updateTag(creatorCacheTag(tenantId, creatorPublicId));
 
   return { message: t("admin.creators.accounts.unlinked"), ok: true };
 };

@@ -53,19 +53,21 @@ vi.mock("#lib/reader", () => ({
 }));
 
 vi.mock("#lib/tenant-members", () => ({
-  tenantMembersCacheTag: (tenantId: string) => `tenant-members-${tenantId}`,
+  tenantMembersCacheTag: (tenantId: string) => `tenant:${tenantId}:members`,
 }));
 
 vi.mock("#lib/purchase", () => ({
-  purchasesCacheTag: (tenantId: string) => `purchases-${tenantId}`,
+  purchasesCacheTag: (tenantId: string) => `tenant:${tenantId}:purchases`,
 }));
 
 vi.mock("#lib/promotion-code", () => ({
-  promotionCodesCacheTag: (tenantId: string) => `promotion-codes-${tenantId}`,
+  promotionCodesCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:promotion-codes`,
 }));
 
 vi.mock("#lib/access-ticket", () => ({
-  accessTicketsCacheTag: (tenantId: string) => `access-tickets-${tenantId}`,
+  accessTicketsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:access-tickets`,
 }));
 
 const READER_ID = "01920000-0000-7000-8000-000000000001";
@@ -109,7 +111,7 @@ describe("reader moderation actions", () => {
         { action, readerId: READER_ID, tenantId: "TENANT001" },
         "en"
       );
-      expect(mockUpdateTag.mock.calls).toEqual([["tenant-members-TENANT001"]]);
+      expect(mockUpdateTag.mock.calls).toEqual([["tenant:TENANT001:members"]]);
       expect(mockRedirect).toHaveBeenCalledWith(destination);
     }
   );
@@ -125,10 +127,10 @@ describe("reader moderation actions", () => {
       "en"
     );
     expect(mockUpdateTag.mock.calls).toEqual([
-      ["tenant-members-TENANT001"],
-      ["purchases-TENANT001"],
-      ["promotion-codes-TENANT001"],
-      ["access-tickets-TENANT001"],
+      ["tenant:TENANT001:members"],
+      ["tenant:TENANT001:purchases"],
+      ["tenant:TENANT001:promotion-codes"],
+      ["tenant:TENANT001:access-tickets"],
     ]);
     expect(mockRedirect).toHaveBeenCalledWith("/readers?deleted=1");
   });

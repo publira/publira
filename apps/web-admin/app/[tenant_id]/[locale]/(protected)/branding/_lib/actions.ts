@@ -26,6 +26,7 @@ import { requiredTrimmedString } from "#lib/form-schemas";
 import { imageUploadFileSchema } from "#lib/image-upload";
 import type { AdminMessageKey } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
+import { tenantSiteCacheTag } from "#lib/public-api";
 import {
   deleteTenantDarkThemeSettings,
   deleteTenantIcon,
@@ -382,7 +383,7 @@ export const updateTenantThemeSettingsAction = async (
   }
 
   // Refresh SSR theme injection for this admin app (public GetTenant cache).
-  updateTag(`tenant:${tenantId}:site`);
+  updateTag(tenantSiteCacheTag(tenantId));
   updateTag(tenantThemeCacheTag(tenantId));
 
   return {
@@ -449,7 +450,7 @@ export const updateTenantDarkThemeAction = async (
   }
 
   // The public GetTenant carries the dark palette beside the light one.
-  updateTag(`tenant:${tenantId}:site`);
+  updateTag(tenantSiteCacheTag(tenantId));
   updateTag(tenantThemeCacheTag(tenantId));
 
   return {
@@ -495,7 +496,7 @@ export const deleteTenantDarkThemeAction = async (
     };
   }
 
-  updateTag(`tenant:${tenantId}:site`);
+  updateTag(tenantSiteCacheTag(tenantId));
   updateTag(tenantThemeCacheTag(tenantId));
 
   return {
@@ -561,7 +562,7 @@ export const updateTenantIconAction = async (
   }
 
   // Refresh the public site's tenant read and this screen's own private cache.
-  updateTag(`tenant:${input.tenantId}:site`);
+  updateTag(tenantSiteCacheTag(input.tenantId));
   updateTag(tenantThemeCacheTag(input.tenantId));
 
   return {
@@ -628,7 +629,7 @@ export const updateTenantLogoAction = async (
   }
 
   // Refresh the public site's tenant read and this screen's own private cache.
-  updateTag(`tenant:${input.tenantId}:site`);
+  updateTag(tenantSiteCacheTag(input.tenantId));
   updateTag(tenantThemeCacheTag(input.tenantId));
 
   return {
@@ -695,7 +696,7 @@ export const updateTenantSignInImageAction = async (
   }
 
   // Refresh the public site's tenant read and this screen's own private cache.
-  updateTag(`tenant:${input.tenantId}:site`);
+  updateTag(tenantSiteCacheTag(input.tenantId));
   updateTag(tenantThemeCacheTag(input.tenantId));
 
   return {
@@ -770,7 +771,7 @@ export const updateTenantBrandMarkAction = async (
 
   // The public site's tenant read carries the marks, and this screen reads
   // them through its own private cache.
-  updateTag(`tenant:${input.tenantId}:site`);
+  updateTag(tenantSiteCacheTag(input.tenantId));
   updateTag(tenantBrandMarksCacheTag(input.tenantId));
 
   return {

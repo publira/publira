@@ -20,6 +20,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
@@ -71,7 +72,7 @@ export type UpdateTenantCommunityLimitSettingsResult =
  * shows the saved limits and their new revision in the same session.
  */
 export const tenantCommunityLimitsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:community-limits`;
+  tenantCacheTag(tenantId, "community-limits");
 
 type RawMinuteDayLimit = Pick<MinuteDayLimitMessage, "perDay" | "perMinute">;
 

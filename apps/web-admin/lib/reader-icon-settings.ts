@@ -22,6 +22,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import {
   mentionsIconRejection,
   mentionsStorageNotConfigured,
@@ -79,11 +80,11 @@ export type ReaderIconPresetWriteResult =
  * leaving the previous one in the private cache.
  */
 export const tenantReaderIconPolicyCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:reader-icon-policy`;
+  tenantCacheTag(tenantId, "reader-icon-policy");
 
 /** Tag the preset gallery's cached read carries, dropped by every preset write. */
 export const tenantReaderIconPresetsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:reader-icon-presets`;
+  tenantCacheTag(tenantId, "reader-icon-presets");
 
 /**
  * `READER_ICON_POLICY_UNSPECIFIED` names no policy, so it resolves to nothing

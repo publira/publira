@@ -39,7 +39,7 @@ vi.mock("#lib/session", () => ({
 
 vi.mock("#lib/tenant-analytics-settings", () => ({
   tenantAnalyticsSettingsCacheTag: (tenantId: string) =>
-    `tenant:${tenantId}:analytics-settings`,
+    `tenant:${tenantId}:console-analytics-settings`,
   updateTenantAnalyticsSettings: mockUpdateTenantAnalyticsSettings,
 }));
 
@@ -115,7 +115,7 @@ describe("updateGoogleTagAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:analytics-settings"
+      "tenant:TENANT001:console-analytics-settings"
     );
   });
 

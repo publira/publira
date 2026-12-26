@@ -18,6 +18,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
@@ -66,7 +67,7 @@ export type TenantPurchaseSettingsResult =
  * the same session.
  */
 export const tenantPurchaseSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:purchase-settings`;
+  tenantCacheTag(tenantId, "purchase-settings");
 
 type RawTenantPurchaseSettings = Pick<
   RpcTenantPurchaseSettings,

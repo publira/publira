@@ -20,6 +20,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { MAX_FREE_AFTER_DAYS } from "./series-free-after-shared";
 import type { SeriesFreeAfterSettings } from "./series-free-after-shared";
@@ -36,7 +37,7 @@ export type SeriesFreeAfterSettingsResult =
 export const seriesFreeAfterSettingsCacheTag = (
   tenantId: string,
   seriesId: string
-): string => `series-free-after-${tenantId}-${seriesId}`;
+): string => tenantCacheTag(tenantId, "series-free-after", seriesId);
 
 /** The generated fields {@link toSeriesFreeAfterSettings} reads. */
 type RawSeriesFreeAfterSettings = Pick<

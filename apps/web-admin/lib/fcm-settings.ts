@@ -15,6 +15,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
@@ -34,7 +35,7 @@ export type TenantFcmSettingsResult =
   | { ok: false; message: string; requiresSignIn?: boolean };
 
 export const tenantFcmSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:fcm-settings`;
+  tenantCacheTag(tenantId, "fcm-settings");
 
 /**
  * The generated fields {@link toTenantFcmSettings} reads, named against the

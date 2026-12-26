@@ -26,6 +26,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
@@ -248,7 +249,7 @@ export const mapRedemption = (
  * is a minute old.
  */
 export const promotionCodesCacheTag = (tenantId: string): string =>
-  `promotion-codes-${tenantId}`;
+  tenantCacheTag(tenantId, "promotion-codes");
 
 const listPromotionCodesForSession = async (
   tenantId: string,

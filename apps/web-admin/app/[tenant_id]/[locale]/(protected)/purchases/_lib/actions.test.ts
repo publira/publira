@@ -40,7 +40,7 @@ vi.mock("#lib/session", () => ({
 }));
 
 vi.mock("#lib/purchase", () => ({
-  purchasesCacheTag: (tenantId: string) => `purchases-${tenantId}`,
+  purchasesCacheTag: (tenantId: string) => `tenant:${tenantId}:purchases`,
   refundPurchase: mockRefundPurchase,
   refundPurchaseInPart: mockRefundPurchaseInPart,
 }));
@@ -100,7 +100,7 @@ describe("refundPurchaseAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("purchases-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
     expect(state).toEqual({
       message: "The refund was requested.",
       ok: true,
@@ -180,7 +180,7 @@ describe("refundPurchaseAction", () => {
       "en"
     );
     expect(mockRefundPurchase).not.toHaveBeenCalled();
-    expect(mockUpdateTag).toHaveBeenCalledWith("purchases-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
     expect(state).toEqual({
       message: "A refund of ¥200 was requested.",
       ok: true,

@@ -18,6 +18,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 
@@ -57,7 +58,7 @@ export type UpdateTenantRetentionSettingsResult =
  * shows the saved periods and their new revision in the same session.
  */
 export const tenantRetentionSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:retention-settings`;
+  tenantCacheTag(tenantId, "retention-settings");
 
 type RawRetentionPeriods = Pick<
   RetentionPeriods,

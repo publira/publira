@@ -15,6 +15,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 import type { TenantAgeVerification } from "./tenant-age-verification-shared";
@@ -43,7 +44,7 @@ export type UpdateTenantAgeVerificationResult =
  * the previous one in the private cache.
  */
 export const tenantAgeVerificationCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:age-verification`;
+  tenantCacheTag(tenantId, "age-verification");
 
 /**
  * `AGE_VERIFICATION_UNSPECIFIED` names no rule, so it resolves to nothing
