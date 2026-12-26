@@ -6,10 +6,10 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as Identifier from "@publira/ui-components/identifier";
 import { Input } from "@publira/ui-components/input";
+import * as ProviderEnabled from "@publira/ui-components/provider-enabled";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
-import * as CredentialsEnabled from "#components/credentials-enabled";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
 import * as SecretKey from "#components/secret-key";
@@ -442,7 +442,7 @@ const MicrosoftSettings = ({
   offers?: SignInOffer[];
   settings: TenantMicrosoftSignInSettings;
 }) => (
-  <CredentialsEnabled.Root initialEnabled={settings.enabled}>
+  <ProviderEnabled.Root initialEnabled={settings.enabled}>
     <fieldset className="grid gap-5">
       <legend className="mb-3 text-base font-semibold text-foreground">
         <Suspense fallback={<SkeletonLine className="h-5 w-20" />}>
@@ -484,17 +484,17 @@ const MicrosoftSettings = ({
         redirectUris={appRedirectUris}
       />
       <ActionForm.Fieldset className="grid gap-5">
-        <CredentialsEnabled.Checkbox name="microsoft_enabled">
+        <ProviderEnabled.Checkbox name="microsoft_enabled">
           <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
             <Message message="admin.settings.sign_in.microsoft.enabled" />
           </Suspense>
-        </CredentialsEnabled.Checkbox>
+        </ProviderEnabled.Checkbox>
         <Field.Root>
-          <CredentialsEnabled.Label>
+          <ProviderEnabled.RequiredLabel>
             <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
               <Message message="admin.settings.sign_in.microsoft.client_id" />
             </Suspense>
-          </CredentialsEnabled.Label>
+          </ProviderEnabled.RequiredLabel>
           <Field.Content>
             <Input
               autoCapitalize="off"
@@ -581,7 +581,7 @@ const MicrosoftSettings = ({
         </SecretKey.Root>
       </ActionForm.Fieldset>
     </fieldset>
-  </CredentialsEnabled.Root>
+  </ProviderEnabled.Root>
 );
 
 export const TenantSignInSettingsForm = ({
@@ -622,7 +622,7 @@ export const TenantSignInSettingsForm = ({
           // A save refreshes the settings; keying on them remounts the fields
           // on what the API stored instead of changing a mounted default.
           <div className="grid gap-8" key={JSON.stringify(settings)}>
-            <CredentialsEnabled.Root initialEnabled={settings.apple.enabled}>
+            <ProviderEnabled.Root initialEnabled={settings.apple.enabled}>
               <fieldset className="grid gap-5">
                 <legend className="mb-3 text-base font-semibold text-foreground">
                   <Suspense fallback={<SkeletonLine className="h-5 w-16" />}>
@@ -703,11 +703,11 @@ export const TenantSignInSettingsForm = ({
                   fromAddress={emailSender}
                 />
                 <ActionForm.Fieldset className="grid gap-5">
-                  <CredentialsEnabled.Checkbox name="apple_enabled">
+                  <ProviderEnabled.Checkbox name="apple_enabled">
                     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
                       <Message message="admin.settings.sign_in.apple.enabled" />
                     </Suspense>
-                  </CredentialsEnabled.Checkbox>
+                  </ProviderEnabled.Checkbox>
                   <Field.Root>
                     <Field.Label>
                       <Suspense
@@ -737,13 +737,13 @@ export const TenantSignInSettingsForm = ({
                     </Field.Content>
                   </Field.Root>
                   <Field.Root>
-                    <CredentialsEnabled.Label>
+                    <ProviderEnabled.RequiredLabel>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-20" />}
                       >
                         <Message message="admin.settings.sign_in.apple.team_id" />
                       </Suspense>
-                    </CredentialsEnabled.Label>
+                    </ProviderEnabled.RequiredLabel>
                     <Field.Content>
                       <Input
                         autoCapitalize="characters"
@@ -766,13 +766,13 @@ export const TenantSignInSettingsForm = ({
                     </Field.Content>
                   </Field.Root>
                   <Field.Root>
-                    <CredentialsEnabled.Label>
+                    <ProviderEnabled.RequiredLabel>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-16" />}
                       >
                         <Message message="admin.settings.sign_in.apple.key_id" />
                       </Suspense>
-                    </CredentialsEnabled.Label>
+                    </ProviderEnabled.RequiredLabel>
                     <Field.Content>
                       <Input
                         autoCapitalize="characters"
@@ -844,13 +844,13 @@ export const TenantSignInSettingsForm = ({
                     </SecretKey.While>
                     <SecretKey.While mode="replace">
                       <Field.Root>
-                        <CredentialsEnabled.Label>
+                        <ProviderEnabled.RequiredLabel>
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-28" />}
                           >
                             <Message message="admin.settings.sign_in.apple.private_key" />
                           </Suspense>
-                        </CredentialsEnabled.Label>
+                        </ProviderEnabled.RequiredLabel>
                         <Field.Content>
                           <SecretKey.File />
                           <Field.Description>
@@ -954,9 +954,9 @@ export const TenantSignInSettingsForm = ({
                   </Field.Root>
                 </ActionForm.Fieldset>
               </fieldset>
-            </CredentialsEnabled.Root>
+            </ProviderEnabled.Root>
 
-            <CredentialsEnabled.Root initialEnabled={settings.google.enabled}>
+            <ProviderEnabled.Root initialEnabled={settings.google.enabled}>
               <fieldset className="grid gap-5">
                 <legend className="mb-3 text-base font-semibold text-foreground">
                   <Suspense fallback={<SkeletonLine className="h-5 w-16" />}>
@@ -1002,11 +1002,11 @@ export const TenantSignInSettingsForm = ({
                   </Field.Root>
                 ) : null}
                 <ActionForm.Fieldset className="grid gap-5">
-                  <CredentialsEnabled.Checkbox name="google_enabled">
+                  <ProviderEnabled.Checkbox name="google_enabled">
                     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
                       <Message message="admin.settings.sign_in.google.enabled" />
                     </Suspense>
-                  </CredentialsEnabled.Checkbox>
+                  </ProviderEnabled.Checkbox>
                   <Field.Root>
                     <Field.Label>
                       <Suspense
@@ -1065,7 +1065,7 @@ export const TenantSignInSettingsForm = ({
                   </Field.Root>
                 </ActionForm.Fieldset>
               </fieldset>
-            </CredentialsEnabled.Root>
+            </ProviderEnabled.Root>
 
             <MicrosoftSettings
               appLinksErrorMessage={appLinksErrorMessage}

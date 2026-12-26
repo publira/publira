@@ -29,7 +29,7 @@ import * as ProviderEnabled from "@publira/ui-components/provider-enabled";
 
 ## Props
 
-`ProviderEnabled.Root` takes `initialEnabled`, read once per mount, so key it by the saved settings. `ProviderEnabled.Checkbox` posts `enabled` and names itself with its `children`. `ProviderEnabled.RequiredLabel` and `ProviderEnabled.RequiredInput` are marked required while the provider is on; the input takes the props of [Input](../input) except `required`.
+`ProviderEnabled.Root` takes `initialEnabled`, read once per mount, so key it by the saved settings. `ProviderEnabled.Checkbox` names itself with its `children` and posts `name`, which defaults to `enabled`; a form that turns several providers on gives each its own. `ProviderEnabled.RequiredLabel` and `ProviderEnabled.RequiredInput` are marked required while the provider is on; the input takes the props of [Input](../input) except `required`.
 
 ## Hooks
 

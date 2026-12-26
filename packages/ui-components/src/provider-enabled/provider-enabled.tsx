@@ -48,17 +48,20 @@ export const ProviderEnabled = ({
   );
 };
 
-/** The checkbox the form posts as `enabled`, with `children` beside it. */
+/** The checkbox the form posts as `name`, with `children` beside it. */
 export const ProviderEnabledCheckbox = ({
   children,
+  name = "enabled",
 }: {
   children: ReactNode;
+  /** Set where one form turns several providers on. */
+  name?: string;
 }): JSX.Element => {
   const { enabled, setEnabled } = useProviderEnabledState();
 
   return (
     <label className="inline-flex items-center gap-2 text-sm text-foreground">
-      <Checkbox checked={enabled} name="enabled" onCheckedChange={setEnabled} />
+      <Checkbox checked={enabled} name={name} onCheckedChange={setEnabled} />
       {children}
     </label>
   );
