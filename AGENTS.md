@@ -22,7 +22,7 @@ Outside `docs/<locale>/`, Japanese survives only where it is quoted as code rath
 
 Test fixtures, development seed rows, and the copy a test asserts are English as well. Non-English text belongs in a test only when the handling of that text is the behaviour under test, which is two cases: a scenario that switches locale, where the Japanese side of the comparison is what proves the screen changed language, and a test of how non-ASCII text is processed — width, collation, normalization, truncation. Everywhere else the language is incidental: the test asserts whatever copy the UI happened to render, and a fixture a contributor cannot type is a test they cannot extend.
 
-No lint covers this. A Japanese README, test label, fixture, or seed row that predates the rule is a leftover, not a precedent: rewrite it in English rather than matching it.
+`pnpm check` fails on a Vitest or Playwright label with Japanese, Chinese, or Korean text in it (`publira/english-test-label`). No lint covers the rest. A Japanese README, fixture, or seed row, or a label in Go or Dart, that predates the rule is a leftover, not a precedent: rewrite it in English rather than matching it.
 
 GitHub Issues are written in English too, title and body alike, whether you are filing a new one or rewriting an existing one while triaging. An Issue outlives the session that produced it and is read from a search result or a link by contributors who never saw that conversation, so a Japanese body closes the backlog to exactly the readers this documentation is written for. The user's language governs the replies inside a session and nothing else: what is filed on GitHub — Issue, pull request, commit message — is English.
 

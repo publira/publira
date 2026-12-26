@@ -66,6 +66,14 @@ export default defineConfig({
       },
     },
     {
+      // opentype.js names its ES module build in the `module` field alone,
+      // which Node.js does not read, so the script imports it by path.
+      files: ["scripts/images/generate-logo-mark.ts"],
+      rules: {
+        "publira/no-package-internals": "off",
+      },
+    },
+    {
       // RuleTester declares its cases through the Vitest functions this file
       // hands it, so no `it()` call appears in the file for the rule to count.
       files: ["packages/oxlint-plugin/src/index.test.ts"],
@@ -379,15 +387,23 @@ export default defineConfig({
         ],
       },
     ],
-    // The conventions of apps/AGENTS.md that one file is enough to decide.
+    // The conventions of the AGENTS.md files and the coding-standards skill
+    // that one file is enough to decide.
     "publira/dynamic-segment-name": "error",
+    "publira/english-test-label": "error",
+    "publira/env-name": "error",
     "publira/layout-name": "error",
+    "publira/no-derived-rpc-message": "error",
     "publira/no-instant-false": "error",
     // Icons come from `@publira/icons`, so JSX draws no `<svg>` of its own.
     // See apps/AGENTS.md "Icons".
     "publira/no-jsx-svg": "error",
+    "publira/no-native-drag": "error",
+    "publira/no-package-internals": "error",
     "publira/no-private-cache-profile": "error",
+    "publira/no-template-import": "error",
     "publira/no-throw-in-use-cache": "error",
+    "publira/stable-import-name": "error",
     // Fires on non-route modules whose path/name contains "page".
     "react-doctor/nextjs-missing-metadata": "off",
     // Large form/workspace components are known debt.
