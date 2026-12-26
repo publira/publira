@@ -1,12 +1,10 @@
 package mime_test
 
 import (
-	"bytes"
 	"errors"
 	"net/http"
 	"os"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/publira/publira/server/internal/inboundprovider"
@@ -50,9 +48,6 @@ func TestParseWebhookReadsAMailACloudflareEmailWorkerPosts(t *testing.T) {
 	}
 	if !slices.Equal(msg.Recipients, []string{"contact+7Hn3QzW9kPfa@reply.example.com"}) {
 		t.Errorf("Recipients = %q", msg.Recipients)
-	}
-	if msg.Subject != "Re: About my purchase" {
-		t.Errorf("Subject = %q", msg.Subject)
 	}
 	if msg.MessageID != "CAJ4k2m1+9xQ@mail.example.net" || msg.ID != msg.MessageID {
 		t.Errorf("MessageID = %q, ID = %q", msg.MessageID, msg.ID)
@@ -104,8 +99,8 @@ func TestParseWebhookReadsAMailWithBareLineFeeds(t *testing.T) {
 	raw := []byte("From: Reader <reader@example.net>\nTo: contact+7Hn3QzW9kPfa@reply.localhost\nSubject: Re: About my purchase\nContent-Type: text/plain; charset=UTF-8\n\nIt opens now, thank you.\n")
 	payload, headers := mimetest.Post(token, raw, "contact+7Hn3QzW9kPfa@reply.localhost")
 	msg := parse(t, payload, headers)
-	if msg.From != "reader@example.net" || msg.Subject != "Re: About my purchase" {
-		t.Errorf("From = %q, Subject = %q", msg.From, msg.Subject)
+	if msg.From != "reader@example.net" {
+		t.Errorf("From = %q", msg.From)
 	}
 	if got := inboundprovider.StripQuoted(msg.Text); got != "It opens now, thank you." {
 		t.Errorf("StripQuoted(Text) = %q", got)
@@ -178,7 +173,6 @@ func TestParseWebhookRefusesWhatIsNotAMail(t *testing.T) {
 		"a mail that names no sender": {[]byte("To: contact+7Hn3QzW9kPfa@reply.example.com\r\nSubject: Hi\r\n\r\nHello"), mime.ContentType},
 		"a mail posted as a form":     {mail, "application/x-www-form-urlencoded"},
 		"a mail with no content type": {mail, ""},
-		"a mail past the size bound":  {append(bytes.Clone(mail), strings.Repeat("x", 32<<20)...), mime.ContentType},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

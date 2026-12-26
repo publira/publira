@@ -38,10 +38,6 @@ const (
 
 	// ContentType is the media type the mail is posted as.
 	ContentType = "message/rfc822"
-
-	// maxBodyBytes bounds the mail, attachments included, which is the same
-	// bound the SendGrid provider puts on the raw mail it is posted.
-	maxBodyBytes = 32 << 20
 )
 
 // Provider reads a mail posted whole.
@@ -69,9 +65,6 @@ func (*Provider) ParseWebhook(_ context.Context, payload []byte, headers http.He
 	}
 	if mediaType, _, err := stdmime.ParseMediaType(headers.Get("Content-Type")); err != nil || mediaType != ContentType {
 		return nil, fmt.Errorf("%w: the request is not %s", inboundprovider.ErrMalformedRequest, ContentType)
-	}
-	if len(payload) > maxBodyBytes {
-		return nil, fmt.Errorf("%w: the mail is larger than %d bytes", inboundprovider.ErrMalformedRequest, maxBodyBytes)
 	}
 
 	header, text, err := inboundprovider.ReadMIME(payload)

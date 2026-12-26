@@ -58,16 +58,6 @@ func DecodeCharset(data []byte, charset string) (string, error) {
 	return string(decoded), nil
 }
 
-// DecodeHeader answers a header value with its RFC 2047 encoded words decoded.
-// A value that does not decode is answered as it was received.
-func DecodeHeader(value string) string {
-	decoded, err := wordDecoder.DecodeHeader(value)
-	if err != nil {
-		return strings.TrimSpace(value)
-	}
-	return strings.TrimSpace(decoded)
-}
-
 // ParseAddress answers the bare address of one mailbox, such as
 // "a@example.com" from `"A" <a@example.com>`.
 func ParseAddress(value string) (string, bool) {
@@ -163,13 +153,9 @@ func ParseMessageID(value string) string {
 	return ids[0]
 }
 
-// ApplyHeader fills in the parts of msg a mail's header carries: the subject,
-// the sender when msg has none yet, the To and Cc recipients, and the id
-// headers.
+// ApplyHeader fills in the parts of msg a mail's header carries: the sender
+// when msg has none yet, the To and Cc recipients, and the id headers.
 func ApplyHeader(msg *Message, header mail.Header) {
-	if subject := header.Get("Subject"); subject != "" {
-		msg.Subject = DecodeHeader(subject)
-	}
 	if msg.From == "" {
 		if from, ok := ParseAddress(header.Get("From")); ok {
 			msg.From = from

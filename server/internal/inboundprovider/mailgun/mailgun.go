@@ -60,13 +60,12 @@ const (
 
 // post is the part of a Route's JSON document the provider reads. Mailgun
 // also puts each header of the mail at the top level under the header's own
-// name, beside lower-case fields such as `from` and `subject`; the lower-case
-// field is the one read, and the headers come from `message-headers`.
+// name, beside lower-case fields such as `from`; the lower-case field is the
+// one read, and the headers come from `message-headers`.
 type post struct {
 	Recipient      string     `json:"recipient"`
 	Sender         string     `json:"sender"`
 	From           string     `json:"from"`
-	Subject        string     `json:"subject"`
 	BodyPlain      string     `json:"body-plain"`
 	BodyHTML       string     `json:"body-html"`
 	MessageHeaders [][]string `json:"message-headers"`
@@ -156,9 +155,6 @@ func (p *Provider) ParseWebhook(_ context.Context, payload []byte, headers http.
 		msg.From = address
 	}
 	inboundprovider.ApplyHeader(&msg, mail.Header(header))
-	if msg.Subject == "" {
-		msg.Subject = strings.TrimSpace(doc.Subject)
-	}
 	if msg.From == "" {
 		return nil, fmt.Errorf("%w: the mail names no sender", inboundprovider.ErrMalformedRequest)
 	}

@@ -30,11 +30,6 @@ const (
 	// FieldWebhookToken is the credential field SendGrid declares: the
 	// password of the basic auth in the webhook URL.
 	FieldWebhookToken = "webhook_token"
-
-	// maxFieldBytes bounds one form field. The raw `email` field carries the
-	// whole mail, attachments included, and SendGrid accepts mail of up to
-	// 30 MB.
-	maxFieldBytes = 32 << 20
 )
 
 // fields are the form fields read. Attachments arrive as file parts and as
@@ -46,7 +41,6 @@ var fields = map[string]bool{
 	"from":     true,
 	"headers":  true,
 	"html":     true,
-	"subject":  true,
 	"text":     true,
 	"to":       true,
 	"cc":       true,
@@ -144,13 +138,6 @@ func (*Provider) ParseWebhook(_ context.Context, payload []byte, headers http.He
 		}
 		msg.Recipients = inboundprovider.AppendRecipients(msg.Recipients, inboundprovider.ParseAddressList(list)...)
 	}
-	if msg.Subject == "" {
-		subject, err := value("subject")
-		if err != nil {
-			return nil, err
-		}
-		msg.Subject = strings.TrimSpace(subject)
-	}
 	if msg.From == "" {
 		return nil, fmt.Errorf("%w: the mail names no sender", inboundprovider.ErrMalformedRequest)
 	}
@@ -194,12 +181,9 @@ func readForm(payload []byte, contentType string) (map[string][]byte, error) {
 		if part.FileName() != "" || !fields[name] {
 			continue
 		}
-		value, err := io.ReadAll(io.LimitReader(part, maxFieldBytes+1))
+		value, err := io.ReadAll(part)
 		if err != nil {
 			return nil, fmt.Errorf("read form field %s: %w", name, err)
-		}
-		if len(value) > maxFieldBytes {
-			return nil, fmt.Errorf("form field %s is too large", name)
 		}
 		form[name] = value
 	}

@@ -57,9 +57,6 @@ func TestParseWebhookReadsTheDefaultForm(t *testing.T) {
 	if !slices.Equal(msg.Recipients, []string{"contact+7Hn3QzW9kPfa@reply.example.com"}) {
 		t.Errorf("Recipients = %q", msg.Recipients)
 	}
-	if msg.Subject != "Re: About my purchase" {
-		t.Errorf("Subject = %q", msg.Subject)
-	}
 	if msg.MessageID != "CAJ4k2m1+9xQ@mail.example.net" || msg.ID != msg.MessageID {
 		t.Errorf("MessageID = %q, ID = %q", msg.MessageID, msg.ID)
 	}
@@ -81,9 +78,6 @@ func TestParseWebhookReadsTheRawMIMEForm(t *testing.T) {
 	}
 	if !slices.Equal(msg.Recipients, []string{"contact+7Hn3QzW9kPfa@reply.example.com"}) {
 		t.Errorf("Recipients = %q", msg.Recipients)
-	}
-	if msg.Subject != "Re: About my purchase" {
-		t.Errorf("Subject = %q, want the encoded word decoded", msg.Subject)
 	}
 	if msg.MessageID != "DM6PR02MB4433A1B2C3D4E5F6@DM6PR02MB.example.outlook.com" {
 		t.Errorf("MessageID = %q", msg.MessageID)
@@ -153,7 +147,7 @@ func TestParseWebhookDecodesTheCharsetSendGridNames(t *testing.T) {
 		t.Fatalf("encode: %v", err)
 	}
 	payload, headers := sendgridtest.Form(t, token, map[string]string{
-		"headers":  "From: reader@example.net\r\nTo: contact+7Hn3QzW9kPfa@reply.example.com\r\nSubject: =?ISO-2022-JP?B?GyRCJDUkaSRLGyhC?=\r\n",
+		"headers":  "From: reader@example.net\r\nTo: contact+7Hn3QzW9kPfa@reply.example.com\r\n",
 		"from":     "reader@example.net",
 		"to":       "contact+7Hn3QzW9kPfa@reply.example.com",
 		"text":     text,
@@ -162,9 +156,6 @@ func TestParseWebhookDecodesTheCharsetSendGridNames(t *testing.T) {
 	msg := parse(t, payload, headers)
 	if msg.Text != "ありがとうございます。" {
 		t.Errorf("Text = %q", msg.Text)
-	}
-	if msg.Subject != "さらに" {
-		t.Errorf("Subject = %q, want the encoded word decoded", msg.Subject)
 	}
 }
 
