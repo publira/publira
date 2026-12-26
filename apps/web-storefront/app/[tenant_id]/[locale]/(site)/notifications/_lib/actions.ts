@@ -19,8 +19,6 @@ import {
   notificationsCacheTag,
 } from "#lib/notification";
 
-import type { MarkNotificationActionState } from "../notification-types";
-
 const NOTIFICATIONS_RETURN_TO = "/notifications";
 
 const markOneSchema = z.object({
@@ -33,6 +31,16 @@ const markAllSchema = z.object({
   locale: localeFormSchema,
   tenantId: tenantIdSchema,
 });
+
+/**
+ * Success carries no copy: the mark-as-read control unmounts once the item (or
+ * the unread set) is read, so a message returned here would never reach the
+ * screen.
+ */
+type MarkNotificationActionState =
+  | { message: string; ok: false }
+  | { message: ""; ok: true }
+  | null;
 
 export const markNotificationAsReadAction = async (
   _prevState: MarkNotificationActionState,
