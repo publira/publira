@@ -1,18 +1,12 @@
-import { toIntlLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { formatRatingAverage } from "#lib/format-rating-average";
 import { getMySeriesRating } from "#lib/series-rating";
 
 const ZERO = 0n;
-
-const formatAverage = (average: number, locale: Locale) =>
-  average.toLocaleString(toIntlLocale(locale), {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 1,
-  });
 
 export const MySeriesRating = async ({
   tenantId,
@@ -29,7 +23,7 @@ export const MySeriesRating = async ({
     <span className="tabular-nums">
       <Message
         message="storefront.series.rating.own"
-        values={{ average: formatAverage(average, locale) }}
+        values={{ average: formatRatingAverage(average, { locale }) }}
       />
     </span>
   );
@@ -54,7 +48,7 @@ export const SeriesRating = ({
             <Message
               message="storefront.series.rating.public"
               values={{
-                average: formatAverage(average, locale),
+                average: formatRatingAverage(average, { locale }),
                 count,
               }}
             />

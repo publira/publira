@@ -3,7 +3,12 @@ import * as FigureLine from "@publira/ui-components/figure-line";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatDate, formatPlainYearMonth, formatPrice } from "@publira/utils";
+import {
+  formatCount,
+  formatDate,
+  formatPlainYearMonth,
+  formatPrice,
+} from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import {
   searchParamBoolean,
@@ -35,7 +40,6 @@ import { getTenantDisplayTimeZone } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
 import { CreatorHeading } from "../../../_components/creator-heading";
-import { formatCount } from "../../../_lib/figures";
 import {
   StatementLines,
   StatementLinesSkeleton,
@@ -268,7 +272,7 @@ const StatementFigures = async (props: StatementPageProps) => {
           </Suspense>
         </FigureLine.Label>
         <FigureLine.Value>
-          {formatCount(statement.saleCount, locale)}
+          {formatCount(statement.saleCount, { locale })}
         </FigureLine.Value>
       </FigureLine.Figure>
       <FigureLine.Figure>
