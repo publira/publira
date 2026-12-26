@@ -165,7 +165,7 @@ describe("SeriesFreeAfterForm", () => {
 
     expect(
       await screen.findByText(
-        "Enter the days after publication as a whole number from 1 to 3650."
+        "Enter the days after publication as a whole number from 1 to 3,650."
       )
     ).toBeTruthy();
     expect(daysAfterPublication.value).toBe("45");

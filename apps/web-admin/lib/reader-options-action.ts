@@ -28,7 +28,7 @@ const listReaderOptionsSchema = async (locale: Locale) => {
       .max(
         READER_QUERY_MAX_LENGTH,
         t("admin.reader_picker.validation.query_too_long", {
-          count: String(READER_QUERY_MAX_LENGTH),
+          count: READER_QUERY_MAX_LENGTH,
         })
       ),
     tenantId: requiredTrimmedString(

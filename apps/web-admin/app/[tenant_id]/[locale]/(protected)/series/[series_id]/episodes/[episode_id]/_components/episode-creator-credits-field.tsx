@@ -73,7 +73,7 @@ const EpisodeCreditRow = ({
       <Field.Label className="sr-only">
         <ClientMessage
           message="admin.series.form.creators_creator_field_label"
-          values={{ position: String(position) }}
+          values={{ position }}
         />
       </Field.Label>
       <Field.Content>
@@ -99,7 +99,7 @@ const EpisodeCreditRow = ({
       <Field.Label className="sr-only">
         <ClientMessage
           message="admin.series.form.creators_role_field_label"
-          values={{ position: String(position) }}
+          values={{ position }}
         />
       </Field.Label>
       <Field.Content>
@@ -144,7 +144,7 @@ const EpisodeCreditRow = ({
       <span className="sr-only">
         <ClientMessage
           message="admin.series.form.creators_remove"
-          values={{ position: String(position) }}
+          values={{ position }}
         />
       </span>
     </Button>

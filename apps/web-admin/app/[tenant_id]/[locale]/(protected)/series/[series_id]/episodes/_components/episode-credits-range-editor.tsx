@@ -398,7 +398,7 @@ const EpisodeSelectionFields = ({
         <p aria-live="polite" className="text-xs text-muted-foreground">
           {selectionTooMany
             ? t("admin.series.episodes.credits.selection_too_many", {
-                count: String(MAX_BULK_EPISODE_CREDIT_EPISODES),
+                count: MAX_BULK_EPISODE_CREDIT_EPISODES,
               })
             : t("admin.series.episodes.credits.selection_count", {
                 count: selectedCount,

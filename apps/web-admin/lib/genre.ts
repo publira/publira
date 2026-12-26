@@ -141,7 +141,7 @@ const saveOverrides = async (
     }
 
     return t("admin.genres.name_invalid", {
-      count: String(CATALOG_NAME_MAX_LENGTH),
+      count: CATALOG_NAME_MAX_LENGTH,
     });
   };
 

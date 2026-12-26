@@ -137,7 +137,7 @@ describe("updateContactMessageStaffNoteAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Keep the note to 4000 characters or fewer.",
+      message: "Keep the note to 4,000 characters or fewer.",
       ok: false,
     });
     expect(mockUpdateStaffNote).toHaveBeenCalledTimes(1);
@@ -225,7 +225,7 @@ describe("replyToContactMessageAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Keep the answer to 4000 characters or fewer.",
+      message: "Keep the answer to 4,000 characters or fewer.",
       ok: false,
     });
     expect(mockReplyToContactMessage).toHaveBeenCalledTimes(1);

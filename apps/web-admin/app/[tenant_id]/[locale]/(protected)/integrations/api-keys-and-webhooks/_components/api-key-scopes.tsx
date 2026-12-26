@@ -29,7 +29,7 @@ export const ApiKeyScopes = ({
         <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
           <Message
             message="admin.settings.api_keys.scopes.unknown_label"
-            values={{ number: String(scope) }}
+            values={{ scope: String(scope) }}
           />
         </Suspense>
       </StatusChip>

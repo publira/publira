@@ -93,7 +93,7 @@ const AppLinksFields = ({
             <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
               <Message
                 message="admin.settings.app_links.fingerprints_description"
-                values={{ max: String(MAX_ANDROID_CERT_FINGERPRINTS) }}
+                values={{ max: MAX_ANDROID_CERT_FINGERPRINTS }}
               />
             </Suspense>
           </Field.Description>

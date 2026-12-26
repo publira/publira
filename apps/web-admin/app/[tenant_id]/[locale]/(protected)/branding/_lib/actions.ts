@@ -312,10 +312,10 @@ const mapThemeContrastFieldErrors = async (
   // shows the first, in the order the server looks for one.
   for (const issue of issues) {
     const message = t("admin.settings.theme.validation.contrast", {
-      actual: issue.ratio.toFixed(2),
+      actual: issue.ratio,
       background: t(THEME_COLOR_LABEL_KEYS[issue.background]),
       foreground: t(THEME_COLOR_LABEL_KEYS[issue.foreground]),
-      minimum: String(THEME_TEXT_CONTRAST_MIN_RATIO),
+      minimum: THEME_TEXT_CONTRAST_MIN_RATIO,
     });
 
     fieldErrors[issue.background] ??= message;

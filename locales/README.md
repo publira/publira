@@ -69,7 +69,7 @@ A message that is not a `.match` and has no declarations cannot begin with `.`, 
 `pnpm locales:check` accepts any valid MF2 message — declarations, selection, and markup included — except for the rules below. They are choices this catalog makes, not limits of a reader.
 
 - **Functions are `:integer`, `:number`, `:offset`, and `:string`.** Any other function is rejected, the date and time functions included. The same function set is supported by the TypeScript, Go, and Dart readers.
-- **A number is formatted by the message.** A count or any other quantity is passed as a number and written out by `:integer` (or `:number` for a fraction), so the digits a reader sees and the variant `.match` selects come from the same value, in the catalog's locale. A number that is an identifier rather than a quantity, such as a version, is passed as a string. A percentage, a duration, or a byte size needs a function not every reader has, so it arrives formatted, the way a date does
+- **A number is formatted by the message.** A count or any other quantity is passed as a number and written out by `:integer` (or `:number` for a fraction), so the digits a reader sees and the variant `.match` selects come from the same value, in the catalog's locale. A size in pixels is written without a group separator, `{$width :integer useGrouping=never}`. A number that is an identifier rather than a quantity, such as a version, is passed as a string. A percentage, a duration, or a byte size needs a function not every reader has, so it arrives formatted, the way a date does
 - **A date is formatted before it reaches a message.** `formatDateTime` / `formatDate` from `@publira/utils` on the web and `locale.FormatDateTime` on the server render it against the display time zone, and the message receives the string. Every conversion to a wall clock names its time zone explicitly (see [Date and time](../skills/coding-standards/references/date-and-time.md) in the `coding-standards` skill), and keeping the conversion out of the message keeps that decision at the call site
 - **A placeholder is never a bare literal.** Write `{$name}` for a variable and `\{` / `\}` for a brace, never the legacy `{name}`. A literal a function takes (`{|1| :integer}`) or a `.local` declares is allowed
 - **Every locale reads the same variables.** A translation with no use for a value still reads it, with `.input {$name}`
@@ -85,7 +85,7 @@ Markup (`{#strong}…{/strong}`) is valid and formats to nothing: every reader f
 
 ### Validation
 
-`pnpm locales:check` uses `@publira/intl/validation` to check MF2 syntax, catalog policy, keys, and variable parity. The generator also checks the catalog's CJK spacing and Japanese half-width parentheses.
+`pnpm locales:check` uses `@publira/intl/validation` to check MF2 syntax, catalog policy, keys, and variable parity. The generator also checks the catalog's CJK spacing and Japanese half-width parentheses. It refuses a quantity written without a number function too, in every namespace but `mobile`: `scripts/locales/quantity-functions.ts` lists the variable names that stand for a quantity in every message, such as `$count`, `$max`, and `$total`. Text passed to a message, such as a formatted price or an identifier, takes another name.
 
 ## Japanese wording
 

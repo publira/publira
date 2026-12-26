@@ -76,13 +76,13 @@ const mapUpdateErrorToMessage = async (
 
   if (rpcErrorHasFieldViolation(cause, "settings.recharge_hours")) {
     return t("admin.series.wait_free.validation.recharge_hours_invalid", {
-      max: String(MAX_WAIT_FREE_HOURS),
+      max: MAX_WAIT_FREE_HOURS,
     });
   }
 
   if (rpcErrorHasFieldViolation(cause, "settings.access_hours")) {
     return t("admin.series.wait_free.validation.access_hours_invalid", {
-      max: String(MAX_WAIT_FREE_HOURS),
+      max: MAX_WAIT_FREE_HOURS,
     });
   }
 

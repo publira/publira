@@ -93,7 +93,7 @@ export const CreatorRoleList = ({
             <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
               <Message
                 message="admin.creator_roles.priority_hint"
-                values={{ position: String(index + 1) }}
+                values={{ position: index + 1 }}
               />
             </Suspense>
           </p>

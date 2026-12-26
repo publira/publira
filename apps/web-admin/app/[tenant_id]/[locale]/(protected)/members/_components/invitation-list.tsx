@@ -244,7 +244,7 @@ export const InvitationList = async ({
         <PaginationFooter.Root>
           <PaginationFooter.Description>
             {t("admin.members.pagination_description", {
-              count: String(pageSize),
+              count: pageSize,
             })}
           </PaginationFooter.Description>
           <PaginationFooter.Controls

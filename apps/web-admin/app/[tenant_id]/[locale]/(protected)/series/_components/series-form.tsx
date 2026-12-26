@@ -702,7 +702,7 @@ export const SeriesForm = ({
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message
                       message="admin.series.form.tags_description"
-                      values={{ count: String(MAX_SERIES_TAGS) }}
+                      values={{ count: MAX_SERIES_TAGS }}
                     />
                   </Suspense>
                 </Field.Description>

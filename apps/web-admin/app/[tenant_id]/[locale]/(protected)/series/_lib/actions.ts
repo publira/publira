@@ -205,7 +205,7 @@ const seriesCommonSchema = async (locale: Locale) => {
     tagNames: trimmedStringListFormSchema.refine(
       (values) => values.length <= MAX_SERIES_TAGS,
       t("admin.series.validation.tags_too_many", {
-        count: String(MAX_SERIES_TAGS),
+        count: MAX_SERIES_TAGS,
       })
     ),
     tenantId: requiredTrimmedString(
@@ -958,7 +958,7 @@ const freeAfterSettingsSchema = async (locale: Locale) => {
   return z.object({
     daysAfterPublication: boundedIntFormSchema(
       t("admin.series.free_after.validation.days_after_publication_invalid", {
-        max: String(MAX_FREE_AFTER_DAYS),
+        max: MAX_FREE_AFTER_DAYS,
       }),
       { max: MAX_FREE_AFTER_DAYS, min: 1 }
     ),

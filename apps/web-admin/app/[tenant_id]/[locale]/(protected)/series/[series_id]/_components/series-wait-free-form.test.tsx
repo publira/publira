@@ -159,7 +159,7 @@ describe("SeriesWaitFreeForm", () => {
 
     expect(
       await screen.findByText(
-        "Enter the hours until the next ticket as a whole number from 1 to 8760."
+        "Enter the hours until the next ticket as a whole number from 1 to 8,760."
       )
     ).toBeTruthy();
     expect(rechargeHours.value).toBe("48");

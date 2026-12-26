@@ -200,7 +200,7 @@ describe("updateSeriesFreeAfterSettings", () => {
   it.each([
     [
       "settings.days_after_publication",
-      "Enter the days after publication as a whole number from 1 to 3650.",
+      "Enter the days after publication as a whole number from 1 to 3,650.",
     ],
     [
       "settings.excluded_latest_count",

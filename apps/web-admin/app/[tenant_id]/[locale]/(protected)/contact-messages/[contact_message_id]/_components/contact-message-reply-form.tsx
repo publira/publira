@@ -69,7 +69,7 @@ export const ContactMessageReplyForm = ({
               <Message
                 message="admin.contact_messages.reply.hint"
                 values={{
-                  count: String(CONTACT_MESSAGE_REPLY_MAX_LENGTH),
+                  count: CONTACT_MESSAGE_REPLY_MAX_LENGTH,
                   email: contactMessage.replyToEmail,
                   reply_route: replyRoute,
                 }}

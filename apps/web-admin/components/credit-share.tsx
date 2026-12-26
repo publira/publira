@@ -34,7 +34,7 @@ export const CreditShareInput = ({
     <Field.Label className="sr-only">
       <ClientMessage
         message="admin.series.form.creators_share_field_label"
-        values={{ position: String(position) }}
+        values={{ position }}
       />
     </Field.Label>
     <Field.Content>
@@ -82,7 +82,7 @@ export const CreditShareSummary = ({ total }: { total: CreditShareTotal }) => {
             message="admin.series.form.creators_share_over"
             values={{
               excess: format(total.totalBps - MAX_CREDIT_SHARE_BPS),
-              total: format(total.totalBps),
+              share: format(total.totalBps),
             }}
           />
         </FormMessage>
@@ -95,8 +95,8 @@ export const CreditShareSummary = ({ total }: { total: CreditShareTotal }) => {
       <ClientMessage
         message="admin.series.form.creators_share_summary"
         values={{
+          authors: format(total.totalBps),
           publisher: format(MAX_CREDIT_SHARE_BPS - total.totalBps),
-          total: format(total.totalBps),
         }}
       />
     </p>

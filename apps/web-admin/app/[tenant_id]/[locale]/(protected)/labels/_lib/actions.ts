@@ -54,7 +54,7 @@ const labelCommonSchema = async (locale: Locale) => {
       t("admin.labels.validation.name_required"),
       LABEL_NAME_MAX_LENGTH,
       t("admin.labels.validation.name_too_long", {
-        count: String(LABEL_NAME_MAX_LENGTH),
+        count: LABEL_NAME_MAX_LENGTH,
       })
     ),
     tenantId: requiredTrimmedString(

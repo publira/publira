@@ -184,7 +184,7 @@
       "subject": "{$tenant_name} refund",
       "test_notice": "This was a purchase in the payment provider's test mode. No money was refunded.",
       "tip": "Tip for the Authors of: {$episode_title}",
-      "total": "Refunded in total: {$total} of the {$price} paid",
+      "total": "Refunded in total: {$refunded} of the {$price} paid",
       "volume": "Volume: {$volume_title}"
     },
     "reader_announcement_posted": {
@@ -462,7 +462,7 @@
       "empty_title": "There are no audit log entries to show.",
       "empty_description": "Nothing has been recorded in this tenant yet.",
       "empty_filtered_description": "No entry matches these filters. Widen them, or reset the filters.",
-      "pagination_description": "Shows up to {$count} entries per page.",
+      "pagination_description": "Shows up to {$count :integer} entries per page.",
       "pagination_aria": "Audit log pagination",
       "actor_option": "{$name} ({$id})",
       "actor_unnamed": "No name set",
@@ -556,7 +556,7 @@
         "reset": "Reset",
         "actor_remove": "Remove actor",
         "validation": {
-          "actor_query_too_long": "Shorten the search to {$count} characters or fewer.",
+          "actor_query_too_long": "Shorten the search to {$count :integer} characters or fewer.",
           "tenant_missing": "The tenant ID is missing."
         }
       },
@@ -786,7 +786,7 @@
       "empty_description": "Create an announcement to deliver it to your audience.",
       "new_action": "Create an announcement",
       "pagination_aria": "Announcements pagination",
-      "pagination_description": "Shows up to {$count} items per page, newest first.",
+      "pagination_description": "Shows up to {$count :integer} items per page, newest first.",
       "list_failed": "Could not load the announcements. Please try again later.",
       "create_failed": "Could not deliver the announcement. Please try again later.",
       "delivered": "Announcement delivered.",
@@ -862,10 +862,10 @@
       },
       "validation": {
         "body_required": "The body is required.",
-        "body_too_long": "The body must be {$count} characters or fewer.",
+        "body_too_long": "The body must be {$count :integer} characters or fewer.",
         "tenant_missing": "The tenant ID is missing.",
         "title_required": "The title is required.",
-        "title_too_long": "The title must be {$count} characters or fewer.",
+        "title_too_long": "The title must be {$count :integer} characters or fewer.",
         "translation_incomplete": "Enter both a title and a body in {$language}, or leave both empty.",
         "locale_invalid": "Choose a supported language.",
         "link_invalid": "The link must start with / or http(s)://.",
@@ -1024,7 +1024,7 @@
       "empty_title": "There are no comments to show.",
       "empty_description": "Nothing matches these filters. Widen them, or come back once readers have commented.",
       "pagination_aria": "Comments pagination",
-      "pagination_description": "Shows up to {$count} items per page, newest first.",
+      "pagination_description": "Shows up to {$count :integer} items per page, newest first.",
       "status_pending": "Awaiting approval",
       "status_published": "Published",
       "status_hidden": "Removed",
@@ -1074,7 +1074,7 @@
         "empty_title": "There are no reports to show.",
         "empty_description": "Nothing matches this state. Readers have not flagged anything that is still waiting.",
         "pagination_aria": "Reported comments pagination",
-        "pagination_description": "Shows up to {$count} items per page, newest first.",
+        "pagination_description": "Shows up to {$count :integer} items per page, newest first.",
         "filter_aria": "Filter reported comments by state",
         "filter_all": "Every state",
         "status_open": "Waiting",
@@ -1125,7 +1125,7 @@
         "target_missing": "Could not tell which comment this applies to. Reload the list and try again.",
         "tenant_missing": "Could not tell which tenant this applies to. Reload the list and try again.",
         "reason_required": "Write why the comment is being purged. It is the only record left once the row is gone.",
-        "reason_too_long": "Keep the reason to {$count} characters or fewer."
+        "reason_too_long": "Keep the reason to {$count :integer} characters or fewer."
       }
     },
     "auth": {
@@ -1321,10 +1321,10 @@
       "sortable": {
         "instructions": "To pick up a row, press Space or Enter. Move it with the arrow keys, then press Space or Enter again to drop it in its new place, or Escape to cancel.",
         "role_description": "draggable",
-        "picked_up": "Picked up {$name} at position {$position}.",
-        "moved": "{$name} moved to position {$position}.",
-        "dropped": "{$name} dropped at position {$position}.",
-        "cancelled": "Move cancelled. {$name} returned to position {$position}."
+        "picked_up": "Picked up {$name} at position {$position :integer}.",
+        "moved": "{$name} moved to position {$position :integer}.",
+        "dropped": "{$name} dropped at position {$position :integer}.",
+        "cancelled": "Move cancelled. {$name} returned to position {$position :integer}."
       },
       "view_action": "View",
       "time_zone_unavailable": {
@@ -1344,7 +1344,7 @@
       "empty_filtered_description": "No message is in this state. Try another state, or reset the filter.",
       "empty_reference_description": "No message has this reference. Check it against the one the reader was given.",
       "pagination_aria": "Contact messages pagination",
-      "pagination_description": "Shows up to {$count} messages per page, newest first.",
+      "pagination_description": "Shows up to {$count :integer} messages per page, newest first.",
       "status_unhandled": "Unhandled",
       "status_in_progress": "In progress",
       "status_handled": "Handled",
@@ -1427,7 +1427,7 @@
       },
       "reply": {
         "label": "Answer",
-        "hint": ".input {$reply_route :string}\n.match $reply_route\ninbound {{The answer is mailed to {$email} and marks the message handled. When the reader writes back, the reply appears under this message. Up to {$count} characters.}}\nstaff {{The answer is mailed to {$email} and marks the message handled. When the reader writes back, the reply reaches your own account's email address. Up to {$count} characters.}}\n* {{The answer is mailed to {$email} and marks the message handled. Up to {$count} characters.}}",
+        "hint": ".input {$reply_route :string}\n.match $reply_route\ninbound {{The answer is mailed to {$email} and marks the message handled. When the reader writes back, the reply appears under this message. Up to {$count :integer} characters.}}\nstaff {{The answer is mailed to {$email} and marks the message handled. When the reader writes back, the reply reaches your own account's email address. Up to {$count :integer} characters.}}\n* {{The answer is mailed to {$email} and marks the message handled. Up to {$count :integer} characters.}}",
         "reference_hint": "The mail includes the reference {$reference}, so the answer does not have to repeat it.",
         "reference_hint_none": "This message has no reference yet. This answer gives it one, and the mail includes it.",
         "submit": "Send answer",
@@ -1436,14 +1436,14 @@
         "failed": "Could not send the answer. Please try again later.",
         "validation": {
           "body_required": "Write the answer.",
-          "body_too_long": "Keep the answer to {$count} characters or fewer."
+          "body_too_long": "Keep the answer to {$count :integer} characters or fewer."
         }
       },
       "validation": {
         "target_missing": "Could not tell which message this applies to. Reload the page and try again.",
         "tenant_missing": "Could not tell which tenant this applies to. Reload the page and try again.",
         "assignee_invalid": "Choose a member of staff from the list, or Unassigned.",
-        "staff_note_too_long": "Keep the note to {$count} characters or fewer."
+        "staff_note_too_long": "Keep the note to {$count :integer} characters or fewer."
       }
     },
     "creators": {
@@ -1465,7 +1465,7 @@
       "view_description": "Review the author's details.",
       "edit_action": "Edit",
       "pagination_aria": "Author list pagination",
-      "pagination_description": "Newest first, up to {$count} items per page.",
+      "pagination_description": "Newest first, up to {$count :integer} items per page.",
       "columns": {
         "image": "Image",
         "name": "Name",
@@ -1492,7 +1492,7 @@
       },
       "validation": {
         "name_required": "Name is required.",
-        "name_too_long": "Name must be {$count} characters or fewer.",
+        "name_too_long": "Name must be {$count :integer} characters or fewer.",
         "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The author ID to update is missing."
       },
@@ -1519,7 +1519,7 @@
         "empty_title": "No series or episode credits this author.",
         "empty_description": "Credit them under Authors on a series form or on an episode's edit screen.",
         "pagination_aria": "Credit list pagination",
-        "pagination_description": "Grouped by series, up to {$count} credits per page."
+        "pagination_description": "Grouped by series, up to {$count :integer} credits per page."
       },
       "accounts": {
         "title": "Reader accounts",
@@ -1589,7 +1589,7 @@
       "list_error": "Could not display author roles",
       "empty_title": "This tenant has no author roles.",
       "empty_description": "Create one with the form above. Nobody can be credited until a role exists.",
-      "priority_hint": "Priority {$position}",
+      "priority_hint": "Priority {$position :integer}",
       "save_action": "Save",
       "saving": "Saving...",
       "updated": "Role updated.",
@@ -1607,16 +1607,16 @@
       },
       "validation": {
         "name_required": "Role name is required.",
-        "name_too_long": "Role name must be {$count} characters or fewer.",
+        "name_too_long": "Role name must be {$count :integer} characters or fewer.",
         "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The role ID to update is missing."
       },
       "name_taken": "A role with this name already exists.",
-      "name_invalid": "Enter a role name of at most {$count} characters.",
+      "name_invalid": "Enter a role name of at most {$count :integer} characters.",
       "list_failed": "Could not load the author roles. Please try again later.",
       "save_failed": "Could not save the role. Please try again later.",
       "delete_failed": "Could not delete the role. Please try again later.",
-      "delete_in_use": "This role is still in use (credit count: {$count}). Re-credit those credits before deleting it.",
+      "delete_in_use": "This role is still in use (credit count: {$count :integer}). Re-credit those credits before deleting it.",
       "delete_in_use_unknown": "A series or an episode is still credited in this role. Re-credit them before deleting it.",
       "reorder_failed": "Could not change the role priority. Please try again later.",
       "reorder_conflict": "The role priority changed somewhere else. Reload the page and try again."
@@ -1712,12 +1712,12 @@
         "eye_catch_required": "Register a cover image first. Individual ratios can be replaced once the cover image exists.",
         "select_aria": "Select an image for {$aspect}",
         "empty": "No image yet",
-        "minimum": "At least {$width}x{$height}px",
+        "minimum": "At least {$width :integer useGrouping=never}x{$height :integer useGrouping=never}px",
         "upload": "Replace",
         "uploading": "Uploading...",
         "uploaded": "The image for this ratio was replaced.",
         "image_required": "Select an image to upload.",
-        "image_invalid": "Check the image. For this ratio, choose a JPEG, PNG, or WebP image no larger than 10MB and at least {$width}x{$height}px, then try again.",
+        "image_invalid": "Check the image. For this ratio, choose a JPEG, PNG, or WebP image no larger than 10MB and at least {$width :integer useGrouping=never}x{$height :integer useGrouping=never}px, then try again.",
         "crop_title": "Frame the {$aspect} image",
         "variant_type_missing": "The aspect ratio is missing."
       }
@@ -1788,12 +1788,12 @@
       },
       "validation": {
         "name_required": "Genre name is required.",
-        "name_too_long": "Genre name must be {$count} characters or fewer.",
+        "name_too_long": "Genre name must be {$count :integer} characters or fewer.",
         "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The genre ID to update is missing."
       },
       "name_taken": "A genre with this name already exists.",
-      "name_invalid": "Enter a genre name of at most {$count} characters that holds at least one letter or number.",
+      "name_invalid": "Enter a genre name of at most {$count :integer} characters that holds at least one letter or number.",
       "locale_not_offered": "This site does not offer that language. Switch it on under Languages first.",
       "image_invalid": "Check the image settings. Choose a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px, then try again.",
       "list_failed": "Could not load the genres. Please try again later.",
@@ -1830,7 +1830,7 @@
       "tabs_aria": "Label sections",
       "edit_action": "Edit",
       "pagination_aria": "Label list pagination",
-      "pagination_description": "Newest first, up to {$count} items per page.",
+      "pagination_description": "Newest first, up to {$count :integer} items per page.",
       "columns": {
         "name": "Label name",
         "actions": "Actions"
@@ -1847,7 +1847,7 @@
       },
       "validation": {
         "name_required": "Label name is required.",
-        "name_too_long": "Label name must be {$count} characters or fewer.",
+        "name_too_long": "Label name must be {$count :integer} characters or fewer.",
         "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The label ID to update is missing."
       },
@@ -1905,7 +1905,7 @@
       "empty_title": "No members yet.",
       "empty_description": "Invite a member with the form above.",
       "pagination_aria": "Member list pages",
-      "pagination_description": "Shows up to {$count} per page.",
+      "pagination_description": "Shows up to {$count :integer} per page.",
       "columns": {
         "name": "Name",
         "email": "Email",
@@ -2038,7 +2038,7 @@
       "new_action": "Create page",
       "edit_action": "Edit",
       "pagination_aria": "Page list pagination",
-      "pagination_description": "Oldest first, up to {$count} items per page.",
+      "pagination_description": "Oldest first, up to {$count :integer} items per page.",
       "columns": {
         "title": "Title",
         "slug": "Slug",
@@ -2127,7 +2127,7 @@
         "versions_description": "Review history, switch the published version, or roll back to an older version.",
         "versions_empty": "No versions yet. Saving content adds the first one.",
         "versions_pagination_aria": "Version list pagination",
-        "versions_pagination_description": "Newest first, up to {$count} versions per page.",
+        "versions_pagination_description": "Newest first, up to {$count :integer} versions per page.",
         "load": "Load content",
         "version_read_failed": "Could not load the content of this version. Please try again later.",
         "publish": "Publish",
@@ -2138,9 +2138,9 @@
         "compare_from": "Compare from",
         "compare_to": "Compare to",
         "compare_placeholder": "Choose a version",
-        "diff_added": "Added {$count}",
-        "diff_removed": "Removed {$count}",
-        "diff_unchanged": "Unchanged {$count}",
+        "diff_added": "Added {$count :integer}",
+        "diff_removed": "Removed {$count :integer}",
+        "diff_unchanged": "Unchanged {$count :integer}",
         "columns": {
           "version": "Version",
           "status": "Status",
@@ -2209,7 +2209,7 @@
       "empty_description": "Nobody has signed up to read this site yet.",
       "empty_filtered_description": "Nobody matches these filters. Try another name or email, or reset the filters.",
       "pagination_aria": "Readers pagination",
-      "pagination_description": "Shows up to {$count} readers per page, newest sign-up first.",
+      "pagination_description": "Shows up to {$count :integer} readers per page, newest sign-up first.",
       "status_active": "Active",
       "status_suspended": "Suspended",
       "status_inactive": "Inactive",
@@ -2340,7 +2340,7 @@
       "searching": "Searching…",
       "option": "{$name} ({$email})",
       "validation": {
-        "query_too_long": "Shorten the search to {$count} characters or fewer.",
+        "query_too_long": "Shorten the search to {$count :integer} characters or fewer.",
         "tenant_missing": "The tenant ID is missing."
       }
     },
@@ -2384,7 +2384,7 @@
       "volumes_tab": "Volumes",
       "tabs_aria": "Series sections",
       "pagination_aria": "Series list pagination",
-      "pagination_description": "Newest first, up to {$count} items per page.",
+      "pagination_description": "Newest first, up to {$count :integer} items per page.",
       "filter": {
         "query": "Title or ID",
         "status": "Serialization status",
@@ -2433,12 +2433,12 @@
         "creators_search": "Search authors",
         "creators_none": "No author is credited yet. Add one below.",
         "creator_roles_empty": "This tenant has no author roles. Create one on the author roles page first.",
-        "creators_creator_field_label": "Author {$position}",
-        "creators_role_field_label": "Role {$position}",
+        "creators_creator_field_label": "Author {$position :integer}",
+        "creators_role_field_label": "Role {$position :integer}",
         "creators_add": "Add author",
         "creators_all_roles_taken": "This author is already credited in every role.",
         "creators_role_no_match": "No matching roles found.",
-        "creators_reorder": "Reorder author {$position}",
+        "creators_reorder": "Reorder author {$position :integer}",
         "creators_role_search": "Search roles",
         "creators_template_note": "These credits are the template new episodes are created from. Changing them leaves the episodes that already exist with the credits they were created with.",
         "creators_description": "Credit each author in a role. The same person can hold two roles, dragging a row orders the authors inside one role, and a save groups the list by the priority set on the author roles page.",
@@ -2455,10 +2455,10 @@
         "eye_catch_description": "Select a JPEG, PNG, or WebP image no larger than 10MB and at least 2400x3200px. Saving generates purpose-specific variants (3:4 / 1:1 / 16:9 / OG) and device sizes.",
         "eye_catch_update": "Update cover image",
         "creators_no_match": "No matching authors found.",
-        "creators_remove": "Remove author {$position}",
-        "creators_share_field_label": "Share of author {$position}",
-        "creators_share_summary": "Authors {$total} · Publisher {$publisher}",
-        "creators_share_over": "The shares add up to {$total}, {$excess} over 100%. Lower them to save.",
+        "creators_remove": "Remove author {$position :integer}",
+        "creators_share_field_label": "Share of author {$position :integer}",
+        "creators_share_summary": "Authors {$authors} · Publisher {$publisher}",
+        "creators_share_over": "The shares add up to {$share}, {$excess} over 100%. Lower them to save.",
         "creators_share_invalid": "Enter each share as a percentage from 0 to 100, with up to two decimal places.",
         "creators_share_description": "The percentage beside each author is their share of an episode's sales. Whatever the shares leave is the publisher's own.",
         "creators_share_admin_only": "Only a tenant admin can change a share. An author you add is paid nothing, and an author who is paid a share stays credited as they are.",
@@ -2482,7 +2482,7 @@
         "tags": "Tags",
         "tags_add": "Add",
         "tags_remove": "Remove {$name}",
-        "tags_description": "Press Enter or Add to write a tag. Up to {$count} tags. A name that matches a tag already in use is filed under that tag.",
+        "tags_description": "Press Enter or Add to write a tag. Up to {$count :integer} tags. A name that matches a tag already in use is filed under that tag.",
         "comment_mode": "Comments",
         "comment_mode_description": "How comments on this series' episodes are published. A series that states nothing of its own keeps following the tenant setting, including after that setting changes.",
         "comment_mode_options": {
@@ -2519,7 +2519,7 @@
         "published_at_invalid": "The publication date and time is invalid.",
         "status_invalid": "Select a serialization status.",
         "age_rating_invalid": "Select an age rating.",
-        "tags_too_many": "A series can carry at most {$count} tags.",
+        "tags_too_many": "A series can carry at most {$count :integer} tags.",
         "comment_mode_invalid": "Select how comments on this series are published.",
         "creator_credits_invalid": "Every author credit needs an author and a role.",
         "reading_direction_invalid": "Select a reading direction.",
@@ -2598,16 +2598,16 @@
         "edit_action": "Edit",
         "reorder_action": "Reorder {$title}",
         "pagination_aria": "Episode list pagination",
-        "pagination_description": "By display order, up to {$count} items per page.",
-        "image_alt": "Page {$index}",
-        "image_reorder_action": "Reorder page {$position}",
+        "pagination_description": "By display order, up to {$count :integer} items per page.",
+        "image_alt": "Page {$index :integer}",
+        "image_reorder_action": "Reorder page {$position :integer}",
         "image_list_error": "Could not display page images",
         "page_not_found": "The page could not be found. Reload the screen and try again.",
         "image_delete": {
           "action": "Delete",
-          "label": "Delete page {$position}",
+          "label": "Delete page {$position :integer}",
           "pending": "Deleting...",
-          "confirm_title": "Delete page {$position}?",
+          "confirm_title": "Delete page {$position :integer}?",
           "confirm_description": "The pages after it move up one place. On a published episode, readers stop seeing it at once.",
           "confirm_action": "Delete page",
           "deleted": "Page deleted.",
@@ -2615,8 +2615,8 @@
         },
         "image_replace": {
           "action": "Replace",
-          "label": "Replace page {$position}",
-          "title": "Replace page {$position}",
+          "label": "Replace page {$position :integer}",
+          "title": "Replace page {$position :integer}",
           "description": "The new image takes this page's place, and every other page stays where it is. On a published episode, readers see it at once.",
           "file": "New page image",
           "file_description": "Choose one JPEG, PNG, GIF, or WebP image of up to 20MB.",
@@ -2765,10 +2765,10 @@
           "follow_series": "Follow the series",
           "follow_series_direction": "Follow the series ({$direction})",
           "spread_start": "Spreads start",
-          "follow_series_spread_start": "Follow the series (page {$page})",
+          "follow_series_spread_start": "Follow the series (page {$page :integer})",
           "spread_start_override": "Set for this episode",
           "spread_start_page": "Spreads start at page",
-          "spread_start_page_description": "A page from 1 to {$count}. Pages before it are shown alone.",
+          "spread_start_page_description": "A page from 1 to {$count :integer}. Pages before it are shown alone.",
           "spread_start_no_pages": "Add page images before setting where this episode's spreads start.",
           "update": "Update page layout",
           "updated": "Page layout updated.",
@@ -2787,9 +2787,9 @@
           "previous_page": "Previous page",
           "next_page": "Next page",
           "no_pages": "No pages",
-          "page_status": "Page {$first} of {$total}",
-          "page_status_range": "Pages {$first}–{$last} of {$total}",
-          "page_title": "{$title}, page {$page}",
+          "page_status": "Page {$first :integer} of {$total :integer}",
+          "page_status_range": "Pages {$first :integer}–{$last :integer} of {$total :integer}",
+          "page_title": "{$title}, page {$page :integer}",
           "pages": "Comic pages"
         },
         "credits": {
@@ -2823,7 +2823,7 @@
           "selection_search": "Filter episodes",
           "selection_no_match": "No matching episodes found.",
           "selection_count": ".input {$count :integer}\n.match $count\none {{{$count} episode selected.}}\n* {{{$count} episodes selected.}}",
-          "selection_too_many": "A selection can cover at most {$count} episodes.",
+          "selection_too_many": "A selection can cover at most {$count :integer} episodes.",
           "episodes_changed": "One of the chosen episodes is no longer in this series. Reload the page and try again.",
           "selection_select_visible": "Select all listed",
           "selection_clear": "Clear selection",
@@ -2937,8 +2937,8 @@
           "validation": {
             "target_invalid": "Choose which episodes to make free.",
             "selection_empty": "Select at least one episode on the list.",
-            "selection_too_many": "A free reading period can cover at most {$count} episodes at once.",
-            "first_count_invalid": "Enter a number of episodes from 1 to {$max}.",
+            "selection_too_many": "A free reading period can cover at most {$count :integer} episodes at once.",
+            "first_count_invalid": "Enter a number of episodes from 1 to {$max :integer}.",
             "free_window_missing": "The free reading period to delete is missing."
           }
         },
@@ -2986,7 +2986,7 @@
             "price_not_cheaper": "Campaign price must be lower than the episode's price.",
             "bulk_price_not_cheaper": "Campaign price must be lower than the price of every selected episode. A free episode cannot have one.",
             "selection_empty": "Select at least one episode on the list.",
-            "selection_too_many": "A campaign price can cover at most {$count} episodes at once.",
+            "selection_too_many": "A campaign price can cover at most {$count :integer} episodes at once.",
             "campaign_price_missing": "The campaign price to delete is missing."
           }
         },
@@ -3102,9 +3102,9 @@
         "enabled": "Offer free tickets on this series",
         "enabled_description": "Turning this off keeps the numbers below for the next time it is turned on. Episodes readers have already opened with a ticket stay open until their time is up.",
         "recharge_hours": "Hours until the next ticket",
-        "recharge_hours_description": "How long after using a ticket a reader gets the next one, from 1 to {$max} hours. A change applies from each reader's next use; a reader already waiting keeps the time they were given.",
+        "recharge_hours_description": "How long after using a ticket a reader gets the next one, from 1 to {$max :integer} hours. A change applies from each reader's next use; a reader already waiting keeps the time they were given.",
         "access_hours": "Hours an episode stays open",
-        "access_hours_description": "How long an episode opened with a ticket stays readable, from 1 to {$max} hours.",
+        "access_hours_description": "How long an episode opened with a ticket stays readable, from 1 to {$max :integer} hours.",
         "excluded_latest_count": "Newest episodes a ticket cannot open",
         "excluded_latest_count_description": "Counted back from the newest published episode in the series' order. Enter 0 to let a ticket open any paid episode.",
         "submit": "Save free-if-you-wait settings",
@@ -3113,8 +3113,8 @@
         "load_failed": "Could not load the free-if-you-wait settings. Please try again later.",
         "save_failed": "Could not save the free-if-you-wait settings. Please try again later.",
         "validation": {
-          "recharge_hours_invalid": "Enter the hours until the next ticket as a whole number from 1 to {$max}.",
-          "access_hours_invalid": "Enter the hours an episode stays open as a whole number from 1 to {$max}.",
+          "recharge_hours_invalid": "Enter the hours until the next ticket as a whole number from 1 to {$max :integer}.",
+          "access_hours_invalid": "Enter the hours an episode stays open as a whole number from 1 to {$max :integer}.",
           "excluded_latest_count_invalid": "Enter the number of newest episodes as a whole number, 0 or more."
         }
       },
@@ -3124,7 +3124,7 @@
         "enabled": "Make episodes free after publication",
         "enabled_description": "Turning this off keeps the numbers below for the next time it is turned on.",
         "days_after_publication": "Days after publication",
-        "days_after_publication_description": "How many days after an episode is published it becomes free, from 1 to {$max}.",
+        "days_after_publication_description": "How many days after an episode is published it becomes free, from 1 to {$max :integer}.",
         "excluded_latest_count": "Newest episodes that stay priced",
         "excluded_latest_count_description": "Counted back from the newest published episode in the series' order. Enter 0 to make every paid episode free once its day comes.",
         "help": "The worker opens each episode on its day. The free reading periods it adds appear under the episode's Free reading periods, and cannot be deleted there. Turning the rule off prices those episodes again.",
@@ -3134,7 +3134,7 @@
         "load_failed": "Could not load the free-after settings. Please try again later.",
         "save_failed": "Could not save the free-after settings. Please try again later.",
         "validation": {
-          "days_after_publication_invalid": "Enter the days after publication as a whole number from 1 to {$max}.",
+          "days_after_publication_invalid": "Enter the days after publication as a whole number from 1 to {$max :integer}.",
           "excluded_latest_count_invalid": "Enter the number of newest episodes that stay priced as a whole number, 0 or more."
         }
       },
@@ -3238,7 +3238,7 @@
           "description": "The episodes a purchase of this volume opens, in the volume's order. An episode can be in one volume only.",
           "locked": "This volume has been on sale, so its episodes can be added to and reordered, but not taken out.",
           "none": "This volume holds no episodes yet.",
-          "position": "Episode {$position} of the series",
+          "position": "Episode {$position :integer} of the series",
           "reorder": "Reorder {$title}",
           "remove": "Remove {$title}",
           "add_label": "Add an episode",
@@ -3552,7 +3552,7 @@
         "save_failed": "Could not save the theme. Please try again later.",
         "validation": {
           "hex_color": "Enter a color in #RRGGBB form.",
-          "contrast": "The contrast ratio between {$background} and {$foreground} must be at least {$minimum}:1 (currently {$actual}:1).",
+          "contrast": "The contrast ratio between {$background} and {$foreground} must be at least {$minimum :number}:1 (currently {$actual :number minimumFractionDigits=2 maximumFractionDigits=2}:1).",
           "contrast_summary": "Check these color pairs so the text stays readable.",
           "font_family": "Enter a comma-separated list of font family names only.",
           "palette_required": "Enter the theme colors."
@@ -3661,7 +3661,7 @@
         "save_failed": "Could not save the comment settings. Please try again later.",
         "validation": {
           "mode_required": "Select how comments are published.",
-          "auto_hide_range": "Enter a whole number between 0 and {$max}."
+          "auto_hide_range": "Enter a whole number between 0 and {$max :integer}."
         }
       },
       "episode_review": {
@@ -3753,8 +3753,8 @@
         "disposable_unavailable": "The platform has no disposable domain list configured, so this switch has no effect until one is.",
         "entries_label": "Addresses and domains to refuse",
         "entries_description": "One email address or domain per field. Pasting several lines adds a field for each. A domain also refuses its subdomains, and an address also refuses the same address with a + tag added.",
-        "entry_label": "Address or domain {$position}",
-        "entry_remove": "Remove address or domain {$position}",
+        "entry_label": "Address or domain {$position :integer}",
+        "entry_remove": "Remove address or domain {$position :integer}",
         "entries_add": "Add an address or domain",
         "submit": "Save the refused email addresses",
         "saved": "The refused email addresses were saved.",
@@ -3764,8 +3764,8 @@
         "load_error_hint": "Saving now would overwrite the stored settings, so reload the page before changing them.",
         "validation": {
           "entry_invalid": "\"{$entry}\" is neither an email address nor a domain.",
-          "too_many": "List at most {$max} addresses and domains.",
-          "entries_refused": "Check the list. Each entry must be one email address or domain, and at most {$max} can be listed."
+          "too_many": "List at most {$max :integer} addresses and domains.",
+          "entries_refused": "Check the list. Each entry must be one email address or domain, and at most {$max :integer} can be listed."
         }
       },
       "sign_up": {
@@ -3775,7 +3775,7 @@
         "open_label": "Accept new readers",
         "open_description": "Turn this off to close sign-up. The site's sign-up page then shows the message below in place of the form.",
         "message_label": "Message while sign-up is closed",
-        "message_description": "Plain text, up to {$max} characters. Leave it empty and the site shows a default notice saying it is not accepting new accounts.",
+        "message_description": "Plain text, up to {$max :integer} characters. Leave it empty and the site shows a default notice saying it is not accepting new accounts.",
         "load_error_hint": "Saving now would overwrite the stored settings, so reload the page before changing them.",
         "submit": "Save the sign-up settings",
         "saved_open": "Sign-up is open. Visitors can create a reader account.",
@@ -3783,7 +3783,7 @@
         "load_failed": "Could not load the sign-up settings. Please try again later.",
         "save_failed": "Could not save the sign-up settings. Please try again later.",
         "validation": {
-          "message_too_long": "Keep the message to {$max} characters or fewer."
+          "message_too_long": "Keep the message to {$max :integer} characters or fewer."
         }
       },
       "crawlers": {
@@ -3812,8 +3812,8 @@
         },
         "paths_label": "Paths kept from every crawler",
         "paths_description": "One path per field, starting with /, such as /drafts. A path also covers everything under it. Pasting several lines adds a field for each. There are no wildcards, and robots.txt and the sitemap cannot be excluded.",
-        "path_label": "Path {$position}",
-        "path_remove": "Remove path {$position}",
+        "path_label": "Path {$position :integer}",
+        "path_remove": "Remove path {$position :integer}",
         "paths_add": "Add a path",
         "submit": "Save the crawler exclusions",
         "saved": "The crawler exclusions were saved.",
@@ -3823,10 +3823,10 @@
         "load_error_hint": "Saving now would overwrite the stored settings, so reload the page before changing them.",
         "validation": {
           "path_invalid": "\"{$path}\" is not a path. Start it with / and leave out spaces, *, $, ?, and #.",
-          "path_too_long": "\"{$path}\" is too long. A path can be at most {$max} bytes.",
+          "path_too_long": "\"{$path}\" is too long. A path can be at most {$max :integer} bytes.",
           "path_reserved": "\"{$path}\" cannot be excluded, since crawlers need robots.txt and the sitemap to read the site.",
           "path_refused": "\"{$path}\" cannot be excluded. Check the path and save again.",
-          "too_many": "List at most {$max} paths.",
+          "too_many": "List at most {$max :integer} paths.",
           "crawler_refused": "{$crawler} can no longer be excluded. Reload the page and choose again."
         }
       },
@@ -3856,9 +3856,9 @@
         "withholding_label": "Withholding rate (%)",
         "withholding_description": "Withheld from each Author's payout, less the tax it includes, when a month of royalties is closed, such as 10.21. Leave it empty to withhold nothing.",
         "legal_name_label": "Legal name",
-        "legal_name_description": "The name your receipts are issued under, up to {$max} characters. Leave it empty to leave it off.",
+        "legal_name_description": "The name your receipts are issued under, up to {$max :integer} characters. Leave it empty to leave it off.",
         "registration_number_label": "Registration number",
-        "registration_number_description": "Your registration number under the qualified invoice system, such as T1234567890123, printed on every receipt. Up to {$max} characters, with no spaces. Leave it empty to leave it off.",
+        "registration_number_description": "Your registration number under the qualified invoice system, such as T1234567890123, printed on every receipt. Up to {$max :integer} characters, with no spaces. Leave it empty to leave it off.",
         "submit": "Save the tax and invoice settings",
         "saved": "The tax and invoice settings were saved.",
         "load_failed": "Could not load the tax and invoice settings. Please try again later.",
@@ -3866,9 +3866,9 @@
         "load_error_hint": "Saving now would overwrite the stored settings, so reload the page before changing them.",
         "validation": {
           "rate": "Enter a percentage from 0.01 to 100 with at most two decimal places, or leave it empty.",
-          "legal_name_too_long": "Enter a legal name of up to {$max} characters.",
+          "legal_name_too_long": "Enter a legal name of up to {$max :integer} characters.",
           "legal_name_control": "The legal name cannot contain line breaks or other control characters.",
-          "registration_number_too_long": "Enter a registration number of up to {$max} characters.",
+          "registration_number_too_long": "Enter a registration number of up to {$max :integer} characters.",
           "registration_number_whitespace": "The registration number cannot contain spaces or line breaks.",
           "refused": "This value was not accepted. Check it and save again."
         }
@@ -4524,8 +4524,8 @@
         "enabled_description": "Offers readers the amounts below at the end of every episode. Turned off, no tip is offered, and the amounts are kept.",
         "amounts": "Tip amounts",
         "amounts_description": "Up to {$max :integer} amounts in {$currency}, each above 0, offered in ascending order. Pasting several lines adds a field for each.",
-        "amount_label": "Tip amount {$position}",
-        "amount_remove": "Remove tip amount {$position}",
+        "amount_label": "Tip amount {$position :integer}",
+        "amount_remove": "Remove tip amount {$position :integer}",
         "amounts_add": "Add an amount",
         "submit": "Save tip settings",
         "saved": "The tip settings were saved.",
@@ -4629,7 +4629,7 @@
           "purchases_description": "Purchases, with the email address of each buyer.",
           "catalog_write_label": "Catalog changes",
           "catalog_write_description": "Creates and updates series and episodes with their pages, cover images, and Authors, and schedules episodes. While review before publishing is required, a scheduled episode waits for a Tenant admin's approval, and a key cannot change a published episode's pages, title, price, layout, cover image, credits, or where it is shown and sold.",
-          "unknown_label": "Unknown scope ({$number})"
+          "unknown_label": "Unknown scope ({$scope})"
         },
         "create_title": "Create API key",
         "name": "Name",
@@ -4790,7 +4790,7 @@
         "application_id": "Application ID",
         "application_id_description": "The package name of the published app: android.applicationId in the app manifest it was built from, and the id= in its Google Play address.",
         "fingerprints": "SHA-256 signing certificate fingerprints",
-        "fingerprints_description": "One per line, up to {$max}, as colon-separated hex (AA:BB:…). With Play App Signing, copy the app signing key certificate's fingerprint from Play Console; otherwise run keytool -list -v on the release keystore.",
+        "fingerprints_description": "One per line, up to {$max :integer}, as colon-separated hex (AA:BB:…). With Play App Signing, copy the app signing key certificate's fingerprint from Play Console; otherwise run keytool -list -v on the release keystore.",
         "ios_legend": "iOS",
         "ios_enabled": "Links open in the tenant's iOS app",
         "team_id": "Apple Team ID",
@@ -4803,7 +4803,7 @@
         "save_failed": "Could not save the app links. Please try again later.",
         "validation": {
           "application_id_invalid": "Enter the application ID as two or more dot-separated parts, such as com.example.reader. Each part starts with a letter and holds only letters, digits, and underscores.",
-          "fingerprints_count": "Enter from 1 to {$max} SHA-256 certificate fingerprints, one per line.",
+          "fingerprints_count": "Enter from 1 to {$max :integer} SHA-256 certificate fingerprints, one per line.",
           "fingerprint_invalid": "Not a SHA-256 certificate fingerprint: {$fingerprint}. Enter each as 32 colon-separated hex bytes (AA:BB:…).",
           "fingerprint_duplicate": "A certificate fingerprint is listed twice: {$fingerprint}",
           "fingerprint_refused": "The certificate fingerprint was refused: {$fingerprint}. Enter each fingerprint once, as 32 colon-separated hex bytes.",
@@ -5061,7 +5061,7 @@
         },
         "day_label": "Close day",
         "day_placeholder": "Choose a day",
-        "day_option": "Day {$day}",
+        "day_option": "Day {$day :integer}",
         "day_description": "The day of the following month on which a month is closed, in the tenant's time zone. Only days 1 to 28 are offered, so every month has the day.",
         "submit": "Save the closing settings",
         "saved": "The closing settings were saved.",
@@ -5080,8 +5080,8 @@
         "community": {
           "title": "Community limits",
           "description": "How often a reader may comment, report, rate, or write to you. Each limit starts at the platform value and can only be made stricter.",
-          "platform_minute_day": "Platform limit: {$per_minute} per minute, {$per_day} per day",
-          "platform_hour_day": "Platform limit: {$per_hour} per hour, {$per_day} per day",
+          "platform_minute_day": "Platform limit: {$per_minute :integer} per minute, {$per_day :integer} per day",
+          "platform_hour_day": "Platform limit: {$per_hour :integer} per hour, {$per_day :integer} per day",
           "platform_window": ".input {$minutes :integer}\n.match $minutes\none {{Platform window: {$minutes} minute}}\n* {{Platform window: {$minutes} minutes}}",
           "comment_post_legend": "Comment posting",
           "comment_post_per_minute": "Comment posts per minute",
@@ -5181,12 +5181,12 @@
         },
         "presets": {
           "title": "Preset icons",
-          "description": "The icons readers pick from under Choose a preset icon, up to {$limit}. You can add them before switching to that policy.",
+          "description": "The icons readers pick from under Choose a preset icon, up to {$limit :integer}. You can add them before switching to that policy.",
           "list_error": "Could not show the preset icons",
           "empty_title": "No preset icons yet",
           "empty_description": "Add an image below. Readers have nothing to pick while this list is empty.",
-          "image_alt": "Preset icon {$position}",
-          "variant_size": "{$width} × {$height} px",
+          "image_alt": "Preset icon {$position :integer}",
+          "variant_size": "{$width :integer useGrouping=never} × {$height :integer useGrouping=never} px",
           "file": "Icon image",
           "file_description": "A JPEG, PNG, or WebP image of 10MB or smaller, at least 128 × 128 px. A square is cut from its centre.",
           "submit": "Add the icon",
@@ -5194,11 +5194,11 @@
           "uploaded": "The preset icon was added.",
           "upload_failed": "Could not add the preset icon. Please try again later.",
           "rejected": "Could not read the image. Choose a JPEG, PNG, or WebP image at least 128 × 128 px.",
-          "limit_reached": "This tenant has {$limit} preset icons, the most it can hold. Delete one to add another.",
+          "limit_reached": "This tenant has {$limit :integer} preset icons, the most it can hold. Delete one to add another.",
           "load_failed": "Could not load the preset icons. Please try again later.",
           "delete": "Delete",
           "deleting": "Deleting…",
-          "delete_confirm_title": "Delete preset icon {$position}?",
+          "delete_confirm_title": "Delete preset icon {$position :integer}?",
           "delete_confirm_description": "Readers who chose this icon are left without one, and show a plain outline until they choose another. This cannot be undone.",
           "delete_confirm_action": "Delete",
           "deleted": "The preset icon was deleted.",
@@ -5248,7 +5248,7 @@
       "mark_all_read": "Mark all as read",
       "mark_read_aria": "Mark {$label} as read",
       "pagination_aria": "Notifications pagination",
-      "pagination_description": "Shows up to {$count} items per page, newest first.",
+      "pagination_description": "Shows up to {$count :integer} items per page, newest first.",
       "columns": {
         "status": "Status",
         "created_at": "Date and time",
@@ -5298,7 +5298,7 @@
       "navigation_open": "Open navigation",
       "navigation_title": "Navigation",
       "notifications_none": "Notifications, none unread",
-      "notifications_unread": "Notifications, {$count} unread",
+      "notifications_unread": "Notifications, {$count :integer} unread",
       "offline": "You're offline. Waiting for the connection to come back.",
       "tenant_title": "{$name} Admin console",
       "title": "Admin console"
@@ -5315,7 +5315,7 @@
       "empty_description": "Issue a ticket to grant a user access to an episode.",
       "new_action": "Issue a ticket",
       "pagination_aria": "Access tickets pagination",
-      "pagination_description": "Shows up to {$count} items per page, newest first.",
+      "pagination_description": "Shows up to {$count :integer} items per page, newest first.",
       "status_active": "Active",
       "status_expired": "Expired",
       "status_revoked": "Revoked",
@@ -5479,7 +5479,7 @@
         "empty_title": "No episode was read in this period",
         "empty_description": "Read-through appears here once the daily aggregate has run for a day on which a member opened or finished an episode.",
         "pagination_aria": "Read-through pages",
-        "pagination_description": "Shows up to {$count} episodes per page.",
+        "pagination_description": "Shows up to {$count :integer} episodes per page.",
         "columns": {
           "series": "Series",
           "episode": "Episode",
@@ -5523,7 +5523,7 @@
         "columns": {
           "week": "Sign-up week",
           "readers": "Readers",
-          "week_after": "Week {$week}"
+          "week_after": "Week {$week :integer}"
         },
         "share_unavailable": "—",
         "definition": "A cohort is the readers whose accounts were created in one week, Monday to Sunday in the tenant's time zone. Every week with a day in the period is a cohort, counted whole. Each week after it shows the share of the cohort that viewed, finished, or bought an episode on any day of that week, once that week is over and its days have been counted; a week still under way is blank. With a series chosen, only activity on that series counts, and the cohorts are still every reader who signed up.",
@@ -5640,7 +5640,7 @@
         "empty_description": "A statement appears here once a month is closed.",
         "item_label": "statements",
         "pagination_aria": "Closed statement pages",
-        "pagination_description": "Shows up to {$count} statements per page.",
+        "pagination_description": "Shows up to {$count :integer} statements per page.",
         "closed_by_none": "—",
         "columns": {
           "period": "Month",
@@ -5665,7 +5665,7 @@
         "subtotal_note": "Subtotals cover the lines on this page.",
         "item_label": "lines",
         "pagination_aria": "Statement line pages",
-        "pagination_description": "Shows up to {$count} lines per page.",
+        "pagination_description": "Shows up to {$count :integer} lines per page.",
         "back_to_list": "Back to closed statements"
       },
       "export": {
@@ -6502,7 +6502,7 @@
       "campaign_until": "Sale until {$date}",
       "cancel": "Cancel",
       "close": "Close",
-      "episode_number": "Episode {$number}",
+      "episode_number": "Episode {$number :integer}",
       "error_id": "Error ID:",
       "find_series": "Browse series",
       "free": "Free",
@@ -6516,7 +6516,7 @@
       "read": "Read",
       "regular_price": "Regular price",
       "retry": "Try again",
-      "series_count": "{$count} published series",
+      "series_count": "{$count :integer} published series",
       "show_password": "Show password",
       "site_fallback": "Site",
       "sold_in_app": "Sold in the app",
@@ -6570,7 +6570,7 @@
       "back_to_top": "Back to the top page",
       "body_label": "Message",
       "body_required": "Enter a message.",
-      "body_too_long": "Keep the message to {$max} characters or fewer.",
+      "body_too_long": "Keep the message to {$max :integer} characters or fewer.",
       "description": "Send a message to the people who run this site. They reply to the email address you give.",
       "email_help": "Replies are sent to this address.",
       "email_label": "Your email address",
@@ -6583,7 +6583,7 @@
       "sent_reference_label": "Reference",
       "sent_title": "Message sent",
       "subject_label": "Subject (optional)",
-      "subject_too_long": "Keep the subject to {$max} characters or fewer.",
+      "subject_too_long": "Keep the subject to {$max :integer} characters or fewer.",
       "submit": "Send",
       "submit_duplicate": "You have just sent this message. The same message can be sent again after a while.",
       "submit_failed": "Could not send your message. Please try again.",
@@ -6592,7 +6592,7 @@
     },
     "creators": {
       "back_to_list": "Back to authors",
-      "detail_description": "{$count} published series featuring {$name}",
+      "detail_description": "{$count :integer} published series featuring {$name}",
       "detail_failed": "Could not load the author. Please try again later.",
       "first_page": "Go to the first page of authors",
       "icon_alt": "{$name}'s icon",
@@ -6633,7 +6633,7 @@
         "body_label": "Your comment",
         "body_placeholder": "Share what you thought of this episode",
         "body_required": "Write something before posting.",
-        "body_too_long": "A comment can be at most {$max} characters.",
+        "body_too_long": "A comment can be at most {$max :integer} characters.",
         "creator_badge": "Author",
         "delete": "Delete",
         "delete_aria": "Delete your comment posted on {$date}",
@@ -6659,7 +6659,7 @@
         "report_failed": "Could not send the report. Please try again later.",
         "report_note_label": "Anything to add",
         "report_note_placeholder": "Optional. Describe what is wrong with this comment.",
-        "report_note_too_long": "A note can be at most {$max} characters.",
+        "report_note_too_long": "A note can be at most {$max :integer} characters.",
         "report_reason_abuse": "Abuse or harassment",
         "report_reason_label": "Why are you reporting this comment?",
         "report_reason_other": "Something else",
@@ -6679,7 +6679,7 @@
       "end": {
         "back_to_series": "Back to the series",
         "more_episodes": "More episodes",
-        "next_free_episode": "Read episode {$number} for free",
+        "next_free_episode": "Read episode {$number :integer} for free",
         "up_to_date_description": "“{$title}” has no episode after this one yet. Follow the series to hear when the next one arrives.",
         "up_to_date_title": "You are up to date"
       },
@@ -6692,7 +6692,7 @@
         "preview_ended_title": "The preview ends here",
         "guest_unpayable_description": "To read this episode, sign in and ask an administrator to grant you a ticket. This site cannot take purchases at the moment.",
         "login": "Sign in to read",
-        "next_free_episode": "Read episode {$number} for free",
+        "next_free_episode": "Read episode {$number :integer} for free",
         "purchase": "Buy this episode",
         "purchase_for": "Buy for {$price}",
         "purchase_for_tax_included": "Buy for {$price} incl. tax",
@@ -6731,12 +6731,12 @@
       "published": "Published {$date}",
       "reaction": {
         "control_error": "Could not show the reaction control",
-        "count_aria": "Readers who reacted: {$count}",
+        "count_aria": "Readers who reacted: {$count :integer}",
         "failed": "Could not record the reaction. Please try again later.",
         "login_aria": "Sign in to react to this episode",
         "max_aria": "You have reacted to this episode",
         "press_aria": "React to this episode",
-        "press_progress_aria": "React to this episode, {$score} of {$max}",
+        "press_progress_aria": "React to this episode, {$score :integer} of {$max :integer}",
         "reader_credited": "You cannot react to an episode you are credited on as its author.",
         "reader_is_staff": "You cannot react to episodes while you hold a staff role, so your reading does not count toward the ratings readers see.",
         "status_error": "Could not show your reaction",
@@ -6767,9 +6767,9 @@
         "navigation": "Page navigation",
         "no_pages": "No pages",
         "page_error": "This page could not be loaded because of a network error or a temporary problem on the server. Reload to try again.",
-        "page_status": "Page {$first} of {$total}",
-        "page_status_range": "Pages {$first}–{$last} of {$total}",
-        "page_title": "{$title}, page {$page}",
+        "page_status": "Page {$first :integer} of {$total :integer}",
+        "page_status_range": "Pages {$first :integer}–{$last :integer} of {$total :integer}",
+        "page_title": "{$title}, page {$page :integer}",
         "pages": "Comic pages",
         "progress": "Reading progress",
         "reload": "Reload"
@@ -6811,7 +6811,7 @@
     },
     "genres": {
       "back_to_list": "Back to genres",
-      "detail_description": "{$count} published series in {$name}",
+      "detail_description": "{$count :integer} published series in {$name}",
       "list_description": "The genres published on {$site}",
       "list_empty": "No genres have been registered yet.",
       "list_error": "Could not show the genre list",
@@ -6827,7 +6827,7 @@
     },
     "labels": {
       "back_to_list": "Back to labels",
-      "detail_description": "{$count} published series from {$name}",
+      "detail_description": "{$count :integer} published series from {$name}",
       "detail_failed": "Could not load the label. Please try again later.",
       "first_page": "Show the first page of labels",
       "list_description": "The labels published on {$site}",
@@ -7018,7 +7018,7 @@
       "navigation_close": "Close navigation",
       "navigation_open": "Open navigation",
       "notifications_none": "Notifications, none unread",
-      "notifications_unread": "Notifications, {$count} unread",
+      "notifications_unread": "Notifications, {$count :integer} unread",
       "search": "Search",
       "search_label": "Search works",
       "search_submit": "Search",
@@ -7127,16 +7127,16 @@
       "list_title_genre": "{$genre} ranking",
       "list_title_r15": "R15 ranking",
       "list_title_r18": "R18 ranking",
-      "movement_down": "Down {$count}",
+      "movement_down": "Down {$count :integer}",
       "movement_new": "New",
       "movement_none": "No change",
-      "movement_up": "Up {$count}",
+      "movement_up": "Up {$count :integer}",
       "page_empty": "There are no works to show on this page.",
       "pagination_aria": "Ranking pagination",
       "period_daily": "Daily",
       "period_nav": "Ranking period",
       "period_weekly": "Weekly",
-      "rank_position": "No. {$rank}",
+      "rank_position": "No. {$rank :integer}",
       "rating_all": "All ages",
       "rating_nav": "Ranking age rating"
     },
@@ -7358,7 +7358,7 @@
       "icon_label": "Icon",
       "icon_not_allowed": "This site no longer allows this change to your icon. Reload the page.",
       "icon_preset_help": "Choose one of the icons this site provides.",
-      "icon_preset_option": "Icon {$number}",
+      "icon_preset_option": "Icon {$number :integer}",
       "icon_preset_unavailable": "This icon is no longer available. Reload the page and choose another.",
       "icon_presets_label": "Icons to choose from",
       "icon_refused": "This image cannot be used as an icon. Select a JPEG, PNG, or WebP image no larger than 10MB and at least 128x128px.",
@@ -7534,7 +7534,7 @@
       "unsubscribed_followed_episodes": "Emails about new episodes of series and episodes you follow have been stopped."
     },
     "tags": {
-      "detail_description": "{$count} published series tagged {$name}",
+      "detail_description": "{$count :integer} published series tagged {$name}",
       "detail_failed": "Could not load the tag. Please try again later.",
       "not_found_title": "Tag not found",
       "series_empty": "No published series carry this tag yet.",
@@ -7570,7 +7570,7 @@
       "new_episodes_heading": "New episodes",
       "published_on": "Published {$date}",
       "ranking_heading": "Top 10 this week",
-      "read_episode": "Read episode {$number}",
+      "read_episode": "Read episode {$number :integer}",
       "recommended_empty": "There are no published series yet.",
       "recommended_error": "Could not show the recommended works",
       "recommended_failed": "Could not load the recommended works. Please try again later.",
@@ -8974,7 +8974,7 @@
       "pagination_aria": "Audit log pagination",
       "period_from": "From",
       "period_to": "To",
-      "showing": "Showing {$count}",
+      "showing": "Showing {$count :integer}",
       "targets": {
         "audit_log": "Audit log for {$period}",
         "mail_event_config": "Bounce and complaint settings",
@@ -9348,7 +9348,7 @@
       "page_description": "Review operational events sent to you and mark them as read.",
       "pagination_aria": "Notifications pagination",
       "pending": "Updating…",
-      "per_page": "Showing up to {$count} per page, newest first.",
+      "per_page": "Showing up to {$count :integer} per page, newest first.",
       "read": "Read",
       "title": "Notifications",
       "unread": "Unread",
@@ -9619,7 +9619,7 @@
       "navigation_open": "Open navigation",
       "navigation_title": "Navigation",
       "notifications_none": "Notifications, none unread",
-      "notifications_unread": "Notifications, {$count} unread",
+      "notifications_unread": "Notifications, {$count :integer} unread",
       "offline": "You're offline. Waiting for the connection to come back.",
       "title": "Publira Platform Console"
     },
@@ -9829,7 +9829,7 @@
       "search_tenant": "Search tenants",
       "search_tenant_placeholder": "Search by tenant name or ID",
       "select_tenant": "Select a tenant",
-      "showing": "Showing {$count}",
+      "showing": "Showing {$count :integer}",
       "status": "Status",
       "suspend": "Suspend",
       "suspend_action": "Suspend",

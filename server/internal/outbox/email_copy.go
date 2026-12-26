@@ -429,7 +429,7 @@ func purchaseRefundNoticeCopy(c *emailComposer) {
 	}
 	c.line("email.purchase_refund_notice.amount", map[string]any{"amount": c.price("amount", "currency"), "currency": c.value("currency")})
 	if c.integer("refunded_total") > c.integer("amount") {
-		c.line("email.purchase_refund_notice.total", map[string]any{"total": c.price("refunded_total", "currency"), "price": c.price("price", "currency")})
+		c.line("email.purchase_refund_notice.total", map[string]any{"refunded": c.price("refunded_total", "currency"), "price": c.price("price", "currency")})
 	}
 	switch {
 	case tip:

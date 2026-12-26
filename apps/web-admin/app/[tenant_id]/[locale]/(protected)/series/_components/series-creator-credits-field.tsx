@@ -176,7 +176,7 @@ const CreatorCreditRow = ({
   const label =
     creatorItems.find((item) => item.value === creatorId)?.label ??
     t("admin.series.form.creators_creator_field_label", {
-      position: String(position),
+      position,
     });
 
   return (
@@ -192,14 +192,14 @@ const CreatorCreditRow = ({
       <Sortable.ItemHandle>
         <ClientMessage
           message="admin.series.form.creators_reorder"
-          values={{ position: String(position) }}
+          values={{ position }}
         />
       </Sortable.ItemHandle>
       <Field.Root className="min-w-40 flex-1">
         <Field.Label className="sr-only">
           <ClientMessage
             message="admin.series.form.creators_creator_field_label"
-            values={{ position: String(position) }}
+            values={{ position }}
           />
         </Field.Label>
         <Field.Content>
@@ -225,7 +225,7 @@ const CreatorCreditRow = ({
         <Field.Label className="sr-only">
           <ClientMessage
             message="admin.series.form.creators_role_field_label"
-            values={{ position: String(position) }}
+            values={{ position }}
           />
         </Field.Label>
         <Field.Content>
@@ -265,7 +265,7 @@ const CreatorCreditRow = ({
         <span className="sr-only">
           <ClientMessage
             message="admin.series.form.creators_remove"
-            values={{ position: String(position) }}
+            values={{ position }}
           />
         </span>
       </Button>

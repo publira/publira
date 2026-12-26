@@ -184,7 +184,7 @@
       "subject": "{$tenant_name}返金のお知らせ",
       "test_notice": "これは決済サービスのテストモードでの購入です。実際の返金は行われていません。",
       "tip": "著者にチップを贈ったエピソード「{$episode_title}」",
-      "total": "お支払いいただいた{$price}のうち、これまでの返金額の合計は{$total}です。",
+      "total": "お支払いいただいた{$price}のうち、これまでの返金額の合計は{$refunded}です。",
       "volume": "巻「{$volume_title}」"
     },
     "reader_announcement_posted": {
@@ -462,7 +462,7 @@
       "empty_title": "表示できる監査ログはありません。",
       "empty_description": "このテナントで記録された操作はまだありません。",
       "empty_filtered_description": "この条件に一致する監査ログはありません。条件を広げるか、条件をリセットしてください。",
-      "pagination_description": "1ページあたり{$count}件まで表示します。",
+      "pagination_description": "1ページあたり{$count :integer}件まで表示します。",
       "pagination_aria": "監査ログのページ送り",
       "actor_option": "{$name} ({$id})",
       "actor_unnamed": "名前未設定",
@@ -556,7 +556,7 @@
         "reset": "リセット",
         "actor_remove": "実行者の選択を解除",
         "validation": {
-          "actor_query_too_long": "検索語は{$count}文字以内で入力してください。",
+          "actor_query_too_long": "検索語は{$count :integer}文字以内で入力してください。",
           "tenant_missing": "テナントIDが指定されていません。"
         }
       },
@@ -786,7 +786,7 @@
       "empty_description": "お知らせ作成から対象ユーザーにお知らせを配信してください。",
       "new_action": "お知らせを作成",
       "pagination_aria": "お知らせ一覧のページ送り",
-      "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "list_failed": "お知らせ一覧の取得に失敗しました。時間をおいて再試行してください。",
       "create_failed": "お知らせの配信に失敗しました。時間をおいて再試行してください。",
       "delivered": "お知らせを配信しました。",
@@ -850,7 +850,7 @@
         "audience_plan_state_active": "契約中",
         "audience_plan_state_ended": "契約が終了した",
         "audience_days": "日数",
-        "audience_reach": "{$count}人に届きます",
+        "audience_reach": "{$count :integer}人に届きます",
         "audience_reach_pending": "読者を数えています…",
         "audience_reach_failed": "読者を数えられませんでした。お知らせはこのまま配信できます。",
         "targeted_notice": "条件を指定したお知らせは対象の読者の通知にだけ届くため、全員への送信やサイトのバナーとしての掲出はできません。",
@@ -862,10 +862,10 @@
       },
       "validation": {
         "body_required": "本文は必須です。",
-        "body_too_long": "本文は{$count}文字以内で入力してください。",
+        "body_too_long": "本文は{$count :integer}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。",
         "title_required": "タイトルは必須です。",
-        "title_too_long": "タイトルは{$count}文字以内で入力してください。",
+        "title_too_long": "タイトルは{$count :integer}文字以内で入力してください。",
         "translation_incomplete": "{$language}のタイトルと本文を両方入力するか、両方とも空にしてください。",
         "locale_invalid": "対応している言語を選んでください。",
         "link_invalid": "リンク先は /、http://、https:// のいずれかで始めてください。",
@@ -903,7 +903,7 @@
       "already_delivered": "このお知らせはすでに配信されたため、変更も削除もできません。",
       "audience": {
         "everyone": "全員",
-        "targeted": "条件{$count}件"
+        "targeted": "条件{$count :integer}件"
       },
       "status": {
         "scheduled": "{$at}に配信予定",
@@ -1024,7 +1024,7 @@
       "empty_title": "表示できるコメントはありません。",
       "empty_description": "この絞り込みに一致するコメントはありません。条件を広げるか、コメントが投稿されてから確認してください。",
       "pagination_aria": "コメントのページ送り",
-      "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "status_pending": "承認待ち",
       "status_published": "公開中",
       "status_hidden": "非表示",
@@ -1074,7 +1074,7 @@
         "empty_title": "表示できる通報はありません。",
         "empty_description": "この状態に一致する通報はありません。未処理の通報は届いていません。",
         "pagination_aria": "通報されたコメントのページ送り",
-        "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+        "pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
         "filter_aria": "通報されたコメントを状態で絞り込む",
         "filter_all": "すべての状態",
         "status_open": "未処理",
@@ -1125,7 +1125,7 @@
         "target_missing": "対象のコメントを特定できませんでした。一覧を再読み込みして操作し直してください。",
         "tenant_missing": "対象のテナントを特定できませんでした。一覧を再読み込みして操作し直してください。",
         "reason_required": "完全削除の理由を入力してください。行が消えたあとに残る唯一の記録です。",
-        "reason_too_long": "理由は{$count}文字以内で入力してください。"
+        "reason_too_long": "理由は{$count :integer}文字以内で入力してください。"
       }
     },
     "auth": {
@@ -1321,10 +1321,10 @@
       "sortable": {
         "instructions": "行を持ち上げるにはSpaceキーまたはEnterキーを押します。矢印キーで移動し、もう一度SpaceキーまたはEnterキーを押すと新しい位置に置きます。Escapeキーで取り消します。",
         "role_description": "ドラッグ可能",
-        "picked_up": "{$name}を持ち上げました。現在{$position}番目です。",
-        "moved": "{$name}を{$position}番目に移動しました。",
-        "dropped": "{$name}を{$position}番目に置きました。",
-        "cancelled": "移動を取り消しました。{$name}は{$position}番目に戻りました。"
+        "picked_up": "{$name}を持ち上げました。現在{$position :integer}番目です。",
+        "moved": "{$name}を{$position :integer}番目に移動しました。",
+        "dropped": "{$name}を{$position :integer}番目に置きました。",
+        "cancelled": "移動を取り消しました。{$name}は{$position :integer}番目に戻りました。"
       },
       "view_action": "表示",
       "time_zone_unavailable": {
@@ -1344,7 +1344,7 @@
       "empty_filtered_description": "この状態のお問い合わせはありません。別の状態を選ぶか、条件をリセットしてください。",
       "empty_reference_description": "この番号のお問い合わせはありません。読者に伝えられた番号と同じか確認してください。",
       "pagination_aria": "お問い合わせのページ送り",
-      "pagination_description": "受信日時の新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "受信日時の新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "status_unhandled": "未対応",
       "status_in_progress": "対応中",
       "status_handled": "対応済み",
@@ -1427,7 +1427,7 @@
       },
       "reply": {
         "label": "回答",
-        "hint": ".input {$reply_route :string}\n.match $reply_route\ninbound {{回答は{$email}宛にメールで送られ、お問い合わせは対応済みになります。読者が返信すると、このお問い合わせの下に表示されます。{$count}文字まで入力できます。}}\nstaff {{回答は{$email}宛にメールで送られ、お問い合わせは対応済みになります。読者が返信すると、ご自身のアカウントのメールアドレスに届きます。{$count}文字まで入力できます。}}\n* {{回答は{$email}宛にメールで送られ、お問い合わせは対応済みになります。{$count}文字まで入力できます。}}",
+        "hint": ".input {$reply_route :string}\n.match $reply_route\ninbound {{回答は{$email}宛にメールで送られ、お問い合わせは対応済みになります。読者が返信すると、このお問い合わせの下に表示されます。{$count :integer}文字まで入力できます。}}\nstaff {{回答は{$email}宛にメールで送られ、お問い合わせは対応済みになります。読者が返信すると、ご自身のアカウントのメールアドレスに届きます。{$count :integer}文字まで入力できます。}}\n* {{回答は{$email}宛にメールで送られ、お問い合わせは対応済みになります。{$count :integer}文字まで入力できます。}}",
         "reference_hint": "メールにはお問い合わせ番号{$reference}が記載されるので、回答に書く必要はありません。",
         "reference_hint_none": "このお問い合わせにはまだ番号がありません。この回答で番号が付き、メールに記載されます。",
         "submit": "回答を送信",
@@ -1436,14 +1436,14 @@
         "failed": "回答を送信できませんでした。時間をおいて再試行してください。",
         "validation": {
           "body_required": "回答を入力してください。",
-          "body_too_long": "回答は{$count}文字以内で入力してください。"
+          "body_too_long": "回答は{$count :integer}文字以内で入力してください。"
         }
       },
       "validation": {
         "target_missing": "対象のお問い合わせを特定できませんでした。ページを再読み込みしてもう一度お試しください。",
         "tenant_missing": "対象のテナントを特定できませんでした。ページを再読み込みしてもう一度お試しください。",
         "assignee_invalid": "一覧からスタッフを選ぶか、未割り当てを選んでください。",
-        "staff_note_too_long": "メモは{$count}文字以内で入力してください。"
+        "staff_note_too_long": "メモは{$count :integer}文字以内で入力してください。"
       }
     },
     "creators": {
@@ -1465,7 +1465,7 @@
       "view_description": "著者の情報を確認します。",
       "edit_action": "編集",
       "pagination_aria": "著者一覧のページ送り",
-      "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "columns": {
         "image": "画像",
         "name": "名前",
@@ -1492,7 +1492,7 @@
       },
       "validation": {
         "name_required": "名前は必須です。",
-        "name_too_long": "名前は{$count}文字以内で入力してください。",
+        "name_too_long": "名前は{$count :integer}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新対象の著者IDが見つかりません。"
       },
@@ -1519,7 +1519,7 @@
         "empty_title": "この著者をクレジットしているシリーズやエピソードはありません。",
         "empty_description": "シリーズのフォームやエピソードの編集画面の著者でクレジットできます。",
         "pagination_aria": "クレジット一覧のページ送り",
-        "pagination_description": "シリーズごとにまとめて、1ページあたり{$count}件まで表示します。"
+        "pagination_description": "シリーズごとにまとめて、1ページあたり{$count :integer}件まで表示します。"
       },
       "accounts": {
         "title": "読者アカウント",
@@ -1589,7 +1589,7 @@
       "list_error": "著者の役割を表示できませんでした",
       "empty_title": "このテナントには著者の役割がありません。",
       "empty_description": "上のフォームから追加してください。役割がないと著者をクレジットできません。",
-      "priority_hint": "表示順{$position}",
+      "priority_hint": "表示順{$position :integer}",
       "save_action": "保存",
       "saving": "保存中...",
       "updated": "役割を更新しました。",
@@ -1607,16 +1607,16 @@
       },
       "validation": {
         "name_required": "役割名を入力してください。",
-        "name_too_long": "役割名は{$count}文字以内で入力してください。",
+        "name_too_long": "役割名は{$count :integer}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新する役割のIDが指定されていません。"
       },
       "name_taken": "同じ名前の役割がすでに存在します。",
-      "name_invalid": "役割名は{$count}文字以内で入力してください。",
+      "name_invalid": "役割名は{$count :integer}文字以内で入力してください。",
       "list_failed": "著者の役割を読み込めませんでした。しばらくしてからもう一度お試しください。",
       "save_failed": "役割を保存できませんでした。しばらくしてからもう一度お試しください。",
       "delete_failed": "役割を削除できませんでした。しばらくしてからもう一度お試しください。",
-      "delete_in_use": "この役割は{$count}件のクレジットに使われています。クレジットを付け替えてから削除してください。",
+      "delete_in_use": "この役割は{$count :integer}件のクレジットに使われています。クレジットを付け替えてから削除してください。",
       "delete_in_use_unknown": "この役割は作品またはエピソードのクレジットに使われています。クレジットを付け替えてから削除してください。",
       "reorder_failed": "役割の表示順を変更できませんでした。しばらくしてからもう一度お試しください。",
       "reorder_conflict": "ほかの場所で役割の表示順が変更されました。ページを再読み込みしてからもう一度お試しください。"
@@ -1712,12 +1712,12 @@
         "eye_catch_required": "先にアイキャッチ画像を登録してください。比率ごとの差し替えは登録後に行えます。",
         "select_aria": "{$aspect}の画像を選択",
         "empty": "画像がありません",
-        "minimum": "{$width}x{$height}px以上",
+        "minimum": "{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px以上",
         "upload": "差し替える",
         "uploading": "入稿中...",
         "uploaded": "この比率の画像を差し替えました。",
         "image_required": "入稿する画像を選択してください。",
-        "image_invalid": "画像を確認してください。この比率にはJPEG/PNG/WebP、10MB以下、{$width}x{$height}px以上の画像を選び、もう一度お試しください。",
+        "image_invalid": "画像を確認してください。この比率にはJPEG/PNG/WebP、10MB以下、{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px以上の画像を選び、もう一度お試しください。",
         "crop_title": "{$aspect}の切り抜き範囲",
         "variant_type_missing": "対象の比率が指定されていません。"
       }
@@ -1788,12 +1788,12 @@
       },
       "validation": {
         "name_required": "ジャンル名を入力してください。",
-        "name_too_long": "ジャンル名は{$count}文字以内で入力してください。",
+        "name_too_long": "ジャンル名は{$count :integer}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新するジャンルのIDが指定されていません。"
       },
       "name_taken": "同じ名前のジャンルがすでに存在します。",
-      "name_invalid": "ジャンル名は{$count}文字以内で、文字または数字を1文字以上含めて入力してください。",
+      "name_invalid": "ジャンル名は{$count :integer}文字以内で、文字または数字を1文字以上含めて入力してください。",
       "locale_not_offered": "このサイトはその言語を提供していません。先に「言語」で提供する言語に加えてください。",
       "image_invalid": "画像の設定を確認してください。JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選び、もう一度お試しください。",
       "list_failed": "ジャンルを読み込めませんでした。しばらくしてからもう一度お試しください。",
@@ -1830,7 +1830,7 @@
       "tabs_aria": "レーベルの編集画面",
       "edit_action": "編集",
       "pagination_aria": "レーベル一覧のページ送り",
-      "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "columns": {
         "name": "レーベル名",
         "actions": "操作"
@@ -1847,7 +1847,7 @@
       },
       "validation": {
         "name_required": "レーベル名は必須です。",
-        "name_too_long": "レーベル名は{$count}文字以内で入力してください。",
+        "name_too_long": "レーベル名は{$count :integer}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新対象のレーベルIDが見つかりません。"
       },
@@ -1905,7 +1905,7 @@
       "empty_title": "メンバーはまだいません。",
       "empty_description": "上のフォームからメンバーを招待してください。",
       "pagination_aria": "メンバー一覧のページ送り",
-      "pagination_description": "1ページあたり{$count}件まで表示します。",
+      "pagination_description": "1ページあたり{$count :integer}件まで表示します。",
       "columns": {
         "name": "氏名",
         "email": "メール",
@@ -2038,7 +2038,7 @@
       "new_action": "ページを新規作成",
       "edit_action": "編集",
       "pagination_aria": "ページ一覧のページ送り",
-      "pagination_description": "作成順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "作成順に、1ページあたり{$count :integer}件まで表示します。",
       "columns": {
         "title": "タイトル",
         "slug": "slug",
@@ -2127,7 +2127,7 @@
         "versions_description": "履歴の確認、公開中バージョンの切り替え、旧バージョンからのロールバックを行います。",
         "versions_empty": "まだバージョンがありません。本文を保存すると最初のバージョンが作成されます。",
         "versions_pagination_aria": "バージョン一覧のページ送り",
-        "versions_pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+        "versions_pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
         "load": "内容を読み込む",
         "version_read_failed": "このバージョンの内容を読み込めませんでした。時間をおいて再試行してください。",
         "publish": "公開する",
@@ -2138,9 +2138,9 @@
         "compare_from": "比較元",
         "compare_to": "比較先",
         "compare_placeholder": "バージョンを選択",
-        "diff_added": "追加{$count}",
-        "diff_removed": "削除{$count}",
-        "diff_unchanged": "共通{$count}",
+        "diff_added": "追加{$count :integer}",
+        "diff_removed": "削除{$count :integer}",
+        "diff_unchanged": "共通{$count :integer}",
         "columns": {
           "version": "版",
           "status": "状態",
@@ -2209,7 +2209,7 @@
       "empty_description": "このサイトに登録した読者はまだいません。",
       "empty_filtered_description": "この条件に一致する読者はいません。別の名前やメールアドレスで検索するか、条件をリセットしてください。",
       "pagination_aria": "読者のページ送り",
-      "pagination_description": "登録日の新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "登録日の新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "status_active": "有効",
       "status_suspended": "停止中",
       "status_inactive": "無効",
@@ -2340,7 +2340,7 @@
       "searching": "検索中…",
       "option": "{$name} ({$email})",
       "validation": {
-        "query_too_long": "検索語は{$count}文字以内で入力してください。",
+        "query_too_long": "検索語は{$count :integer}文字以内で入力してください。",
         "tenant_missing": "テナントIDが指定されていません。"
       }
     },
@@ -2384,7 +2384,7 @@
       "volumes_tab": "巻",
       "tabs_aria": "シリーズの編集画面",
       "pagination_aria": "シリーズ一覧のページ送り",
-      "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "filter": {
         "query": "タイトルまたはID",
         "status": "連載状況",
@@ -2433,12 +2433,12 @@
         "creators_search": "著者名で検索",
         "creators_none": "まだ著者がクレジットされていません。下のボタンから追加してください。",
         "creator_roles_empty": "このテナントには著者の役割がありません。先に著者の役割ページで作成してください。",
-        "creators_creator_field_label": "著者{$position}",
-        "creators_role_field_label": "役割{$position}",
+        "creators_creator_field_label": "著者{$position :integer}",
+        "creators_role_field_label": "役割{$position :integer}",
         "creators_add": "著者を追加",
         "creators_all_roles_taken": "この著者はすべての役割ですでにクレジットされています。",
         "creators_role_no_match": "一致する役割が見つかりません。",
-        "creators_reorder": "著者{$position}を並べ替え",
+        "creators_reorder": "著者{$position :integer}を並べ替え",
         "creators_role_search": "役割名で検索",
         "creators_template_note": "ここでのクレジットは、これから作成するエピソードのひな形です。変更しても、すでに作成済みのエピソードのクレジットは変わりません。",
         "creators_description": "著者ごとに役割を選んでください。同じ人物が2つの役割を持つこともできます。同じ役割の中の順序は行をドラッグして決め、保存すると著者の役割ページで設定した優先順位でまとめ直されます。",
@@ -2455,10 +2455,10 @@
         "eye_catch_description": "JPEG/PNG/WebP、10MB以下、2400x3200px以上の画像を選択してください。保存時に用途別バリアント (3:4 / 1:1 / 16:9 / OG) と端末向けサイズが生成されます。",
         "eye_catch_update": "アイキャッチを更新",
         "creators_no_match": "一致する著者が見つかりません。",
-        "creators_remove": "著者{$position}を削除",
-        "creators_share_field_label": "著者{$position}の取り分",
-        "creators_share_summary": "著者{$total}、出版社{$publisher}",
-        "creators_share_over": "取り分の合計が{$total}で、100% を{$excess}超えています。保存するには減らしてください。",
+        "creators_remove": "著者{$position :integer}を削除",
+        "creators_share_field_label": "著者{$position :integer}の取り分",
+        "creators_share_summary": "著者{$authors}、出版社{$publisher}",
+        "creators_share_over": "取り分の合計が{$share}で、100% を{$excess}超えています。保存するには減らしてください。",
         "creators_share_invalid": "取り分は0から100までのパーセントで、小数点以下2桁まで入力してください。",
         "creators_share_description": "各著者の横のパーセントは、エピソードの売上のうちその著者が受け取る取り分です。取り分を除いた残りは出版社のものになります。",
         "creators_share_admin_only": "取り分を変更できるのはテナント管理者だけです。追加した著者の取り分は0% になり、取り分のある著者はそのままクレジットされます。",
@@ -2482,7 +2482,7 @@
         "tags": "タグ",
         "tags_add": "追加",
         "tags_remove": "{$name}を削除",
-        "tags_description": "Enterまたは 追加 でタグを書き込みます。最大{$count}件です。使用中のタグと一致する名前は、そのタグにまとめられます。",
+        "tags_description": "Enterまたは 追加 でタグを書き込みます。最大{$count :integer}件です。使用中のタグと一致する名前は、そのタグにまとめられます。",
         "comment_mode": "コメント",
         "comment_mode_description": "この作品のエピソードでコメントを公開する方法です。作品が何も指定しなければテナントの設定に従い、その設定が変わったあとも追随します。",
         "comment_mode_options": {
@@ -2519,7 +2519,7 @@
         "published_at_invalid": "公開日時の形式が正しくありません。",
         "status_invalid": "連載状況を選択してください。",
         "age_rating_invalid": "年齢制限を選択してください。",
-        "tags_too_many": "タグは最大{$count}件です。",
+        "tags_too_many": "タグは最大{$count :integer}件です。",
         "comment_mode_invalid": "この作品でコメントを公開する方法を選択してください。",
         "creator_credits_invalid": "著者のクレジットには著者と役割の両方が必要です。",
         "reading_direction_invalid": "読む方向を選択してください。",
@@ -2598,16 +2598,16 @@
         "edit_action": "編集",
         "reorder_action": "{$title}を並べ替え",
         "pagination_aria": "エピソード一覧のページ送り",
-        "pagination_description": "表示順に、1ページあたり{$count}件まで表示します。",
-        "image_alt": "ページ{$index}",
-        "image_reorder_action": "ページ{$position}を並べ替え",
+        "pagination_description": "表示順に、1ページあたり{$count :integer}件まで表示します。",
+        "image_alt": "ページ{$index :integer}",
+        "image_reorder_action": "ページ{$position :integer}を並べ替え",
         "image_list_error": "ページ画像を表示できませんでした",
         "page_not_found": "ページが見つかりません。画面を再読み込みして再試行してください。",
         "image_delete": {
           "action": "削除",
-          "label": "ページ{$position}を削除",
+          "label": "ページ{$position :integer}を削除",
           "pending": "削除中...",
-          "confirm_title": "ページ{$position}を削除しますか？",
+          "confirm_title": "ページ{$position :integer}を削除しますか？",
           "confirm_description": "後ろのページが1つずつ繰り上がります。公開中のエピソードでは、読者にもすぐに表示されなくなります。",
           "confirm_action": "ページを削除",
           "deleted": "ページを削除しました。",
@@ -2615,8 +2615,8 @@
         },
         "image_replace": {
           "action": "差し替え",
-          "label": "ページ{$position}を差し替え",
-          "title": "ページ{$position}を差し替え",
+          "label": "ページ{$position :integer}を差し替え",
+          "title": "ページ{$position :integer}を差し替え",
           "description": "新しい画像がこのページの位置に入り、ほかのページの並びは変わりません。公開中のエピソードでは、読者にもすぐに表示されます。",
           "file": "新しいページ画像",
           "file_description": "JPEG/PNG/GIF/WebPの画像を1枚、20MB以下で選択してください。",
@@ -2765,10 +2765,10 @@
           "follow_series": "作品の設定に従う",
           "follow_series_direction": "作品の設定に従う ({$direction})",
           "spread_start": "見開きの開始",
-          "follow_series_spread_start": "作品の設定に従う ({$page}ページ目)",
+          "follow_series_spread_start": "作品の設定に従う ({$page :integer}ページ目)",
           "spread_start_override": "このエピソードで指定する",
           "spread_start_page": "見開きを始めるページ",
-          "spread_start_page_description": "1から{$count}までのページを指定します。それより前のページは1ページずつ表示します。",
+          "spread_start_page_description": "1から{$count :integer}までのページを指定します。それより前のページは1ページずつ表示します。",
           "spread_start_no_pages": "このエピソードで見開きの開始を指定するには、先にページ画像を追加してください。",
           "update": "ページレイアウトを更新",
           "updated": "ページレイアウトを更新しました。",
@@ -2787,9 +2787,9 @@
           "previous_page": "前のページ",
           "next_page": "次のページ",
           "no_pages": "ページがありません",
-          "page_status": "{$first} / {$total}ページ",
-          "page_status_range": "{$first}–{$last} / {$total}ページ",
-          "page_title": "{$title} {$page}ページ",
+          "page_status": "{$first :integer} / {$total :integer}ページ",
+          "page_status_range": "{$first :integer}–{$last :integer} / {$total :integer}ページ",
+          "page_title": "{$title} {$page :integer}ページ",
           "pages": "漫画のページ"
         },
         "credits": {
@@ -2823,7 +2823,7 @@
           "selection_search": "エピソードを絞り込む",
           "selection_no_match": "一致するエピソードがありません。",
           "selection_count": "{$count :integer}話を選択しています。",
-          "selection_too_many": "一度に対象にできるのは{$count}話までです。",
+          "selection_too_many": "一度に対象にできるのは{$count :integer}話までです。",
           "episodes_changed": "選んだ話のうち、このシリーズにないものがあります。ページを再読み込みしてもう一度お試しください。",
           "selection_select_visible": "表示中をすべて選択",
           "selection_clear": "選択を解除",
@@ -2937,8 +2937,8 @@
           "validation": {
             "target_invalid": "無料にする話を選んでください。",
             "selection_empty": "一覧で話を1つ以上選択してください。",
-            "selection_too_many": "一度に無料公開期間を設定できるのは{$count}話までです。",
-            "first_count_invalid": "話数は1から{$max}までで入力してください。",
+            "selection_too_many": "一度に無料公開期間を設定できるのは{$count :integer}話までです。",
+            "first_count_invalid": "話数は1から{$max :integer}までで入力してください。",
             "free_window_missing": "削除する無料公開期間が指定されていません。"
           }
         },
@@ -2986,7 +2986,7 @@
             "price_not_cheaper": "キャンペーン価格は話の価格より安くしてください。",
             "bulk_price_not_cheaper": "キャンペーン価格は選択したすべての話の価格より安くしてください。無料の話にはキャンペーン価格を設定できません。",
             "selection_empty": "一覧で話を1つ以上選択してください。",
-            "selection_too_many": "一度にキャンペーン価格を設定できるのは{$count}話までです。",
+            "selection_too_many": "一度にキャンペーン価格を設定できるのは{$count :integer}話までです。",
             "campaign_price_missing": "削除するキャンペーン価格が指定されていません。"
           }
         },
@@ -3102,9 +3102,9 @@
         "enabled": "このシリーズで無料チケットを配る",
         "enabled_description": "オフにしても下の数値は保存され、次にオンにしたときにそのまま使われます。読者がすでにチケットで開いたエピソードは、期限まで読めます。",
         "recharge_hours": "次のチケットまでの時間",
-        "recharge_hours_description": "チケットを使ってから次のチケットが使えるようになるまでの時間です (1〜{$max}時間)。変更は各読者が次にチケットを使ったときから反映され、すでに待っている読者の待ち時間は変わりません。",
+        "recharge_hours_description": "チケットを使ってから次のチケットが使えるようになるまでの時間です (1〜{$max :integer}時間)。変更は各読者が次にチケットを使ったときから反映され、すでに待っている読者の待ち時間は変わりません。",
         "access_hours": "エピソードを読める時間",
-        "access_hours_description": "チケットで開いたエピソードを読める時間です (1〜{$max}時間)。",
+        "access_hours_description": "チケットで開いたエピソードを読める時間です (1〜{$max :integer}時間)。",
         "excluded_latest_count": "チケットで読めない最新話の数",
         "excluded_latest_count_description": "シリーズの並び順で、公開済みの最新話から数えます。0にするとすべての有料エピソードをチケットで読めます。",
         "submit": "待てば無料の設定を保存",
@@ -3113,8 +3113,8 @@
         "load_failed": "待てば無料の設定を読み込めませんでした。しばらくしてからもう一度お試しください。",
         "save_failed": "待てば無料の設定を保存できませんでした。しばらくしてからもう一度お試しください。",
         "validation": {
-          "recharge_hours_invalid": "次のチケットまでの時間は1〜{$max}の整数で入力してください。",
-          "access_hours_invalid": "エピソードを読める時間は1〜{$max}の整数で入力してください。",
+          "recharge_hours_invalid": "次のチケットまでの時間は1〜{$max :integer}の整数で入力してください。",
+          "access_hours_invalid": "エピソードを読める時間は1〜{$max :integer}の整数で入力してください。",
           "excluded_latest_count_invalid": "チケットで読めない最新話の数は0以上の整数で入力してください。"
         }
       },
@@ -3124,7 +3124,7 @@
         "enabled": "公開後にエピソードを無料にする",
         "enabled_description": "オフにしても下の数値は保存され、次にオンにしたときにそのまま使われます。",
         "days_after_publication": "公開からの日数",
-        "days_after_publication_description": "エピソードの公開から無料になるまでの日数です (1〜{$max}日)。",
+        "days_after_publication_description": "エピソードの公開から無料になるまでの日数です (1〜{$max :integer}日)。",
         "excluded_latest_count": "有料のまま残す最新話の数",
         "excluded_latest_count_description": "シリーズの並び順で、公開済みの最新話から数えます。0にすると、すべての有料エピソードがその日になったら無料になります。",
         "help": "ワーカーが各エピソードをその日に無料にします。追加された無料公開期間はエピソードの「無料公開期間」に表示され、そこでは削除できません。オフにすると、それらのエピソードは再び有料になります。",
@@ -3134,7 +3134,7 @@
         "load_failed": "公開後に無料の設定を読み込めませんでした。しばらくしてからもう一度お試しください。",
         "save_failed": "公開後に無料の設定を保存できませんでした。しばらくしてからもう一度お試しください。",
         "validation": {
-          "days_after_publication_invalid": "公開からの日数は1〜{$max}の整数で入力してください。",
+          "days_after_publication_invalid": "公開からの日数は1〜{$max :integer}の整数で入力してください。",
           "excluded_latest_count_invalid": "有料のまま残す最新話の数は0以上の整数で入力してください。"
         }
       },
@@ -3238,7 +3238,7 @@
           "description": "この巻を購入すると読めるようになるエピソードです。巻の中での順に並びます。1つのエピソードは1つの巻にしか入れられません。",
           "locked": "この巻は販売されたことがあるため、エピソードの追加と並べ替えはできますが、取り除くことはできません。",
           "none": "この巻にはまだエピソードがありません。",
-          "position": "シリーズの第{$position}話",
+          "position": "シリーズの第{$position :integer}話",
           "reorder": "{$title}を並べ替え",
           "remove": "{$title}を取り除く",
           "add_label": "エピソードを追加",
@@ -3552,7 +3552,7 @@
         "save_failed": "テーマの保存に失敗しました。時間をおいて再試行してください。",
         "validation": {
           "hex_color": "#RRGGBB形式で入力してください。",
-          "contrast": "{$background}と{$foreground}のコントラスト比は{$minimum}:1以上にしてください (現在{$actual}:1)。",
+          "contrast": "{$background}と{$foreground}のコントラスト比は{$minimum :number}:1以上にしてください (現在{$actual :number minimumFractionDigits=2 maximumFractionDigits=2}:1)。",
           "contrast_summary": "テキストを読みやすくするため、色の組み合わせを確認してください。",
           "font_family": "フォントファミリー名をカンマ区切りで入力してください。",
           "palette_required": "テーマの色を入力してください。"
@@ -3661,7 +3661,7 @@
         "save_failed": "コメントの設定の保存に失敗しました。時間をおいて再試行してください。",
         "validation": {
           "mode_required": "コメントの公開方法を選択してください。",
-          "auto_hide_range": "0から{$max}までの整数を入力してください。"
+          "auto_hide_range": "0から{$max :integer}までの整数を入力してください。"
         }
       },
       "episode_review": {
@@ -3753,8 +3753,8 @@
         "disposable_unavailable": "プラットフォームに使い捨てドメインの一覧が設定されていないため、設定されるまでこのスイッチは効果がありません。",
         "entries_label": "受け付けないアドレスとドメイン",
         "entries_description": "1つの欄に1つ、メールアドレスかドメインを入力します。複数行を貼り付けると1行ずつ欄に分かれます。ドメインはそのサブドメインも、アドレスは+タグを付けた同じアドレスも受け付けません。",
-        "entry_label": "アドレスまたはドメイン{$position}",
-        "entry_remove": "アドレスまたはドメイン{$position}を削除",
+        "entry_label": "アドレスまたはドメイン{$position :integer}",
+        "entry_remove": "アドレスまたはドメイン{$position :integer}を削除",
         "entries_add": "アドレスかドメインを追加",
         "submit": "受け付けないメールアドレスを保存",
         "saved": "受け付けないメールアドレスを保存しました。",
@@ -3764,8 +3764,8 @@
         "load_error_hint": "保存すると現在の設定を上書きしてしまうため、再読み込みしてから変更してください。",
         "validation": {
           "entry_invalid": "「{$entry}」はメールアドレスでもドメインでもありません。",
-          "too_many": "アドレスとドメインは{$max}件までにしてください。",
-          "entries_refused": "一覧を確認してください。1つの欄には1つのメールアドレスかドメインを入力し、{$max}件までにしてください。"
+          "too_many": "アドレスとドメインは{$max :integer}件までにしてください。",
+          "entries_refused": "一覧を確認してください。1つの欄には1つのメールアドレスかドメインを入力し、{$max :integer}件までにしてください。"
         }
       },
       "sign_up": {
@@ -3775,7 +3775,7 @@
         "open_label": "新しい読者を受け付ける",
         "open_description": "オフにすると新規登録を停止します。サイトの登録ページには、フォームの代わりに下のメッセージが表示されます。",
         "message_label": "新規登録の停止中に表示するメッセージ",
-        "message_description": "プレーンテキストで{$max}文字まで。空欄にすると、新しいアカウントを受け付けていないことを伝える既定の案内がサイトに表示されます。",
+        "message_description": "プレーンテキストで{$max :integer}文字まで。空欄にすると、新しいアカウントを受け付けていないことを伝える既定の案内がサイトに表示されます。",
         "load_error_hint": "保存すると現在の設定を上書きしてしまうため、再読み込みしてから変更してください。",
         "submit": "新規登録の設定を保存",
         "saved_open": "新規登録を受け付けています。訪問者は読者アカウントを作成できます。",
@@ -3783,7 +3783,7 @@
         "load_failed": "新規登録の設定の取得に失敗しました。時間をおいて再試行してください。",
         "save_failed": "新規登録の設定の保存に失敗しました。時間をおいて再試行してください。",
         "validation": {
-          "message_too_long": "メッセージは{$max}文字以内で入力してください。"
+          "message_too_long": "メッセージは{$max :integer}文字以内で入力してください。"
         }
       },
       "crawlers": {
@@ -3812,8 +3812,8 @@
         },
         "paths_label": "すべてのクローラーから除外するパス",
         "paths_description": "1つの欄に1つ、/draftsのように/で始まるパスを入力します。パスはその下にあるものも対象になります。複数行を貼り付けると1行ずつ欄に分かれます。ワイルドカードは使えず、robots.txtとサイトマップは除外できません。",
-        "path_label": "パス{$position}",
-        "path_remove": "パス{$position}を削除",
+        "path_label": "パス{$position :integer}",
+        "path_remove": "パス{$position :integer}を削除",
         "paths_add": "パスを追加",
         "submit": "クローラーの除外を保存",
         "saved": "クローラーの除外を保存しました。",
@@ -3823,10 +3823,10 @@
         "load_error_hint": "保存すると現在の設定を上書きしてしまうため、再読み込みしてから変更してください。",
         "validation": {
           "path_invalid": "「{$path}」はパスではありません。/で始め、空白、*、$、?、#を含めないでください。",
-          "path_too_long": "「{$path}」は長すぎます。パスは{$max}バイトまでです。",
+          "path_too_long": "「{$path}」は長すぎます。パスは{$max :integer}バイトまでです。",
           "path_reserved": "「{$path}」は除外できません。クローラーがサイトを読むにはrobots.txtとサイトマップが必要です。",
           "path_refused": "「{$path}」は除外できません。パスを確認して保存し直してください。",
-          "too_many": "パスは{$max}件までにしてください。",
+          "too_many": "パスは{$max :integer}件までにしてください。",
           "crawler_refused": "{$crawler}は除外できなくなりました。再読み込みしてから選び直してください。"
         }
       },
@@ -3856,9 +3856,9 @@
         "withholding_label": "源泉徴収税率 (%)",
         "withholding_description": "印税の月を締めるとき、各著者への支払額からそこに含まれる税を除いた額に対して源泉徴収します。例: 10.21。空にすると源泉徴収しません。",
         "legal_name_label": "名義",
-        "legal_name_description": "領収書の発行者として記載する名義です。{$max}文字以内で入力します。空にすると記載しません。",
+        "legal_name_description": "領収書の発行者として記載する名義です。{$max :integer}文字以内で入力します。空にすると記載しません。",
         "registration_number_label": "登録番号",
-        "registration_number_description": "適格請求書発行事業者の登録番号です。例: T1234567890123。すべての領収書に記載されます。空白を含まない{$max}文字以内で入力します。空にすると記載しません。",
+        "registration_number_description": "適格請求書発行事業者の登録番号です。例: T1234567890123。すべての領収書に記載されます。空白を含まない{$max :integer}文字以内で入力します。空にすると記載しません。",
         "submit": "税と請求書の設定を保存",
         "saved": "税と請求書の設定を保存しました。",
         "load_failed": "税と請求書の設定の取得に失敗しました。時間をおいて再試行してください。",
@@ -3866,9 +3866,9 @@
         "load_error_hint": "保存すると現在の設定を上書きしてしまうため、再読み込みしてから変更してください。",
         "validation": {
           "rate": "0.01から100までの割合を小数点以下2桁以内で入力するか、空にしてください。",
-          "legal_name_too_long": "名義は{$max}文字以内で入力してください。",
+          "legal_name_too_long": "名義は{$max :integer}文字以内で入力してください。",
           "legal_name_control": "名義に改行などの制御文字は使えません。",
-          "registration_number_too_long": "登録番号は{$max}文字以内で入力してください。",
+          "registration_number_too_long": "登録番号は{$max :integer}文字以内で入力してください。",
           "registration_number_whitespace": "登録番号に空白や改行は使えません。",
           "refused": "この値は受け付けられませんでした。確認してから保存し直してください。"
         }
@@ -4524,8 +4524,8 @@
         "enabled_description": "すべてのエピソードの最後で、下の金額を読者に表示します。オフにするとチップは表示されず、金額は保持されます。",
         "amounts": "チップの金額",
         "amounts_description": "{$currency}で最大{$max :integer}件、それぞれ0より大きい金額を入力します。小さい順に表示されます。複数行を貼り付けると1行ずつ欄に分かれます。",
-        "amount_label": "チップの金額{$position}",
-        "amount_remove": "チップの金額{$position}を削除",
+        "amount_label": "チップの金額{$position :integer}",
+        "amount_remove": "チップの金額{$position :integer}を削除",
         "amounts_add": "金額を追加",
         "submit": "チップの設定を保存",
         "saved": "チップの設定を保存しました。",
@@ -4629,7 +4629,7 @@
           "purchases_description": "購入と、購入者ごとのメールアドレス。",
           "catalog_write_label": "作品の編集",
           "catalog_write_description": "シリーズとエピソードを作成、更新し、そのページやアイキャッチ画像、著者を登録して、エピソードの公開を予約します。公開前の審査が必須のときは、予約したエピソードはテナント管理者の承認を待ち、公開中のエピソードのページ、タイトル、価格、レイアウト、アイキャッチ画像、クレジット、表示先と販売先はキーでは変更できません。",
-          "unknown_label": "不明なスコープ ({$number})"
+          "unknown_label": "不明なスコープ ({$scope})"
         },
         "create_title": "APIキーを作成",
         "name": "名前",
@@ -4790,7 +4790,7 @@
         "application_id": "アプリケーションID",
         "application_id_description": "公開しているアプリのパッケージ名です。ビルドに使ったアプリマニフェストのandroid.applicationIdで、Google PlayのURLのid= にも表示されます。",
         "fingerprints": "SHA-256署名証明書フィンガープリント",
-        "fingerprints_description": "1行に1件、最大{$max}件まで、コロン区切りの16進数 (AA:BB:…) で入力します。Playアプリ署名を使っている場合はPlay Consoleでアプリ署名鍵の証明書のフィンガープリントを、使っていない場合はリリース用キーストアにkeytool -list -vを実行した結果をコピーしてください。",
+        "fingerprints_description": "1行に1件、最大{$max :integer}件まで、コロン区切りの16進数 (AA:BB:…) で入力します。Playアプリ署名を使っている場合はPlay Consoleでアプリ署名鍵の証明書のフィンガープリントを、使っていない場合はリリース用キーストアにkeytool -list -vを実行した結果をコピーしてください。",
         "ios_legend": "iOS",
         "ios_enabled": "リンクをテナントのiOSアプリで開く",
         "team_id": "Apple Team ID",
@@ -4803,7 +4803,7 @@
         "save_failed": "アプリリンクの保存に失敗しました。時間をおいて再試行してください。",
         "validation": {
           "application_id_invalid": "アプリケーションIDはcom.example.readerのように、ドットで区切った2つ以上の部分で入力してください。各部分は英字で始まり、英数字とアンダースコアだけを含みます。",
-          "fingerprints_count": "SHA-256証明書フィンガープリントを1行に1件、1〜{$max}件入力してください。",
+          "fingerprints_count": "SHA-256証明書フィンガープリントを1行に1件、1〜{$max :integer}件入力してください。",
           "fingerprint_invalid": "{$fingerprint}はSHA-256証明書フィンガープリントではありません。コロン区切りの16進数32バイト (AA:BB:…) で入力してください。",
           "fingerprint_duplicate": "同じ証明書フィンガープリント{$fingerprint}が2回入力されています。",
           "fingerprint_refused": "証明書フィンガープリント{$fingerprint}が受け付けられませんでした。各フィンガープリントを1回ずつ、コロン区切りの16進数32バイトで入力してください。",
@@ -5061,7 +5061,7 @@
         },
         "day_label": "締め日",
         "day_placeholder": "日を選択",
-        "day_option": "{$day}日",
+        "day_option": "{$day :integer}日",
         "day_description": "月を締める翌月の日付です。テナントのタイムゾーンで数えます。どの月にもある日にするため、選べるのは1〜28日です。",
         "submit": "締めの設定を保存",
         "saved": "締めの設定を保存しました。",
@@ -5080,8 +5080,8 @@
         "community": {
           "title": "コミュニティの上限",
           "description": "読者がコメント、報告、評価、問い合わせを行える頻度です。各上限はプラットフォームの値から始まり、より厳しくすることだけができます。",
-          "platform_minute_day": "プラットフォームの上限は1分あたり{$per_minute}件、1日あたり{$per_day}件です。",
-          "platform_hour_day": "プラットフォームの上限は1時間あたり{$per_hour}件、1日あたり{$per_day}件です。",
+          "platform_minute_day": "プラットフォームの上限は1分あたり{$per_minute :integer}件、1日あたり{$per_day :integer}件です。",
+          "platform_hour_day": "プラットフォームの上限は1時間あたり{$per_hour :integer}件、1日あたり{$per_day :integer}件です。",
           "platform_window": "プラットフォームの判定時間は{$minutes :integer}分です。",
           "comment_post_legend": "コメント投稿",
           "comment_post_per_minute": "コメント投稿数 (1分)",
@@ -5181,12 +5181,12 @@
         },
         "presets": {
           "title": "プリセットのアイコン",
-          "description": "「プリセットから選択」で読者が選べるアイコンです (最大{$limit}個)。設定を切り替える前に追加しておけます。",
+          "description": "「プリセットから選択」で読者が選べるアイコンです (最大{$limit :integer}個)。設定を切り替える前に追加しておけます。",
           "list_error": "プリセットのアイコンを表示できませんでした",
           "empty_title": "プリセットのアイコンはまだありません",
           "empty_description": "下から画像を追加してください。一覧が空のあいだ、読者は何も選べません。",
-          "image_alt": "プリセットのアイコン{$position}",
-          "variant_size": "{$width} × {$height} px",
+          "image_alt": "プリセットのアイコン{$position :integer}",
+          "variant_size": "{$width :integer useGrouping=never} × {$height :integer useGrouping=never} px",
           "file": "アイコン画像",
           "file_description": "JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。中央を正方形に切り出して保存します。",
           "submit": "アイコンを追加",
@@ -5194,11 +5194,11 @@
           "uploaded": "プリセットのアイコンを追加しました。",
           "upload_failed": "プリセットのアイコンの追加に失敗しました。時間をおいて再試行してください。",
           "rejected": "画像を読み込めませんでした。128x128px以上のJPEG / PNG / WebPを選択してください。",
-          "limit_reached": "プリセットのアイコンは上限の{$limit}個に達しています。追加するには1つ削除してください。",
+          "limit_reached": "プリセットのアイコンは上限の{$limit :integer}個に達しています。追加するには1つ削除してください。",
           "load_failed": "プリセットのアイコンの取得に失敗しました。時間をおいて再試行してください。",
           "delete": "削除",
           "deleting": "削除中…",
-          "delete_confirm_title": "プリセットのアイコン{$position}を削除しますか？",
+          "delete_confirm_title": "プリセットのアイコン{$position :integer}を削除しますか？",
           "delete_confirm_description": "このアイコンを選んでいた読者はアイコンがなくなり、別のものを選ぶまで既定の画像が表示されます。この操作は取り消せません。",
           "delete_confirm_action": "削除",
           "deleted": "プリセットのアイコンを削除しました。",
@@ -5248,7 +5248,7 @@
       "mark_all_read": "すべて既読にする",
       "mark_read_aria": "{$label}を既読にする",
       "pagination_aria": "通知一覧のページ送り",
-      "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "columns": {
         "status": "状態",
         "created_at": "日時",
@@ -5298,7 +5298,7 @@
       "navigation_open": "ナビゲーションを開く",
       "navigation_title": "ナビゲーション",
       "notifications_none": "通知、未読はありません",
-      "notifications_unread": "通知、未読{$count}件",
+      "notifications_unread": "通知、未読{$count :integer}件",
       "offline": "オフラインです。接続が戻るのを待っています。",
       "tenant_title": "{$name}管理画面",
       "title": "管理画面"
@@ -5315,7 +5315,7 @@
       "empty_description": "チケット発行からユーザーにエピソード閲覧権を付与してください。",
       "new_action": "チケットを発行",
       "pagination_aria": "アクセスチケット一覧のページ送り",
-      "pagination_description": "新しい順に、1ページあたり{$count}件まで表示します。",
+      "pagination_description": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "status_active": "有効",
       "status_expired": "期限切れ",
       "status_revoked": "失効",
@@ -5479,7 +5479,7 @@
         "empty_title": "この期間に読まれたエピソードはありません",
         "empty_description": "会員がエピソードを開いたか読み終えた日の日次集計が実行されると、ここに読了率が表示されます。",
         "pagination_aria": "読了率のページ",
-        "pagination_description": "1ページあたり{$count}件まで表示します。",
+        "pagination_description": "1ページあたり{$count :integer}件まで表示します。",
         "columns": {
           "series": "シリーズ",
           "episode": "エピソード",
@@ -5523,7 +5523,7 @@
         "columns": {
           "week": "登録週",
           "readers": "読者",
-          "week_after": "{$week}週目"
+          "week_after": "{$week :integer}週目"
         },
         "share_unavailable": "—",
         "definition": "コホートは、テナントのタイムゾーンで月曜日から日曜日までの1週間にアカウントを作成した読者です。期間に1日でも含まれる週がそれぞれコホートになり、週全体で数えます。その後の各週には、その週のいずれかの日にエピソードを閲覧、完読、購入のいずれかをした読者がコホートに占める割合を、その週が終わって集計されてから表示します。まだ終わっていない週は空欄です。シリーズを選ぶとそのシリーズでの行動だけを数え、コホートは登録したすべての読者のままです。",
@@ -5640,7 +5640,7 @@
         "empty_description": "月を締めると、ここに明細が表示されます。",
         "item_label": "明細",
         "pagination_aria": "締めた明細のページ",
-        "pagination_description": "明細を1ページあたり{$count}件まで表示します。",
+        "pagination_description": "明細を1ページあたり{$count :integer}件まで表示します。",
         "closed_by_none": "—",
         "columns": {
           "period": "月",
@@ -5665,7 +5665,7 @@
         "subtotal_note": "小計はこのページの明細だけを合計しています。",
         "item_label": "明細行",
         "pagination_aria": "明細行のページ",
-        "pagination_description": "1ページあたり{$count}行まで表示します。",
+        "pagination_description": "1ページあたり{$count :integer}行まで表示します。",
         "back_to_list": "締めた明細に戻る"
       },
       "export": {
@@ -6502,7 +6502,7 @@
       "campaign_until": "{$date}までキャンペーン価格",
       "cancel": "キャンセル",
       "close": "閉じる",
-      "episode_number": "第{$number}話",
+      "episode_number": "第{$number :integer}話",
       "error_id": "エラーID",
       "find_series": "シリーズを探す",
       "free": "無料",
@@ -6516,7 +6516,7 @@
       "read": "既読",
       "regular_price": "通常価格",
       "retry": "再試行",
-      "series_count": "公開中シリーズ{$count}件",
+      "series_count": "公開中シリーズ{$count :integer}件",
       "show_password": "パスワードを表示",
       "site_fallback": "サイト",
       "sold_in_app": "アプリで販売",
@@ -6570,7 +6570,7 @@
       "back_to_top": "トップページへ戻る",
       "body_label": "お問い合わせ内容",
       "body_required": "お問い合わせ内容を入力してください。",
-      "body_too_long": "お問い合わせ内容は{$max}文字以内で入力してください。",
+      "body_too_long": "お問い合わせ内容は{$max :integer}文字以内で入力してください。",
       "description": "このサイトの運営者にメッセージを送ります。返信は入力したメールアドレスに届きます。",
       "email_help": "返信はこのアドレスに届きます。",
       "email_label": "メールアドレス",
@@ -6583,7 +6583,7 @@
       "sent_reference_label": "お問い合わせ番号",
       "sent_title": "送信しました",
       "subject_label": "件名 (任意)",
-      "subject_too_long": "件名は{$max}文字以内で入力してください。",
+      "subject_too_long": "件名は{$max :integer}文字以内で入力してください。",
       "submit": "送信する",
       "submit_duplicate": "このメッセージはさきほど送信済みです。同じ内容は、しばらく時間をおいてから送信できます。",
       "submit_failed": "送信できませんでした。もう一度お試しください。",
@@ -6592,7 +6592,7 @@
     },
     "creators": {
       "back_to_list": "著者一覧へ戻る",
-      "detail_description": "{$name}が関わっている公開中シリーズ{$count}件",
+      "detail_description": "{$name}が関わっている公開中シリーズ{$count :integer}件",
       "detail_failed": "著者を取得できませんでした。時間をおいて再試行してください。",
       "first_page": "著者一覧の先頭へ",
       "icon_alt": "{$name}のアイコン",
@@ -6633,7 +6633,7 @@
         "body_label": "コメント",
         "body_placeholder": "このエピソードの感想を書く",
         "body_required": "コメントを入力してください。",
-        "body_too_long": "コメントは{$max}文字以内で入力してください。",
+        "body_too_long": "コメントは{$max :integer}文字以内で入力してください。",
         "creator_badge": "著者",
         "delete": "削除",
         "delete_aria": "{$date}に投稿したコメントを削除",
@@ -6659,7 +6659,7 @@
         "report_failed": "報告を送信できませんでした。しばらくしてからもう一度お試しください。",
         "report_note_label": "補足",
         "report_note_placeholder": "任意。このコメントの何が問題かを書いてください。",
-        "report_note_too_long": "補足は{$max}文字以内で入力してください。",
+        "report_note_too_long": "補足は{$max :integer}文字以内で入力してください。",
         "report_reason_abuse": "誹謗中傷や嫌がらせ",
         "report_reason_label": "報告する理由を選んでください",
         "report_reason_other": "その他",
@@ -6679,7 +6679,7 @@
       "end": {
         "back_to_series": "シリーズに戻る",
         "more_episodes": "ほかのエピソード",
-        "next_free_episode": "第{$number}話を無料で読む",
+        "next_free_episode": "第{$number :integer}話を無料で読む",
         "up_to_date_description": "「{$title}」にはこの先のエピソードがまだありません。フォローすると次の更新をお知らせします。",
         "up_to_date_title": "最新のエピソードまで読み終えました"
       },
@@ -6692,7 +6692,7 @@
         "preview_ended_title": "試し読みはここまでです",
         "guest_unpayable_description": "本文を読むには、ログインして管理者からチケットを付与してもらう必要があります。現在このサイトでは購入手続きを利用できません。",
         "login": "ログインして閲覧する",
-        "next_free_episode": "第{$number}話を無料で読む",
+        "next_free_episode": "第{$number :integer}話を無料で読む",
         "purchase": "このエピソードを購入",
         "purchase_for": "{$price}で購入",
         "purchase_for_tax_included": "税込{$price}で購入",
@@ -6731,12 +6731,12 @@
       "published": "公開{$date}",
       "reaction": {
         "control_error": "リアクション操作を表示できませんでした",
-        "count_aria": "リアクションした人{$count}人",
+        "count_aria": "リアクションした人{$count :integer}人",
         "failed": "リアクションを記録できませんでした。時間をおいて再試行してください。",
         "login_aria": "ログインしてこのエピソードにリアクションする",
         "max_aria": "このエピソードにリアクション済みです",
         "press_aria": "このエピソードにリアクションする",
-        "press_progress_aria": "このエピソードにリアクションする、{$score} / {$max}",
+        "press_progress_aria": "このエピソードにリアクションする、{$score :integer} / {$max :integer}",
         "reader_credited": "著者としてクレジットされているエピソードにはリアクションできません。",
         "reader_is_staff": "スタッフの役割を持つ間はエピソードにリアクションできません。スタッフの閲覧は読者に表示される評価に含まれません。",
         "status_error": "リアクション状態を表示できませんでした",
@@ -6767,9 +6767,9 @@
         "navigation": "ページ送り",
         "no_pages": "ページがありません",
         "page_error": "ネットワークエラーか、サーバーの一時的な問題でこのページを読み込めませんでした。再読み込みしてください。",
-        "page_status": "{$first} / {$total}ページ",
-        "page_status_range": "{$first}–{$last} / {$total}ページ",
-        "page_title": "{$title} {$page}ページ",
+        "page_status": "{$first :integer} / {$total :integer}ページ",
+        "page_status_range": "{$first :integer}–{$last :integer} / {$total :integer}ページ",
+        "page_title": "{$title} {$page :integer}ページ",
         "pages": "漫画のページ",
         "progress": "読み進み",
         "reload": "再読み込み"
@@ -6811,7 +6811,7 @@
     },
     "genres": {
       "back_to_list": "ジャンル一覧に戻る",
-      "detail_description": "{$name}の公開中シリーズ{$count}件",
+      "detail_description": "{$name}の公開中シリーズ{$count :integer}件",
       "list_description": "{$site}に登録されているジャンルをご紹介します",
       "list_empty": "ジャンルはまだ登録されていません。",
       "list_error": "ジャンル一覧を表示できませんでした",
@@ -6827,7 +6827,7 @@
     },
     "labels": {
       "back_to_list": "レーベル一覧へ戻る",
-      "detail_description": "{$name}の公開中シリーズ{$count}件",
+      "detail_description": "{$name}の公開中シリーズ{$count :integer}件",
       "detail_failed": "レーベルを取得できませんでした。時間をおいて再試行してください。",
       "first_page": "レーベル一覧の先頭を表示",
       "list_description": "{$site}のレーベルをご紹介します",
@@ -7018,7 +7018,7 @@
       "navigation_close": "ナビゲーションを閉じる",
       "navigation_open": "ナビゲーションを開く",
       "notifications_none": "通知、未読はありません",
-      "notifications_unread": "通知、未読{$count}件",
+      "notifications_unread": "通知、未読{$count :integer}件",
       "search": "検索",
       "search_label": "作品を検索",
       "search_submit": "検索",
@@ -7127,16 +7127,16 @@
       "list_title_genre": "{$genre}ランキング",
       "list_title_r15": "R15ランキング",
       "list_title_r18": "R18ランキング",
-      "movement_down": "{$count}ランクダウン",
+      "movement_down": "{$count :integer}ランクダウン",
       "movement_new": "初登場",
       "movement_none": "変動なし",
-      "movement_up": "{$count}ランクアップ",
+      "movement_up": "{$count :integer}ランクアップ",
       "page_empty": "このページに表示できる作品がありません。",
       "pagination_aria": "ランキングページング",
       "period_daily": "デイリー",
       "period_nav": "ランキングの期間",
       "period_weekly": "ウィークリー",
-      "rank_position": "{$rank}位",
+      "rank_position": "{$rank :integer}位",
       "rating_all": "全年齢",
       "rating_nav": "ランキングの年齢制限"
     },
@@ -7358,7 +7358,7 @@
       "icon_label": "アイコン",
       "icon_not_allowed": "このサイトでは現在このアイコンの変更はできません。ページを再読み込みしてください。",
       "icon_preset_help": "このサイトが用意したアイコンから選んでください。",
-      "icon_preset_option": "アイコン{$number}",
+      "icon_preset_option": "アイコン{$number :integer}",
       "icon_preset_unavailable": "このアイコンは選べなくなりました。ページを再読み込みして別のアイコンを選んでください。",
       "icon_presets_label": "選べるアイコン",
       "icon_refused": "この画像はアイコンに使用できません。JPEG/PNG/WebP、10MB以下、128x128px以上の画像を選択してください。",
@@ -7534,7 +7534,7 @@
       "unsubscribed_followed_episodes": "フォロー中の作品とエピソードの新着のメールを停止しました。"
     },
     "tags": {
-      "detail_description": "{$name}のタグが付いた公開中シリーズ{$count}件",
+      "detail_description": "{$name}のタグが付いた公開中シリーズ{$count :integer}件",
       "detail_failed": "タグを取得できませんでした。時間をおいて再試行してください。",
       "not_found_title": "タグが見つかりません",
       "series_empty": "このタグのシリーズはまだ公開されていません。",
@@ -7570,7 +7570,7 @@
       "new_episodes_heading": "新着エピソード",
       "published_on": "公開日{$date}",
       "ranking_heading": "今週のトップ10",
-      "read_episode": "第{$number}話を読む",
+      "read_episode": "第{$number :integer}話を読む",
       "recommended_empty": "公開中のシリーズはまだありません。",
       "recommended_error": "おすすめ作品を表示できませんでした",
       "recommended_failed": "おすすめ作品を取得できませんでした。時間をおいて再試行してください。",
@@ -8974,7 +8974,7 @@
       "pagination_aria": "監査ログ一覧のページ送り",
       "period_from": "開始日",
       "period_to": "終了日",
-      "showing": "{$count}件を表示",
+      "showing": "{$count :integer}件を表示",
       "targets": {
         "audit_log": "{$period}の監査ログ",
         "mail_event_config": "不達・迷惑メール報告の設定",
@@ -9348,7 +9348,7 @@
       "page_description": "自分宛の業務イベントを確認し、既読にできます。",
       "pagination_aria": "通知一覧のページ送り",
       "pending": "更新中…",
-      "per_page": "新しい順に、1ページあたり{$count}件まで表示します。",
+      "per_page": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "read": "既読",
       "title": "通知",
       "unread": "未読",
@@ -9619,7 +9619,7 @@
       "navigation_open": "ナビゲーションを開く",
       "navigation_title": "ナビゲーション",
       "notifications_none": "通知、未読はありません",
-      "notifications_unread": "通知、未読{$count}件",
+      "notifications_unread": "通知、未読{$count :integer}件",
       "offline": "オフラインです。接続が戻るのを待っています。",
       "title": "Publiraプラットフォーム管理画面"
     },
@@ -9829,7 +9829,7 @@
       "search_tenant": "テナント検索",
       "search_tenant_placeholder": "テナント名かIDで検索",
       "select_tenant": "テナントを選択",
-      "showing": "{$count}件を表示",
+      "showing": "{$count :integer}件を表示",
       "status": "ステータス",
       "suspend": "停止",
       "suspend_action": "停止する",

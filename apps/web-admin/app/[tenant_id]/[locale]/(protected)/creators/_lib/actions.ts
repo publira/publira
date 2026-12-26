@@ -53,7 +53,7 @@ const creatorCommonSchema = async (locale: Locale) => {
       t("admin.creators.validation.name_required"),
       CREATOR_NAME_MAX_LENGTH,
       t("admin.creators.validation.name_too_long", {
-        count: String(CREATOR_NAME_MAX_LENGTH),
+        count: CREATOR_NAME_MAX_LENGTH,
       })
     ),
     profileText: optionalTrimmedString(10_000),

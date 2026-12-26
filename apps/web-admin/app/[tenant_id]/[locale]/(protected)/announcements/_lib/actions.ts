@@ -78,7 +78,7 @@ const translationsSchema = (t: AdminMessageAccessor) =>
         body: optionalTrimmedString(
           ANNOUNCEMENT_BODY_MAX_LENGTH,
           t("admin.announcements.validation.body_too_long", {
-            count: String(ANNOUNCEMENT_BODY_MAX_LENGTH),
+            count: ANNOUNCEMENT_BODY_MAX_LENGTH,
           })
         ),
         locale: z
@@ -92,7 +92,7 @@ const translationsSchema = (t: AdminMessageAccessor) =>
         title: optionalTrimmedString(
           ANNOUNCEMENT_TITLE_MAX_LENGTH,
           t("admin.announcements.validation.title_too_long", {
-            count: String(ANNOUNCEMENT_TITLE_MAX_LENGTH),
+            count: ANNOUNCEMENT_TITLE_MAX_LENGTH,
           })
         ),
       })

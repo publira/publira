@@ -151,7 +151,7 @@ const buildSummaryText = async (
 ): Promise<string> => {
   const t = await getMessagesFor(locale);
 
-  return t("platform.users.showing", { count: String(usersLength) });
+  return t("platform.users.showing", { count: usersLength });
 };
 
 const emptyListMessageKeys = {

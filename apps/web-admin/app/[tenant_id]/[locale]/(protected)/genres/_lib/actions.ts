@@ -50,7 +50,7 @@ const nameSchema = async (locale: Locale) => {
     t("admin.genres.validation.name_required"),
     CATALOG_NAME_MAX_LENGTH,
     t("admin.genres.validation.name_too_long", {
-      count: String(CATALOG_NAME_MAX_LENGTH),
+      count: CATALOG_NAME_MAX_LENGTH,
     })
   );
 };
@@ -73,7 +73,7 @@ const optionalNameSchema = async (locale: Locale) => {
   return optionalTrimmedString(
     CATALOG_NAME_MAX_LENGTH,
     t("admin.genres.validation.name_too_long", {
-      count: String(CATALOG_NAME_MAX_LENGTH),
+      count: CATALOG_NAME_MAX_LENGTH,
     })
   );
 };

@@ -105,7 +105,7 @@ export const CreatorRolePriority = () => {
   return (
     <ClientMessage
       message="admin.creator_roles.priority_hint"
-      values={{ position: String(position) }}
+      values={{ position }}
     />
   );
 };

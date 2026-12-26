@@ -49,8 +49,8 @@ const CommunityLimitFields = ({
           <Message
             message="admin.settings.policy.community.platform_minute_day"
             values={{
-              per_day: String(platformDefaults.commentPost.perDay),
-              per_minute: String(platformDefaults.commentPost.perMinute),
+              per_day: platformDefaults.commentPost.perDay,
+              per_minute: platformDefaults.commentPost.perMinute,
             }}
           />
         </Suspense>
@@ -116,8 +116,8 @@ const CommunityLimitFields = ({
           <Message
             message="admin.settings.policy.community.platform_minute_day"
             values={{
-              per_day: String(platformDefaults.commentReport.perDay),
-              per_minute: String(platformDefaults.commentReport.perMinute),
+              per_day: platformDefaults.commentReport.perDay,
+              per_minute: platformDefaults.commentReport.perMinute,
             }}
           />
         </Suspense>
@@ -237,8 +237,8 @@ const CommunityLimitFields = ({
           <Message
             message="admin.settings.policy.community.platform_minute_day"
             values={{
-              per_day: String(platformDefaults.episodeRating.perDay),
-              per_minute: String(platformDefaults.episodeRating.perMinute),
+              per_day: platformDefaults.episodeRating.perDay,
+              per_minute: platformDefaults.episodeRating.perMinute,
             }}
           />
         </Suspense>
@@ -305,10 +305,8 @@ const CommunityLimitFields = ({
           <Message
             message="admin.settings.policy.community.platform_hour_day"
             values={{
-              per_day: String(platformDefaults.contactMessagePerAccount.perDay),
-              per_hour: String(
-                platformDefaults.contactMessagePerAccount.perHour
-              ),
+              per_day: platformDefaults.contactMessagePerAccount.perDay,
+              per_hour: platformDefaults.contactMessagePerAccount.perHour,
             }}
           />
         </Suspense>
@@ -379,10 +377,8 @@ const CommunityLimitFields = ({
           <Message
             message="admin.settings.policy.community.platform_hour_day"
             values={{
-              per_day: String(platformDefaults.contactMessagePerClient.perDay),
-              per_hour: String(
-                platformDefaults.contactMessagePerClient.perHour
-              ),
+              per_day: platformDefaults.contactMessagePerClient.perDay,
+              per_hour: platformDefaults.contactMessagePerClient.perHour,
             }}
           />
         </Suspense>
@@ -453,8 +449,8 @@ const CommunityLimitFields = ({
           <Message
             message="admin.settings.policy.community.platform_minute_day"
             values={{
-              per_day: String(platformDefaults.viewerPreferences.perDay),
-              per_minute: String(platformDefaults.viewerPreferences.perMinute),
+              per_day: platformDefaults.viewerPreferences.perDay,
+              per_minute: platformDefaults.viewerPreferences.perMinute,
             }}
           />
         </Suspense>
@@ -525,10 +521,8 @@ const CommunityLimitFields = ({
           <Message
             message="admin.settings.policy.community.platform_minute_day"
             values={{
-              per_day: String(platformDefaults.notificationSettings.perDay),
-              per_minute: String(
-                platformDefaults.notificationSettings.perMinute
-              ),
+              per_day: platformDefaults.notificationSettings.perDay,
+              per_minute: platformDefaults.notificationSettings.perMinute,
             }}
           />
         </Suspense>
