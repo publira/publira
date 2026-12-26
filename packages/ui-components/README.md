@@ -64,6 +64,10 @@ The props types, hooks, and helpers of a tree are in the same namespace (`Field.
 | [`tabs`](./src/tabs) | `Tabs` | `Root`, `List`, `Tab`, `Panel` | one panel at a time, with the row of tabs that switches them |
 | [`toast`](./src/toast) | `Toast` | `Provider`, `Stack`, `useManager`, `Viewport`, `Root`, `Content`, `Title`, `Description`, `Close` | the toasts a screen raises after an action |
 
+### Floating layers
+
+`ConfirmDialog`, `Drawer`, and `Popover` have one `Content` part, which renders the portal, any backdrop, and the popup. `Dialog` has none: the caller writes `Portal`, `Backdrop`, `Viewport`, and `Popup` out, in that order, because a dialog opened from inside a drawer raises the backdrop and the popup separately.
+
 ### Single elements
 
 A component that renders one element is imported by name. A namespace holding only `Root` would be ceremony.

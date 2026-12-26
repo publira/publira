@@ -2,7 +2,7 @@
 
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { cn } from "@publira/utils";
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 
 import { buttonVariants } from "../button/button";
 import type { ButtonProps } from "../button/button";
@@ -45,55 +45,49 @@ export {
  * </ConfirmDialog.Root>
  * ```
  */
-export const ConfirmDialog = ({
-  children,
-}: {
-  children: ReactNode;
-}): JSX.Element => <AlertDialog.Root>{children}</AlertDialog.Root>;
+export const ConfirmDialog: typeof AlertDialog.Root = AlertDialog.Root;
 
 export const ConfirmDialogTrigger: typeof AlertDialog.Trigger =
   AlertDialog.Trigger;
 
-export const ConfirmDialogContent = ({
-  children,
-}: {
-  children: ReactNode;
-}): JSX.Element => (
+/** The popup, over its backdrop. The props are the popup's. */
+export const ConfirmDialogContent = (
+  props: AlertDialog.Popup.Props
+): JSX.Element => (
   <DialogPortal>
     <DialogBackdrop />
     <DialogViewport>
-      <DialogPopup>{children}</DialogPopup>
+      <DialogPopup {...props} />
     </DialogViewport>
   </DialogPortal>
 );
 
 export const ConfirmDialogTitle = ({
-  children,
-}: {
-  children: ReactNode;
-}): JSX.Element => (
-  <DialogTitle className="text-lg font-semibold">{children}</DialogTitle>
+  className,
+  ...props
+}: AlertDialog.Title.Props): JSX.Element => (
+  <DialogTitle {...props} className={cn("text-lg font-semibold", className)} />
 );
 
 export const ConfirmDialogDescription = ({
-  children,
-}: {
-  children: ReactNode;
-}): JSX.Element => (
-  <DialogDescription className="text-sm text-muted-foreground">
-    {children}
-  </DialogDescription>
+  className,
+  ...props
+}: AlertDialog.Description.Props): JSX.Element => (
+  <DialogDescription
+    {...props}
+    className={cn("text-sm text-muted-foreground", className)}
+  />
 );
 
 /** Dismisses the dialog and does nothing else. */
 export const ConfirmDialogCancel = ({
-  children,
-}: {
-  children: ReactNode;
-}): JSX.Element => (
-  <AlertDialog.Close className={cn(buttonVariants({ variant: "outline" }))}>
-    {children}
-  </AlertDialog.Close>
+  className,
+  ...props
+}: AlertDialog.Close.Props): JSX.Element => (
+  <AlertDialog.Close
+    {...props}
+    className={cn(buttonVariants({ variant: "outline" }), className)}
+  />
 );
 
 /**
@@ -103,34 +97,23 @@ export const ConfirmDialogCancel = ({
  * `Fieldset` reaches it only through context.
  */
 export const ConfirmDialogAction = ({
-  children,
+  className,
+  disabled,
   form,
-  name,
-  onClick,
-  value,
   variant = "destructiveFilled",
-}: {
-  children: ReactNode;
-  form?: string;
-  /** Submitted with `value` when the control submits `form`. */
-  name?: string;
-  onClick?: () => void;
-  value?: string;
+  ...props
+}: AlertDialog.Close.Props & {
   variant?: NonNullable<ButtonProps["variant"]>;
 }): JSX.Element => {
-  const disabled = useFieldsetDisabled();
+  const fieldsetDisabled = useFieldsetDisabled();
 
   return (
     <AlertDialog.Close
-      className={cn(buttonVariants({ variant }))}
-      disabled={disabled}
-      form={form}
-      name={name}
-      onClick={onClick}
       type={form ? "submit" : "button"}
-      value={value}
-    >
-      {children}
-    </AlertDialog.Close>
+      {...props}
+      className={cn(buttonVariants({ variant }), className)}
+      disabled={disabled || fieldsetDisabled}
+      form={form}
+    />
   );
 };

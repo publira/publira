@@ -2,11 +2,26 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { cn } from "@publira/utils";
 import type { ComponentPropsWithoutRef, JSX } from "react";
 
-import { FLOATING_TRANSITION } from "../motion";
+import { FLOATING_FADE, FLOATING_TRANSITION } from "../motion";
 
 type DivProps = ComponentPropsWithoutRef<"div">;
 
-export const Dialog: typeof BaseDialog.Root = BaseDialog.Root;
+/**
+ * The dialog itself. Most dialogs hold a form, and closing one discards what
+ * was typed into it, so a press on the backdrop does not close the dialog:
+ * `disablePointerDismissal` defaults to `true` rather than Base UI's `false`.
+ * Escape and {@link DialogClose} close it.
+ */
+export const Dialog = <Payload,>({
+  disablePointerDismissal = true,
+  ...props
+}: BaseDialog.Root.Props<Payload>): JSX.Element => (
+  <BaseDialog.Root
+    {...props}
+    disablePointerDismissal={disablePointerDismissal}
+  />
+);
+
 export const DialogTrigger: typeof BaseDialog.Trigger = BaseDialog.Trigger;
 export const DialogPortal: typeof BaseDialog.Portal = BaseDialog.Portal;
 export const DialogClose: typeof BaseDialog.Close = BaseDialog.Close;
@@ -17,30 +32,19 @@ export const DialogDescription: typeof BaseDialog.Description =
 
 export const DialogViewport: typeof BaseDialog.Viewport = BaseDialog.Viewport;
 
-type BackdropStyle = BaseDialog.Backdrop.Props["style"];
-
-/** Base UI's state-driven form of `style`, which a plain `<div>` cannot take. */
-const isStyleFunction = (
-  style: BackdropStyle
-): style is Extract<BackdropStyle, (...args: never[]) => void> =>
-  typeof style === "function";
-
 export const DialogBackdrop = ({
   className,
-  forceRender: _forceRender,
-  render: _render,
-  style,
   ...props
 }: BaseDialog.Backdrop.Props): JSX.Element => (
-  // A plain div rather than BaseDialog.Backdrop: the Base UI backdrop has
-  // intermittently failed to appear while the dialog is open, leaving a
-  // transparent overlay.
-  <div
-    aria-hidden="true"
+  // A layout wraps its screens in the drawer its navigation opens in on a
+  // phone, so at any width Base UI takes a dialog opened from one for a nested
+  // dialog and skips its backdrop unless told to render it.
+  <BaseDialog.Backdrop
+    forceRender
     {...props}
-    style={isStyleFunction(style) ? undefined : style}
     className={cn(
       "fixed inset-0 z-40 bg-foreground/20 backdrop-blur-xs",
+      FLOATING_FADE,
       className
     )}
   />

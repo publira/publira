@@ -20,7 +20,10 @@ export const FLOATING_TRANSITION: string = cn(
   "transition-[opacity,scale] duration-state ease-state data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 motion-reduce:transition-none"
 );
 
-/** The same, for a layer whose transform is already spoken for. */
+/**
+ * The same without the scale, for a backdrop and for a layer whose transform
+ * is already spoken for.
+ */
 export const FLOATING_FADE: string = cn(
   "transition-opacity duration-state ease-state data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none"
 );

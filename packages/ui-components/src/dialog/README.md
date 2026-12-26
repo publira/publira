@@ -36,7 +36,13 @@ export default function Example() {
 }
 ```
 
-`Dialog.Root`, `Dialog.Trigger`, `Dialog.Portal`, `Dialog.Viewport`, `Dialog.Title`, `Dialog.Description`, and `Dialog.Close` are Base UI's own parts and take its props. `Dialog.Backdrop` and `Dialog.Popup` add this package's surface to Base UI's, and `Dialog.Header` and `Dialog.Footer` take the props of a `<div>`. This package is shared by apps that resolve their locale in different ways, so it words nothing of its own.
+Every part takes the props of the Base UI part it is named after. `Dialog.Trigger`, `Dialog.Portal`, `Dialog.Viewport`, `Dialog.Title`, `Dialog.Description`, and `Dialog.Close` are Base UI's own, `Dialog.Backdrop` and `Dialog.Popup` add this package's surface to Base UI's, and `Dialog.Header` and `Dialog.Footer` take the props of a `<div>`.
+
+Escape and `Dialog.Close` close a dialog, and a press on the backdrop does not. `disablePointerDismissal={false}` on `Dialog.Root` lets it.
+
+A dialog opened from inside a [`Drawer`](../drawer) goes above it with `className="z-50"` on `Dialog.Backdrop` and `className="z-60"` on `Dialog.Popup`.
+
+This package is shared by apps that resolve their locale in different ways, so it words nothing of its own.
 
 ## Subpath import
 

@@ -2,6 +2,8 @@ import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import { cn } from "@publira/utils";
 import type { ComponentPropsWithoutRef, JSX, ReactNode } from "react";
 
+import { FLOATING_FADE } from "../motion";
+
 type DivProps = ComponentPropsWithoutRef<"div">;
 
 /**
@@ -43,7 +45,7 @@ export const DrawerContent = ({
         navigation opens in on a phone, so Base UI takes this one for a nested
         drawer and skips its backdrop unless told to render it. */}
     <BaseDrawer.Backdrop
-      className="fixed inset-0 z-40 bg-foreground/20 transition-opacity duration-state ease-state data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 motion-reduce:transition-none"
+      className={cn("fixed inset-0 z-40 bg-foreground/20", FLOATING_FADE)}
       forceRender
     />
     <BaseDrawer.Viewport className="fixed inset-0 z-50">
