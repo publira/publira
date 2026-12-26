@@ -353,9 +353,9 @@ func (s *adminServer) GetAnnouncement(
 		return nil, err
 	}
 
-	announcementID, parseErr := uuid.Parse(strings.TrimSpace(req.AnnouncementId))
-	if parseErr != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "announcement_id is invalid")
+	announcementID, err := parseRecordID(req.AnnouncementId, "announcement_id")
+	if err != nil {
+		return nil, err
 	}
 	row, err := s.queriesFor(ctx).GetAnnouncementByIDForTenant(ctx, dbmodels.GetAnnouncementByIDForTenantParams{
 		ID:       announcementID,
@@ -870,9 +870,9 @@ func (s *adminServer) UpdateAnnouncement(
 		return nil, err
 	}
 
-	announcementID, parseErr := uuid.Parse(strings.TrimSpace(req.AnnouncementId))
-	if parseErr != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "announcement_id is invalid")
+	announcementID, err := parseRecordID(req.AnnouncementId, "announcement_id")
+	if err != nil {
+		return nil, err
 	}
 	content, err := s.announcementContentFrom(ctx, tenant, announcementRequest{
 		translations: req.Translations,
@@ -991,9 +991,9 @@ func (s *adminServer) DeleteAnnouncement(
 		return nil, err
 	}
 
-	announcementID, parseErr := uuid.Parse(strings.TrimSpace(req.AnnouncementId))
-	if parseErr != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "announcement_id is invalid")
+	announcementID, err := parseRecordID(req.AnnouncementId, "announcement_id")
+	if err != nil {
+		return nil, err
 	}
 
 	internal := func(err error) error {
@@ -1050,9 +1050,9 @@ func (s *adminServer) UnpinAnnouncement(
 		return nil, err
 	}
 
-	announcementID, parseErr := uuid.Parse(strings.TrimSpace(req.AnnouncementId))
-	if parseErr != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "announcement_id is invalid")
+	announcementID, err := parseRecordID(req.AnnouncementId, "announcement_id")
+	if err != nil {
+		return nil, err
 	}
 
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {

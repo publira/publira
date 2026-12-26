@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -53,21 +52,6 @@ func creatorCreditPairs[Credit creatorCreditMessage](credits []Credit) []creditP
 		pairs = append(pairs, creditPair{creatorID: credit.GetCreatorId(), roleID: credit.GetRoleId()})
 	}
 	return pairs
-}
-
-// parseCreditID reads one end of a credit. An unparseable id is refused here
-// rather than reaching a query that would answer "not found" for a value that
-// is not an identifier at all.
-func parseCreditID(raw, name, field string) (uuid.UUID, error) {
-	value := strings.TrimSpace(raw)
-	if value == "" {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s_id is required", name), field)
-	}
-	id, err := uuid.Parse(value)
-	if err != nil {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s_id is not an identifier", name), field)
-	}
-	return id, nil
 }
 
 // distinctIDs lists ids once each, for the query that reads them.
@@ -177,11 +161,11 @@ func (s *adminServer) resolveCreatorCredits(
 	creatorIDs := make([]uuid.UUID, 0, len(credits))
 	roleIDs := make([]uuid.UUID, 0, len(credits))
 	for _, credit := range credits {
-		creatorID, err := parseCreditID(credit.creatorID, "creator", field)
+		creatorID, err := parseNestedRecordID(credit.creatorID, "creator_id", field)
 		if err != nil {
 			return nil, err
 		}
-		roleID, err := parseCreditID(credit.roleID, "role", field)
+		roleID, err := parseNestedRecordID(credit.roleID, "role_id", field)
 		if err != nil {
 			return nil, err
 		}

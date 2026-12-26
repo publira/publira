@@ -278,22 +278,6 @@ func pageRevalidateTags(tenantID, pageID uuid.UUID) []string {
 	}
 }
 
-func parsePageID(raw string) (uuid.UUID, error) {
-	id, err := uuid.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "page_id is invalid")
-	}
-	return id, nil
-}
-
-func parseVersionID(raw string) (uuid.UUID, error) {
-	id, err := uuid.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "version_id is invalid")
-	}
-	return id, nil
-}
-
 func (s *adminServer) CreatePage(
 	ctx context.Context,
 	req *publiraadminv1.CreatePageRequest,
@@ -394,7 +378,7 @@ func (s *adminServer) UpdatePage(
 	if err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
@@ -541,7 +525,7 @@ func (s *adminServer) GetPage(
 	if _, err := s.requireTenantAuditor(ctx); err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
@@ -566,7 +550,7 @@ func (s *adminServer) CreateVersion(
 	if err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
@@ -719,7 +703,7 @@ func (s *adminServer) ListVersions(
 	if _, err := s.requireTenantAuditor(ctx); err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
@@ -789,11 +773,11 @@ func (s *adminServer) GetVersion(
 	if _, err := s.requireTenantAuditor(ctx); err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
-	versionID, err := parseVersionID(req.VersionId)
+	versionID, err := parseRecordID(req.VersionId, "version_id")
 	if err != nil {
 		return nil, err
 	}
@@ -827,11 +811,11 @@ func (s *adminServer) PublishVersion(
 	if err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
-	versionID, err := parseVersionID(req.VersionId)
+	versionID, err := parseRecordID(req.VersionId, "version_id")
 	if err != nil {
 		return nil, err
 	}
@@ -934,7 +918,7 @@ func (s *adminServer) UnpublishPage(
 	if err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
@@ -990,11 +974,11 @@ func (s *adminServer) RollbackToVersion(
 	if err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
-	versionID, err := parseVersionID(req.VersionId)
+	versionID, err := parseRecordID(req.VersionId, "version_id")
 	if err != nil {
 		return nil, err
 	}
@@ -1032,7 +1016,7 @@ func (s *adminServer) CreatePageTranslation(
 	if err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
@@ -1103,7 +1087,7 @@ func (s *adminServer) ListPageTranslations(
 	if _, err := s.requireTenantAuditor(ctx); err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}
@@ -1138,7 +1122,7 @@ func (s *adminServer) DeletePageTranslation(
 	if err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}

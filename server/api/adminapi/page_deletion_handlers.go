@@ -36,7 +36,7 @@ func (s *adminServer) DeletePage(
 	if err != nil {
 		return nil, err
 	}
-	pageID, err := parsePageID(req.PageId)
+	pageID, err := parseRecordID(req.PageId, "page_id")
 	if err != nil {
 		return nil, err
 	}

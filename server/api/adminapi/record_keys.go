@@ -14,13 +14,20 @@ import (
 // refused here rather than reaching a query that would answer not_found for
 // something that is not an identifier at all.
 func parseRecordID(raw, field string) (uuid.UUID, error) {
+	return parseNestedRecordID(raw, field, field)
+}
+
+// parseNestedRecordID is parseRecordID for a key inside a repeated or message
+// field: the error calls the key name, and the violation points at field, the
+// request field that holds it.
+func parseNestedRecordID(raw, name, field string) (uuid.UUID, error) {
 	value := strings.TrimSpace(raw)
 	if value == "" {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is required", field), field)
+		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is required", name), field)
 	}
 	id, err := uuid.Parse(value)
 	if err != nil {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is not an identifier", field), field)
+		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s is not an identifier", name), field)
 	}
 	return id, nil
 }

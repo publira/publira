@@ -152,22 +152,6 @@ func commentReportResolutionArg(raw string) (string, error) {
 	)
 }
 
-// commentReportIDArg reads the report a decision names. Reports are identified
-// by their uuid, so an unparseable one is refused here rather than reaching a
-// query that would answer not_found for a value that is not an identifier at
-// all.
-func commentReportIDArg(raw string) (uuid.UUID, error) {
-	reportID, err := uuid.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return uuid.UUID{}, rpcerrors.NewFieldViolationError(
-			connect.CodeInvalidArgument,
-			errors.New("report_id is not an identifier"),
-			"report_id",
-		)
-	}
-	return reportID, nil
-}
-
 // commentPageFilter is the part of a page query that stays the same while the
 // client walks pages.
 type commentPageFilter struct {
@@ -452,21 +436,6 @@ func commentApprovedNotification(row moderationCommentRow) outbox.CommentApprove
 		SeriesPublicID:  row.SeriesPublicID,
 		SeriesTitle:     row.SeriesTitle,
 	}
-}
-
-// commentIDArg is the comment every moderation action names. An unparseable
-// comment_id is refused here rather than reaching a query that would answer
-// not_found for a value that is not an identifier at all.
-func commentIDArg(raw string) (uuid.UUID, error) {
-	id := strings.TrimSpace(raw)
-	if id == "" {
-		return uuid.UUID{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("comment_id is required"), "comment_id")
-	}
-	parsed, err := uuid.Parse(id)
-	if err != nil {
-		return uuid.UUID{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("comment_id is not an identifier"), "comment_id")
-	}
-	return parsed, nil
 }
 
 // commentAuditEntry is the audit row a moderation action owes.
@@ -1067,7 +1036,7 @@ func (s *adminServer) ResolveCommentReport(
 	if err != nil {
 		return nil, err
 	}
-	reportID, err := commentReportIDArg(req.ReportId)
+	reportID, err := parseRecordID(req.ReportId, "report_id")
 	if err != nil {
 		return nil, err
 	}
@@ -1189,7 +1158,7 @@ func (s *adminServer) commentActionContext(
 	if err != nil {
 		return dbmodels.Tenant{}, uuid.UUID{}, err
 	}
-	commentID, err := commentIDArg(rawCommentID)
+	commentID, err := parseRecordID(rawCommentID, "comment_id")
 	if err != nil {
 		return dbmodels.Tenant{}, uuid.UUID{}, err
 	}

@@ -88,13 +88,9 @@ func readerIDsFilter(values []string) ([]uuid.UUID, error) {
 	ids := make([]uuid.UUID, 0, len(values))
 	seen := make(map[uuid.UUID]struct{}, len(values))
 	for _, value := range values {
-		id, err := uuid.Parse(strings.TrimSpace(value))
+		id, err := parseNestedRecordID(value, "an entry of reader_ids", "reader_ids")
 		if err != nil {
-			return nil, rpcerrors.NewFieldViolationError(
-				connect.CodeInvalidArgument,
-				errors.New("reader_ids contains a value that is not an identifier"),
-				"reader_ids",
-			)
+			return nil, err
 		}
 		if _, ok := seen[id]; ok {
 			continue
@@ -298,18 +294,6 @@ func readerPublicIDArg(raw string) (string, error) {
 	return publicID, nil
 }
 
-func readerIDArg(raw string) (uuid.UUID, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("reader_id is required"), "reader_id")
-	}
-	id, err := uuid.Parse(raw)
-	if err != nil {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("reader_id must be a UUID"), "reader_id")
-	}
-	return id, nil
-}
-
 func (s *adminServer) tenantReaderByID(ctx context.Context, tenantID, readerID uuid.UUID) (readerRow, error) {
 	row, err := s.queriesFor(ctx).GetTenantReaderByID(ctx, dbmodels.GetTenantReaderByIDParams{
 		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
@@ -437,7 +421,7 @@ func (s *adminServer) SuspendReader(
 	if err != nil {
 		return nil, err
 	}
-	readerID, err := readerIDArg(req.ReaderId)
+	readerID, err := parseRecordID(req.ReaderId, "reader_id")
 	if err != nil {
 		return nil, err
 	}
@@ -493,7 +477,7 @@ func (s *adminServer) UnsuspendReader(
 	if err != nil {
 		return nil, err
 	}
-	readerID, err := readerIDArg(req.ReaderId)
+	readerID, err := parseRecordID(req.ReaderId, "reader_id")
 	if err != nil {
 		return nil, err
 	}
@@ -544,7 +528,7 @@ func (s *adminServer) SetReaderBirthDate(
 	if err != nil {
 		return nil, err
 	}
-	readerID, err := readerIDArg(req.ReaderId)
+	readerID, err := parseRecordID(req.ReaderId, "reader_id")
 	if err != nil {
 		return nil, err
 	}
@@ -626,7 +610,7 @@ func (s *adminServer) DeleteReader(
 	if err != nil {
 		return nil, err
 	}
-	readerID, err := readerIDArg(req.ReaderId)
+	readerID, err := parseRecordID(req.ReaderId, "reader_id")
 	if err != nil {
 		return nil, err
 	}

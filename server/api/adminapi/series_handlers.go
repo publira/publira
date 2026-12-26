@@ -1338,6 +1338,8 @@ func resolveSeriesListFilters(req *publiraadminv1.ListSeriesRequest) (seriesList
 		return seriesListFilters{}, err
 	}
 	filters.query = sql.NullString{String: query, Valid: query != ""}
+	// The query is free text that may happen to be a series ID, so one that is
+	// not an identifier is searched for as a title rather than refused.
 	if id, err := uuid.Parse(query); err == nil {
 		filters.queryID = uuid.NullUUID{UUID: id, Valid: true}
 	}

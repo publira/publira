@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
-	"strings"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -240,9 +239,9 @@ func (s *adminServer) MarkNotificationAsRead(
 		return nil, err
 	}
 
-	notificationID, parseErr := uuid.Parse(strings.TrimSpace(req.NotificationId))
-	if parseErr != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "notification_id is invalid")
+	notificationID, err := parseRecordID(req.NotificationId, "notification_id")
+	if err != nil {
+		return nil, err
 	}
 
 	_, err = s.queriesFor(ctx).MarkNotificationAsRead(ctx, dbmodels.MarkNotificationAsReadParams{

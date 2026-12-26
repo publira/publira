@@ -250,20 +250,6 @@ func requiredContactMessageField(raw, field string) (string, error) {
 	return value, nil
 }
 
-// requiredContactMessageID reads the primary key an action addresses a message
-// by.
-func requiredContactMessageID(raw string) (uuid.UUID, error) {
-	value, err := requiredContactMessageField(raw, "contact_message_id")
-	if err != nil {
-		return uuid.Nil, err
-	}
-	id, err := uuid.Parse(value)
-	if err != nil {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("contact_message_id is not an identifier"), "contact_message_id")
-	}
-	return id, nil
-}
-
 // contactMessageUpdateError reads a failed update of one message, which finds
 // no row for a message of another tenant exactly as for one that never existed.
 func (s *adminServer) contactMessageUpdateError(ctx context.Context, tenantID, messageID uuid.UUID, err error, what string) error {
@@ -462,7 +448,7 @@ func (s *adminServer) MarkContactMessageHandled(
 	if err != nil {
 		return nil, err
 	}
-	messageID, err := requiredContactMessageID(req.ContactMessageId)
+	messageID, err := parseRecordID(req.ContactMessageId, "contact_message_id")
 	if err != nil {
 		return nil, err
 	}
@@ -541,7 +527,7 @@ func (s *adminServer) AssignContactMessage(
 	if err != nil {
 		return nil, err
 	}
-	messageID, err := requiredContactMessageID(req.ContactMessageId)
+	messageID, err := parseRecordID(req.ContactMessageId, "contact_message_id")
 	if err != nil {
 		return nil, err
 	}
@@ -591,7 +577,7 @@ func (s *adminServer) UpdateContactMessageStaffNote(
 	if err != nil {
 		return nil, err
 	}
-	messageID, err := requiredContactMessageID(req.ContactMessageId)
+	messageID, err := parseRecordID(req.ContactMessageId, "contact_message_id")
 	if err != nil {
 		return nil, err
 	}
@@ -749,7 +735,7 @@ func (s *adminServer) ReplyToContactMessage(
 	if err != nil {
 		return nil, err
 	}
-	messageID, err := requiredContactMessageID(req.ContactMessageId)
+	messageID, err := parseRecordID(req.ContactMessageId, "contact_message_id")
 	if err != nil {
 		return nil, err
 	}

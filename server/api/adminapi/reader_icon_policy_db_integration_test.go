@@ -256,7 +256,7 @@ func TestDBReaderIconPresetUploadListAndDelete(t *testing.T) {
 		t.Fatalf("recorded invalidations = %v, want %s for the picker's comment", tags, wantTag)
 	}
 
-	for _, presetID := range []string{first.Id, uuid.Must(uuid.NewV7()).String(), "not-a-uuid"} {
+	for _, presetID := range []string{first.Id, uuid.Must(uuid.NewV7()).String()} {
 		if _, err := env.tenantSettingsClient().DeleteReaderIconPreset(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.DeleteReaderIconPresetRequest{
 			Tenant:   tenant.tenantContext(),
 			PresetId: presetID,
