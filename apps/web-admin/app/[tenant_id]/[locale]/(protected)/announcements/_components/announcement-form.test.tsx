@@ -507,6 +507,28 @@ describe("AnnouncementForm audience", () => {
     });
   });
 
+  it("counts a day-count condition with the text the form posts", async () => {
+    await renderForm();
+    await addCondition("Signed up within");
+
+    const days = within(
+      screen.getByRole("group", { name: "Signed up within" })
+    ).getByRole<HTMLInputElement>("spinbutton", { name: /Days/u });
+
+    // A number input holds this, and the Action refuses it as a day count.
+    fireEvent.change(days, { target: { value: "1e2" } });
+    await sleep(600);
+    expect(mockCountAudience).not.toHaveBeenCalled();
+
+    fireEvent.change(days, { target: { value: "100" } });
+
+    expect(await screen.findByText("Reaches 3 readers")).toBeDefined();
+    expect(mockCountAudience).toHaveBeenCalledWith({
+      conditions: [{ days: "100", type: "signed_up_within_days" }],
+      tenantId: "TENANT001",
+    });
+  });
+
   it("counts nothing while a condition is still unfilled", async () => {
     await renderForm();
     await addCondition("Follows series");

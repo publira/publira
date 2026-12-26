@@ -718,6 +718,21 @@ describe("updateTenantLegalPagesAction", () => {
     );
   });
 
+  it("refuses a form that leaves a nomination out rather than clearing it", async () => {
+    const { updateTenantLegalPagesAction } = await import("./actions");
+
+    const result = await updateTenantLegalPagesAction(
+      null,
+      textFormData({ tenant_id: TENANT_ID, terms_page_id: termsPageId })
+    );
+
+    expect(result).toEqual({
+      message: "Choose a page from the list.",
+      ok: false,
+    });
+    expect(mockUpdateTenantLegalPages).not.toHaveBeenCalled();
+  });
+
   it("refuses a value that is not a page id without calling the API", async () => {
     const { updateTenantLegalPagesAction } = await import("./actions");
 
@@ -891,18 +906,6 @@ describe("updateTenantEmailRejectionAction", () => {
       expect(mockUpdateTenantEmailRejectionSettings).not.toHaveBeenCalled();
     }
   );
-
-  it("refuses a switch value a checkbox never submits", async () => {
-    const { updateTenantEmailRejectionAction } = await import("./actions");
-
-    const result = await updateTenantEmailRejectionAction(
-      null,
-      emailRejectionFormData([], "true")
-    );
-
-    expect(result?.ok).toBe(false);
-    expect(mockUpdateTenantEmailRejectionSettings).not.toHaveBeenCalled();
-  });
 
   it("puts the API's refusal of the list beside the field without revalidating", async () => {
     const message =

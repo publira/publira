@@ -283,7 +283,7 @@ export const PageWorkspace = ({
             <input
               name="initial_display_in_footer"
               type="hidden"
-              value={String(initialPage.displayInFooter)}
+              value={initialPage.displayInFooter ? "1" : "0"}
             />
 
             <ActionForm.Fieldset className="grid gap-4">
@@ -331,8 +331,6 @@ export const PageWorkspace = ({
                     defaultChecked={initialPage.displayInFooter}
                     key={String(initialPage.displayInFooter)}
                     name="display_in_footer"
-                    uncheckedValue="false"
-                    value="true"
                   />
                   <Field.Label>
                     <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>

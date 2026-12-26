@@ -304,6 +304,7 @@ describe("resolveCommentReportAction", () => {
 
   it.each([
     ["names no report", { report_id: "" }],
+    ["names a report by something other than its id", { report_id: "R1" }],
     ["names a decision the API does not know", { resolution: "ignored" }],
   ])(
     "refuses a submission that %s before anything is sent",

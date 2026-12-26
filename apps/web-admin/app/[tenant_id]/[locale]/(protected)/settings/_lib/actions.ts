@@ -15,7 +15,11 @@ import { tenantIdFormSchema } from "#lib/auth-input";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { episodesCacheTag } from "#lib/episode";
-import { checkboxOnFormSchema } from "#lib/form-schemas";
+import {
+  checkboxOnFormSchema,
+  isFormText,
+  optionalRecordId,
+} from "#lib/form-schemas";
 import { genresCacheTag } from "#lib/genre";
 import { getMessagesFor } from "#lib/messages";
 import { tenantSiteCacheTag } from "#lib/public-api";
@@ -258,10 +262,11 @@ const tenantLegalPagesSchema = async (locale: Locale) => {
 
   const error = t("admin.settings.legal_pages.validation.page_invalid");
 
+  // The card always posts both fields, and an empty one clears its nomination,
+  // so a missing one is refused rather than read as empty.
   const pageId = z
-    .string({ error })
-    .trim()
-    .pipe(z.union([z.literal(""), z.uuid({ error })], { error }));
+    .custom<unknown>(isFormText, { error })
+    .pipe(optionalRecordId(error));
 
   return z.object({
     tenantId,
@@ -304,10 +309,7 @@ const tenantEmailRejectionSchema = async (locale: Locale) => {
 
       return z.NEVER;
     }),
-    rejectDisposableDomains: z
-      .literal("on")
-      .optional()
-      .transform((value) => value === "on"),
+    rejectDisposableDomains: checkboxOnFormSchema,
     revision: z.coerce
       .string()
       .trim()

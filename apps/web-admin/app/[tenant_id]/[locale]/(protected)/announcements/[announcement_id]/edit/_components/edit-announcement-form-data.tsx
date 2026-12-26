@@ -21,7 +21,7 @@ import { AnnouncementFormData } from "../../../_components/announcement-form-dat
 import { updateAnnouncementAction } from "../../../_lib/actions";
 
 const editAnnouncementParamsSchema = z.object({
-  announcement_id: routeParamString().pipe(z.uuid()),
+  announcement_id: routeParamString().pipe(z.guid()),
 });
 
 interface EditAnnouncementFormDataProps {

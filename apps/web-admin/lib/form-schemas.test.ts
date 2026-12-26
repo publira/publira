@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   boundedIntFormSchema,
   checkboxOnFormSchema,
+  creatorCreditListFormSchema,
   flagOneFormSchema,
   imageFileFormSchema,
   jsonRecordIdArrayFormSchema,
@@ -100,6 +101,43 @@ describe("jsonRecordIdArrayFormSchema", () => {
         '["018f0e6a-1000-7000-8000-000000000001","SeedGNRAAAA1"]'
       ).success
     ).toBe(false);
+  });
+});
+
+describe("creatorCreditListFormSchema", () => {
+  const schema = creatorCreditListFormSchema("The credits are not valid.");
+
+  const credit = {
+    creatorId: "018f0e6a-1000-7000-8000-000000000001",
+    roleId: "018f0e6a-2000-7000-8000-000000000001",
+    shareBps: 2500,
+  };
+
+  it("reads the posted list, and a blank or missing field as no credits", () => {
+    expect(schema.parse(JSON.stringify([credit]))).toEqual([credit]);
+    expect(schema.parse(" ")).toEqual([]);
+    expect(schema.parse(null)).toEqual([]);
+  });
+
+  it.each([
+    ["text that is not JSON", "not-json"],
+    ["JSON that is not a list", "{}"],
+    [
+      "a creator that is not a record id",
+      JSON.stringify([credit, { ...credit, creatorId: "SeedCRTRAAA1" }]),
+    ],
+    [
+      "a role that is not a record id",
+      JSON.stringify([{ ...credit, roleId: "" }]),
+    ],
+    [
+      "a credit with no share",
+      JSON.stringify([{ ...credit, shareBps: undefined }]),
+    ],
+  ])("refuses the whole list for %s", (_label, value) => {
+    expect(schema.safeParse(value).error?.issues[0]?.message).toBe(
+      "The credits are not valid."
+    );
   });
 });
 

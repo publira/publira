@@ -256,13 +256,13 @@ describe("PageWorkspace", () => {
         String(displayInFooter)
       );
       expect(new FormData(form).get("initial_display_in_footer")).toBe(
-        String(displayInFooter)
+        displayInFooter ? "1" : "0"
       );
 
       fireEvent.click(checkbox);
 
       expect(new FormData(form).get("display_in_footer")).toBe(
-        String(!displayInFooter)
+        displayInFooter ? null : "on"
       );
     }
   );
@@ -281,9 +281,7 @@ describe("PageWorkspace", () => {
         .getByRole("checkbox", { name: "Show in footer" })
         .getAttribute("aria-checked")
     ).toBe("true");
-    expect(new FormData(editForm()).get("initial_display_in_footer")).toBe(
-      "true"
-    );
+    expect(new FormData(editForm()).get("initial_display_in_footer")).toBe("1");
   });
 
   it("saves the body as it was edited, in Markdown", async () => {
@@ -410,8 +408,8 @@ describe("PageWorkspace", () => {
     });
 
     for (const [button, value] of [
-      [ask, "true"],
-      [correction, "false"],
+      [ask, "1"],
+      [correction, "0"],
     ] as const) {
       expect(button.type).toBe("submit");
       expect(button.getAttribute("form")).toBe(

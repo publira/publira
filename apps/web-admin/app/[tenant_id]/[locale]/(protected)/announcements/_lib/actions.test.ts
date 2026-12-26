@@ -364,6 +364,8 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
     ["0", "last_read_days_ago"],
     ["3651", "signed_up_within_days"],
     ["1.5", "last_read_days_ago"],
+    ["0x10", "last_read_days_ago"],
+    ["1e2", "signed_up_within_days"],
   ])("refuses a day count of %s next to its condition", async (days, type) => {
     const { createAnnouncementAction } = await import("./actions");
 
@@ -398,12 +400,18 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
   });
 
-  it("refuses a series condition that names no series", async () => {
+  it.each([
+    ["names no series", {}],
+    [
+      "names a series by something other than its id",
+      { audience_bought_series_episode_series: "SeedSERSAAA1" },
+    ],
+  ])("refuses a series condition that %s", async (_label, fields) => {
     const { createAnnouncementAction } = await import("./actions");
 
     const state = await createAnnouncementAction(
       null,
-      targetedFormData([["bought_series_episode"]])
+      targetedFormData([["bought_series_episode", fields]])
     );
 
     expect(state).toMatchObject({
@@ -558,17 +566,25 @@ describe("updateAnnouncementAction", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?updated=1");
   });
 
-  it("refuses a save that names no announcement", async () => {
+  it.each([
+    ["names no announcement", undefined],
+    ["names an announcement by something other than its id", "not-an-id"],
+  ])("refuses a save that %s", async (_label, announcementId) => {
+    const formData = announcementFormData([
+      { body: "Down from 22:00.", locale: "", title: "Maintenance" },
+    ]);
+
+    if (announcementId !== undefined) {
+      formData.set("announcement_id", announcementId);
+    }
+
     const { updateAnnouncementAction } = await import("./actions");
+    const state = await updateAnnouncementAction(null, formData);
 
-    const state = await updateAnnouncementAction(
-      null,
-      announcementFormData([
-        { body: "Down from 22:00.", locale: "", title: "Maintenance" },
-      ])
-    );
-
-    expect(state).toMatchObject({ ok: false });
+    expect(state).toEqual({
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockUpdateAnnouncement).not.toHaveBeenCalled();
   });
 
@@ -676,6 +692,29 @@ describe("unpinAnnouncementAction", () => {
   });
 });
 
+describe("a row's control that names an announcement by something other than its id", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it.each([
+    ["deleteAnnouncementAction", mockDeleteAnnouncement],
+    ["unpinAnnouncementAction", mockUnpinAnnouncement],
+  ] as const)("%s is refused before any request", async (name, request) => {
+    const formData = unpinFormData();
+    formData.set("announcement_id", "not-an-id");
+
+    const actions = await import("./actions");
+
+    await expect(actions[name](null, formData)).resolves.toEqual({
+      message: "Please check the information you entered.",
+      ok: false,
+    });
+    expect(request).not.toHaveBeenCalled();
+  });
+});
+
 describe("countAnnouncementAudienceAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -695,7 +734,7 @@ describe("countAnnouncementAudienceAction", () => {
           seriesId: "018f0f90-0001-7000-8000-0000000005e1",
           type: "follows_series",
         },
-        { days: 7, type: "signed_up_within_days" },
+        { days: "7", type: "signed_up_within_days" },
       ],
       tenantId: "TENANT001",
     });
@@ -721,7 +760,7 @@ describe("countAnnouncementAudienceAction", () => {
         { locale: "ja", type: "locale" },
       ],
     ],
-    ["a day count of 0", [{ days: 0, type: "last_read_days_ago" }]],
+    ["a day count of 0", [{ days: "0", type: "last_read_days_ago" }]],
     ["no condition", []],
     ["something that is not a list", "never_purchased"],
   ])("counts nothing for %s", async (_label, conditions) => {

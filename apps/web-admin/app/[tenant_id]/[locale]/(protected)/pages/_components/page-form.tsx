@@ -73,11 +73,7 @@ export const PageForm = async ({
 
         <Field.Root>
           <div className="flex items-center gap-2">
-            <Checkbox
-              name="display_in_footer"
-              uncheckedValue="false"
-              value="true"
-            />
+            <Checkbox name="display_in_footer" />
             <Field.Label>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.pages.form.footer_visible" />

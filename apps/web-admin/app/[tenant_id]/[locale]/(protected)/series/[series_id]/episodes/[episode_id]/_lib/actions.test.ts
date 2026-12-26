@@ -722,6 +722,30 @@ describe("episode actions", () => {
     expect(mockUpdateEpisodePublishSchedule).not.toHaveBeenCalled();
   });
 
+  const imageIds = [
+    "018f0e6a-7000-7000-8000-000000000001",
+    "018f0e6a-7000-7000-8000-000000000002",
+  ];
+
+  it("reordering images refuses an order holding something other than an image id", async () => {
+    const { reorderEpisodeImagesAction } = await import("./actions");
+    const formData = new FormData();
+    formData.set("tenant_id", "TENANT001");
+    formData.set("series_public_id", "SeedSERSAAA1");
+    formData.set("episode_public_id", "SeedEPSDAAA1");
+    formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
+    formData.set(
+      "ordered_image_ids",
+      JSON.stringify([...imageIds, "not-an-id"])
+    );
+
+    await expect(reorderEpisodeImagesAction(formData)).resolves.toEqual({
+      message: "Information required to update the sort order is missing.",
+      ok: false,
+    });
+    expect(mockReorderEpisodeImages).not.toHaveBeenCalled();
+  });
+
   it("reordering images returns an error for invalid ordered_image_ids", async () => {
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
@@ -749,14 +773,14 @@ describe("episode actions", () => {
     formData.set("series_public_id", "SeedSERSAAA1");
     formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
-    formData.set("ordered_image_ids", JSON.stringify(["IMG1", "IMG2"]));
+    formData.set("ordered_image_ids", JSON.stringify(imageIds));
 
     const result = await reorderEpisodeImagesAction(formData);
 
     expect(mockReorderEpisodeImages).toHaveBeenCalledWith(
       {
         episodeId: "018f0e6a-4000-7000-8000-000000000001",
-        imageIds: ["IMG1", "IMG2"],
+        imageIds: [...imageIds],
         tenantId: "TENANT001",
       },
       "en"
@@ -787,7 +811,7 @@ describe("episode actions", () => {
       formData.set("series_public_id", "SeedSERSAAA1");
       formData.set("episode_public_id", "SeedEPSDAAA1");
       formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
-      formData.set("ordered_image_ids", JSON.stringify(["IMG1", "IMG2"]));
+      formData.set("ordered_image_ids", JSON.stringify(imageIds));
 
       await expect(reorderEpisodeImagesAction(formData)).resolves.toEqual({
         message: "The order was refused.",

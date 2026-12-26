@@ -181,9 +181,7 @@ const reportDecisionSchema = async (locale: Locale) => {
 
   return z.object({
     reason: optionalTrimmedString(1000),
-    reportId: requiredTrimmedString(
-      t("admin.comments.validation.target_missing")
-    ),
+    reportId: requiredRecordId(t("admin.comments.validation.target_missing")),
     resolution: z.enum(COMMENT_REPORT_RESOLUTIONS),
     tenantId: requiredTrimmedString(
       t("admin.comments.validation.tenant_missing")

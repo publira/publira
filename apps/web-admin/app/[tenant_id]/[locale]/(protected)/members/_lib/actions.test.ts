@@ -272,12 +272,15 @@ describe("resendTenantAdminInvitationAction", () => {
     );
   });
 
-  it("sends no request for a form that names no invitation", async () => {
+  it.each([
+    ["names no invitation", " "],
+    ["names an invitation by something other than its id", "INVITATION001"],
+  ])("sends no request for a form that %s", async (_label, id) => {
     const { resendTenantAdminInvitationAction } = await import("./actions");
 
     const result = await resendTenantAdminInvitationAction(
       null,
-      formData({ invitation_id: " " })
+      formData({ invitation_id: id })
     );
 
     expect(result).toEqual({
@@ -323,12 +326,15 @@ describe("cancelTenantAdminInvitationAction", () => {
     );
   });
 
-  it("sends no request for a form that names no invitation", async () => {
+  it.each([
+    ["names no invitation", ""],
+    ["names an invitation by something other than its id", "INVITATION001"],
+  ])("sends no request for a form that %s", async (_label, id) => {
     const { cancelTenantAdminInvitationAction } = await import("./actions");
 
     const result = await cancelTenantAdminInvitationAction(
       null,
-      formData({ invitation_id: "" })
+      formData({ invitation_id: id })
     );
 
     expect(result).toEqual({
