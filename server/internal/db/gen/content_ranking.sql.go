@@ -84,13 +84,15 @@ WHERE cds.tenant_id = $1
         OR EXISTS (
             SELECT 1
             FROM series_genres sg
-                JOIN series s ON s.tenant_id = sg.tenant_id AND s.id = sg.series_id
             WHERE sg.tenant_id = $1
                 AND sg.genre_id = $5
                 AND sg.series_id = cds.entity_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= now()
+                AND EXISTS (
+                    SELECT 1
+                    FROM published_series_surfaces pss
+                    WHERE pss.tenant_id = sg.tenant_id
+                        AND pss.series_id = sg.series_id
+                )
         )
     )
     AND (
@@ -255,13 +257,15 @@ WITH bounds AS (
             OR EXISTS (
                 SELECT 1
                 FROM series_genres sg
-                    JOIN series s ON s.tenant_id = sg.tenant_id AND s.id = sg.series_id
                 WHERE sg.tenant_id = $1
                     AND sg.genre_id = $4
                     AND sg.series_id = cds.entity_id
-                    AND s.is_published = true
-                    AND s.published_at IS NOT NULL
-                    AND s.published_at <= now()
+                    AND EXISTS (
+                        SELECT 1
+                        FROM published_series_surfaces pss
+                        WHERE pss.tenant_id = sg.tenant_id
+                            AND pss.series_id = sg.series_id
+                    )
             )
         )
         AND (

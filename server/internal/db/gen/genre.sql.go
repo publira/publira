@@ -232,15 +232,12 @@ FROM unnest($1::uuid[]) AS g(genre_id)
                 AND sl.age_rating = 'all'
         WHERE sg.tenant_id = $3
             AND sg.genre_id = g.genre_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND ($4::boolean OR sl.age_rating = 'all')
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $5::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $5::text
             )
         ORDER BY r.rank ASC NULLS LAST,
             s.published_at DESC,
@@ -601,14 +598,11 @@ SELECT g.id,
             JOIN series s ON s.id = sg.series_id
         WHERE sg.tenant_id = $1
             AND sg.genre_id = g.id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $2::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $2::text
             )
     )::int4 AS published_series_count
 FROM genres g
@@ -720,14 +714,11 @@ SELECT g.id,
             JOIN series s ON s.id = sg.series_id
         WHERE sg.tenant_id = $1
             AND sg.genre_id = g.id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $2::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $2::text
             )
     )::int4 AS published_series_count
 FROM genres g

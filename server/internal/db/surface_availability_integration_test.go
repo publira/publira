@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lib/pq"
+
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -108,5 +110,51 @@ func TestEpisodeSurfacesAreBoundedByTheSeries(t *testing.T) {
 		if !slices.Equal(got, tc.want) {
 			t.Fatalf("series %s, episode %v: surfaces = %v, want %v", tc.series, tc.episode, got, tc.want)
 		}
+	}
+}
+
+// published_series_surfaces answers a series' surfaces only while a reader can
+// open it: one that is hidden, scheduled, or without a publication time has no
+// row on any surface, and a published one has a row per surface it is shown on.
+func TestPublishedSeriesSurfacesHoldOnlyPublishedSeries(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenantID := mustInsertTenant(t, ctx, pg.DB, "SURFACETN03", "surface-series.example.com", "admin-surface-series.example.com", "Surface Series Tenant")
+	seriesID := mustInsertSeries(t, ctx, pg.DB, tenantID, "SURFACESR03")
+
+	past := sql.NullTime{Time: time.Now().Add(-time.Hour), Valid: true}
+	future := sql.NullTime{Time: time.Now().Add(time.Hour), Valid: true}
+	tests := []struct {
+		name         string
+		isPublished  bool
+		publishedAt  sql.NullTime
+		availability string
+		want         []string
+	}{
+		{name: "published everywhere", isPublished: true, publishedAt: past, availability: "all", want: []string{"app", "web"}},
+		{name: "published on the web", isPublished: true, publishedAt: past, availability: "web", want: []string{"web"}},
+		{name: "published in the app", isPublished: true, publishedAt: past, availability: "app", want: []string{"app"}},
+		{name: "hidden", publishedAt: past, availability: "all", want: []string{}},
+		{name: "scheduled", isPublished: true, publishedAt: future, availability: "all", want: []string{}},
+		{name: "without a publication time", isPublished: true, availability: "all", want: []string{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := pg.DB.ExecContext(ctx, `UPDATE series SET is_published = $2, published_at = $3, availability = $4 WHERE id = $1`, seriesID, tc.isPublished, tc.publishedAt, tc.availability); err != nil {
+				t.Fatalf("set series publication: %v", err)
+			}
+			got := []string{}
+			if err := pg.DB.QueryRowContext(ctx, `SELECT COALESCE(array_agg(surface ORDER BY surface), '{}') FROM published_series_surfaces WHERE series_id = $1 AND tenant_id = $2`, seriesID, tenantID).Scan(pq.Array(&got)); err != nil {
+				t.Fatalf("read published_series_surfaces: %v", err)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("surfaces = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

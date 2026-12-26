@@ -157,14 +157,11 @@ candidate AS (
         AND irf.entity_id = s.id
         AND irf.feature_version = sqlc.arg('feature_version')
     WHERE s.tenant_id = sqlc.arg('tenant_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 )
 SELECT id, engaged, score, popularity
@@ -313,14 +310,11 @@ candidate AS (
         AND irf.entity_id = s.id
         AND irf.feature_version = sqlc.arg('feature_version')
     WHERE s.tenant_id = sqlc.arg('tenant_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 )
 SELECT id, engaged, score, popularity

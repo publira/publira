@@ -8,7 +8,9 @@
 -- which nothing reads. A creator or a label is published through its series, so it
 -- carries every surface one of its published series is on, from the earliest
 -- of their published_at. A published_at still in the future is written as it
--- is, and the search filters on it.
+-- is, and the search filters on it, so these queries spell the publication out
+-- beside series_surfaces: published_series_surfaces leaves a scheduled series
+-- out until its time comes.
 --
 -- A series also carries what the published series list narrows and sorts by,
 -- so a search can do the same. Two of those facts move with the clock rather

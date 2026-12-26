@@ -70,14 +70,11 @@ WITH counted AS (
         JOIN series s ON s.id = st.series_id
     WHERE t.tenant_id = $5
         AND st.tenant_id = $5
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $6::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $6::text
         )
     GROUP BY t.id,
         t.name,
@@ -166,14 +163,11 @@ WITH counted AS (
         JOIN series s ON s.id = st.series_id
     WHERE t.tenant_id = $5
         AND st.tenant_id = $5
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $6::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $6::text
         )
     GROUP BY t.id,
         t.name,

@@ -186,14 +186,11 @@ SELECT g.id,
             JOIN series s ON s.id = sg.series_id
         WHERE sg.tenant_id = sqlc.arg('tenant_id')
             AND sg.genre_id = g.id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     )::int4 AS published_series_count
 FROM genres g
@@ -228,14 +225,11 @@ SELECT g.id,
             JOIN series s ON s.id = sg.series_id
         WHERE sg.tenant_id = sqlc.arg('tenant_id')
             AND sg.genre_id = g.id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     )::int4 AS published_series_count
 FROM genres g
@@ -315,15 +309,12 @@ FROM unnest(sqlc.arg('genre_ids')::uuid[]) AS g(genre_id)
                 AND sl.age_rating = 'all'
         WHERE sg.tenant_id = sqlc.arg('tenant_id')
             AND sg.genre_id = g.genre_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND (sqlc.arg('include_age_rated')::boolean OR sl.age_rating = 'all')
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
         ORDER BY r.rank ASC NULLS LAST,
             s.published_at DESC,

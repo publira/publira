@@ -14,7 +14,9 @@
 -- the sorted value ties. Every sort order gets its own query with a fixed
 -- ORDER BY, because branching with CASE stops the rows from being read in
 -- index order and puts a full sort ahead of the LIMIT. The published_at
--- queries walk idx_series_tenant_published_at directly. The title queries sort
+-- queries walk idx_series_tenant_published_at directly, and compare
+-- is_published themselves beside published_series_surfaces because the index
+-- is in published_at order only under one value of it. The title queries sort
 -- on the title of the translation series_translation_for picks for the
 -- reader's locale, which no index holds, so they sort the tenant's published
 -- series ahead of the LIMIT. Backward calls the query of the reversed order,
@@ -36,16 +38,17 @@
 -- list does, and both read the same scans. The caller builds query_pattern as
 -- '%q%' and makes the ILIKE %/_ literal with ESCAPE '!'. ILIKE '%q%' cannot
 -- ride a btree, so the scan reads the tenant's published series while the
--- LIMIT still bites after narrowing by tenant and is_published. Once the row
+-- LIMIT still bites after narrowing by tenant and publication. Once the row
 -- count makes the latency visible, add a pg_trgm GIN index on
 -- series_translations.title and synopsis. It matches the translation
 -- series_translation_for picks for the reader's locale, the one the reader is
 -- shown, as the OpenSearch index of that locale holds.
 --
--- Every query also keeps only what the calling surface may show, through
--- series_surfaces for the series and episode_surfaces for the episodes counted
--- into them. The token names the surface it was built on as well, for the
--- reason it names the filters.
+-- Every query also keeps only what a reader can open on the calling surface,
+-- through published_series_surfaces for the series, and what that surface may
+-- show, through episode_surfaces for the episodes counted into them. The token
+-- names the surface it was built on as well, for the reason it names the
+-- filters.
 --
 -- What counts as a free episode is the published_free_episodes view, which
 -- both stages read: stage one keeps only the series that have such an episode
@@ -59,13 +62,11 @@ SELECT s.id,
 FROM series s
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         NOT sqlc.arg('has_free_episodes')::boolean
@@ -159,13 +160,11 @@ SELECT s.id,
 FROM series s
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         NOT sqlc.arg('has_free_episodes')::boolean
@@ -259,14 +258,11 @@ SELECT s.id,
 FROM series s
     CROSS JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) tr
 WHERE s.tenant_id = sqlc.arg('tenant_id')
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         NOT sqlc.arg('has_free_episodes')::boolean
@@ -360,14 +356,11 @@ SELECT s.id,
 FROM series s
     CROSS JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) tr
 WHERE s.tenant_id = sqlc.arg('tenant_id')
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         NOT sqlc.arg('has_free_episodes')::boolean
@@ -487,14 +480,11 @@ WITH candidate AS (
         )::timestamptz AS latest_episode_at
     FROM series s
     WHERE s.tenant_id = sqlc.arg('tenant_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
         AND (
             NOT sqlc.arg('has_free_episodes')::boolean
@@ -602,14 +592,11 @@ WITH candidate AS (
         )::timestamptz AS latest_episode_at
     FROM series s
     WHERE s.tenant_id = sqlc.arg('tenant_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
         AND (
             NOT sqlc.arg('has_free_episodes')::boolean
@@ -842,14 +829,11 @@ FROM series s
     ) civ ON true
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.id = ANY(sqlc.arg('ids')::uuid [])
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
 GROUP BY s.id,
     tr.title,
@@ -865,8 +849,7 @@ GROUP BY s.id,
 
 -- name: ListPublishedSeriesIDsByCreatorTitleAsc :many
 -- The related series of a creator detail page. A keyset scan on title + id.
--- The published predicate is the one ListActiveSeriesIDsByPublishedAtDesc
--- uses. Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by creator.
+-- Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by creator.
 -- Backward calls ListPublishedSeriesIDsByCreatorTitleDesc, and the caller
 -- sorts the rows back.
 SELECT s.id
@@ -875,14 +858,11 @@ FROM series s
     JOIN series_creators sc ON sc.series_id = s.id
 WHERE sc.creator_id = sqlc.arg('creator_id')
     AND s.tenant_id = sqlc.arg('tenant_id')
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
@@ -913,14 +893,11 @@ FROM series s
     JOIN series_creators sc ON sc.series_id = s.id
 WHERE sc.creator_id = sqlc.arg('creator_id')
     AND s.tenant_id = sqlc.arg('tenant_id')
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
@@ -945,8 +922,7 @@ LIMIT sqlc.arg('limit');
 
 -- name: ListPublishedSeriesIDsByLabelTitleAsc :many
 -- The related series of a label detail page. A keyset scan on title + id.
--- The published predicate is the one ListActiveSeriesIDsByPublishedAtDesc
--- uses. Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by label_id.
+-- Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by label_id.
 -- Backward calls ListPublishedSeriesIDsByLabelTitleDesc, and the caller
 -- sorts the rows back.
 SELECT s.id
@@ -954,14 +930,11 @@ FROM series s
     CROSS JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) tr
 WHERE s.label_id = sqlc.arg('label_id')::uuid
     AND s.tenant_id = sqlc.arg('tenant_id')
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL
@@ -991,14 +964,11 @@ FROM series s
     CROSS JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) tr
 WHERE s.label_id = sqlc.arg('label_id')::uuid
     AND s.tenant_id = sqlc.arg('tenant_id')
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         sqlc.narg('cursor_id')::uuid IS NULL

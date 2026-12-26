@@ -897,14 +897,11 @@ SELECT c.id,
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $1::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $1::text
             )
     ) AS published_series_count
 FROM creator_accounts ca

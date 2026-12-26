@@ -1211,6 +1211,12 @@ type PublishedFreeEpisode struct {
 	FreeUntil sql.NullTime `json:"free_until"`
 }
 
+type PublishedSeriesSurface struct {
+	SeriesID uuid.UUID `json:"series_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	Surface  string    `json:"surface"`
+}
+
 type Purchase struct {
 	ID                          uuid.UUID      `json:"id"`
 	UserID                      uuid.NullUUID  `json:"user_id"`

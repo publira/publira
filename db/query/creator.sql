@@ -12,9 +12,9 @@
 -- Adding ja-x-icu later means rebuilding the index in that collation and moving
 -- the cursor comparison to it as well.
 --
--- The EXISTS published predicate is the one
--- ListActiveSeriesIDsByPublishedAtDesc uses. Once the two drift apart, the
--- series list and the creator page disagree about which works are visible.
+-- Which series count is published_series_surfaces' question, as it is for the
+-- series list, so the list and the creator page agree about which works are
+-- visible.
 -- Every direction gets its own query with a fixed ORDER BY, because branching
 -- with CASE stops idx_creators_tenant_name from being read in index order.
 -- Backward calls the DESC query, and the caller sorts the rows back.
@@ -31,14 +31,11 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     )
     AND (
@@ -72,14 +69,11 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     )
     AND (
@@ -127,14 +121,11 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     )
     AND (
@@ -171,14 +162,11 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     )
     AND (
@@ -219,14 +207,11 @@ SELECT c.id,
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     ) AS published_series_count
 FROM creators c
@@ -246,14 +231,11 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     );
 
@@ -277,14 +259,11 @@ SELECT c.id,
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     ) AS published_series_count
 FROM creators c
@@ -307,14 +286,11 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
             JOIN series s ON s.id = sc.series_id
         WHERE sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     )
 LIMIT 1;
