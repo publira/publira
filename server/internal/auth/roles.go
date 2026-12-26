@@ -55,6 +55,8 @@ func IsTenantStaff(roles []string) bool {
 
 // tenantRoleRank orders the tenant staff roles by how much each may do, from
 // tenant_auditor up to tenant_admin. Any other string ranks below all three.
+// The SQL function user_console_role ranks them the same way for the lists of
+// accounts, and the two change together.
 func tenantRoleRank(role string) int {
 	switch role {
 	case RoleTenantAdmin:
