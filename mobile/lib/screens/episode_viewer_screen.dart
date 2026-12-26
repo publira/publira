@@ -28,7 +28,6 @@ import 'package:publira/links/link_scope.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/my_purchase.dart';
 import 'package:publira/models/series_item.dart';
-import 'package:publira/models/tenant_invoice.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/offline/offline_library.dart';
 import 'package:publira/offline/offline_scope.dart';
@@ -37,6 +36,7 @@ import 'package:publira/purchase/payment_lock.dart';
 import 'package:publira/purchase/promotion_code.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
+import 'package:publira/purchase/selling_terms.dart';
 import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/purchase/store_subscriber.dart';
 import 'package:publira/purchase/subscription_offer.dart';
@@ -167,25 +167,8 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   /// quietly losing the way to it.
   var _commentsOffered = false;
 
-  /// Whether a locked body offers a purchase. It starts off and is turned on
-  /// only by the tenant saying it takes payments, so a lookup that fails
-  /// offers nothing it could not complete.
-  var _acceptsPayments = false;
-
-  /// The tenant's currency, `null` until it is read or when it cannot be.
-  String? _currency;
-
-  /// Whether the tenant states a tax rate, which the prices here then say
-  /// they include. False while it could not be read.
-  var _taxIncluded = false;
-
-  AppPurchaseRoute? _purchaseRoute;
-  bool get _sellsOnWeb => _purchaseRoute == AppPurchaseRoute.externalCheckout;
-  bool get _sellsInStore => _purchaseRoute == AppPurchaseRoute.store;
-
-  /// Whether the tenant holds a promotion code, so the purchase offers a
-  /// field for one. False while it could not be read.
-  var _acceptsPromotionCodes = false;
+  /// The tenant's selling terms, which a locked body offers a purchase by.
+  var _terms = SellingTerms.none;
 
   /// What the code the reader entered makes of the sales on the gate, which
   /// the field reports and the purchase buttons read their price from.
@@ -346,7 +329,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
     );
     final purchase = PurchaseScope.maybeOf(context)?.repository;
     if (purchase != null) {
-      unawaited(_loadAcceptsPayments(purchase));
+      unawaited(_loadTerms(purchase));
     }
     final comments = CommentScope.maybeOf(context);
     if (comments != null) {
@@ -396,36 +379,13 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
     });
   }
 
-  Future<void> _loadAcceptsPayments(PurchaseRepository purchase) async {
-    // Either read failing offers no purchase, and a currency that cannot be
-    // read shows no price.
-    final (accepts, currency, route, invoice, promotionCodes) = await (
-      purchase.acceptsPayments().onError<PurchaseFailure>((_, _) => false),
-      purchase
-          .currency()
-          .then<String?>((currency) => currency)
-          .onError<PurchaseFailure>((_, _) => null),
-      purchase
-          .appPurchaseRoute()
-          .then<AppPurchaseRoute?>((route) => route)
-          .onError<PurchaseFailure>((_, _) => null),
-      purchase.invoice().onError<PurchaseFailure>((_, _) => TenantInvoice.none),
-      purchase.acceptsPromotionCodes().onError<PurchaseFailure>(
-        (_, _) => false,
-      ),
-    ).wait;
+  Future<void> _loadTerms(PurchaseRepository purchase) async {
+    final terms = await readSellingTerms(purchase);
     if (!mounted) {
       return;
     }
     setState(() {
-      _acceptsPayments =
-          accepts &&
-          (route == AppPurchaseRoute.store ||
-              route == AppPurchaseRoute.externalCheckout && currency != null);
-      _currency = currency;
-      _taxIncluded = invoice.taxIncluded;
-      _purchaseRoute = route;
-      _acceptsPromotionCodes = promotionCodes;
+      _terms = terms;
     });
   }
 
@@ -780,9 +740,9 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         endScreen: EpisodeEndPanel(
           detail: detail,
           nextSavedOffline: next != null && _saved.contains(next.id),
-          acceptsPayments: _acceptsPayments,
-          currency: _currency,
-          taxIncluded: _taxIncluded,
+          acceptsPayments: _terms.acceptsPayments,
+          currency: _terms.currency,
+          taxIncluded: _terms.taxIncluded,
           onOpenNext: _open,
           onOpenComments: _commentsOffered ? _openComments : null,
           onBackToSeries: () =>
@@ -859,7 +819,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       );
     }
     final sold =
-        _acceptsPayments &&
+        _terms.acceptsPayments &&
         detail.episode.price > 0 &&
         PurchaseScope.maybeOf(context) != null;
     // The app must not steer the reader to an outside checkout, so it names
@@ -887,7 +847,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         : null;
     final buySale = PromotionCodeSale.episode(detail.episode.internalId);
     final buyQuote = _promotion.quoteOf(buySale);
-    final storeProductId = _sellsInStore
+    final storeProductId = _terms.sellsInStore
         ? episodeStoreProductId(detail.episode.storeProductId, basePrice)
         : null;
     final buy = sold && !soldOnWeb
@@ -905,8 +865,8 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
             storeListProductId: buyQuote == null ? '' : storeProductId ?? '',
             promotionCode: _promotion.codeFor(buySale),
             onPromotionCodeRefused: _refusePromotionCode,
-            currency: _currency,
-            taxIncluded: _taxIncluded,
+            currency: _terms.currency,
+            taxIncluded: _terms.taxIncluded,
             onAlreadyPurchased: _reload,
             onStorePurchase: onStorePurchase,
             outlined: coins is CoinOffer && coins.leads,
@@ -920,7 +880,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       kind: PurchaseKind.rental,
     );
     final rentQuote = _promotion.quoteOf(rentSale);
-    final rent = buy != null && _sellsOnWeb && detail.episode.isRented
+    final rent = buy != null && _terms.sellsOnWeb && detail.episode.isRented
         ? BuyEpisodeButton(
             episodeId: widget.episodeId,
             episodeInternalId: detail.episode.internalId,
@@ -929,17 +889,18 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
             promotionCode: _promotion.codeFor(rentSale),
             onPromotionCodeRefused: _refusePromotionCode,
             rentalPeriodHours: detail.episode.rentalPeriodHours,
-            currency: _currency!,
-            taxIncluded: _taxIncluded,
+            currency: _terms.currency!,
+            taxIncluded: _terms.taxIncluded,
             onAlreadyPurchased: _reload,
             onStorePurchase: onStorePurchase,
             lock: _paymentLock,
           )
         : null;
-    final promotionCodeField = buy != null && signedIn && _acceptsPromotionCodes
+    final promotionCodeField =
+        buy != null && signedIn && _terms.acceptsPromotionCodes
         ? PromotionCodeField(
             sales: [buySale, if (rent != null) rentSale],
-            store: _sellsInStore,
+            store: _terms.sellsInStore,
             state: _promotion,
             onChanged: (state) => setState(() {
               _promotion = state;
@@ -986,9 +947,9 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
               if (plan.productIdIn(subscriber.store).isNotEmpty) plan,
           ];
     final VoidCallback? onSeePlans;
-    if (!_acceptsPayments || PurchaseScope.maybeOf(context) == null) {
+    if (!_terms.acceptsPayments || PurchaseScope.maybeOf(context) == null) {
       onSeePlans = null;
-    } else if (_sellsOnWeb) {
+    } else if (_terms.sellsOnWeb) {
       onSeePlans = plans.isNotEmpty && site != null
           ? () => unawaited(_openPlans(site))
           : null;
@@ -1031,7 +992,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
           : CampaignPriceNote(
               key: const ValueKey('episode-campaign'),
               price: detail.episode.price,
-              currency: _sellsInStore ? null : _currency,
+              currency: _terms.sellsInStore ? null : _terms.currency,
               endsAt: campaign.endsAt,
               alignment: WrapAlignment.center,
             ),
