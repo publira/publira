@@ -15,6 +15,7 @@ import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
 import { accessTicketsCacheTag } from "#lib/access-ticket";
 import { getActionLocale } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
+import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import { assertSameOrigin } from "#lib/csrf";
 import { tenantDashboardCacheTag } from "#lib/dashboard";
@@ -677,8 +678,7 @@ const deleteEpisodeSchema = async (locale: Locale) => {
 
 /**
  * Deletes the episode once the title typed into the dialog is the one it has,
- * then leaves for the series' episode list. The list names the title in its
- * toast from the query string, since no episode is left to read it from.
+ * then leaves for the series' episode list.
  */
 export const deleteEpisodeAction = async (
   _prevState: EpisodeDeleteActionState,
@@ -700,52 +700,50 @@ export const deleteEpisodeAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { episodeId, seriesId, seriesPublicId, tenantId, titleConfirmation } =
-    parsed.data;
+  const {
+    episodeId,
+    episodePublicId,
+    seriesId,
+    seriesPublicId,
+    tenantId,
+    titleConfirmation,
+  } = parsed.data;
 
   await verifyAdminSession(tenantId);
 
-  const [t, target] = await Promise.all([
-    getMessagesFor(locale),
-    getEpisodeForTenant(
-      {
-        publicId: parsed.data.episodePublicId,
-        seriesPublicId,
-        tenantId,
-      },
-      locale
-    ),
-  ]);
+  const t = await getMessagesFor(locale);
 
-  if (!target.ok || target.episode.id !== episodeId) {
-    return {
-      message:
-        !target.ok && "message" in target && target.message
-          ? target.message
-          : t("admin.series.episodes.validation.episode_missing"),
-      ok: false,
-    };
-  }
+  const refusal = await deleteConfirmedRecord({
+    id: episodeId,
+    idMismatchMessage: t("admin.series.episodes.validation.episode_missing"),
+    nameConfirmation: titleConfirmation,
+    nameMismatchMessage: t("admin.series.episodes.delete.title_mismatch"),
+    read: async () => {
+      const result = await getEpisodeForTenant(
+        { publicId: episodePublicId, seriesPublicId, tenantId },
+        locale
+      );
 
-  const { title } = target.episode;
+      if (!result.ok) {
+        return {
+          message:
+            "message" in result && result.message
+              ? result.message
+              : t("admin.series.episodes.validation.episode_missing"),
+          ok: false,
+        };
+      }
 
-  if (titleConfirmation !== title) {
-    return {
-      message: t("admin.series.episodes.delete.title_mismatch"),
-      ok: false,
-    };
-  }
+      return {
+        ok: true,
+        target: { id: result.episode.id, name: result.episode.title },
+      };
+    },
+    remove: () => deleteEpisode({ episodeId, tenantId }, locale),
+  });
 
-  const result = await withAdminSessionReauth(() =>
-    deleteEpisode({ episodeId, tenantId }, locale)
-  );
-
-  if (!result.ok) {
-    return {
-      message: result.message,
-      ok: false,
-      reference: result.reference,
-    };
+  if (refusal) {
+    return refusal;
   }
 
   updateTag(tenantDashboardCacheTag(tenantId));
