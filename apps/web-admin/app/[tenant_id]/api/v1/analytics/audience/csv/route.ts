@@ -3,9 +3,11 @@ import { searchParamEnum } from "@publira/utils/search-params";
 import {
   notFound,
   searchParamsOf,
+  tenantIdSchema,
+} from "../../../_lib/csv-download";
+import {
   statsCsvQuerySchema,
   statsCsvResponse,
-  tenantIdSchema,
 } from "../../_lib/stats-csv-response";
 
 const audienceCsvQuerySchema = statsCsvQuerySchema.extend({

@@ -1,25 +1,23 @@
 import { routeParamString } from "@publira/utils/route-params";
-import { redirect } from "next/navigation";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { buildRejectedSessionLoginPath } from "#lib/auth-session";
-import { exportTooLargeHref } from "#lib/export-too-large";
 import { exportRoyaltyStatementPreview } from "#lib/royalties";
 import {
   exportUnavailableHref,
   openMonthHref,
   royaltyPeriodSchema,
 } from "#lib/royalty-period";
-import { getTenantForSession } from "#lib/tenant-detail";
-import { isTenantIdFormat } from "#lib/tenant-id-format";
+
+import {
+  csvDownloadResponse,
+  notFound,
+  tenantIdSchema,
+} from "../../../../_lib/csv-download";
 
 const exportPathSchema = z.object({
   period: routeParamString().pipe(royaltyPeriodSchema),
-  tenantId: z.string().trim().refine(isTenantIdFormat),
+  tenantId: tenantIdSchema,
 });
-
-const notFound = () => new NextResponse("Not Found", { status: 404 });
 
 /**
  * A month that is not closed as a CSV attachment. The file is what the
@@ -43,47 +41,17 @@ export const GET = async (
     return notFound();
   }
 
-  const [tenant, preview] = await Promise.all([
-    getTenantForSession(path.data.tenantId),
-    exportRoyaltyStatementPreview(path.data.tenantId, path.data.period),
-  ]);
-
   const monthHref = openMonthHref(path.data.period);
 
-  if (
-    (!tenant.ok && tenant.requiresSignIn) ||
-    (!preview.ok && preview.reason === "signedOut")
-  ) {
-    redirect(await buildRejectedSessionLoginPath(monthHref));
-  }
-
-  if (!tenant.ok) {
-    return notFound();
-  }
-
-  if (!preview.ok) {
-    switch (preview.reason) {
-      case "tooLarge": {
-        return redirect(exportTooLargeHref(monthHref, preview.maxRows));
-      }
-
-      case "unavailable": {
-        return redirect(exportUnavailableHref(path.data.period));
-      }
-
-      default: {
-        return redirect(monthHref);
-      }
-    }
-  }
-
-  const fileName = `royalties-provisional-${tenant.tenant.publicId}-${path.data.period}.csv`;
-
-  return new NextResponse(preview.csv, {
-    headers: {
-      "Cache-Control": "private, no-store",
-      "Content-Disposition": `attachment; filename="${fileName}"`,
-      "Content-Type": "text/csv; charset=utf-8",
-    },
+  return csvDownloadResponse({
+    file: exportRoyaltyStatementPreview(path.data.tenantId, path.data.period),
+    fileName: (tenantPublicId) =>
+      `royalties-provisional-${tenantPublicId}-${path.data.period}.csv`,
+    refusedHref: (reason) =>
+      reason === "unavailable"
+        ? exportUnavailableHref(path.data.period)
+        : monthHref,
+    returnHref: monthHref,
+    tenantId: path.data.tenantId,
   });
 };
