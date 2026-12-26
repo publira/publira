@@ -1,7 +1,13 @@
 import { RuleTester } from "oxlint/plugins-dev";
 import { describe, it } from "vitest";
 
-import { designTokens, noJsxSvg } from "./index.ts";
+import { designTokens } from "./design-tokens.ts";
+import { dynamicSegmentName } from "./dynamic-segment-name.ts";
+import { layoutName } from "./layout-name.ts";
+import { noInstantFalse } from "./no-instant-false.ts";
+import { noJsxSvg } from "./no-jsx-svg.ts";
+import { noPrivateCacheProfile } from "./no-private-cache-profile.ts";
+import { noThrowInUseCache } from "./no-throw-in-use-cache.ts";
 
 RuleTester.describe = describe;
 
@@ -154,6 +160,152 @@ describe("the publira oxlint plugin", () => {
       "// The store answers in uppercase, with rounded-[ and font-mono.\nexport {};",
       // A pattern is not a class either.
       "const upper = /uppercase/u;",
+    ],
+  });
+
+  tester.run("no-throw-in-use-cache", noThrowInUseCache, {
+    invalid: [
+      ...["use cache", "use cache: private", "use cache: remote"].map(
+        (directive) => ({
+          code: `const read = async () => { "${directive}"; throw new Error("x"); };`,
+          errors: [{ messageId: "throw" }],
+        })
+      ),
+      {
+        code: `import { notFound, unstable_rethrow as rethrow } from "next/navigation";
+const read = async () => {
+  "use cache";
+  try { return await load() ?? notFound(); } catch (error) { rethrow(error); }
+};`,
+        errors: [
+          { data: { name: "notFound" }, messageId: "call" },
+          { data: { name: "rethrow" }, messageId: "call" },
+        ],
+      },
+      {
+        code: `import { rethrowUnclassifiedRpcError } from "@publira/api-client/errors";
+const read = async () => { "use cache"; rethrowUnclassifiedRpcError(cause); };`,
+        errors: [{ messageId: "call" }],
+      },
+    ],
+    valid: [
+      `const read = async () => { "use cache"; return cachedReadFailure("x"); };`,
+      `const read = async () => { "use server"; throw new Error("x"); };`,
+      // The cached function catches what its own helper throws.
+      `const read = async () => {
+  "use cache";
+  const load = () => { throw new Error("x"); };
+  try { return load(); } catch { return cachedReadFailure("x"); }
+};`,
+      // The caller, outside the cache scope, is where a throw belongs.
+      `import { notFound } from "next/navigation";
+const read = async () => { "use cache"; return null; };
+const page = async () => { if (!(await read())) { notFound(); } };`,
+      // Not the function `next/navigation` exports.
+      `import { redirect } from "./redirect";
+const read = async () => { "use cache"; return redirect("/"); };`,
+    ],
+  });
+
+  tester.run("no-private-cache-profile", noPrivateCacheProfile, {
+    invalid: [
+      {
+        code: `const read = async () => { "use cache: private"; cacheLife("minutes"); };`,
+        errors: [{ messageId: "profile" }],
+      },
+    ],
+    valid: [
+      `const read = async () => { "use cache: private"; cacheLife({ stale: 60 }); };`,
+      `const read = async () => { "use cache: private"; cacheLife(PRIVATE_READ_CACHE_LIFE); };`,
+      `const read = async () => { "use cache"; cacheLife("minutes"); };`,
+    ],
+  });
+
+  tester.run("no-instant-false", noInstantFalse, {
+    invalid: [
+      {
+        code: "export const instant = false;",
+        errors: [{ messageId: "instant" }],
+      },
+    ],
+    valid: [
+      "export const instant = true;",
+      "const instant = false;",
+      "export const dynamicParams = false;",
+    ],
+  });
+
+  tester.run("layout-name", layoutName, {
+    invalid: [
+      {
+        code: "const TenantLayout = () => null; export default TenantLayout;",
+        errors: [{ data: { expected: "SiteLayout" }, messageId: "name" }],
+        filename: "/repo/apps/web/app/[tenant_id]/[locale]/(site)/layout.tsx",
+      },
+      {
+        code: "export default function Layout() { return null; }",
+        errors: [{ data: { expected: "RootLayout" }, messageId: "name" }],
+        filename: "/repo/apps/web/app/[locale]/layout.tsx",
+      },
+      {
+        code: "export default () => null;",
+        errors: [
+          { data: { expected: "CampaignBannersLayout" }, messageId: "name" },
+        ],
+        filename: "/repo/apps/web/app/[locale]/campaign-banners/layout.tsx",
+      },
+    ],
+    valid: [
+      {
+        code: "const RootLayout = () => null; export default RootLayout;",
+        filename: "/repo/apps/web/app/layout.tsx",
+      },
+      {
+        code: "export default async function SettingsLayout() { return null; }",
+        filename: "/repo/apps/web/app/[locale]/(site)/settings/layout.tsx",
+      },
+      {
+        code: "const EntryLayout = () => null; export default EntryLayout;",
+        filename: "/repo/apps/web/app/[locale]/series/[series_id]/layout.tsx",
+      },
+      {
+        code: "const Page = () => null; export default Page;",
+        filename: "/repo/apps/web/app/[locale]/(site)/page.tsx",
+      },
+      {
+        code: "const Frame = () => null; export default Frame;",
+        filename: "/repo/apps/web/app/(site)/_components/site-layout.tsx",
+      },
+      {
+        code: "const Frame = () => null; export default Frame;",
+        filename: "/repo/packages/layouts/src/layout.tsx",
+      },
+    ],
+  });
+
+  tester.run("dynamic-segment-name", dynamicSegmentName, {
+    invalid: [
+      {
+        code: "export default null;",
+        errors: [
+          {
+            data: { resource: "creator", segment: "[creator_public_id]" },
+            messageId: "segment",
+          },
+        ],
+        filename: "/repo/apps/web/app/creators/[creator_public_id]/page.tsx",
+      },
+    ],
+    valid: [
+      {
+        code: "export default null;",
+        filename: "/repo/apps/web/app/creators/[creator_id]/page.tsx",
+      },
+      {
+        // The page beside it reports the directory.
+        code: "export default null;",
+        filename: "/repo/apps/web/app/[creator_public_id]/_lib/read.ts",
+      },
     ],
   });
 });
