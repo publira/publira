@@ -181,10 +181,7 @@ const mapReviewErrorToMessage = async (
 /** Runs one review write with the operator's session, and words its failure. */
 const writeEpisodeReview = async (
   locale: Locale,
-  fallbackKey:
-    | "admin.series.episodes.review.approve_failed"
-    | "admin.series.episodes.review.return_failed"
-    | "admin.series.episodes.review.submit_failed",
+  fallback: string,
   write: (sessionId: string) => Promise<{ episode?: Episode }>
 ): Promise<DecideEpisodeReviewResult> => {
   const [t, sessionId] = await Promise.all([
@@ -205,35 +202,40 @@ const writeEpisodeReview = async (
     rethrowUnclassifiedRpcError(error);
 
     return {
-      message: await mapReviewErrorToMessage(error, t(fallbackKey), locale),
+      message: await mapReviewErrorToMessage(error, fallback, locale),
       ok: false,
     };
   }
 };
 
 /** Submits an episode for review again without moving its time. */
-export const submitEpisodeForReview = (
+export const submitEpisodeForReview = async (
   input: { tenantId: string; episodeId: string },
   locale: Locale
-): Promise<DecideEpisodeReviewResult> =>
-  writeEpisodeReview(
+): Promise<DecideEpisodeReviewResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeEpisodeReview(
     locale,
-    "admin.series.episodes.review.submit_failed",
+    t("admin.series.episodes.review.submit_failed"),
     (sessionId) =>
       apiClient.series.submitEpisodeForReview(
         { episodeId: input.episodeId, tenant: { tenantId: input.tenantId } },
         withSessionHeaders(sessionId)
       )
   );
+};
 
 /** Approves the open round, with an optional comment. */
-export const approveEpisode = (
+export const approveEpisode = async (
   input: { tenantId: string; episodeId: string; comment: string },
   locale: Locale
-): Promise<DecideEpisodeReviewResult> =>
-  writeEpisodeReview(
+): Promise<DecideEpisodeReviewResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeEpisodeReview(
     locale,
-    "admin.series.episodes.review.approve_failed",
+    t("admin.series.episodes.review.approve_failed"),
     (sessionId) =>
       apiClient.series.approveEpisode(
         {
@@ -244,15 +246,18 @@ export const approveEpisode = (
         withSessionHeaders(sessionId)
       )
   );
+};
 
 /** Sends the open round back to whoever submitted it, saying what to fix. */
-export const returnEpisode = (
+export const returnEpisode = async (
   input: { tenantId: string; episodeId: string; comment: string },
   locale: Locale
-): Promise<DecideEpisodeReviewResult> =>
-  writeEpisodeReview(
+): Promise<DecideEpisodeReviewResult> => {
+  const t = await getMessagesFor(locale);
+
+  return writeEpisodeReview(
     locale,
-    "admin.series.episodes.review.return_failed",
+    t("admin.series.episodes.review.return_failed"),
     (sessionId) =>
       apiClient.series.returnEpisode(
         {
@@ -263,3 +268,4 @@ export const returnEpisode = (
         withSessionHeaders(sessionId)
       )
   );
+};

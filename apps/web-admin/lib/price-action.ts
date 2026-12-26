@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import { isFormText } from "./form-schemas";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageKey } from "./messages";
 import { priceFormSchema } from "./price";
 import { getTenantCurrency } from "./public-api";
 
@@ -43,7 +42,7 @@ export const parseTenantPrice = async (
   formCurrency: string,
   tenantId: string,
   locale: Locale,
-  invalidMessage: AdminMessageKey = "admin.series.episodes.validation.price_invalid"
+  invalidMessage?: string
 ): Promise<TenantPriceResult> => {
   const [t, currency] = await Promise.all([
     getMessagesFor(locale),
@@ -64,11 +63,14 @@ export const parseTenantPrice = async (
     };
   }
 
-  const parsed = priceFormSchema(currency, t(invalidMessage)).safeParse(raw);
+  const message =
+    invalidMessage ?? t("admin.series.episodes.validation.price_invalid");
+
+  const parsed = priceFormSchema(currency, message).safeParse(raw);
 
   return parsed.success
     ? { currency, ok: true, value: parsed.data }
-    : { message: t(invalidMessage), ok: false };
+    : { message, ok: false };
 };
 
 /**
@@ -82,8 +84,11 @@ export const parseCampaignPrice = async (
   tenantId: string,
   locale: Locale
 ): Promise<TenantPriceResult> => {
-  const invalidMessage =
-    "admin.series.episodes.campaign_prices.validation.price_invalid";
+  const t = await getMessagesFor(locale);
+
+  const invalidMessage = t(
+    "admin.series.episodes.campaign_prices.validation.price_invalid"
+  );
 
   const parsed = await parseTenantPrice(
     input.price,
@@ -94,12 +99,7 @@ export const parseCampaignPrice = async (
   );
 
   if (parsed.ok && parsed.value <= 0) {
-    const t = await getMessagesFor(locale);
-
-    return {
-      message: t(invalidMessage),
-      ok: false,
-    };
+    return { message: invalidMessage, ok: false };
   }
 
   return parsed;

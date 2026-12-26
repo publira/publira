@@ -11,6 +11,7 @@ import {
   toSeriesListItem,
 } from "./catalog";
 import type { EyeCatchImageVariant, SeriesListItem } from "./catalog";
+import { getMessagesFor } from "./messages";
 import { seriesListCacheTag } from "./published-tag-table";
 import { localizedReadFailure } from "./read-failure";
 
@@ -79,10 +80,12 @@ export const getPublishedLabelDetail = async (
       return { ok: true, value: null };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.labels.detail_failed"
+      t("storefront.labels.detail_failed")
     );
   }
 

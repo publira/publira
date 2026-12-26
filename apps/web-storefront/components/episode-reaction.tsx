@@ -24,7 +24,6 @@ import {
   MAX_EPISODE_REACTION_SCORE,
   reactionFillRatio,
 } from "#lib/episode-rating-state";
-import type { StorefrontClientMessageKey } from "#lib/messages";
 
 import { useClientMessages } from "./client-message";
 import { useLocale } from "./locale-context";
@@ -49,7 +48,7 @@ import { LocaleLink } from "./locale-link";
  *       <EpisodeReaction.NameIdle>
  *         <Message message="storefront.episode.reaction.login_aria" />
  *       </EpisodeReaction.NameIdle>
- *       <EpisodeReaction.NameReaders message="storefront.episode.reaction.count_aria" />
+ *       <EpisodeReaction.NameReaders />
  *     </EpisodeReaction.Name>
  *     <EpisodeReaction.Heart />
  *     <EpisodeReaction.Count />
@@ -325,11 +324,7 @@ const EpisodeReactionNameIdle = ({ children }: { children: ReactNode }) => {
   return children;
 };
 
-const EpisodeReactionNameProgress = ({
-  message,
-}: {
-  message: StorefrontClientMessageKey;
-}) => {
+const EpisodeReactionNameProgress = () => {
   const t = useClientMessages();
   const { mode, score } = useEpisodeReactionFace();
 
@@ -341,7 +336,7 @@ const EpisodeReactionNameProgress = ({
     return null;
   }
 
-  return t(message, {
+  return t("storefront.episode.reaction.press_progress_aria", {
     max: MAX_EPISODE_REACTION_SCORE,
     score,
   });
@@ -357,17 +352,13 @@ const EpisodeReactionNameDone = ({ children }: { children: ReactNode }) => {
   return children;
 };
 
-const EpisodeReactionNameReaders = ({
-  message,
-}: {
-  message: StorefrontClientMessageKey;
-}) => {
+const EpisodeReactionNameReaders = () => {
   const locale = useLocale();
   const t = useClientMessages();
   const { ratingCount } = useEpisodeReactionFace();
   const count = formatCount(ratingCount, { locale });
 
-  return `. ${t(message, { count })}`;
+  return `. ${t("storefront.episode.reaction.count_aria", { count })}`;
 };
 
 const EpisodeReactionError = () => {

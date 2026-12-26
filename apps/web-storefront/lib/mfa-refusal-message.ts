@@ -7,10 +7,7 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import type {
-  StorefrontMessageAccessor,
-  StorefrontMessageKey,
-} from "./messages";
+import type { StorefrontMessageAccessor } from "./messages";
 import type { MfaChangeOutcome } from "./mfa";
 import type { MfaCodeRefusal } from "./mfa-shared";
 import { rpcNotice } from "./rpc-notice";
@@ -26,12 +23,28 @@ export type MfaCodeAccepts =
   | "authenticator_or_recovery"
   | "recovery";
 
-const INVALID_CODE_MESSAGES = {
-  authenticator: "storefront.auth.two_step.errors.invalid_code",
-  authenticator_or_recovery:
-    "storefront.auth.two_step.errors.invalid_code_or_recovery_code",
-  recovery: "storefront.auth.two_step.errors.invalid_recovery_code",
-} as const satisfies Record<MfaCodeAccepts, StorefrontMessageKey>;
+const invalidCodeMessage = (
+  t: StorefrontMessageAccessor,
+  accepts: MfaCodeAccepts
+): string => {
+  switch (accepts) {
+    case "authenticator": {
+      return t("storefront.auth.two_step.errors.invalid_code");
+    }
+
+    case "authenticator_or_recovery": {
+      return t("storefront.auth.two_step.errors.invalid_code_or_recovery_code");
+    }
+
+    case "recovery": {
+      return t("storefront.auth.two_step.errors.invalid_recovery_code");
+    }
+
+    default: {
+      return accepts satisfies never;
+    }
+  }
+};
 
 /**
  * The wording of a code the API refused, for the kind of code the field asked
@@ -52,7 +65,7 @@ export const mfaRefusalMessage = (
     }
 
     case "invalid_code": {
-      return t(INVALID_CODE_MESSAGES[accepts]);
+      return invalidCodeMessage(t, accepts);
     }
 
     default: {

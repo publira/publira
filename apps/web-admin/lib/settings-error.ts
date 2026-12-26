@@ -12,26 +12,27 @@ import type {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import type { AdminMessageAccessor, AdminMessageKey } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 
 export type SettingsRefusalCopy = {
   disposition?: RpcErrorDisposition;
-  key: AdminMessageKey;
+  /** What the operator is told, in their language. */
+  message: string;
 } & (
   | { field: string; fieldReason?: RpcFieldViolationReason }
   | { reason: RpcErrorReason }
 );
 
-export const secretEncryptionUnavailableCopy = {
-  key: "admin.errors.secret_encryption_unavailable",
-  reason: RPC_ERROR_REASON.secretEncryptionUnavailable,
-} satisfies SettingsRefusalCopy;
+export const secretEncryptionUnavailableCopy = (t: AdminMessageAccessor) =>
+  ({
+    message: t("admin.errors.secret_encryption_unavailable"),
+    reason: RPC_ERROR_REASON.secretEncryptionUnavailable,
+  }) satisfies SettingsRefusalCopy;
 
 export const settingsFailureMessage = (
   cause: unknown,
   fallback: string,
   locale: Locale,
-  t: AdminMessageAccessor,
   rules: readonly SettingsRefusalCopy[] = []
 ): string => {
   const disposition = rpcErrorDisposition(cause);
@@ -50,5 +51,5 @@ export const settingsFailureMessage = (
     );
   });
 
-  return rule ? t(rule.key) : rpcErrorMessage(cause, fallback, { locale });
+  return rule ? rule.message : rpcErrorMessage(cause, fallback, { locale });
 };

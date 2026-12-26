@@ -228,7 +228,13 @@ export const listSubscriptionPlans = async (
       tenant: { tenantId: normalizedTenantId },
     });
   } catch (error) {
-    return localizedReadFailure(error, locale, "storefront.plans.list_failed");
+    const t = await getMessagesFor(locale);
+
+    return localizedReadFailure(
+      error,
+      locale,
+      t("storefront.plans.list_failed")
+    );
   }
 
   return {

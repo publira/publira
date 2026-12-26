@@ -47,6 +47,7 @@ import type {
 } from "@publira/api-client/public/types";
 import type { Locale } from "@publira/i18n";
 import { WEEKDAY_NUMBERS } from "@publira/utils";
+import { cachedReadFailure } from "@publira/utils/cached-read";
 import type { CachedReadResult } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
@@ -59,7 +60,7 @@ import {
   seriesListCacheTag,
 } from "./published-tag-table";
 import type { PublishedTagItem } from "./published-tag-table";
-import { localizedReadFailure, localizedReadUnavailable } from "./read-failure";
+import { localizedReadFailure } from "./read-failure";
 import { publishedLocalesFrom, servedLocaleFrom } from "./served-locale";
 
 export interface EyeCatchImageVariant {
@@ -1083,7 +1084,13 @@ export const listPublishedSeries = async (
       tenant: { tenantId: normalizedTenantId },
     });
   } catch (error) {
-    return localizedReadFailure(error, locale, "storefront.series.list_failed");
+    const t = await getMessagesFor(locale);
+
+    return localizedReadFailure(
+      error,
+      locale,
+      t("storefront.series.list_failed")
+    );
   }
 
   const series = (response.series ?? []).map(toSeriesListItem);
@@ -1243,7 +1250,13 @@ export const listPublishedGenres = async (
       }
     );
   } catch (error) {
-    return localizedReadFailure(error, locale, "storefront.genres.list_failed");
+    const t = await getMessagesFor(locale);
+
+    return localizedReadFailure(
+      error,
+      locale,
+      t("storefront.genres.list_failed")
+    );
   }
 
   // A walk that stopped on its own budget, or on a token it had already seen,
@@ -1252,7 +1265,9 @@ export const listPublishedGenres = async (
   // being absent from it — so a partial answer is reported as a failed read
   // instead of being passed off as the tenant's genres.
   if (stop !== "completed") {
-    return localizedReadUnavailable(locale, "storefront.genres.list_failed");
+    const t = await getMessagesFor(locale);
+
+    return cachedReadFailure(t("storefront.genres.list_failed"));
   }
 
   return { ok: true, value: genres };
@@ -1354,10 +1369,12 @@ export const listRecommendedSeries = async (
       tenant: { tenantId: normalizedTenantId },
     });
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.top.recommended_failed"
+      t("storefront.top.recommended_failed")
     );
   }
 
@@ -1439,10 +1456,12 @@ export const listMyRecommendedSeries = async (
       return { ok: true, value: { access: "signed_out" } };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.top.recommended_failed"
+      t("storefront.top.recommended_failed")
     );
   }
 
@@ -1530,10 +1549,12 @@ export const listRelatedSeries = async (
       };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.related.list_failed"
+      t("storefront.related.list_failed")
     );
   }
 
@@ -1685,10 +1706,12 @@ export const listRankedSeries = async (
       token,
     });
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.ranking.list_failed"
+      t("storefront.ranking.list_failed")
     );
   }
 
@@ -1748,10 +1771,12 @@ export const listReaderRankedSeries = async (
       return { ok: true, value: { access: "age_restricted" } };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.ranking.list_failed"
+      t("storefront.ranking.list_failed")
     );
   }
 
@@ -1822,10 +1847,12 @@ export const searchPublishedSeries = async (
       tenant: { tenantId: normalizedTenantId },
     });
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.search.series_failed"
+      t("storefront.search.series_failed")
     );
   }
 
@@ -1885,7 +1912,13 @@ export const listPublishedLabels = async (
       tenant: { tenantId: normalizedTenantId },
     });
   } catch (error) {
-    return localizedReadFailure(error, locale, "storefront.labels.list_failed");
+    const t = await getMessagesFor(locale);
+
+    return localizedReadFailure(
+      error,
+      locale,
+      t("storefront.labels.list_failed")
+    );
   }
 
   return {
@@ -1936,10 +1969,12 @@ export const searchPublishedLabels = async (
       tenant: { tenantId: normalizedTenantId },
     });
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.search.labels_failed"
+      t("storefront.search.labels_failed")
     );
   }
 
@@ -2046,10 +2081,12 @@ export const getSeriesDetail = async (
       return { ok: true, value: null };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.series.detail_failed"
+      t("storefront.series.detail_failed")
     );
   }
 
@@ -2154,10 +2191,12 @@ export const getEpisodeDetail = async (
       return { ok: true, value: null };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.episode.detail_failed"
+      t("storefront.episode.detail_failed")
     );
   }
 
@@ -2312,10 +2351,12 @@ export const getEpisodeViewer = async (
       return { ok: true, value: null };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.episode.detail_failed"
+      t("storefront.episode.detail_failed")
     );
   }
 

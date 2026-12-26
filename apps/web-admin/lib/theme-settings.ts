@@ -26,6 +26,7 @@ import { cacheTag } from "next/cache";
 import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
 import { settingsFailureMessage } from "./settings-error";
@@ -111,9 +112,13 @@ export const tenantThemeCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "theme-settings");
 
 const paletteRefusals = (
-  prefix: "theme" | "dark_theme"
+  prefix: "theme" | "dark_theme",
+  t: AdminMessageAccessor
 ): SettingsRefusalCopy[] => [
-  { field: prefix, key: "admin.settings.theme.validation.palette_required" },
+  {
+    field: prefix,
+    message: t("admin.settings.theme.validation.palette_required"),
+  },
   ...Object.keys(DEFAULT_TENANT_THEME_COLORS).flatMap(
     (color): SettingsRefusalCopy[] => {
       const field = `${prefix}.${color.replaceAll(
@@ -125,51 +130,60 @@ const paletteRefusals = (
         {
           field,
           fieldReason: RPC_FIELD_VIOLATION_REASON.themeColorContrast,
-          key: "admin.settings.theme.validation.contrast_summary",
+          message: t("admin.settings.theme.validation.contrast_summary"),
         },
         {
           field,
           fieldReason: RPC_FIELD_VIOLATION_REASON.themeHexColorInvalid,
-          key: "admin.settings.theme.validation.hex_color",
+          message: t("admin.settings.theme.validation.hex_color"),
         },
       ];
     }
   ),
 ];
 
-const lightThemeRefusals = [
-  ...paletteRefusals("theme"),
-  {
-    field: "theme.serif_font_family",
-    key: "admin.settings.theme.validation.font_family",
-  },
-  {
-    field: "theme.sans_font_family",
-    key: "admin.settings.theme.validation.font_family",
-  },
-] satisfies readonly SettingsRefusalCopy[];
+const lightThemeRefusals = (t: AdminMessageAccessor) =>
+  [
+    ...paletteRefusals("theme", t),
+    {
+      field: "theme.serif_font_family",
+      message: t("admin.settings.theme.validation.font_family"),
+    },
+    {
+      field: "theme.sans_font_family",
+      message: t("admin.settings.theme.validation.font_family"),
+    },
+  ] satisfies readonly SettingsRefusalCopy[];
 
-const darkThemeRefusals = paletteRefusals("dark_theme");
+const darkThemeRefusals = (t: AdminMessageAccessor) =>
+  paletteRefusals("dark_theme", t);
 
-const brandingStorageRefusal = {
-  key: "admin.errors.storage_not_configured",
-  reason: RPC_ERROR_REASON.storageNotConfigured,
-} satisfies SettingsRefusalCopy;
+const brandingStorageRefusal = (t: AdminMessageAccessor) =>
+  ({
+    message: t("admin.errors.storage_not_configured"),
+    reason: RPC_ERROR_REASON.storageNotConfigured,
+  }) satisfies SettingsRefusalCopy;
 
-const iconRefusals = [
-  { field: "icon_data", key: "admin.settings.icon.rejected" },
-  brandingStorageRefusal,
-] satisfies readonly SettingsRefusalCopy[];
+const iconRefusals = (t: AdminMessageAccessor) =>
+  [
+    { field: "icon_data", message: t("admin.settings.icon.rejected") },
+    brandingStorageRefusal(t),
+  ] satisfies readonly SettingsRefusalCopy[];
 
-const logoRefusals = [
-  { field: "logo_data", key: "admin.settings.logo.rejected" },
-  brandingStorageRefusal,
-] satisfies readonly SettingsRefusalCopy[];
+const logoRefusals = (t: AdminMessageAccessor) =>
+  [
+    { field: "logo_data", message: t("admin.settings.logo.rejected") },
+    brandingStorageRefusal(t),
+  ] satisfies readonly SettingsRefusalCopy[];
 
-const signInImageRefusals = [
-  { field: "image_data", key: "admin.settings.sign_in_image.rejected" },
-  brandingStorageRefusal,
-] satisfies readonly SettingsRefusalCopy[];
+const signInImageRefusals = (t: AdminMessageAccessor) =>
+  [
+    {
+      field: "image_data",
+      message: t("admin.settings.sign_in_image.rejected"),
+    },
+    brandingStorageRefusal(t),
+  ] satisfies readonly SettingsRefusalCopy[];
 
 const toTenantTheme = (theme?: Partial<TenantTheme> | null): TenantTheme =>
   resolveTenantThemeColors(theme);
@@ -248,8 +262,7 @@ const getTenantThemeSettingsForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.theme.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -367,8 +380,7 @@ export const updateTenantThemeSettings = async (
         error,
         t("admin.settings.theme.save_failed"),
         locale,
-        t,
-        lightThemeRefusals
+        lightThemeRefusals(t)
       ),
       ok: false,
     };
@@ -411,8 +423,7 @@ const getTenantDarkThemeSettingsForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.theme.dark.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -468,8 +479,7 @@ export const updateTenantDarkThemeSettings = async (
         error,
         t("admin.settings.theme.dark.save_failed"),
         locale,
-        t,
-        darkThemeRefusals
+        darkThemeRefusals(t)
       ),
       ok: false,
     };
@@ -506,8 +516,7 @@ export const deleteTenantDarkThemeSettings = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.theme.dark.delete_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
     };
@@ -555,8 +564,7 @@ export const uploadTenantIcon = async (
         error,
         t("admin.settings.icon.upload_failed"),
         locale,
-        t,
-        iconRefusals
+        iconRefusals(t)
       ),
       ok: false,
     };
@@ -600,8 +608,7 @@ export const deleteTenantIcon = async (
         error,
         t("admin.settings.icon.delete_failed"),
         locale,
-        t,
-        iconRefusals
+        iconRefusals(t)
       ),
       ok: false,
     };
@@ -649,8 +656,7 @@ export const uploadTenantLogo = async (
         error,
         t("admin.settings.logo.upload_failed"),
         locale,
-        t,
-        logoRefusals
+        logoRefusals(t)
       ),
       ok: false,
     };
@@ -694,8 +700,7 @@ export const deleteTenantLogo = async (
         error,
         t("admin.settings.logo.delete_failed"),
         locale,
-        t,
-        logoRefusals
+        logoRefusals(t)
       ),
       ok: false,
     };
@@ -743,8 +748,7 @@ export const uploadTenantSignInImage = async (
         error,
         t("admin.settings.sign_in_image.upload_failed"),
         locale,
-        t,
-        signInImageRefusals
+        signInImageRefusals(t)
       ),
       ok: false,
     };
@@ -788,8 +792,7 @@ export const deleteTenantSignInImage = async (
         error,
         t("admin.settings.sign_in_image.delete_failed"),
         locale,
-        t,
-        signInImageRefusals
+        signInImageRefusals(t)
       ),
       ok: false,
     };

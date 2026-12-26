@@ -10,6 +10,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import {
   settingsErrorInfo,
   settingsFieldViolation,
@@ -405,41 +406,47 @@ describe("inbound-email-settings", () => {
     [
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
-      "admin.settings.inbound_email.validation.credentials_required",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.inbound_email.validation.credentials_required"),
     ],
     [
       "short credentials",
       settingsFieldViolation("fields", "CREDENTIAL_TOO_SHORT"),
-      "admin.settings.inbound_email.validation.credentials_too_short",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.inbound_email.validation.credentials_too_short"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
-      "admin.settings.inbound_email.validation.credentials_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.inbound_email.validation.credentials_invalid"),
     ],
     [
       "invalid provider",
       settingsFieldViolation("provider"),
-      "admin.settings.inbound_email.validation.provider_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.inbound_email.validation.provider_invalid"),
     ],
     [
       "unavailable encryption",
       settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
-      "admin.errors.secret_encryption_unavailable",
+      (t: AdminMessageAccessor) =>
+        t("admin.errors.secret_encryption_unavailable"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      "errors.rpc.invalid-argument",
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
     ],
     [
       "unstructured precondition",
       unstructuredSettingsError(Code.FailedPrecondition),
-      "admin.settings.inbound_email.save_failed",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.inbound_email.save_failed"),
     ],
   ] as const)(
     "localizes a refused inbound email settings save for %s",
-    async (_name, error, key) => {
+    async (_name, error, message) => {
       mockUpdateTenantInboundEmailSettingsApi.mockRejectedValueOnce(error);
 
       const { updateTenantInboundEmailSettings } =
@@ -449,7 +456,7 @@ describe("inbound-email-settings", () => {
 
       await expect(
         updateTenantInboundEmailSettings(updateInput, "ja")
-      ).resolves.toEqual({ message: t(key), ok: false });
+      ).resolves.toEqual({ message: message(t), ok: false });
     }
   );
 });

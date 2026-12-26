@@ -7,11 +7,10 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
 
 interface PlatformSettingsFailureOptions {
-  fields?: readonly { field: string; key?: PlatformMessageKey }[];
+  fields?: readonly { field: string; message?: string }[];
   preconditionMessage?: string;
 }
 
@@ -28,12 +27,12 @@ export const platformSettingsFailureMessage = async (
   if (disposition === "invalid-argument") {
     let hasSettingsFieldViolation = false;
 
-    for (const { field, key } of options.fields ?? []) {
+    for (const { field, message } of options.fields ?? []) {
       if (rpcErrorHasFieldViolation(cause, field)) {
         hasSettingsFieldViolation = true;
 
-        if (key) {
-          return t(key);
+        if (message) {
+          return message;
         }
       }
     }

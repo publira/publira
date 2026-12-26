@@ -48,10 +48,10 @@ export const saveFcmCredentialsAction = async (
 
   const { projectId, serviceAccountFile, tenantId } = parsed.data;
   const serviceAccountJson = await serviceAccountFile.text();
-  const key = checkServiceAccountKey(serviceAccountJson);
+  const key = checkServiceAccountKey(serviceAccountJson, t);
 
   if (!key.ok) {
-    return { message: t(key.message), ok: false };
+    return { message: key.message, ok: false };
   }
 
   // A key for another project is refused here, where the message can name both.

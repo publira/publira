@@ -24,6 +24,7 @@ import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { TenantSmtpSettings } from "./email-settings-shared";
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
@@ -101,67 +102,78 @@ export type TenantSmtpTestResult =
 export const tenantEmailSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "email-settings");
 
-const smtpPasswordServerChanged = {
-  field: "password",
-  fieldReason: RPC_FIELD_VIOLATION_REASON.smtpPasswordServerChanged,
-  key: "admin.settings.email.password_server_changed",
-} satisfies SettingsRefusalCopy;
+const smtpPasswordServerChanged = (t: AdminMessageAccessor) =>
+  ({
+    field: "password",
+    fieldReason: RPC_FIELD_VIOLATION_REASON.smtpPasswordServerChanged,
+    message: t("admin.settings.email.password_server_changed"),
+  }) satisfies SettingsRefusalCopy;
 
-const smtpUsernameRequiresTLS = {
-  field: "encryption",
-  fieldReason: RPC_FIELD_VIOLATION_REASON.smtpUsernameRequiresTLS,
-  key: "admin.settings.email.username_requires_tls",
-} satisfies SettingsRefusalCopy;
+const smtpUsernameRequiresTLS = (t: AdminMessageAccessor) =>
+  ({
+    field: "encryption",
+    fieldReason: RPC_FIELD_VIOLATION_REASON.smtpUsernameRequiresTLS,
+    message: t("admin.settings.email.username_requires_tls"),
+  }) satisfies SettingsRefusalCopy;
 
-const smtpSettingsRefusals = [
-  secretEncryptionUnavailableCopy,
-  {
-    key: "admin.settings.email.save_conflict",
-    reason: RPC_ERROR_REASON.tenantSettingsChanged,
-  },
-  smtpPasswordServerChanged,
-  smtpUsernameRequiresTLS,
-  {
-    field: "username",
-    key: "admin.settings.email.username_required_with_password",
-  },
-  { field: "host", key: "admin.settings.email.host_required" },
-  { field: "port", key: "admin.settings.email.port_invalid" },
-  { field: "password", key: "admin.settings.email.password_required" },
-  {
-    field: "password_update_mode",
-    key: "admin.settings.email.password_update_invalid",
-  },
-  { field: "encryption", key: "admin.settings.email.encryption_invalid" },
-  { field: "from_address", key: "admin.settings.email.from_address_invalid" },
-  { field: "reply_to", key: "admin.settings.email.reply_to_invalid" },
-  { field: "expected_revision", key: "errors.validation" },
-] satisfies readonly SettingsRefusalCopy[];
+const smtpSettingsRefusals = (t: AdminMessageAccessor) =>
+  [
+    secretEncryptionUnavailableCopy(t),
+    {
+      message: t("admin.settings.email.save_conflict"),
+      reason: RPC_ERROR_REASON.tenantSettingsChanged,
+    },
+    smtpPasswordServerChanged(t),
+    smtpUsernameRequiresTLS(t),
+    {
+      field: "username",
+      message: t("admin.settings.email.username_required_with_password"),
+    },
+    { field: "host", message: t("admin.settings.email.host_required") },
+    { field: "port", message: t("admin.settings.email.port_invalid") },
+    { field: "password", message: t("admin.settings.email.password_required") },
+    {
+      field: "password_update_mode",
+      message: t("admin.settings.email.password_update_invalid"),
+    },
+    {
+      field: "encryption",
+      message: t("admin.settings.email.encryption_invalid"),
+    },
+    {
+      field: "from_address",
+      message: t("admin.settings.email.from_address_invalid"),
+    },
+    { field: "reply_to", message: t("admin.settings.email.reply_to_invalid") },
+    { field: "expected_revision", message: t("errors.validation") },
+  ] satisfies readonly SettingsRefusalCopy[];
 
-const smtpStoredPasswordRefusal = {
-  field: "password",
-  fieldReason: RPC_FIELD_VIOLATION_REASON.smtpStoredPasswordUnavailable,
-  key: "admin.settings.email.stored_password_unavailable",
-} satisfies SettingsRefusalCopy;
+const smtpStoredPasswordRefusal = (t: AdminMessageAccessor) =>
+  ({
+    field: "password",
+    fieldReason: RPC_FIELD_VIOLATION_REASON.smtpStoredPasswordUnavailable,
+    message: t("admin.settings.email.stored_password_unavailable"),
+  }) satisfies SettingsRefusalCopy;
 
-const smtpTestRefusals = [
-  smtpStoredPasswordRefusal,
-  ...smtpSettingsRefusals,
-  { ...secretEncryptionUnavailableCopy, disposition: "invalid-argument" },
-  {
-    disposition: "precondition",
-    field: "smtp_override_enabled",
-    key: "admin.settings.email.test_override_required",
-  },
-  {
-    field: "recipient_email",
-    key: "admin.settings.email.test_recipient_invalid",
-  },
-  {
-    field: "recipient_type",
-    key: "admin.settings.email.test_recipient_invalid",
-  },
-] satisfies readonly SettingsRefusalCopy[];
+const smtpTestRefusals = (t: AdminMessageAccessor) =>
+  [
+    smtpStoredPasswordRefusal(t),
+    ...smtpSettingsRefusals(t),
+    { ...secretEncryptionUnavailableCopy(t), disposition: "invalid-argument" },
+    {
+      disposition: "precondition",
+      field: "smtp_override_enabled",
+      message: t("admin.settings.email.test_override_required"),
+    },
+    {
+      field: "recipient_email",
+      message: t("admin.settings.email.test_recipient_invalid"),
+    },
+    {
+      field: "recipient_type",
+      message: t("admin.settings.email.test_recipient_invalid"),
+    },
+  ] satisfies readonly SettingsRefusalCopy[];
 
 /**
  * The generated `TenantEmailSettings` fields {@link toTenantSmtpSettings}
@@ -236,8 +248,7 @@ const getTenantEmailSettingsForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.email.failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -386,32 +397,36 @@ export const updateTenantEmailSettings = async (
       };
     }
 
+    const usernameRequiresTLS = smtpUsernameRequiresTLS(t);
+
     if (
       rpcErrorHasFieldViolation(
         error,
-        smtpUsernameRequiresTLS.field,
-        smtpUsernameRequiresTLS.fieldReason
+        usernameRequiresTLS.field,
+        usernameRequiresTLS.fieldReason
       ) ||
       (input.encryption === "none" &&
         input.username.trim() !== "" &&
         rpcErrorHasFieldViolation(error, "encryption"))
     ) {
       return {
-        fieldErrors: { encryption: t(smtpUsernameRequiresTLS.key) },
+        fieldErrors: { encryption: usernameRequiresTLS.message },
         message: t("errors.validation"),
         ok: false,
       };
     }
 
+    const passwordServerChanged = smtpPasswordServerChanged(t);
+
     if (
       rpcErrorHasFieldViolation(
         error,
-        smtpPasswordServerChanged.field,
-        smtpPasswordServerChanged.fieldReason
+        passwordServerChanged.field,
+        passwordServerChanged.fieldReason
       )
     ) {
       return {
-        fieldErrors: { password: t(smtpPasswordServerChanged.key) },
+        fieldErrors: { password: passwordServerChanged.message },
         message: t("errors.validation"),
         ok: false,
       };
@@ -422,8 +437,7 @@ export const updateTenantEmailSettings = async (
         error,
         t("admin.settings.email.failed"),
         locale,
-        t,
-        smtpSettingsRefusals
+        smtpSettingsRefusals(t)
       ),
       ok: false,
     };
@@ -475,11 +489,11 @@ export const sendTenantSmtpTestEmail = async (
         ? [
             {
               field: "encryption",
-              key: smtpUsernameRequiresTLS.key,
+              message: smtpUsernameRequiresTLS(t).message,
             } satisfies SettingsRefusalCopy,
-            ...smtpTestRefusals,
+            ...smtpTestRefusals(t),
           ]
-        : smtpTestRefusals;
+        : smtpTestRefusals(t);
 
     return {
       message:
@@ -488,7 +502,6 @@ export const sendTenantSmtpTestEmail = async (
           error,
           t("admin.settings.email.failed"),
           locale,
-          t,
           rules
         ),
       ok: false,

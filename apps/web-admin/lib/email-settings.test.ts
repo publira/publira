@@ -19,6 +19,7 @@ import {
 } from "./email-settings";
 import { TEST_EMAIL_RECIPIENT_TYPE_SELF } from "./email-settings-shared";
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import {
   settingsErrorInfo,
   settingsFieldViolation,
@@ -196,7 +197,8 @@ describe("sendTenantSmtpTestEmail", () => {
     [
       "unavailable encryption",
       settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE", Code.InvalidArgument),
-      "admin.errors.secret_encryption_unavailable",
+      (t: AdminMessageAccessor) =>
+        t("admin.errors.secret_encryption_unavailable"),
     ],
     [
       "disabled override",
@@ -205,48 +207,55 @@ describe("sendTenantSmtpTestEmail", () => {
         "",
         Code.FailedPrecondition
       ),
-      "admin.settings.email.test_override_required",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.test_override_required"),
     ],
     [
       "invalid recipient",
       settingsFieldViolation("recipient_email"),
-      "admin.settings.email.test_recipient_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.test_recipient_invalid"),
     ],
     [
       "invalid recipient type",
       settingsFieldViolation("recipient_type"),
-      "admin.settings.email.test_recipient_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.test_recipient_invalid"),
     ],
     [
       "unreadable stored password",
       settingsFieldViolation("password", "SMTP_STORED_PASSWORD_UNAVAILABLE"),
-      "admin.settings.email.stored_password_unavailable",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.stored_password_unavailable"),
     ],
     [
       "saved password for another server",
       settingsFieldViolation("password", "SMTP_PASSWORD_SERVER_CHANGED"),
-      "admin.settings.email.password_server_changed",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.password_server_changed"),
     ],
     [
       "username with unencrypted transport",
       settingsFieldViolation("encryption", "SMTP_USERNAME_REQUIRES_TLS"),
-      "admin.settings.email.username_requires_tls",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.username_requires_tls"),
     ],
     [
       "password without a username",
       settingsFieldViolation("username"),
-      "admin.settings.email.username_required_with_password",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.username_required_with_password"),
     ],
   ] as const)(
     "localizes a refused connection test for %s",
-    async (_name, error, key) => {
+    async (_name, error, message) => {
       mockSendTenantSmtpTestEmail.mockRejectedValueOnce(error);
 
       const t = await getMessagesFor("ja");
 
       await expect(
         sendTenantSmtpTestEmail(smtpTestInput, "ja")
-      ).resolves.toEqual({ message: t(key), ok: false });
+      ).resolves.toEqual({ message: message(t), ok: false });
     }
   );
 });
@@ -366,68 +375,71 @@ describe("updateTenantEmailSettings", () => {
     [
       "unavailable encryption",
       settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
-      "admin.errors.secret_encryption_unavailable",
+      (t: AdminMessageAccessor) =>
+        t("admin.errors.secret_encryption_unavailable"),
     ],
     [
       "stale settings",
       settingsErrorInfo("TENANT_SETTINGS_CHANGED"),
-      "admin.settings.email.save_conflict",
+      (t: AdminMessageAccessor) => t("admin.settings.email.save_conflict"),
     ],
     [
       "missing host",
       settingsFieldViolation("host"),
-      "admin.settings.email.host_required",
+      (t: AdminMessageAccessor) => t("admin.settings.email.host_required"),
     ],
     [
       "invalid port",
       settingsFieldViolation("port"),
-      "admin.settings.email.port_invalid",
+      (t: AdminMessageAccessor) => t("admin.settings.email.port_invalid"),
     ],
     [
       "invalid encryption",
       settingsFieldViolation("encryption"),
-      "admin.settings.email.encryption_invalid",
+      (t: AdminMessageAccessor) => t("admin.settings.email.encryption_invalid"),
     ],
     [
       "invalid from address",
       settingsFieldViolation("from_address"),
-      "admin.settings.email.from_address_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.from_address_invalid"),
     ],
     [
       "invalid reply-to address",
       settingsFieldViolation("reply_to"),
-      "admin.settings.email.reply_to_invalid",
+      (t: AdminMessageAccessor) => t("admin.settings.email.reply_to_invalid"),
     ],
     [
       "invalid password update mode",
       settingsFieldViolation("password_update_mode"),
-      "admin.settings.email.password_update_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.email.password_update_invalid"),
     ],
     [
       "invalid expected revision",
       settingsFieldViolation("expected_revision"),
-      "errors.validation",
+      (t: AdminMessageAccessor) => t("errors.validation"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      "errors.rpc.invalid-argument",
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
     ],
     [
       "unstructured precondition",
       unstructuredSettingsError(Code.FailedPrecondition),
-      "admin.settings.email.failed",
+      (t: AdminMessageAccessor) => t("admin.settings.email.failed"),
     ],
   ] as const)(
     "localizes a refused SMTP settings save for %s",
-    async (_name, error, key) => {
+    async (_name, error, message) => {
       mockUpdateTenantEmailSettings.mockRejectedValueOnce(error);
 
       const t = await getMessagesFor("ja");
 
       await expect(
         updateTenantEmailSettings(smtpSettingsInput, "ja")
-      ).resolves.toEqual({ message: t(key), ok: false });
+      ).resolves.toEqual({ message: message(t), ok: false });
     }
   );
 });

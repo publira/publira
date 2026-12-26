@@ -6,6 +6,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import {
   settingsErrorInfo,
   settingsFieldViolation,
@@ -303,46 +304,51 @@ describe("payment-settings", () => {
     [
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
-      "admin.settings.payment.validation.credentials_required",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.payment.validation.credentials_required"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
-      "admin.settings.payment.validation.credentials_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.payment.validation.credentials_invalid"),
     ],
     [
       "invalid provider",
       settingsFieldViolation("provider"),
-      "admin.settings.payment.validation.provider_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.payment.validation.provider_invalid"),
     ],
     [
       "unsupported currency",
       settingsFieldViolation("currency"),
-      "admin.settings.payment.validation.currency_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.payment.validation.currency_invalid"),
     ],
     [
       "locked currency",
       settingsErrorInfo("TENANT_CURRENCY_LOCKED"),
-      "admin.settings.payment.currency_locked",
+      (t: AdminMessageAccessor) => t("admin.settings.payment.currency_locked"),
     ],
     [
       "unavailable encryption",
       settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
-      "admin.errors.secret_encryption_unavailable",
+      (t: AdminMessageAccessor) =>
+        t("admin.errors.secret_encryption_unavailable"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      "errors.rpc.invalid-argument",
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
     ],
     [
       "unstructured precondition",
       unstructuredSettingsError(Code.FailedPrecondition),
-      "admin.settings.payment.save_failed",
+      (t: AdminMessageAccessor) => t("admin.settings.payment.save_failed"),
     ],
   ] as const)(
     "localizes a refused payment settings save for %s",
-    async (_name, error, key) => {
+    async (_name, error, message) => {
       mockUpsertTenantPaymentProviderApi.mockRejectedValueOnce(error);
 
       const { upsertTenantPaymentProvider } =
@@ -361,7 +367,7 @@ describe("payment-settings", () => {
           },
           "ja"
         )
-      ).resolves.toEqual({ message: t(key), ok: false });
+      ).resolves.toEqual({ message: message(t), ok: false });
     }
   );
 

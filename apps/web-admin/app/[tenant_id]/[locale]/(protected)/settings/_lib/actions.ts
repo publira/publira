@@ -1108,11 +1108,9 @@ export const updateTenantSignUpSettingsAction = async (
   updateTag(tenantSignUpSettingsCacheTag(tenantId));
 
   return {
-    message: t(
-      result.settings.signUpOpen
-        ? "admin.settings.sign_up.saved_open"
-        : "admin.settings.sign_up.saved_closed"
-    ),
+    message: result.settings.signUpOpen
+      ? t("admin.settings.sign_up.saved_open")
+      : t("admin.settings.sign_up.saved_closed"),
     ok: true,
   };
 };

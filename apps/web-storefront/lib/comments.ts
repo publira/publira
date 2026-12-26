@@ -212,10 +212,12 @@ export const listEpisodeComments = async (
       return { ok: true, value: emptyPage };
     }
 
-    return await localizedReadFailure<EpisodeCommentPage>(
+    const t = await getMessagesFor(input.locale);
+
+    return localizedReadFailure<EpisodeCommentPage>(
       error,
       input.locale,
-      "storefront.episode.comments.list_failed"
+      t("storefront.episode.comments.list_failed")
     );
   }
 };

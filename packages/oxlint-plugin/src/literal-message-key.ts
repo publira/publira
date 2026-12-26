@@ -12,11 +12,23 @@ const isSpelledOut = (value: ESTree.JSXAttributeValue): boolean =>
   );
 
 /**
- * A key that is not written out where it is rendered is missed by whatever
+ * A key that is not written out where it is resolved is missed by whatever
  * reads the source for the strings a screen uses.
  */
 export const literalMessageKey = defineRule({
   create: (context) => ({
+    CallExpression: (node) => {
+      const [key] = node.arguments;
+
+      if (
+        node.callee.type === "Identifier" &&
+        node.callee.name === "t" &&
+        key &&
+        !isStringLiteral(key)
+      ) {
+        context.report({ messageId: "key", node: key });
+      }
+    },
     JSXOpeningElement: (node) => {
       if (
         node.name.type !== "JSXIdentifier" ||
@@ -40,10 +52,10 @@ export const literalMessageKey = defineRule({
   meta: {
     docs: {
       description:
-        "Require the `message` of `<Message>` and `<ClientMessage>` to be a string literal.",
+        "Require the catalog key of `<Message>`, `<ClientMessage>`, and `t(…)` to be a string literal.",
     },
     messages: {
-      key: "Spell the catalog key out here, and render one element per branch instead of choosing a key. See apps/AGENTS.md.",
+      key: "Spell the catalog key out here, and choose between resolved messages instead of between keys. See apps/AGENTS.md.",
     },
     type: "problem",
   },

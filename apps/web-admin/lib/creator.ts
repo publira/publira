@@ -45,7 +45,7 @@ import {
 import { episodesCacheTag } from "./episode";
 import { mentionsStorageNotConfigured } from "./image-rejection";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageKey } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { mapReader } from "./reader";
 import { seriesListCacheTag } from "./series";
 import { getAccessToken } from "./session";
@@ -823,22 +823,24 @@ export const unlinkCreatorAccount = async (
  * a linked account is cleared under **Reader accounts** on the same screen,
  * and a royalty statement line is never cleared.
  */
-const CREATOR_DELETION_REFUSALS: readonly {
-  message: AdminMessageKey;
+const creatorDeletionRefusals = (
+  t: AdminMessageAccessor
+): readonly {
+  message: string;
   reason: RpcErrorReason;
   reference?: CreatorDeletionReference;
-}[] = [
+}[] => [
   {
-    message: "admin.creators.delete.refused.credited",
+    message: t("admin.creators.delete.refused.credited"),
     reason: RPC_ERROR_REASON.creatorCredited,
     reference: "credits",
   },
   {
-    message: "admin.creators.delete.refused.on_royalty_statement",
+    message: t("admin.creators.delete.refused.on_royalty_statement"),
     reason: RPC_ERROR_REASON.creatorOnRoyaltyStatement,
   },
   {
-    message: "admin.creators.delete.refused.has_linked_account",
+    message: t("admin.creators.delete.refused.has_linked_account"),
     reason: RPC_ERROR_REASON.creatorHasLinkedAccount,
   },
 ];
@@ -873,13 +875,13 @@ export const deleteCreator = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = CREATOR_DELETION_REFUSALS.find(({ reason }) =>
+    const refusal = creatorDeletionRefusals(t).find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 
     if (refusal) {
       return {
-        message: t(refusal.message),
+        message: refusal.message,
         ok: false,
         reference: refusal.reference,
       };

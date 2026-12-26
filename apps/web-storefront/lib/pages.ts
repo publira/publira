@@ -270,17 +270,21 @@ export const getPublishedPage = async (
     } else if (isMissingResourceRpcError(secondary.error)) {
       return { ok: true, value: null };
     } else {
+      const t = await getMessagesFor(locale);
+
       return localizedReadFailure(
         secondary.error,
         locale,
-        "storefront.pages.read_failed"
+        t("storefront.pages.read_failed")
       );
     }
   } else {
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       primary.error,
       locale,
-      "storefront.pages.read_failed"
+      t("storefront.pages.read_failed")
     );
   }
 

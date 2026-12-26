@@ -26,6 +26,7 @@ import type {
   TenantInboundEmailSettings,
 } from "./inbound-email-settings-shared";
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
@@ -97,27 +98,32 @@ export type InboundEmailProviderResult =
 export const tenantInboundEmailSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "inbound-email-settings");
 
-const inboundEmailSaveRefusals = [
-  secretEncryptionUnavailableCopy,
-  {
-    field: "provider",
-    key: "admin.settings.inbound_email.validation.provider_invalid",
-  },
-  {
-    field: "fields",
-    fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
-    key: "admin.settings.inbound_email.validation.credentials_required",
-  },
-  {
-    field: "fields",
-    fieldReason: RPC_FIELD_VIOLATION_REASON.credentialTooShort,
-    key: "admin.settings.inbound_email.validation.credentials_too_short",
-  },
-  {
-    field: "fields",
-    key: "admin.settings.inbound_email.validation.credentials_invalid",
-  },
-] satisfies readonly SettingsRefusalCopy[];
+const inboundEmailSaveRefusals = (t: AdminMessageAccessor) =>
+  [
+    secretEncryptionUnavailableCopy(t),
+    {
+      field: "provider",
+      message: t("admin.settings.inbound_email.validation.provider_invalid"),
+    },
+    {
+      field: "fields",
+      fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
+      message: t(
+        "admin.settings.inbound_email.validation.credentials_required"
+      ),
+    },
+    {
+      field: "fields",
+      fieldReason: RPC_FIELD_VIOLATION_REASON.credentialTooShort,
+      message: t(
+        "admin.settings.inbound_email.validation.credentials_too_short"
+      ),
+    },
+    {
+      field: "fields",
+      message: t("admin.settings.inbound_email.validation.credentials_invalid"),
+    },
+  ] satisfies readonly SettingsRefusalCopy[];
 
 /**
  * The generated `TenantInboundEmailSettings` fields
@@ -226,8 +232,7 @@ const getTenantInboundEmailSettingsForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.inbound_email.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -292,8 +297,7 @@ export const getTenantInboundEmailReadiness = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.inbound_email.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -338,8 +342,7 @@ const listInboundEmailProvidersForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.inbound_email.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -407,8 +410,7 @@ export const getInboundEmailProvider = async (
         error,
         t("admin.settings.inbound_email.save_failed"),
         locale,
-        t,
-        inboundEmailSaveRefusals
+        inboundEmailSaveRefusals(t)
       ),
       ok: false,
     };
@@ -468,8 +470,7 @@ export const updateTenantInboundEmailSettings = async (
         error,
         t("admin.settings.inbound_email.save_failed"),
         locale,
-        t,
-        inboundEmailSaveRefusals
+        inboundEmailSaveRefusals(t)
       ),
       ok: false,
     };

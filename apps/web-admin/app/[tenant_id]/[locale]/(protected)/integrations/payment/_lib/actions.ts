@@ -40,7 +40,6 @@ import {
 import {
   checkServiceAccountKey,
   MAX_SERVICE_ACCOUNT_KEY_BYTES,
-  SERVICE_ACCOUNT_KEY_TOO_LARGE,
 } from "#lib/service-account-key";
 import {
   tenantStorePaymentSettingsCacheTag,
@@ -510,7 +509,7 @@ const tenantStorePaymentSettingsSchema = async (locale: Locale) => {
       keyId: optionalSecretSchema.transform((value) => value.trim()),
       privateKey: secretKeySchema(keyTooLarge),
       serviceAccountKey: secretKeySchema(
-        t(SERVICE_ACCOUNT_KEY_TOO_LARGE),
+        t("admin.settings.service_account_key.too_large"),
         MAX_SERVICE_ACCOUNT_KEY_BYTES
       ),
       tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
@@ -599,11 +598,11 @@ export const updateTenantStorePaymentSettingsAction = async (
   ]);
 
   if (serviceAccountKey.mode === SECRET_UPDATE_MODE_REPLACE) {
-    const key = checkServiceAccountKey(serviceAccountKey.value);
+    const key = checkServiceAccountKey(serviceAccountKey.value, t);
 
     if (!key.ok) {
       return {
-        fieldErrors: { serviceAccountKey: t(key.message) },
+        fieldErrors: { serviceAccountKey: key.message },
         message: t("errors.validation"),
         ok: false,
       };

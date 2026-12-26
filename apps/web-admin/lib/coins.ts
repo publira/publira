@@ -389,30 +389,34 @@ const refusedSettingsFieldErrors = (
     [
       "coin_unit_amount",
       "coinUnitAmount",
-      "admin.coins.settings.validation.unit_amount_invalid",
+      t("admin.coins.settings.validation.unit_amount_invalid"),
     ],
     [
       "expiry_days",
       "expiryDays",
-      "admin.coins.settings.validation.expiry_days_invalid",
+      t("admin.coins.settings.validation.expiry_days_invalid"),
     ],
     [
       "issuer_name",
       "issuerName",
-      "admin.coins.settings.validation.issuer_name_invalid",
+      t("admin.coins.settings.validation.issuer_name_invalid"),
     ],
     [
       "terms_url",
       "termsUrl",
-      "admin.coins.settings.validation.terms_url_invalid",
+      t("admin.coins.settings.validation.terms_url_invalid"),
     ],
-    ["contact", "contact", "admin.coins.settings.validation.contact_invalid"],
-    ["notice", "notice", "admin.coins.settings.validation.notice_invalid"],
+    [
+      "contact",
+      "contact",
+      t("admin.coins.settings.validation.contact_invalid"),
+    ],
+    ["notice", "notice", t("admin.coins.settings.validation.notice_invalid")],
   ] as const;
 
   for (const [field, key, message] of fields) {
     if (rpcErrorHasFieldViolation(cause, `settings.${field}`)) {
-      fieldErrors[key] = t(message);
+      fieldErrors[key] = message;
     }
   }
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { AdminMessageKey } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 
 /**
  * Mirrors `push.MaxServiceAccountJSONBytes`. A key Google issues is about
@@ -8,9 +8,6 @@ import type { AdminMessageKey } from "./messages";
  * same bound, so both forms refuse the same file.
  */
 export const MAX_SERVICE_ACCOUNT_KEY_BYTES = 16 * 1024;
-
-export const SERVICE_ACCOUNT_KEY_TOO_LARGE: AdminMessageKey =
-  "admin.settings.service_account_key.too_large";
 
 /**
  * The fields of a service account key that `push.ParseServiceAccount` reads,
@@ -26,7 +23,7 @@ const serviceAccountKeySchema = z.object({
 
 export type ServiceAccountKeyCheck =
   | { ok: true; projectId: string }
-  | { ok: false; message: AdminMessageKey };
+  | { ok: false; message: string };
 
 /**
  * What a form can tell about a service account key before a round trip: that
@@ -35,12 +32,16 @@ export type ServiceAccountKeyCheck =
  * same message on both, whether it was chosen as a file or pasted.
  */
 export const checkServiceAccountKey = (
-  json: string
+  json: string,
+  t: AdminMessageAccessor
 ): ServiceAccountKeyCheck => {
   if (
     new TextEncoder().encode(json).byteLength > MAX_SERVICE_ACCOUNT_KEY_BYTES
   ) {
-    return { message: SERVICE_ACCOUNT_KEY_TOO_LARGE, ok: false };
+    return {
+      message: t("admin.settings.service_account_key.too_large"),
+      ok: false,
+    };
   }
 
   let key: unknown;
@@ -49,7 +50,7 @@ export const checkServiceAccountKey = (
     key = JSON.parse(json);
   } catch {
     return {
-      message: "admin.settings.service_account_key.not_json",
+      message: t("admin.settings.service_account_key.not_json"),
       ok: false,
     };
   }
@@ -57,7 +58,7 @@ export const checkServiceAccountKey = (
   // An array or a scalar is valid JSON, but not a key file at all.
   if (!z.object({}).safeParse(key).success) {
     return {
-      message: "admin.settings.service_account_key.not_json",
+      message: t("admin.settings.service_account_key.not_json"),
       ok: false,
     };
   }
@@ -66,7 +67,7 @@ export const checkServiceAccountKey = (
 
   if (!parsed.success) {
     return {
-      message: "admin.settings.service_account_key.not_service_account",
+      message: t("admin.settings.service_account_key.not_service_account"),
       ok: false,
     };
   }

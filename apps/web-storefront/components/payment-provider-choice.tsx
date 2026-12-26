@@ -6,7 +6,7 @@ import { createContext, use, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { useClientMessages } from "#components/client-message";
-import type { StorefrontClientMessageKey } from "#lib/messages";
+import type { StorefrontClientMessageAccessor } from "#lib/messages";
 import type { PaymentProviderOption } from "#lib/payment-providers";
 import { useWebStorage, writeWebStorage } from "#lib/web-storage";
 
@@ -80,26 +80,29 @@ const PaymentProviderChoiceRoot = ({
  * this site does not know, such as one an operator added in a fork, is named
  * alone.
  */
-const providerMethodsKey = (id: string): StorefrontClientMessageKey | null => {
+const providerMethods = (
+  id: string,
+  t: StorefrontClientMessageAccessor
+): string | undefined => {
   switch (id) {
     case "paidy": {
-      return "storefront.payment_provider.methods.paidy";
+      return t("storefront.payment_provider.methods.paidy");
     }
 
     case "payjp": {
-      return "storefront.payment_provider.methods.payjp";
+      return t("storefront.payment_provider.methods.payjp");
     }
 
     case "paypay": {
-      return "storefront.payment_provider.methods.paypay";
+      return t("storefront.payment_provider.methods.paypay");
     }
 
     case "stripe": {
-      return "storefront.payment_provider.methods.stripe";
+      return t("storefront.payment_provider.methods.stripe");
     }
 
     default: {
-      return null;
+      return undefined;
     }
   }
 };
@@ -116,15 +119,11 @@ const ProviderOptions = ({
       <Field.Label>{t("storefront.payment_provider.label")}</Field.Label>
       <Field.Content>
         <RadioGroup
-          items={providers.map(({ displayName, id }) => {
-            const methods = providerMethodsKey(id);
-
-            return {
-              description: methods ? t(methods) : undefined,
-              label: displayName,
-              value: id,
-            };
-          })}
+          items={providers.map(({ displayName, id }) => ({
+            description: providerMethods(id, t),
+            label: displayName,
+            value: id,
+          }))}
           onValueChange={(id) => choose(id)}
           value={chosen}
         />

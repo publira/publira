@@ -91,7 +91,7 @@ export const EpisodeReactionControl = async ({
               <EpisodeReaction.NameIdle>
                 <Message message="storefront.episode.reaction.login_aria" />
               </EpisodeReaction.NameIdle>
-              <EpisodeReaction.NameReaders message="storefront.episode.reaction.count_aria" />
+              <EpisodeReaction.NameReaders />
             </EpisodeReaction.Name>
             <EpisodeReaction.Heart />
             <EpisodeReaction.Count />
@@ -126,11 +126,11 @@ export const EpisodeReactionControl = async ({
               <EpisodeReaction.NameIdle>
                 <Message message="storefront.episode.reaction.press_aria" />
               </EpisodeReaction.NameIdle>
-              <EpisodeReaction.NameProgress message="storefront.episode.reaction.press_progress_aria" />
+              <EpisodeReaction.NameProgress />
               <EpisodeReaction.NameDone>
                 <Message message="storefront.episode.reaction.max_aria" />
               </EpisodeReaction.NameDone>
-              <EpisodeReaction.NameReaders message="storefront.episode.reaction.count_aria" />
+              <EpisodeReaction.NameReaders />
             </EpisodeReaction.Name>
             <EpisodeReaction.Heart />
             <EpisodeReaction.Count />

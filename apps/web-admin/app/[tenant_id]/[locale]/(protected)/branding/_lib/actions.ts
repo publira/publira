@@ -24,7 +24,7 @@ import {
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredTrimmedString } from "#lib/form-schemas";
 import { imageUploadFileSchema } from "#lib/image-upload";
-import type { AdminMessageKey } from "#lib/messages";
+import type { AdminMessageAccessor } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
 import { tenantSiteCacheTag } from "#lib/public-api";
 import {
@@ -117,42 +117,54 @@ const tenantThemeSchema = async (locale: Locale) => {
 };
 
 /** The label of each color's field on the form, by which a contrast error names it. */
-const THEME_COLOR_LABEL_KEYS = {
-  accentColor: "admin.settings.theme.colors.accent.label",
-  accentForegroundColor: "admin.settings.theme.colors.accent_foreground.label",
-  backgroundColor: "admin.settings.theme.colors.background.label",
-  borderColor: "admin.settings.theme.colors.border.label",
-  cardColor: "admin.settings.theme.colors.card.label",
-  cardForegroundColor: "admin.settings.theme.colors.card_foreground.label",
-  destructiveColor: "admin.settings.theme.colors.destructive.label",
-  destructiveForegroundColor:
-    "admin.settings.theme.colors.destructive_foreground.label",
-  foregroundColor: "admin.settings.theme.colors.foreground.label",
-  infoColor: "admin.settings.theme.colors.info.label",
-  infoForegroundColor: "admin.settings.theme.colors.info_foreground.label",
-  inputColor: "admin.settings.theme.colors.input.label",
-  mutedColor: "admin.settings.theme.colors.muted.label",
-  mutedForegroundColor: "admin.settings.theme.colors.muted_foreground.label",
-  popoverColor: "admin.settings.theme.colors.popover.label",
-  popoverForegroundColor:
-    "admin.settings.theme.colors.popover_foreground.label",
-  primaryColor: "admin.settings.theme.colors.primary.label",
-  primaryForegroundColor:
-    "admin.settings.theme.colors.primary_foreground.label",
-  ringColor: "admin.settings.theme.colors.ring.label",
-  secondaryColor: "admin.settings.theme.colors.secondary.label",
-  secondaryForegroundColor:
-    "admin.settings.theme.colors.secondary_foreground.label",
-  successColor: "admin.settings.theme.colors.success.label",
-  successForegroundColor:
-    "admin.settings.theme.colors.success_foreground.label",
-  surfaceColor: "admin.settings.theme.colors.surface.label",
-  surfaceForegroundColor:
-    "admin.settings.theme.colors.surface_foreground.label",
-  warningColor: "admin.settings.theme.colors.warning.label",
-  warningForegroundColor:
-    "admin.settings.theme.colors.warning_foreground.label",
-} as const satisfies Record<keyof TenantThemeColors, AdminMessageKey>;
+const themeColorLabels = (t: AdminMessageAccessor) =>
+  ({
+    accentColor: t("admin.settings.theme.colors.accent.label"),
+    accentForegroundColor: t(
+      "admin.settings.theme.colors.accent_foreground.label"
+    ),
+    backgroundColor: t("admin.settings.theme.colors.background.label"),
+    borderColor: t("admin.settings.theme.colors.border.label"),
+    cardColor: t("admin.settings.theme.colors.card.label"),
+    cardForegroundColor: t("admin.settings.theme.colors.card_foreground.label"),
+    destructiveColor: t("admin.settings.theme.colors.destructive.label"),
+    destructiveForegroundColor: t(
+      "admin.settings.theme.colors.destructive_foreground.label"
+    ),
+    foregroundColor: t("admin.settings.theme.colors.foreground.label"),
+    infoColor: t("admin.settings.theme.colors.info.label"),
+    infoForegroundColor: t("admin.settings.theme.colors.info_foreground.label"),
+    inputColor: t("admin.settings.theme.colors.input.label"),
+    mutedColor: t("admin.settings.theme.colors.muted.label"),
+    mutedForegroundColor: t(
+      "admin.settings.theme.colors.muted_foreground.label"
+    ),
+    popoverColor: t("admin.settings.theme.colors.popover.label"),
+    popoverForegroundColor: t(
+      "admin.settings.theme.colors.popover_foreground.label"
+    ),
+    primaryColor: t("admin.settings.theme.colors.primary.label"),
+    primaryForegroundColor: t(
+      "admin.settings.theme.colors.primary_foreground.label"
+    ),
+    ringColor: t("admin.settings.theme.colors.ring.label"),
+    secondaryColor: t("admin.settings.theme.colors.secondary.label"),
+    secondaryForegroundColor: t(
+      "admin.settings.theme.colors.secondary_foreground.label"
+    ),
+    successColor: t("admin.settings.theme.colors.success.label"),
+    successForegroundColor: t(
+      "admin.settings.theme.colors.success_foreground.label"
+    ),
+    surfaceColor: t("admin.settings.theme.colors.surface.label"),
+    surfaceForegroundColor: t(
+      "admin.settings.theme.colors.surface_foreground.label"
+    ),
+    warningColor: t("admin.settings.theme.colors.warning.label"),
+    warningForegroundColor: t(
+      "admin.settings.theme.colors.warning_foreground.label"
+    ),
+  }) satisfies Record<keyof TenantThemeColors, string>;
 
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantIconSchema = async (locale: Locale) => {
@@ -305,6 +317,7 @@ const mapThemeContrastFieldErrors = async (
   locale: Locale
 ): Promise<ThemeSettingsFieldErrors> => {
   const t = await getMessagesFor(locale);
+  const colorLabels = themeColorLabels(t);
 
   const fieldErrors: ThemeSettingsFieldErrors = {};
 
@@ -314,8 +327,8 @@ const mapThemeContrastFieldErrors = async (
   for (const issue of issues) {
     const message = t("admin.settings.theme.validation.contrast", {
       actual: issue.ratio,
-      background: t(THEME_COLOR_LABEL_KEYS[issue.background]),
-      foreground: t(THEME_COLOR_LABEL_KEYS[issue.foreground]),
+      background: colorLabels[issue.background],
+      foreground: colorLabels[issue.foreground],
       minimum: THEME_TEXT_CONTRAST_MIN_RATIO,
     });
 

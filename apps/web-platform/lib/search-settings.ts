@@ -30,7 +30,6 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { getLocale, getPlatformLocale } from "./locale";
-import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import type {
@@ -450,14 +449,13 @@ interface SearchSettingsWriteFailure {
 const writeFailure = async (
   cause: unknown,
   locale: Locale,
-  fallbackKey: PlatformMessageKey,
+  fallback: string,
   analysisFields: readonly string[] = ["analysis"]
 ): Promise<SearchSettingsWriteFailure> => {
   rethrowReauthenticationRequiredRpcError(cause);
   rethrowUnauthenticatedRpcError(cause);
   rethrowUnclassifiedRpcError(cause);
   const t = await getMessagesFor(locale);
-  const fallback = t(fallbackKey);
 
   const failure: SearchSettingsWriteFailure = {
     message: await platformSettingsFailureMessage(cause, locale, fallback, {
@@ -593,6 +591,8 @@ export const updatePlatformSearchSettings = async (
 
     return { ok: true, settings: toPlatformSearchSettings(response.settings) };
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     // The form keeps the stored credential only as it was saved, and the
     // server keeps the password only for the URL it was saved for, so a kept
     // password refused is one saved for another URL.
@@ -600,8 +600,6 @@ export const updatePlatformSearchSettings = async (
       input.passwordUpdateMode === SECRET_UPDATE_MODE_UNCHANGED &&
       rpcErrorHasFieldViolation(error, "password")
     ) {
-      const t = await getMessagesFor(locale);
-
       return {
         fieldErrors: {
           password: t("platform.search.credentials.password_url_changed"),
@@ -611,7 +609,7 @@ export const updatePlatformSearchSettings = async (
       };
     }
 
-    return writeFailure(error, locale, "platform.search.save_failed", [
+    return writeFailure(error, locale, t("platform.search.save_failed"), [
       "analysis",
       ...(input.localeAnalyses ?? []).map(
         (_, index) => `locale_analyses[${index}].analysis`
@@ -651,6 +649,8 @@ export const testPlatformSearchConnection = async (
 
     return { ok: true, result: await toTestResult(response, locale) };
   } catch (error) {
-    return writeFailure(error, locale, "platform.search.test.failed");
+    const t = await getMessagesFor(locale);
+
+    return writeFailure(error, locale, t("platform.search.test.failed"));
   }
 };

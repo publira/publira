@@ -10,6 +10,7 @@ import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { readerAccessCacheTag } from "./catalog";
+import { getMessagesFor } from "./messages";
 import { localizedReadFailure } from "./read-failure";
 
 /**
@@ -72,10 +73,12 @@ export const getMyWaitFreeTicketState = async (
       return { ok: true, value: null };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.episode.gate.wait_free_state_failed"
+      t("storefront.episode.gate.wait_free_state_failed")
     );
   }
 

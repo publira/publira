@@ -28,7 +28,6 @@ import { applyOutsideChangeCacheLife } from "./cached-read";
 import { toPublicComment } from "./comments";
 import type { EpisodeCommentItem } from "./comments";
 import { getMessagesFor } from "./messages";
-import type { StorefrontMessageKey } from "./messages";
 import { resolveAccessToken } from "./session";
 
 /** An Author the signed-in reader's account is linked to. */
@@ -187,21 +186,19 @@ const signInRequired = async (
  * error nothing classifies is carried out as `unexpected` for
  * {@link settle} to throw.
  */
-const readFailure = async (
+const readFailure = (
   cause: unknown,
   locale: Locale,
-  key: StorefrontMessageKey
-): Promise<CachedCreatorPageRead<never>> => {
+  fallback: string
+): CachedCreatorPageRead<never> => {
   dropFailedCacheEntry();
 
   if (isRefusal(cause)) {
     return { missing: true, ok: false, unexpected: false };
   }
 
-  const t = await getMessagesFor(locale);
-
   return {
-    message: rpcErrorMessage(cause, t(key), { locale }),
+    message: rpcErrorMessage(cause, fallback, { locale }),
     missing: false,
     ok: false,
     requiresSignIn: isRpcError(cause, Code.Unauthenticated),
@@ -412,7 +409,9 @@ const readMyCreators = async (
       },
     };
   } catch (error) {
-    return readFailure(error, locale, "storefront.my_creator.load_failed");
+    const t = await getMessagesFor(locale);
+
+    return readFailure(error, locale, t("storefront.my_creator.load_failed"));
   }
 };
 
@@ -473,7 +472,9 @@ const readMyCreatorStats = async (
       },
     };
   } catch (error) {
-    return readFailure(error, locale, "storefront.my_creator.stats_failed");
+    const t = await getMessagesFor(locale);
+
+    return readFailure(error, locale, t("storefront.my_creator.stats_failed"));
   }
 };
 
@@ -522,10 +523,12 @@ const readMyCreatorStatements = async (
       },
     };
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     return readFailure(
       error,
       locale,
-      "storefront.my_creator.statements_failed"
+      t("storefront.my_creator.statements_failed")
     );
   }
 };
@@ -584,7 +587,13 @@ const readMyCreatorStatement = async (
       },
     };
   } catch (error) {
-    return readFailure(error, locale, "storefront.my_creator.statement_failed");
+    const t = await getMessagesFor(locale);
+
+    return readFailure(
+      error,
+      locale,
+      t("storefront.my_creator.statement_failed")
+    );
   }
 };
 
@@ -652,10 +661,12 @@ const readMyCreatorComments = async (
       },
     };
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     return readFailure(
       error,
       locale,
-      "storefront.my_creator.comments.load_failed"
+      t("storefront.my_creator.comments.load_failed")
     );
   }
 };

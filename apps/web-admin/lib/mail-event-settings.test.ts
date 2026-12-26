@@ -8,6 +8,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import {
   settingsErrorInfo,
   settingsFieldViolation,
@@ -315,46 +316,52 @@ describe("mail-event-settings", () => {
     [
       "missing credentials",
       settingsFieldViolation("fields", "CREDENTIAL_REQUIRED"),
-      "admin.settings.mail_events.validation.credentials_required",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.mail_events.validation.credentials_required"),
     ],
     [
       "short credentials",
       settingsFieldViolation("fields", "CREDENTIAL_TOO_SHORT"),
-      "admin.settings.mail_events.validation.credentials_too_short",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.mail_events.validation.credentials_too_short"),
     ],
     [
       "invalid credentials",
       settingsFieldViolation("fields"),
-      "admin.settings.mail_events.validation.credentials_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.mail_events.validation.credentials_invalid"),
     ],
     [
       "invalid provider",
       settingsFieldViolation("provider"),
-      "admin.settings.mail_events.validation.provider_invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.mail_events.validation.provider_invalid"),
     ],
     [
       "a revision another save moved past",
       settingsErrorInfo("TENANT_SETTINGS_CHANGED"),
-      "admin.settings.mail_events.save_conflict",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.mail_events.save_conflict"),
     ],
     [
       "unavailable encryption",
       settingsErrorInfo("SECRET_ENCRYPTION_UNAVAILABLE"),
-      "admin.errors.secret_encryption_unavailable",
+      (t: AdminMessageAccessor) =>
+        t("admin.errors.secret_encryption_unavailable"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      "errors.rpc.invalid-argument",
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
     ],
     [
       "unstructured precondition",
       unstructuredSettingsError(Code.FailedPrecondition),
-      "admin.settings.mail_events.save_failed",
+      (t: AdminMessageAccessor) => t("admin.settings.mail_events.save_failed"),
     ],
   ] as const)(
     "localizes a refused mail event settings save for %s",
-    async (_name, error, key) => {
+    async (_name, error, message) => {
       mockUpdateTenantMailEventSettingsApi.mockRejectedValueOnce(error);
 
       const { updateTenantMailEventSettings } =
@@ -364,7 +371,7 @@ describe("mail-event-settings", () => {
 
       await expect(
         updateTenantMailEventSettings(updateInput, "ja")
-      ).resolves.toEqual({ message: t(key), ok: false });
+      ).resolves.toEqual({ message: message(t), ok: false });
     }
   );
 });

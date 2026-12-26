@@ -98,20 +98,32 @@ export const platformSettingsCacheTag = "platform:settings";
  * refused because the settings row moved on. A read has no such category, so it
  * passes none.
  */
-const parseErrorMessage = (
+const parseErrorMessage = async (
   cause: unknown,
   fallback: string,
   locale: Locale,
   conflictMessage?: string
-): Promise<string> =>
-  platformSettingsFailureMessage(cause, locale, fallback, {
+): Promise<string> => {
+  const t = await getMessagesFor(locale);
+
+  return platformSettingsFailureMessage(cause, locale, fallback, {
     fields: [
-      { field: "default_timezone", key: "platform.settings.timezone_invalid" },
-      { field: "default_locale", key: "platform.settings.locale_required" },
-      { field: "default_currency", key: "platform.settings.currency_invalid" },
+      {
+        field: "default_timezone",
+        message: t("platform.settings.timezone_invalid"),
+      },
+      {
+        field: "default_locale",
+        message: t("platform.settings.locale_required"),
+      },
+      {
+        field: "default_currency",
+        message: t("platform.settings.currency_invalid"),
+      },
     ],
     preconditionMessage: conflictMessage,
   });
+};
 
 const getPlatformSettingsForLocale = async (
   locale: Locale
@@ -410,7 +422,7 @@ export const updatePlatformDefaultLocale = async (
           fields: [
             {
               field: "default_locale",
-              key: "platform.settings.locale_required",
+              message: t("platform.settings.locale_required"),
             },
           ],
           preconditionMessage: t("platform.settings.save_conflict"),
@@ -495,7 +507,7 @@ export const updatePlatformDefaultCurrency = async (
           fields: [
             {
               field: "default_currency",
-              key: "platform.settings.currency_invalid",
+              message: t("platform.settings.currency_invalid"),
             },
           ],
           preconditionMessage: t("platform.settings.currency_save_conflict"),
@@ -575,7 +587,7 @@ export const updatePlatformHelpLinkPolicy = async (
         fields: [
           {
             field: HELP_LINK_CUSTOM_BASE_URL_VIOLATION,
-            key: "platform.help_links.custom_base_url_invalid",
+            message: t("platform.help_links.custom_base_url_invalid"),
           },
           { field: "help_link_policy.mode" },
         ],

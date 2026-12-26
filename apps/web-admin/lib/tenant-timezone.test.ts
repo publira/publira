@@ -2,6 +2,7 @@ import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import {
   settingsFieldViolation,
   unstructuredSettingsError,
@@ -106,14 +107,15 @@ describe("tenant-timezone", () => {
     [
       "a time zone field violation",
       settingsFieldViolation("timezone"),
-      "admin.settings.timezone.validation.invalid",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.timezone.validation.invalid"),
     ],
     [
       "an unstructured validation error",
       unstructuredSettingsError(Code.InvalidArgument),
-      "errors.rpc.invalid-argument",
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
     ],
-  ] as const)("localizes %s", async (_name, error, key) => {
+  ] as const)("localizes %s", async (_name, error, message) => {
     mockUpdateTenantTimezoneApi.mockRejectedValueOnce(error);
 
     const { updateTenantTimezone } = await import("./tenant-timezone");
@@ -125,7 +127,7 @@ describe("tenant-timezone", () => {
         { tenantId: "TENANT001", timezone: "Asia/Nowhere" },
         "ja"
       )
-    ).resolves.toEqual({ message: t(key), ok: false });
+    ).resolves.toEqual({ message: message(t), ok: false });
   });
 
   it("returns the shared permission error message without the permission", async () => {

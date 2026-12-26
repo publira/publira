@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "#lib/messages";
+import type { StorefrontMessageAccessor } from "#lib/messages";
 
 const {
   mockAssertSameOrigin,
@@ -111,23 +112,34 @@ describe("verifyMfaAction", () => {
     [
       "authenticator",
       "invalid_code",
-      "storefront.auth.two_step.errors.invalid_code",
+      (t: StorefrontMessageAccessor) =>
+        t("storefront.auth.two_step.errors.invalid_code"),
     ],
     [
       "recovery",
       "invalid_code",
-      "storefront.auth.two_step.errors.invalid_recovery_code",
+      (t: StorefrontMessageAccessor) =>
+        t("storefront.auth.two_step.errors.invalid_recovery_code"),
     ],
-    ["authenticator", "locked", "storefront.auth.two_step.errors.locked"],
-    ["recovery", "rate_limited", "errors.rpc.rate-limited"],
+    [
+      "authenticator",
+      "locked",
+      (t: StorefrontMessageAccessor) =>
+        t("storefront.auth.two_step.errors.locked"),
+    ],
+    [
+      "recovery",
+      "rate_limited",
+      (t: StorefrontMessageAccessor) => t("errors.rpc.rate-limited"),
+    ],
   ] as const)(
     "stays on the %s form with what it says about a refused code (%s)",
-    async (method, refusal, key) => {
+    async (method, refusal, message) => {
       mockVerifyMfaPublic.mockResolvedValueOnce({ kind: "refused", refusal });
       const t = await getMessagesFor("en");
 
       await expect(verify(codeFormData("000000", method))).resolves.toEqual({
-        message: t(key),
+        message: message(t),
         ok: false,
       });
       expect(mockWritePublicSessionCookie).not.toHaveBeenCalled();
