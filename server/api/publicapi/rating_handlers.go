@@ -15,7 +15,6 @@ import (
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
-	"github.com/publira/publira/server/internal/tenantconn"
 )
 
 const (
@@ -28,21 +27,6 @@ const (
 	episodeRatingModeSingle   = "single"
 	episodeRatingModeMultiple = "multiple"
 )
-
-// scopeRatingUser applies the member half of the episode_ratings policy to the
-// request connection, so the reader writes and reads their own ratings and sees
-// nobody else's. A handler called directly, outside the interceptor that
-// borrows it, has no request connection to scope.
-func (s *apiServer) scopeRatingUser(ctx context.Context, userID uuid.UUID) error {
-	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
-	if !ok {
-		return nil
-	}
-	if err := tenantconn.SetUser(ctx, conn, userID); err != nil {
-		return s.internalDBError(ctx, "failed to set rating member context", err, "user_id", userID.String())
-	}
-	return nil
-}
 
 // resolveRatingEpisode starts every RPC in this file from the public catalog
 // query, the way the follow target does: a foreign, unpublished, or missing
@@ -184,7 +168,7 @@ func (s *apiServer) GetMyEpisodeRating(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeRatingUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "rating"); err != nil {
 		return nil, err
 	}
 	row, err := s.resolveRatingEpisode(ctx, tenant.ID, surface, req.EpisodeId)
@@ -244,7 +228,7 @@ func (s *apiServer) GetMySeriesRating(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeRatingUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "rating"); err != nil {
 		return nil, err
 	}
 	requestedSeriesID, err := requestRecordID("series_id", req.SeriesId)
@@ -299,7 +283,7 @@ func (s *apiServer) RateEpisode(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeRatingUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "rating"); err != nil {
 		return nil, err
 	}
 	row, err := s.resolveRatingEpisode(ctx, tenant.ID, surface, req.EpisodeId)

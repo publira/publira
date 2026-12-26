@@ -50,7 +50,7 @@ func (s *apiServer) ProcessAppStoreNotification(
 	}
 	notification, err := s.stores.appStoreVerifier.VerifyNotification(body.SignedPayload)
 	if err != nil {
-		s.logger.WarnContext(ctx, "App Store notification does not verify", "tenant_id", tenant.ID, "error", err)
+		s.logger.WarnContext(ctx, "App Store notification does not verify", "tenant_id", tenant.ID.String(), "error", err)
 		return nil, appStoreNotificationRefusal(err)
 	}
 
@@ -62,12 +62,12 @@ func (s *apiServer) ProcessAppStoreNotification(
 		return nil, s.internalDBError(ctx, "failed to get tenant config", err, "tenant_id", tenant.ID.String())
 	}
 	if !config.IosBundleIdentifier.Valid || config.IosBundleIdentifier.String == "" {
-		s.logger.WarnContext(ctx, "App Store notification for a tenant with no iOS app", "tenant_id", tenant.ID)
+		s.logger.WarnContext(ctx, "App Store notification for a tenant with no iOS app", "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "the tenant has no iOS app")
 	}
 	bundleIdentifier := config.IosBundleIdentifier.String
 	if notification.Data.BundleID != bundleIdentifier {
-		s.logger.WarnContext(ctx, "App Store notification names another app", "tenant_id", tenant.ID, "notification_uuid", notification.NotificationUUID)
+		s.logger.WarnContext(ctx, "App Store notification names another app", "tenant_id", tenant.ID.String(), "notification_uuid", notification.NotificationUUID)
 		return nil, connect.NewError(connect.CodeInvalidArgument, "the App Store notification names another app")
 	}
 
@@ -77,7 +77,7 @@ func (s *apiServer) ProcessAppStoreNotification(
 	}
 	transaction, err := s.stores.appStoreVerifier.VerifyTransaction(notification.Data.SignedTransactionInfo)
 	if err != nil {
-		s.logger.WarnContext(ctx, "App Store notification carries a transaction that does not verify", "tenant_id", tenant.ID, "notification_uuid", notification.NotificationUUID, "error", err)
+		s.logger.WarnContext(ctx, "App Store notification carries a transaction that does not verify", "tenant_id", tenant.ID.String(), "notification_uuid", notification.NotificationUUID, "error", err)
 		return nil, appStoreNotificationRefusal(err)
 	}
 	if transaction.BundleID != bundleIdentifier {
@@ -114,7 +114,7 @@ func (s *apiServer) ProcessAppStoreNotification(
 		return nil, s.internalDBError(ctx, "failed to commit an App Store refund", err, "tenant_id", tenant.ID.String(), "notification_uuid", notification.NotificationUUID)
 	}
 	s.logger.InfoContext(ctx, "recorded an App Store refund",
-		"tenant_id", tenant.ID,
+		"tenant_id", tenant.ID.String(),
 		"notification_uuid", notification.NotificationUUID,
 		"notification_type", notification.NotificationType,
 		"held_for_purchase", !applied,
@@ -153,7 +153,7 @@ func (s *apiServer) ProcessGooglePlayNotification(
 		return nil, s.internalDBError(ctx, "failed to get tenant config", err, "tenant_id", tenant.ID.String())
 	}
 	if !config.AndroidApplicationID.Valid || config.AndroidApplicationID.String == "" {
-		s.logger.WarnContext(ctx, "Google Play notification for a tenant with no Android app", "tenant_id", tenant.ID)
+		s.logger.WarnContext(ctx, "Google Play notification for a tenant with no Android app", "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "the tenant has no Android app")
 	}
 	play, err := queries.GetTenantGooglePlayConfigByTenantID(ctx, tenant.ID)
@@ -161,7 +161,7 @@ func (s *apiServer) ProcessGooglePlayNotification(
 		return nil, s.internalDBError(ctx, "failed to get the Google Play settings", err, "tenant_id", tenant.ID.String())
 	}
 	if !play.ServiceAccountEmail.Valid || play.ServiceAccountEmail.String == "" {
-		s.logger.WarnContext(ctx, "Google Play notification for a tenant with no service account", "tenant_id", tenant.ID)
+		s.logger.WarnContext(ctx, "Google Play notification for a tenant with no service account", "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "the tenant has no Google Play service account")
 	}
 	site, err := s.tenantURLScheme.Site(tenant)
@@ -178,24 +178,24 @@ func (s *apiServer) ProcessGooglePlayNotification(
 	err = s.stores.googlePlayPush.VerifyPush(ctx, headers.Get("Authorization"), site.String()+googlePlayNotificationPath, play.ServiceAccountEmail.String)
 	switch {
 	case errors.Is(err, googleplay.ErrInvalidPushToken):
-		s.logger.WarnContext(ctx, "Google Play notification does not verify", "tenant_id", tenant.ID, "error", err)
+		s.logger.WarnContext(ctx, "Google Play notification does not verify", "tenant_id", tenant.ID.String(), "error", err)
 		return nil, rpcerrors.NewErrorInfoError(connect.CodeUnauthenticated, errors.New("the Google Play notification does not verify"), rpcerrors.ReasonGooglePlayNotificationInvalidPush)
 	case err != nil:
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, err
 		}
-		s.logger.WarnContext(ctx, "Google's keys could not be read to verify a Google Play notification", "tenant_id", tenant.ID, "error", err)
+		s.logger.WarnContext(ctx, "Google's keys could not be read to verify a Google Play notification", "tenant_id", tenant.ID.String(), "error", err)
 		return nil, connect.NewError(connect.CodeUnavailable, "the Google Play notification cannot be verified now")
 	}
 
 	push, err := googleplay.ParsePush(req.Payload)
 	if err != nil {
-		s.logger.WarnContext(ctx, "malformed Google Play notification", "tenant_id", tenant.ID, "error", err)
+		s.logger.WarnContext(ctx, "malformed Google Play notification", "tenant_id", tenant.ID.String(), "error", err)
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid Google Play notification payload")
 	}
 	notification := push.Notification
 	if notification.PackageName != config.AndroidApplicationID.String {
-		s.logger.WarnContext(ctx, "Google Play notification names another app", "tenant_id", tenant.ID, "message_id", push.MessageID)
+		s.logger.WarnContext(ctx, "Google Play notification names another app", "tenant_id", tenant.ID.String(), "message_id", push.MessageID)
 		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("the Google Play notification names another app"), rpcerrors.ReasonGooglePlayNotificationOtherApp)
 	}
 
@@ -241,7 +241,7 @@ func (s *apiServer) recordGooglePlayRefund(ctx context.Context, tenantID uuid.UU
 	if err := tx.Commit(); err != nil {
 		return s.internalDBError(ctx, "failed to commit a Google Play refund", err, "tenant_id", tenantID.String(), "message_id", messageID)
 	}
-	s.logger.InfoContext(ctx, "recorded a Google Play refund", "tenant_id", tenantID, "message_id", messageID, "held_for_purchase", !applied)
+	s.logger.InfoContext(ctx, "recorded a Google Play refund", "tenant_id", tenantID.String(), "message_id", messageID, "held_for_purchase", !applied)
 	return nil
 }
 
@@ -252,7 +252,7 @@ func (s *apiServer) followStoreSubscription(ctx context.Context, tenantID uuid.U
 	_, err := s.recordStoreSubscription(ctx, tenantID, uuid.NullUUID{}, provider, subscriptionID, verify, predecessor)
 	if errors.Is(err, errStoreSubscriptionUnclaimed) {
 		s.logger.WarnContext(ctx, "a store notified about a subscription no reader has claimed",
-			append([]any{"tenant_id", tenantID, "store", provider}, attrs...)...)
+			append([]any{"tenant_id", tenantID.String(), "store", provider}, attrs...)...)
 		return nil
 	}
 	return err

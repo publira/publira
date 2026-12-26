@@ -49,7 +49,7 @@ func (s *apiServer) ListMyFollowUpdates(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeFollowUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "follow"); err != nil {
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultFollowUpdatePageSize, maxFollowUpdatePageSize)

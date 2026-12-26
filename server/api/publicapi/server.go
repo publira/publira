@@ -214,6 +214,22 @@ func (s *apiServer) queriesFor(ctx context.Context) Querier {
 	return s.queries
 }
 
+// scopeReaderUser applies the member half of the policies that guard what a
+// reader keeps for themselves to the request connection, so the handler reads
+// and writes that reader's own rows and nobody else's. purpose names, in the
+// log, what the handler is scoping for. A handler called directly, outside the
+// interceptor that borrows it, has no request connection to scope.
+func (s *apiServer) scopeReaderUser(ctx context.Context, userID uuid.UUID, purpose string) error {
+	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
+	if !ok {
+		return nil
+	}
+	if err := tenantconn.SetUser(ctx, conn, userID); err != nil {
+		return s.internalDBError(ctx, "failed to set reader member context", err, "purpose", purpose, "user_id", userID.String())
+	}
+	return nil
+}
+
 // beginTenantTx starts a transaction on the request's tenant-scoped connection.
 // There is no fallback to s.db.BeginTx: that path borrows a different pool
 // connection that has never set app.current_tenant_id, and would leave RLS.

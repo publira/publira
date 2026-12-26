@@ -91,7 +91,7 @@ func (s *apiServer) StartEpisodeCheckout(
 	}
 	origin, err := s.tenantURLScheme.Site(tenant)
 	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID)
+		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
 	if err != nil {
@@ -827,10 +827,10 @@ func (s *apiServer) ProcessPaymentWebhook(
 	event, err := provider.ParseNotification(ctx, req.Payload, headers, credentials)
 	switch {
 	case errors.Is(err, paymentprovider.ErrInvalidSignature):
-		s.logger.WarnContext(ctx, "invalid payment webhook signature", "tenant_id", tenant.ID, "provider", providerID)
+		s.logger.WarnContext(ctx, "invalid payment webhook signature", "tenant_id", tenant.ID.String(), "provider", providerID)
 		return nil, rpcerrors.NewErrorInfoError(connect.CodeUnauthenticated, errors.New("invalid payment webhook signature"), rpcerrors.ReasonPaymentWebhookInvalidSignature)
 	case errors.Is(err, paymentprovider.ErrMalformedNotification):
-		s.logger.WarnContext(ctx, "malformed payment webhook", "tenant_id", tenant.ID, "provider", providerID, "error", err)
+		s.logger.WarnContext(ctx, "malformed payment webhook", "tenant_id", tenant.ID.String(), "provider", providerID, "error", err)
 		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("invalid payment webhook"), rpcerrors.ReasonPaymentWebhookMalformedNotification)
 	case err != nil:
 		return nil, s.internalError(ctx, "payment webhook could not be processed", err, "tenant_id", tenant.ID.String(), "provider", providerID)
@@ -989,7 +989,7 @@ func (s *apiServer) recordCompletedCheckout(
 		// took the price the checkout charged, or it is not that checkout's.
 		if event.AmountPaid != purchase.Price {
 			s.logger.WarnContext(ctx, "a stored checkout was paid an amount other than its price",
-				"tenant_id", tenantID,
+				"tenant_id", tenantID.String(),
 				"provider", provider.Declaration().ID,
 				"event_id", event.ID,
 				"checkout_id", event.CheckoutID,
@@ -1013,7 +1013,7 @@ func (s *apiServer) recordCompletedCheckout(
 	}
 	if event.Purchase.Currency != currency {
 		s.logger.WarnContext(ctx, "a completed checkout was paid in a currency other than the tenant's",
-			"tenant_id", tenantID,
+			"tenant_id", tenantID.String(),
 			"event_id", event.ID,
 			"checkout_id", event.CheckoutID,
 			"checkout_currency", event.Purchase.Currency,
@@ -1123,7 +1123,7 @@ func (s *apiServer) recordRefund(
 		currency = sql.NullString{String: event.Currency, Valid: true}
 	} else {
 		s.logger.WarnContext(ctx, "refund reported no comparable amount and is recorded as a full refund",
-			"tenant_id", tenantID,
+			"tenant_id", tenantID.String(),
 			"event_id", event.ID,
 			"payment_id", event.PaymentID,
 			"currency", event.Currency,
@@ -1151,7 +1151,7 @@ func (s *apiServer) recordRefund(
 			})
 			if err == nil {
 				s.logger.InfoContext(ctx, "recorded a refund on a subscription payment",
-					"tenant_id", tenantID,
+					"tenant_id", tenantID.String(),
 					"event_id", event.ID,
 					"subscription_payment_id", payment.ID,
 					"refunded_amount", payment.RefundedAmount.Int32,
@@ -1176,7 +1176,7 @@ func (s *apiServer) recordRefund(
 				return s.internalDBError(ctx, "failed to hold an unmatched refund", err, "event_id", event.ID, "payment_id", event.PaymentID)
 			}
 			s.logger.WarnContext(ctx, "refund matches no purchase yet and is held",
-				"tenant_id", tenantID,
+				"tenant_id", tenantID.String(),
 				"event_id", event.ID,
 				"payment_id", event.PaymentID,
 			)
@@ -1185,7 +1185,7 @@ func (s *apiServer) recordRefund(
 	}
 	if currency.Valid && currency.String != purchase.Currency {
 		s.logger.WarnContext(ctx, "refund was reported in a currency other than its purchase's and is recorded as a full refund",
-			"tenant_id", tenantID,
+			"tenant_id", tenantID.String(),
 			"event_id", event.ID,
 			"purchase_id", purchase.ID,
 			"currency", event.Currency,
@@ -1193,7 +1193,7 @@ func (s *apiServer) recordRefund(
 		)
 	}
 	s.logger.InfoContext(ctx, "recorded a refund on a purchase",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"event_id", event.ID,
 		"purchase_id", purchase.ID,
 		"refunded_amount", purchase.RefundedAmount.Int32,
@@ -1365,7 +1365,7 @@ func (s *apiServer) recordFailedRefund(
 ) error {
 	if event.Currency == "" || event.AmountRefunded < 0 || event.AmountRefunded > math.MaxInt32 {
 		s.logger.WarnContext(ctx, "a failed refund reported no comparable amount that stays refunded and is not recorded",
-			"tenant_id", tenantID,
+			"tenant_id", tenantID.String(),
 			"event_id", event.ID,
 			"payment_id", event.PaymentID,
 			"currency", event.Currency,
@@ -1394,7 +1394,7 @@ func (s *apiServer) recordFailedRefund(
 			})
 			if err == nil {
 				s.logger.InfoContext(ctx, "recorded a failed refund on a subscription payment",
-					"tenant_id", tenantID,
+					"tenant_id", tenantID.String(),
 					"event_id", event.ID,
 					"subscription_payment_id", payment.ID,
 					"refunded_amount", payment.RefundedAmount.Int32,
@@ -1426,7 +1426,7 @@ func (s *apiServer) recordFailedRefund(
 				return s.internalDBError(ctx, "failed to correct a held refund one of whose refunds failed", err, "event_id", event.ID, "payment_id", event.PaymentID)
 			}
 			s.logger.WarnContext(ctx, "a failed refund matches no purchase",
-				"tenant_id", tenantID,
+				"tenant_id", tenantID.String(),
 				"event_id", event.ID,
 				"payment_id", event.PaymentID,
 				"currency", event.Currency,
@@ -1438,7 +1438,7 @@ func (s *apiServer) recordFailedRefund(
 		return s.internalDBError(ctx, "failed to record a failed refund", err, "event_id", event.ID, "payment_id", event.PaymentID)
 	}
 	s.logger.InfoContext(ctx, "recorded a failed refund on a purchase",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"event_id", event.ID,
 		"purchase_id", purchase.ID,
 		"refunded_amount", purchase.RefundedAmount.Int32,
@@ -1450,7 +1450,7 @@ func (s *apiServer) recordFailedRefund(
 	// tells staff the reader paid for coins they no longer hold.
 	if purchase.CoinPackID.Valid && !purchase.RevokedAt.Valid {
 		s.logger.WarnContext(ctx, "a failed refund reopened a pack purchase whose coins were taken back",
-			"tenant_id", tenantID,
+			"tenant_id", tenantID.String(),
 			"event_id", event.ID,
 			"purchase_id", purchase.ID,
 		)
@@ -1487,7 +1487,7 @@ func (s *apiServer) recordDispute(
 				}
 				if !lost {
 					s.logger.InfoContext(ctx, "an open dispute of a subscription payment changes nothing",
-						"tenant_id", tenantID,
+						"tenant_id", tenantID.String(),
 						"event_id", event.ID,
 						"subscription_payment_id", paymentID,
 						"payment_id", event.PaymentID,
@@ -1509,7 +1509,7 @@ func (s *apiServer) recordDispute(
 				return s.internalDBError(ctx, "failed to hold an unmatched dispute", err, "event_id", event.ID, "payment_id", event.PaymentID)
 			}
 			s.logger.WarnContext(ctx, "dispute matches no payment yet and is held",
-				"tenant_id", tenantID,
+				"tenant_id", tenantID.String(),
 				"event_id", event.ID,
 				"payment_id", event.PaymentID,
 			)
@@ -1520,7 +1520,7 @@ func (s *apiServer) recordDispute(
 		return s.internalDBError(ctx, "failed to record dispute", err, "event_id", event.ID, "payment_id", event.PaymentID)
 	}
 	s.logger.InfoContext(ctx, "revoked a disputed purchase",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"event_id", event.ID,
 		"purchase_id", purchase.ID,
 		"revocation_reason", purchase.RevocationReason.String,
@@ -1562,7 +1562,7 @@ func (s *apiServer) recordLostDispute(
 					return s.internalDBError(ctx, "failed to release a held dispute of a subscription payment", err, "event_id", event.ID, "payment_id", event.PaymentID)
 				}
 				s.logger.InfoContext(ctx, "recorded a lost dispute on a subscription payment",
-					"tenant_id", tenantID,
+					"tenant_id", tenantID.String(),
 					"event_id", event.ID,
 					"subscription_payment_id", payment.ID,
 					"payment_id", event.PaymentID,
@@ -1582,7 +1582,7 @@ func (s *apiServer) recordLostDispute(
 				return s.internalDBError(ctx, "failed to hold an unmatched lost dispute", err, "event_id", event.ID, "payment_id", event.PaymentID)
 			}
 			s.logger.WarnContext(ctx, "lost dispute matches no payment yet and is held",
-				"tenant_id", tenantID,
+				"tenant_id", tenantID.String(),
 				"event_id", event.ID,
 				"payment_id", event.PaymentID,
 			)
@@ -1593,7 +1593,7 @@ func (s *apiServer) recordLostDispute(
 		return s.internalDBError(ctx, "failed to record a lost dispute", err, "event_id", event.ID, "payment_id", event.PaymentID)
 	}
 	s.logger.InfoContext(ctx, "recorded a lost dispute on a purchase",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"event_id", event.ID,
 		"purchase_id", purchase.ID,
 		"revocation_reason", purchase.RevocationReason.String,
@@ -1632,7 +1632,7 @@ func (s *apiServer) logRevokedCoins(ctx context.Context, purchase dbmodels.Purch
 		return
 	}
 	s.logger.InfoContext(ctx, "revoked the coins of a pack purchase",
-		"tenant_id", purchase.TenantID,
+		"tenant_id", purchase.TenantID.String(),
 		"purchase_id", purchase.ID,
 		"revoked_coins", revocation.Revoked,
 		"shortfall_coins", revocation.Shortfall,
@@ -1893,7 +1893,7 @@ func (s *apiServer) refundCheckoutOfDeleted(
 	deleted deletedCheckoutReference,
 ) error {
 	logArgs := []any{
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"event_id", event.ID,
 		"checkout_id", event.CheckoutID,
 		"payment_id", event.PaymentID,
@@ -2017,7 +2017,7 @@ func (s *apiServer) applyHeldRefund(
 		return err
 	}
 	s.logger.InfoContext(ctx, "applied a refund that arrived before its purchase",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"purchase_id", purchase.ID,
 		"payment_id", paymentID,
 		"refunded_amount", purchase.RefundedAmount.Int32,
@@ -2061,7 +2061,7 @@ func (s *apiServer) applyHeldDispute(
 		s.logRevokedCoins(ctx, purchase, revocation)
 	}
 	s.logger.InfoContext(ctx, "revoked a purchase for a dispute that arrived before it",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"purchase_id", purchase.ID,
 		"payment_id", paymentID,
 		"revocation_reason", purchase.RevocationReason.String,
@@ -2115,14 +2115,14 @@ func (s *apiServer) loadCheckoutProvider(ctx context.Context, tenantID uuid.UUID
 	case chosen == "" && len(selling) == 1:
 		chosen = selling[0]
 	case chosen == "" && len(selling) == 0:
-		s.logger.WarnContext(ctx, "tenant payment settings are unavailable", "tenant_id", tenantID)
+		s.logger.WarnContext(ctx, "tenant payment settings are unavailable", "tenant_id", tenantID.String())
 		return nil, "", nil, paymentsNotConfiguredError()
 	case chosen == "":
 		return nil, "", nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the tenant takes payments through more than one provider, so a checkout names one"), "provider")
 	case !slices.Contains(named, chosen):
 		return nil, "", nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the tenant takes no payments through the provider"), "provider")
 	case !slices.Contains(selling, chosen):
-		s.logger.WarnContext(ctx, "tenant payment settings are unavailable", "tenant_id", tenantID, "provider", chosen)
+		s.logger.WarnContext(ctx, "tenant payment settings are unavailable", "tenant_id", tenantID.String(), "provider", chosen)
 		return nil, "", nil, paymentsNotConfiguredError()
 	}
 	provider, credentials, err := s.loadPaymentProvider(ctx, tenantID, chosen)
@@ -2144,7 +2144,7 @@ func (s *apiServer) loadPaymentProvider(ctx context.Context, tenantID uuid.UUID,
 	if err != nil {
 		if paymentsettings.IsUnavailable(err) {
 			s.logger.WarnContext(ctx, "tenant payment settings are unavailable",
-				"tenant_id", tenantID,
+				"tenant_id", tenantID.String(),
 				"provider", providerID,
 				"error", err,
 			)
@@ -2214,7 +2214,7 @@ func (s *apiServer) startNextCheckout(
 			return checkoutURL, err
 		}
 		if restarted {
-			args := append([]any{"error", err, "tenant_id", checkout.Purchase.TenantID, "provider", provider.Declaration().ID}, keyvals...)
+			args := append([]any{"error", err, "tenant_id", checkout.Purchase.TenantID.String(), "provider", provider.Declaration().ID}, keyvals...)
 			s.logger.ErrorContext(ctx, message, args...)
 			return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")
 		}
@@ -2309,7 +2309,7 @@ func (s *apiServer) startCheckout(
 		return "", errStartedCheckoutExpired
 	}
 	if err != nil {
-		args := append([]any{"error", err, "tenant_id", tenantID, "provider", providerID}, keyvals...)
+		args := append([]any{"error", err, "tenant_id", tenantID.String(), "provider", providerID}, keyvals...)
 		s.logger.ErrorContext(ctx, message, args...)
 		return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")
 	}
@@ -2328,7 +2328,7 @@ func (s *apiServer) checkoutStoredFor(ctx context.Context, tenantID uuid.UUID, p
 	}
 	if !found {
 		s.logger.WarnContext(ctx, "a notification names a checkout the tenant did not start",
-			"tenant_id", tenantID,
+			"tenant_id", tenantID.String(),
 			"provider", providerID,
 			"event_id", eventID,
 			"checkout_id", checkoutID,

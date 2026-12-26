@@ -463,7 +463,7 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 		return dbmodels.Purchase{}, s.internalDBError(ctx, "failed to commit the promotion code grant", err, "tenant_id", tenantID.String())
 	}
 	s.logger.InfoContext(ctx, "recorded a purchase a promotion code took the whole price off",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"purchase_id", purchase.ID,
 		"promotion_code_id", applied.id,
 	)
@@ -659,7 +659,7 @@ func (s *apiServer) holdPromotionCode(ctx context.Context, tenantID, userID uuid
 				AttemptID:       attemptID,
 			}); err != nil {
 				// The hold still lapses at its expiry.
-				s.logger.ErrorContext(ctx, "failed to let go of the promotion code hold of a checkout that did not start", "error", err, "tenant_id", tenantID, "promotion_code_id", applied.id)
+				s.logger.ErrorContext(ctx, "failed to let go of the promotion code hold of a checkout that did not start", "error", err, "tenant_id", tenantID.String(), "promotion_code_id", applied.id)
 			}
 		}
 	}

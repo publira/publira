@@ -164,7 +164,7 @@ func (s *apiServer) StartSeriesRemainderCheckout(
 	}
 	origin, err := s.tenantURLScheme.Site(tenant)
 	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID)
+		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
 	if err != nil {

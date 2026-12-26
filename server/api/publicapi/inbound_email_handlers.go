@@ -78,7 +78,7 @@ func (s *apiServer) ProcessInboundEmailWebhook(
 	config, credentials, err := s.inboundEmailStore(ctx).LoadEnabledSecrets(ctx, tenant.ID)
 	if inboundemail.IsUnavailable(err) {
 		s.logger.WarnContext(ctx, "inbound email arrived on a tenant whose inbound email is not ready and was dropped",
-			"tenant_id", tenant.ID,
+			"tenant_id", tenant.ID.String(),
 			"provider", providerID,
 			"reason", err,
 		)
@@ -89,7 +89,7 @@ func (s *apiServer) ProcessInboundEmailWebhook(
 	}
 	if config.Provider != providerID {
 		s.logger.WarnContext(ctx, "inbound email arrived from a provider the tenant does not use and was dropped",
-			"tenant_id", tenant.ID,
+			"tenant_id", tenant.ID.String(),
 			"provider", providerID,
 			"tenant_provider", config.Provider,
 		)
@@ -100,7 +100,7 @@ func (s *apiServer) ProcessInboundEmailWebhook(
 	}
 	if len(req.Payload) > maxInboundEmailWebhookPayload {
 		s.logger.WarnContext(ctx, "inbound email is larger than the webhook reads and was dropped",
-			"tenant_id", tenant.ID,
+			"tenant_id", tenant.ID.String(),
 			"provider", providerID,
 			"bytes", len(req.Payload),
 		)
@@ -114,13 +114,13 @@ func (s *apiServer) ProcessInboundEmailWebhook(
 	result, err := provider.ParseWebhook(ctx, req.Payload, headers, credentials)
 	switch {
 	case errors.Is(err, inboundprovider.ErrInvalidSignature):
-		s.logger.WarnContext(ctx, "invalid inbound email webhook signature", "tenant_id", tenant.ID, "provider", providerID)
+		s.logger.WarnContext(ctx, "invalid inbound email webhook signature", "tenant_id", tenant.ID.String(), "provider", providerID)
 		return nil, connect.NewError(connect.CodeUnauthenticated, "invalid inbound email webhook signature")
 	case errors.Is(err, inboundprovider.ErrMalformedRequest):
-		s.logger.WarnContext(ctx, "malformed inbound email webhook", "tenant_id", tenant.ID, "provider", providerID, "error", err)
+		s.logger.WarnContext(ctx, "malformed inbound email webhook", "tenant_id", tenant.ID.String(), "provider", providerID, "error", err)
 		return nil, connect.NewError(connect.CodeInvalidArgument, "invalid inbound email webhook")
 	case errors.Is(err, inboundprovider.ErrProviderUnavailable):
-		s.logger.WarnContext(ctx, "inbound email provider did not answer", "tenant_id", tenant.ID, "provider", providerID, "error", err)
+		s.logger.WarnContext(ctx, "inbound email provider did not answer", "tenant_id", tenant.ID.String(), "provider", providerID, "error", err)
 		return nil, connect.NewError(connect.CodeUnavailable, "inbound email provider is unavailable")
 	case err != nil:
 		return nil, s.internalError(ctx, "inbound email webhook could not be processed", err, "tenant_id", tenant.ID.String(), "provider", providerID)
@@ -129,7 +129,7 @@ func (s *apiServer) ProcessInboundEmailWebhook(
 	msg, ok := result.(inboundprovider.Message)
 	if !ok {
 		s.logger.InfoContext(ctx, "inbound email webhook carried no received mail",
-			"tenant_id", tenant.ID,
+			"tenant_id", tenant.ID.String(),
 			"provider", providerID,
 			"request_id", result.RequestID(),
 		)
@@ -151,7 +151,7 @@ func (s *apiServer) storeInboundReply(
 	msg inboundprovider.Message,
 ) error {
 	logAttrs := []any{
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"provider", providerID,
 		"request_id", msg.ID,
 	}

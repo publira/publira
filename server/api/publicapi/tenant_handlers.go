@@ -383,7 +383,7 @@ func (s *apiServer) storeAcceptsPayments(ctx context.Context, tenantID uuid.UUID
 	case errors.Is(err, paymentsettings.ErrStoreNotConfigured):
 		return false, nil
 	case paymentsettings.IsUnavailable(err):
-		s.logger.WarnContext(ctx, "store payments are off because the store's key does not decrypt", "tenant_id", tenantID, "store", store, "error", err)
+		s.logger.WarnContext(ctx, "store payments are off because the store's key does not decrypt", "tenant_id", tenantID.String(), "store", store, "error", err)
 		return false, nil
 	default:
 		return false, s.internalDBError(ctx, "failed to load the tenant store credentials", err, "tenant_id", tenantID.String(), "store", store)

@@ -197,7 +197,7 @@ func (s *apiServer) ConfirmStoreSubscription(
 		// subscription is refused without asking Apple.
 		claimed, err := s.stores.appStoreVerifier.VerifyTransaction(signed)
 		if err != nil {
-			s.logger.WarnContext(ctx, "store transaction does not verify", "tenant_id", tenant.ID, "store", storesubscription.ProviderAppStore, "error", err)
+			s.logger.WarnContext(ctx, "store transaction does not verify", "tenant_id", tenant.ID.String(), "store", storesubscription.ProviderAppStore, "error", err)
 			return nil, connect.NewError(connect.CodeInvalidArgument, "transaction does not verify")
 		}
 		if claimed.Type != appstore.TypeAutoRenewableSubscription || claimed.OriginalTransactionID == "" {
@@ -515,7 +515,7 @@ func (s *apiServer) recordStoreSubscription(
 	case errors.Is(err, sql.ErrNoRows) && recorded:
 		planID = existing.PlanID
 		s.logger.WarnContext(ctx, "a store subscription bills a product no plan names; it stays on its plan",
-			"tenant_id", tenantID, "subscription_id", existing.ID, "store", subscription.provider, "product_id", subscription.productID)
+			"tenant_id", tenantID.String(), "subscription_id", existing.ID, "store", subscription.provider, "product_id", subscription.productID)
 	case errors.Is(err, sql.ErrNoRows) && !caller.Valid:
 		return dbmodels.RecordStoreSubscriptionRow{}, errStoreSubscriptionUnclaimed
 	case errors.Is(err, sql.ErrNoRows):
@@ -607,7 +607,7 @@ func (s *apiServer) recordStoreSubscription(
 		return dbmodels.RecordStoreSubscriptionRow{}, s.internalDBError(ctx, "failed to commit a store subscription", err, "tenant_id", tenantID.String())
 	}
 	s.logger.InfoContext(ctx, "recorded a store subscription",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"subscription_id", row.ID,
 		"subscription_plan_id", row.PlanID,
 		"store", subscription.provider,

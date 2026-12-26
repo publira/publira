@@ -1123,7 +1123,7 @@ func (s *apiServer) GetEpisodeDetail(
 			}
 			// A gated body stays closed and the view stays anonymous; log for operational tracing.
 			s.logger.InfoContext(ctx, "episode detail: bearer session rejected, continuing without it",
-				"tenant_id", tenant.ID,
+				"tenant_id", tenant.ID.String(),
 				"episode_public_id", req.PublicId,
 				"code", connect.CodeOf(authErr).String(),
 			)

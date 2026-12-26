@@ -139,7 +139,7 @@ func (s *apiServer) ListNotifications(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 
@@ -200,7 +200,7 @@ func (s *apiServer) CountUnreadNotifications(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 
@@ -227,7 +227,7 @@ func (s *apiServer) MarkNotificationAsRead(
 	if err := s.chargePlatformReaderAction(ctx, actionMarkAsRead, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 
@@ -266,7 +266,7 @@ func (s *apiServer) MarkAllNotificationsAsRead(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 
@@ -585,7 +585,7 @@ func (s *apiServer) UnsubscribeNotificationEmail(
 	if err := s.chargeReaderAction(ctx, actionUpdateNotificationSettings, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 	cells := unsubscribeEmailCells(category)

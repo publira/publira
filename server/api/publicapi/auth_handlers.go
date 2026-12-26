@@ -26,7 +26,6 @@ import (
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/signupsettings"
-	"github.com/publira/publira/server/internal/tenantconn"
 	"github.com/publira/publira/server/internal/tenantmembers"
 	"github.com/publira/publira/server/internal/tracing"
 )
@@ -1184,22 +1183,6 @@ func (s *apiServer) DeleteMe(
 	return &publirav1.DeleteMeResponse{}, nil
 }
 
-// scopeReaderStateUser applies the member half of the policies that guard what
-// a reader keeps for themselves — announcement_reads, notifications,
-// notification_reads, and user_notification_settings — to the request
-// connection. A handler called directly, outside the interceptor that borrows
-// it, has no request connection to scope.
-func (s *apiServer) scopeReaderStateUser(ctx context.Context, userID uuid.UUID) error {
-	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
-	if !ok {
-		return nil
-	}
-	if err := tenantconn.SetUser(ctx, conn, userID); err != nil {
-		return s.internalDBError(ctx, "failed to set reader state member context", err, "user_id", userID.String())
-	}
-	return nil
-}
-
 // defaultNotificationPreferences is what a reader who has saved nothing reads
 // back. Every cell is on, except the announcement push cells, which start off.
 //
@@ -1327,7 +1310,7 @@ func (s *apiServer) GetNotificationSettings(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 	settings, err := s.queriesFor(ctx).GetUserNotificationSettings(ctx, dbmodels.GetUserNotificationSettingsParams{
@@ -1364,7 +1347,7 @@ func (s *apiServer) UpdateNotificationSettings(
 	if err := s.chargeReaderAction(ctx, actionUpdateNotificationSettings, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 	email, err := s.updateNotificationEmailCells(ctx, tenant.ID, user.ID, req)
@@ -1555,7 +1538,7 @@ func (s *apiServer) ListAnnouncements(
 	}
 
 	if reader.Valid {
-		if err := s.scopeReaderStateUser(ctx, reader.UUID); err != nil {
+		if err := s.scopeReaderUser(ctx, reader.UUID, "reader state"); err != nil {
 			return nil, err
 		}
 	}
@@ -1612,7 +1595,7 @@ func (s *apiServer) GetAnnouncement(
 	}
 
 	if reader.Valid {
-		if err := s.scopeReaderStateUser(ctx, reader.UUID); err != nil {
+		if err := s.scopeReaderUser(ctx, reader.UUID, "reader state"); err != nil {
 			return nil, err
 		}
 	}
@@ -1726,7 +1709,7 @@ func (s *apiServer) MarkAnnouncementAsRead(
 		return nil, connect.NewError(connect.CodeInvalidArgument, "announcement_id is invalid")
 	}
 
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 
@@ -1757,7 +1740,7 @@ func (s *apiServer) MarkAllAnnouncementsAsRead(
 		return nil, err
 	}
 
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 
