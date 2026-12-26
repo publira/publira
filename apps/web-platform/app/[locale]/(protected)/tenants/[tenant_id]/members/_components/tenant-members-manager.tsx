@@ -16,6 +16,7 @@ import { formatDate, formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
+import { AccountStatusLabel } from "#components/account-status-label";
 import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
 import * as Reauthentication from "#components/reauthentication";
@@ -120,39 +121,6 @@ const TenantRoleLabel = ({ role }: { role: string }) => {
 
     default: {
       return role;
-    }
-  }
-};
-
-/** A member's account status; an unknown status shows as stored. */
-const AccountStatusLabel = ({ status }: { status: string }) => {
-  switch (status) {
-    case "active": {
-      return (
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-          <Message message="platform.common.account_status.active" />
-        </Suspense>
-      );
-    }
-
-    case "inactive": {
-      return (
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-          <Message message="platform.common.account_status.inactive" />
-        </Suspense>
-      );
-    }
-
-    case "suspended": {
-      return (
-        <Suspense fallback={<SkeletonLine className="h-4 w-12" />}>
-          <Message message="platform.common.account_status.suspended" />
-        </Suspense>
-      );
-    }
-
-    default: {
-      return status;
     }
   }
 };

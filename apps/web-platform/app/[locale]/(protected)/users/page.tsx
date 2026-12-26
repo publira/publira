@@ -23,6 +23,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AccountStatusLabel } from "#components/account-status-label";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
@@ -36,7 +37,7 @@ import type {
   PlatformTenantDetail,
 } from "#lib/tenants";
 import { getPlatformTenant } from "#lib/tenants";
-import { getEndUserStatusLabel, getEndUserStatusTone } from "#lib/user-labels";
+import { getEndUserStatusTone } from "#lib/user-labels";
 import {
   listPlatformEndUsers,
   searchPlatformTenantFilterOptions,
@@ -400,18 +401,6 @@ const UsersFilterForm = async ({
   );
 };
 
-/**
- * One user's status, as its own async component: the label is a string the
- * catalog resolves, and a row rendered inside `.map()` cannot await.
- */
-const EndUserStatusCell = async ({
-  locale,
-  status,
-}: {
-  locale: Locale;
-  status: string;
-}) => await getEndUserStatusLabel(status, locale);
-
 const UsersTableSection = async ({
   emptyCause,
   hideEmptyMessage = false,
@@ -484,7 +473,7 @@ const UsersTableSection = async ({
             </Table.Cell>
             <Table.Cell>
               <Badge tone={getEndUserStatusTone(user.status)} variant="outline">
-                <EndUserStatusCell locale={locale} status={user.status} />
+                <AccountStatusLabel status={user.status} />
               </Badge>
             </Table.Cell>
             <Table.Cell>
