@@ -3,31 +3,39 @@
 //!
 //! [`convert`] makes what image delivery serves. [`page_variants`] and [`crop`]
 //! make what is stored of an upload, [`inspect`] checks one, and
-//! [`episode_preview`] renders the preview of a page. Each runs on the calling
-//! thread and starts none, so a caller bounds the CPU and the memory they take
-//! by bounding how many it runs at once.
+//! [`episode_preview`] renders the preview of a page. [`transcode`] brings an
+//! image of any format with HDR in it from one to another as it is. Each runs on
+//! the calling thread and starts none, so a caller bounds the CPU and the memory
+//! they take by bounding how many it runs at once.
 
 mod avif;
 mod blur;
 mod cancellation;
+mod codecs;
 mod color;
 mod error;
+mod gain_map;
 mod gif;
+mod heif;
 mod jpeg;
+mod jxl;
 mod limits;
 mod orientation;
 mod plan;
 mod png;
 mod raster;
 mod sink;
+mod transcode;
 mod variant;
 mod webp;
 
 use std::num::NonZeroU32;
 
 pub use cancellation::Cancellation;
+pub use codecs::verify_codecs;
 pub use error::{Error, Limit};
 pub use limits::Limits;
+pub use transcode::{TranscodeFormat, Transcoded, transcode};
 pub use variant::{
     Inspected, Rect, Shape, Variant, VariantFormat, crop, episode_preview, inspect, page_variants,
 };
@@ -44,6 +52,10 @@ pub enum InputFormat {
     Gif,
     /// Not taken by [`convert`].
     WebP,
+    /// Taken by [`transcode`] alone, as are the two after it.
+    Heic,
+    Avif,
+    Jxl,
 }
 
 impl InputFormat {
@@ -54,14 +66,23 @@ impl InputFormat {
             Self::Png => "image/png",
             Self::Gif => "image/gif",
             Self::WebP => "image/webp",
+            Self::Heic => "image/heic",
+            Self::Avif => "image/avif",
+            Self::Jxl => "image/jxl",
         }
     }
 
     /// The format [`convert`] takes `content_type` for.
     fn declared(content_type: &str) -> Option<Self> {
+        Self::among(&[Self::Jpeg, Self::Png, Self::Gif], content_type)
+    }
+
+    /// The one of `formats` that `content_type` names.
+    fn among(formats: &[Self], content_type: &str) -> Option<Self> {
         let essence = content_type.split(';').next().unwrap_or_default().trim();
-        [Self::Jpeg, Self::Png, Self::Gif]
-            .into_iter()
+        formats
+            .iter()
+            .copied()
             .find(|format| essence.eq_ignore_ascii_case(format.content_type()))
     }
 
@@ -74,8 +95,39 @@ impl InputFormat {
             Some(Self::Gif)
         } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
             Some(Self::WebP)
+        } else if bytes.starts_with(b"\xff\x0a") || bytes.starts_with(b"\0\0\0\x0cJXL \r\n\x87\n") {
+            Some(Self::Jxl)
         } else {
-            None
+            Self::branded(bytes)
+        }
+    }
+
+    /// The format an ISO base media file names among its brands. The major one
+    /// may only say that it holds an image, or a sequence of them.
+    fn branded(bytes: &[u8]) -> Option<Self> {
+        let (size, rest) = bytes.split_first_chunk::<4>()?;
+        let contents = rest.strip_prefix(b"ftyp")?;
+        let length = usize::try_from(u32::from_be_bytes(*size))
+            .ok()?
+            .checked_sub(8)?;
+        let (brands, _) = contents.get(..length)?.as_chunks::<4>();
+        let (major, others) = brands.split_first()?;
+        // After the major brand comes its version.
+        [major]
+            .into_iter()
+            .chain(others.iter().skip(1))
+            .find_map(|brand| match brand {
+                b"heic" | b"heix" | b"heim" | b"heis" | b"hevc" | b"hevx" => Some(Self::Heic),
+                b"avif" | b"avis" => Some(Self::Avif),
+                _ => None,
+            })
+    }
+
+    /// The refusal of a format that only [`transcode`] takes.
+    fn refused(self) -> Error {
+        Error::UnsupportedFormat {
+            declared: self.content_type().to_owned(),
+            sniffed: Some(self),
         }
     }
 }
@@ -124,6 +176,17 @@ impl Quality {
     #[must_use]
     pub fn get(self) -> u8 {
         self.0
+    }
+
+    /// Whether the chroma is kept at the resolution of the image: from where
+    /// libvips stops subsampling it.
+    fn keeps_chroma(self) -> bool {
+        self.0 >= 90
+    }
+
+    /// Whether a format that can keeps every sample as it is.
+    fn is_lossless(self) -> bool {
+        self.0 == 100
     }
 }
 
@@ -179,6 +242,7 @@ fn decode(
             let plan = Plan::new(raster.width, raster.height, orientation, bounds);
             Ok((raster, plan))
         }
+        InputFormat::Heic | InputFormat::Avif | InputFormat::Jxl => Err(input.refused()),
     }
 }
 
@@ -233,8 +297,8 @@ pub fn convert(
     }
 
     let orientation = match input {
-        InputFormat::Gif | InputFormat::WebP => Orientation::default(),
         InputFormat::Jpeg | InputFormat::Png => Orientation::read(original),
+        _ => Orientation::default(),
     };
     let (raster, plan) = decode(
         original,
@@ -258,6 +322,7 @@ pub fn convert(
         OutputFormat::WebP => webp::encode(&rendition, quality, limits, cancellation)?,
         OutputFormat::Avif => avif::encode(&rendition, quality, limits)?,
     };
+    cancellation.check()?;
     Ok(Converted {
         bytes,
         format: transform.format,

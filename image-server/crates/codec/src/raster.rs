@@ -97,6 +97,28 @@ impl From<Vec<u16>> for Samples {
     }
 }
 
+/// Scales a sample of `depth` bits, from 8 to 16, to the whole range of 16.
+/// [`narrowed`] gets the same sample back.
+pub(crate) fn widened(sample: u16, depth: u8) -> u16 {
+    rescaled(sample, largest(depth), u16::MAX)
+}
+
+/// The nearest sample of `depth` bits, from 8 to 16.
+pub(crate) fn narrowed(sample: u16, depth: u8) -> u16 {
+    rescaled(sample, u16::MAX, largest(depth))
+}
+
+/// The largest sample of `depth` bits.
+fn largest(depth: u8) -> u16 {
+    debug_assert!((8..=16).contains(&depth));
+    u16::MAX >> (16 - depth)
+}
+
+fn rescaled(sample: u16, from: u16, to: u16) -> u16 {
+    let (sample, from, to) = (u32::from(sample), u32::from(from), u32::from(to));
+    u16::try_from((sample * to + from / 2) / from).unwrap_or(u16::MAX)
+}
+
 /// Calls a function that is generic over [`Sample`] with whichever samples there
 /// are, and wraps those it returns.
 macro_rules! each_depth {
@@ -111,10 +133,10 @@ pub(crate) use each_depth;
 
 /// What turns an SDR image into its HDR rendition. An SDR rendition is the image
 /// without it.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct GainMap {
     /// Covers the whole of the image it belongs to, usually at a lower
-    /// resolution.
+    /// resolution. Its color description is that of the HDR rendition.
     pub(crate) image: Box<Raster>,
     /// How the map is applied, serialized as ISO 21496-1 has it. None of it
     /// depends on the size of either image, so no transformation reads it.
@@ -127,12 +149,15 @@ pub(crate) struct GainMap {
 /// color description, and its gain map. They take the samples as they are
 /// stored, in the color space of the image and by its transfer function, without
 /// making them linear, as image delivery and `server/internal/imageproc` do.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Raster {
     pub(crate) width: u32,
     pub(crate) height: u32,
     pub(crate) channels: Channels,
     pub(crate) samples: Samples,
+    /// How many bits a channel the image was stored with, 8 or at most the 16
+    /// its samples are scaled to.
+    pub(crate) depth: u8,
     pub(crate) color: ColorDescription,
     pub(crate) gain_map: Option<GainMap>,
 }
@@ -158,18 +183,24 @@ impl From<Rect> for Area {
 }
 
 impl Raster {
-    /// An image in sRGB without a gain map.
+    /// An image in sRGB without a gain map, which uses all the bits of its
+    /// samples.
     pub(crate) fn new(
         width: u32,
         height: u32,
         channels: Channels,
         samples: impl Into<Samples>,
     ) -> Self {
+        let samples = samples.into();
         Self {
             width,
             height,
             channels,
-            samples: samples.into(),
+            depth: match &samples {
+                Samples::U8(_) => 8,
+                Samples::U16(_) => 16,
+            },
+            samples,
             color: ColorDescription::default(),
             gain_map: None,
         }
@@ -253,6 +284,7 @@ impl Raster {
             height,
             channels: self.channels,
             samples,
+            depth: self.depth,
             color: self.color.clone(),
             gain_map: gain_map.transpose()?,
         })
@@ -314,6 +346,7 @@ impl Raster {
             height,
             channels: self.channels,
             samples,
+            depth: self.depth,
             color: self.color,
             gain_map: self.gain_map.map(|map| GainMap {
                 image: Box::new(map.image.oriented(orientation)),
@@ -380,6 +413,7 @@ impl GainMap {
                 height,
                 samples,
                 channels: map.channels,
+                depth: map.depth,
                 color: map.color.clone(),
                 gain_map: None,
             }),
@@ -460,6 +494,7 @@ mod tests {
                     matrix: 0,
                     is_full_range: true,
                 }),
+                ..ColorDescription::default()
             },
             ..Raster::new(WIDTH, HEIGHT, Channels::Rgba, samples)
         }
@@ -542,6 +577,17 @@ mod tests {
         };
         assert_eq!(on(0), [0x091a, 0x8000, 0]);
         assert_eq!(on(255), [0x8919, 0xffff, 0x7fff]);
+    }
+
+    #[test]
+    fn a_sample_comes_back_from_the_range_of_sixteen_bits() {
+        for depth in 8..=16 {
+            for sample in 0..=largest(depth) {
+                let wide = widened(sample, depth);
+                assert_eq!(narrowed(wide, depth), sample, "{depth} bits");
+            }
+            assert_eq!(widened(largest(depth), depth), u16::MAX);
+        }
     }
 
     #[test]

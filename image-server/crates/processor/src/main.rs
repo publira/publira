@@ -87,6 +87,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 
     logging::install(lookup)?;
     let config = Config::read(lookup)?;
+    publira_image_codec::verify_codecs()?;
     let runtime = tokio::runtime::Runtime::new()?;
     let tracing = telemetry::install(runtime.handle())?;
 

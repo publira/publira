@@ -1,12 +1,16 @@
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::{Cursor, Write};
 
-use png::{BitDepth, ColorType, DecodingError, Filter, Transformations};
+use png::chunk::ChunkType;
+use png::{
+    BitDepth, ColorType, DecodingError, Filter, Info, SourceChromaticities, Transformations,
+};
 
-use crate::color::{CodePoints, ColorDescription, rgb_profile};
+use crate::color::{CodePoints, ColorDescription, ContentLight, Luminance, MasteringDisplay};
 use crate::orientation::Orientation;
 use crate::plan::{Bounds, Plan};
-use crate::raster::{Channels, EightBit, Raster, Samples, each_depth};
+use crate::raster::{Channels, EightBit, Raster, Samples, each_depth, narrowed, widened};
 use crate::sink::Sink;
 use crate::{Animation, Cancellation, Error, InputFormat, Limit, Limits};
 
@@ -96,22 +100,98 @@ pub(crate) fn decode(
     let samples = each_depth!(samples, samples => widened_to_color(samples, color));
 
     let info = reader.info();
-    let code_points = info
-        .coding_independent_code_points
-        .map(|points| CodePoints {
+    let depth = significant_bits(&samples, info.sbit.as_deref());
+    let raster = Raster {
+        depth,
+        color: color_description(info),
+        ..Raster::new(width, height, channels, samples)
+    };
+    Ok((raster, Plan::new(width, height, orientation, bounds)))
+}
+
+fn color_description(info: &Info<'_>) -> ColorDescription {
+    let code_points = info.coding_independent_code_points;
+    let content = info.content_light_level.map(|light| ContentLight {
+        maximum: light.max_content_light_level,
+        average: light.max_frame_average_light_level,
+    });
+    let mastering = info.mastering_display_color_volume.map(|display| {
+        let SourceChromaticities {
+            white,
+            red,
+            green,
+            blue,
+        } = display.chromaticities;
+        // The chunk holds two bytes in units of 0.00002, which the decoder
+        // doubles.
+        let halved = |(x, y): (png::ScaledFloat, png::ScaledFloat)| {
+            [x, y].map(|value| u16::try_from(value.into_scaled() / 2).unwrap_or(u16::MAX))
+        };
+        MasteringDisplay {
+            red: halved(red),
+            green: halved(green),
+            blue: halved(blue),
+            white: halved(white),
+            maximum: display.max_luminance,
+            minimum: display.min_luminance,
+        }
+    });
+    ColorDescription {
+        code_points: code_points.map(|points| CodePoints {
             primaries: points.color_primaries,
             transfer: points.transfer_function,
             matrix: points.matrix_coefficients,
             is_full_range: points.is_video_full_range_image,
-        });
-    let raster = Raster {
-        color: ColorDescription {
-            profile: rgb_profile(info.icc_profile.as_deref()),
-            code_points,
+        }),
+        luminance: Luminance {
+            content,
+            mastering,
+            range: None,
         },
-        ..Raster::new(width, height, channels, samples)
+        lacks_gamma: code_points.is_none()
+            && info.icc_profile.is_none()
+            && info.srgb.is_none()
+            && !is_srgb(info),
+        ..ColorDescription::of_profile(info.icc_profile.as_deref())
+    }
+}
+
+/// Whether the `gAMA` and `cHRM` chunks, as far as there are any, have the values
+/// an encoder writes for sRGB.
+fn is_srgb(info: &Info<'_>) -> bool {
+    /// In units of 0.00001, for an encoder that rounds.
+    const TOLERANCE: u32 = 100;
+    let is_near = |value: png::ScaledFloat, expected: u32| {
+        value.into_scaled().abs_diff(expected) <= TOLERANCE
     };
-    Ok((raster, Plan::new(width, height, orientation, bounds)))
+    let is_at = |(x, y): (png::ScaledFloat, png::ScaledFloat), expected: (u32, u32)| {
+        is_near(x, expected.0) && is_near(y, expected.1)
+    };
+    info.gama_chunk.is_none_or(|gamma| is_near(gamma, 45_455))
+        && info.chrm_chunk.is_none_or(|chromaticities| {
+            is_at(chromaticities.white, (31_270, 32_900))
+                && is_at(chromaticities.red, (64_000, 33_000))
+                && is_at(chromaticities.green, (30_000, 60_000))
+                && is_at(chromaticities.blue, (15_000, 6_000))
+        })
+}
+
+/// How many of its bits a 16-bit image uses, as its `sBIT` chunk has it. What is
+/// scaled to 16 bits any other way than [`widened`] does it keeps all 16, or
+/// its samples would change.
+fn significant_bits(samples: &Samples, stated: Option<&[u8]>) -> u8 {
+    let Samples::U16(samples) = samples else {
+        return 8;
+    };
+    let depth = stated
+        .and_then(|stated| stated.iter().copied().max())
+        .filter(|depth| (9..16).contains(depth));
+    depth
+        .filter(|&depth| {
+            let mut samples = samples.iter();
+            samples.all(|&sample| widened(narrowed(sample, depth), depth) == sample)
+        })
+        .unwrap_or(16)
 }
 
 /// Repeats a gray sample for each color, and leaves the samples of a color image.
@@ -287,6 +367,100 @@ fn write(
     }
     stream.finish()?;
     writer.finish()
+}
+
+/// Encodes an image at its own depth, with everything a PNG holds of its color.
+pub(crate) fn encode_whole(
+    raster: &Raster,
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Vec<u8>, Error> {
+    let mut sink = Sink::new(limits, 0);
+    let written = write_whole(raster, &mut sink, cancellation);
+    cancellation.check()?;
+    sink.finish(written.err().map(Error::processing))
+}
+
+fn write_whole(
+    raster: &Raster,
+    sink: &mut Sink,
+    cancellation: &Cancellation,
+) -> Result<(), png::EncodingError> {
+    let mut info = Info::with_size(raster.width, raster.height);
+    info.color_type = match raster.channels {
+        Channels::Rgb => ColorType::Rgb,
+        Channels::Rgba => ColorType::Rgba,
+    };
+    info.bit_depth = match raster.samples {
+        Samples::U8(_) => BitDepth::Eight,
+        Samples::U16(_) => BitDepth::Sixteen,
+    };
+    info.icc_profile = raster.color.profile.as_deref().map(Cow::Borrowed);
+    let mut writer = png::Encoder::with_info(sink, info)?.write_header()?;
+    for (name, data) in color_chunks(raster) {
+        writer.write_chunk(ChunkType(name), &data)?;
+    }
+
+    let mut stream = writer.stream_writer()?;
+    let row = raster.width as usize * raster.channels.count();
+    match &raster.samples {
+        Samples::U8(samples) => {
+            for row in samples.chunks_exact(row) {
+                if cancellation.is_cancelled() {
+                    break;
+                }
+                stream.write_all(row)?;
+            }
+        }
+        Samples::U16(samples) => {
+            let mut bytes = Vec::with_capacity(row * 2);
+            for row in samples.chunks_exact(row) {
+                if cancellation.is_cancelled() {
+                    break;
+                }
+                bytes.clear();
+                bytes.extend(row.iter().flat_map(|sample| sample.to_be_bytes()));
+                stream.write_all(&bytes)?;
+            }
+        }
+    }
+    stream.finish()?;
+    writer.finish()
+}
+
+/// The chunks the encoder has no field for, or does not write.
+fn color_chunks(raster: &Raster) -> Vec<([u8; 4], Vec<u8>)> {
+    let ColorDescription {
+        code_points,
+        luminance,
+        ..
+    } = &raster.color;
+    let mut chunks = Vec::new();
+    if (9..16).contains(&raster.depth) {
+        chunks.push((*b"sBIT", vec![raster.depth; raster.channels.count()]));
+    }
+    if let Some(points) = code_points {
+        let is_full_range = u8::from(points.is_full_range);
+        let data = [
+            points.primaries,
+            points.transfer,
+            points.matrix,
+            is_full_range,
+        ];
+        chunks.push((*b"cICP", data.to_vec()));
+    }
+    if let Some(display) = luminance.mastering {
+        let places = [display.red, display.green, display.blue, display.white];
+        let places = places.into_iter().flatten().flat_map(u16::to_be_bytes);
+        let bounds = [display.maximum, display.minimum].into_iter();
+        let data = places.chain(bounds.flat_map(u32::to_be_bytes));
+        chunks.push((*b"mDCV", data.collect()));
+    }
+    if let Some(light) = luminance.content {
+        let data = [light.maximum, light.average].into_iter();
+        chunks.push((*b"cLLI", data.flat_map(u32::to_be_bytes).collect()));
+    }
+    chunks
 }
 
 #[cfg(test)]

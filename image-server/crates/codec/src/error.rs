@@ -37,6 +37,11 @@ pub enum Error {
         width: u32,
         height: u32,
     },
+    /// The output format cannot hold a part of what decides how the image looks.
+    Unrepresentable {
+        content_type: &'static str,
+        feature: &'static str,
+    },
     /// The part of the image to keep is empty, or reaches outside the image.
     InvalidCrop { crop: Rect, width: u32, height: u32 },
     /// The encoder, the resizer, or the color conversion failed.
@@ -114,6 +119,10 @@ impl fmt::Display for Error {
                 width,
                 height,
             } => write!(f, "{content_type} cannot hold an image of {width}x{height}"),
+            Self::Unrepresentable {
+                content_type,
+                feature,
+            } => write!(f, "{content_type} cannot hold {feature}"),
             Self::InvalidCrop {
                 crop,
                 width,

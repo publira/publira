@@ -12,11 +12,12 @@ pub struct Limits {
     pub height: u32,
     pub pixels: u64,
     /// What decoding holds at once: the pixels, the copy a conversion to RGB
-    /// makes of them, the canvas a GIF frame is drawn on, the color profile a
-    /// PNG holds compressed, and the coefficients a progressive JPEG is held in
-    /// until its last scan. A sample of more than 8 bits takes two bytes. The
-    /// resize that follows holds up to three more copies of the pixels when they
-    /// have transparency, two when they have none, and the rotation holds one.
+    /// makes of them, the canvas a GIF frame is drawn on, every copy of the color
+    /// profile, the coefficients a progressive JPEG is held in until its last
+    /// scan, and all that libjxl allocates. A sample of more than 8 bits takes two
+    /// bytes. The resize that follows holds up to three more copies of the pixels
+    /// when they have transparency, two when they have none, and the rotation
+    /// holds one.
     pub decoded_bytes: u64,
     /// The size of what is made of the original, all of its variants together.
     /// libheif hands over an AVIF only once it is
@@ -37,7 +38,8 @@ impl Default for Limits {
             // As an AVIF such an image takes 1 GiB at the default quality, as
             // through libvips, and 1.5 GiB at the highest.
             pixels: 40_000_000,
-            // A progressive CMYK JPEG of 40 million pixels takes 480 MB.
+            // A progressive CMYK JPEG of 40 million pixels takes 480 MB. A lossless
+            // JPEG XL of that size takes more than 640 MiB, and is refused.
             decoded_bytes: 512 << 20,
             output_bytes: 20 << 20,
         }

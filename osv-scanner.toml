@@ -1,5 +1,6 @@
 # The advisories `Scan / Dependencies` accepts in pnpm-lock.yaml,
-# mobile/pubspec.lock, and image-server/Cargo.lock, each until a date.
+# mobile/pubspec.lock, image-server/Cargo.lock, and the native releases of
+# image-server/crates/native-sys/native.env, each until a date.
 # scripts/check-dependency-vulns.sh reads this file;
 # .github/workflows/README.md says when to add an entry and what to do when
 # one expires. Each entry takes these three keys and no other:
@@ -8,3 +9,13 @@
 #   id = "GHSA-xxxx-xxxx-xxxx"
 #   ignoreUntil = YYYY-MM-DD
 #   reason = "Why the finding is accepted, and the Issue that removes the entry."
+
+[[IgnoredVulns]]
+id = "OSV-2022-608"
+ignoreUntil = 2027-02-05
+reason = "libjxl of the image processing service. The commit after the one that introduced it, 66afb51b, fixes it, and v0.13.0 contains both; the record names no fix. #8388 removes the entry."
+
+[[IgnoredVulns]]
+id = "OSV-2022-725"
+ignoreUntil = 2027-02-05
+reason = "libjxl of the image processing service. The stage it names was removed in 3e0b08d4, which v0.13.0 contains; the record names no fix. #8388 removes the entry."

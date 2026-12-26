@@ -9,7 +9,7 @@ use std::slice;
 
 use publira_image_native_sys as native;
 
-use crate::color::{ColorDescription, cmyk_to_srgb, rgb_profile};
+use crate::color::{ColorDescription, cmyk_to_srgb};
 use crate::orientation::Orientation;
 use crate::plan::{Bounds, Plan};
 use crate::raster::{Channels, EightBit, Raster};
@@ -307,24 +307,26 @@ pub(crate) fn decode(
         0
     };
     let converted = if is_cmyk { pixels * 3 } else { 0 };
+    let profile = decoder.profile();
+    // Held here and as the copy the image keeps.
+    let profiles = profile
+        .as_ref()
+        .map_or(0, |profile| profile.len() as u64 * 2);
     limits.check(
         Limit::DecodedBytes,
-        copied + pixels * samples as u64 + coefficients.max(converted),
+        copied + profiles + pixels * samples as u64 + coefficients.max(converted),
     )?;
 
-    let profile = decoder.profile();
     let (width, height, pixels) =
         decoder.decode(&jpeg, (width, height), shrink, (format, samples))?;
-    let (pixels, profile) = if is_cmyk {
-        (cmyk_to_srgb(&pixels, profile.as_deref())?, None)
+    let (pixels, color) = if is_cmyk {
+        let pixels = cmyk_to_srgb(&pixels, profile.as_deref())?;
+        (pixels, ColorDescription::default())
     } else {
-        (pixels, rgb_profile(profile.as_deref()))
+        (pixels, ColorDescription::of_profile(profile.as_deref()))
     };
     let raster = Raster {
-        color: ColorDescription {
-            profile,
-            code_points: None,
-        },
+        color,
         ..Raster::new(width, height, Channels::Rgb, pixels)
     };
     Ok((raster, plan))
@@ -367,6 +369,41 @@ pub(crate) fn encode(
     limits: &Limits,
     used: u64,
 ) -> Result<Vec<u8>, Error> {
+    let raster = &EightBit {
+        pixels: Cow::Borrowed(&raster.pixels),
+        profile: None,
+        ..*raster
+    };
+    let mut sink = Sink::new(limits, used);
+    compress(raster, quality, native::TJSAMP_420, &mut sink)?;
+    sink.finish(None)
+}
+
+/// Encodes an opaque image with its color profile, and with its chroma halved
+/// only below the quality an AVIF is.
+pub(crate) fn encode_whole(
+    raster: &EightBit<'_>,
+    quality: Quality,
+    limits: &Limits,
+) -> Result<Vec<u8>, Error> {
+    let subsampling = if quality.keeps_chroma() {
+        native::TJSAMP_444
+    } else {
+        native::TJSAMP_420
+    };
+    let mut sink = Sink::new(limits, 0);
+    compress(raster, quality, subsampling, &mut sink)?;
+    sink.finish(None)
+}
+
+/// Writes an image to `sink`, which remembers when it was too large.
+/// `subsampling` is that of one in color.
+fn compress(
+    raster: &EightBit<'_>,
+    quality: Quality,
+    subsampling: native::TJSAMP,
+    sink: &mut Sink,
+) -> Result<(), Error> {
     if raster.channels != Channels::Rgb {
         return Err(Error::processing("JPEG is made of an opaque image only"));
     }
@@ -380,11 +417,25 @@ pub(crate) fn encode(
     let subsampling = if raster.is_gray() {
         native::TJSAMP_GRAY
     } else {
-        native::TJSAMP_420
+        subsampling
     };
     let encoder = TurboJpeg::new(native::TJINIT_COMPRESS)?;
     encoder.set(native::TJPARAM_QUALITY, quality.get().into())?;
     encoder.set(native::TJPARAM_SUBSAMP, subsampling)?;
+    if let Some(profile) = raster.profile {
+        // SAFETY: the handle is live, and the profile is copied, within the
+        // length given.
+        let status = unsafe {
+            native::tj3SetICCProfile(
+                encoder.0.as_ptr(),
+                profile.as_ptr().cast_mut(),
+                profile.len(),
+            )
+        };
+        if status != 0 {
+            return Err(Error::processing(encoder.message()));
+        }
+    }
 
     let pitch = c_int::try_from(raster.row_bytes()).map_err(Error::processing)?;
     debug_assert_eq!(
@@ -411,8 +462,7 @@ pub(crate) fn encode(
     if status != 0 || buffer.0.is_null() {
         return Err(Error::processing(encoder.message()));
     }
-    let mut sink = Sink::new(limits, used);
     // SAFETY: on success the buffer holds `length` initialized bytes.
     sink.write(unsafe { slice::from_raw_parts(buffer.0, length) });
-    sink.finish(None)
+    Ok(())
 }
