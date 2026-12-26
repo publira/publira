@@ -24,7 +24,7 @@ import {
   getPlatformRetentionDefaults,
 } from "#lib/platform-policy";
 import { getPlatformSettings } from "#lib/platform-settings";
-import { getPlatformSearchSettingsForRootLocale } from "#lib/search-settings";
+import { getPlatformSearchSettings } from "#lib/search-settings";
 import { searchEngineName } from "#lib/search-settings-shared";
 import { getPlatformStorageSettings } from "#lib/storage-settings";
 import { getPlatformWebPushSettings } from "#lib/webpush-settings";
@@ -229,7 +229,7 @@ const StorageRow = async () => {
 };
 
 const SearchRow = async () => {
-  const result = await getPlatformSearchSettingsForRootLocale();
+  const result = await getPlatformSearchSettings();
 
   const name = (
     <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>

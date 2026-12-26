@@ -517,8 +517,8 @@ const getPlatformSearchSettingsForLocale = async (
 };
 
 /**
- * The session check shared by {@link getPlatformSearchSettingsForRootLocale}
- * and {@link getPlatformSearchSettings}.
+ * The session check shared by {@link getPlatformSearchSettings} and
+ * {@link getPlatformSearchSettingsForCookieLocale}.
  */
 const readPlatformSearchSettings = async (
   locale: Locale
@@ -538,17 +538,17 @@ const readPlatformSearchSettings = async (
  * operator, so one entry serves all of them. The locale is the `[locale]`
  * root segment, which keys the cached error copy.
  */
-export const getPlatformSearchSettingsForRootLocale =
+export const getPlatformSearchSettings =
   async (): Promise<GetPlatformSearchSettingsResult> =>
     readPlatformSearchSettings(await getLocale());
 
 /**
- * {@link getPlatformSearchSettingsForRootLocale} for a Server Action.
+ * {@link getPlatformSearchSettings} for a Server Action.
  *
  * A Server Action cannot read the `[locale]` root parameter, so the cached
  * error copy follows the cookie.
  */
-export const getPlatformSearchSettings =
+export const getPlatformSearchSettingsForCookieLocale =
   async (): Promise<GetPlatformSearchSettingsResult> =>
     readPlatformSearchSettings(await getPlatformLocale());
 

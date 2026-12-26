@@ -56,7 +56,7 @@ vi.mock("#lib/locale", async (importOriginal) => {
 });
 
 vi.mock("#lib/search-settings", () => ({
-  getPlatformSearchSettings: mockGetPlatformSearchSettings,
+  getPlatformSearchSettingsForCookieLocale: mockGetPlatformSearchSettings,
   platformSearchSettingsCacheTag: "platform:search-settings",
   testPlatformSearchConnection: mockTestPlatformSearchConnection,
   updatePlatformSearchSettings: mockUpdatePlatformSearchSettings,
