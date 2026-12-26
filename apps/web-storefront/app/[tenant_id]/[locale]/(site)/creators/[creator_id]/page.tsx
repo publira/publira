@@ -2,10 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
-import {
-  parseRouteParams,
-  routeParamString,
-} from "@publira/utils/route-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -36,6 +33,7 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { openGraphCardImage, openGraphMetadata } from "#lib/open-graph";
 import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
+import { publicIdSchema } from "#lib/public-id";
 import { getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantLocaleAlternates } from "#lib/tenant-locale-path";
@@ -52,7 +50,7 @@ type CreatorDetailPageProps =
   PageProps<"/[tenant_id]/[locale]/creators/[creator_id]">;
 
 const creatorDetailParamsSchema = z.object({
-  creator_id: routeParamString(),
+  creator_id: publicIdSchema,
 });
 
 /**

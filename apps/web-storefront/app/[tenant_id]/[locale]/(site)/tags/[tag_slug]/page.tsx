@@ -2,10 +2,8 @@ import type { Locale } from "@publira/i18n";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import {
-  createPlaceholderStaticParams,
-  guardPlaceholders,
-} from "@publira/utils/next-static-params";
+import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -34,9 +32,9 @@ import { tenantLocaleAlternates } from "#lib/tenant-locale-path";
 
 import {
   isNarrowedTagSeries,
-  parseTagDetailParams,
   parseTagDetailSearchParams,
   tagDetailHref,
+  tagDetailParamsSchema,
   tagDetailPath,
 } from "./_lib/search-params";
 import type { TagDetailSearchParams } from "./_lib/search-params";
@@ -51,26 +49,26 @@ export const generateStaticParams = () =>
 export const generateMetadata = async ({
   params,
 }: TagDetailPageProps): Promise<Metadata> => {
-  const [{ tag_slug }, tenantId, locale] = await Promise.all([
+  const [rawParams, tenantId, locale] = await Promise.all([
     params,
     getTenantId(),
     getLocale(),
   ]);
 
-  guardPlaceholders({ tag_slug });
+  const parsedParams = parseRouteParams(tagDetailParamsSchema, rawParams);
 
-  const tagSlug = parseTagDetailParams({ tag_slug });
+  if (!parsedParams) {
+    notFound();
+  }
+
+  const { tag_slug: tagSlug } = parsedParams;
 
   const [result, t, alternates, siteLabel, cardPath] = await Promise.all([
-    tagSlug
-      ? findPublishedTagBySlug(tenantId, tagSlug, locale)
-      : { ok: true as const, value: null },
+    findPublishedTagBySlug(tenantId, tagSlug, locale),
     getMessagesFor(locale),
-    tenantLocaleAlternates(tenantId, locale, `/tags/${tag_slug}`),
+    tenantLocaleAlternates(tenantId, locale, tagDetailPath(tagSlug)),
     getTenantSiteLabel(tenantId, locale),
-    tagSlug
-      ? tenantOpenGraphCardPath(tenantId, locale, { kind: "tag", tagSlug })
-      : undefined,
+    tenantOpenGraphCardPath(tenantId, locale, { kind: "tag", tagSlug }),
   ]);
 
   // An unavailable tag reads as "not found" for the `<title>` alone; the page
@@ -295,19 +293,19 @@ const TagDetailContent = async ({
   params,
   searchParams,
 }: TagDetailPageProps) => {
-  const [{ tag_slug }, tenantId, locale] = await Promise.all([
+  const [rawParams, tenantId, locale] = await Promise.all([
     params,
     getTenantId(),
     getLocale(),
   ]);
 
-  guardPlaceholders({ tag_slug });
+  const parsedParams = parseRouteParams(tagDetailParamsSchema, rawParams);
 
-  const tagSlug = parseTagDetailParams({ tag_slug });
-
-  if (!tagSlug) {
+  if (!parsedParams) {
     notFound();
   }
+
+  const { tag_slug: tagSlug } = parsedParams;
 
   // The tag is looked up from the path alone, before `searchParams` is
   // awaited: a `notFound()` that runs while the route is prerendered answers

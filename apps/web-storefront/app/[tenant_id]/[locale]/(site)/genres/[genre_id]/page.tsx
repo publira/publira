@@ -2,14 +2,13 @@ import type { Locale } from "@publira/i18n";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import {
-  createPlaceholderStaticParams,
-  guardPlaceholders,
-} from "@publira/utils/next-static-params";
+import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
+import { z } from "zod";
 
 import { EyeCatchPicture } from "#components/eye-catch-picture";
 import { JsonLd } from "#components/json-ld";
@@ -34,6 +33,7 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { openGraphCardImage, openGraphMetadata } from "#lib/open-graph";
 import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
+import { publicIdSchema } from "#lib/public-id";
 import { getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantLocaleAlternates } from "#lib/tenant-locale-path";
@@ -45,7 +45,6 @@ import {
 import {
   genreDetailHref,
   isNarrowedGenreSeries,
-  parseGenreDetailParams,
   parseGenreDetailSearchParams,
 } from "./_lib/search-params";
 import type { GenreDetailSearchParams } from "./_lib/search-params";
@@ -54,6 +53,8 @@ const GENRE_SERIES_PAGE_SIZE = 24;
 
 type GenreDetailPageProps =
   PageProps<"/[tenant_id]/[locale]/genres/[genre_id]">;
+
+const genreDetailParamsSchema = z.object({ genre_id: publicIdSchema });
 
 /**
  * The genre a `public_id` names, or `null` when this tenant curates no such
@@ -73,31 +74,31 @@ export const generateStaticParams = () =>
 export const generateMetadata = async ({
   params,
 }: GenreDetailPageProps): Promise<Metadata> => {
-  const [{ genre_id }, tenantId, locale] = await Promise.all([
+  const [rawParams, tenantId, locale] = await Promise.all([
     params,
     getTenantId(),
     getLocale(),
   ]);
 
-  guardPlaceholders({ genre_id });
+  const parsedParams = parseRouteParams(genreDetailParamsSchema, rawParams);
 
-  const genreId = parseGenreDetailParams({ genre_id });
+  if (!parsedParams) {
+    notFound();
+  }
+
+  const { genre_id: genreId } = parsedParams;
 
   const [genres, t, alternates, siteLabel, cardPath] = await Promise.all([
-    genreId
-      ? listPublishedGenres(tenantId, locale)
-      : { ok: true as const, value: [] },
+    listPublishedGenres(tenantId, locale),
     getMessagesFor(locale),
-    tenantLocaleAlternates(tenantId, locale, `/genres/${genre_id}`),
+    tenantLocaleAlternates(tenantId, locale, `/genres/${genreId}`),
     getTenantSiteLabel(tenantId, locale),
-    genreId
-      ? tenantOpenGraphCardPath(tenantId, locale, { genreId, kind: "genre" })
-      : undefined,
+    tenantOpenGraphCardPath(tenantId, locale, { genreId, kind: "genre" }),
   ]);
 
   // An unavailable genre reads as "not found" for the `<title>` alone; the
   // page body below says what actually happened.
-  const genre = genreId && genres.ok ? findGenre(genres.value, genreId) : null;
+  const genre = genres.ok ? findGenre(genres.value, genreId) : null;
 
   if (!genre) {
     return { title: t("storefront.genres.not_found_title") };
@@ -345,19 +346,19 @@ const GenreDetailContent = async ({
   params,
   searchParams,
 }: GenreDetailPageProps) => {
-  const [{ genre_id }, tenantId, locale] = await Promise.all([
+  const [rawParams, tenantId, locale] = await Promise.all([
     params,
     getTenantId(),
     getLocale(),
   ]);
 
-  guardPlaceholders({ genre_id });
+  const parsedParams = parseRouteParams(genreDetailParamsSchema, rawParams);
 
-  const genreId = parseGenreDetailParams({ genre_id });
-
-  if (!genreId) {
+  if (!parsedParams) {
     notFound();
   }
+
+  const { genre_id: genreId } = parsedParams;
 
   // The genre is looked up from the path alone, before `searchParams` is
   // awaited: a `notFound()` that runs while the route is prerendered answers

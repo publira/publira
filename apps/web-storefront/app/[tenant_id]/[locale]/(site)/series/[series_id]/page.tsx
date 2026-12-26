@@ -13,10 +13,7 @@ import {
   formatWeekdayName,
 } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
-import {
-  parseRouteParams,
-  routeParamString,
-} from "@publira/utils/route-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -58,6 +55,7 @@ import {
   resolveSeriesOpenGraphImage,
 } from "#lib/open-graph";
 import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
+import { publicIdSchema } from "#lib/public-id";
 import { ageRatingLeftToConfirm } from "#lib/reader-age";
 import { fallbackLanguage } from "#lib/served-locale";
 import { shareText } from "#lib/share-text";
@@ -89,7 +87,7 @@ export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id", "series_id");
 
 const seriesDetailParamsSchema = z.object({
-  series_id: routeParamString(),
+  series_id: publicIdSchema,
 });
 
 /**

@@ -5,6 +5,7 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import { searchParamCursorToken } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -49,6 +50,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
 type CreatorPageProps =
   PageProps<"/[tenant_id]/[locale]/my/creators/[creator_id]">;
 
+const paramsSchema = z.object({ creator_id: creatorIdParamSchema });
+
 /** The cursors of the page's two lists: the episodes and the closed months. */
 const searchParamsSchema = z.object({
   statements: searchParamCursorToken(),
@@ -75,14 +78,17 @@ const CreatorPageContent = async ({
   params,
   searchParams,
 }: CreatorPageProps) => {
-  const [{ creator_id }, resolvedSearchParams, tenantId, locale] =
-    await Promise.all([params, searchParams, getTenantId(), getLocale()]);
+  const [rawParams, resolvedSearchParams, tenantId, locale] = await Promise.all(
+    [params, searchParams, getTenantId(), getLocale()]
+  );
 
-  const creatorId = creatorIdParamSchema.safeParse(creator_id);
+  const parsedParams = parseRouteParams(paramsSchema, rawParams);
 
-  if (!creatorId.success) {
+  if (!parsedParams) {
     notFound();
   }
+
+  const { creator_id: creatorId } = parsedParams;
 
   const { statements: statementsToken, token } =
     searchParamsSchema.parse(resolvedSearchParams);
@@ -96,7 +102,7 @@ const CreatorPageContent = async ({
   if (!result.ok && result.requiresSignIn) {
     await redirectToLogin(
       locale,
-      creatorPageHref(creatorId.data, { statementsToken, token }),
+      creatorPageHref(creatorId, { statementsToken, token }),
       tenantId
     );
   }
@@ -106,7 +112,7 @@ const CreatorPageContent = async ({
   }
 
   const { creators, salesVisible } = result.value;
-  const creator = creators.find(({ id }) => id === creatorId.data);
+  const creator = creators.find(({ id }) => id === creatorId);
 
   if (!creator) {
     notFound();

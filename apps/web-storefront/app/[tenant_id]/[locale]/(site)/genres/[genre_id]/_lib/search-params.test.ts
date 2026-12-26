@@ -3,23 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   genreDetailHref,
   isNarrowedGenreSeries,
-  parseGenreDetailParams,
   parseGenreDetailSearchParams,
 } from "./search-params";
-
-describe("parseGenreDetailParams", () => {
-  it("Pass 12 character Base58 public_id", () => {
-    expect(parseGenreDetailParams({ genre_id: " SeedGENRAAA1 " })).toBe(
-      "SeedGENRAAA1"
-    );
-  });
-
-  it("Set genre_id of different shape to null", () => {
-    expect(parseGenreDetailParams({ genre_id: "not-a-public-id" })).toBeNull();
-    expect(parseGenreDetailParams({ genre_id: "0OOOOOOOOOOO" })).toBeNull();
-    expect(parseGenreDetailParams({ genre_id: "" })).toBeNull();
-  });
-});
 
 describe("parseGenreDetailSearchParams", () => {
   it("With nothing in the query, the genre is the newest page one, unnarrowed", () => {

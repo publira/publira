@@ -1,18 +1,21 @@
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { NextRequest } from "next/server";
+import { z } from "zod";
 
 import { openGraphCardResponse } from "#lib/open-graph-card";
+import { publicIdSchema } from "#lib/public-id";
 
-import { parseGenreDetailParams } from "../../../(site)/genres/[genre_id]/_lib/search-params";
+const paramsSchema = z.object({ genre_id: publicIdSchema });
 
 export const GET = async (
   _request: NextRequest,
   { params }: RouteContext<"/[tenant_id]/[locale]/og/genres/[genre_id]">
 ) => {
   const segments = await params;
-  const genreId = parseGenreDetailParams(segments);
+  const parsed = parseRouteParams(paramsSchema, segments);
 
   return openGraphCardResponse(
     segments,
-    genreId ? { genreId, kind: "genre" } : null
+    parsed && { genreId: parsed.genre_id, kind: "genre" }
   );
 };

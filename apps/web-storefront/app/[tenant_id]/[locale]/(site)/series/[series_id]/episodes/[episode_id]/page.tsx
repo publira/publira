@@ -1,10 +1,7 @@
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn, DEFAULT_TIME_ZONE, formatDateTime } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
-import {
-  parseRouteParams,
-  routeParamString,
-} from "@publira/utils/route-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -29,6 +26,7 @@ import {
   resolveEpisodeOpenGraphImage,
 } from "#lib/open-graph";
 import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
+import { publicIdSchema } from "#lib/public-id";
 import { shareText } from "#lib/share-text";
 import {
   getTenantSiteInfo,
@@ -60,8 +58,8 @@ export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id", "series_id", "episode_id");
 
 const episodeDetailParamsSchema = z.object({
-  episode_id: routeParamString(),
-  series_id: routeParamString(),
+  episode_id: publicIdSchema,
+  series_id: publicIdSchema,
 });
 
 /** Both neighbours, which is the most the section under the pages holds. */

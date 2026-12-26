@@ -5,6 +5,7 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDate, formatPlainYearMonth, formatPrice } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import {
   searchParamBoolean,
   searchParamCursorToken,
@@ -76,13 +77,13 @@ const resolveRequest = async ({ params, searchParams }: StatementPageProps) => {
     [params, searchParams, getTenantId(), getLocale()]
   );
 
-  const parsed = paramsSchema.safeParse(rawParams);
+  const parsedParams = parseRouteParams(paramsSchema, rawParams);
 
-  if (!parsed.success) {
+  if (!parsedParams) {
     notFound();
   }
 
-  const { creator_id: creatorId, period } = parsed.data;
+  const { creator_id: creatorId, period } = parsedParams;
 
   const { [DOWNLOAD_FAILED_PARAM]: downloadFailed, token } =
     searchParamsSchema.parse(resolvedSearchParams);

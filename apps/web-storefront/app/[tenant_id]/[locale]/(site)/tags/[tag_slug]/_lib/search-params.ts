@@ -1,3 +1,4 @@
+import { routeParamString } from "@publira/utils/route-params";
 import type { SearchParamValue } from "@publira/utils/search-params";
 import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
@@ -17,13 +18,11 @@ import type { SeriesListQuery } from "#lib/series-filters";
  * identity of its own — so this is not the ASCII path slug of a published
  * page, and a URL carrying one percent-encodes it like any other segment.
  */
-const tagSlugSchema = z
-  .string()
-  .trim()
-  .max(255)
-  .regex(/^[\p{L}\p{N}\p{M}]+(?:-[\p{L}\p{N}\p{M}]+)*$/u);
+const tagSlugSchema = routeParamString().pipe(
+  z.string().regex(/^[\p{L}\p{N}\p{M}]+(?:-[\p{L}\p{N}\p{M}]+)*$/u)
+);
 
-const tagDetailParamsSchema = z.object({
+export const tagDetailParamsSchema = z.object({
   tag_slug: tagSlugSchema,
 });
 
@@ -44,14 +43,6 @@ interface ParseTagDetailSearchParamsInput {
 }
 
 export type TagDetailSearchParams = SeriesListQuery;
-
-export const parseTagDetailParams = (input: {
-  tag_slug: string;
-}): string | null => {
-  const parsed = tagDetailParamsSchema.safeParse(input);
-
-  return parsed.success ? parsed.data.tag_slug : null;
-};
 
 export const parseTagDetailSearchParams = (
   input: ParseTagDetailSearchParamsInput

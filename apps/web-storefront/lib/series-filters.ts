@@ -6,6 +6,7 @@ import {
 import type { z } from "zod";
 
 import type { SeriesListOrder, SeriesSerializationStatus } from "./catalog";
+import { publicIdSchema } from "./public-id";
 
 /**
  * The sorts and filters three screens share — the series list, a genre page,
@@ -60,9 +61,6 @@ export const seriesStatusFilterSchema = searchParamEnum(SERIES_STATUS_FILTERS, {
 /** `free=1` is what the checkbox in the filter form submits. */
 export const seriesFreeFilterSchema = searchParamBoolean({ fallback: false });
 
-/** public_id is 12 standard Base58 characters (server/internal/publicid). */
-const genrePublicIdPattern = /^[1-9A-HJ-NP-Za-km-z]{12}$/u;
-
 /**
  * Only the shape is checked here, and anything else normalizes to "no genre
  * filter" the way a malformed cursor token normalizes to the first page.
@@ -73,7 +71,7 @@ const genrePublicIdPattern = /^[1-9A-HJ-NP-Za-km-z]{12}$/u;
 export const genreFilterSchema: z.ZodType<string, unknown> = searchParamString({
   fallback: "",
   maxLength: 12,
-}).transform((value) => (genrePublicIdPattern.test(value) ? value : ""));
+}).pipe(publicIdSchema.catch(""));
 
 /** The sort and filters a list screen carries in its query, already validated. */
 export interface SeriesListQuery {

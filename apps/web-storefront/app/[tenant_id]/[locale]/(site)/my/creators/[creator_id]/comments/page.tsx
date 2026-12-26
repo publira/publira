@@ -3,6 +3,7 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { formatDateTime } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import { searchParamCursorToken } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -55,15 +56,15 @@ const resolveRequest = async ({
     [params, searchParams, getTenantId(), getLocale()]
   );
 
-  const parsed = paramsSchema.safeParse(rawParams);
+  const parsedParams = parseRouteParams(paramsSchema, rawParams);
 
-  if (!parsed.success) {
+  if (!parsedParams) {
     notFound();
   }
 
   const { token } = searchParamsSchema.parse(resolvedSearchParams);
 
-  return { creatorId: parsed.data.creator_id, locale, tenantId, token };
+  return { creatorId: parsedParams.creator_id, locale, tenantId, token };
 };
 
 /**

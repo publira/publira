@@ -21,11 +21,3 @@ export const guardPlaceholder = (value: PlaceholderParamValue): void => {
     notFound();
   }
 };
-
-export const guardPlaceholders = (
-  params: Record<string, PlaceholderParamValue>
-): void => {
-  for (const value of Object.values(params)) {
-    guardPlaceholder(value);
-  }
-};
