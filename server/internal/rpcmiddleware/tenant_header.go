@@ -49,31 +49,3 @@ func ResolveTenantID(tenantCtx *publirattypesv1.TenantContext, headers *connect.
 	}
 	return id, nil
 }
-
-// ResolveTenantIDValue resolves tenant primary key (UUID) from a string field or HTTP headers.
-// If both are set, values must match.
-//
-// Note: platform admin APIs that accept human-facing public_id should not use this helper;
-// it is for internal UUID wiring only.
-func ResolveTenantIDValue(fieldValue string, headers *connect.Header) (uuid.UUID, error) {
-	bodyTenantID := strings.TrimSpace(fieldValue)
-	headerTenantID := TenantIDFromHeader(headers)
-
-	if bodyTenantID != "" && headerTenantID != "" && bodyTenantID != headerTenantID {
-		return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "tenant_id header and request body must match")
-	}
-
-	raw := bodyTenantID
-	if raw == "" {
-		raw = headerTenantID
-	}
-	if raw == "" {
-		return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "tenant_id is required")
-	}
-
-	id, err := uuid.Parse(raw)
-	if err != nil {
-		return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "tenant_id must be a valid UUID")
-	}
-	return id, nil
-}

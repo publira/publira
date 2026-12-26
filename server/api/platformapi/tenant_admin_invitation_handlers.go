@@ -2,7 +2,6 @@ package platformapi
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -14,7 +13,6 @@ import (
 	"github.com/publira/publira/server/internal/platformtenants"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
-	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantmembers"
 )
 
@@ -44,7 +42,7 @@ func (s *platformServer) ListTenantAdminInvitations(
 	ctx context.Context,
 	req *publirasplatformv1.ListTenantAdminInvitationsRequest,
 ) (*publirasplatformv1.ListTenantAdminInvitationsResponse, error) {
-	tenantID, err := rpcmiddleware.ResolveTenantIDValue(req.TenantId, rpcmiddleware.RequestHeader(ctx))
+	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +107,7 @@ func (s *platformServer) CreateTenantAdminInvitation(
 	ctx context.Context,
 	req *publirasplatformv1.CreateTenantAdminInvitationRequest,
 ) (*publirasplatformv1.CreateTenantAdminInvitationResponse, error) {
-	tenantID, err := rpcmiddleware.ResolveTenantIDValue(req.TenantId, rpcmiddleware.RequestHeader(ctx))
+	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
 	}
@@ -229,23 +227,19 @@ func (s *platformServer) allowInvitationMail(ctx context.Context) func(string) e
 }
 
 func (s *platformServer) tenantInvitationTarget(ctx context.Context, rawTenantID, rawInvitationID string) (dbmodels.Tenant, uuid.UUID, error) {
-	invitationID := strings.TrimSpace(rawInvitationID)
-	if strings.TrimSpace(rawTenantID) == "" || invitationID == "" {
-		return dbmodels.Tenant{}, uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "tenant_id and invitation_id are required")
-	}
-	tenantID, err := rpcmiddleware.ResolveTenantIDValue(rawTenantID, nil)
+	tenantID, err := parseTenantID(rawTenantID)
 	if err != nil {
 		return dbmodels.Tenant{}, uuid.Nil, err
+	}
+	invitationID, err := tenantmembers.ParseInvitationID(rawInvitationID)
+	if err != nil {
+		return dbmodels.Tenant{}, uuid.Nil, s.tenantError(ctx, "invalid invitation_id", err)
 	}
 	tenant, err := s.tenant(ctx, tenantID)
 	if err != nil {
 		return dbmodels.Tenant{}, uuid.Nil, err
 	}
-	parsedID, err := tenantmembers.ParseInvitationID(invitationID)
-	if err != nil {
-		return dbmodels.Tenant{}, uuid.Nil, s.tenantError(ctx, "invalid invitation_id", err)
-	}
-	return tenant, parsedID, nil
+	return tenant, invitationID, nil
 }
 
 func (s *platformServer) tenant(ctx context.Context, id uuid.UUID) (dbmodels.Tenant, error) {

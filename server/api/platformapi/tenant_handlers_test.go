@@ -14,13 +14,16 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auditlog"
+	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantlock"
 	"github.com/publira/publira/server/internal/tenantstatus"
 	"github.com/publira/publira/server/internal/tenanttz"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 func tenantTestColumns() []string {
@@ -539,6 +542,92 @@ func TestAddTenantMemberByEmailSuccess(t *testing.T) {
 	assertOperatorHandlerExpectations(t, mock)
 }
 
+// Every tenant RPC refuses the same tenant_id the same way, and a tenant header
+// does not stand in for one the request leaves out.
+func TestPlatformTenantRPCsRefuseATenantIDOneWay(t *testing.T) {
+	ctx, info := testutil.NewServerContext(context.WithValue(t.Context(), platformActorContextKey{}, platformActor{
+		UserID: uuid.Must(uuid.NewV7()),
+		Role:   auth.RolePlatformSuperAdmin,
+		Email:  "platform@example.com",
+	}))
+	info.RequestHeader().Set(rpcmiddleware.TenantIDHeaderName, testTenantID)
+
+	for _, rpc := range []struct {
+		name string
+		call func(ctx context.Context, s *platformServer, tenantID string) error
+	}{
+		{name: "SuspendTenant", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.SuspendTenant(ctx, &publirasplatformv1.SuspendTenantRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "ResumeTenant", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.ResumeTenant(ctx, &publirasplatformv1.ResumeTenantRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "DeleteTenant", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.DeleteTenant(ctx, &publirasplatformv1.DeleteTenantRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "UpdateTenant", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "ListTenantMembers", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.ListTenantMembers(ctx, &publirasplatformv1.ListTenantMembersRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "AddTenantMember", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.AddTenantMember(ctx, &publirasplatformv1.AddTenantMemberRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "UpdateTenantMemberRole", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.UpdateTenantMemberRole(ctx, &publirasplatformv1.UpdateTenantMemberRoleRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "RemoveTenantMember", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.RemoveTenantMember(ctx, &publirasplatformv1.RemoveTenantMemberRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "ListTenantAdminInvitations", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.ListTenantAdminInvitations(ctx, &publirasplatformv1.ListTenantAdminInvitationsRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "CreateTenantAdminInvitation", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.CreateTenantAdminInvitation(ctx, &publirasplatformv1.CreateTenantAdminInvitationRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "ResendTenantAdminInvitation", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.ResendTenantAdminInvitation(ctx, &publirasplatformv1.ResendTenantAdminInvitationRequest{TenantId: tenantID})
+			return err
+		}},
+		{name: "CancelTenantAdminInvitation", call: func(ctx context.Context, s *platformServer, tenantID string) error {
+			_, err := s.CancelTenantAdminInvitation(ctx, &publirasplatformv1.CancelTenantAdminInvitationRequest{TenantId: tenantID})
+			return err
+		}},
+	} {
+		for _, tenantID := range []struct {
+			name    string
+			value   string
+			message string
+		}{
+			{name: "missing", value: "", message: "tenant_id is required"},
+			{name: "blank", value: " ", message: "tenant_id is required"},
+			{name: "malformed", value: "TENANT000001", message: "tenant_id must be a UUID"},
+		} {
+			t.Run(rpc.name+"/"+tenantID.name, func(t *testing.T) {
+				server, mock := newOperatorHandlerTestServer(t)
+
+				err := rpc.call(ctx, server, tenantID.value)
+				testutil.AssertFieldViolation(t, err, connect.CodeInvalidArgument, "tenant_id", "")
+				if connectErr, ok := errors.AsType[*connect.Error](err); !ok || connectErr.Message() != tenantID.message {
+					t.Fatalf("message = %v, want %q", err, tenantID.message)
+				}
+				assertOperatorHandlerExpectations(t, mock)
+			})
+		}
+	}
+}
+
 func TestAddTenantMemberRefusesNamingTheUserByUserID(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -922,10 +1011,6 @@ func TestPlatformTenantRPCsNameTheRefusedField(t *testing.T) {
 			_, err := s.GetTenant(ctx, &publirasplatformv1.GetTenantRequest{})
 			return err
 		}},
-		{name: "suspend with no tenant ID", field: "tenant_id", call: func(s *platformServer) error {
-			_, err := s.SuspendTenant(ctx, &publirasplatformv1.SuspendTenantRequest{TenantId: " "})
-			return err
-		}},
 		{name: "update with a blank name", field: "name", call: func(s *platformServer) error {
 			_, err := s.UpdateTenant(ctx, &publirasplatformv1.UpdateTenantRequest{TenantId: testTenantID, Name: new(" "), Domain: new("tenant.example.com")})
 			return err
@@ -956,6 +1041,14 @@ func TestPlatformTenantRPCsNameTheRefusedField(t *testing.T) {
 		}},
 		{name: "invite a malformed email", field: "email", call: func(s *platformServer) error {
 			_, err := s.CreateTenantAdminInvitation(ctx, &publirasplatformv1.CreateTenantAdminInvitationRequest{TenantId: testTenantID, Email: "nobody"})
+			return err
+		}},
+		{name: "resend no invitation", field: "invitation_id", call: func(s *platformServer) error {
+			_, err := s.ResendTenantAdminInvitation(ctx, &publirasplatformv1.ResendTenantAdminInvitationRequest{TenantId: testTenantID})
+			return err
+		}},
+		{name: "cancel an invitation named by a malformed ID", field: "invitation_id", call: func(s *platformServer) error {
+			_, err := s.CancelTenantAdminInvitation(ctx, &publirasplatformv1.CancelTenantAdminInvitationRequest{TenantId: testTenantID, InvitationId: "invitation"})
 			return err
 		}},
 	} {
