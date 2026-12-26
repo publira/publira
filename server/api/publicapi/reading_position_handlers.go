@@ -45,7 +45,7 @@ func (s *apiServer) SaveReadingPosition(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeEpisodeReadUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "episode read"); err != nil {
 		return nil, err
 	}
 
@@ -104,7 +104,7 @@ func (s *apiServer) GetMyReadingPosition(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeEpisodeReadUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "episode read"); err != nil {
 		return nil, err
 	}
 
@@ -157,7 +157,7 @@ func (s *apiServer) GetMySeriesProgress(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeEpisodeReadUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "episode read"); err != nil {
 		return nil, err
 	}
 
@@ -226,7 +226,7 @@ func (s *apiServer) ListMyRecentSeries(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeEpisodeReadUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "episode read"); err != nil {
 		return nil, err
 	}
 	readerLocale, err := readerLocaleOf(req.Locale, tenant)

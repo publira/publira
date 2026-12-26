@@ -309,7 +309,7 @@ func (s *apiServer) requireStoreSelling(ctx context.Context, tenantID uuid.UUID,
 	case errors.Is(err, paymentsettings.ErrStoreNotConfigured):
 		return connect.NewError(connect.CodeFailedPrecondition, "the store is not ready")
 	case paymentsettings.IsUnavailable(err):
-		s.logger.WarnContext(ctx, "store purchase refused because the store's key does not decrypt", "tenant_id", tenantID, "store", name, "error", err)
+		s.logger.WarnContext(ctx, "store purchase refused because the store's key does not decrypt", "tenant_id", tenantID.String(), "store", name, "error", err)
 		return connect.NewError(connect.CodeFailedPrecondition, "the store is not ready")
 	default:
 		return s.internalDBError(ctx, "failed to load store credentials", err, "tenant_id", tenantID.String(), "store", name)
@@ -356,7 +356,7 @@ func (s *apiServer) ConfirmStorePurchase(
 		// already recorded is answered without asking Apple again.
 		claimed, err := s.stores.appStoreVerifier.VerifyTransaction(signed)
 		if err != nil {
-			s.logger.WarnContext(ctx, "store transaction does not verify", "tenant_id", tenant.ID, "store", storeAppStore, "error", err)
+			s.logger.WarnContext(ctx, "store transaction does not verify", "tenant_id", tenant.ID.String(), "store", storeAppStore, "error", err)
 			return nil, connect.NewError(connect.CodeInvalidArgument, "transaction does not verify")
 		}
 		if purchase, found, err := s.recordedStorePurchase(ctx, s.queriesFor(ctx), tenant.ID, user.ID, readerLocale, storeAppStore, claimed.TransactionID); err != nil || found {
@@ -479,7 +479,7 @@ func (s *apiServer) appStores(ctx context.Context) *paymentsettings.AppStores {
 // switched off still verifies what it sold.
 func (s *apiServer) storeCredentialsError(ctx context.Context, tenantID uuid.UUID, store string, err error) error {
 	if errors.Is(err, paymentsettings.ErrStoreNotConfigured) || paymentsettings.IsUnavailable(err) {
-		s.logger.WarnContext(ctx, "store purchase refused because the store has no usable key or no app", "tenant_id", tenantID, "store", store, "error", err)
+		s.logger.WarnContext(ctx, "store purchase refused because the store has no usable key or no app", "tenant_id", tenantID.String(), "store", store, "error", err)
 		return connect.NewError(connect.CodeFailedPrecondition, "the store is not ready")
 	}
 	return s.internalDBError(ctx, "failed to load store credentials", err, "tenant_id", tenantID.String(), "store", store)
@@ -488,7 +488,7 @@ func (s *apiServer) storeCredentialsError(ctx context.Context, tenantID uuid.UUI
 // storeRefusedCredentialsError answers a store that refused the tenant's own
 // key, which no retry by the reader can fix.
 func (s *apiServer) storeRefusedCredentialsError(ctx context.Context, tenantID uuid.UUID, store string, err error) error {
-	s.logger.ErrorContext(ctx, "the store refused the tenant's credentials", "tenant_id", tenantID, "store", store, "error", err)
+	s.logger.ErrorContext(ctx, "the store refused the tenant's credentials", "tenant_id", tenantID.String(), "store", store, "error", err)
 	return connect.NewError(connect.CodeFailedPrecondition, "the store is not ready")
 }
 
@@ -496,7 +496,7 @@ func (s *apiServer) storeUnavailableError(ctx context.Context, tenantID uuid.UUI
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
-	s.logger.WarnContext(ctx, "the store could not be reached to verify a transaction", "tenant_id", tenantID, "store", store, "error", err)
+	s.logger.WarnContext(ctx, "the store could not be reached to verify a transaction", "tenant_id", tenantID.String(), "store", store, "error", err)
 	return connect.NewError(connect.CodeUnavailable, "the store could not be reached")
 }
 
@@ -736,7 +736,7 @@ func (s *apiServer) recordStorePurchase(ctx context.Context, tenantID, userID uu
 	}
 	if refunded {
 		s.logger.InfoContext(ctx, "applied a store refund that arrived before its purchase",
-			"tenant_id", tenantID, "purchase_id", purchase.ID, "store", transaction.store)
+			"tenant_id", tenantID.String(), "purchase_id", purchase.ID, "store", transaction.store)
 	}
 	if err := txq.ConsumeStorePurchaseIntent(ctx, dbmodels.ConsumeStorePurchaseIntentParams{TenantID: tenantID, ID: intent.ID}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to consume a store purchase intent", err, "tenant_id", tenantID.String())
@@ -775,7 +775,7 @@ func (s *apiServer) recordStorePurchase(ctx context.Context, tenantID, userID uu
 		return nil, s.internalDBError(ctx, "failed to commit a store purchase", err, "tenant_id", tenantID.String())
 	}
 	s.logger.InfoContext(ctx, "recorded a store purchase",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"purchase_id", purchase.ID,
 		"store", transaction.store,
 		"is_test", transaction.isTest,

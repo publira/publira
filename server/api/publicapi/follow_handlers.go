@@ -14,7 +14,6 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
-	"github.com/publira/publira/server/internal/tenantconn"
 )
 
 const (
@@ -96,18 +95,6 @@ func (s *apiServer) resolveFollowTarget(
 	}
 }
 
-func (s *apiServer) scopeFollowUser(ctx context.Context, userID uuid.UUID) error {
-	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
-	if !ok {
-		// A handler called directly, outside the interceptor, borrows none.
-		return nil
-	}
-	if err := tenantconn.SetUser(ctx, conn, userID); err != nil {
-		return s.internalDBError(ctx, "failed to set follow member context", err, "user_id", userID.String())
-	}
-	return nil
-}
-
 func (s *apiServer) followStatus(
 	ctx context.Context,
 	tenantID, userID uuid.UUID,
@@ -154,7 +141,7 @@ func (s *apiServer) GetMyFollowStatus(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeFollowUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "follow"); err != nil {
 		return nil, err
 	}
 	target, err := s.resolveFollowTarget(ctx, tenant.ID, surface, req.Target)
@@ -183,7 +170,7 @@ func (s *apiServer) Follow(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeFollowUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "follow"); err != nil {
 		return nil, err
 	}
 	target, err := s.resolveFollowTarget(ctx, tenant.ID, surface, req.Target)
@@ -223,7 +210,7 @@ func (s *apiServer) Unfollow(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeFollowUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "follow"); err != nil {
 		return nil, err
 	}
 	target, err := s.resolveFollowTarget(ctx, tenant.ID, surface, req.Target)
@@ -444,7 +431,7 @@ func (s *apiServer) ListMyFollows(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeFollowUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "follow"); err != nil {
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultFollowPageSize, maxFollowPageSize)

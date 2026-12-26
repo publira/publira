@@ -41,7 +41,7 @@ func (s *apiServer) RequestMyDataExport(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 	queries := s.queriesFor(ctx)
@@ -94,7 +94,7 @@ func (s *apiServer) GetMyDataExport(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return nil, err
 	}
 	latest, err := s.queriesFor(ctx).GetLatestUserDataExport(ctx, dbmodels.GetLatestUserDataExportParams{
@@ -123,7 +123,7 @@ func (s *apiServer) DownloadMyDataExport(
 	if err != nil {
 		return err
 	}
-	if err := s.scopeReaderStateUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "reader state"); err != nil {
 		return err
 	}
 	ready, err := s.queriesFor(ctx).GetDownloadableUserDataExport(ctx, dbmodels.GetDownloadableUserDataExportParams{

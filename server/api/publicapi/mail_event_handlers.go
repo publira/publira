@@ -26,7 +26,7 @@ func (s *apiServer) ProcessMailEventWebhook(
 		Headers:  req.Headers,
 	})
 	if refusal := mailsuppression.RefusalError(err); refusal != nil {
-		s.logger.WarnContext(ctx, "refused a mail event webhook", "tenant_id", tenant.ID, "provider", provider, "error", err)
+		s.logger.WarnContext(ctx, "refused a mail event webhook", "tenant_id", tenant.ID.String(), "provider", provider, "error", err)
 		return nil, refusal
 	}
 	if err != nil {

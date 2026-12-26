@@ -98,7 +98,7 @@ func (s *apiServer) StartTipCheckout(
 	}
 	origin, err := tenantorigin.Site(tenant)
 	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "tip checkout refused because tenant domain is not configured", "tenant_id", tenant.ID)
+		s.logger.WarnContext(ctx, "tip checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
 	if err != nil {

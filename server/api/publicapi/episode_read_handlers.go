@@ -15,28 +15,12 @@ import (
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
-	"github.com/publira/publira/server/internal/tenantconn"
 )
 
 const (
 	defaultEpisodeReadPageSize = int32(20)
 	maxEpisodeReadPageSize     = int32(100)
 )
-
-// scopeEpisodeReadUser applies the member part of the RLS policies that guard
-// a reader's own history — episode_reads and episode_reading_positions — to the
-// request connection. A handler called directly, outside the interceptor that
-// borrows it, has no request connection to scope.
-func (s *apiServer) scopeEpisodeReadUser(ctx context.Context, userID uuid.UUID) error {
-	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
-	if !ok {
-		return nil
-	}
-	if err := tenantconn.SetUser(ctx, conn, userID); err != nil {
-		return s.internalDBError(ctx, "failed to set episode read member context", err, "user_id", userID.String())
-	}
-	return nil
-}
 
 // MarkEpisodeAsRead records the authenticated member's first completed read
 // of an episode. The single write query repeats publication and paid-body
@@ -61,7 +45,7 @@ func (s *apiServer) MarkEpisodeAsRead(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeEpisodeReadUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "episode read"); err != nil {
 		return nil, err
 	}
 
@@ -151,7 +135,7 @@ func (s *apiServer) ListMyEpisodeReads(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeEpisodeReadUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "episode read"); err != nil {
 		return nil, err
 	}
 	readerLocale, err := readerLocaleOf(req.Locale, tenant)

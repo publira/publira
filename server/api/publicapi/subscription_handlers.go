@@ -149,7 +149,7 @@ func (s *apiServer) StartSubscriptionCheckout(
 	}
 	origin, err := tenantorigin.Site(tenant)
 	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "subscription checkout refused because tenant domain is not configured", "tenant_id", tenant.ID)
+		s.logger.WarnContext(ctx, "subscription checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
 	if err != nil {
@@ -230,7 +230,7 @@ func (s *apiServer) StartSubscriptionCheckout(
 	if errors.Is(err, paymentprovider.ErrCustomerNotFound) {
 		// The reader subscribed as a customer of an account the tenant has
 		// since replaced, so the account makes them a new one.
-		s.logger.WarnContext(ctx, "starting a subscription checkout without a customer the payment provider does not hold", "tenant_id", tenant.ID, "customer_id", request.CustomerID)
+		s.logger.WarnContext(ctx, "starting a subscription checkout without a customer the payment provider does not hold", "tenant_id", tenant.ID.String(), "customer_id", request.CustomerID)
 		request.CustomerID = ""
 		request.IdempotencyKey, err = subscriptionCheckoutIdempotencyKey(request, previous.StripeCheckoutSessionID)
 		if err != nil {
@@ -239,7 +239,7 @@ func (s *apiServer) StartSubscriptionCheckout(
 		checkout, err = subscriptions.StartSubscriptionCheckout(ctx, credentials, request)
 	}
 	if err != nil {
-		s.logger.ErrorContext(ctx, "failed to start a subscription checkout with the payment provider", "error", err, "tenant_id", tenant.ID, "subscription_plan_id", plan.ID.String())
+		s.logger.ErrorContext(ctx, "failed to start a subscription checkout with the payment provider", "error", err, "tenant_id", tenant.ID.String(), "subscription_plan_id", plan.ID.String())
 		return nil, connect.NewError(connect.CodeUnavailable, "failed to start checkout")
 	}
 	if err := queries.RecordSubscriptionCheckout(ctx, dbmodels.RecordSubscriptionCheckoutParams{
@@ -304,7 +304,7 @@ func (s *apiServer) refreshLapsedSubscriptions(ctx context.Context, tenantID, re
 				return err
 			}
 		}
-		s.logger.WarnContext(ctx, "a subscription past its period could not be read again and stays as recorded", "tenant_id", tenantID, "provider", row.Provider, "error", err)
+		s.logger.WarnContext(ctx, "a subscription past its period could not be read again and stays as recorded", "tenant_id", tenantID.String(), "provider", row.Provider, "error", err)
 	}
 	return nil
 }
@@ -353,11 +353,11 @@ func (s *apiServer) settlePreviousSubscriptionCheckout(
 ) (string, error) {
 	checkout, err := subscriptions.GetSubscriptionCheckout(ctx, credentials, previous.StripeCheckoutSessionID)
 	if errors.Is(err, paymentprovider.ErrCheckoutNotFound) {
-		s.logger.WarnContext(ctx, "passing over a subscription checkout the payment provider does not hold", "tenant_id", tenantID, "checkout_id", previous.StripeCheckoutSessionID)
+		s.logger.WarnContext(ctx, "passing over a subscription checkout the payment provider does not hold", "tenant_id", tenantID.String(), "checkout_id", previous.StripeCheckoutSessionID)
 		return "", nil
 	}
 	if err != nil {
-		s.logger.ErrorContext(ctx, "failed to read the reader's latest subscription checkout from the payment provider", "error", err, "tenant_id", tenantID, "checkout_id", previous.StripeCheckoutSessionID)
+		s.logger.ErrorContext(ctx, "failed to read the reader's latest subscription checkout from the payment provider", "error", err, "tenant_id", tenantID.String(), "checkout_id", previous.StripeCheckoutSessionID)
 		return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")
 	}
 	if checkout.Status == paymentprovider.SubscriptionCheckoutOpen {
@@ -372,11 +372,11 @@ func (s *apiServer) settlePreviousSubscriptionCheckout(
 			// The reader finished paying it, or it expired, after it was read.
 			checkout, err = subscriptions.GetSubscriptionCheckout(ctx, credentials, checkout.ID)
 			if err != nil {
-				s.logger.ErrorContext(ctx, "failed to read the reader's latest subscription checkout from the payment provider", "error", err, "tenant_id", tenantID, "checkout_id", previous.StripeCheckoutSessionID)
+				s.logger.ErrorContext(ctx, "failed to read the reader's latest subscription checkout from the payment provider", "error", err, "tenant_id", tenantID.String(), "checkout_id", previous.StripeCheckoutSessionID)
 				return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")
 			}
 		default:
-			s.logger.ErrorContext(ctx, "failed to expire the reader's latest subscription checkout", "error", err, "tenant_id", tenantID, "checkout_id", checkout.ID)
+			s.logger.ErrorContext(ctx, "failed to expire the reader's latest subscription checkout", "error", err, "tenant_id", tenantID.String(), "checkout_id", checkout.ID)
 			return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")
 		}
 	}
@@ -437,7 +437,7 @@ func (s *apiServer) GetMySubscription(
 		if ctx.Err() != nil {
 			return nil, err
 		}
-		s.logger.WarnContext(ctx, "answering the reader's subscription as recorded after failing to read it again", "tenant_id", tenant.ID, "error", err)
+		s.logger.WarnContext(ctx, "answering the reader's subscription as recorded after failing to read it again", "tenant_id", tenant.ID.String(), "error", err)
 	}
 	queries := s.queriesFor(ctx)
 	row, err := queries.GetMySubscription(ctx, dbmodels.GetMySubscriptionParams{
@@ -531,7 +531,7 @@ func (s *apiServer) CreateBillingPortalSession(
 	}
 	origin, err := tenantorigin.Site(tenant)
 	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "billing portal refused because tenant domain is not configured", "tenant_id", tenant.ID)
+		s.logger.WarnContext(ctx, "billing portal refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
 	if err != nil {
@@ -564,7 +564,7 @@ func (s *apiServer) CreateBillingPortalSession(
 		ReturnURL:  returnURL.String(),
 	})
 	if err != nil {
-		s.logger.ErrorContext(ctx, "failed to open a billing portal session with the payment provider", "error", err, "tenant_id", tenant.ID)
+		s.logger.ErrorContext(ctx, "failed to open a billing portal session with the payment provider", "error", err, "tenant_id", tenant.ID.String())
 		return nil, connect.NewError(connect.CodeUnavailable, "failed to open the billing portal")
 	}
 	return &publirav1.CreateBillingPortalSessionResponse{Url: portalURL}, nil
@@ -777,7 +777,7 @@ func (s *apiServer) recordSubscription(
 	}
 	subscription, err := subscriptions.RetrieveSubscription(ctx, credentials, event.SubscriptionID)
 	if errors.Is(err, paymentprovider.ErrSubscriptionNotFound) {
-		s.logger.WarnContext(ctx, "a payment webhook names a subscription the provider does not hold", "tenant_id", tenantID, "event_id", event.ID, "subscription_id", event.SubscriptionID)
+		s.logger.WarnContext(ctx, "a payment webhook names a subscription the provider does not hold", "tenant_id", tenantID.String(), "event_id", event.ID, "subscription_id", event.SubscriptionID)
 		return connect.NewError(connect.CodeInvalidArgument, "invalid payment webhook")
 	}
 	if err != nil {
@@ -800,7 +800,7 @@ func (s *apiServer) recordSubscription(
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		s.logger.ErrorContext(ctx, "a subscription names no plan of the tenant and is not recorded",
-			"tenant_id", tenantID,
+			"tenant_id", tenantID.String(),
 			"event_id", event.ID,
 			"subscription_id", subscription.ID,
 			"subscription_plan_id", subscription.PlanID,
@@ -864,7 +864,7 @@ func (s *apiServer) recordSubscription(
 		return s.internalDBError(ctx, "failed to commit a subscription", err, "event_id", event.ID, "subscription_id", subscription.ID)
 	}
 	s.logger.InfoContext(ctx, "recorded a subscription",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"event_id", event.ID,
 		"subscription_id", recorded.ID,
 		"subscription_plan_id", recorded.PlanID,
@@ -925,7 +925,7 @@ func (s *apiServer) recordSubscriptionPayment(
 	credentials paymentprovider.Credentials,
 	event paymentprovider.SubscriptionPaid,
 ) error {
-	logAttrs := []any{"tenant_id", tenantID, "event_id", event.ID, "invoice_id", event.InvoiceID}
+	logAttrs := []any{"tenant_id", tenantID.String(), "event_id", event.ID, "invoice_id", event.InvoiceID}
 	if event.Amount > math.MaxInt32 {
 		s.logger.ErrorContext(ctx, "a subscription payment is larger than a payment is recorded in, and is not recorded", append(logAttrs, "amount", event.Amount)...)
 		return nil
@@ -1111,7 +1111,7 @@ func (s *apiServer) applyHeldDisputeToSubscriptionPayment(ctx context.Context, q
 		return false, nil
 	}
 	s.logger.InfoContext(ctx, "recorded a lost dispute that arrived before its subscription payment",
-		"tenant_id", tenantID,
+		"tenant_id", tenantID.String(),
 		"subscription_payment_id", payment.ID,
 		"payment_id", paymentID,
 	)

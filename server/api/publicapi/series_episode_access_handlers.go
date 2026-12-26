@@ -59,7 +59,7 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 				return nil, authErr
 			}
 			s.logger.InfoContext(ctx, "series episode access: bearer session rejected, continuing without it",
-				"tenant_id", tenant.ID,
+				"tenant_id", tenant.ID.String(),
 				"series_id", seriesID.String(),
 				"code", connect.CodeOf(authErr).String(),
 			)

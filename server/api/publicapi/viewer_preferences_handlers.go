@@ -5,12 +5,9 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/google/uuid"
-
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
-	"github.com/publira/publira/server/internal/tenantconn"
 )
 
 // defaultViewerPreferences is what a reader who has saved nothing reads back.
@@ -27,22 +24,6 @@ func viewerPreferencesFromRow(row dbmodels.UserViewerPreference) *publirav1.View
 	return &publirav1.ViewerPreferences{WideViewerEnabled: row.WideViewerEnabled}
 }
 
-// scopeViewerPreferencesUser applies the member half of the
-// user_viewer_preferences policy to the request connection, so a reader reads
-// and rewrites their own row and reaches nobody else's. A handler called
-// directly, outside the interceptor that borrows it, has no request connection
-// to scope.
-func (s *apiServer) scopeViewerPreferencesUser(ctx context.Context, userID uuid.UUID) error {
-	conn, ok := rpcmiddleware.TenantConnFromContext(ctx)
-	if !ok {
-		return nil
-	}
-	if err := tenantconn.SetUser(ctx, conn, userID); err != nil {
-		return s.internalDBError(ctx, "failed to set viewer preferences member context", err, "user_id", userID.String())
-	}
-	return nil
-}
-
 // GetViewerPreferences answers how the authenticated reader wants the viewer
 // laid out. A reader who has saved nothing gets the defaults rather than an
 // error or an empty message: the viewer renders either way, and "nothing saved"
@@ -55,7 +36,7 @@ func (s *apiServer) GetViewerPreferences(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.scopeViewerPreferencesUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "viewer preferences"); err != nil {
 		return nil, err
 	}
 
@@ -86,7 +67,7 @@ func (s *apiServer) UpdateViewerPreferences(
 	if err := s.chargeReaderAction(ctx, actionUpdateViewerPreferences, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
-	if err := s.scopeViewerPreferencesUser(ctx, user.ID); err != nil {
+	if err := s.scopeReaderUser(ctx, user.ID, "viewer preferences"); err != nil {
 		return nil, err
 	}
 
