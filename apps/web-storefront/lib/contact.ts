@@ -42,13 +42,13 @@ export type SubmitContactMessageResult =
 export const submitContactMessage = async (
   input: ContactMessageInput
 ): Promise<SubmitContactMessageResult> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  const callOptions = sessionId
-    ? buildSessionHeaders(sessionId)
+  const callOptions = accessToken
+    ? buildSessionHeaders(accessToken)
     : await buildClientAddressHeaders();
 
   try {

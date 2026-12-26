@@ -109,7 +109,7 @@ export const startEpisodeCheckoutAction = async (
   const returnTo = episodePath(seriesPublicId, episodePublicId);
   await requireCheckoutAvailable(locale, returnTo, tenantId);
 
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   let checkoutURL = "";
 
@@ -125,7 +125,7 @@ export const startEpisodeCheckoutAction = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     checkoutURL = response.checkoutUrl.trim();
@@ -241,14 +241,14 @@ export const applyEpisodePromotionCodeAction = async (
   } = parsed.data;
 
   const returnTo = episodePath(seriesPublicId, episodePublicId);
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   try {
     return await quoteEpisodePromotionCode({
       code: promotionCode,
       kinds: [...new Set(kinds)],
       episodeId,
-      sessionId,
+      accessToken,
       tenantId,
     });
   } catch (error) {
@@ -309,7 +309,7 @@ export const startTipCheckoutAction = async (
   const returnTo = episodePath(seriesPublicId, episodePublicId);
   await requireCheckoutAvailable(locale, returnTo, tenantId);
 
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   let checkoutURL = "";
 
@@ -324,7 +324,7 @@ export const startTipCheckoutAction = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     checkoutURL = response.checkoutUrl.trim();
@@ -392,7 +392,7 @@ export const openWithWaitFreeTicketAction = async (
     parsed.data;
 
   const returnTo = episodePath(seriesPublicId, episodePublicId);
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   let failed = false;
 
@@ -403,7 +403,7 @@ export const openWithWaitFreeTicketAction = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
@@ -489,7 +489,7 @@ export const payEpisodeWithCoinsAction = async (
   } = parsed.data;
 
   const returnTo = episodePath(seriesPublicId, episodePublicId);
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   let outcome: EpisodeCoinsOutcome | undefined;
 
@@ -504,7 +504,7 @@ export const payEpisodeWithCoinsAction = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {

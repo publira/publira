@@ -306,12 +306,12 @@ export const getMySubscription = async (
   tenantId: string,
   locale: Locale
 ): Promise<GetMySubscriptionResult> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -322,7 +322,7 @@ export const getMySubscription = async (
   try {
     const response = await apiClient.subscription.getMySubscription(
       { tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

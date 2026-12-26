@@ -186,7 +186,7 @@ const HeldPlan = ({
  * refuse.
  */
 export const PlanList = async () => {
-  const [tenantId, locale, sessionId] = await Promise.all([
+  const [tenantId, locale, accessToken] = await Promise.all([
     getTenantId(),
     getLocale(),
     resolveAccessToken(),
@@ -195,7 +195,7 @@ export const PlanList = async () => {
   const [result, tenant, mine] = await Promise.all([
     listSubscriptionPlans(tenantId, locale),
     getTenantSiteInfo(tenantId),
-    sessionId ? getMySubscription(tenantId, locale) : null,
+    accessToken ? getMySubscription(tenantId, locale) : null,
   ]);
 
   if (!result.ok) {

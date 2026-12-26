@@ -97,7 +97,7 @@ export const startCoinPackCheckoutAction = async (
 
   await requireCheckoutAvailable(locale, fromPath(), tenantId);
 
-  const sessionId = await requirePublicSession(locale, fromPath(), tenantId);
+  const accessToken = await requirePublicSession(locale, fromPath(), tenantId);
 
   let checkoutURL = "";
   let outcome: CoinPackCheckoutOutcome | null = null;
@@ -111,7 +111,7 @@ export const startCoinPackCheckoutAction = async (
         returnEpisodeId: parsed.data.episodeId ?? "",
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     checkoutURL = response.checkoutUrl.trim();

@@ -25,8 +25,8 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 vi.mock("./api-client", () => ({
   apiClient: { coin: { startCoinPackCheckout: mockStartCoinPackCheckout } },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 

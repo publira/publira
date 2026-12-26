@@ -6,16 +6,16 @@ import { resolveAccessToken } from "./session";
 
 /** Read only within the member's Suspense island, outside the public cache. */
 export const getMySeriesRating = async (tenantId: string, seriesId: string) => {
-  const sessionId = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return null;
   }
 
   try {
     const response = await apiClient.rating.getMySeriesRating(
       { seriesId, surface: ClientSurface.WEB, tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return response.ratedEpisodeCount > 0 ? response.ratingAverage : null;

@@ -95,12 +95,12 @@ export const listMyFollowUpdates = async (
 ): Promise<ListMyFollowUpdatesResult> => {
   const { locale } = input;
 
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -117,7 +117,7 @@ export const listMyFollowUpdates = async (
         tenant: { tenantId },
         token: "",
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

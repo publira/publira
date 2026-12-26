@@ -81,8 +81,8 @@ vi.mock("./api-client", () => ({
       listRelatedSeries: mockListRelatedSeries,
     },
   },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 
@@ -2637,7 +2637,7 @@ describe("catalog.listReaderRankedSeries", () => {
 
   it("Answers a guest as restricted without asking the server", async () => {
     await expect(
-      listReaderRankedSeries("TENANT_001", " ", {
+      listReaderRankedSeries("TENANT_001", "", {
         ageRating: "r15",
         locale: "en",
         period: "daily",
@@ -2756,7 +2756,7 @@ describe("catalog.listMyRecommendedSeries", () => {
 
   it("Answers a guest as signed out without asking the server", async () => {
     await expect(
-      listMyRecommendedSeries("TENANT_001", " ", { locale: "en" })
+      listMyRecommendedSeries("TENANT_001", "", { locale: "en" })
     ).resolves.toEqual({ ok: true, value: { access: "signed_out" } });
     expect(mockListMyRecommendedSeries).not.toHaveBeenCalled();
   });

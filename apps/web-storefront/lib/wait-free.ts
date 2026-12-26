@@ -49,9 +49,7 @@ export const getMyWaitFreeTicketState = async (
   const normalizedTenantId = tenantId.trim();
   cacheTag(readerAccessCacheTag(normalizedTenantId));
 
-  const sessionId = accessToken.trim();
-
-  if (!sessionId) {
+  if (!accessToken) {
     return { ok: true, value: null };
   }
 
@@ -64,7 +62,7 @@ export const getMyWaitFreeTicketState = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId: normalizedTenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     if (

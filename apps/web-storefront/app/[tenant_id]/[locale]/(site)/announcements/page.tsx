@@ -188,7 +188,7 @@ const AnnouncementsSection = async ({
   );
 
   const [result, timeZone] = await Promise.all([
-    listMyAnnouncements(tenantId, undefined, {
+    listMyAnnouncements(tenantId, {
       limit: ANNOUNCEMENTS_PAGE_SIZE,
       locale,
       token,

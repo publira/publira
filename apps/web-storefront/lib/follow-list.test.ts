@@ -25,8 +25,8 @@ vi.mock("./api-client", () => ({
       listMyFollows: mockListMyFollows,
     },
   },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 

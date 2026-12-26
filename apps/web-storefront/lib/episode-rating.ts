@@ -83,13 +83,13 @@ const readMyEpisodeRating = async (
   tenantId: string,
   episodeId: string,
   locale: Locale,
-  sessionId: string
+  accessToken: string
 ): Promise<CachedRead<EpisodeRatingStatusResult>> => {
   "use cache: private";
   cacheTag(episodeRatingsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       mode: "single",
       ok: true,
@@ -110,7 +110,7 @@ const readMyEpisodeRating = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -202,12 +202,12 @@ export const rateEpisode = async (input: {
   | { mode: EpisodeReactionMode; ok: true; ratingCount: bigint; score: number }
   | { message: string; ok: false }
 > => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -222,7 +222,7 @@ export const rateEpisode = async (input: {
         surface: ClientSurface.WEB,
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

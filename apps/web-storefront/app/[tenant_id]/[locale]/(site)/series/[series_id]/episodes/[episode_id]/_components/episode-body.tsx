@@ -194,7 +194,7 @@ export const EpisodeBody = async ({
     );
   }
 
-  const [locale, sessionId] = await Promise.all([
+  const [locale, accessToken] = await Promise.all([
     getLocale(),
     resolveAccessToken(),
   ]);
@@ -205,7 +205,7 @@ export const EpisodeBody = async ({
     seriesPublicId: series.publicId,
   };
 
-  if (!sessionId) {
+  if (!accessToken) {
     return (
       <EpisodeGatePlacement
         episode={episode}
@@ -258,7 +258,7 @@ export const EpisodeBody = async ({
     tenantId,
     series.publicId,
     episode.publicId,
-    sessionId,
+    accessToken,
     locale,
     checkoutSessionId
   );
@@ -337,7 +337,7 @@ export const EpisodeBody = async ({
   const [ticketState, coinBalance, coinSettings, promotionCodeOffer] =
     await Promise.all([
       waitFreeEpisodeEligible(waitFree, episode.id)
-        ? getMyWaitFreeTicketState(tenantId, series.id, sessionId, locale)
+        ? getMyWaitFreeTicketState(tenantId, series.id, accessToken, locale)
         : undefined,
       coinsOffered ? getMyCoinBalance(tenantId, locale) : undefined,
       coinsOffered ? getCoinSettings(tenantId, locale) : undefined,
@@ -346,7 +346,7 @@ export const EpisodeBody = async ({
         acceptsPromotionCodes,
         appPayments,
         episode,
-        sessionId,
+        accessToken,
         tenantId,
         code: promotionCode,
       }),

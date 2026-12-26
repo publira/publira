@@ -82,13 +82,13 @@ interface PromotionCodeSaleRequest<K extends string> {
 const quotePromotionCode = async <K extends string>({
   code: rawCode,
   sales,
-  sessionId,
+  accessToken,
   tenantId,
 }: {
   code: string;
   /** At most `PROMOTION_CODE_MAX_SALES`. */
   sales: readonly PromotionCodeSaleRequest<K>[];
-  sessionId: string;
+  accessToken: string;
   tenantId: string;
 }): Promise<PromotionCodeState<K>> => {
   const code = rawCode.trim();
@@ -116,7 +116,7 @@ const quotePromotionCode = async <K extends string>({
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     // One quote per sale, in the order they were asked for.
@@ -144,19 +144,19 @@ export const quoteEpisodePromotionCode = ({
   code,
   episodeId,
   kinds,
-  sessionId,
+  accessToken,
   tenantId,
 }: {
   code: string;
   episodeId: string;
   kinds: readonly EpisodeSaleKind[];
-  sessionId: string;
+  accessToken: string;
   tenantId: string;
 }): Promise<PromotionCodeState<EpisodeSaleKind>> =>
   quotePromotionCode({
     sales: kinds.map((kind) => ({ episodeId, kind, key: kind })),
     code,
-    sessionId,
+    accessToken,
     tenantId,
   });
 
@@ -167,18 +167,18 @@ export const quoteEpisodePromotionCode = ({
  */
 export const quoteVolumePromotionCode = ({
   code,
-  sessionId,
+  accessToken,
   tenantId,
   volumeIds,
 }: {
   code: string;
-  sessionId: string;
+  accessToken: string;
   tenantId: string;
   volumeIds: readonly string[];
 }): Promise<PromotionCodeState<string>> =>
   quotePromotionCode({
     sales: volumeIds.map((volumeId) => ({ key: volumeId, volumeId })),
     code,
-    sessionId,
+    accessToken,
     tenantId,
   });

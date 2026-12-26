@@ -54,8 +54,8 @@ vi.mock("#lib/api-client", () => ({
     },
     waitFree: { useTicket: mockUseTicket },
   },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 

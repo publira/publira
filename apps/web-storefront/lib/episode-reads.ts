@@ -33,9 +33,9 @@ export const recordEpisodeRead = async ({
   episodeId,
   tenantId,
 }: EpisodeRead): Promise<void> => {
-  const sessionId = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return;
   }
 
@@ -46,7 +46,7 @@ export const recordEpisodeRead = async ({
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     rethrowUnclassifiedRpcError(error);

@@ -569,19 +569,18 @@ const toMyIdentities = (identities: RawLinkedIdentity[]): MyIdentity[] =>
   });
 
 export const listMyIdentities = async (
-  tenantId: string,
-  accessToken?: string
+  tenantId: string
 ): Promise<MyIdentities | null> => {
-  const sid = await resolveAccessToken(accessToken);
+  const accessToken = await resolveAccessToken();
 
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
   try {
     const response = await apiClient.auth.listMyIdentities(
       { tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -633,10 +632,8 @@ export const unlinkMyIdentity = async (
   tenantId: string,
   provider: SignInProvider,
   confirmation: AccountConfirmation,
-  accessToken?: string
+  accessToken: string
 ): Promise<{ ok: true } | { error: unknown; ok: false }> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     await apiClient.auth.unlinkIdentity(
       {
@@ -644,7 +641,7 @@ export const unlinkMyIdentity = async (
         tenant: { tenantId },
         ...unlinkConfirmationFields(confirmation),
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };
@@ -679,10 +676,8 @@ export type LinkIdentityOutcome =
 export const linkMyIdentity = async (
   tenantId: string,
   signIn: IdTokenSignIn,
-  accessToken?: string
+  accessToken: string
 ): Promise<LinkIdentityOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     await apiClient.auth.linkIdentity(
       {
@@ -693,7 +688,7 @@ export const linkMyIdentity = async (
         redirectUri: signIn.redirectUri,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { kind: "linked" };
@@ -767,19 +762,18 @@ const passkeyChangeRefusal = (
 
 /** The signed-in reader's passkeys for the site, oldest first. */
 export const listMyPasskeys = async (
-  tenantId: string,
-  accessToken?: string
+  tenantId: string
 ): Promise<MyPasskey[] | null> => {
-  const sid = await resolveAccessToken(accessToken);
+  const accessToken = await resolveAccessToken();
 
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
   try {
     const response = await apiClient.auth.listMyPasskeys(
       { tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return response.passkeys.map(toMyPasskey);
@@ -804,14 +798,12 @@ export const listMyPasskeys = async (
 export const beginMyPasskeyRegistration = async (
   tenantId: string,
   confirmation: AccountConfirmation,
-  accessToken?: string
+  accessToken: string
 ): Promise<PasskeyChangeOutcome<{ optionsJson: string }>> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     const response = await apiClient.auth.beginPasskeyRegistration(
       { tenant: { tenantId }, ...confirmationFields(confirmation) },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true, optionsJson: response.creationOptionsJson };
@@ -829,14 +821,12 @@ export const beginMyPasskeyRegistration = async (
 export const finishMyPasskeyRegistration = async (
   tenantId: string,
   credentialJson: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<PasskeyChangeOutcome<{ passkey: MyPasskey }>> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     const response = await apiClient.auth.finishPasskeyRegistration(
       { credentialJson, name: "", tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     if (!response.passkey) {
@@ -854,14 +844,12 @@ export const renameMyPasskey = async (
   tenantId: string,
   id: string,
   name: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<PasskeyChangeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     await apiClient.auth.renamePasskey(
       { id, name, tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };
@@ -879,14 +867,12 @@ export const deleteMyPasskey = async (
   tenantId: string,
   id: string,
   confirmation: AccountConfirmation,
-  accessToken?: string
+  accessToken: string
 ): Promise<PasskeyChangeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     await apiClient.auth.deletePasskey(
       { id, tenant: { tenantId }, ...confirmationFields(confirmation) },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };
@@ -902,14 +888,12 @@ export const deleteMyPasskey = async (
  */
 export const beginMyPasskeyConfirmation = async (
   tenantId: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<PasskeyChangeOutcome<{ optionsJson: string }>> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     const response = await apiClient.auth.beginPasskeyConfirmation(
       { tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true, optionsJson: response.requestOptionsJson };
@@ -1279,11 +1263,9 @@ export const changePublicPassword = async (
   tenantId: string,
   currentPassword: string,
   newPassword: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<PasswordChangeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
+  if (!accessToken) {
     return { ok: false };
   }
 
@@ -1294,7 +1276,7 @@ export const changePublicPassword = async (
         newPassword,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     const session = toPublicSession(response.accessToken);
@@ -1346,9 +1328,9 @@ export const logoutPublic = async (
 export const getPublicCurrentUser = async (
   tenantId: string
 ): Promise<PublicCurrentUser | null> => {
-  const sid = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
@@ -1357,7 +1339,7 @@ export const getPublicCurrentUser = async (
       {
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     const { user } = response;
@@ -1432,11 +1414,9 @@ export const requestPublicEmailChange = async (
   currentEmail: string,
   newEmail: string,
   confirmation: AccountConfirmation,
-  accessToken?: string
+  accessToken: string
 ): Promise<EmailChangeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
+  if (!accessToken) {
     return { ok: false };
   }
 
@@ -1450,7 +1430,7 @@ export const requestPublicEmailChange = async (
           ? { currentPassword: confirmation.password }
           : freshConfirmationFields(confirmation)),
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return response.requested ? { ok: true } : { ok: false };
@@ -1507,13 +1487,10 @@ const toMeInfo = (user: RawMe): MeInfo => ({
   role: user.role,
 });
 
-export const getMe = async (
-  tenantId: string,
-  accessToken?: string
-): Promise<MeInfo | null> => {
-  const sid = await resolveAccessToken(accessToken);
+export const getMe = async (tenantId: string): Promise<MeInfo | null> => {
+  const accessToken = await resolveAccessToken();
 
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
@@ -1525,7 +1502,7 @@ export const getMe = async (
             {
               tenant: { tenantId },
             },
-            buildSessionHeaders(sid)
+            buildSessionHeaders(accessToken)
           );
 
           return response.user ? toMeInfo(response.user) : null;
@@ -1559,20 +1536,20 @@ export const accountCacheTag = (tenantId: string): string =>
 
 const readMyAccount = async (
   tenantId: string,
-  sessionId: string
+  accessToken: string
 ): Promise<{ me: MeInfo | null; unexpected: boolean }> => {
   "use cache: private";
   cacheTag(accountCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return { me: null, unexpected: false };
   }
 
   try {
     const response = await apiClient.auth.getMe(
       { tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -1610,26 +1587,16 @@ export const getMyAccount = async (
 };
 
 /**
- * Whether the API turns the session away: `accessToken`, or the one the cookie
- * carries when it is omitted. A browser holding no session has nothing to turn
- * away.
+ * Whether the API turns away the session the cookie carries. A browser holding
+ * no session has nothing to turn away.
  *
  * For a caller that has just seen `unauthenticated` from an RPC that also
  * authenticates something else — a fresh sign-in, say — or that has ended an
  * account's sessions without knowing whose session this browser holds.
  */
-export const isSessionRejected = async (
-  tenantId: string,
-  accessToken?: string
-): Promise<boolean> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
-    return false;
-  }
-
+export const isSessionRejected = async (tenantId: string): Promise<boolean> => {
   try {
-    await getMe(tenantId, sid);
+    await getMe(tenantId);
 
     return false;
   } catch (error) {
@@ -1644,11 +1611,9 @@ export const isSessionRejected = async (
 export const updateMe = async (
   tenantId: string,
   { birthDate, name }: ProfileUpdate,
-  accessToken?: string
+  accessToken: string
 ): Promise<MeInfo | null> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
@@ -1659,7 +1624,7 @@ export const updateMe = async (
         name,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return response.user ? toMeInfo(response.user) : null;
@@ -1808,11 +1773,9 @@ export type DeleteMeOutcome =
 export const deleteMe = async (
   tenantId: string,
   confirmation: AccountConfirmation,
-  accessToken?: string
+  accessToken: string
 ): Promise<DeleteMeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
+  if (!accessToken) {
     return "failed";
   }
 
@@ -1824,7 +1787,7 @@ export const deleteMe = async (
           ? { password: confirmation.password }
           : freshConfirmationFields(confirmation)),
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return "deleted";
@@ -1851,12 +1814,11 @@ export const deleteMe = async (
 };
 
 export const getNotificationSettings = async (
-  tenantId: string,
-  accessToken?: string
+  tenantId: string
 ): Promise<NotificationPreferenceCells | null> => {
-  const sid = await resolveAccessToken(accessToken);
+  const accessToken = await resolveAccessToken();
 
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
@@ -1865,7 +1827,7 @@ export const getNotificationSettings = async (
       {
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return toNotificationPreferenceCells(response.preferences);
@@ -1891,11 +1853,9 @@ export const getNotificationSettings = async (
 export const updateNotificationSettings = async (
   tenantId: string,
   preferences: NotificationPreferenceCells,
-  accessToken?: string
+  accessToken: string
 ): Promise<NotificationPreferenceCells | null> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
@@ -1905,7 +1865,7 @@ export const updateNotificationSettings = async (
         ...preferences,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return toNotificationPreferenceCells(response.preferences);

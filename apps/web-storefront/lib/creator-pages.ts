@@ -386,21 +386,21 @@ export const creatorPagesCacheTag = (tenantId: string): string =>
 const readMyCreators = async (
   tenantId: string,
   locale: Locale,
-  sessionId: string
+  accessToken: string
 ): Promise<CachedCreatorPageRead<MyCreators>> => {
   "use cache: private";
 
   cacheTag(creatorPagesCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return signInRequired(locale);
   }
 
   try {
     const response = await apiClient.creator.listMyCreators(
       { surface: ClientSurface.WEB, tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -430,7 +430,7 @@ export const listMyCreators = async (
 const readMyCreatorStats = async (
   tenantId: string,
   input: { creatorId: string; locale: Locale; token: string },
-  sessionId: string
+  accessToken: string
 ): Promise<CachedCreatorPageRead<MyCreatorStats>> => {
   "use cache: private";
 
@@ -439,7 +439,7 @@ const readMyCreatorStats = async (
 
   const { creatorId, locale, token } = input;
 
-  if (!sessionId) {
+  if (!accessToken) {
     return signInRequired(locale);
   }
 
@@ -453,7 +453,7 @@ const readMyCreatorStats = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -487,7 +487,7 @@ export const getMyCreatorStats = async (
 const readMyCreatorStatements = async (
   tenantId: string,
   input: { creatorId: string; locale: Locale; token: string },
-  sessionId: string
+  accessToken: string
 ): Promise<CachedCreatorPageRead<MyCreatorStatementPage>> => {
   "use cache: private";
 
@@ -496,7 +496,7 @@ const readMyCreatorStatements = async (
 
   const { creatorId, locale, token } = input;
 
-  if (!sessionId) {
+  if (!accessToken) {
     return signInRequired(locale);
   }
 
@@ -509,7 +509,7 @@ const readMyCreatorStatements = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -543,7 +543,7 @@ export const listMyCreatorStatements = async (
 const readMyCreatorStatement = async (
   tenantId: string,
   input: { creatorId: string; locale: Locale; period: string; token: string },
-  sessionId: string
+  accessToken: string
 ): Promise<CachedCreatorPageRead<MyCreatorStatementDetail>> => {
   "use cache: private";
 
@@ -552,7 +552,7 @@ const readMyCreatorStatement = async (
 
   const { creatorId, locale, period, token } = input;
 
-  if (!sessionId) {
+  if (!accessToken) {
     return signInRequired(locale);
   }
 
@@ -566,7 +566,7 @@ const readMyCreatorStatement = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     if (!response.statement) {
@@ -613,7 +613,7 @@ export const creatorCommentsCacheTag = (tenantId: string): string =>
 const readMyCreatorComments = async (
   tenantId: string,
   input: { creatorId: string; locale: Locale; token: string },
-  sessionId: string
+  accessToken: string
 ): Promise<CachedCreatorPageRead<MyCreatorCommentPage>> => {
   "use cache: private";
 
@@ -623,7 +623,7 @@ const readMyCreatorComments = async (
 
   const { creatorId, locale, token } = input;
 
-  if (!sessionId) {
+  if (!accessToken) {
     return signInRequired(locale);
   }
 
@@ -637,7 +637,7 @@ const readMyCreatorComments = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

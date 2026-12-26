@@ -27,8 +27,8 @@ vi.mock("#lib/api-client", () => ({
   apiClient: {
     subscription: { startSubscriptionCheckout: mockStartSubscriptionCheckout },
   },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 

@@ -23,8 +23,8 @@ vi.mock("next/cache", () => ({
 
 vi.mock("./api-client", () => ({
   apiClient: { waitFree: { getMyTicketState: mockGetMyTicketState } },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 

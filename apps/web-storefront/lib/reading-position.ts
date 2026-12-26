@@ -42,16 +42,14 @@ export const getMyReadingPosition = async ({
   episodeId,
   tenantId,
 }: ReadingPositionRead): Promise<number | null> => {
-  const sessionId = accessToken.trim();
-
-  if (!sessionId) {
+  if (!accessToken) {
     return null;
   }
 
   try {
     const response = await apiClient.episodeRead.getMyReadingPosition(
       { episodeId, surface: ClientSurface.WEB, tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return response.position?.pageIndex ?? null;
@@ -84,9 +82,9 @@ export const saveReadingPosition = async ({
   pageIndex,
   tenantId,
 }: ReadingPositionSave): Promise<void> => {
-  const sessionId = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return;
   }
 
@@ -98,7 +96,7 @@ export const saveReadingPosition = async ({
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
