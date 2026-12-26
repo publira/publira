@@ -167,7 +167,7 @@ func (e *identityDBEnv) userByEmail(t *testing.T, email string) dbmodels.User {
 
 func (e *identityDBEnv) processAppleEvents(t *testing.T) {
 	t.Helper()
-	cfg := outbox.AppleSignInHandlerConfig{DB: e.PG.OpenOutboxDB(t), Encryptor: e.encryptor, Tokens: e.appleTokens}
+	cfg := outbox.HandlerConfig{DB: e.PG.OpenOutboxDB(t), Encryptor: e.encryptor, AppleTokens: e.appleTokens}
 	e.PG.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
 		outbox.EventTypeAppleSignInCodeExchange: outbox.NewAppleSignInCodeExchangeHandler(cfg),
 		outbox.EventTypeAppleSignInTokenRevoke:  outbox.NewAppleSignInTokenRevokeHandler(cfg),

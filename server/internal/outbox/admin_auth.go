@@ -90,35 +90,27 @@ type AdminMfaChangedNoticeEmailPayload struct {
 	ChangedAt string `json:"changed_at"`
 }
 
-// AdminMfaChangedNoticeEmailEvent is the payload and the idempotency key of
-// the notice that change was made to userID's second factors at changedAt.
-// Every change is a notice of its own, so the key names the event rather than
-// anything the change is about.
-func AdminMfaChangedNoticeEmailEvent(tenantID, userID uuid.UUID, change mfaflow.Change, changedAt time.Time) ([]byte, string, error) {
-	payload, err := json.Marshal(AdminMfaChangedNoticeEmailPayload{
+// NewAdminMfaChangedNoticeEmailPayload is the notice that change was made to
+// userID's second factors at changedAt. Every change is a notice of its own, so
+// its event is queued without an idempotency key.
+func NewAdminMfaChangedNoticeEmailPayload(tenantID, userID uuid.UUID, change mfaflow.Change, changedAt time.Time) AdminMfaChangedNoticeEmailPayload {
+	return AdminMfaChangedNoticeEmailPayload{
 		TenantID:  tenantID.String(),
 		UserID:    userID.String(),
 		Change:    string(change),
 		ChangedAt: changedAt.UTC().Format(time.RFC3339Nano),
-	})
-	if err != nil {
-		return nil, "", fmt.Errorf("marshal %s payload: %w", EventTypeAdminMfaChangedNoticeEmail, err)
 	}
-	key, err := uuid.NewV7()
-	if err != nil {
-		return nil, "", fmt.Errorf("generate %s key: %w", EventTypeAdminMfaChangedNoticeEmail, err)
-	}
-	return payload, EventTypeAdminMfaChangedNoticeEmail + ":" + key.String(), nil
 }
 
 // NewAdminPasswordResetEmailHandler sends a tenant administrator the link that
 // sets a new password. A token row that is gone, completed, or expired is a
 // request this event no longer speaks for, and the event is dropped rather than
 // delivered.
-func NewAdminPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewAdminPasswordResetEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("admin password reset email"); err != nil {
+		if err := cfg.requireMail("admin password reset email"); err != nil {
 			return err
 		}
 		var payload AdminPasswordResetEmailPayload
@@ -194,10 +186,11 @@ func adminPasswordResetEmailRequest(delivery tenantDelivery, expiresAt time.Time
 // NewAdminEmailChangeConfirmationEmailHandler sends one side of an address
 // change its confirmation link. The stored token hashes decide which side, so a
 // mail can never invite the wrong address to confirm.
-func NewAdminEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewAdminEmailChangeConfirmationEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("admin email change confirmation email"); err != nil {
+		if err := cfg.requireMail("admin email change confirmation email"); err != nil {
 			return err
 		}
 		var payload AdminEmailChangeConfirmationEmailPayload
@@ -292,10 +285,11 @@ func adminEmailChangeConfirmationEmailRequest(delivery tenantDelivery, change em
 // NewAdminEmailChangedNoticeEmailHandler tells the previous address that the
 // change went through. The completed request row holds both addresses, so the
 // notice names what was actually stored rather than what was asked for.
-func NewAdminEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewAdminEmailChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("admin email changed notice email"); err != nil {
+		if err := cfg.requireMail("admin email changed notice email"); err != nil {
 			return err
 		}
 		var payload AdminEmailChangedNoticeEmailPayload
@@ -353,10 +347,11 @@ func adminEmailChangedNoticeEmailRequest(delivery tenantDelivery, previousEmail,
 // link is the console's reset form: the way back in for the owner of the
 // mailbox, and no help to whoever made the change. An account deleted since
 // has nobody left to tell.
-func NewAdminPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewAdminPasswordChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("admin password changed notice email"); err != nil {
+		if err := cfg.requireMail("admin password changed notice email"); err != nil {
 			return err
 		}
 		var payload AdminPasswordChangedNoticeEmailPayload
@@ -419,10 +414,11 @@ var adminMfaChanges = []mfaflow.Change{
 // NewAdminMfaChangedNoticeEmailHandler tells a console account that one of
 // its second factors was added or removed, at the address the account holds
 // when the mail goes out. An account deleted since has nobody left to tell.
-func NewAdminMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewAdminMfaChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("admin mfa changed notice email"); err != nil {
+		if err := cfg.requireMail("admin mfa changed notice email"); err != nil {
 			return err
 		}
 		var payload AdminMfaChangedNoticeEmailPayload

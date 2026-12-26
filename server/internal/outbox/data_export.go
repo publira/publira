@@ -2,7 +2,6 @@ package outbox
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +12,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // EventTypeDataExportReadyNotification tells a reader that the archive of
@@ -61,51 +61,27 @@ func (n DataExportReadyNotification) validate() error {
 	return nil
 }
 
-// dataExportReadyQueuer is the insert [QueueDataExportReadyNotification] runs.
-type dataExportReadyQueuer interface {
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
-}
-
 // QueueDataExportReadyNotification records, on the querier that records the
 // archive, the event that tells its reader it is ready.
-func QueueDataExportReadyNotification(ctx context.Context, q dataExportReadyQueuer, n DataExportReadyNotification) error {
+func QueueDataExportReadyNotification(ctx context.Context, q outboxevent.Inserter, n DataExportReadyNotification) error {
 	if err := n.validate(); err != nil {
 		return err
 	}
-	payload, err := json.Marshal(n)
-	if err != nil {
-		return fmt.Errorf("encode data export notification payload: %w", err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("allocate outbox event id: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
+	if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:           EventTypeDataExportReadyNotification,
 		TenantID:       uuid.NullUUID{UUID: n.TenantID, Valid: true},
-		EventType:      EventTypeDataExportReadyNotification,
-		Payload:        payload,
+		Payload:        n,
 		IdempotencyKey: EventTypeDataExportReadyNotification + ":" + n.TenantID.String() + ":" + n.DataExportID.String(),
-		AvailableAt:    time.Now().UTC(),
-	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	}); err != nil {
 		return fmt.Errorf("queue data export notification: %w", err)
 	}
 	return nil
 }
 
-// DataExportReadyNotificationHandlerConfig is what the worker resolves once
-// at startup for the handler.
-type DataExportReadyNotificationHandlerConfig struct {
-	DB     *sql.DB
-	Logger *slog.Logger
-}
-
 // NewDataExportReadyNotificationHandler writes the bell notification and
 // queues the mail a ready archive owes its reader.
-func NewDataExportReadyNotificationHandler(cfg DataExportReadyNotificationHandlerConfig) Handler {
+func NewDataExportReadyNotificationHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	if cfg.DB == nil {
 		// [Blocked] rather than [Permanent]: an operator restarting the worker
 		// with a database makes the event deliverable, and it waits for that
@@ -120,7 +96,7 @@ func NewDataExportReadyNotificationHandler(cfg DataExportReadyNotificationHandle
 // dataExportNotifier is the inserts the handler runs.
 type dataExportNotifier interface {
 	CreateNotification(ctx context.Context, arg dbmodels.CreateNotificationParams) error
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
+	outboxevent.Inserter
 }
 
 func dataExportReadyNotificationHandler(queries dataExportNotifier, logger *slog.Logger) Handler {

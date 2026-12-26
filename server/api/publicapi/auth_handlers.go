@@ -3,7 +3,6 @@ package publicapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -21,6 +20,7 @@ import (
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/emailrejection"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -295,18 +295,19 @@ func enqueueReaderEmailChangeConfirmationEmail(
 	recipientKind string,
 	token string,
 ) error {
-	payload, err := json.Marshal(outbox.ReaderEmailChangeConfirmationEmailPayload{
-		TenantID: tenantID.String(),
-		TokenID:  tokenID.String(),
-		Token:    token,
-	})
-	if err != nil {
-		return fmt.Errorf("marshal reader email change confirmation email event: %w", err)
-	}
 	// One row per side, so a failure to deliver to one address is retried on its
 	// own rather than resending the other.
-	return insertPublicOutboxEvent(ctx, queries, tenantID, outbox.EventTypeReaderEmailChangeConfirmationEmail, payload,
-		"reader_email_change_confirmation_email:"+tokenID.String()+":"+recipientKind)
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeReaderEmailChangeConfirmationEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.ReaderEmailChangeConfirmationEmailPayload{
+			TenantID: tenantID.String(),
+			TokenID:  tokenID.String(),
+			Token:    token,
+		},
+		IdempotencyKey: "reader_email_change_confirmation_email:" + tokenID.String() + ":" + recipientKind,
+	})
+	return err
 }
 
 func enqueueReaderEmailChangedNoticeEmail(
@@ -314,15 +315,16 @@ func enqueueReaderEmailChangedNoticeEmail(
 	queries dbmodels.Querier,
 	tenantID, tokenID uuid.UUID,
 ) error {
-	payload, err := json.Marshal(outbox.ReaderEmailChangedNoticeEmailPayload{
-		TenantID: tenantID.String(),
-		TokenID:  tokenID.String(),
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeReaderEmailChangedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.ReaderEmailChangedNoticeEmailPayload{
+			TenantID: tenantID.String(),
+			TokenID:  tokenID.String(),
+		},
+		IdempotencyKey: outbox.ReaderEmailChangedNoticeEmailIdempotencyKey(tokenID),
 	})
-	if err != nil {
-		return fmt.Errorf("marshal reader email changed notice email event: %w", err)
-	}
-	return insertPublicOutboxEvent(ctx, queries, tenantID, outbox.EventTypeReaderEmailChangedNoticeEmail, payload,
-		outbox.ReaderEmailChangedNoticeEmailIdempotencyKey(tokenID))
+	return err
 }
 
 func enqueueReaderPasswordChangedNoticeEmail(
@@ -331,19 +333,20 @@ func enqueueReaderPasswordChangedNoticeEmail(
 	tenantID, userID uuid.UUID,
 	credentialsVersion int32,
 ) error {
-	payload, err := json.Marshal(outbox.ReaderPasswordChangedNoticeEmailPayload{
-		TenantID: tenantID.String(),
-		UserID:   userID.String(),
-	})
-	if err != nil {
-		return fmt.Errorf("marshal reader password changed notice email event: %w", err)
-	}
 	// A change writes no row of its own, and a reader who changes their password
 	// twice has to hear about both. The version the change left behind is what
 	// separates them: it moves once per change and never moves back, so a retry
 	// of one change still collapses into a single send.
-	return insertPublicOutboxEvent(ctx, queries, tenantID, outbox.EventTypeReaderPasswordChangedNoticeEmail, payload,
-		fmt.Sprintf("reader_password_changed_notice_email:%s:%d", userID, credentialsVersion))
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeReaderPasswordChangedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.ReaderPasswordChangedNoticeEmailPayload{
+			TenantID: tenantID.String(),
+			UserID:   userID.String(),
+		},
+		IdempotencyKey: fmt.Sprintf("reader_password_changed_notice_email:%s:%d", userID, credentialsVersion),
+	})
+	return err
 }
 
 // queueReaderAuthRequest records a request from one of the forms that answer a
@@ -357,52 +360,11 @@ func queueReaderAuthRequest(
 	eventType string,
 	payload any,
 ) error {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("marshal %s event: %w", eventType, err)
-	}
-	requestID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate outbox event id: %w", err)
-	}
-	_, err = queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             requestID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      eventType,
-		Payload:        body,
-		IdempotencyKey: eventType + ":" + requestID.String(),
-		AvailableAt:    time.Now().UTC(),
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     eventType,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload:  payload,
 	})
-	return err
-}
-
-// insertPublicOutboxEvent queues one side effect of a public-API write, in the
-// transaction that performs it.
-func insertPublicOutboxEvent(
-	ctx context.Context,
-	queries dbmodels.Querier,
-	tenantID uuid.UUID,
-	eventType string,
-	payload []byte,
-	idempotencyKey string,
-) error {
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate outbox event id: %w", err)
-	}
-	_, err = queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      eventType,
-		Payload:        payload,
-		IdempotencyKey: idempotencyKey,
-		AvailableAt:    time.Now().UTC(),
-	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
 	return err
 }
 

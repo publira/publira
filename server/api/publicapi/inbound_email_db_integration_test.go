@@ -628,7 +628,7 @@ func TestDBInboundEmailWithAMalformedMessageIDLeavesTheNextAnswerSendable(t *tes
 				t.Fatalf("marshal payload: %v", err)
 			}
 			mailer := &recordingReplyMailer{}
-			send := outbox.NewContactMessageReplyEmailHandler(outbox.EmailHandlerConfig{
+			send := outbox.NewContactMessageReplyEmailHandler(outbox.HandlerConfig{
 				DB: harness.pg.DB, Encryptor: harness.encryptor, Mailer: mailer,
 			})
 			if err := send(ctx, dbmodels.OutboxEvent{

@@ -3,7 +3,6 @@ package adminapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -28,24 +28,10 @@ import (
 // queueAdminPasswordResetRequest records a reset asked for in the admin console.
 // It is the handler's only write; the worker looks the address up.
 func queueAdminPasswordResetRequest(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, email string) error {
-	payload, err := json.Marshal(outbox.AdminPasswordResetRequestPayload{
-		TenantID: tenantID.String(),
-		Email:    email,
-	})
-	if err != nil {
-		return fmt.Errorf("marshal admin password reset request event: %w", err)
-	}
-	requestID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate outbox event id: %w", err)
-	}
-	_, err = queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             requestID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      outbox.EventTypeAdminPasswordResetRequest,
-		Payload:        payload,
-		IdempotencyKey: outbox.EventTypeAdminPasswordResetRequest + ":" + requestID.String(),
-		AvailableAt:    time.Now().UTC(),
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeAdminPasswordResetRequest,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload:  outbox.AdminPasswordResetRequestPayload{TenantID: tenantID.String(), Email: email},
 	})
 	return err
 }
@@ -59,16 +45,17 @@ func enqueueAdminEmailChangeConfirmationEmail(
 	tenantID, tokenID uuid.UUID,
 	recipientKind, token string,
 ) error {
-	payload, err := json.Marshal(outbox.AdminEmailChangeConfirmationEmailPayload{
-		TenantID: tenantID.String(),
-		TokenID:  tokenID.String(),
-		Token:    token,
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeAdminEmailChangeConfirmationEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.AdminEmailChangeConfirmationEmailPayload{
+			TenantID: tenantID.String(),
+			TokenID:  tokenID.String(),
+			Token:    token,
+		},
+		IdempotencyKey: "admin_email_change_confirmation_email:" + tokenID.String() + ":" + recipientKind,
 	})
-	if err != nil {
-		return fmt.Errorf("marshal admin email change confirmation email event: %w", err)
-	}
-	return insertAdminOutboxEvent(ctx, queries, tenantID, outbox.EventTypeAdminEmailChangeConfirmationEmail, payload,
-		"admin_email_change_confirmation_email:"+tokenID.String()+":"+recipientKind)
+	return err
 }
 
 func enqueueAdminEmailChangedNoticeEmail(
@@ -76,15 +63,16 @@ func enqueueAdminEmailChangedNoticeEmail(
 	queries dbmodels.Querier,
 	tenantID, tokenID uuid.UUID,
 ) error {
-	payload, err := json.Marshal(outbox.AdminEmailChangedNoticeEmailPayload{
-		TenantID: tenantID.String(),
-		TokenID:  tokenID.String(),
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeAdminEmailChangedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.AdminEmailChangedNoticeEmailPayload{
+			TenantID: tenantID.String(),
+			TokenID:  tokenID.String(),
+		},
+		IdempotencyKey: outbox.AdminEmailChangedNoticeEmailIdempotencyKey(tokenID),
 	})
-	if err != nil {
-		return fmt.Errorf("marshal admin email changed notice email event: %w", err)
-	}
-	return insertAdminOutboxEvent(ctx, queries, tenantID, outbox.EventTypeAdminEmailChangedNoticeEmail, payload,
-		outbox.AdminEmailChangedNoticeEmailIdempotencyKey(tokenID))
+	return err
 }
 
 func enqueueAdminPasswordChangedNoticeEmail(
@@ -93,42 +81,15 @@ func enqueueAdminPasswordChangedNoticeEmail(
 	tenantID, userID uuid.UUID,
 	credentialsVersion int32,
 ) error {
-	payload, err := json.Marshal(outbox.AdminPasswordChangedNoticeEmailPayload{
-		TenantID: tenantID.String(),
-		UserID:   userID.String(),
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeAdminPasswordChangedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.AdminPasswordChangedNoticeEmailPayload{
+			TenantID: tenantID.String(),
+			UserID:   userID.String(),
+		},
+		IdempotencyKey: outbox.AdminPasswordChangedNoticeEmailIdempotencyKey(userID, credentialsVersion),
 	})
-	if err != nil {
-		return fmt.Errorf("marshal admin password changed notice email event: %w", err)
-	}
-	return insertAdminOutboxEvent(ctx, queries, tenantID, outbox.EventTypeAdminPasswordChangedNoticeEmail, payload,
-		outbox.AdminPasswordChangedNoticeEmailIdempotencyKey(userID, credentialsVersion))
-}
-
-func insertAdminOutboxEvent(
-	ctx context.Context,
-	queries Querier,
-	tenantID uuid.UUID,
-	eventType string,
-	payload []byte,
-	idempotencyKey string,
-) error {
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate outbox event id: %w", err)
-	}
-	_, err = queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      eventType,
-		Payload:        payload,
-		IdempotencyKey: idempotencyKey,
-		AvailableAt:    time.Now().UTC(),
-	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
 	return err
 }
 

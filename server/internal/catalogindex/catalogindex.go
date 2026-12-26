@@ -32,6 +32,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // Ref names one catalog row whose document a write leaves stale.
@@ -51,12 +52,6 @@ const KindTenant opensearchbackend.Kind = "tenant"
 // TenantRef names every document of the tenant whose id it is given.
 func TenantRef(id uuid.UUID) Ref { return Ref{Kind: KindTenant, ID: id} }
 
-// OutboxInserter is the statement Queue runs, on the querier of the write it
-// answers for.
-type OutboxInserter interface {
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
-}
-
 // Queue records one catalog_index_sync event per row refs name, once each.
 //
 // A write queues an event for every row whose document it may have changed,
@@ -64,34 +59,25 @@ type OutboxInserter interface {
 // unpublished has a document to delete, and a creator taken off a series may
 // have lost the last one that published it. Whether the row ends up with a
 // document is the handler's to decide from the row.
-func Queue(ctx context.Context, q OutboxInserter, tenantID uuid.UUID, refs ...Ref) error {
+func Queue(ctx context.Context, q outboxevent.Inserter, tenantID uuid.UUID, refs ...Ref) error {
 	queued := make(map[Ref]bool, len(refs))
 	for _, ref := range refs {
 		if queued[ref] || ref.ID == uuid.Nil {
 			continue
 		}
 		queued[ref] = true
-		payload, err := json.Marshal(outbox.CatalogIndexSyncPayload{
-			TenantID: tenantID.String(),
-			Kind:     string(ref.Kind),
-			ID:       ref.ID.String(),
+		// Each write queues its own event, because an event already drained for
+		// the row says nothing about this write.
+		_, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+			Type:     outbox.EventTypeCatalogIndexSync,
+			TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+			Payload: outbox.CatalogIndexSyncPayload{
+				TenantID: tenantID.String(),
+				Kind:     string(ref.Kind),
+				ID:       ref.ID.String(),
+			},
 		})
 		if err != nil {
-			return fmt.Errorf("encode catalog index sync payload: %w", err)
-		}
-		eventID, err := uuid.NewV7()
-		if err != nil {
-			return fmt.Errorf("generate outbox event id: %w", err)
-		}
-		_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-			ID:             eventID,
-			TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-			EventType:      outbox.EventTypeCatalogIndexSync,
-			Payload:        payload,
-			IdempotencyKey: outbox.CatalogIndexSyncIdempotencyKey(eventID),
-			AvailableAt:    time.Now().UTC(),
-		})
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("queue catalog index sync for %s %s: %w", ref.Kind, ref.ID, err)
 		}
 	}

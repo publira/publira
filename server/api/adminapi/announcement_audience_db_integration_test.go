@@ -90,7 +90,7 @@ func TestDBTargetedAnnouncementReachesTheReadersItsAudienceSelectsAtDelivery(t *
 		t.Fatalf("queued %d %s events, want none: the previous release's worker would deliver one to everyone", len(events), outbox.EventTypeAnnouncementNotification)
 	}
 	handlers := map[string]func(context.Context, dbmodels.OutboxEvent) error{
-		outbox.EventTypeTargetedAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.AnnouncementNotificationHandlerConfig{DB: env.PG.OpenOutboxDB(t)}),
+		outbox.EventTypeTargetedAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.HandlerConfig{DB: env.PG.OpenOutboxDB(t)}),
 	}
 	if events := env.pendingOutboxEvents(t, outbox.EventTypeTargetedAnnouncementNotification); len(events) != 1 {
 		t.Fatalf("queued %d %s events, want 1", len(events), outbox.EventTypeTargetedAnnouncementNotification)
@@ -243,7 +243,7 @@ func TestDBCountAnnouncementAudienceAnswersTheReadersDeliveryReaches(t *testing.
 		t.Fatalf("CreateAnnouncement: %v", err)
 	}
 	env.PG.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
-		outbox.EventTypeTargetedAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.AnnouncementNotificationHandlerConfig{DB: env.PG.OpenOutboxDB(t)}),
+		outbox.EventTypeTargetedAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.HandlerConfig{DB: env.PG.OpenOutboxDB(t)}),
 	})
 	if got := announcementRecipients(t, env, uuid.MustParse(created.Announcement.Id)); int64(len(got)) != counted.ReaderCount {
 		t.Fatalf("delivered to %d readers %v, want the %d the count answered", len(got), got, counted.ReaderCount)
@@ -306,7 +306,7 @@ func TestDBAnEditorAddressesAnAnnouncementToAPlanItPicksByName(t *testing.T) {
 		t.Fatalf("CreateAnnouncement: %v", err)
 	}
 	env.PG.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
-		outbox.EventTypeTargetedAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.AnnouncementNotificationHandlerConfig{DB: env.PG.OpenOutboxDB(t)}),
+		outbox.EventTypeTargetedAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.HandlerConfig{DB: env.PG.OpenOutboxDB(t)}),
 	})
 	if got := announcementRecipients(t, env, uuid.MustParse(created.Announcement.Id)); !slices.Equal(got, []uuid.UUID{subscriber.ID}) {
 		t.Fatalf("notified %v, want only the Premium subscriber %s", got, subscriber.ID)

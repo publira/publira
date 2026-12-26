@@ -130,7 +130,7 @@ func (e purchaseReceiptEnv) event(t *testing.T, purchaseID uuid.UUID) dbmodels.O
 }
 
 func (e purchaseReceiptEnv) handler(mailer internalsmtp.RenderedSender, renderer emailrenderer.Renderer) outbox.Handler {
-	return outbox.NewPurchaseReceiptEmailHandler(outbox.EmailHandlerConfig{
+	return outbox.NewPurchaseReceiptEmailHandler(outbox.HandlerConfig{
 		DB: e.pg.DB, Encryptor: e.encryptor, Mailer: mailer, Renderer: renderer,
 	})
 }
@@ -315,7 +315,7 @@ func TestPurchaseReceiptEmailDropsAPurchaseWhoseReaderIsGone(t *testing.T) {
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPurchaseReceiptEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPurchaseReceiptEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	event := env.event(t, purchase.ID)
@@ -351,7 +351,7 @@ func TestPurchaseReceiptEmailDropsAPurchaseOfAnotherTenant(t *testing.T) {
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewPurchaseReceiptEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewPurchaseReceiptEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {

@@ -196,7 +196,7 @@ func notificationEmailTestHandler(mailer internalsmtp.RenderedSender, queries no
 			timeZone:   "UTC",
 		}}, nil
 	}
-	return newNotificationEmailHandler(EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer, Unsubscribe: testUnsubscribeSigner}, queries, resolve, paging)
+	return newNotificationEmailHandler(HandlerConfig{DB: &sql.DB{}, Mailer: mailer, Unsubscribe: testUnsubscribeSigner}, queries, resolve, paging)
 }
 
 func TestNotificationEmailMailsEveryRecipientOnceAcrossPages(t *testing.T) {
@@ -383,7 +383,7 @@ func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKee
 				UserPublicID: "READER000001", Email: "reader@example.test", Category: string(tc.category), Payload: tc.payload,
 			}
 			mailer := &failingRecipientMailer{}
-			cfg := EmailHandlerConfig{Mailer: mailer}
+			cfg := HandlerConfig{Mailer: mailer}
 			delivery := tenantDelivery{mailTenant: mailTenant{locale: "en", tenant: dbmodels.Tenant{Domain: "aoto.example.test"}, tenantName: "Aoto Books", timeZone: "UTC"}}
 			references := func(string) []internalsmtp.Header { return nil }
 			if _, err := sendNotificationEmail(t.Context(), cfg, &stubNotificationEmailQuerier{}, delivery, references, links, notificationEmailTemplates[tc.notificationType], row, time.Second); err != nil {
@@ -476,7 +476,7 @@ func TestNotificationEmailRecordsEachMailBeforeTheRelaySeesIt(t *testing.T) {
 					settings:   emailsettings.SMTPSettings{Platform: tc.platform},
 				}, nil
 			}
-			cfg := EmailHandlerConfig{DB: &sql.DB{}, Mailer: mailer, Unsubscribe: testUnsubscribeSigner, MailEvents: maileventproviders.Registry()}
+			cfg := HandlerConfig{DB: &sql.DB{}, Mailer: mailer, Unsubscribe: testUnsubscribeSigner, MailEvents: maileventproviders.Registry()}
 			handler := newNotificationEmailHandler(cfg, queries, resolve, defaultNotificationEmailPaging)
 			if err := handler(t.Context(), notificationEmailEvent(t, tenant.ID, NotificationTypeEpisodePublished, nil)); err != nil {
 				t.Fatalf("handler: %v", err)

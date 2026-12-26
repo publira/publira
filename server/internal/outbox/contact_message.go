@@ -67,10 +67,11 @@ func ContactMessageReplyStaffEmailIdempotencyKey(entryID uuid.UUID) string {
 // written is mailed again. A failed send fails the event once the others have
 // been tried; an admin whose address cannot receive mail is logged and passed
 // over, since no retry would reach them.
-func NewContactMessageStaffEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewContactMessageStaffEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("contact message staff email"); err != nil {
+		if err := cfg.requireMail("contact message staff email"); err != nil {
 			return err
 		}
 		tenantID, messageID, entryID, err := contactMessageStaffEmailIDs(event)
@@ -142,13 +143,11 @@ func NewContactMessageStaffEmailHandler(cfg EmailHandlerConfig) Handler {
 			err := deliverEmail(ctx, cfg, delivery.settings, recipient.Email, request)
 			switch {
 			case IsUndeliverable(err):
-				if cfg.Logger != nil {
-					cfg.Logger.WarnContext(ctx, "contact message staff email recipient undeliverable",
-						"event_id", event.ID,
-						"user_id", recipient.ID,
-						"error", err,
-					)
-				}
+				cfg.Logger.WarnContext(ctx, "contact message staff email recipient undeliverable",
+					"event_id", event.ID,
+					"user_id", recipient.ID,
+					"error", err,
+				)
 			case IsPermanent(err):
 				return err
 			case err != nil:
@@ -239,10 +238,7 @@ func contactMessageSubjectLine(subject string) string {
 	return strings.Join(strings.Fields(subject), " ")
 }
 
-func logContactMessage(ctx context.Context, cfg EmailHandlerConfig, event dbmodels.OutboxEvent, message string) {
-	if cfg.Logger == nil {
-		return
-	}
+func logContactMessage(ctx context.Context, cfg HandlerConfig, event dbmodels.OutboxEvent, message string) {
 	cfg.Logger.InfoContext(ctx, message,
 		"event_id", event.ID,
 		"event_type", event.EventType,

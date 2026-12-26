@@ -158,7 +158,7 @@ func TestDBScheduledAnnouncementIsADraftUntilTheJobDeliversIt(t *testing.T) {
 	scheduledannouncements.New(env.PG.OpenTickerDB(t), nil, slog.New(slog.NewTextHandler(io.Discard, nil))).RunOnce(t.Context())
 
 	env.PG.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
-		outbox.EventTypeAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.AnnouncementNotificationHandlerConfig{DB: env.PG.OpenOutboxDB(t)}),
+		outbox.EventTypeAnnouncementNotification: outbox.NewAnnouncementNotificationHandler(outbox.HandlerConfig{DB: env.PG.OpenOutboxDB(t)}),
 	})
 	if got := announcementRecipients(t, env, announcementID); !slices.Contains(got, reader.ID) {
 		t.Fatalf("notified %v, want the reader among them", got)

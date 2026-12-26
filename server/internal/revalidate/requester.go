@@ -3,7 +3,6 @@ package revalidate
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -13,6 +12,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/tenantconn"
 )
 
@@ -21,12 +21,6 @@ import (
 // budget is the connection the completion is written on.
 const defaultSendTimeout = 15 * time.Second
 
-// OutboxQuerier is the one statement recording an invalidation needs.
-// *dbmodels.Queries satisfies it, and so does one bound to a transaction.
-type OutboxQuerier interface {
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
-}
-
 // Recorder records Next.js cache tags as owed, on the querier of the
 // transaction that makes them stale. It is what a ticker job takes: the job
 // runs inside the worker, whose drain sends the record seconds later, so it
@@ -34,7 +28,7 @@ type OutboxQuerier interface {
 // records nothing, so a deployment with revalidation turned off still marks
 // what is due instead of collecting it.
 type Recorder interface {
-	Record(ctx context.Context, q OutboxQuerier, tenantID uuid.UUID, tags []string) (Owed, error)
+	Record(ctx context.Context, q outboxevent.Inserter, tenantID uuid.UUID, tags []string) (Owed, error)
 }
 
 // Owed is an invalidation that is recorded and not yet sent. The zero value is
@@ -61,7 +55,7 @@ type Owed struct {
 // again.
 type Requester struct {
 	client  *Client
-	queries OutboxQuerier
+	queries outboxevent.Inserter
 	db      *sql.DB
 	logger  *slog.Logger
 	timeout time.Duration
@@ -74,7 +68,7 @@ type RequesterConfig struct {
 	// methods do nothing.
 	Client *Client
 	// Queries records an invalidation for a caller that holds no transaction.
-	Queries OutboxQuerier
+	Queries outboxevent.Inserter
 	// DB is the tenant-scoped pool the immediate attempt marks a sent
 	// invalidation done on. A requester without one records the invalidation
 	// and leaves the sending to the outbox worker, which is what a job running
@@ -126,7 +120,7 @@ func (r *Requester) RevalidateTags(ctx context.Context, tenantID uuid.UUID, tags
 // requester's own querier.
 func (r *Requester) Record(
 	ctx context.Context,
-	q OutboxQuerier,
+	q outboxevent.Inserter,
 	tenantID uuid.UUID,
 	tags []string,
 ) (Owed, error) {
@@ -174,7 +168,7 @@ func RecordCatalogDrop(ctx context.Context, q *dbmodels.Queries, tenantID uuid.U
 // entry is filled from is itself cached for a while after the write.
 func RecordDeferred(
 	ctx context.Context,
-	q OutboxQuerier,
+	q outboxevent.Inserter,
 	tenantID uuid.UUID,
 	tags []string,
 	availableAt time.Time,
@@ -194,7 +188,7 @@ func RecordDeferred(
 // already normalized and non-empty.
 func record(
 	ctx context.Context,
-	q OutboxQuerier,
+	q outboxevent.Inserter,
 	tenantID uuid.UUID,
 	tags []string,
 	availableAt time.Time,
@@ -205,32 +199,19 @@ func record(
 		return Owed{}, errors.New("revalidate: a cache invalidation needs the tenant it belongs to")
 	}
 
-	payload, err := json.Marshal(outbox.NextCacheRevalidationPayload{
-		TenantID: tenantID.String(),
-		Tags:     tags,
-	})
-	if err != nil {
-		return Owed{}, fmt.Errorf("encode cache invalidation payload: %w", err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return Owed{}, fmt.Errorf("allocate cache invalidation event id: %w", err)
-	}
 	// Each invalidation is owed on its own: two writes leaving the same tags
 	// stale are two debts, and collapsing them onto one key would drop the
 	// second whenever the first is still pending.
-	event, err := q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      outbox.EventTypeNextCacheRevalidation,
-		Payload:        payload,
-		IdempotencyKey: outbox.EventTypeNextCacheRevalidation + ":" + eventID.String(),
-		AvailableAt:    availableAt,
+	eventID, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:        outbox.EventTypeNextCacheRevalidation,
+		TenantID:    uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload:     outbox.NextCacheRevalidationPayload{TenantID: tenantID.String(), Tags: tags},
+		AvailableAt: availableAt,
 	})
 	if err != nil {
 		return Owed{}, fmt.Errorf("record cache invalidation: %w", err)
 	}
-	return Owed{eventID: event.ID, tenantID: tenantID, tags: tags}, nil
+	return Owed{eventID: eventID, tenantID: tenantID, tags: tags}, nil
 }
 
 // Send attempts owed now and returns straight away. The attempt runs on a

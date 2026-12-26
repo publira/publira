@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // EventTypePaymentRefundFollow reads back what became of a refund the server
@@ -33,15 +34,16 @@ type PaymentRefundFollowPayload struct {
 // before reaching the provider leaves it, has finished, and only the retry's
 // follow-up reads what the retry made.
 func QueuePaymentRefundFollow(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, providerID, paymentID string) error {
-	requestID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate the follow-up id: %w", err)
-	}
-	return insertTenantEvent(ctx, queries, tenantID, EventTypePaymentRefundFollow, PaymentRefundFollowPayload{
-		TenantID:  tenantID.String(),
-		Provider:  providerID,
-		PaymentID: paymentID,
-	}, EventTypePaymentRefundFollow+":"+tenantID.String()+":"+requestID.String())
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypePaymentRefundFollow,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: PaymentRefundFollowPayload{
+			TenantID:  tenantID.String(),
+			Provider:  providerID,
+			PaymentID: paymentID,
+		},
+	})
+	return err
 }
 
 // DecodePaymentRefundFollow reads the payload of event, answering a

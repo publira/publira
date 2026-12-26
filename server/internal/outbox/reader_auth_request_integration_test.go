@@ -27,7 +27,7 @@ import (
 type readerRequestEnv struct {
 	pg     *testutil.PostgresEnv
 	tenant testutil.Tenant
-	cfg    outbox.EmailHandlerConfig
+	cfg    outbox.HandlerConfig
 }
 
 func newReaderRequestEnv(t *testing.T) readerRequestEnv {
@@ -53,7 +53,7 @@ func readerRequestEnvOn(t *testing.T, pg *testutil.PostgresEnv) readerRequestEnv
 	return readerRequestEnv{
 		pg:     pg,
 		tenant: tenant,
-		cfg:    outbox.EmailHandlerConfig{DB: pg.OpenOutboxDB(t)},
+		cfg:    outbox.HandlerConfig{DB: pg.OpenOutboxDB(t)},
 	}
 }
 
@@ -450,9 +450,9 @@ func TestReaderAddressRequestsForATaggedVariantReachTheAccountOfTheInbox(t *test
 	cases := []struct {
 		name        string
 		requestType string
-		request     func(outbox.EmailHandlerConfig) outbox.Handler
+		request     func(outbox.HandlerConfig) outbox.Handler
 		mailType    string
-		mail        func(outbox.EmailHandlerConfig) outbox.Handler
+		mail        func(outbox.HandlerConfig) outbox.Handler
 		seed        func(*testing.T, *testutil.PostgresEnv, uuid.UUID) testutil.TenantUser
 	}{
 		{
@@ -488,7 +488,7 @@ func TestReaderAddressRequestsForATaggedVariantReachTheAccountOfTheInbox(t *test
 			env.process(t, tc.request(env.cfg), env.addressEvent(t, tc.requestType, "Reader+Books@reader-request.example.com"))
 
 			mailer := &recordingReaderMailer{}
-			mail := tc.mail(outbox.EmailHandlerConfig{
+			mail := tc.mail(outbox.HandlerConfig{
 				DB: env.cfg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingReaderRenderer{},
 			})
 			env.process(t, mail, env.queuedEvent(t, tc.mailType))
@@ -526,7 +526,7 @@ func TestReaderAddressRequestsKeepOneLinkUnderConcurrentProcessing(t *testing.T)
 	cases := []struct {
 		name      string
 		eventType string
-		handler   func(outbox.EmailHandlerConfig) outbox.Handler
+		handler   func(outbox.HandlerConfig) outbox.Handler
 		live      string
 	}{
 		{
@@ -748,7 +748,7 @@ func TestReaderAddressRequestsLeaveAnotherTenantsAccountAlone(t *testing.T) {
 	cases := []struct {
 		name      string
 		eventType string
-		handler   func(outbox.EmailHandlerConfig) outbox.Handler
+		handler   func(outbox.HandlerConfig) outbox.Handler
 		tokens    string
 	}{
 		{
@@ -794,7 +794,7 @@ func TestReaderRequestsRejectAMismatchedTenant(t *testing.T) {
 	cases := []struct {
 		name      string
 		eventType string
-		handler   func(outbox.EmailHandlerConfig) outbox.Handler
+		handler   func(outbox.HandlerConfig) outbox.Handler
 		payload   func(otherTenantID uuid.UUID, email string) any
 	}{
 		{

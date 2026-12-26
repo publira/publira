@@ -3,7 +3,6 @@ package adminapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -20,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/publishepisodes"
@@ -498,14 +498,15 @@ func (s *adminServer) ReturnEpisode(
 		if !round.SubmittedByUserID.Valid || round.SubmittedByUserID == decider {
 			return nil, nil
 		}
-		payload, err := json.Marshal(outbox.EpisodeReviewReturnedNotificationPayload{
-			TenantID: tenant.ID.String(),
-			ReviewID: round.ID.String(),
-		})
-		if err != nil {
-			return nil, s.internalError(ctx, "failed to encode the episode review returned notification", err, "tenant_id", tenant.ID.String())
-		}
-		if err := insertAdminOutboxEvent(txCtx, q, tenant.ID, outbox.EventTypeEpisodeReviewReturnedNotification, payload, outbox.EpisodeReviewReturnedIdempotencyKey(round.ID)); err != nil {
+		if _, err := outboxevent.Queue(txCtx, q, outboxevent.Event{
+			Type:     outbox.EventTypeEpisodeReviewReturnedNotification,
+			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			Payload: outbox.EpisodeReviewReturnedNotificationPayload{
+				TenantID: tenant.ID.String(),
+				ReviewID: round.ID.String(),
+			},
+			IdempotencyKey: outbox.EpisodeReviewReturnedIdempotencyKey(round.ID),
+		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to queue the episode review returned notification", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
 		return nil, nil

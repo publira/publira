@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -20,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/contactreference"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -145,17 +145,15 @@ func (s *apiServer) storeContactMessage(
 	if err != nil {
 		return dbmodels.ContactMessage{}, err
 	}
-	payload, err := json.Marshal(outbox.ContactMessageStaffEmailPayload{
-		TenantID:  params.TenantID.String(),
-		MessageID: message.ID.String(),
-	})
-	if err != nil {
-		return dbmodels.ContactMessage{}, fmt.Errorf("marshal contact message staff email event: %w", err)
-	}
-	if err := insertPublicOutboxEvent(
-		ctx, txq, params.TenantID, outbox.EventTypeContactMessageStaffEmail, payload,
-		outbox.ContactMessageStaffEmailIdempotencyKey(message.ID),
-	); err != nil {
+	if _, err := outboxevent.Queue(ctx, txq, outboxevent.Event{
+		Type:     outbox.EventTypeContactMessageStaffEmail,
+		TenantID: uuid.NullUUID{UUID: params.TenantID, Valid: true},
+		Payload: outbox.ContactMessageStaffEmailPayload{
+			TenantID:  params.TenantID.String(),
+			MessageID: message.ID.String(),
+		},
+		IdempotencyKey: outbox.ContactMessageStaffEmailIdempotencyKey(message.ID),
+	}); err != nil {
 		return dbmodels.ContactMessage{}, err
 	}
 	if err := tenantwebhooks.QueueContactMessageReceived(ctx, txq, params.TenantID, message.ID); err != nil {

@@ -2,16 +2,15 @@ package outbox
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
-	"time"
 
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // EventTypeCommentApprovedNotification tells a reader that staff approved
@@ -77,51 +76,28 @@ func (n CommentApprovedNotification) validate() error {
 	return nil
 }
 
-// commentApprovedQueuer is the insert [QueueCommentApprovedNotification] runs.
-type commentApprovedQueuer interface {
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
-}
-
 // QueueCommentApprovedNotification records, on the querier of the approval,
 // the event that tells the author their comment was approved, so a rollback of
 // the approval takes the notification with it.
-func QueueCommentApprovedNotification(ctx context.Context, q commentApprovedQueuer, n CommentApprovedNotification) error {
+func QueueCommentApprovedNotification(ctx context.Context, q outboxevent.Inserter, n CommentApprovedNotification) error {
 	if err := n.validate(); err != nil {
 		return err
 	}
-	payload, err := json.Marshal(n)
-	if err != nil {
-		return fmt.Errorf("encode comment approved notification payload: %w", err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("allocate outbox event id: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
+	if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:           EventTypeCommentApprovedNotification,
 		TenantID:       uuid.NullUUID{UUID: n.TenantID, Valid: true},
-		EventType:      EventTypeCommentApprovedNotification,
-		Payload:        payload,
+		Payload:        n,
 		IdempotencyKey: CommentApprovedNotificationIdempotencyKey(n.TenantID, n.CommentPublicID),
-		AvailableAt:    time.Now().UTC(),
-	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	}); err != nil {
 		return fmt.Errorf("queue comment approved notification: %w", err)
 	}
 	return nil
 }
 
-// CommentApprovedNotificationHandlerConfig is what the worker resolves once at
-// startup for the comment approved handler.
-type CommentApprovedNotificationHandlerConfig struct {
-	DB *sql.DB
-}
-
 // NewCommentApprovedNotificationHandler writes the bell notification a queued
 // approval owes its comment's author.
-func NewCommentApprovedNotificationHandler(cfg CommentApprovedNotificationHandlerConfig) Handler {
+func NewCommentApprovedNotificationHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	if cfg.DB == nil {
 		// [Blocked] rather than [Permanent]: an operator restarting the worker
 		// with a database makes the event deliverable, and it waits for that
@@ -172,7 +148,7 @@ type commentAuthorNotificationBody struct {
 // drive the write without a database behind it.
 type commentAuthorNotifier interface {
 	CreateNotification(ctx context.Context, arg dbmodels.CreateNotificationParams) error
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
+	outboxevent.Inserter
 	ListPublishedEpisodeSurfacesByPublicID(ctx context.Context, arg dbmodels.ListPublishedEpisodeSurfacesByPublicIDParams) ([]string, error)
 }
 

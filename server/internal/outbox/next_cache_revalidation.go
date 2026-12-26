@@ -32,15 +32,16 @@ type CacheInvalidator interface {
 
 // NewNextCacheRevalidationHandler drops the tags an event names.
 //
-// A nil invalidator completes every event without sending it. A worker
+// A nil CacheInvalidator completes every event without sending it. A worker
 // started without PUBLIRA_REVALIDATE_TOKEN belongs to an install with
 // revalidation turned off, whose web apps refuse every drop and keep their
 // entries until they expire, so there is nobody to send one to. The events
 // arrive anyway, because revalidate.RecordDeferred cannot tell whether
 // revalidation is on and records either way; left waiting, they would pile up
 // for as long as the install runs.
-func NewNextCacheRevalidationHandler(invalidator CacheInvalidator) Handler {
-	if invalidator == nil {
+func NewNextCacheRevalidationHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
+	if cfg.CacheInvalidator == nil {
 		return func(context.Context, dbmodels.OutboxEvent) error {
 			return nil
 		}
@@ -53,7 +54,7 @@ func NewNextCacheRevalidationHandler(invalidator CacheInvalidator) Handler {
 		if len(payload.Tags) == 0 {
 			return Permanent(errors.New("next cache revalidation payload names no tags"))
 		}
-		if err := invalidator.RevalidateTags(ctx, payload.Tags); err != nil {
+		if err := cfg.CacheInvalidator.RevalidateTags(ctx, payload.Tags); err != nil {
 			return fmt.Errorf("revalidate next cache tags: %w", err)
 		}
 		return nil

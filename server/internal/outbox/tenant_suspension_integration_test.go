@@ -100,7 +100,7 @@ func TestWorkerCarriesOutASignUpForASuspendedTenantAndDropsItsMail(t *testing.T)
 
 	var sent atomic.Int32
 	handlers := outbox.NewRegistry()
-	handlers.Register(outbox.EventTypeReaderSignupRequest, outbox.NewReaderSignupRequestHandler(outbox.EmailHandlerConfig{DB: pg.OpenOutboxDB(t)}))
+	handlers.Register(outbox.EventTypeReaderSignupRequest, outbox.NewReaderSignupRequestHandler(outbox.HandlerConfig{DB: pg.OpenOutboxDB(t)}))
 	handlers.RegisterMessage(outbox.EventTypeReaderEmailVerificationEmail, func(context.Context, dbmodels.OutboxEvent) error {
 		sent.Add(1)
 		return nil

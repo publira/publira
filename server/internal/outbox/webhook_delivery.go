@@ -8,9 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"net/http"
-	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
@@ -32,22 +30,6 @@ const EventTypeWebhookDelivery = tenantwebhooks.OutboxEventType
 // takes longer is tried again.
 const webhookTimeout = 10 * time.Second
 
-type WebhookDeliveryHandlerConfig struct {
-	DB        *sql.DB
-	Encryptor secretcrypto.SecretManager
-	Logger    *slog.Logger
-	// Client sends the deliveries. Nil is [tenantwebhooks.NewHTTPClient] with
-	// AllowedAddresses; a test sending to a server on the loopback address
-	// hands its own.
-	Client *http.Client
-	// AllowedAddresses are the addresses a delivery may reach besides public
-	// ones. Empty leaves it public addresses alone.
-	AllowedAddresses []netip.Prefix
-	// Now is the clock the signature's timestamp is read from. Nil is
-	// time.Now.
-	Now func() time.Time
-}
-
 // NewWebhookDeliveryHandler POSTs a delivery's body to its endpoint, signed
 // with the endpoint's secret as it stands now, and records the attempt on the
 // delivery. A 2xx answer delivers it. Any other 4xx but 408 and 429 means the
@@ -59,19 +41,16 @@ type WebhookDeliveryHandlerConfig struct {
 // A delivery whose endpoint was deleted is gone with it, and one already
 // delivered is not sent again. A delivery whose endpoint was disabled after it
 // was queued is given up without an attempt.
-func NewWebhookDeliveryHandler(cfg WebhookDeliveryHandlerConfig) Handler {
+func NewWebhookDeliveryHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
-	client := cfg.Client
+	client := cfg.WebhookClient
 	if client == nil {
-		client = tenantwebhooks.NewHTTPClient(webhookTimeout, cfg.AllowedAddresses)
+		client = tenantwebhooks.NewHTTPClient(webhookTimeout, cfg.WebhookAllowedAddresses)
 	}
-	now := cfg.Now
+	now := cfg.WebhookNow
 	if now == nil {
 		now = time.Now
-	}
-	logger := cfg.Logger
-	if logger == nil {
-		logger = slog.Default()
 	}
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if cfg.DB == nil {
@@ -92,7 +71,7 @@ func NewWebhookDeliveryHandler(cfg WebhookDeliveryHandlerConfig) Handler {
 
 		delivery, err := queries.GetWebhookDeliveryToSend(ctx, dbmodels.GetWebhookDeliveryToSendParams{TenantID: tenantID, ID: deliveryID})
 		if errors.Is(err, sql.ErrNoRows) {
-			logger.InfoContext(ctx, "dropped a webhook delivery whose endpoint was deleted", "tenant_id", tenantID, "delivery_id", deliveryID)
+			cfg.Logger.InfoContext(ctx, "dropped a webhook delivery whose endpoint was deleted", "tenant_id", tenantID, "delivery_id", deliveryID)
 			return nil
 		}
 		if err != nil {

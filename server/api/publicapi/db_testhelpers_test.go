@@ -130,7 +130,7 @@ func allowLoopbackDisposableList(api *apiServer) {
 func (e *publicDBEnv) processReaderAuthRequests(t *testing.T) {
 	t.Helper()
 
-	cfg := outbox.EmailHandlerConfig{DB: e.PG.OpenOutboxDB(t)}
+	cfg := outbox.HandlerConfig{DB: e.PG.OpenOutboxDB(t)}
 	e.PG.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
 		outbox.EventTypeReaderSignupRequest:            outbox.NewReaderSignupRequestHandler(cfg),
 		outbox.EventTypeReaderPasswordResetRequest:     outbox.NewReaderPasswordResetRequestHandler(cfg),

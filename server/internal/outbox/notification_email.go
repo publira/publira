@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/mailevent"
 	"github.com/publira/publira/server/internal/mailrelay"
+	"github.com/publira/publira/server/internal/outboxevent"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/tenantorigin"
 )
@@ -86,43 +87,25 @@ func notificationEmailIdempotencyKey(eventType string, tenantID uuid.UUID, notif
 	return eventType + ":" + tenantID.String() + ":" + notificationType + ":" + subjectKey
 }
 
-// notificationEmailQueuer is the insert [queueNotificationEmail] runs.
-type notificationEmailQueuer interface {
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
-}
-
 // queueNotificationEmail schedules the mail for the notification rows a
 // fan-out wrote, on the querier that wrote them.
-func queueNotificationEmail(ctx context.Context, q notificationEmailQueuer, tenantID uuid.UUID, notificationType, subjectKey string) error {
+func queueNotificationEmail(ctx context.Context, q outboxevent.Inserter, tenantID uuid.UUID, notificationType, subjectKey string) error {
 	return queueNotificationEmailAs(ctx, q, EventTypeNotificationEmail, tenantID, notificationType, subjectKey)
 }
 
 // queueNotificationEmailAs is queueNotificationEmail under eventType, one of
 // the event types the notification email handler drains.
-func queueNotificationEmailAs(ctx context.Context, q notificationEmailQueuer, eventType string, tenantID uuid.UUID, notificationType, subjectKey string) error {
-	payload, err := json.Marshal(NotificationEmailPayload{
-		TenantID:         tenantID.String(),
-		NotificationType: notificationType,
-		SubjectKey:       subjectKey,
-	})
-	if err != nil {
-		return fmt.Errorf("encode notification email payload: %w", err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("allocate outbox event id: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      eventType,
-		Payload:        payload,
+func queueNotificationEmailAs(ctx context.Context, q outboxevent.Inserter, eventType string, tenantID uuid.UUID, notificationType, subjectKey string) error {
+	if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:     eventType,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: NotificationEmailPayload{
+			TenantID:         tenantID.String(),
+			NotificationType: notificationType,
+			SubjectKey:       subjectKey,
+		},
 		IdempotencyKey: notificationEmailIdempotencyKey(eventType, tenantID, notificationType, subjectKey),
-		AvailableAt:    time.Now().UTC(),
-	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	}); err != nil {
 		return fmt.Errorf("queue notification email: %w", err)
 	}
 	return nil
@@ -340,7 +323,7 @@ var defaultNotificationEmailPaging = notificationEmailPaging{
 // NewNotificationEmailHandler mails one reader notification to every
 // recipient whose email cell for it is on, from the tenant's SMTP settings and
 // in the tenant's language, as every mail to a reader is.
-func NewNotificationEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewNotificationEmailHandler(cfg HandlerConfig) Handler {
 	queries := dbmodels.New(cfg.DB)
 	resolve := func(ctx context.Context, tenantID uuid.UUID) (tenantDelivery, error) {
 		return resolveTenantDelivery(ctx, queries, tenantID, cfg.Encryptor)
@@ -349,13 +332,14 @@ func NewNotificationEmailHandler(cfg EmailHandlerConfig) Handler {
 }
 
 func newNotificationEmailHandler(
-	cfg EmailHandlerConfig,
+	cfg HandlerConfig,
 	queries notificationEmailQuerier,
 	resolve func(ctx context.Context, tenantID uuid.UUID) (tenantDelivery, error),
 	paging notificationEmailPaging,
 ) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("notification email"); err != nil {
+		if err := cfg.requireMail("notification email"); err != nil {
 			return err
 		}
 		if cfg.Unsubscribe == nil {
@@ -472,13 +456,11 @@ func newNotificationEmailHandler(
 				}
 				switch {
 				case IsUndeliverable(err):
-					if cfg.Logger != nil {
-						cfg.Logger.WarnContext(ctx, "notification email recipient refused",
-							"event_id", event.ID,
-							"user_id", recipient.UserID,
-							"error", err,
-						)
-					}
+					cfg.Logger.WarnContext(ctx, "notification email recipient refused",
+						"event_id", event.ID,
+						"user_id", recipient.UserID,
+						"error", err,
+					)
 					if err := queries.MarkUserEmailUndeliverable(ctx, dbmodels.MarkUserEmailUndeliverableParams{
 						TenantID: tenantID,
 						ID:       recipient.UserID,
@@ -560,7 +542,7 @@ func mailReferences(ctx context.Context, queries notificationEmailQuerier, regis
 // by that id.
 func sendNotificationEmail(
 	ctx context.Context,
-	cfg EmailHandlerConfig,
+	cfg HandlerConfig,
 	queries notificationEmailQuerier,
 	delivery tenantDelivery,
 	references func(messageID string) []internalsmtp.Header,

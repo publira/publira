@@ -190,7 +190,7 @@ func TestReaderEmailVerificationEmailRendersTheStoredSignup(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
@@ -237,7 +237,7 @@ func TestReaderEmailVerificationEmailLinksTheDeploymentOrigin(t *testing.T) {
 	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
 
 	renderer := &recordingReaderRenderer{}
-	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: &recordingReaderMailer{}, Renderer: renderer,
 		TenantURLScheme: tenantorigin.HTTP,
 	})
@@ -267,7 +267,7 @@ func TestReaderEmailVerificationEmailDeliversWithoutARenderer(t *testing.T) {
 	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
 
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
@@ -300,7 +300,7 @@ func TestReaderEmailVerificationEmailFailsPermanentlyOnAnUnusableLocale(t *testi
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
@@ -332,7 +332,7 @@ func TestReaderEmailVerificationEmailRetriesWithoutASecretManager(t *testing.T) 
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: nil, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
@@ -362,7 +362,7 @@ func TestReaderEmailVerificationEmailRetriesWhenDeliveryFails(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{failure: errors.New("smtp is unreachable")}
-	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
@@ -389,7 +389,7 @@ func TestReaderEmailVerificationEmailRejectsAMismatchedTenant(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
@@ -435,7 +435,7 @@ func TestReaderEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo(t *
 		t.Run(tc.name, func(t *testing.T) {
 			renderer := &recordingReaderRenderer{}
 			mailer := &recordingReaderMailer{}
-			handler := outbox.NewReaderEmailChangeConfirmationEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewReaderEmailChangeConfirmationEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 			})
 			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailChangeConfirmationEmail,
@@ -485,7 +485,7 @@ func TestReaderEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T)
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailChangeConfirmationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailChangeConfirmationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailChangeConfirmationEmail,
@@ -515,7 +515,7 @@ func TestReaderEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailChangedNoticeEmail,
@@ -552,7 +552,7 @@ func TestReaderEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *t
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderEmailChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailChangedNoticeEmail,
@@ -583,7 +583,7 @@ func TestReaderPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderPasswordChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderPasswordChangedNoticeEmail,
@@ -623,7 +623,7 @@ func TestReaderPasswordChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *testin
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderPasswordChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderPasswordChangedNoticeEmail,
@@ -654,8 +654,8 @@ func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
 		}
 	}
 
-	cases := map[string]func(t *testing.T) (handler func(outbox.EmailHandlerConfig) outbox.Handler, event dbmodels.OutboxEvent, subjectID, reason string){
-		"password changed notice": func(t *testing.T) (func(outbox.EmailHandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+	cases := map[string]func(t *testing.T) (handler func(outbox.HandlerConfig) outbox.Handler, event dbmodels.OutboxEvent, subjectID, reason string){
+		"password changed notice": func(t *testing.T) (func(outbox.HandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
 			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD01", "gone-password@example.com", "Reader")
 			deleteReader(t, reader.ID)
 			return outbox.NewReaderPasswordChangedNoticeEmailHandler,
@@ -664,7 +664,7 @@ func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
 					"reader_password_changed_notice_email:"+reader.ID.String()+":1"),
 				reader.ID.String(), "user_not_found"
 		},
-		"sign-in method changed notice": func(t *testing.T) (func(outbox.EmailHandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+		"sign-in method changed notice": func(t *testing.T) (func(outbox.HandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
 			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD02", "gone-passkey@example.com", "Reader")
 			deleteReader(t, reader.ID)
 			return outbox.NewReaderSignInMethodChangedNoticeEmailHandler,
@@ -675,7 +675,7 @@ func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
 					"reader_sign_in_method_changed_notice_email:"+uuid.Must(uuid.NewV7()).String()),
 				reader.ID.String(), "user_not_found"
 		},
-		"signup attempt notice": func(t *testing.T) (func(outbox.EmailHandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+		"signup attempt notice": func(t *testing.T) (func(outbox.HandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
 			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD03", "gone-signup@example.com", "Reader")
 			deleteReader(t, reader.ID)
 			return outbox.NewReaderSignupAttemptNoticeEmailHandler,
@@ -684,7 +684,7 @@ func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
 					"reader_signup_attempt_notice_email:"+uuid.Must(uuid.NewV7()).String()),
 				reader.ID.String(), "user_not_found"
 		},
-		"email changed notice": func(t *testing.T) (func(outbox.EmailHandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
+		"email changed notice": func(t *testing.T) (func(outbox.HandlerConfig) outbox.Handler, dbmodels.OutboxEvent, string, string) {
 			reader := pg.SeedEndUser(t, tenant.ID, "READEROUTD04", "gone-moved@example.com", "Reader")
 			tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, reader.ID,
 				"gone-moved@example.com", "gone-new@example.com", "gone-current-token", "gone-new-token")
@@ -705,7 +705,7 @@ func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
 			renderer := &recordingReaderRenderer{}
 			mailer := &recordingReaderMailer{}
 			logger, logs := newDropLogger(t)
-			handler := newHandler(outbox.EmailHandlerConfig{
+			handler := newHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 			})
 
@@ -740,7 +740,7 @@ func TestReaderSignInMethodChangedNoticeEmailGoesToTheAccountOwner(t *testing.T)
 		t.Run(testCase.change, func(t *testing.T) {
 			renderer := &recordingReaderRenderer{}
 			mailer := &recordingReaderMailer{}
-			handler := outbox.NewReaderSignInMethodChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewReaderSignInMethodChangedNoticeEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 			})
 			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderSignInMethodChangedNoticeEmail,
@@ -784,7 +784,7 @@ func TestReaderSignInMethodChangedNoticeEmailDefersUnknownValues(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			mailer := &recordingReaderMailer{}
-			handler := outbox.NewReaderSignInMethodChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewReaderSignInMethodChangedNoticeEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingReaderRenderer{},
 			})
 			payload.TenantID = tenant.ID.String()
@@ -812,7 +812,7 @@ func TestReaderSignInMethodChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *te
 	stranger := pg.SeedEndUser(t, other.ID, "READEROUTB42", "stranger@example.com", "Stranger")
 
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderSignInMethodChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderSignInMethodChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingReaderRenderer{},
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderSignInMethodChangedNoticeEmail,
@@ -838,7 +838,7 @@ func TestReaderSignupAttemptNoticeEmailGoesToTheAccountOwner(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	attemptID := uuid.Must(uuid.NewV7())
@@ -885,7 +885,7 @@ func TestReaderSignupAttemptNoticeEmailGoesToTheTaggedAddressTheSignupTyped(t *t
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	attemptID := uuid.Must(uuid.NewV7())
@@ -915,7 +915,7 @@ func TestReaderSignupAttemptNoticeEmailIsDroppedOnceTheAccountMovedInbox(t *test
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	attemptID := uuid.Must(uuid.NewV7())
@@ -942,7 +942,7 @@ func TestReaderSignupAttemptNoticeEmailSendsAnUnconfirmedAccountToTheResendForm(
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	attemptID := uuid.Must(uuid.NewV7())
@@ -982,7 +982,7 @@ func TestReaderSignupAttemptNoticeEmailDropsAnAccountOfAnotherTenant(t *testing.
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderSignupAttemptNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	attemptID := uuid.Must(uuid.NewV7())
@@ -1007,7 +1007,7 @@ func TestReaderPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderPasswordResetEmail,
@@ -1051,7 +1051,7 @@ func TestReaderPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewReaderPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderPasswordResetEmail,
@@ -1072,7 +1072,7 @@ func TestReaderPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 // tables, so both describe themselves with it.
 type tenantAuthLinkEmail struct {
 	name       string
-	newHandler func(outbox.EmailHandlerConfig) outbox.Handler
+	newHandler func(outbox.HandlerConfig) outbox.Handler
 	seedUser   func(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, publicID, email string) uuid.UUID
 	seedToken  func(t *testing.T, pg *testutil.PostgresEnv, tenantID, userID uuid.UUID, token string, expiresAt time.Time) uuid.UUID
 	spend      func(ctx context.Context, queries *dbmodels.Queries, tenantID, tokenID uuid.UUID) error
@@ -1171,7 +1171,7 @@ func assertTenantAuthLinkEmailsDropStaleRows(
 					renderer := &recordingReaderRenderer{}
 					mailer := &recordingReaderMailer{}
 					logger, logs := newDropLogger(t)
-					handler := email.newHandler(outbox.EmailHandlerConfig{
+					handler := email.newHandler(outbox.HandlerConfig{
 						DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 					})
 					if err := handler(context.Background(), event); err != nil {

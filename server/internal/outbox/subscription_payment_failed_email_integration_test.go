@@ -73,7 +73,7 @@ func TestSubscriptionPaymentFailedEmailTellsTheReaderUntilWhenTheyCanRead(t *tes
 
 			mailer := &recordingMailer{}
 			renderer := &recordingRenderer{}
-			handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.HandlerConfig{
 				DB: env.pg.DB, Encryptor: env.encryptor, Mailer: mailer, Renderer: renderer,
 			})
 			if err := handler(ctx, event); err != nil {
@@ -145,7 +145,7 @@ func TestSubscriptionPaymentFailedEmailDropsASubscriptionWhoseReaderIsGone(t *te
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {
@@ -188,7 +188,7 @@ func TestSubscriptionPaymentFailedEmailFailsForGoodOnAnEventItCannotWord(t *test
 	} {
 		t.Run(name, func(t *testing.T) {
 			mailer := &recordingMailer{}
-			handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.HandlerConfig{
 				DB: env.pg.DB, Encryptor: env.encryptor, Mailer: mailer,
 			})
 			if err := handler(ctx, event); !outbox.IsPermanent(err) {
@@ -215,7 +215,7 @@ func TestSubscriptionPaymentFailedEmailDropsASubscriptionOfAnotherTenant(t *test
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewSubscriptionPaymentFailedEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	if err := handler(ctx, event); err != nil {

@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/mfa"
 	"github.com/publira/publira/server/internal/mfaflow"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -327,11 +328,12 @@ func enqueueAdminMfaChangedNoticeEmail(
 	tenantID, userID uuid.UUID,
 	change mfaflow.Change,
 ) error {
-	payload, key, err := outbox.AdminMfaChangedNoticeEmailEvent(tenantID, userID, change, time.Now())
-	if err != nil {
-		return err
-	}
-	return insertAdminOutboxEvent(ctx, queries, tenantID, outbox.EventTypeAdminMfaChangedNoticeEmail, payload, key)
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeAdminMfaChangedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload:  outbox.NewAdminMfaChangedNoticeEmailPayload(tenantID, userID, change, time.Now()),
+	})
+	return err
 }
 
 func (a mfaAccount) InternalError(ctx context.Context, msg string, err error) error {

@@ -81,7 +81,7 @@ func TestMemberPushNotificationDeliversAcrossJobs(t *testing.T) {
 	sender := &stubPushSender{}
 	handlers := NewRegistry()
 	handlers.Register(EventTypeMemberPushNotification, newMemberPushNotificationHandler(
-		PushHandlerConfig{DB: pg.DB, Sender: sender},
+		HandlerConfig{DB: pg.DB, PushSender: sender},
 		queries,
 		memberPushPaging{pageSize: 2, sendTimeout: time.Second, reserve: time.Hour},
 	))

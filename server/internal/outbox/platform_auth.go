@@ -116,33 +116,26 @@ type PlatformMfaChangedNoticeEmailPayload struct {
 	ChangedAt      string `json:"changed_at"`
 }
 
-// PlatformMfaChangedNoticeEmailEvent is the payload and the idempotency key of
-// the notice that change was made to platformUserID's second factor at
-// changedAt, keyed as AdminMfaChangedNoticeEmailEvent keys a tenant one.
-func PlatformMfaChangedNoticeEmailEvent(platformUserID uuid.UUID, change mfaflow.Change, changedAt time.Time) ([]byte, string, error) {
-	payload, err := json.Marshal(PlatformMfaChangedNoticeEmailPayload{
+// NewPlatformMfaChangedNoticeEmailPayload is the notice that change was made to
+// platformUserID's second factor at changedAt, queued as
+// [NewAdminMfaChangedNoticeEmailPayload]'s is.
+func NewPlatformMfaChangedNoticeEmailPayload(platformUserID uuid.UUID, change mfaflow.Change, changedAt time.Time) PlatformMfaChangedNoticeEmailPayload {
+	return PlatformMfaChangedNoticeEmailPayload{
 		PlatformUserID: platformUserID.String(),
 		Change:         string(change),
 		ChangedAt:      changedAt.UTC().Format(time.RFC3339Nano),
-	})
-	if err != nil {
-		return nil, "", fmt.Errorf("marshal %s payload: %w", EventTypePlatformMfaChangedNoticeEmail, err)
 	}
-	key, err := uuid.NewV7()
-	if err != nil {
-		return nil, "", fmt.Errorf("generate %s key: %w", EventTypePlatformMfaChangedNoticeEmail, err)
-	}
-	return payload, EventTypePlatformMfaChangedNoticeEmail + ":" + key.String(), nil
 }
 
 // NewPlatformPasswordResetEmailHandler sends the platform operator's password
 // link: a reset, or the first password of an account just added. A token row
 // that is gone, completed, or expired is a request this event no longer speaks
 // for, and the event is dropped rather than delivered.
-func NewPlatformPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPlatformPasswordResetEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("platform password reset email"); err != nil {
+		if err := cfg.requireMail("platform password reset email"); err != nil {
 			return err
 		}
 		payload, tokenID, err := decodePlatformPasswordResetEmailPayload(event)
@@ -225,10 +218,11 @@ func platformPasswordLinkEmailRequest(delivery platformDelivery, purpose string,
 // NewPlatformOperatorRoleGrantedEmailHandler tells a platform user who already
 // had an account that a Super admin gave it a role, so they can now sign in to
 // the console with the password they have.
-func NewPlatformOperatorRoleGrantedEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPlatformOperatorRoleGrantedEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("platform operator role granted email"); err != nil {
+		if err := cfg.requireMail("platform operator role granted email"); err != nil {
 			return err
 		}
 		userID, err := decodePlatformOperatorRoleGrantedEmailPayload(event)
@@ -279,10 +273,11 @@ func platformOperatorRoleGrantedEmailRequest(delivery platformDelivery, signInUR
 // NewPlatformEmailChangeConfirmationEmailHandler sends one side of an address
 // change its confirmation link. The stored token hashes decide which side, so a
 // mail can never invite the wrong address to confirm.
-func NewPlatformEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPlatformEmailChangeConfirmationEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("platform email change confirmation email"); err != nil {
+		if err := cfg.requireMail("platform email change confirmation email"); err != nil {
 			return err
 		}
 		payload, tokenID, err := decodePlatformEmailChangeConfirmationEmailPayload(event)
@@ -345,10 +340,11 @@ func platformEmailChangeConfirmationEmailRequest(delivery platformDelivery, chan
 // NewPlatformEmailChangedNoticeEmailHandler tells the previous address that the
 // change went through. The completed request row holds both addresses, so the
 // notice names what was actually stored rather than what was asked for.
-func NewPlatformEmailChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPlatformEmailChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("platform email changed notice email"); err != nil {
+		if err := cfg.requireMail("platform email changed notice email"); err != nil {
 			return err
 		}
 		tokenID, err := decodePlatformEmailChangedNoticeEmailPayload(event)
@@ -395,10 +391,11 @@ func platformEmailChangedNoticeEmailRequest(delivery platformDelivery, previousE
 // password on their account was changed, for the reason
 // [NewAdminPasswordChangedNoticeEmailHandler] tells a member of staff, at the
 // address the account holds when the mail goes out, whatever its status.
-func NewPlatformPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPlatformPasswordChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("platform password changed notice email"); err != nil {
+		if err := cfg.requireMail("platform password changed notice email"); err != nil {
 			return err
 		}
 		var payload PlatformPasswordChangedNoticeEmailPayload
@@ -459,10 +456,11 @@ var platformMfaChanges = []mfaflow.Change{
 // authenticator app or recovery codes changed, at the address the account
 // holds when the mail goes out, whatever its status: the warning is for
 // whoever holds the address either way.
-func NewPlatformMfaChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPlatformMfaChangedNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("platform mfa changed notice email"); err != nil {
+		if err := cfg.requireMail("platform mfa changed notice email"); err != nil {
 			return err
 		}
 		var payload PlatformMfaChangedNoticeEmailPayload
@@ -672,7 +670,7 @@ func PlatformAppURLFromEnv() (_ *url.URL, set bool, _ error) {
 // when there is one. The worker runs outside the request that produced the
 // event, so the console's origin is the one it was started with rather than
 // an incoming Host header.
-func (cfg EmailHandlerConfig) platformConsoleURL(path, token string) (string, error) {
+func (cfg HandlerConfig) platformConsoleURL(path, token string) (string, error) {
 	if cfg.PlatformAppURL == nil {
 		return "", Blocked(errors.New("the platform console url is not configured"))
 	}

@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -19,7 +20,7 @@ import (
 // client a requester takes to know that revalidation is on.
 type outboxRecorder struct{}
 
-func (outboxRecorder) Record(ctx context.Context, q revalidate.OutboxQuerier, tenantID uuid.UUID, tags []string) (revalidate.Owed, error) {
+func (outboxRecorder) Record(ctx context.Context, q outboxevent.Inserter, tenantID uuid.UUID, tags []string) (revalidate.Owed, error) {
 	return revalidate.Owed{}, revalidate.RecordDeferred(ctx, q, tenantID, tags, time.Now())
 }
 

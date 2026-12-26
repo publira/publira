@@ -197,7 +197,7 @@ func (e *adminDBEnv) drainCommentApprovedNotifications(t *testing.T) int {
 		t.Fatalf("iterate comment approved events: %v", err)
 	}
 
-	handler := outbox.NewCommentApprovedNotificationHandler(outbox.CommentApprovedNotificationHandlerConfig{DB: e.PG.OpenOutboxDB(t)})
+	handler := outbox.NewCommentApprovedNotificationHandler(outbox.HandlerConfig{DB: e.PG.OpenOutboxDB(t)})
 	for _, event := range events {
 		if err := handler(ctx, event); err != nil {
 			t.Fatalf("handle %s: %v", event.IdempotencyKey, err)

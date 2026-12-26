@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 
 	"connectrpc.com/connect/v2"
@@ -32,19 +31,17 @@ import (
 // start, after which nothing can pay it and the event is done. Settings only
 // the tenant can put right are [outbox.Blocked] as well, whatever the
 // checkout's lifetime, since the reader may have paid in the meantime.
-func NewPaymentCheckoutFollowHandler(cfg FollowConfig) outbox.Handler {
-	if cfg.Logger == nil {
-		cfg.Logger = slog.Default()
-	}
+func NewPaymentCheckoutFollowHandler(cfg outbox.HandlerConfig) outbox.Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.DB == nil || cfg.Providers == nil {
+		if cfg.DB == nil || cfg.PaymentProviders == nil {
 			return outbox.Blocked(errors.New("payment checkout follow handler is not configured"))
 		}
 		tenantID, payload, err := outbox.DecodePaymentCheckoutFollow(event)
 		if err != nil {
 			return err
 		}
-		registered, ok := cfg.Providers.Lookup(payload.Provider)
+		registered, ok := cfg.PaymentProviders.Lookup(payload.Provider)
 		if !ok {
 			return outbox.Blocked(fmt.Errorf("payment provider %q is not registered", payload.Provider))
 		}
@@ -60,10 +57,10 @@ func NewPaymentCheckoutFollowHandler(cfg FollowConfig) outbox.Handler {
 			return fmt.Errorf("acquire a tenant connection: %w", err)
 		}
 		defer release()
-		recorder := cfg.recorderOn(conn)
+		recorder := followRecorder(cfg, conn)
 
 		if event.EventType == outbox.EventTypePromotionCodeCheckoutFollow {
-			return recorder.followPromotionCodeCheckout(ctx, cfg.storeOn(conn), tenantID, payload.CheckoutID, registered)
+			return recorder.followPromotionCodeCheckout(ctx, followStore(cfg, conn), tenantID, payload.CheckoutID, registered)
 		}
 
 		// Whether the checkout can still be paid is settled before its payment
@@ -89,7 +86,7 @@ func NewPaymentCheckoutFollowHandler(cfg FollowConfig) outbox.Handler {
 		}
 
 		// A provider the tenant retired still answers for what it took.
-		_, credentials, err := cfg.storeOn(conn).LoadProvider(ctx, tenantID, payload.Provider)
+		_, credentials, err := followStore(cfg, conn).LoadProvider(ctx, tenantID, payload.Provider)
 		if paymentsettings.IsUnavailable(err) {
 			return outbox.Blocked(fmt.Errorf("load the payment settings: %w", err))
 		}

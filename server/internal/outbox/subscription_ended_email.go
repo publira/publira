@@ -57,10 +57,11 @@ const plansPath = "/plans"
 //
 // A subscription whose reader's account is gone has nobody to send it to, and
 // the event is dropped rather than retried.
-func NewSubscriptionEndedEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewSubscriptionEndedEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require(EventTypeSubscriptionEnded + " email"); err != nil {
+		if err := cfg.requireMail(EventTypeSubscriptionEnded + " email"); err != nil {
 			return err
 		}
 		payload, tenantID, subscriptionID, planID, err := subscriptionEndedEmailPayload(event)

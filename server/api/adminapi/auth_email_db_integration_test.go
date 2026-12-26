@@ -49,7 +49,7 @@ func (e *adminDBEnv) pendingOutboxEvents(t *testing.T, eventType string) []dbmod
 func (e *adminDBEnv) processPasswordResetRequests(t *testing.T) {
 	t.Helper()
 
-	cfg := outbox.EmailHandlerConfig{DB: e.PG.OpenOutboxDB(t)}
+	cfg := outbox.HandlerConfig{DB: e.PG.OpenOutboxDB(t)}
 	e.PG.ProcessPendingOutboxEvents(t, map[string]func(context.Context, dbmodels.OutboxEvent) error{
 		outbox.EventTypeAdminPasswordResetRequest: outbox.NewAdminPasswordResetRequestHandler(cfg),
 	})

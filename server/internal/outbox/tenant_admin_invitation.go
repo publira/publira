@@ -35,10 +35,11 @@ type TenantAdminInvitationPayload struct {
 // NewTenantAdminInvitationHandler creates the handler used by the resident
 // outbox worker. Missing runtime dependencies are retried, since operators may
 // restore the renderer or SMTP configuration while an event is pending.
-func NewTenantAdminInvitationHandler(cfg EmailHandlerConfig) Handler {
+func NewTenantAdminInvitationHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("tenant admin invitation"); err != nil {
+		if err := cfg.requireMail("tenant admin invitation"); err != nil {
 			return err
 		}
 

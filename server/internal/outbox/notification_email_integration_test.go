@@ -55,7 +55,7 @@ func (f notificationEmailFixture) mailRefusing(t *testing.T, ctx context.Context
 	t.Helper()
 	event := f.queuedEvent(t, ctx, NotificationEmailIdempotencyKey(f.tenant.ID, notificationType, subjectKey))
 	mailer := &failingRecipientMailer{fail: refuse}
-	handler := NewNotificationEmailHandler(EmailHandlerConfig{DB: f.pg.OpenOutboxDB(t), Encryptor: f.encryptor, Mailer: mailer, Unsubscribe: testUnsubscribeSigner})
+	handler := NewNotificationEmailHandler(HandlerConfig{DB: f.pg.OpenOutboxDB(t), Encryptor: f.encryptor, Mailer: mailer, Unsubscribe: testUnsubscribeSigner})
 	if err := handler(ctx, event); err != nil {
 		t.Fatalf("notification email handler: %v", err)
 	}
@@ -214,7 +214,7 @@ func TestNotificationEmailOfAnAnnouncementForEveryoneIgnoresTheCell(t *testing.T
 			`, announcementID, f.tenant.ID); err != nil {
 				t.Fatalf("insert announcement translation: %v", err)
 			}
-			handler := NewAnnouncementNotificationHandler(AnnouncementNotificationHandlerConfig{DB: f.pg.OpenOutboxDB(t)})
+			handler := NewAnnouncementNotificationHandler(HandlerConfig{DB: f.pg.OpenOutboxDB(t)})
 			if err := handler(ctx, announcementEvent(t, f.tenant.ID, announcementID)); err != nil {
 				t.Fatalf("announcement handler: %v", err)
 			}

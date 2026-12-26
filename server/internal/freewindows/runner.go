@@ -24,13 +24,14 @@ import (
 	"github.com/publira/publira/server/internal/boundaries"
 	"github.com/publira/publira/server/internal/catalogindex"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // Queries is the part of the generated querier this runner uses. The
 // connection behind it is checked by tickerjobs.New with
 // dbroles.RequireEveryTenant because the listing spans every tenant.
 type Queries interface {
-	catalogindex.OutboxInserter
+	outboxevent.Inserter
 	ListEpisodeFreeWindowBoundariesDueAcrossTenants(ctx context.Context) ([]dbmodels.ListEpisodeFreeWindowBoundariesDueAcrossTenantsRow, error)
 	MarkEpisodeFreeWindowStartRevalidated(ctx context.Context, arg dbmodels.MarkEpisodeFreeWindowStartRevalidatedParams) error
 	MarkEpisodeFreeWindowEndRevalidated(ctx context.Context, arg dbmodels.MarkEpisodeFreeWindowEndRevalidatedParams) error

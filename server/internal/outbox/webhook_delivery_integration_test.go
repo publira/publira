@@ -122,10 +122,10 @@ func TestWebhookDeliveryIsRetriedUntilDeadAndCanBeResent(t *testing.T) {
 	deliveryID, event := env.endpoint(t, ctx, receiver.URL)
 
 	handlers := outbox.NewRegistry()
-	handlers.RegisterWithAttempts(outbox.EventTypeWebhookDelivery, outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{
-		DB:        env.pg.DB,
-		Encryptor: env.encryptor,
-		Client:    receiver.Client(),
+	handlers.RegisterWithAttempts(outbox.EventTypeWebhookDelivery, outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{
+		DB:            env.pg.DB,
+		Encryptor:     env.encryptor,
+		WebhookClient: receiver.Client(),
 	}), tenantwebhooks.MaxAttempts)
 	// The default budget is spent long before the webhook's own.
 	startTestWorker(t, env.pg.DB, outbox.Config{Handlers: handlers, MaxAttempts: 3})
@@ -193,7 +193,7 @@ func TestWebhookDeliveryGivesUpWhatNoRetryCanFix(t *testing.T) {
 			w.WriteHeader(tc.status)
 		}))
 		deliveryID, event := env.endpoint(t, ctx, receiver.URL)
-		handler := outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor, Client: receiver.Client()})
+		handler := outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor, WebhookClient: receiver.Client()})
 		err := handler(ctx, event)
 		receiver.Close()
 		delivery := env.delivery(t, ctx, deliveryID)
@@ -220,7 +220,7 @@ func TestWebhookDeliveryGivesUpWhatNoRetryCanFix(t *testing.T) {
 	}))
 	t.Cleanup(receiver.Close)
 	deliveryID, event := env.endpoint(t, ctx, receiver.URL)
-	err := outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor})(ctx, event)
+	err := outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor})(ctx, event)
 	if !outbox.IsPermanent(err) {
 		t.Fatalf("delivery to a loopback address = %v, want it given up", err)
 	}
@@ -230,7 +230,7 @@ func TestWebhookDeliveryGivesUpWhatNoRetryCanFix(t *testing.T) {
 
 	// So is a private address, which no attempt ever dials.
 	deliveryID, event = env.endpoint(t, ctx, "https://10.0.0.1/hook")
-	err = outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor})(ctx, event)
+	err = outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor})(ctx, event)
 	if !outbox.IsPermanent(err) {
 		t.Fatalf("delivery to a private address = %v, want it given up", err)
 	}
@@ -254,10 +254,10 @@ func TestWebhookDeliveryToAnAllowedAddressIsAttempted(t *testing.T) {
 	}))
 	t.Cleanup(receiver.Close)
 	deliveryID, event := env.endpoint(t, ctx, receiver.URL)
-	err := outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{
-		DB:               env.pg.DB,
-		Encryptor:        env.encryptor,
-		AllowedAddresses: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")},
+	err := outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{
+		DB:                      env.pg.DB,
+		Encryptor:               env.encryptor,
+		WebhookAllowedAddresses: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")},
 	})(ctx, event)
 	if err == nil || outbox.IsPermanent(err) || errors.Is(err, publicaddr.ErrRestricted) {
 		t.Fatalf("delivery to an allowed address = %v, want it tried again", err)
@@ -297,7 +297,7 @@ func TestWebhookDeliveryToADisabledEndpointIsGivenUp(t *testing.T) {
 		t.Fatalf("QueueResend: %v", err)
 	}
 
-	handler := outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor, Client: receiver.Client()})
+	handler := outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{DB: env.pg.DB, Encryptor: env.encryptor, WebhookClient: receiver.Client()})
 	if err := handler(ctx, env.event(t, ctx, purchaseID)); err != nil {
 		t.Fatalf("deliver to a disabled endpoint: %v", err)
 	}
@@ -335,9 +335,9 @@ func TestWebhookDeliveryWaitsForAMissingSecretKey(t *testing.T) {
 		t.Fatalf("NewManager: %v", err)
 	}
 
-	for name, cfg := range map[string]outbox.WebhookDeliveryHandlerConfig{
-		"no keys":         {DB: env.pg.DB, Client: receiver.Client()},
-		"another key set": {DB: env.pg.DB, Encryptor: other, Client: receiver.Client()},
+	for name, cfg := range map[string]outbox.HandlerConfig{
+		"no keys":         {DB: env.pg.DB, WebhookClient: receiver.Client()},
+		"another key set": {DB: env.pg.DB, Encryptor: other, WebhookClient: receiver.Client()},
 	} {
 		err := outbox.NewWebhookDeliveryHandler(cfg)(ctx, event)
 		if !outbox.IsBlocked(err) {

@@ -191,7 +191,7 @@ func (f notificationPreferencesFixture) registerDevice(t *testing.T, ctx context
 // published.
 func (f notificationPreferencesFixture) publish(t *testing.T, ctx context.Context, episodeID uuid.UUID) {
 	t.Helper()
-	handler := NewEpisodePublishedNotificationHandler(EpisodePublishedNotificationHandlerConfig{DB: f.pg.OpenOutboxDB(t)})
+	handler := NewEpisodePublishedNotificationHandler(HandlerConfig{DB: f.pg.OpenOutboxDB(t)})
 	if err := handler(ctx, episodePublishedEvent(t, f.tenant.ID, episodeID)); err != nil {
 		t.Fatalf("handler for %s: %v", episodeID, err)
 	}
@@ -401,7 +401,7 @@ func TestNotificationPreferencesKeepCommentsAndAnnouncementsOutOfTheInbox(t *tes
 
 	f.announce(t, ctx, outboxDB, AnnouncementDeliveryPreferred)
 
-	approve := NewCommentApprovedNotificationHandler(CommentApprovedNotificationHandlerConfig{DB: outboxDB})
+	approve := NewCommentApprovedNotificationHandler(HandlerConfig{DB: outboxDB})
 	for _, reader := range []testutil.TenantUser{muted, listening} {
 		queued := &stubCommentApprovedQueuer{}
 		if err := QueueCommentApprovedNotification(ctx, queued, CommentApprovedNotification{
@@ -496,7 +496,7 @@ func (f notificationPreferencesFixture) announce(t *testing.T, ctx context.Conte
 	`, announcementID, f.tenant.ID); err != nil {
 		t.Fatalf("insert announcement translation: %v", err)
 	}
-	handler := NewAnnouncementNotificationHandler(AnnouncementNotificationHandlerConfig{DB: outboxDB})
+	handler := NewAnnouncementNotificationHandler(HandlerConfig{DB: outboxDB})
 	if err := handler(ctx, announcementEvent(t, f.tenant.ID, announcementID)); err != nil {
 		t.Fatalf("announcement handler: %v", err)
 	}

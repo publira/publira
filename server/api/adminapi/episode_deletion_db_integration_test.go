@@ -274,7 +274,7 @@ func (f *episodeDeletionFixture) drainNotificationRemovals(t *testing.T) int {
 		t.Fatalf("iterate notification removal events: %v", err)
 	}
 
-	handler := outbox.NewEpisodeNotificationsRemovalHandler(outbox.NotificationRemovalHandlerConfig{DB: f.env.PG.OpenOutboxDB(t)})
+	handler := outbox.NewEpisodeNotificationsRemovalHandler(outbox.HandlerConfig{DB: f.env.PG.OpenOutboxDB(t)})
 	for _, event := range events {
 		if err := handler(ctx, event); err != nil {
 			t.Fatalf("handle %s: %v", event.IdempotencyKey, err)

@@ -29,12 +29,6 @@ type CatalogIndexSyncPayload struct {
 	ID   string `json:"id"`
 }
 
-// CatalogIndexSyncIdempotencyKey keys one event. Each write queues its own,
-// because an event already drained for the row says nothing about this write.
-func CatalogIndexSyncIdempotencyKey(eventID uuid.UUID) string {
-	return EventTypeCatalogIndexSync + ":" + eventID.String()
-}
-
 // CatalogIndexer rewrites the search document of one catalog row from the row.
 // platformsearch.Indexer satisfies it, and taking the interface is what lets
 // the packages that queue these events import this one.
@@ -76,21 +70,22 @@ func catalogSearchCacheTags(tenantID uuid.UUID, kind string) []string {
 // NewCatalogIndexSyncHandler writes the documents the events name, and then
 // drops the storefront's cached searches over them.
 //
-// A nil indexer is a worker with no index to write to: every event is done as
-// soon as it is claimed. The worker passes one that resolves the platform's
-// search engine for each event and has nothing to write on the SQL engine,
-// which keeps no index; a move to an engine that does is built from the
-// database rather than from these events.
+// A nil CatalogIndexer is a worker with no index to write to: every event is
+// done as soon as it is claimed. The worker passes one that resolves the
+// platform's search engine for each event and has nothing to write on the SQL
+// engine, which keeps no index; a move to an engine that does is built from
+// the database rather than from these events.
 //
 // The drop is owed because the change that queued the event dropped the same
 // tags when it committed, before the document was written: a search sent in
 // between is answered from the index as it was and cached under tags nothing
 // drops again. It is recorded rather than sent, the way every caller inside
 // the worker records one, and a write into an index the search does not answer
-// from, or none at all, owes nothing. A nil recorder is a worker with
-// revalidation turned off, which drops nothing on any path.
-func NewCatalogIndexSyncHandler(indexer CatalogIndexer, recorder CacheInvalidationRecorder) Handler {
-	if indexer == nil {
+// from, or none at all, owes nothing. A nil SearchCacheRecorder is a worker
+// with revalidation turned off, which drops nothing on any path.
+func NewCatalogIndexSyncHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
+	if cfg.CatalogIndexer == nil {
 		return func(context.Context, dbmodels.OutboxEvent) error { return nil }
 	}
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
@@ -106,16 +101,16 @@ func NewCatalogIndexSyncHandler(indexer CatalogIndexer, recorder CacheInvalidati
 		if err != nil {
 			return Permanent(fmt.Errorf("catalog index sync payload id: %w", err))
 		}
-		searched, err := indexer.Sync(ctx, tenantID, payload.Kind, id)
+		searched, err := cfg.CatalogIndexer.Sync(ctx, tenantID, payload.Kind, id)
 		if err != nil {
 			return fmt.Errorf("sync the catalog index for %s %s: %w", payload.Kind, id, err)
 		}
-		if !searched || recorder == nil {
+		if !searched || cfg.SearchCacheRecorder == nil {
 			return nil
 		}
 		// A failure retries the event, which writes the document again from
 		// the row, and the version keeps that write from going backwards.
-		if err := recorder.RevalidateTags(ctx, tenantID, catalogSearchCacheTags(tenantID, payload.Kind)); err != nil {
+		if err := cfg.SearchCacheRecorder.RevalidateTags(ctx, tenantID, catalogSearchCacheTags(tenantID, payload.Kind)); err != nil {
 			return fmt.Errorf("record the search cache drop for %s %s: %w", payload.Kind, id, err)
 		}
 		return nil

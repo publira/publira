@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
 )
@@ -59,15 +59,6 @@ type AppleTokens interface {
 	RevokeRefreshToken(ctx context.Context, creds signin.AppleCredentials, clientID, refreshToken string) error
 }
 
-// AppleSignInHandlerConfig is what the worker resolves once at startup. The
-// tenant's key is read per event.
-type AppleSignInHandlerConfig struct {
-	DB        *sql.DB
-	Encryptor secretcrypto.SecretManager
-	Tokens    AppleTokens
-	Logger    *slog.Logger
-}
-
 // QueueAppleSignInCodeExchange queues the exchange of code, sealed with
 // encryptor, for the link identityID names. nonceHash is the sign-in's spent
 // nonce, which tells one sign-in's exchange from another's.
@@ -82,13 +73,19 @@ func QueueAppleSignInCodeExchange(
 	if err != nil {
 		return fmt.Errorf("seal the apple authorization code: %w", err)
 	}
-	return insertTenantEvent(ctx, queries, tenantID, EventTypeAppleSignInCodeExchange, AppleSignInCodeExchangePayload{
-		TenantID:      tenantID.String(),
-		IdentityID:    identityID.String(),
-		ClientID:      clientID,
-		CodeEncrypted: sealed,
-		RedirectURI:   redirectURI,
-	}, EventTypeAppleSignInCodeExchange+":"+identityID.String()+":"+nonceHash)
+	_, err = outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypeAppleSignInCodeExchange,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: AppleSignInCodeExchangePayload{
+			TenantID:      tenantID.String(),
+			IdentityID:    identityID.String(),
+			ClientID:      clientID,
+			CodeEncrypted: sealed,
+			RedirectURI:   redirectURI,
+		},
+		IdempotencyKey: EventTypeAppleSignInCodeExchange + ":" + identityID.String() + ":" + nonceHash,
+	})
+	return err
 }
 
 // QueueAppleSignInTokenRevocation queues the revocation of the refresh token
@@ -98,11 +95,17 @@ func QueueAppleSignInTokenRevocation(ctx context.Context, queries dbmodels.Queri
 	if !identity.RefreshTokenEncrypted.Valid {
 		return nil
 	}
-	return insertTenantEvent(ctx, queries, identity.TenantID, EventTypeAppleSignInTokenRevoke, AppleSignInTokenRevokePayload{
-		TenantID:              identity.TenantID.String(),
-		ClientID:              identity.RefreshTokenClientID.String,
-		RefreshTokenEncrypted: identity.RefreshTokenEncrypted.String,
-	}, EventTypeAppleSignInTokenRevoke+":"+identity.ID.String())
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypeAppleSignInTokenRevoke,
+		TenantID: uuid.NullUUID{UUID: identity.TenantID, Valid: true},
+		Payload: AppleSignInTokenRevokePayload{
+			TenantID:              identity.TenantID.String(),
+			ClientID:              identity.RefreshTokenClientID.String,
+			RefreshTokenEncrypted: identity.RefreshTokenEncrypted.String,
+		},
+		IdempotencyKey: EventTypeAppleSignInTokenRevoke + ":" + identity.ID.String(),
+	})
+	return err
 }
 
 // QueueAppleSignInTokenRevocationsForUser queues the revocations of every link
@@ -125,9 +128,10 @@ func QueueAppleSignInTokenRevocationsForUser(ctx context.Context, queries dbmode
 
 // NewAppleSignInCodeExchangeHandler exchanges the code an event carries and
 // keeps the refresh token on its link.
-func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
+func NewAppleSignInCodeExchangeHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.DB == nil || cfg.Tokens == nil {
+		if cfg.DB == nil || cfg.AppleTokens == nil {
 			return Blocked(errors.New("apple sign-in handler is not configured"))
 		}
 		var payload AppleSignInCodeExchangePayload
@@ -158,7 +162,7 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 			}
 			return fmt.Errorf("load the apple sign-in key: %w", err)
 		}
-		refreshToken, err := cfg.Tokens.ExchangeCode(ctx, creds, payload.ClientID, code, payload.RedirectURI)
+		refreshToken, err := cfg.AppleTokens.ExchangeCode(ctx, creds, payload.ClientID, code, payload.RedirectURI)
 		if errors.Is(err, signin.ErrInvalidGrant) || errors.Is(err, signin.ErrInvalidClient) {
 			return Permanent(err)
 		}
@@ -170,7 +174,7 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 		// fails is given up with it, because a retry would only exchange the
 		// spent code again and be refused.
 		revokeUnkept := func() error {
-			if err := cfg.Tokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken); err != nil {
+			if err := cfg.AppleTokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken); err != nil {
 				return fmt.Errorf("revoke the refresh token that was not kept: %w", err)
 			}
 			return nil
@@ -197,16 +201,17 @@ func NewAppleSignInCodeExchangeHandler(cfg AppleSignInHandlerConfig) Handler {
 			logDroppedEvent(ctx, cfg.Logger, event, identityID.String(), "link_not_found_or_keeps_a_token")
 			return nil
 		}
-		cfg.log(ctx, "exchanged an apple authorization code", event, tenantID)
+		cfg.Logger.InfoContext(ctx, "exchanged an apple authorization code", "tenant_id", tenantID, "event_id", event.ID)
 		return nil
 	}
 }
 
 // NewAppleSignInTokenRevokeHandler revokes the refresh token an event
 // carries.
-func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
+func NewAppleSignInTokenRevokeHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if cfg.DB == nil || cfg.Tokens == nil {
+		if cfg.DB == nil || cfg.AppleTokens == nil {
 			return Blocked(errors.New("apple sign-in handler is not configured"))
 		}
 		var payload AppleSignInTokenRevokePayload
@@ -238,7 +243,7 @@ func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
 			}
 			return fmt.Errorf("load the apple sign-in key: %w", err)
 		}
-		err = cfg.Tokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken)
+		err = cfg.AppleTokens.RevokeRefreshToken(ctx, creds, payload.ClientID, refreshToken)
 		if errors.Is(err, signin.ErrInvalidGrant) {
 			// Revoked or expired already, which is the state asked for.
 			return nil
@@ -246,7 +251,7 @@ func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("revoke the apple refresh token: %w", err)
 		}
-		cfg.log(ctx, "revoked an apple refresh token", event, tenantID)
+		cfg.Logger.InfoContext(ctx, "revoked an apple refresh token", "tenant_id", tenantID, "event_id", event.ID)
 		return nil
 	}
 }
@@ -257,43 +262,4 @@ func isUnusableAppleKey(err error) bool {
 	return errors.Is(err, signin.ErrAppleNotConfigured) ||
 		errors.Is(err, signin.ErrDecryptFailed) ||
 		errors.Is(err, secretcrypto.ErrUnavailable)
-}
-
-func (cfg AppleSignInHandlerConfig) log(ctx context.Context, message string, event dbmodels.OutboxEvent, tenantID uuid.UUID) {
-	if cfg.Logger == nil {
-		return
-	}
-	cfg.Logger.InfoContext(ctx, message, "tenant_id", tenantID, "outbox_event_id", event.ID)
-}
-
-// insertTenantEvent is queueTenantEvent over any querier, for the API
-// handlers that queue these events inside their own transactions.
-func insertTenantEvent(
-	ctx context.Context,
-	queries dbmodels.Querier,
-	tenantID uuid.UUID,
-	eventType string,
-	payload any,
-	idempotencyKey string,
-) error {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("marshal %s event: %w", eventType, err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate outbox event id: %w", err)
-	}
-	_, err = queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      eventType,
-		Payload:        body,
-		IdempotencyKey: idempotencyKey,
-		AvailableAt:    time.Now().UTC(),
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("queue %s event: %w", eventType, err)
-	}
-	return nil
 }

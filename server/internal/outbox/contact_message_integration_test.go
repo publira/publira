@@ -183,7 +183,7 @@ func (e contactMessageEnv) worker(t *testing.T, mailer internalsmtp.RenderedSend
 func (e contactMessageEnv) handler(mailer internalsmtp.RenderedSender) outbox.Handler {
 	// No renderer: the plain-text alternative is composed from the catalogs, so
 	// what the mail says is this package's own and testable without one.
-	return outbox.NewContactMessageStaffEmailHandler(outbox.EmailHandlerConfig{
+	return outbox.NewContactMessageStaffEmailHandler(outbox.HandlerConfig{
 		DB: e.pg.DB, Encryptor: e.encryptor, Mailer: mailer,
 	})
 }
@@ -380,7 +380,7 @@ func TestContactMessageStaffEmailDropsAMessageThatIsGone(t *testing.T) {
 
 	mailer := &recordingMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewContactMessageStaffEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewContactMessageStaffEmailHandler(outbox.HandlerConfig{
 		DB: env.pg.DB, Encryptor: env.encryptor, Logger: logger, Mailer: mailer,
 	})
 	event := env.event(t)

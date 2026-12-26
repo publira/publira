@@ -90,15 +90,7 @@ func TestWorkerFilesASuspendedTenantsScheduledWorkInTheInboxes(t *testing.T) {
 	runTickers()
 
 	outboxDB := pg.OpenOutboxDB(t)
-	cfg := workerConfig(logger, nil,
-		outbox.EmailHandlerConfig{}, outbox.PushHandlerConfig{}, outbox.StaffNotificationHandlerConfig{},
-		outbox.AnnouncementNotificationHandlerConfig{DB: outboxDB, Logger: logger},
-		outbox.EpisodePublishedNotificationHandlerConfig{DB: outboxDB, Logger: logger},
-		outbox.CommentApprovedNotificationHandlerConfig{},
-		outbox.DataExportReadyNotificationHandlerConfig{},
-		outbox.GooglePlayHandlerConfig{}, outbox.AppleSignInHandlerConfig{},
-		outbox.SubscriptionCancelHandlerConfig{},
-		nil, nil, nil, nil)
+	cfg := workerConfig(nil, outbox.HandlerConfig{DB: outboxDB, Logger: logger})
 	var (
 		mu   sync.Mutex
 		sent []string

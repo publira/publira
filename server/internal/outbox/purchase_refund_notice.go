@@ -12,6 +12,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/paymentprovider"
 )
 
@@ -56,14 +57,20 @@ func PurchaseRefundNoticeIdempotencyKey(purchaseID uuid.UUID) string {
 // QueuePurchaseRefundNotice queues the mail of a refund that added refunded to
 // purchase, which is the purchase as the refund left it.
 func QueuePurchaseRefundNotice(ctx context.Context, queries dbmodels.Querier, purchase dbmodels.Purchase, refunded int32) error {
-	return insertTenantEvent(ctx, queries, purchase.TenantID, EventTypePurchaseRefundNotice, PurchaseRefundNoticePayload{
-		TenantID:       purchase.TenantID.String(),
-		PurchaseID:     purchase.ID.String(),
-		RefundedAmount: int64(refunded),
-		RefundedTotal:  int64(purchase.RefundedAmount.Int32),
-		Currency:       purchase.Currency,
-		Closed:         purchase.RefundedAt.Valid,
-	}, PurchaseRefundNoticeIdempotencyKey(purchase.ID))
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypePurchaseRefundNotice,
+		TenantID: uuid.NullUUID{UUID: purchase.TenantID, Valid: true},
+		Payload: PurchaseRefundNoticePayload{
+			TenantID:       purchase.TenantID.String(),
+			PurchaseID:     purchase.ID.String(),
+			RefundedAmount: int64(refunded),
+			RefundedTotal:  int64(purchase.RefundedAmount.Int32),
+			Currency:       purchase.Currency,
+			Closed:         purchase.RefundedAt.Valid,
+		},
+		IdempotencyKey: PurchaseRefundNoticeIdempotencyKey(purchase.ID),
+	})
+	return err
 }
 
 // NewPurchaseRefundNoticeEmailHandler sends the reader the mail of a refund,
@@ -72,10 +79,11 @@ func QueuePurchaseRefundNotice(ctx context.Context, queries dbmodels.Querier, pu
 //
 // A purchase whose reader's account is gone has nobody to send it to, and the
 // event is dropped rather than retried.
-func NewPurchaseRefundNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
+func NewPurchaseRefundNoticeEmailHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
-		if err := cfg.require("purchase refund notice email"); err != nil {
+		if err := cfg.requireMail("purchase refund notice email"); err != nil {
 			return err
 		}
 		tenantID, purchaseID, payload, err := purchaseRefundNoticePayload(event)

@@ -3,7 +3,6 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -101,14 +100,7 @@ func TestWorkerQueuesNameRiversQueues(t *testing.T) {
 // workerConfigWithoutDependencies registers every handler of the worker with
 // nothing for any of them to reach.
 func workerConfigWithoutDependencies() outbox.Config {
-	return workerConfig(slog.Default(), nil,
-		outbox.EmailHandlerConfig{}, outbox.PushHandlerConfig{}, outbox.StaffNotificationHandlerConfig{},
-		outbox.AnnouncementNotificationHandlerConfig{}, outbox.EpisodePublishedNotificationHandlerConfig{},
-		outbox.CommentApprovedNotificationHandlerConfig{},
-		outbox.DataExportReadyNotificationHandlerConfig{},
-		outbox.GooglePlayHandlerConfig{}, outbox.AppleSignInHandlerConfig{},
-		outbox.SubscriptionCancelHandlerConfig{},
-		nil, nil, nil, nil)
+	return workerConfig(nil, outbox.HandlerConfig{})
 }
 
 // The test event's payload can tell its handler to fail, so only a test
@@ -273,21 +265,16 @@ func TestWorkerWithoutItsDependenciesBlocksEveryEvent(t *testing.T) {
 // past the check would fail on them with an error a retry might clear.
 func TestWorkerRefusesAPayloadThatDoesNotNameItsEventsTenant(t *testing.T) {
 	db := newPingOnlyPool(t)
-	cfg := workerConfig(slog.Default(), nil,
-		outbox.EmailHandlerConfig{
-			DB:          db,
-			Mailer:      struct{ internalsmtp.RenderedSender }{},
-			Unsubscribe: struct{ outbox.EmailUnsubscribeSigner }{},
-		},
-		outbox.PushHandlerConfig{DB: db, Sender: struct{ outbox.PushSender }{}},
-		outbox.StaffNotificationHandlerConfig{DB: db},
-		outbox.AnnouncementNotificationHandlerConfig{DB: db}, outbox.EpisodePublishedNotificationHandlerConfig{DB: db},
-		outbox.CommentApprovedNotificationHandlerConfig{DB: db},
-		outbox.DataExportReadyNotificationHandlerConfig{DB: db},
-		outbox.GooglePlayHandlerConfig{DB: db, Purchases: struct{ outbox.GooglePlayPurchases }{}},
-		outbox.AppleSignInHandlerConfig{DB: db, Tokens: struct{ outbox.AppleTokens }{}},
-		outbox.SubscriptionCancelHandlerConfig{DB: db, Providers: paymentprovider.NewRegistry()},
-		nil, struct{ outbox.CatalogIndexer }{}, nil, nil)
+	cfg := workerConfig(nil, outbox.HandlerConfig{
+		DB:               db,
+		Mailer:           struct{ internalsmtp.RenderedSender }{},
+		Unsubscribe:      struct{ outbox.EmailUnsubscribeSigner }{},
+		PushSender:       struct{ outbox.PushSender }{},
+		GooglePlay:       struct{ outbox.GooglePlayPurchases }{},
+		AppleTokens:      struct{ outbox.AppleTokens }{},
+		PaymentProviders: paymentprovider.NewRegistry(),
+		CatalogIndexer:   struct{ outbox.CatalogIndexer }{},
+	})
 
 	// The events of the Platform Console belong to no tenant, and a cache
 	// revalidation acts on its tags alone.

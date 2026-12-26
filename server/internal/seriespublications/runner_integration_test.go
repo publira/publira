@@ -15,6 +15,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 	"github.com/publira/publira/server/internal/testutil"
@@ -77,7 +78,7 @@ func TestRunOnceAnnouncesTheEpisodesAddedWhileTheSeriesWasPrivate(t *testing.T) 
 
 	// A delivery of the console's event while the series is private reaches
 	// nobody, and leaves what the episode owes where the publication put it.
-	handler := outbox.NewEpisodePublishedNotificationHandler(outbox.EpisodePublishedNotificationHandlerConfig{DB: pg.OpenOutboxDB(t)})
+	handler := outbox.NewEpisodePublishedNotificationHandler(outbox.HandlerConfig{DB: pg.OpenOutboxDB(t)})
 	if err := handler(ctx, consolePublicationEvent(t, tenant.ID, added.ID)); err != nil {
 		t.Fatalf("console publication handler: %v", err)
 	}
@@ -617,7 +618,7 @@ func TestApplyPassesOverASeriesDeletedWithItsTenant(t *testing.T) {
 // client a requester takes to know that revalidation is on.
 type outboxRecorder struct{}
 
-func (outboxRecorder) Record(ctx context.Context, q revalidate.OutboxQuerier, tenantID uuid.UUID, tags []string) (revalidate.Owed, error) {
+func (outboxRecorder) Record(ctx context.Context, q outboxevent.Inserter, tenantID uuid.UUID, tags []string) (revalidate.Owed, error) {
 	return revalidate.Owed{}, revalidate.RecordDeferred(ctx, q, tenantID, tags, time.Now())
 }
 

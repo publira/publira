@@ -50,7 +50,7 @@ func TestAnnouncementNotificationReachesEveryReaderAcrossJobsInTheDatabase(t *te
 
 	handlers := NewRegistry()
 	handlers.Register(EventTypeAnnouncementNotification,
-		announcementNotificationHandler(AnnouncementNotificationHandlerConfig{DB: pg.DB}, queries, onePagePerJob))
+		announcementNotificationHandler(HandlerConfig{DB: pg.DB}, queries, onePagePerJob))
 	// Five readers, two to a page: two full pages, then the last.
 	resumed := drainAcrossJobs(ctx, t, pg, handlers, AnnouncementIdempotencyKey(announcementID))
 	if resumed != 2 {
@@ -117,7 +117,7 @@ func TestEpisodePublishedNotificationReachesEveryFollowerAcrossJobsInTheDatabase
 
 	handlers := NewRegistry()
 	handlers.Register(EventTypeEpisodePublishedNotification, episodePublishedNotificationHandler(
-		EpisodePublishedNotificationHandlerConfig{DB: pg.DB},
+		HandlerConfig{DB: pg.DB},
 		queries,
 		holdEpisodeOn(pg.DB, func(q *dbmodels.Queries) episodeFollowerPageQuerier { return q }),
 		onePagePerJob,

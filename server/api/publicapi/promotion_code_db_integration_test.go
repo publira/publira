@@ -1014,8 +1014,8 @@ func TestDBStripeCheckoutHoldsAPromotionCodeUntilItsTerminalEvent(t *testing.T) 
 				if err != nil {
 					t.Fatalf("read promotion code checkout follow event: %v", err)
 				}
-				follow := paymentrecord.NewPaymentCheckoutFollowHandler(paymentrecord.FollowConfig{
-					DB: env.pg.OpenOutboxDB(t), Encryptor: env.server.encryptor, Providers: env.server.paymentProviders,
+				follow := paymentrecord.NewPaymentCheckoutFollowHandler(outbox.HandlerConfig{
+					DB: env.pg.OpenOutboxDB(t), Encryptor: env.server.encryptor, PaymentProviders: env.server.paymentProviders,
 				})
 				if err := follow(ctx, event); !outbox.IsBlocked(err) {
 					t.Fatalf("read back an open checkout = %v, want blocked", err)

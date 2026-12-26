@@ -136,10 +136,10 @@ func TestDBAPurchaseOwesItsWebhookEndpointOneSignedEvent(t *testing.T) {
 	if event, err = queries.GetOutboxEvent(ctx, event.ID); err != nil {
 		t.Fatalf("GetOutboxEvent: %v", err)
 	}
-	handler := outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{
-		DB:        pg.DB,
-		Encryptor: encryptor,
-		Client:    receiver.Client(),
+	handler := outbox.NewWebhookDeliveryHandler(outbox.HandlerConfig{
+		DB:            pg.DB,
+		Encryptor:     encryptor,
+		WebhookClient: receiver.Client(),
 	})
 	if err := handler(ctx, event); err != nil {
 		t.Fatalf("deliver the webhook: %v", err)

@@ -60,7 +60,7 @@ func TestDeliverEmailWithoutARendererSendsTextOnly(t *testing.T) {
 
 	if err := deliverEmail(
 		t.Context(),
-		EmailHandlerConfig{Mailer: mailer},
+		HandlerConfig{Mailer: mailer},
 		emailsettings.SMTPSettings{},
 		"reader@example.com",
 		passwordResetRequest(),
@@ -88,7 +88,7 @@ func TestDeliverEmailWithARendererSendsBothAlternatives(t *testing.T) {
 
 	if err := deliverEmail(
 		t.Context(),
-		EmailHandlerConfig{Mailer: mailer, Renderer: stubRenderer{html: "<p>Reset</p>"}},
+		HandlerConfig{Mailer: mailer, Renderer: stubRenderer{html: "<p>Reset</p>"}},
 		emailsettings.SMTPSettings{},
 		"reader@example.com",
 		passwordResetRequest(),
@@ -123,7 +123,7 @@ func TestDeliverEmailKeepsAConfiguredRendererRequired(t *testing.T) {
 
 			err := deliverEmail(
 				t.Context(),
-				EmailHandlerConfig{Mailer: mailer, Renderer: testCase.renderer},
+				HandlerConfig{Mailer: mailer, Renderer: testCase.renderer},
 				emailsettings.SMTPSettings{},
 				"reader@example.com",
 				passwordResetRequest(),
@@ -150,7 +150,7 @@ func TestDeliverEmailSendsTextWhenTheRendererRefusesTheData(t *testing.T) {
 
 	if err := deliverEmail(
 		t.Context(),
-		EmailHandlerConfig{
+		HandlerConfig{
 			Logger:   slog.New(slog.NewJSONHandler(&logged, nil)),
 			Mailer:   mailer,
 			Renderer: stubRenderer{err: connect.NewError(connect.CodeInvalidArgument, "series_title is required")},
@@ -219,7 +219,7 @@ func TestDeliverEmailEndsAMailItsRecipientCannotReceive(t *testing.T) {
 
 			err := deliverEmail(
 				t.Context(),
-				EmailHandlerConfig{Mailer: mailer},
+				HandlerConfig{Mailer: mailer},
 				emailsettings.SMTPSettings{},
 				testCase.recipient,
 				passwordResetRequest(),
@@ -271,7 +271,7 @@ func TestDeliverEmailBlocksOnAServerWantingASignIn(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			err := deliverEmail(
 				t.Context(),
-				EmailHandlerConfig{Mailer: &refusingMailer{err: testCase.refusal}},
+				HandlerConfig{Mailer: &refusingMailer{err: testCase.refusal}},
 				emailsettings.SMTPSettings{},
 				"reader@example.com",
 				passwordResetRequest(),

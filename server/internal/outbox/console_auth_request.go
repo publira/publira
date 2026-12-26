@@ -9,8 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // The admin and platform consoles' password reset forms, which answer a
@@ -42,7 +45,8 @@ type PlatformPasswordResetRequestPayload struct {
 // NewAdminPasswordResetRequestHandler issues the reset link an address asked
 // for in a tenant's admin console, when it belongs to one of that tenant's
 // staff.
-func NewAdminPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
+func NewAdminPasswordResetRequestHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if cfg.DB == nil {
 			return Blocked(errors.New("admin password reset request handler database is not configured"))
@@ -71,7 +75,8 @@ func NewAdminPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
 
 // NewPlatformPasswordResetRequestHandler issues the reset link an address asked
 // for in the platform console, when an operator holds it.
-func NewPlatformPasswordResetRequestHandler(cfg EmailHandlerConfig) Handler {
+func NewPlatformPasswordResetRequestHandler(cfg HandlerConfig) Handler {
+	cfg = cfg.WithDefaults()
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if cfg.DB == nil {
 			return Blocked(errors.New("platform password reset request handler database is not configured"))
@@ -134,14 +139,16 @@ func processPlatformPasswordReset(ctx context.Context, db *sql.DB, event dbmodel
 	}); err != nil {
 		return "", fmt.Errorf("create platform password reset token: %w", err)
 	}
-	queued, err := queueEvent(ctx, queries, event.TenantID, EventTypePlatformPasswordResetEmail,
-		PlatformPasswordResetEmailPayload{TokenID: event.ID.String(), Token: token, Purpose: purpose},
-		EventTypePlatformPasswordResetEmail+":"+event.ID.String(),
-	)
+	queued, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:           EventTypePlatformPasswordResetEmail,
+		TenantID:       event.TenantID,
+		Payload:        PlatformPasswordResetEmailPayload{TokenID: event.ID.String(), Token: token, Purpose: purpose},
+		IdempotencyKey: EventTypePlatformPasswordResetEmail + ":" + event.ID.String(),
+	})
 	if err != nil {
 		return "", err
 	}
-	if !queued {
+	if queued == uuid.Nil {
 		return "already_processed", nil
 	}
 	if err := tx.Commit(); err != nil {

@@ -363,16 +363,6 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		}),
 	}
 
-	// Both senders read their credentials per delivery, so a tenant connecting
-	// its Firebase project or an operator saving the Web Push subject takes
-	// effect while this runs.
-	pushHandlers := outbox.PushHandlerConfig{
-		DB:        db,
-		Logger:    logger,
-		Sender:    fcmsettings.NewSenders(dbmodels.New(db), encryptor, fcmsettings.NewPushClient, fcmsettings.CacheTTL, logger),
-		WebSender: webpushsettings.NewSenders(dbmodels.New(db), encryptor, webpushsettings.NewPushClient, webpushsettings.CacheTTL, logger),
-	}
-
 	// Declared as the interface, never as *revalidate.Client: a typed nil
 	// assigned to an interface is not nil, and the handler would then answer
 	// every event by dropping nothing instead of reporting that this worker
@@ -396,25 +386,34 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 	}
 	mailer := internalsmtp.NewClient()
 	mailer.AllowedAddresses = smtpAllowedAddresses
-	cfg := workerConfig(logger, periodic, outbox.EmailHandlerConfig{
+	cfg := workerConfig(periodic, outbox.HandlerConfig{
 		DB:        db,
 		Encryptor: encryptor,
-		Mailer:    mailer,
-		Renderer:  resolveEmailRenderer(logger),
+		Logger:    logger,
 
+		Mailer:          mailer,
+		Renderer:        resolveEmailRenderer(logger),
 		PlatformAppURL:  platformAppURL,
 		TenantURLScheme: tenantURLScheme,
 		Unsubscribe:     unsubscribe,
 		MailEvents:      maileventproviders.Registry(),
-	}, pushHandlers, outbox.StaffNotificationHandlerConfig{DB: db, Logger: logger},
-		outbox.AnnouncementNotificationHandlerConfig{DB: db, Logger: logger},
-		outbox.EpisodePublishedNotificationHandlerConfig{DB: db, Logger: logger},
-		outbox.CommentApprovedNotificationHandlerConfig{DB: db},
-		outbox.DataExportReadyNotificationHandlerConfig{DB: db},
-		outbox.GooglePlayHandlerConfig{DB: db, Encryptor: encryptor, Purchases: googleplay.NewClient(stores.GooglePlay)},
-		outbox.AppleSignInHandlerConfig{DB: db, Encryptor: encryptor, Tokens: signin.NewAppleClient(signin.AppleClientConfig{})},
-		outbox.SubscriptionCancelHandlerConfig{DB: db, Encryptor: encryptor, Providers: payments},
-		invalidator, catalogIndexer, searchCacheRecorder, webhookAllowedAddresses)
+
+		// Both senders read their credentials per delivery, so a tenant
+		// connecting its Firebase project or an operator saving the Web Push
+		// subject takes effect while this runs.
+		PushSender:    fcmsettings.NewSenders(dbmodels.New(db), encryptor, fcmsettings.NewPushClient, fcmsettings.CacheTTL, logger),
+		WebPushSender: webpushsettings.NewSenders(dbmodels.New(db), encryptor, webpushsettings.NewPushClient, webpushsettings.CacheTTL, logger),
+
+		GooglePlay:       googleplay.NewClient(stores.GooglePlay),
+		AppleTokens:      signin.NewAppleClient(signin.AppleClientConfig{}),
+		PaymentProviders: payments,
+
+		CacheInvalidator:    invalidator,
+		CatalogIndexer:      catalogIndexer,
+		SearchCacheRecorder: searchCacheRecorder,
+
+		WebhookAllowedAddresses: webhookAllowedAddresses,
+	})
 	cfg = pacing.apply(cfg)
 	cfg.Queues = queues.riverQueues()
 	worker, err := outbox.Start(context.Background(), db, cfg)
@@ -522,109 +521,74 @@ func (p workerPools) close() error {
 	return errors.Join(errs...)
 }
 
-func workerConfig(
-	logger *slog.Logger,
-	periodic []outbox.PeriodicRegistrar,
-	emailHandlers outbox.EmailHandlerConfig,
-	pushHandlers outbox.PushHandlerConfig,
-	staffHandlers outbox.StaffNotificationHandlerConfig,
-	announcementHandlers outbox.AnnouncementNotificationHandlerConfig,
-	episodePublishedHandlers outbox.EpisodePublishedNotificationHandlerConfig,
-	commentApprovedHandlers outbox.CommentApprovedNotificationHandlerConfig,
-	dataExportHandlers outbox.DataExportReadyNotificationHandlerConfig,
-	googlePlayHandlers outbox.GooglePlayHandlerConfig,
-	appleSignInHandlers outbox.AppleSignInHandlerConfig,
-	subscriptionCancelHandlers outbox.SubscriptionCancelHandlerConfig,
-	invalidator outbox.CacheInvalidator,
-	catalogIndexer outbox.CatalogIndexer,
-	searchCacheRecorder outbox.CacheInvalidationRecorder,
-	webhookAllowedAddresses []netip.Prefix,
-) outbox.Config {
-	emailHandlers.Logger = logger
-	dataExportHandlers.Logger = logger
+// workerConfig registers a handler for every event type, each built on deps.
+func workerConfig(periodic []outbox.PeriodicRegistrar, deps outbox.HandlerConfig) outbox.Config {
 	handlers := outbox.NewRegistry()
-	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(emailHandlers))
-	handlers.Register(outbox.EventTypePlatformPasswordResetEmail, outbox.NewPlatformPasswordResetEmailHandler(emailHandlers))
-	handlers.Register(outbox.EventTypePlatformPasswordResetRequest, outbox.NewPlatformPasswordResetRequestHandler(emailHandlers))
-	handlers.Register(outbox.EventTypePlatformEmailChangeConfirmationEmail, outbox.NewPlatformEmailChangeConfirmationEmailHandler(emailHandlers))
-	handlers.Register(outbox.EventTypePlatformEmailChangedNoticeEmail, outbox.NewPlatformEmailChangedNoticeEmailHandler(emailHandlers))
-	handlers.Register(outbox.EventTypePlatformPasswordChangedNoticeEmail, outbox.NewPlatformPasswordChangedNoticeEmailHandler(emailHandlers))
-	handlers.Register(outbox.EventTypePlatformOperatorRoleGrantedEmail, outbox.NewPlatformOperatorRoleGrantedEmailHandler(emailHandlers))
-	handlers.Register(outbox.EventTypePlatformMfaChangedNoticeEmail, outbox.NewPlatformMfaChangedNoticeEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeReaderEmailVerificationEmail, outbox.NewReaderEmailVerificationEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeReaderEmailChangeConfirmationEmail, outbox.NewReaderEmailChangeConfirmationEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeReaderEmailChangedNoticeEmail, outbox.NewReaderEmailChangedNoticeEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeReaderPasswordResetEmail, outbox.NewReaderPasswordResetEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeReaderPasswordChangedNoticeEmail, outbox.NewReaderPasswordChangedNoticeEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeReaderSignInMethodChangedNoticeEmail, outbox.NewReaderSignInMethodChangedNoticeEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeReaderSignupAttemptNoticeEmail, outbox.NewReaderSignupAttemptNoticeEmailHandler(emailHandlers))
-	handlers.Register(outbox.EventTypeReaderSignupRequest, outbox.NewReaderSignupRequestHandler(emailHandlers))
-	handlers.Register(outbox.EventTypeReaderPasswordResetRequest, outbox.NewReaderPasswordResetRequestHandler(emailHandlers))
-	handlers.Register(outbox.EventTypeReaderEmailVerificationRequest, outbox.NewReaderEmailVerificationRequestHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeAdminPasswordResetEmail, outbox.NewAdminPasswordResetEmailHandler(emailHandlers))
-	handlers.Register(outbox.EventTypeAdminPasswordResetRequest, outbox.NewAdminPasswordResetRequestHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeAdminEmailChangeConfirmationEmail, outbox.NewAdminEmailChangeConfirmationEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeAdminEmailChangedNoticeEmail, outbox.NewAdminEmailChangedNoticeEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeAdminPasswordChangedNoticeEmail, outbox.NewAdminPasswordChangedNoticeEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeAdminMfaChangedNoticeEmail, outbox.NewAdminMfaChangedNoticeEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeContactMessageStaffEmail, outbox.NewContactMessageStaffEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeContactMessageReplyEmail, outbox.NewContactMessageReplyEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeEpisodeReviewReturnedNotification, outbox.NewEpisodeReviewReturnedNotificationHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypePurchaseReceipt, outbox.NewPurchaseReceiptEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypePurchaseRefundNotice, outbox.NewPurchaseRefundNoticeEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeSubscriptionStarted, outbox.NewSubscriptionStartedEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeSubscriptionRenewed, outbox.NewSubscriptionRenewedEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeSubscriptionPaymentFailed, outbox.NewSubscriptionPaymentFailedEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeSubscriptionEnded, outbox.NewSubscriptionEndedEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeNotificationEmail, outbox.NewNotificationEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeDataExportReadyEmail, outbox.NewNotificationEmailHandler(emailHandlers))
-	handlers.RegisterMessage(outbox.EventTypeCommentAwaitingApprovalNotification, outbox.NewCommentAwaitingApprovalNotificationHandler(staffHandlers))
-	handlers.RegisterMessage(outbox.EventTypeCommentReportedNotification, outbox.NewCommentReportedNotificationHandler(staffHandlers))
+	handlers.Register(outbox.EventTypeTenantAdminInvitationEmail, outbox.NewTenantAdminInvitationHandler(deps))
+	handlers.Register(outbox.EventTypePlatformPasswordResetEmail, outbox.NewPlatformPasswordResetEmailHandler(deps))
+	handlers.Register(outbox.EventTypePlatformPasswordResetRequest, outbox.NewPlatformPasswordResetRequestHandler(deps))
+	handlers.Register(outbox.EventTypePlatformEmailChangeConfirmationEmail, outbox.NewPlatformEmailChangeConfirmationEmailHandler(deps))
+	handlers.Register(outbox.EventTypePlatformEmailChangedNoticeEmail, outbox.NewPlatformEmailChangedNoticeEmailHandler(deps))
+	handlers.Register(outbox.EventTypePlatformPasswordChangedNoticeEmail, outbox.NewPlatformPasswordChangedNoticeEmailHandler(deps))
+	handlers.Register(outbox.EventTypePlatformOperatorRoleGrantedEmail, outbox.NewPlatformOperatorRoleGrantedEmailHandler(deps))
+	handlers.Register(outbox.EventTypePlatformMfaChangedNoticeEmail, outbox.NewPlatformMfaChangedNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeReaderEmailVerificationEmail, outbox.NewReaderEmailVerificationEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeReaderEmailChangeConfirmationEmail, outbox.NewReaderEmailChangeConfirmationEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeReaderEmailChangedNoticeEmail, outbox.NewReaderEmailChangedNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeReaderPasswordResetEmail, outbox.NewReaderPasswordResetEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeReaderPasswordChangedNoticeEmail, outbox.NewReaderPasswordChangedNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeReaderSignInMethodChangedNoticeEmail, outbox.NewReaderSignInMethodChangedNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeReaderSignupAttemptNoticeEmail, outbox.NewReaderSignupAttemptNoticeEmailHandler(deps))
+	handlers.Register(outbox.EventTypeReaderSignupRequest, outbox.NewReaderSignupRequestHandler(deps))
+	handlers.Register(outbox.EventTypeReaderPasswordResetRequest, outbox.NewReaderPasswordResetRequestHandler(deps))
+	handlers.Register(outbox.EventTypeReaderEmailVerificationRequest, outbox.NewReaderEmailVerificationRequestHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeAdminPasswordResetEmail, outbox.NewAdminPasswordResetEmailHandler(deps))
+	handlers.Register(outbox.EventTypeAdminPasswordResetRequest, outbox.NewAdminPasswordResetRequestHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeAdminEmailChangeConfirmationEmail, outbox.NewAdminEmailChangeConfirmationEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeAdminEmailChangedNoticeEmail, outbox.NewAdminEmailChangedNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeAdminPasswordChangedNoticeEmail, outbox.NewAdminPasswordChangedNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeAdminMfaChangedNoticeEmail, outbox.NewAdminMfaChangedNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeContactMessageStaffEmail, outbox.NewContactMessageStaffEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeContactMessageReplyEmail, outbox.NewContactMessageReplyEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeEpisodeReviewReturnedNotification, outbox.NewEpisodeReviewReturnedNotificationHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypePurchaseReceipt, outbox.NewPurchaseReceiptEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypePurchaseRefundNotice, outbox.NewPurchaseRefundNoticeEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeSubscriptionStarted, outbox.NewSubscriptionStartedEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeSubscriptionRenewed, outbox.NewSubscriptionRenewedEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeSubscriptionPaymentFailed, outbox.NewSubscriptionPaymentFailedEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeSubscriptionEnded, outbox.NewSubscriptionEndedEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeNotificationEmail, outbox.NewNotificationEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeDataExportReadyEmail, outbox.NewNotificationEmailHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeCommentAwaitingApprovalNotification, outbox.NewCommentAwaitingApprovalNotificationHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeCommentReportedNotification, outbox.NewCommentReportedNotificationHandler(deps))
 	// The inbox rows of a published episode or a delivered announcement are
 	// filed for a suspended tenant too; only the push and the mail they queue
 	// are dropped.
-	handlers.Register(outbox.EventTypeAnnouncementNotification, outbox.NewAnnouncementNotificationHandler(announcementHandlers))
-	handlers.Register(outbox.EventTypeTargetedAnnouncementNotification, outbox.NewAnnouncementNotificationHandler(announcementHandlers))
-	handlers.Register(outbox.EventTypeEpisodePublishedNotification, outbox.NewEpisodePublishedNotificationHandler(episodePublishedHandlers))
-	handlers.RegisterMessage(outbox.EventTypeCommentApprovedNotification, outbox.NewCommentApprovedNotificationHandler(commentApprovedHandlers))
-	handlers.RegisterMessage(outbox.EventTypeDataExportReadyNotification, outbox.NewDataExportReadyNotificationHandler(dataExportHandlers))
-	handlers.Register(outbox.EventTypeNextCacheRevalidation, outbox.NewNextCacheRevalidationHandler(invalidator))
-	handlers.Register(outbox.EventTypeCatalogIndexSync, outbox.NewCatalogIndexSyncHandler(catalogIndexer, searchCacheRecorder))
-	handlers.Register(outbox.EventTypeEpisodeNotificationsRemoval, outbox.NewEpisodeNotificationsRemovalHandler(outbox.NotificationRemovalHandlerConfig{DB: emailHandlers.DB}))
-	memberPush := outbox.NewMemberPushNotificationHandler(pushHandlers)
+	handlers.Register(outbox.EventTypeAnnouncementNotification, outbox.NewAnnouncementNotificationHandler(deps))
+	handlers.Register(outbox.EventTypeTargetedAnnouncementNotification, outbox.NewAnnouncementNotificationHandler(deps))
+	handlers.Register(outbox.EventTypeEpisodePublishedNotification, outbox.NewEpisodePublishedNotificationHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeCommentApprovedNotification, outbox.NewCommentApprovedNotificationHandler(deps))
+	handlers.RegisterMessage(outbox.EventTypeDataExportReadyNotification, outbox.NewDataExportReadyNotificationHandler(deps))
+	handlers.Register(outbox.EventTypeNextCacheRevalidation, outbox.NewNextCacheRevalidationHandler(deps))
+	handlers.Register(outbox.EventTypeCatalogIndexSync, outbox.NewCatalogIndexSyncHandler(deps))
+	handlers.Register(outbox.EventTypeEpisodeNotificationsRemoval, outbox.NewEpisodeNotificationsRemovalHandler(deps))
+	memberPush := outbox.NewMemberPushNotificationHandler(deps)
 	handlers.RegisterMessage(outbox.EventTypeMemberPushNotification, memberPush)
 	handlers.RegisterMessage(outbox.EventTypeAnnouncementPushNotification, memberPush)
-	googlePlayHandlers.Logger = logger
-	handlers.RegisterWithAttempts(outbox.EventTypeGooglePlayPurchaseConsume, outbox.NewGooglePlayPurchaseConsumeHandler(googlePlayHandlers), outbox.GooglePlayMaxAttempts)
-	handlers.RegisterWithAttempts(outbox.EventTypeGooglePlaySubscriptionAcknowledge, outbox.NewGooglePlaySubscriptionAcknowledgeHandler(googlePlayHandlers), outbox.GooglePlayMaxAttempts)
-	appleSignInHandlers.Logger = logger
-	handlers.Register(outbox.EventTypeAppleSignInCodeExchange, outbox.NewAppleSignInCodeExchangeHandler(appleSignInHandlers))
-	handlers.RegisterWithAttempts(outbox.EventTypeAppleSignInTokenRevoke, outbox.NewAppleSignInTokenRevokeHandler(appleSignInHandlers), outbox.AppleSignInTokenRevokeMaxAttempts)
-	subscriptionCancelHandlers.Logger = logger
-	handlers.Register(outbox.EventTypeSubscriptionCancel, outbox.NewSubscriptionCancelHandler(subscriptionCancelHandlers))
-	// A refund's follow-up reads the provider through the same settings a
-	// subscription's cancellation does.
-	paymentFollow := paymentrecord.FollowConfig{
-		DB:        subscriptionCancelHandlers.DB,
-		Encryptor: subscriptionCancelHandlers.Encryptor,
-		Providers: subscriptionCancelHandlers.Providers,
-		Logger:    logger,
-	}
-	handlers.Register(outbox.EventTypePaymentRefundFollow, paymentrecord.NewPaymentRefundFollowHandler(paymentFollow))
-	// So does reading back the payment of a checkout.
-	checkoutFollow := paymentrecord.NewPaymentCheckoutFollowHandler(paymentFollow)
+	handlers.RegisterWithAttempts(outbox.EventTypeGooglePlayPurchaseConsume, outbox.NewGooglePlayPurchaseConsumeHandler(deps), outbox.GooglePlayMaxAttempts)
+	handlers.RegisterWithAttempts(outbox.EventTypeGooglePlaySubscriptionAcknowledge, outbox.NewGooglePlaySubscriptionAcknowledgeHandler(deps), outbox.GooglePlayMaxAttempts)
+	handlers.Register(outbox.EventTypeAppleSignInCodeExchange, outbox.NewAppleSignInCodeExchangeHandler(deps))
+	handlers.RegisterWithAttempts(outbox.EventTypeAppleSignInTokenRevoke, outbox.NewAppleSignInTokenRevokeHandler(deps), outbox.AppleSignInTokenRevokeMaxAttempts)
+	handlers.Register(outbox.EventTypeSubscriptionCancel, outbox.NewSubscriptionCancelHandler(deps))
+	handlers.Register(outbox.EventTypePaymentRefundFollow, paymentrecord.NewPaymentRefundFollowHandler(deps))
+	checkoutFollow := paymentrecord.NewPaymentCheckoutFollowHandler(deps)
 	handlers.Register(outbox.EventTypePaymentCheckoutFollow, checkoutFollow)
 	handlers.Register(outbox.EventTypePromotionCodeCheckoutFollow, checkoutFollow)
 	// A webhook goes to a server the tenant runs, which may be down for longer
 	// than the default budget spans.
-	handlers.RegisterWithAttempts(outbox.EventTypeWebhookDelivery, outbox.NewWebhookDeliveryHandler(outbox.WebhookDeliveryHandlerConfig{
-		DB:               emailHandlers.DB,
-		Encryptor:        emailHandlers.Encryptor,
-		Logger:           logger,
-		AllowedAddresses: webhookAllowedAddresses,
-	}), tenantwebhooks.MaxAttempts)
+	handlers.RegisterWithAttempts(outbox.EventTypeWebhookDelivery, outbox.NewWebhookDeliveryHandler(deps), tenantwebhooks.MaxAttempts)
 	return outbox.Config{
-		Logger:   logger,
+		Logger:   deps.Logger,
 		Handlers: handlers,
 		Periodic: periodic,
 	}

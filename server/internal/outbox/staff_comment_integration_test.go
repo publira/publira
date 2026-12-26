@@ -38,7 +38,7 @@ func TestStaffCommentNotificationReachesEveryActiveStaffMemberInTheDatabase(t *t
 	pg.SetUserStatus(t, inactive.ID, "inactive")
 	pg.SeedEndUser(t, tenant.ID, "STAFFCMTRDR1", "reader@staff-comment.example.com", "Reader")
 
-	cfg := StaffNotificationHandlerConfig{DB: pg.DB}
+	cfg := HandlerConfig{DB: pg.DB}
 	for _, tt := range []struct {
 		eventType        string
 		notificationType string

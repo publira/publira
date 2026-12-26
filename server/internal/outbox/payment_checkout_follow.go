@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // EventTypePaymentCheckoutFollow reads back the payment of a checkout the
@@ -24,11 +25,17 @@ const EventTypePaymentCheckoutFollow = "payment_checkout_follow"
 const EventTypePromotionCodeCheckoutFollow = "promotion_code_checkout_follow"
 
 func QueuePromotionCodeCheckoutFollow(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, providerID, checkoutID string) error {
-	return insertTenantEvent(ctx, queries, tenantID, EventTypePromotionCodeCheckoutFollow, PaymentCheckoutFollowPayload{
-		TenantID:   tenantID.String(),
-		Provider:   providerID,
-		CheckoutID: checkoutID,
-	}, EventTypePromotionCodeCheckoutFollow+":"+tenantID.String()+":"+checkoutID)
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypePromotionCodeCheckoutFollow,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: PaymentCheckoutFollowPayload{
+			TenantID:   tenantID.String(),
+			Provider:   providerID,
+			CheckoutID: checkoutID,
+		},
+		IdempotencyKey: EventTypePromotionCodeCheckoutFollow + ":" + tenantID.String() + ":" + checkoutID,
+	})
+	return err
 }
 
 // PaymentCheckoutFollowPayload names the checkout whose payment is read back.
@@ -44,11 +51,17 @@ type PaymentCheckoutFollowPayload struct {
 // reads the checkout until it is paid or can no longer be, and a retry within
 // that time only moves when that is.
 func QueuePaymentCheckoutFollow(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, providerID, checkoutID string) error {
-	return insertTenantEvent(ctx, queries, tenantID, EventTypePaymentCheckoutFollow, PaymentCheckoutFollowPayload{
-		TenantID:   tenantID.String(),
-		Provider:   providerID,
-		CheckoutID: checkoutID,
-	}, PaymentCheckoutFollowKey(tenantID, providerID, checkoutID))
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypePaymentCheckoutFollow,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: PaymentCheckoutFollowPayload{
+			TenantID:   tenantID.String(),
+			Provider:   providerID,
+			CheckoutID: checkoutID,
+		},
+		IdempotencyKey: PaymentCheckoutFollowKey(tenantID, providerID, checkoutID),
+	})
+	return err
 }
 
 // PaymentCheckoutFollowKey answers the idempotency key of the event

@@ -53,7 +53,7 @@ func TestAdminPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordResetEmail,
@@ -107,7 +107,7 @@ func TestAdminPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordResetEmail,
@@ -175,7 +175,7 @@ func TestAdminPasswordResetEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T)
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordResetEmail,
@@ -205,7 +205,7 @@ func TestAdminPasswordResetEmailRetriesWhenDeliveryFails(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{failure: errors.New("smtp is unreachable")}
-	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordResetEmail,
@@ -232,7 +232,7 @@ func TestAdminPasswordResetEmailRejectsAMismatchedTenant(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminPasswordResetEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordResetEmail,
@@ -278,7 +278,7 @@ func TestAdminEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo(t *t
 		t.Run(tc.name, func(t *testing.T) {
 			renderer := &recordingReaderRenderer{}
 			mailer := &recordingReaderMailer{}
-			handler := outbox.NewAdminEmailChangeConfirmationEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewAdminEmailChangeConfirmationEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 			})
 			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminEmailChangeConfirmationEmail,
@@ -332,7 +332,7 @@ func TestAdminEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T) 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewAdminEmailChangeConfirmationEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminEmailChangeConfirmationEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminEmailChangeConfirmationEmail,
@@ -363,7 +363,7 @@ func TestAdminEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewAdminEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminEmailChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminEmailChangedNoticeEmail,
@@ -413,7 +413,7 @@ func TestAdminEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) {
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewAdminEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminEmailChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminEmailChangedNoticeEmail,
@@ -441,7 +441,7 @@ func TestAdminEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *te
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewAdminEmailChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminEmailChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminEmailChangedNoticeEmail,
@@ -471,7 +471,7 @@ func TestAdminPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewAdminPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminPasswordChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordChangedNoticeEmail,
@@ -519,7 +519,7 @@ func TestAdminPasswordChangedNoticeEmailSkipsAnAccountItDoesNotHave(t *testing.T
 			renderer := &recordingReaderRenderer{}
 			mailer := &recordingReaderMailer{}
 			logger, logs := newDropLogger(t)
-			handler := outbox.NewAdminPasswordChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewAdminPasswordChangedNoticeEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 			})
 			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminPasswordChangedNoticeEmail,
@@ -552,7 +552,7 @@ func TestAdminMfaChangedNoticeEmailGoesToTheCurrentAddress(t *testing.T) {
 
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
-	handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminMfaChangedNoticeEmail,
@@ -595,7 +595,7 @@ func TestAdminMfaChangedNoticeEmailSkipsAnAccountThatIsGone(t *testing.T) {
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminMfaChangedNoticeEmail,
@@ -628,7 +628,7 @@ func TestAdminMfaChangedNoticeEmailSkipsAnotherTenantsMember(t *testing.T) {
 	renderer := &recordingReaderRenderer{}
 	mailer := &recordingReaderMailer{}
 	logger, logs := newDropLogger(t)
-	handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+	handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.HandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Logger: logger, Mailer: mailer, Renderer: renderer,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminMfaChangedNoticeEmail,
@@ -690,7 +690,7 @@ func TestAdminMfaChangedNoticeEmailClassifiesPayloadErrors(t *testing.T) {
 			testCase.edit(&payload)
 
 			mailer := &recordingReaderMailer{}
-			handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.EmailHandlerConfig{
+			handler := outbox.NewAdminMfaChangedNoticeEmailHandler(outbox.HandlerConfig{
 				DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: &recordingReaderRenderer{},
 			})
 			event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeAdminMfaChangedNoticeEmail, payload,
