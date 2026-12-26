@@ -54,4 +54,12 @@ if [ "${status}" != "404" ]; then
   docker logs "${container_name}" >&2 || true
   exit 1
 fi
-echo "smoke ok: ${app_name} carries no sharp, /livez is ok, /_next/image is 404 (host port ${host_port})"
+# The edges this repository documents reuse an idle connection for up to 120
+# seconds, so the app has to be the last to close it.
+keep_alive="$(curl -sS -o /dev/null -D - "http://127.0.0.1:${host_port}/livez" | tr -d '\r' | sed -n 's/^keep-alive: timeout=\([0-9]*\).*/\1/Ip')"
+if [ "${keep_alive:-0}" -le 120 ]; then
+  echo "smoke failed: ${app_name} keeps an idle connection for ${keep_alive:-0} seconds, want more than 120" >&2
+  docker logs "${container_name}" >&2 || true
+  exit 1
+fi
+echo "smoke ok: ${app_name} carries no sharp, /livez is ok, /_next/image is 404, idle connections are kept ${keep_alive}s (host port ${host_port})"
