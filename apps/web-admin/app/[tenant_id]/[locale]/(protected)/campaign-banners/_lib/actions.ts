@@ -32,7 +32,6 @@ import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   checkboxOnFormSchema,
-  jsonRecordIdArrayFormSchema,
   optionalCropRectFormSchema,
   optionalTrimmedString,
   requiredRecordId,
@@ -42,6 +41,7 @@ import {
 import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
+import { parseReorderForm } from "#lib/reorder-form";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import type { CampaignBannerReorderResult } from "../campaign-banner-types";
@@ -417,51 +417,28 @@ export const reorderCampaignBannersAction = async (
 ): Promise<CampaignBannerReorderResult> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
+  const t = await getMessagesFor(locale);
 
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdSchema(locale),
-  ]);
+  const parsed = parseReorderForm(formData, {
+    expectedIdsField: "expected_campaign_banner_ids",
+    failedMessage: t("admin.campaign_banners.reorder_failed"),
+    idsField: "campaign_banner_ids",
+    tenantMissingMessage: t("admin.campaign_banners.validation.tenant_missing"),
+  });
 
-  const parsed = z
-    .object({
-      expectedIds: jsonRecordIdArrayFormSchema,
-      ids: jsonRecordIdArrayFormSchema,
-      tenantId,
-    })
-    .safeParse(
-      toFormDataInput(formData, {
-        expectedIds: { kind: "value", name: "expected_campaign_banner_ids" },
-        ids: { kind: "value", name: "campaign_banner_ids" },
-        tenantId: { kind: "value", name: "tenant_id" },
-      })
-    );
-
-  if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, {
-        fallback: t("admin.campaign_banners.reorder_failed"),
-        locale,
-      }),
-      ok: false,
-    };
-  }
-
-  const { expectedIds, ids } = parsed.data;
-
-  if (ids.length === 0 || ids.length !== expectedIds.length) {
-    return { message: t("admin.campaign_banners.reorder_failed"), ok: false };
+  if (!parsed.ok) {
+    return { message: parsed.message, ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderCampaignBanners(parsed.data, locale)
+    reorderCampaignBanners(parsed.value, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(campaignBannersCacheTag(parsed.data.tenantId));
+  updateTag(campaignBannersCacheTag(parsed.value.tenantId));
 
   return { ok: true };
 };

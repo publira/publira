@@ -370,6 +370,25 @@ describe("coin settings actions", () => {
     );
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:coins");
   });
+
+  it("refuses a pack order that does not match the one it replaces before anything is sent", async () => {
+    const { reorderCoinPacksAction } = await import("./actions");
+
+    const result = await reorderCoinPacksAction(
+      formData({
+        coin_pack_ids: JSON.stringify([PACK_ONE]),
+        expected_coin_pack_ids: JSON.stringify([PACK_ONE, PACK_TWO]),
+      })
+    );
+
+    expect(result).toEqual({
+      message:
+        "Could not change the order of the packs. Please try again later.",
+      ok: false,
+    });
+    expect(mockReorderCoinPacks).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 /** What a pack form posts for a pack of 100 coins on sale at 1,000 yen. */
