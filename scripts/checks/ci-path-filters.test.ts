@@ -1,40 +1,18 @@
 import assert from "node:assert/strict";
-import { globSync, readFileSync } from "node:fs";
+import { globSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 
-import { parse } from "yaml";
-
-import { isJsonObject, isJsonString } from "../shared/json-value.ts";
-import type { JsonObject, JsonValue } from "../shared/json-value.ts";
-
-const root = path.resolve(import.meta.dirname, "../..");
-
-const read = (file: string): string =>
-  readFileSync(path.join(root, file), "utf-8");
-
-const readYaml = (source: string): JsonValue => parse(source);
-
-const objectAt = (value: JsonValue | undefined, where: string): JsonObject => {
-  assert.ok(isJsonObject(value), `${where} is not a mapping`);
-
-  return value;
-};
-
-const arrayAt = (
-  value: JsonValue | undefined,
-  where: string
-): readonly JsonValue[] => {
-  assert.ok(Array.isArray(value), `${where} is not a list`);
-
-  return value;
-};
-
-const stringAt = (value: JsonValue | undefined, where: string): string => {
-  assert.ok(isJsonString(value), `${where} is not a string`);
-
-  return value;
-};
+import { isJsonString } from "../shared/json-value.ts";
+import type { JsonValue } from "../shared/json-value.ts";
+import {
+  arrayAt,
+  objectAt,
+  read,
+  readYaml,
+  root,
+  stringAt,
+} from "./repository-yaml.ts";
 
 /**
  * Every pattern in a filter that applies to an edited file, aliases flattened.
@@ -170,6 +148,22 @@ describe("CI path filters", () => {
       );
     });
   }
+
+  it("starts test_ts for a change to a Traefik edge's static settings", () => {
+    const filter = filters.get("test_ts");
+
+    assert.ok(filter, "ci.yml has no test_ts filter");
+    assert.deepEqual(
+      [
+        ".devcontainer/compose.yaml",
+        "compose.yaml",
+        "e2e/compose.yaml",
+        "infra/proxy/traefik/traefik.yaml",
+        "scripts/dev-env/compose.yaml",
+      ].filter((file) => !covers(filter, file)),
+      []
+    );
+  });
 
   it("counts a change-type entry only when it applies to an edited file", () => {
     const file = "scripts/docs/check-docs.ts";
