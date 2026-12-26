@@ -198,6 +198,15 @@ catalogs:
     '@base-ui/react':
       specifier: 1.10.0
       version: 1.10.0
+    '@connectrpc/connect':
+      specifier: 2.4.2
+      version: 2.4.2
+    '@connectrpc/connect-node':
+      specifier: 2.4.2
+      version: 2.4.2
+    '@connectrpc/connect-web':
+      specifier: 2.4.2
+      version: 2.4.2
     '@next/playwright':
       specifier: 16.5.3
       version: 16.5.3
@@ -207,6 +216,9 @@ catalogs:
     '@opentelemetry/semantic-conventions':
       specifier: 1.45.0
       version: 1.45.0
+    '@oxlint/plugins':
+      specifier: 1.99.0
+      version: 1.99.0
     '@publira/comic-viewer':
       specifier: 1.0.3
       version: 1.0.3
@@ -384,10 +396,10 @@ importers:
   apps/email-renderer:
     dependencies:
       '@connectrpc/connect':
-        specifier: 2.4.2
+        specifier: 'catalog:'
         version: 2.4.2(@bufbuild/protobuf@2.17.0)
       '@connectrpc/connect-node':
-        specifier: 2.4.2
+        specifier: 'catalog:'
         version: 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
       '@publira/api-client':
         specifier: workspace:*
@@ -838,13 +850,13 @@ importers:
         specifier: 2.17.0
         version: 2.17.0
       '@connectrpc/connect':
-        specifier: 2.4.2
+        specifier: 'catalog:'
         version: 2.4.2(@bufbuild/protobuf@2.17.0)
       '@connectrpc/connect-node':
-        specifier: 2.4.2
+        specifier: 'catalog:'
         version: 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
       '@connectrpc/connect-web':
-        specifier: 2.4.2
+        specifier: 'catalog:'
         version: 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
       '@opentelemetry/api':
         specifier: 'catalog:'
@@ -1195,7 +1207,7 @@ importers:
   packages/oxlint-plugin:
     dependencies:
       '@oxlint/plugins':
-        specifier: 1.99.0
+        specifier: 'catalog:'
         version: 1.99.0
     devDependencies:
       '@publira/tsconfig':
