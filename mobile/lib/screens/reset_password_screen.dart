@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_failure_copy.dart';
@@ -8,8 +7,8 @@ import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/forms/email_input.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
-import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
+import 'package:publira/screens/sign_in_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// A link to set a new password with, through
@@ -125,7 +124,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         const SizedBox(height: 24),
         FilledButton(
           key: const ValueKey('reset-password-sign-in'),
-          onPressed: _openSignIn,
+          onPressed: () => replaceScreen(context, AppRoutes.signIn),
           child: AutospacedText(messages.commonSignIn),
         ),
       ],
@@ -178,16 +177,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ],
       ),
     );
-  }
-
-  /// The sign-in form, in place of this one, so the back gesture does not
-  /// land on a request the reader has already made.
-  void _openSignIn() {
-    if (context.canPop()) {
-      context.pushReplacementInTab(AppRoutes.signIn);
-    } else {
-      context.goInTab(AppRoutes.signIn);
-    }
   }
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {

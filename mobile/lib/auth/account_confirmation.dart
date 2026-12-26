@@ -58,4 +58,7 @@ class AccountConfirmation {
 
   /// Whether the account holds a passkey this device confirms with.
   final bool passkey;
+
+  /// Whether the account has a way to confirm the step on this device.
+  bool get available => providers == null || passkey || linked.isNotEmpty;
 }
