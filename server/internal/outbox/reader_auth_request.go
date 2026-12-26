@@ -162,7 +162,7 @@ func processReaderSignup(ctx context.Context, db *sql.DB, event dbmodels.OutboxE
 		return "", fmt.Errorf("lock the inbox of a reader signup: %w", err)
 	}
 	existing, err := queries.GetUserByCanonicalEmailForTenant(ctx, dbmodels.GetUserByCanonicalEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: signup.tenantID, Valid: true},
+		TenantID: signup.tenantID,
 		Email:    signup.email,
 	})
 	if err == nil {
@@ -193,7 +193,7 @@ func processReaderSignup(ctx context.Context, db *sql.DB, event dbmodels.OutboxE
 	user, err := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.User, error) {
 		return queries.CreateUser(ctx, dbmodels.CreateUserParams{
 			ID:           signup.userID,
-			TenantID:     uuid.NullUUID{UUID: signup.tenantID, Valid: true},
+			TenantID:     signup.tenantID,
 			PublicID:     publicID,
 			Email:        signup.email,
 			PasswordHash: sql.NullString{String: signup.passwordHash, Valid: true},
@@ -413,7 +413,7 @@ func processReaderEmailVerification(
 // stored address is lowercased.
 func lockUserByEmail(ctx context.Context, queries *dbmodels.Queries, tenantID uuid.UUID, email string) (dbmodels.User, error) {
 	found, err := queries.GetUserByCanonicalEmailForTenant(ctx, dbmodels.GetUserByCanonicalEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID: tenantID,
 		Email:    emailaddress.Normalize(email),
 	})
 	if err != nil {

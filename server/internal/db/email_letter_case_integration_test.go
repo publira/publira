@@ -87,7 +87,7 @@ func TestGetUserByEmailForTenantMatchesAnyLetterCase(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			user, err := q.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
-				TenantID: uuid.NullUUID{UUID: tc.tenant, Valid: true},
+				TenantID: tc.tenant,
 				Email:    tc.email,
 			})
 			if err != nil {
@@ -100,7 +100,7 @@ func TestGetUserByEmailForTenantMatchesAnyLetterCase(t *testing.T) {
 	}
 
 	if _, err := q.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenantB, Valid: true},
+		TenantID: tenantB,
 		Email:    "john@example.com",
 	}); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("another tenant's address: err = %v, want sql.ErrNoRows", err)

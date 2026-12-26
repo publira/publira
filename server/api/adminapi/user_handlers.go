@@ -72,7 +72,7 @@ func (s *adminServer) tenantUserPage(
 	query := sql.NullString{String: keyword, Valid: keyword != ""}
 	if direction == pagination.Backward {
 		rows, err := queries.ListTenantUsersAsc(ctx, dbmodels.ListTenantUsersAscParams{
-			TenantID:        uuid.NullUUID{UUID: tenantID, Valid: true},
+			TenantID:        tenantID,
 			Query:           query,
 			CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 			CursorInclusive: keys.Inclusive,
@@ -86,7 +86,7 @@ func (s *adminServer) tenantUserPage(
 	}
 
 	rows, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID:        uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID:        tenantID,
 		Query:           query,
 		CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 		CursorInclusive: keys.Inclusive,

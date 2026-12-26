@@ -31,7 +31,7 @@ type EndUser struct {
 	// an account stands points here.
 	Status    string `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	CreatedAt string `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	// Display name of the user's tenant. Empty when the user has no tenant.
+	// Display name of the user's tenant.
 	TenantName string `protobuf:"bytes,7,opt,name=tenant_name,json=tenantName,proto3" json:"tenant_name,omitempty"`
 	// The user's primary key, which every request that changes a user addresses
 	// it by.
@@ -42,7 +42,7 @@ type EndUser struct {
 	// so it is false on every account the list returns.
 	TenantMember bool `protobuf:"varint,9,opt,name=tenant_member,json=tenantMember,proto3" json:"tenant_member,omitempty"`
 	// The user's tenant, by primary key and by the public ID its page address
-	// carries. Both are empty when the user has no tenant.
+	// carries. Every user has one.
 	TenantId       string `protobuf:"bytes,10,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`
 	TenantPublicId string `protobuf:"bytes,11,opt,name=tenant_public_id,json=tenantPublicId,proto3" json:"tenant_public_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields

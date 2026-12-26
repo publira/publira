@@ -184,8 +184,8 @@ FOR NO KEY UPDATE
 `
 
 type LockReaderForCreatorLinkParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	UserID   uuid.UUID     `json:"user_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
 }
 
 // Serializes the links made to one account, so two of them cannot both count

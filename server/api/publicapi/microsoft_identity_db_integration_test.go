@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
-	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -35,7 +34,7 @@ func (e *identityDBEnv) enableMicrosoft(t *testing.T, clientID string) {
 func (e *identityDBEnv) hasAccount(t *testing.T, email string) bool {
 	t.Helper()
 	_, err := dbmodels.New(e.PG.DB).GetUserByEmailForTenant(context.Background(), dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: e.tenant.ID, Valid: true},
+		TenantID: e.tenant.ID,
 		Email:    email,
 	})
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

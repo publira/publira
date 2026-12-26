@@ -140,9 +140,9 @@ func (s *adminServer) UpdateTenantReaderIconPolicy(
 		var cleared []uuid.UUID
 		switch stored {
 		case usericon.PolicyPreset:
-			cleared, err = queries.ClearUploadedReaderIcons(txCtx, uuid.NullUUID{UUID: tenant.ID, Valid: true})
+			cleared, err = queries.ClearUploadedReaderIcons(txCtx, tenant.ID)
 		case usericon.PolicyDisabled:
-			cleared, err = queries.ClearAllReaderIcons(txCtx, uuid.NullUUID{UUID: tenant.ID, Valid: true})
+			cleared, err = queries.ClearAllReaderIcons(txCtx, tenant.ID)
 		}
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to clear the reader icons the policy no longer allows", err, "tenant_id", tenant.ID.String())
@@ -317,7 +317,7 @@ func (s *adminServer) DeleteReaderIconPreset(
 			return nil, s.internalDBError(ctx, "failed to lock reader icon preset", err, "tenant_id", tenant.ID.String(), "reader_icon_preset_id", presetID.String())
 		}
 		cleared, err := queries.ClearReaderIconPresetElections(txCtx, dbmodels.ClearReaderIconPresetElectionsParams{
-			TenantID:           uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			TenantID:           tenant.ID,
 			ReaderIconPresetID: uuid.NullUUID{UUID: presetID, Valid: true},
 		})
 		if err != nil {

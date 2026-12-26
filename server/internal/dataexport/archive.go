@@ -106,7 +106,7 @@ func collect(ctx context.Context, q dbmodels.Querier, objects storage.Opener, te
 		return nil
 	}
 
-	account, err := q.GetUserForDataExport(ctx, dbmodels.GetUserForDataExportParams{TenantID: uuid.NullUUID{UUID: tenantID, Valid: true}, UserID: userID})
+	account, err := q.GetUserForDataExport(ctx, dbmodels.GetUserForDataExportParams{TenantID: tenantID, UserID: userID})
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrAccountNotFound
 	}

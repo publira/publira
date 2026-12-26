@@ -26,7 +26,7 @@ RETURNING id
 
 // ClearUploadedReaderIcons for a policy that allows no icon at all, which
 // clears the presets accounts elected as well.
-func (q *Queries) ClearAllReaderIcons(ctx context.Context, tenantID uuid.NullUUID) ([]uuid.UUID, error) {
+func (q *Queries) ClearAllReaderIcons(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := q.db.QueryContext(ctx, ClearAllReaderIcons, tenantID)
 	if err != nil {
 		return nil, err
@@ -60,7 +60,7 @@ RETURNING id
 // Leaves every account of the tenant that shows an upload with no icon, for a
 // policy that no longer allows one, answering the accounts it changed. The
 // images are left for the orphan sweep.
-func (q *Queries) ClearUploadedReaderIcons(ctx context.Context, tenantID uuid.NullUUID) ([]uuid.UUID, error) {
+func (q *Queries) ClearUploadedReaderIcons(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error) {
 	rows, err := q.db.QueryContext(ctx, ClearUploadedReaderIcons, tenantID)
 	if err != nil {
 		return nil, err

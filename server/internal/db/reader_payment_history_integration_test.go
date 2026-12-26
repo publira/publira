@@ -53,7 +53,7 @@ func TestReaderPaymentHistoryLeavesOutTheProvidersOwnPayments(t *testing.T) {
 		row, err := dbmodels.New(pg.DB).GetReaderPaymentHistory(ctx, dbmodels.GetReaderPaymentHistoryParams{
 			Currency: "JPY",
 			Provider: provider,
-			TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+			TenantID: tenantID,
 			UserID:   readerID,
 		})
 		if err != nil {
@@ -115,7 +115,7 @@ func TestReaderPaymentHistoryCountsOnlyChargedPurchases(t *testing.T) {
 		row, err := dbmodels.New(pg.DB).GetReaderPaymentHistory(ctx, dbmodels.GetReaderPaymentHistoryParams{
 			Currency: "JPY",
 			Provider: "paidy",
-			TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+			TenantID: tenantID,
 			UserID:   userID,
 		})
 		if err != nil {

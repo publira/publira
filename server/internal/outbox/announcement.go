@@ -291,7 +291,7 @@ func announcementNotificationHandler(
 			}
 			recipients, listErr := queries.ListAnnouncementRecipients(ctx, dbmodels.ListAnnouncementRecipientsParams{
 				AnnouncementID: announcementID,
-				TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
+				TenantID:       tenantID,
 				AfterUserID:    cursor.UserID,
 				Limit:          paging.pageSize,
 			})

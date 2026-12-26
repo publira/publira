@@ -157,7 +157,7 @@ func (e *identityDBEnv) mustSignIn(t *testing.T, provider publirav1.IdentityProv
 func (e *identityDBEnv) userByEmail(t *testing.T, email string) dbmodels.User {
 	t.Helper()
 	user, err := dbmodels.New(e.PG.DB).GetUserByEmailForTenant(context.Background(), dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: e.tenant.ID, Valid: true},
+		TenantID: e.tenant.ID,
 		Email:    email,
 	})
 	if err != nil {
@@ -532,7 +532,7 @@ func TestDBLoginWithIdTokenRefusesAnAddressTheProviderDoesNotVouchFor(t *testing
 		t.Fatalf("sign-in code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
 	}
 	if _, err := dbmodels.New(env.PG.DB).GetUserByEmailForTenant(context.Background(), dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: env.tenant.ID, Valid: true},
+		TenantID: env.tenant.ID,
 		Email:    "unverified@example.com",
 	}); err != sql.ErrNoRows {
 		t.Fatalf("account for the unvouched address err = %v, want none", err)

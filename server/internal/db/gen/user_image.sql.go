@@ -253,7 +253,7 @@ WHERE tenant_id = $2
 
 type SetUserIconImageParams struct {
 	IconImageID uuid.NullUUID `json:"icon_image_id"`
-	TenantID    uuid.NullUUID `json:"tenant_id"`
+	TenantID    uuid.UUID     `json:"tenant_id"`
 	ID          uuid.UUID     `json:"id"`
 }
 

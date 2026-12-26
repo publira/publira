@@ -393,7 +393,7 @@ func QueueTipReceived(ctx context.Context, q Queries, tenantID, purchaseID uuid.
 // QueueReaderSignedUp owes the event of a reader's account just opened.
 func QueueReaderSignedUp(ctx context.Context, q Queries, tenantID, userID uuid.UUID) error {
 	return queue(ctx, q, tenantID, EventReaderSignedUp, EventReaderSignedUp+":"+userID.String(), func() (eventData, error) {
-		row, err := q.GetWebhookReader(ctx, dbmodels.GetWebhookReaderParams{TenantID: uuid.NullUUID{UUID: tenantID, Valid: true}, ID: userID})
+		row, err := q.GetWebhookReader(ctx, dbmodels.GetWebhookReaderParams{TenantID: tenantID, ID: userID})
 		if err != nil {
 			return eventData{}, fmt.Errorf("read the reader of a webhook event: %w", err)
 		}

@@ -47,7 +47,7 @@ export type EndUser = Message<"publira.platform.v1.EndUser"> & {
   createdAt: string;
 
   /**
-   * Display name of the user's tenant. Empty when the user has no tenant.
+   * Display name of the user's tenant.
    *
    * @generated from field: string tenant_name = 7;
    */
@@ -73,7 +73,7 @@ export type EndUser = Message<"publira.platform.v1.EndUser"> & {
 
   /**
    * The user's tenant, by primary key and by the public ID its page address
-   * carries. Both are empty when the user has no tenant.
+   * carries. Every user has one.
    *
    * @generated from field: string tenant_id = 10;
    */

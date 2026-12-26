@@ -552,7 +552,7 @@ func (s *adminServer) resolveAccessTicketRecipient(
 	queries := s.queriesFor(ctx)
 
 	user, err := queries.GetUserByIDForTenant(ctx, dbmodels.GetUserByIDForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID: tenantID,
 		ID:       userID,
 	})
 	if err != nil {

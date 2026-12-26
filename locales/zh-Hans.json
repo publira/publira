@@ -9787,7 +9787,6 @@
     },
     "users": {
       "affiliated_description": "该用户所属的租户。",
-      "affiliated_empty": "该用户不属于任何租户。",
       "affiliated_title": "租户",
       "all_statuses": "全部状态",
       "columns_created": "注册时间",
@@ -9813,7 +9812,6 @@
       "list_failed": "无法加载用户。请稍后再试。",
       "load_failed": "无法显示用户",
       "load_one_failed": "无法显示该用户",
-      "no_tenant": "无所属租户",
       "page_description": "查看用户状态，并暂停或删除账户。",
       "page_size": "每页显示条数",
       "page_size_10": "10",

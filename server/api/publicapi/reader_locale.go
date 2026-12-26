@@ -84,7 +84,7 @@ func (s *apiServer) recordLastLocale(ctx context.Context, raw string) {
 	sessionID, _, hasSession := claims.SessionID()
 	if err := s.queriesFor(ctx).SetUserLastLocale(ctx, dbmodels.SetUserLastLocaleParams{
 		LastLocale:         code,
-		TenantID:           uuid.NullUUID{UUID: tenant.TenantID, Valid: true},
+		TenantID:           tenant.TenantID,
 		PublicID:           claims.Subject,
 		CredentialsVersion: claims.CredentialsVersion,
 		SessionID:          uuid.NullUUID{UUID: sessionID, Valid: hasSession},

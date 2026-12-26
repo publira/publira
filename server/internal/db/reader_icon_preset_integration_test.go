@@ -91,7 +91,7 @@ func TestPickingAPresetWhileItIsDeletedDoesNotDeadlock(t *testing.T) {
 			}
 
 			cleared, err := deletes.ClearReaderIconPresetElections(ctx, dbmodels.ClearReaderIconPresetElectionsParams{
-				TenantID:           uuid.NullUUID{UUID: tenant.ID, Valid: true},
+				TenantID:           tenant.ID,
 				ReaderIconPresetID: uuid.NullUUID{UUID: presetID, Valid: true},
 			})
 			if err != nil {

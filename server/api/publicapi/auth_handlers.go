@@ -238,7 +238,7 @@ func (s *apiServer) Login(
 		auth.AuditEvent(ctx, "login", "failure", tenant.PublicID, "", "rate_limited")
 		return nil, err
 	}
-	user, err := s.queriesFor(ctx).GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, Email: email})
+	user, err := s.queriesFor(ctx).GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{TenantID: tenant.ID, Email: email})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			auth.RejectPassword(req.Password)

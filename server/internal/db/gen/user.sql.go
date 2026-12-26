@@ -85,9 +85,9 @@ SELECT EXISTS (
 `
 
 type CanonicalEmailHeldByAnotherUserForTenantParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	Email    string        `json:"email"`
-	UserID   uuid.UUID     `json:"user_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	Email    string    `json:"email"`
+	UserID   uuid.UUID `json:"user_id"`
 }
 
 // Whether an account of the tenant other than the one named already holds the
@@ -256,7 +256,7 @@ RETURNING id, public_id, email, password_hash, name, created_at, status, tenant_
 
 type CreateUserParams struct {
 	ID               uuid.UUID      `json:"id"`
-	TenantID         uuid.NullUUID  `json:"tenant_id"`
+	TenantID         uuid.UUID      `json:"tenant_id"`
 	PublicID         string         `json:"public_id"`
 	Email            string         `json:"email"`
 	PasswordHash     sql.NullString `json:"password_hash"`
@@ -312,8 +312,8 @@ RETURNING users.id,
 `
 
 type DeleteTenantReaderParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 type DeleteTenantReaderRow struct {
@@ -396,8 +396,8 @@ WHERE u.tenant_id = $1
 `
 
 type GetTenantReaderByIDParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 type GetTenantReaderByIDRow struct {
@@ -468,8 +468,8 @@ WHERE u.tenant_id = $1
 `
 
 type GetTenantReaderByPublicIDParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	PublicID string        `json:"public_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	PublicID string    `json:"public_id"`
 }
 
 type GetTenantReaderByPublicIDRow struct {
@@ -517,8 +517,8 @@ LIMIT 1
 `
 
 type GetUserByCanonicalEmailForTenantParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	Email    string        `json:"email"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	Email    string    `json:"email"`
 }
 
 // The account of the tenant that holds the inbox an address reaches, whether
@@ -562,8 +562,8 @@ LIMIT 1
 `
 
 type GetUserByEmailForTenantParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	Email    string        `json:"email"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	Email    string    `json:"email"`
 }
 
 // The account of the tenant that holds the address, in whatever letter case
@@ -691,18 +691,18 @@ LIMIT 1
 `
 
 type GetUserByIDForTenantParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 type GetUserByIDForTenantRow struct {
-	ID        uuid.UUID     `json:"id"`
-	PublicID  string        `json:"public_id"`
-	Name      string        `json:"name"`
-	Email     string        `json:"email"`
-	Status    string        `json:"status"`
-	TenantID  uuid.NullUUID `json:"tenant_id"`
-	CreatedAt time.Time     `json:"created_at"`
+	ID        uuid.UUID `json:"id"`
+	PublicID  string    `json:"public_id"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email"`
+	Status    string    `json:"status"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 func (q *Queries) GetUserByIDForTenant(ctx context.Context, arg GetUserByIDForTenantParams) (GetUserByIDForTenantRow, error) {
@@ -815,13 +815,13 @@ LIMIT 1
 `
 
 type GetUserByPublicIDAcrossTenantsRow struct {
-	ID        uuid.UUID     `json:"id"`
-	PublicID  string        `json:"public_id"`
-	Name      string        `json:"name"`
-	Email     string        `json:"email"`
-	Status    string        `json:"status"`
-	TenantID  uuid.NullUUID `json:"tenant_id"`
-	CreatedAt time.Time     `json:"created_at"`
+	ID        uuid.UUID `json:"id"`
+	PublicID  string    `json:"public_id"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email"`
+	Status    string    `json:"status"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 func (q *Queries) GetUserByPublicIDAcrossTenants(ctx context.Context, publicID string) (GetUserByPublicIDAcrossTenantsRow, error) {
@@ -854,18 +854,18 @@ LIMIT 1
 `
 
 type GetUserByPublicIDForTenantParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	PublicID string        `json:"public_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	PublicID string    `json:"public_id"`
 }
 
 type GetUserByPublicIDForTenantRow struct {
-	ID        uuid.UUID     `json:"id"`
-	PublicID  string        `json:"public_id"`
-	Name      string        `json:"name"`
-	Email     string        `json:"email"`
-	Status    string        `json:"status"`
-	TenantID  uuid.NullUUID `json:"tenant_id"`
-	CreatedAt time.Time     `json:"created_at"`
+	ID        uuid.UUID `json:"id"`
+	PublicID  string    `json:"public_id"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email"`
+	Status    string    `json:"status"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 func (q *Queries) GetUserByPublicIDForTenant(ctx context.Context, arg GetUserByPublicIDForTenantParams) (GetUserByPublicIDForTenantRow, error) {
@@ -969,10 +969,10 @@ SELECT u.id,
     u.status,
     u.created_at,
     u.tenant_id,
-    COALESCE(t.public_id, ''::text) AS tenant_public_id,
-    COALESCE(t.name, ''::text) AS tenant_name
+    t.public_id AS tenant_public_id,
+    t.name AS tenant_name
 FROM users u
-    LEFT JOIN tenants t ON t.id = u.tenant_id
+    JOIN tenants t ON t.id = u.tenant_id
 WHERE NOT EXISTS (
         SELECT 1
         FROM tenant_user_roles tur
@@ -1019,15 +1019,15 @@ type ListEndUsersAscAcrossTenantsParams struct {
 }
 
 type ListEndUsersAscAcrossTenantsRow struct {
-	ID             uuid.UUID     `json:"id"`
-	PublicID       string        `json:"public_id"`
-	Name           string        `json:"name"`
-	Email          string        `json:"email"`
-	Status         string        `json:"status"`
-	CreatedAt      time.Time     `json:"created_at"`
-	TenantID       uuid.NullUUID `json:"tenant_id"`
-	TenantPublicID string        `json:"tenant_public_id"`
-	TenantName     string        `json:"tenant_name"`
+	ID             uuid.UUID `json:"id"`
+	PublicID       string    `json:"public_id"`
+	Name           string    `json:"name"`
+	Email          string    `json:"email"`
+	Status         string    `json:"status"`
+	CreatedAt      time.Time `json:"created_at"`
+	TenantID       uuid.UUID `json:"tenant_id"`
+	TenantPublicID string    `json:"tenant_public_id"`
+	TenantName     string    `json:"tenant_name"`
 }
 
 func (q *Queries) ListEndUsersAscAcrossTenants(ctx context.Context, arg ListEndUsersAscAcrossTenantsParams) ([]ListEndUsersAscAcrossTenantsRow, error) {
@@ -1082,10 +1082,10 @@ SELECT u.id,
     u.status,
     u.created_at,
     u.tenant_id,
-    COALESCE(t.public_id, ''::text) AS tenant_public_id,
-    COALESCE(t.name, ''::text) AS tenant_name
+    t.public_id AS tenant_public_id,
+    t.name AS tenant_name
 FROM users u
-    LEFT JOIN tenants t ON t.id = u.tenant_id
+    JOIN tenants t ON t.id = u.tenant_id
 WHERE NOT EXISTS (
         SELECT 1
         FROM tenant_user_roles tur
@@ -1132,15 +1132,15 @@ type ListEndUsersDescAcrossTenantsParams struct {
 }
 
 type ListEndUsersDescAcrossTenantsRow struct {
-	ID             uuid.UUID     `json:"id"`
-	PublicID       string        `json:"public_id"`
-	Name           string        `json:"name"`
-	Email          string        `json:"email"`
-	Status         string        `json:"status"`
-	CreatedAt      time.Time     `json:"created_at"`
-	TenantID       uuid.NullUUID `json:"tenant_id"`
-	TenantPublicID string        `json:"tenant_public_id"`
-	TenantName     string        `json:"tenant_name"`
+	ID             uuid.UUID `json:"id"`
+	PublicID       string    `json:"public_id"`
+	Name           string    `json:"name"`
+	Email          string    `json:"email"`
+	Status         string    `json:"status"`
+	CreatedAt      time.Time `json:"created_at"`
+	TenantID       uuid.UUID `json:"tenant_id"`
+	TenantPublicID string    `json:"tenant_public_id"`
+	TenantName     string    `json:"tenant_name"`
 }
 
 // ListEndUsers lists the end users (the ones that hold no tenant_user_roles
@@ -1240,7 +1240,7 @@ LIMIT $5
 `
 
 type ListTenantMembersAscParams struct {
-	TenantID        uuid.NullUUID `json:"tenant_id"`
+	TenantID        uuid.UUID     `json:"tenant_id"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
 	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
@@ -1340,7 +1340,7 @@ LIMIT $5
 `
 
 type ListTenantMembersDescParams struct {
-	TenantID        uuid.NullUUID `json:"tenant_id"`
+	TenantID        uuid.UUID     `json:"tenant_id"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
 	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
@@ -1453,7 +1453,7 @@ LIMIT $8
 `
 
 type ListTenantReadersAscParams struct {
-	TenantID        uuid.NullUUID  `json:"tenant_id"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
 	Query           sql.NullString `json:"query"`
 	Status          sql.NullString `json:"status"`
 	Ids             []uuid.UUID    `json:"ids"`
@@ -1573,7 +1573,7 @@ LIMIT $8
 `
 
 type ListTenantReadersDescParams struct {
-	TenantID        uuid.NullUUID  `json:"tenant_id"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
 	Query           sql.NullString `json:"query"`
 	Status          sql.NullString `json:"status"`
 	Ids             []uuid.UUID    `json:"ids"`
@@ -1736,7 +1736,7 @@ LIMIT $6
 `
 
 type ListTenantUsersAscParams struct {
-	TenantID        uuid.NullUUID  `json:"tenant_id"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
 	Query           sql.NullString `json:"query"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
 	CursorInclusive bool           `json:"cursor_inclusive"`
@@ -1838,7 +1838,7 @@ LIMIT $6
 `
 
 type ListTenantUsersDescParams struct {
-	TenantID        uuid.NullUUID  `json:"tenant_id"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
 	Query           sql.NullString `json:"query"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
 	CursorInclusive bool           `json:"cursor_inclusive"`
@@ -2077,9 +2077,9 @@ RETURNING users.id,
 `
 
 type SetTenantReaderBirthDateParams struct {
-	BirthDate sql.NullTime  `json:"birth_date"`
-	TenantID  uuid.NullUUID `json:"tenant_id"`
-	ID        uuid.UUID     `json:"id"`
+	BirthDate sql.NullTime `json:"birth_date"`
+	TenantID  uuid.UUID    `json:"tenant_id"`
+	ID        uuid.UUID    `json:"id"`
 }
 
 type SetTenantReaderBirthDateRow struct {
@@ -2181,7 +2181,7 @@ WHERE users.tenant_id = $2
 
 type SetUserLastLocaleParams struct {
 	LastLocale         string        `json:"last_locale"`
-	TenantID           uuid.NullUUID `json:"tenant_id"`
+	TenantID           uuid.UUID     `json:"tenant_id"`
 	PublicID           string        `json:"public_id"`
 	CredentialsVersion int32         `json:"credentials_version"`
 	SessionID          uuid.NullUUID `json:"session_id"`
@@ -2241,8 +2241,8 @@ RETURNING users.id,
 `
 
 type SuspendTenantReaderParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 type SuspendTenantReaderRow struct {
@@ -2418,8 +2418,8 @@ RETURNING users.id,
 `
 
 type UnsuspendTenantReaderParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 type UnsuspendTenantReaderRow struct {

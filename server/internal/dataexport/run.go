@@ -236,7 +236,7 @@ func buildOne(ctx context.Context, deps Deps, queries *dbmodels.Queries, request
 // as locale.ErrUnresolved rather than replaced.
 func archiveLocale(ctx context.Context, queries *dbmodels.Queries, tenant dbmodels.Tenant, userID uuid.UUID) (string, error) {
 	user, err := queries.GetUserForDataExport(ctx, dbmodels.GetUserForDataExportParams{
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+		TenantID: tenant.ID,
 		UserID:   userID,
 	})
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {

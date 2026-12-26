@@ -145,27 +145,6 @@ describe("listPlatformEndUsers", () => {
     expect(mockListTenants).not.toHaveBeenCalled();
   });
 
-  it("names no tenant for a user who has none", async () => {
-    mockListEndUsers.mockResolvedValueOnce({
-      users: [
-        {
-          createdAt: "2026-03-01T00:00:00Z",
-          email: "operator@example.com",
-          name: "No Tenant",
-          publicId: "ENDUSER002",
-          status: "active",
-          tenantId: "",
-          tenantName: "",
-          tenantPublicId: "",
-        },
-      ],
-    });
-
-    const result = await listPlatformEndUsers({ limit: 20 });
-
-    expect(result.users[0]?.tenant).toBeUndefined();
-  });
-
   it("passes the tenant filter by primary key", async () => {
     mockListEndUsers.mockResolvedValueOnce({
       users: [
