@@ -9,6 +9,7 @@ import { Message } from "#components/message";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
+import { DEFAULT_LIST_PAGE_SIZE } from "#lib/list-pagination";
 import { getLocale } from "#lib/locale";
 import { countUnreadNotifications, listNotifications } from "#lib/notification";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
@@ -18,6 +19,8 @@ import {
   buildNotificationsPath,
   parseNotificationsSearchParams,
 } from "./_lib/search-params";
+
+const pageSize = DEFAULT_LIST_PAGE_SIZE;
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -34,7 +37,7 @@ const NotificationManagerData = async ({
   const locale = await getLocale();
 
   const [listResult, unreadResult, timeZone] = await Promise.all([
-    listNotifications(locale, { token }),
+    listNotifications(locale, { limit: pageSize, token }),
     countUnreadNotifications(locale),
     getPlatformDisplayTimeZone(),
   ]);
@@ -50,6 +53,7 @@ const NotificationManagerData = async ({
           : undefined
       }
       notifications={listResult.notifications}
+      pageSize={pageSize}
       previousHref={
         listResult.previousToken
           ? buildNotificationsPath({ token: listResult.previousToken })

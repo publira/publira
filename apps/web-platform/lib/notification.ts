@@ -14,11 +14,6 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
-import type {
-  CountUnreadNotificationsResult,
-  ListNotificationsResult,
-  NotificationItem,
-} from "../app/[locale]/(protected)/notifications/notification-types";
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
@@ -28,7 +23,42 @@ import {
 } from "./notification-copy";
 import { resolveAccessToken } from "./session";
 
-const defaultPageSize = 20;
+export interface NotificationItem {
+  createdAt: string;
+  description: string;
+  href?: string;
+  id: string;
+  isRead: boolean;
+  notificationType: string;
+  title: string;
+}
+
+export type ListNotificationsResult =
+  | {
+      nextToken: string;
+      notifications: NotificationItem[];
+      ok: true;
+      previousToken: string;
+    }
+  | {
+      message: string;
+      nextToken: string;
+      notifications: NotificationItem[];
+      ok: false;
+      previousToken: string;
+      /** The API rejected the session — the page raises the login redirect. */
+      requiresSignIn: boolean;
+    };
+
+export type CountUnreadNotificationsResult =
+  | { ok: true; unreadCount: number }
+  | {
+      message: string;
+      ok: false;
+      /** The API rejected the session — the header bell stays quiet about it. */
+      requiresSignIn: boolean;
+      unreadCount: number;
+    };
 
 /**
  * Tag the cached inbox read carries, so `updateTag` in the Server Action makes
@@ -74,7 +104,7 @@ const mapNotification = async (
 };
 
 export interface ListNotificationsInput {
-  limit?: number;
+  limit: number;
   token?: string;
 }
 
@@ -105,7 +135,7 @@ const readNotificationList = async (
   try {
     const response = await apiClient.notification.listNotifications(
       {
-        limit: input.limit ?? defaultPageSize,
+        limit: input.limit,
         token: input.token ?? "",
       },
       buildSessionHeaders(sessionId)
@@ -198,7 +228,7 @@ const readUnreadNotificationCount = async (
  */
 export const listNotifications = async (
   locale: Locale,
-  input: ListNotificationsInput = {}
+  input: ListNotificationsInput
 ): Promise<ListNotificationsResult> =>
   settleCachedRead(
     await readNotificationList(input, locale, await resolveAccessToken())

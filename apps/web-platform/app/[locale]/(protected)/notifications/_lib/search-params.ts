@@ -4,8 +4,6 @@ import { z } from "zod";
 
 import { cursorPageHref } from "#lib/cursor-page";
 
-export const defaultNotificationsPageSize = 20;
-
 interface ParseNotificationsSearchParamsInput {
   token?: SearchParamValue;
 }
