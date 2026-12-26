@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as Identifier from ".";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const renderIdentifier = (writeText: () => Promise<void>) => {
   Object.defineProperty(navigator, "clipboard", {
@@ -19,6 +28,27 @@ const renderIdentifier = (writeText: () => Promise<void>) => {
       <Identifier.Copy aria-label="Copy the public ID" value="SeedMMBRAAA1" />
     </Identifier.Root>
   );
+};
+
+const copyButton = () =>
+  screen.getByRole("button", { name: "Copy the public ID" });
+
+const checkMark = () => copyButton().querySelector(".lucide-check");
+
+/** Clicks the control and lets the clipboard promise settle. */
+const clickCopy = () =>
+  act(async () => {
+    fireEvent.click(copyButton());
+    await Promise.resolve();
+  });
+
+const advance = (milliseconds: number) =>
+  act(() => {
+    vi.advanceTimersByTime(milliseconds);
+  });
+
+const useFakeTimeouts = () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 };
 
 describe("Identifier", () => {
@@ -49,5 +79,64 @@ describe("Identifier", () => {
     expect(
       screen.getByRole("button", { name: "Copy the public ID" })
     ).toBeDefined();
+  });
+
+  it("confirms a copy with the check mark for 1.5 seconds", async () => {
+    useFakeTimeouts();
+    renderIdentifier(() => Promise.resolve());
+
+    await clickCopy();
+    expect(checkMark()).not.toBeNull();
+
+    advance(1499);
+    expect(checkMark()).not.toBeNull();
+
+    advance(1);
+    expect(checkMark()).toBeNull();
+  });
+
+  it("keeps the check mark for the full time after a second copy", async () => {
+    useFakeTimeouts();
+    renderIdentifier(() => Promise.resolve());
+
+    await clickCopy();
+    advance(1000);
+    await clickCopy();
+
+    advance(1499);
+    expect(checkMark()).not.toBeNull();
+
+    advance(1);
+    expect(checkMark()).toBeNull();
+  });
+
+  it("leaves no pending timer when it unmounts after a copy", async () => {
+    useFakeTimeouts();
+    const { unmount } = renderIdentifier(() => Promise.resolve());
+
+    await clickCopy();
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("starts no timer when it unmounts before the clipboard answers", async () => {
+    useFakeTimeouts();
+    const clipboard = Promise.withResolvers<null>();
+
+    const { unmount } = renderIdentifier(async () => {
+      await clipboard.promise;
+    });
+
+    await clickCopy();
+    unmount();
+
+    await act(async () => {
+      clipboard.resolve(null);
+      await clipboard.promise;
+    });
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

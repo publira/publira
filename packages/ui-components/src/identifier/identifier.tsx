@@ -4,7 +4,7 @@ import { CheckIcon } from "@publira/icons/check-icon";
 import { CopyIcon } from "@publira/icons/copy-icon";
 import { cn } from "@publira/utils";
 import type { ComponentPropsWithoutRef, JSX, ReactNode } from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { buttonVariants } from "../button/button";
 
@@ -61,19 +61,34 @@ export const IdentifierCopy = ({
   "aria-label": ariaLabel,
   value,
 }: IdentifierCopyProps): JSX.Element => {
-  const [copied, setCopied] = useState(false);
+  // One symbol per copy, so that a second copy is a change of its own and
+  // restarts the timer instead of leaving the first one's running.
+  const [copied, setCopied] = useState<symbol | null>(null);
+
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setCopied((current) => (current === copied ? null : current));
+    }, COPIED_FEEDBACK_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [copied]);
 
   const handleClick = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(value);
     } catch {
-      setCopied(false);
+      setCopied(null);
 
       return;
     }
 
-    setCopied(true);
-    setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
+    setCopied(Symbol("copied"));
   }, [value]);
 
   return (
