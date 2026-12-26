@@ -93,8 +93,9 @@ class OpenablePath {
 ///
 /// The App Links these claim are declared again by the Android manifest's
 /// `<data>` entries and by `web-storefront`'s apple-app-site-association,
-/// bare and under each locale prefix, and `test/app_link_test.dart` holds the
-/// manifest to this list.
+/// bare and under each locale prefix. `test/app_link_test.dart` holds the
+/// manifest to this list, and `web-storefront`'s
+/// `mobile-app-association.test.ts` holds the association to the manifest.
 const openablePaths = [
   OpenablePath('/series/:seriesId'),
   OpenablePath('/series/:seriesId/episodes/:episodeId'),

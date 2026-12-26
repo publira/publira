@@ -1,4 +1,8 @@
+import { readFile } from "node:fs/promises";
+
 import { Code, ConnectError } from "@publira/api-client/errors";
+import { getLocales } from "@publira/i18n";
+import type { Locale } from "@publira/i18n";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -119,46 +123,78 @@ describe("toAssetLinks", () => {
   });
 });
 
-describe("toAppleAppSiteAssociation", () => {
-  const document = toAppleAppSiteAssociation(
+/**
+ * The paths the Android manifest claims as App Links, spelled as AASA
+ * components.
+ */
+const manifestAppLinkPaths = async (): Promise<string[]> => {
+  const manifest = await readFile(
+    new URL(
+      "../../../mobile/android/app/src/main/AndroidManifest.xml",
+      import.meta.url
+    ),
+    "utf-8"
+  );
+
+  const filter =
+    /<intent-filter android:autoVerify="true">(?<body>.*?)<\/intent-filter>/su.exec(
+      manifest
+    )?.groups?.body ?? "";
+
+  return Array.from(
+    filter.matchAll(/android:(?<attribute>path\w*)="(?<value>[^"]*)"/gu),
+    ({ groups: { attribute, value } = {} }) => {
+      if (attribute !== "path" && attribute !== "pathPrefix") {
+        throw new Error(`No AASA spelling for android:${attribute}`);
+      }
+
+      return attribute === "pathPrefix" ? `${value}*` : `${value}`;
+    }
+  );
+};
+
+const documentFor = (supportedLocales: readonly Locale[]) =>
+  toAppleAppSiteAssociation(
     {
       bundleIdentifier: "com.example.reader",
       teamId: "ABCDE12345",
     },
-    ["ja", "en"]
+    supportedLocales
   );
 
-  const [detail] = document.applinks.details;
-  const paths = detail?.components.map((component) => component["/"]);
+const pathsFor = (supportedLocales: readonly Locale[]) =>
+  documentFor(supportedLocales).applinks.details.flatMap((detail) =>
+    detail.components.map((component) => component["/"])
+  );
 
+describe("toAppleAppSiteAssociation", () => {
   it("names the app as TEAM_ID.BUNDLE_IDENTIFIER", () => {
-    expect(document.applinks.details).toHaveLength(1);
-    expect(detail?.appIDs).toStrictEqual(["ABCDE12345.com.example.reader"]);
+    const { details } = documentFor(["ja", "en"]).applinks;
+
+    expect(details).toHaveLength(1);
+    expect(details[0]?.appIDs).toStrictEqual(["ABCDE12345.com.example.reader"]);
   });
 
   it("lets the same app share the site's passkeys", () => {
-    expect(document.webcredentials).toStrictEqual({
+    expect(documentFor(["ja", "en"]).webcredentials).toStrictEqual({
       apps: ["ABCDE12345.com.example.reader"],
     });
   });
 
-  it("claims the paths the app opens, bare and under each offered locale's prefix", () => {
-    const claimed = [
-      "/series/*",
-      "/checkout/return",
-      "/verify",
-      "/reset-password",
-      "/confirm-password",
-      "/confirm-email",
-      "/announcements",
-    ];
+  it("claims exactly the paths the Android manifest claims, bare and under every locale's prefix", async () => {
+    const claimed = await manifestAppLinkPaths();
 
-    expect(paths).toStrictEqual(
+    expect(claimed).toContain("/series/*");
+    expect(pathsFor(getLocales()).toSorted()).toStrictEqual(claimed.toSorted());
+  });
+
+  it("claims no path under the prefix of a locale the tenant does not offer", () => {
+    const bare = pathsFor([]);
+
+    expect(pathsFor(["ja", "en"])).toStrictEqual(
       ["", "/ja", "/en"].flatMap((prefix) =>
-        claimed.map((path) => `${prefix}${path}`)
+        bare.map((path) => `${prefix}${path}`)
       )
     );
-    expect(paths).toContain("/en/checkout/return");
-    expect(paths).not.toContain("/ko/series/*");
   });
 });

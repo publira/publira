@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // `lib/mobile-app-association.test.ts` compares the paths the site claims
+      // for the app on iOS with the ones this manifest claims on Android.
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/mobile/android/app/src/main/AndroidManifest.xml",
+      ],
+    },
+  },
+}

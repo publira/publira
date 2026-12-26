@@ -297,6 +297,9 @@ jobs:
               - 'infra/proxy/traefik/traefik.yaml'
               - '.devcontainer/compose.yaml'
               - '**/compose*.yaml'
+              # Read by apps/web-storefront/lib/mobile-app-association.test.ts,
+              # which holds the paths iOS opens in the app to Android's.
+              - 'mobile/android/app/src/main/AndroidManifest.xml'
               # Every package.json, wherever it is added, so the suite holds
               # its version to the root's in the pull request that adds it.
               - '**/package.json'

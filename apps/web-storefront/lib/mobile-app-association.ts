@@ -104,8 +104,8 @@ export const toAssetLinks = (android: AndroidAppAssociation) => [
 
 /**
  * The paths the app opens, the same ones its Android manifest claims as App
- * Links. `*` in an AASA component matches across segments, as `pathPrefix`
- * does there.
+ * Links, which `mobile-app-association.test.ts` holds this list to. `*` in an
+ * AASA component matches across segments, as `pathPrefix` does there.
  */
 const APP_LINK_PATHS = [
   "/series/*",
