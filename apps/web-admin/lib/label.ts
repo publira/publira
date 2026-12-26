@@ -42,6 +42,8 @@ import {
   mentionsImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
+import { toImageVariants } from "./image-variant";
+import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageKey } from "./messages";
 import { getAccessToken } from "./session";
@@ -52,15 +54,7 @@ export interface LabelItem {
   publicId: string;
   name: string;
   eyeCatchImageUpdatedAt: string;
-  eyeCatchImageVariants: {
-    variantType: string;
-    label: string;
-    url: string;
-    contentType: string;
-    width: number;
-    height: number;
-    fileSizeBytes: bigint;
-  }[];
+  eyeCatchImageVariants: ImageVariantItem[];
 }
 
 export type ListLabelsResult = CursorPageTokens &
@@ -156,23 +150,7 @@ type RawLabel = Pick<
 
 const mapLabel = (label: RawLabel): LabelItem => ({
   eyeCatchImageUpdatedAt: label.eyeCatchImageUpdatedAt ?? "",
-  eyeCatchImageVariants: (label.eyeCatchImageVariants ?? []).flatMap(
-    (variant) => {
-      const mappedVariant = {
-        contentType: variant.contentType ?? "",
-        fileSizeBytes: variant.fileSizeBytes ?? 0n,
-        height: variant.height ?? 0,
-        label: variant.label ?? "",
-        url: variant.url ?? "",
-        variantType: variant.variantType ?? "",
-        width: variant.width ?? 0,
-      };
-
-      return mappedVariant.label.length > 0 && mappedVariant.url.length > 0
-        ? [mappedVariant]
-        : [];
-    }
-  ),
+  eyeCatchImageVariants: toImageVariants(label.eyeCatchImageVariants),
   id: label.id,
   name: label.name,
   publicId: label.publicId,

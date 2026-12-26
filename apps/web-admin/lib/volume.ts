@@ -19,6 +19,8 @@ import { cacheTag } from "next/cache";
 import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { mentionsStorageNotConfigured } from "./image-rejection";
+import { toImageVariants } from "./image-variant";
+import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
@@ -49,15 +51,7 @@ export interface VolumeItem {
   /** Where the volume's printed book is sold, in the volume's own order. */
   bookstoreLinks: { label: string; url: string }[];
   coverImageUpdatedAt: string;
-  coverImageVariants: {
-    variantType: string;
-    label: string;
-    url: string;
-    contentType: string;
-    width: number;
-    height: number;
-    fileSizeBytes: bigint;
-  }[];
+  coverImageVariants: ImageVariantItem[];
 }
 
 export type ListVolumesResult =
@@ -140,21 +134,7 @@ const mapVolume = (volume: RawVolume): VolumeItem => ({
     url: link.url ?? "",
   })),
   coverImageUpdatedAt: volume.coverImageUpdatedAt ?? "",
-  coverImageVariants: (volume.coverImageVariants ?? []).flatMap((variant) => {
-    const mappedVariant = {
-      contentType: variant.contentType ?? "",
-      fileSizeBytes: variant.fileSizeBytes ?? 0n,
-      height: variant.height ?? 0,
-      label: variant.label ?? "",
-      url: variant.url ?? "",
-      variantType: variant.variantType ?? "",
-      width: variant.width ?? 0,
-    };
-
-    return mappedVariant.label.length > 0 && mappedVariant.url.length > 0
-      ? [mappedVariant]
-      : [];
-  }),
+  coverImageVariants: toImageVariants(volume.coverImageVariants),
   episodeIds: [...(volume.episodeIds ?? [])],
   id: volume.id ?? "",
   price: volume.price ?? 0,

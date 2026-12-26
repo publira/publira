@@ -19,11 +19,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAdminCurrentUser } from "../lib/auth";
 import type * as AdminAuthModule from "../lib/auth";
 import { verifyAdminSession } from "../lib/auth-session";
+import type { ImageVariantItem } from "../lib/image-variant";
 import { getLocale } from "../lib/locale";
 import { logoutAction } from "../lib/logout-action";
 import { getTenantName } from "../lib/public-api";
 import { renderServerComponent } from "../lib/render-server-component";
-import type { TenantBrandingImageVariant } from "../lib/tenant-branding-image";
 import { getTenantThemeLogo } from "../lib/theme-settings";
 import {
   AdminHeaderBrand,
@@ -49,7 +49,7 @@ vi.mock("./admin-brand-logo", async () => {
     }: {
       children?: ReactNode;
       tenantName: string;
-      variant: TenantBrandingImageVariant;
+      variant: ImageVariantItem;
     }) => (
       <TenantBrandLogo alt={`${tenantName} logo`} variant={variant}>
         {children}
