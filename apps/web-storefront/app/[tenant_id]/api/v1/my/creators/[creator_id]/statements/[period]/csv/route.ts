@@ -1,4 +1,3 @@
-import type { Locale } from "@publira/i18n";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -14,8 +13,8 @@ import {
   periodParamSchema,
 } from "#lib/creator-page-paths";
 import { getMyCreatorStatementExport } from "#lib/creator-pages";
+import { attachmentResponse, downloadLocale } from "#lib/download";
 import { downloadFailedHref } from "#lib/download-failed";
-import { getTenantDefaultLocale, getTenantSupportedLocales } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import { renderStatementCsv } from "./_lib/statement-csv";
@@ -27,24 +26,6 @@ const pathSchema = z.object({
 });
 
 const notFound = () => new NextResponse("Not Found", { status: 404 });
-
-/**
- * The language the statement linked from, named in the `locale` query, which
- * the sign-in screen is shown in when the session has to be renewed first. A
- * value the tenant does not offer, or none at all, is the tenant's default.
- */
-const downloadLocale = async (
-  request: Request,
-  tenantId: string
-): Promise<Locale> => {
-  const requested = new URL(request.url).searchParams.get("locale");
-  const supportedLocales = await getTenantSupportedLocales(tenantId);
-
-  return (
-    supportedLocales.find((locale) => locale === requested) ??
-    getTenantDefaultLocale(tenantId)
-  );
-};
 
 /**
  * Every line of a closed month that credits the signed-in reader's Author, as
@@ -93,13 +74,8 @@ export const GET = async (
     );
   }
 
-  const fileName = `royalties-${statement.value.creator.publicId}-${period}.csv`;
-
-  return new NextResponse(renderStatementCsv(statement.value), {
-    headers: {
-      "Cache-Control": "private, no-store",
-      "Content-Disposition": `attachment; filename="${fileName}"`,
-      "Content-Type": "text/csv; charset=utf-8",
-    },
+  return attachmentResponse(renderStatementCsv(statement.value), {
+    contentType: "text/csv; charset=utf-8",
+    fileName: `royalties-${statement.value.creator.publicId}-${period}.csv`,
   });
 };

@@ -1,4 +1,3 @@
-import type { Locale } from "@publira/i18n";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 
@@ -7,33 +6,15 @@ import {
   requirePublicSession,
   withPublicSessionReauth,
 } from "#lib/auth-session";
+import { attachmentResponse, downloadLocale } from "#lib/download";
 import { downloadFailedHref } from "#lib/download-failed";
 import { listAllMyPurchases } from "#lib/purchases";
-import { getTenantDefaultLocale, getTenantSupportedLocales } from "#lib/tenant";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 import { renderPurchasesCsv } from "./_lib/purchases-csv";
 
 /** Where a reader who has to sign in first is sent back to. */
 const LIBRARY_PATH = "/my/library";
-
-/**
- * The language the library linked from, named in the `locale` query: the
- * titles in the file are read in it, as the library lists them. A value the
- * tenant does not offer, or none at all, is the tenant's default language.
- */
-const downloadLocale = async (
-  request: Request,
-  tenantId: string
-): Promise<Locale> => {
-  const requested = new URL(request.url).searchParams.get("locale");
-  const supportedLocales = await getTenantSupportedLocales(tenantId);
-
-  return (
-    supportedLocales.find((locale) => locale === requested) ??
-    getTenantDefaultLocale(tenantId)
-  );
-};
 
 /**
  * Every purchase the library lists for the signed-in reader, across all its
@@ -78,11 +59,8 @@ export const GET = async (
     );
   }
 
-  return new NextResponse(renderPurchasesCsv(purchases), {
-    headers: {
-      "Cache-Control": "private, no-store",
-      "Content-Disposition": 'attachment; filename="purchases.csv"',
-      "Content-Type": "text/csv; charset=utf-8",
-    },
+  return attachmentResponse(renderPurchasesCsv(purchases), {
+    contentType: "text/csv; charset=utf-8",
+    fileName: "purchases.csv",
   });
 };
