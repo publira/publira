@@ -2,6 +2,7 @@ import type { Locale } from "@publira/i18n";
 import { formatDate } from "@publira/utils";
 import { z } from "zod";
 
+import { episodePath } from "./episode-path";
 import type { StorefrontMessageAccessor } from "./messages";
 import { getMessagesFor } from "./messages";
 
@@ -136,7 +137,7 @@ export const notificationHref = (
   payload: NotificationPayload
 ): string | undefined => {
   if (payload.series_id && payload.episode_id) {
-    return `/series/${payload.series_id}/episodes/${payload.episode_id}`;
+    return episodePath(payload.series_id, payload.episode_id);
   }
 
   if (payload.series_id) {

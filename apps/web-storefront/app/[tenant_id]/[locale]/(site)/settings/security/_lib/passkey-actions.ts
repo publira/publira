@@ -28,6 +28,7 @@ import {
   clearPendingPasskeyRegistration,
   readPendingPasskeyRegistration,
 } from "#lib/pending-passkey-registration";
+import { publicIdSchema } from "#lib/public-id";
 import { rpcNotice } from "#lib/rpc-notice";
 import { settingsNoticePath } from "#lib/settings-notice";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
@@ -40,12 +41,6 @@ import type {
   PasskeyRegistrationState,
 } from "./passkey-state";
 import { SECURITY_SETTINGS_RETURN_TO } from "./security-path";
-
-/**
- * A passkey's public id, as a row submits it. The API answers `not_found` for
- * one that is not the caller's, so only its shape is checked here.
- */
-const passkeyIdFormSchema = z.string().trim().min(1).max(64);
 
 const passkeyFormSchema = z.object({
   locale: localeFormSchema,
@@ -331,7 +326,7 @@ const namePasskeyFormSchema = async (locale: Locale) => {
       .string()
       .trim()
       .max(64, t("storefront.settings.passkey_name_too_long")),
-    passkeyId: passkeyIdFormSchema,
+    passkeyId: publicIdSchema,
   });
 };
 
@@ -405,7 +400,7 @@ export const namePasskeyAction = async (
 };
 
 const removePasskeyFormSchema = passkeyFormSchema.extend({
-  passkeyId: passkeyIdFormSchema,
+  passkeyId: publicIdSchema,
 });
 
 /**
@@ -511,7 +506,7 @@ export const deletePasskeyWithPasskeyAction = async (
 
 const passkeyChangeWithProviderFormSchema = passkeyFormSchema.extend({
   intent: z.enum(["passkey_add", "passkey_remove"]),
-  passkeyId: passkeyIdFormSchema.optional(),
+  passkeyId: publicIdSchema.optional(),
   provider: z.enum(SIGN_IN_PROVIDERS),
 });
 

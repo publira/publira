@@ -19,6 +19,7 @@ import {
   localeFormSchema,
   requireFormLocale,
 } from "./locale-form";
+import { publicIdSchema } from "./public-id";
 import { recordIdSchema } from "./record-id";
 
 export type RateEpisodeActionState =
@@ -26,14 +27,12 @@ export type RateEpisodeActionState =
   | { message: string; ok: false }
   | null;
 
-const publicIdFormSchema = z.string().trim().min(1).max(64);
-
 const rateEpisodeFormSchema = z.object({
   episodeId: recordIdSchema,
   locale: localeFormSchema,
   presses: z.coerce.number().int().min(1).max(MAX_EPISODE_REACTION_SCORE),
   returnTo: returnToFormSchema,
-  seriesPublicId: publicIdFormSchema,
+  seriesPublicId: publicIdSchema,
   tenantId: tenantIdSchema,
 });
 

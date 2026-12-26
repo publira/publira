@@ -1,6 +1,5 @@
 import { loginHref } from "#lib/auth-shared";
-
-import { episodePath } from "./episode-path";
+import { episodePath } from "#lib/episode-path";
 
 export const episodeLoginHref = (
   seriesPublicId: string,

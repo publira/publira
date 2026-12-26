@@ -31,27 +31,50 @@ describe("renewEpisodePageUrlsAction", () => {
     });
 
     await expect(
-      renewEpisodePageUrlsAction(tenantId, "en", "SERIES_001", "EP_010")
+      renewEpisodePageUrlsAction(tenantId, "en", "SeriesAAAAA1", "EpisodeAAAA1")
     ).resolves.toEqual({ img_1: "/images/episodes/img_1?t=fresh" });
     expect(mockRenewEpisodeImageUrls).toHaveBeenCalledWith({
       accessToken: "session-token",
-      episodePublicId: "EP_010",
+      episodePublicId: "EpisodeAAAA1",
       locale: "en",
-      seriesPublicId: "SERIES_001",
+      seriesPublicId: "SeriesAAAAA1",
       tenantId,
     });
   });
 
   it("answers no URL for a tenant ID that is not one", async () => {
     await expect(
-      renewEpisodePageUrlsAction("TENANT_001", "en", "SERIES_001", "EP_010")
+      renewEpisodePageUrlsAction(
+        "TENANT_001",
+        "en",
+        "SeriesAAAAA1",
+        "EpisodeAAAA1"
+      )
     ).resolves.toEqual({});
     expect(mockRenewEpisodeImageUrls).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["series", "../settings", "EpisodeAAAA1"],
+    ["episode", "SeriesAAAAA1", "../settings"],
+  ])(
+    "answers no URL for a malformed %s public ID",
+    async (_label, seriesPublicId, episodePublicId) => {
+      await expect(
+        renewEpisodePageUrlsAction(
+          tenantId,
+          "en",
+          seriesPublicId,
+          episodePublicId
+        )
+      ).resolves.toEqual({});
+      expect(mockRenewEpisodeImageUrls).not.toHaveBeenCalled();
+    }
+  );
+
   it("answers no URL for a locale the site does not serve", async () => {
     await expect(
-      renewEpisodePageUrlsAction(tenantId, "xx", "SERIES_001", "EP_010")
+      renewEpisodePageUrlsAction(tenantId, "xx", "SeriesAAAAA1", "EpisodeAAAA1")
     ).resolves.toEqual({});
     expect(mockRenewEpisodeImageUrls).not.toHaveBeenCalled();
   });

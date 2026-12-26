@@ -47,6 +47,7 @@ import { adultContentMetadata } from "#lib/age-rating";
 import type { RestrictedAgeRating } from "#lib/age-rating";
 import { getSeriesDetail } from "#lib/catalog";
 import type { SeriesDetail, SeriesSerializationStatus } from "#lib/catalog";
+import { episodePath } from "#lib/episode-path";
 import { breadcrumbJsonLd, jsonLdSiteIn, seriesJsonLd } from "#lib/json-ld";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -698,7 +699,7 @@ const SeriesDetailContent = async (
                   <li key={episode.publicId}>
                     <LocaleLink
                       className="group flex items-center gap-3 py-3 has-data-finished:text-muted-foreground"
-                      href={`/series/${series.publicId}/episodes/${episode.publicId}`}
+                      href={episodePath(series.publicId, episode.publicId)}
                     >
                       <EpisodeReadStateErrorCatch
                         fallback={<EpisodeReadMarkPlaceholder />}

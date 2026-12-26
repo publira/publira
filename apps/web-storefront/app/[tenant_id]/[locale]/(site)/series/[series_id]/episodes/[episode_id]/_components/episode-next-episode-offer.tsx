@@ -8,9 +8,9 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import type { TenantSales } from "#lib/app-payments";
 import type { EpisodeNeighborItem, EpisodeSeriesSummary } from "#lib/catalog";
+import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 
-import { episodePath } from "../_lib/episode-path";
 import { laterFreeEpisode } from "../_lib/next-free-episode";
 
 /**

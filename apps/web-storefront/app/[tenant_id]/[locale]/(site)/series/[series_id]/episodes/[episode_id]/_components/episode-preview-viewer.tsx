@@ -8,13 +8,13 @@ import type {
   EpisodeNeighborItem,
   EpisodeSeriesSummary,
 } from "#lib/catalog";
+import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { resolveAccessToken } from "#lib/session";
 import { getTenantId } from "#lib/tenant-id";
 import { getMyViewerPreferences } from "#lib/viewer-preferences";
 
-import { episodePath } from "../_lib/episode-path";
 import { VIEWER_HEIGHT_CLASS } from "../_lib/viewer-layout";
 import { saveWideViewerAction } from "../_lib/wide-viewer-action";
 import { EpisodeComicViewer } from "./episode-comic-viewer";

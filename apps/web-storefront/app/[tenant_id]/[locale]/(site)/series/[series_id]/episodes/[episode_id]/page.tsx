@@ -17,6 +17,7 @@ import { PageLoadError } from "#components/page-load-error";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
 import { adultContentMetadata } from "#lib/age-rating";
 import { getEpisodeDetail, getSeriesDetail } from "#lib/catalog";
+import { episodePath } from "#lib/episode-path";
 import { episodeDisplayTitle } from "#lib/episode-title";
 import { breadcrumbJsonLd, episodeJsonLd, jsonLdSiteIn } from "#lib/json-ld";
 import { getLocale } from "#lib/locale";
@@ -50,7 +51,6 @@ import {
   COMMENT_TOKEN_PARAM,
   parseCommentSearchParams,
 } from "./_lib/comment-search-params";
-import { episodePath } from "./_lib/episode-path";
 import { parsePurchaseSearchParams } from "./_lib/purchase-search-params";
 import { VIEWER_HEIGHT_CLASS } from "./_lib/viewer-layout";
 

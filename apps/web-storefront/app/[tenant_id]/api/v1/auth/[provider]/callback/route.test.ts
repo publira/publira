@@ -749,7 +749,7 @@ describe("provider sign-in round trip", () => {
   it("removes the passkey that waited while the reader confirmed at Google", async () => {
     const authorization = await startPasskeyChange({
       intent: "passkey_remove",
-      passkeyId: "PSKY0001",
+      passkeyId: "PasskeyAAAA1",
     });
 
     mockDeleteMyPasskey.mockResolvedValueOnce({ ok: true });
@@ -761,7 +761,7 @@ describe("provider sign-in round trip", () => {
 
     expect(mockDeleteMyPasskey).toHaveBeenCalledWith(
       tenantId,
-      "PSKY0001",
+      "PasskeyAAAA1",
       {
         idToken: "header.payload.signature",
         nonce: authorization.searchParams.get("nonce"),

@@ -10,6 +10,7 @@ import * as ListPagination from "#components/list-pagination";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { PaidPrice } from "#components/paid-price";
+import { episodePath } from "#lib/episode-path";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -134,7 +135,7 @@ const purchasedItemLink = (
 
     default: {
       return {
-        href: `${seriesHref}/episodes/${item.publicId}`,
+        href: episodePath(series.publicId, item.publicId),
         open: t("storefront.library.open_episode"),
         title: `#${item.orderIndex} ${item.title}`,
       };
