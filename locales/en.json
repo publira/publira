@@ -7811,6 +7811,8 @@
       "campaign_until": "Sale until {$date}",
       "cancel": "Cancel",
       "free": "Free",
+      "detail_separator": " · ",
+      "episode_number": "#{$number :integer}",
       "list_end": "{$first}, and {$rest}",
       "list_middle": "{$first}, {$rest}",
       "list_start": "{$first}, {$rest}",

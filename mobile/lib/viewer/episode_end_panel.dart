@@ -280,7 +280,9 @@ class _UpNext extends StatelessWidget {
                   Row(
                     children: [
                       AutospacedText(
-                        '#${messages.formatInteger(episode.orderIndex)}',
+                        messages.commonEpisodeNumber(
+                          number: episode.orderIndex,
+                        ),
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: Colors.white70,
                         ),

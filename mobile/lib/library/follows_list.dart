@@ -210,7 +210,7 @@ class _FollowRow extends StatelessWidget {
     return ListTile(
       key: ValueKey('follow-row-${follow.targetId}'),
       title: AutospacedText(target.name, locale: target.nameLocale),
-      subtitle: AutospacedText(details.join(' · ')),
+      subtitle: AutospacedText(messages.formatDetails(details)),
       trailing: FollowControl(
         kind: follow.kind,
         targetId: follow.targetInternalId,

@@ -7811,6 +7811,8 @@
       "campaign_until": "{$date}までキャンペーン価格",
       "cancel": "キャンセル",
       "free": "無料",
+      "detail_separator": " · ",
+      "episode_number": "#{$number :integer}",
       "list_end": "{$first}、{$rest}",
       "list_middle": "{$first}、{$rest}",
       "list_start": "{$first}、{$rest}",

@@ -7811,6 +7811,8 @@
       "campaign_until": "{$date}까지 할인가",
       "cancel": "취소",
       "free": "무료",
+      "detail_separator": " · ",
+      "episode_number": "#{$number :integer}",
       "list_end": "{$first} 및 {$rest}",
       "list_middle": "{$first}, {$rest}",
       "list_start": "{$first}, {$rest}",

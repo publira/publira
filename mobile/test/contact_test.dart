@@ -272,7 +272,7 @@ void main() {
 
     expect(find.text('Enter a valid email address.'), findsOneWidget);
     expect(
-      find.text('Keep the message to 4000 characters or fewer.'),
+      find.text('Keep the message to 4,000 characters or fewer.'),
       findsOneWidget,
     );
     expect(contact.sent, isEmpty);

@@ -275,7 +275,7 @@ class _PurchaseRow extends StatelessWidget {
     }
     final legalName = invoice.legalName;
     final registrationNumber = invoice.registrationNumber;
-    return [
+    return messages.formatDetails([
       messages.purchasesTax(
         amount: messages.formatPrice(tax.amount, purchase.currency),
         rate: messages.formatBasisPoints(tax.rateBps),
@@ -285,7 +285,7 @@ class _PurchaseRow extends StatelessWidget {
         if (registrationNumber.isNotEmpty)
           messages.purchasesRegistrationNumber(number: registrationNumber),
       ],
-    ].join(' · ');
+    ]);
   }
 
   @override
@@ -350,7 +350,7 @@ class _PurchaseRow extends StatelessWidget {
     final (title, titleLocale) = switch (purchase.item) {
       PurchasedItem.episode || PurchasedItem.tip => (
         [
-          '#${messages.formatInteger(purchase.orderIndex)}',
+          messages.commonEpisodeNumber(number: purchase.orderIndex),
           if (purchase.episodeTitle.isNotEmpty) purchase.episodeTitle,
         ].join(' '),
         purchase.episodeTextLocale,
@@ -404,7 +404,7 @@ class _PurchaseRow extends StatelessWidget {
               purchase.seriesTitle,
               locale: purchase.seriesTextLocale,
             ),
-          AutospacedText(details.join(' · ')),
+          AutospacedText(messages.formatDetails(details)),
           if (purchase.currency.isNotEmpty && purchase.discounted)
             _DiscountedPaid(purchase: purchase),
           if (taxLine != null)

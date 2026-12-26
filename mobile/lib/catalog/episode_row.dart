@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/episode_cover.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/router.dart';
@@ -40,7 +39,7 @@ class EpisodeRow extends StatelessWidget {
     final messages = AppMessages.of(context);
     final detail = this.detail;
     final title = [
-      '#${messages.formatInteger(episode.orderIndex)}',
+      messages.commonEpisodeNumber(number: episode.orderIndex),
       if (episode.title.isNotEmpty) episode.title,
     ].join(' ');
     return ListTile(

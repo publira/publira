@@ -38,6 +38,13 @@ void main() {
     expect(ja.formatPrice(500, 'CAD'), r'CA$5.00');
   });
 
+  test('a rating average always has one decimal place', () {
+    final en = AppMessages.forLocale(const Locale('en'))!;
+    expect(en.formatRatingAverage(4), '4.0');
+    expect(en.formatRatingAverage(3.25), '3.3');
+    expect(en.formatRatingAverage(4.96), '5.0');
+  });
+
   test('a whole percentage is written the way the locale writes one', () {
     expect(AppMessages.forLocale(const Locale('en'))!.formatPercent(10), '10%');
     expect(AppMessages.forLocale(const Locale('ja'))!.formatPercent(25), '25%');
@@ -108,6 +115,22 @@ void main() {
       ko.formatList(const ['Alice', 'Bob', 'Carol']),
       'Alice, Bob 및 Carol',
     );
+  });
+
+  test('details are set apart rather than read as a list', () {
+    final en = AppMessages.forLocale(const Locale('en'))!;
+    expect(en.formatDetails(const []), '');
+    expect(en.formatDetails(const ['Rental']), 'Rental');
+    expect(
+      en.formatDetails(const ['Rental', 'Paid ¥100', 'No expiry']),
+      'Rental · Paid ¥100 · No expiry',
+    );
+  });
+
+  test('an episode number takes the digit grouping of the catalog locale', () {
+    final en = AppMessages.forLocale(const Locale('en'))!;
+    expect(en.commonEpisodeNumber(number: 1), '#1');
+    expect(en.commonEpisodeNumber(number: 1200), '#1,200');
   });
 
   test('a formatted value reaches the message as its placeholder', () {
