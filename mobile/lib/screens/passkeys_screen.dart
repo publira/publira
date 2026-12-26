@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/identity_provider.dart';
 import 'package:publira/auth/passkey.dart';
@@ -175,9 +176,11 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
         AuthFailureKind.passkeyAlreadyRegistered =>
           messages.passkeysAlreadyRegistered,
         AuthFailureKind.passkeyLimit => messages.passkeysLimit,
-        AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-        AuthFailureKind.network => messages.errorsRpcUnavailable,
-        _ => messages.passkeysAddFailed,
+        _ => authFailureCopy(
+          messages,
+          failure.kind,
+          messages.passkeysAddFailed,
+        ),
       };
     } on Exception {
       copy = messages.passkeysAddFailed;
@@ -208,9 +211,11 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
       copy = switch (failure.kind) {
         AuthFailureKind.passkeyNotFound => messages.passkeysNotFound,
         AuthFailureKind.invalidInput => messages.passkeysNameTooLong,
-        AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-        AuthFailureKind.network => messages.errorsRpcUnavailable,
-        _ => messages.passkeysNameFailed,
+        _ => authFailureCopy(
+          messages,
+          failure.kind,
+          messages.passkeysNameFailed,
+        ),
       };
     } on Exception {
       copy = messages.passkeysNameFailed;
@@ -259,9 +264,11 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
         _ when refused != null => refused,
         AuthFailureKind.passkeyNotFound => messages.passkeysConfirmNone,
         AuthFailureKind.lastSignInMethod => messages.passkeysLast,
-        AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-        AuthFailureKind.network => messages.errorsRpcUnavailable,
-        _ => messages.passkeysRemoveFailed,
+        _ => authFailureCopy(
+          messages,
+          failure.kind,
+          messages.passkeysRemoveFailed,
+        ),
       };
     } on Exception {
       copy = messages.passkeysRemoveFailed;

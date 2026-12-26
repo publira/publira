@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/two_step_verification.dart';
 import 'package:publira/contact/contact_repository.dart';
@@ -279,39 +280,7 @@ class _SignInScreenState extends State<SignInScreen> {
       AuthFailureKind.invalidCredentials => messages.signInInvalidCredentials,
       AuthFailureKind.emailNotVerified => messages.signInEmailNotVerified,
       AuthFailureKind.accountSuspended => messages.signInAccountSuspended,
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-      AuthFailureKind.sessionExpired ||
-      AuthFailureKind.consentRequired ||
-      AuthFailureKind.providerRefused ||
-      AuthFailureKind.linkedToAnotherAccount ||
-      AuthFailureKind.providerAlreadyLinked ||
-      AuthFailureKind.lastSignInMethod ||
-      AuthFailureKind.passkeyLimit ||
-      AuthFailureKind.passkeyAlreadyRegistered ||
-      AuthFailureKind.passkeyNotFound ||
-      AuthFailureKind.passkeyRefused ||
-      AuthFailureKind.lastTenantAdmin ||
-      AuthFailureKind.invalidInput ||
-      AuthFailureKind.wrongPassword ||
-      AuthFailureKind.passwordTooShort ||
-      AuthFailureKind.passwordTooLong ||
-      AuthFailureKind.emailRefused ||
-      AuthFailureKind.emailDisposableDomain ||
-      AuthFailureKind.birthDateInvalid ||
-      AuthFailureKind.birthDateAlreadySet ||
-      AuthFailureKind.linkInvalid ||
-      AuthFailureKind.linkExpired ||
-      AuthFailureKind.iconRefused ||
-      AuthFailureKind.iconNotAllowed ||
-      AuthFailureKind.iconPresetUnavailable ||
-      AuthFailureKind.storageNotConfigured ||
-      AuthFailureKind.dataExportInProgress ||
-      AuthFailureKind.dataExportGone ||
-      AuthFailureKind.mfaInvalidCode ||
-      AuthFailureKind.mfaLocked ||
-      AuthFailureKind.mfaSetUpInConsole ||
-      AuthFailureKind.unexpected => messages.signInFailed,
+      _ => authFailureCopy(messages, failure, messages.signInFailed),
     };
   }
 }

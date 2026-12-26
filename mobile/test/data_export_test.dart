@@ -11,6 +11,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_links.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   late FakeAuthRepository repository;
@@ -165,6 +166,24 @@ void main() {
       isNotNull,
       reason: 'the reader can try again',
     );
+  });
+
+  testWidgets('a rate-limited download says to wait', (tester) async {
+    repository
+      ..dataExport = DataExport(
+        state: DataExportState.ready,
+        expiresAt: DateTime.utc(2026, 11, 10, 12),
+      )
+      ..dataExportDownloadFailure = const AuthFailure(
+        AuthFailureKind.rateLimited,
+      );
+    await pumpApp(tester);
+    await pumpUntilFound(tester, section('ready'));
+
+    await tester.tap(download);
+    await pumpUntilFound(tester, failure);
+
+    expect(find.text(rateLimitCopy), findsOneWidget);
   });
 
   testWidgets('a session the API turns away on download signs the reader out', (

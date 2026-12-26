@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/identity_provider.dart';
 import 'package:publira/auth/provider_sign_in.dart';
@@ -143,9 +144,11 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
         _ when refused != null => refused,
         AuthFailureKind.passkeyNotFound => messages.passkeysConfirmNone,
         AuthFailureKind.lastSignInMethod => messages.linkedAccountsLast,
-        AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-        AuthFailureKind.network => messages.errorsRpcUnavailable,
-        _ => messages.linkedAccountsUnlinkFailed,
+        _ => authFailureCopy(
+          messages,
+          failure.kind,
+          messages.linkedAccountsUnlinkFailed,
+        ),
       };
     } on Exception {
       copy = messages.linkedAccountsUnlinkFailed;
@@ -188,9 +191,11 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
         ),
         // The tenant stopped offering the provider after the screen read it.
         AuthFailureKind.providerRefused => messages.signInProviderUnavailable,
-        AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-        AuthFailureKind.network => messages.errorsRpcUnavailable,
-        _ => messages.linkedAccountsLinkFailed,
+        _ => authFailureCopy(
+          messages,
+          failure.kind,
+          messages.linkedAccountsLinkFailed,
+        ),
       };
     } on Exception {
       copy = messages.linkedAccountsLinkFailed;

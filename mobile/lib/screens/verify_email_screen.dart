@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
@@ -133,10 +134,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),
       const SizedBox(height: 24),
-      // A link that could not be spent because the API was unreachable is
-      // still a good link, so the way out of that one is another attempt
-      // rather than asking for a replacement.
+      // A link that could not be spent because the API was unreachable, or
+      // turned the call away for its rate, is still a good link, so the way
+      // out of that one is another attempt rather than asking for a
+      // replacement.
       if (failure == AuthFailureKind.network ||
+          failure == AuthFailureKind.rateLimited ||
           failure == AuthFailureKind.unexpected)
         FilledButton(
           key: const ValueKey('verify-email-retry'),
@@ -165,8 +168,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     return switch (failure) {
       AuthFailureKind.linkInvalid => messages.verifyEmailInvalidToken,
       AuthFailureKind.linkExpired => messages.verifyEmailExpired,
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      _ => messages.verifyEmailFailed,
+      _ => authFailureCopy(messages, failure, messages.verifyEmailFailed),
     };
   }
 }

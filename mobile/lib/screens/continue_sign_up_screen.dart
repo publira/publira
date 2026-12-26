@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/auth/reader_age.dart';
@@ -217,15 +218,17 @@ class _ContinueSignUpScreenState extends State<ContinueSignUpScreen> {
             const SizedBox(height: 16),
             AutospacedText(
               switch (failure) {
-                AuthFailureKind.network => messages.errorsRpcUnavailable,
-                AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
                 AuthFailureKind.birthDateInvalid =>
                   messages.accountBirthDateInvalid,
                 AuthFailureKind.consentRequired =>
                   messages.signUpConsentChanged,
                 AuthFailureKind.providerRefused =>
                   messages.signInProviderRefused,
-                _ => messages.continueSignUpExpired,
+                _ => authFailureCopy(
+                  messages,
+                  failure,
+                  messages.continueSignUpExpired,
+                ),
               },
               key: const ValueKey('continue-sign-up-error'),
               style: TextStyle(color: error),

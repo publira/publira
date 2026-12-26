@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/identity_provider.dart';
 import 'package:publira/auth/passkey.dart';
@@ -47,7 +48,7 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
   var _runningPasskey = false;
 
   /// Why the last attempt failed, `null` while none has.
-  _Failure? _failure;
+  ScreenFailure<_Failure>? _failure;
 
   bool get _busy => _running != null || _runningPasskey;
 
@@ -111,7 +112,7 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
       _running = provider;
       _failure = null;
     });
-    _Failure? failure;
+    ScreenFailure<_Failure>? failure;
     var signedIn = false;
     try {
       final credential = await signIn.signIn(provider, _providers);
@@ -136,20 +137,24 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
           }
           return;
         }
-        failure = switch (error.kind) {
-          AuthFailureKind.providerRefused => _Failure.refused,
-          AuthFailureKind.accountSuspended => _Failure.accountSuspended,
-          AuthFailureKind.network => _Failure.network,
-          AuthFailureKind.rateLimited => _Failure.rateLimited,
-          _ => _Failure.failed,
-        };
+        failure = (
+          kind: error.kind,
+          reason: switch (error.kind) {
+            AuthFailureKind.providerRefused => _Failure.refused,
+            AuthFailureKind.accountSuspended => _Failure.accountSuspended,
+            _ => _Failure.failed,
+          },
+        );
       }
     } on ProviderSignInCancelled {
       // The reader closed the provider's sheet, which needs no word.
     } on ProviderSignInFailure {
-      failure = _Failure.unavailable;
+      failure = (
+        kind: AuthFailureKind.unexpected,
+        reason: _Failure.unavailable,
+      );
     } on Exception {
-      failure = _Failure.failed;
+      failure = (kind: AuthFailureKind.unexpected, reason: _Failure.failed);
     }
     if (!mounted) {
       return;
@@ -176,21 +181,28 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
       _runningPasskey = true;
       _failure = null;
     });
-    _Failure? failure;
+    ScreenFailure<_Failure>? failure;
     try {
       await auth.signInWithPasskey(passkeys);
     } on PasskeyCancelled {
-      failure = _Failure.passkeyCancelled;
+      failure = (
+        kind: AuthFailureKind.unexpected,
+        reason: _Failure.passkeyCancelled,
+      );
     } on AuthFailure catch (error) {
-      failure = switch (error.kind) {
-        AuthFailureKind.emailNotVerified => _Failure.emailNotVerified,
-        AuthFailureKind.accountSuspended => _Failure.accountSuspended,
-        AuthFailureKind.network => _Failure.network,
-        AuthFailureKind.rateLimited => _Failure.rateLimited,
-        _ => _Failure.passkeyFailed,
-      };
+      failure = (
+        kind: error.kind,
+        reason: switch (error.kind) {
+          AuthFailureKind.emailNotVerified => _Failure.emailNotVerified,
+          AuthFailureKind.accountSuspended => _Failure.accountSuspended,
+          _ => _Failure.passkeyFailed,
+        },
+      );
     } on Exception {
-      failure = _Failure.passkeyFailed;
+      failure = (
+        kind: AuthFailureKind.unexpected,
+        reason: _Failure.passkeyFailed,
+      );
     }
     if (!mounted) {
       return;
@@ -224,23 +236,21 @@ class _ProviderSignInButtonsState extends State<ProviderSignInButtons> {
         if (failure != null) ...[
           const SizedBox(height: 8),
           AutospacedText(
-            switch (failure) {
+            authFailureCopy(messages, failure.kind, switch (failure.reason) {
               _Failure.refused => messages.signInProviderRefused,
               _Failure.unavailable => messages.signInProviderUnavailable,
-              _Failure.network => messages.errorsRpcUnavailable,
-              _Failure.rateLimited => messages.errorsRpcRateLimited,
               _Failure.failed => messages.signInProviderFailed,
               _Failure.emailNotVerified => messages.signInEmailNotVerified,
               _Failure.accountSuspended => messages.signInAccountSuspended,
               _Failure.passkeyCancelled => messages.signInPasskeyCancelled,
               _Failure.passkeyFailed => messages.signInPasskeyFailed,
-            },
+            }),
             key: const ValueKey('provider-sign-in-error'),
             style: TextStyle(color: theme.colorScheme.error),
           ),
           // No mail lifts a suspension, so the reader is led to the people
           // who can, through the form a guest can send too.
-          if (failure == _Failure.accountSuspended &&
+          if (failure.reason == _Failure.accountSuspended &&
               ContactScope.maybeOf(context) != null) ...[
             const SizedBox(height: 8),
             OutlinedButton(
@@ -295,8 +305,6 @@ enum _Failure {
   failed,
   refused,
   unavailable,
-  network,
-  rateLimited,
   emailNotVerified,
   accountSuspended,
   passkeyCancelled,

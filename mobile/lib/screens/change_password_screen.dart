@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/signed_out_notice.dart';
 import 'package:publira/forms/password_field.dart';
@@ -299,10 +300,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
     return switch (failure) {
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
       AuthFailureKind.wrongPassword => messages.stepConfirmationWrongPassword,
-      _ => messages.changePasswordFailed,
+      _ => authFailureCopy(messages, failure, messages.changePasswordFailed),
     };
   }
 }

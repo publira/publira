@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/forms/email_input.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -172,10 +173,6 @@ class _ResendVerificationScreenState extends State<ResendVerificationScreen> {
   }
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
-    return switch (failure) {
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-      _ => messages.authResendFailed,
-    };
+    return authFailureCopy(messages, failure, messages.authResendFailed);
   }
 }

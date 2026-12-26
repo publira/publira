@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/reader_age.dart';
 import 'package:publira/auth/sign_up_requirements.dart';
@@ -338,12 +339,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
     return switch (failure) {
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
       AuthFailureKind.emailRefused => messages.authEmailRefused,
       AuthFailureKind.emailDisposableDomain =>
         messages.authEmailDisposableDomain,
-      _ => messages.signUpFailed,
+      _ => authFailureCopy(messages, failure, messages.signUpFailed),
     };
   }
 }
@@ -452,11 +451,7 @@ class _SignUpPendingState extends State<_SignUpPending> {
   }
 
   String _resendFailureCopy(AppMessages messages, AuthFailureKind failure) {
-    return switch (failure) {
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-      _ => messages.authResendFailed,
-    };
+    return authFailureCopy(messages, failure, messages.authResendFailed);
   }
 }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/email_change.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -135,11 +136,12 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
         style: TextStyle(color: Theme.of(context).colorScheme.error),
       ),
       const SizedBox(height: 24),
-      // A link that could not be spent because the API was unreachable is
-      // still a good link, so the way out of that one is another attempt. A
-      // dead one leads to the account screen, where the change is asked for
-      // again.
+      // A link that could not be spent because the API was unreachable, or
+      // turned the call away for its rate, is still a good link, so the way
+      // out of that one is another attempt. A dead one leads to the account
+      // screen, where the change is asked for again.
       if (failure == AuthFailureKind.network ||
+          failure == AuthFailureKind.rateLimited ||
           failure == AuthFailureKind.unexpected)
         FilledButton(
           key: const ValueKey('confirm-email-retry'),
@@ -161,8 +163,7 @@ class _ConfirmEmailScreenState extends State<ConfirmEmailScreen> {
     return switch (failure) {
       AuthFailureKind.linkInvalid => messages.confirmEmailInvalidToken,
       AuthFailureKind.linkExpired => messages.confirmEmailExpired,
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      _ => messages.confirmEmailFailed,
+      _ => authFailureCopy(messages, failure, messages.confirmEmailFailed),
     };
   }
 }

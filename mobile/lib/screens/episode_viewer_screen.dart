@@ -638,18 +638,20 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         if (snapshot.hasError) {
           return _shell(
             title: messages.viewerTitle,
-            body: _ViewerMessage(
+            body: CatalogMessage(
               key: const ValueKey('episode-viewer-error'),
-              message: _errorCopy(messages, snapshot.error),
-              action: RetryHold(
-                key: ObjectKey(snapshot.error),
-                wait: failureRetryAfter(snapshot.error),
-                builder: (context, held) => FilledButton(
-                  style: filledButtonOnBlack,
-                  onPressed: held ? null : _reload,
-                  child: AutospacedText(messages.commonRetry),
-                ),
+              message: catalogFailureCopy(
+                messages,
+                snapshot.error,
+                messages.viewerLoadFailed,
+                notSaved: messages.viewerOfflineNotSaved,
+                saveExpired: messages.viewerSaveExpired,
               ),
+              color: Colors.white,
+              actionStyle: filledButtonOnBlack,
+              actionLabel: messages.commonRetry,
+              onAction: _reload,
+              failure: snapshot.error,
             ),
           );
         }
@@ -657,15 +659,13 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         if (open == null) {
           return _shell(
             title: messages.viewerTitle,
-            body: _ViewerMessage(
+            body: CatalogMessage(
               key: const ValueKey('episode-not-found'),
               message: messages.viewerNotFound(id: widget.episodeId),
-              action: FilledButton(
-                onPressed: () => context.goInTab(
-                  AppRoutes.seriesDetailPath(widget.seriesId),
-                ),
-                child: AutospacedText(messages.viewerBackToSeries),
-              ),
+              color: Colors.white,
+              actionLabel: messages.viewerBackToSeries,
+              onAction: () =>
+                  context.goInTab(AppRoutes.seriesDetailPath(widget.seriesId)),
             ),
           );
         }
@@ -716,9 +716,10 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
       );
     }
     if (detail.images.isEmpty) {
-      return _ViewerMessage(
+      return CatalogMessage(
         key: const ValueKey('episode-empty'),
         message: messages.viewerNoPages,
+        color: Colors.white,
       );
     }
     final next = detail.nextEpisode;
@@ -1351,52 +1352,6 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         actions: [?share],
       ),
       body: body,
-    );
-  }
-
-  String _errorCopy(AppMessages messages, Object? error) {
-    if (error is! CatalogFailure) {
-      return messages.viewerLoadFailed;
-    }
-    return switch (error.kind) {
-      CatalogFailureKind.network => messages.errorsRpcUnavailable,
-      CatalogFailureKind.notSaved => messages.viewerOfflineNotSaved,
-      CatalogFailureKind.saveExpired => messages.viewerSaveExpired,
-      CatalogFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
-      CatalogFailureKind.rateLimited => messages.errorsRpcRateLimited,
-      CatalogFailureKind.unexpected => messages.viewerLoadFailed,
-    };
-  }
-}
-
-class _ViewerMessage extends StatelessWidget {
-  const _ViewerMessage({super.key, required this.message, this.action});
-
-  final String message;
-
-  /// The one thing the reader can do about [message], if there is one.
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AutospacedText(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white),
-            ),
-            if (action case final action?) ...[
-              const SizedBox(height: 16),
-              action,
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

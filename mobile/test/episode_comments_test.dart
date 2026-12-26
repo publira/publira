@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/app.dart';
 import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_session.dart';
+import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/comments/comment_failure.dart';
 import 'package:publira/models/episode_comment.dart';
 import 'package:publira/router.dart';
@@ -514,6 +515,35 @@ void main() {
   testWidgets('holds the retry of a rate-limited list back', (tester) async {
     comments.listFailure = const CommentFailure(
       CommentFailureKind.rateLimited,
+      retryAfter: rateLimitWait,
+    );
+    await pumpComments(tester);
+    final retry = find.byKey(const ValueKey('episode-comments-error-retry'));
+    await pumpUntilFound(tester, retry);
+
+    expect(find.text(rateLimitCopy), findsOneWidget);
+    await expectHeldForRateLimit(tester, retry);
+  });
+
+  testWidgets('an episode that is not saved reads as offline', (tester) async {
+    catalog.episodeError = const CatalogFailure(CatalogFailureKind.notSaved);
+    await pumpComments(tester);
+
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('episode-comments-error')),
+    );
+    expect(
+      find.text('Could not connect to the server. Please try again later.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('holds the retry of a rate-limited episode read back', (
+    tester,
+  ) async {
+    catalog.episodeError = const CatalogFailure(
+      CatalogFailureKind.rateLimited,
       retryAfter: rateLimitWait,
     );
     await pumpComments(tester);
