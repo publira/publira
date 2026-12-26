@@ -1,4 +1,3 @@
-import type { Locale } from "@publira/i18n";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 
@@ -8,30 +7,12 @@ import {
   withPublicSessionReauth,
 } from "#lib/auth-session";
 import { openMyDataExport } from "#lib/data-export";
+import { attachmentResponse, downloadLocale } from "#lib/download";
 import { settingsNoticePath } from "#lib/settings-notice";
 import type { SettingsScreen } from "#lib/settings-notice";
-import { getTenantDefaultLocale, getTenantSupportedLocales } from "#lib/tenant";
 
 /** The section the download is linked from, and where a reader returns to. */
 const SETTINGS_PATH = "/settings" satisfies SettingsScreen;
-
-/**
- * The language the settings screen linked from, named in the `locale` query. A
- * value the tenant does not offer, or none at all, is the tenant's default
- * language.
- */
-const downloadLocale = async (
-  request: Request,
-  tenantId: string
-): Promise<Locale> => {
-  const requested = new URL(request.url).searchParams.get("locale");
-  const supportedLocales = await getTenantSupportedLocales(tenantId);
-
-  return (
-    supportedLocales.find((locale) => locale === requested) ??
-    getTenantDefaultLocale(tenantId)
-  );
-};
 
 /**
  * The signed-in reader's archive of their data, streamed from the API to the
@@ -81,11 +62,8 @@ export const GET = async (
     );
   }
 
-  return new NextResponse(archive, {
-    headers: {
-      "Cache-Control": "private, no-store",
-      "Content-Disposition": 'attachment; filename="data-export.zip"',
-      "Content-Type": "application/zip",
-    },
+  return attachmentResponse(archive, {
+    contentType: "application/zip",
+    fileName: "data-export.zip",
   });
 };
