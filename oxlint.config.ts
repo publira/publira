@@ -151,9 +151,6 @@ export default defineConfig({
        * Listed per file, not per package, so a new file in these packages is
        * still covered. Adding a path is a deliberate decision and needs the
        * reason recorded here; "Temporal was inconvenient" is not one.
-       *
-       * `packages/web-session/src/index.ts` also parses an RFC3339 expiry with
-       * `Date.parse`, which is not a boundary and should move to Temporal.
        * See the coding-standards skill, "Date and time".
        */
       files: [

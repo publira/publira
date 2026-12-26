@@ -30,9 +30,8 @@ const PLATFORM = { purpose: "platform-session" } as const;
 
 // Fixed points rather than an offset from the host clock: the JWE carries the
 // expiry as an opaque string, and `isSessionExpired` takes `now` explicitly.
-// NOW_MS is 2027-01-15T08:00:00.000Z in epoch milliseconds.
-const NOW_MS = 1_800_000_000_000;
 const AT_NOW = "2027-01-15T08:00:00.000Z";
+const NOW = Temporal.Instant.from(AT_NOW);
 const PAST = "2027-01-15T07:59:59.000Z";
 const FUTURE = "2027-01-15T08:01:00.000Z";
 
@@ -257,16 +256,25 @@ describe("web-session", () => {
   });
 
   it("detects expired sessions", () => {
-    expect(isSessionExpired(PAST, NOW_MS)).toBe(true);
-    expect(isSessionExpired(FUTURE, NOW_MS)).toBe(false);
+    expect(isSessionExpired(PAST, NOW)).toBe(true);
+    expect(isSessionExpired(FUTURE, NOW)).toBe(false);
+  });
+
+  it("reads an expiry with an offset as the instant it names", () => {
+    expect(isSessionExpired("2027-01-15T16:59:59+09:00", NOW)).toBe(true);
+    expect(isSessionExpired("2027-01-15T03:00:01-05:00", NOW)).toBe(false);
   });
 
   it("treats a session as expired at the instant it ends", () => {
-    expect(isSessionExpired(AT_NOW, NOW_MS)).toBe(true);
+    expect(isSessionExpired(AT_NOW, NOW)).toBe(true);
   });
 
   it("treats an expiry it cannot read as expired", () => {
-    expect(isSessionExpired("next month", NOW_MS)).toBe(true);
+    expect(isSessionExpired("next month", NOW)).toBe(true);
+  });
+
+  it("treats a date-time without an offset as expired, however far ahead", () => {
+    expect(isSessionExpired("2099-01-15T08:00:00", NOW)).toBe(true);
   });
 
   describe("resolveAuthSecret", () => {
