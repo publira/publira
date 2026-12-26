@@ -3,11 +3,18 @@ import { describe, it } from "vitest";
 
 import { designTokens } from "./design-tokens.ts";
 import { dynamicSegmentName } from "./dynamic-segment-name.ts";
+import { englishTestLabel } from "./english-test-label.ts";
+import { envName } from "./env-name.ts";
 import { layoutName } from "./layout-name.ts";
+import { noDerivedRpcMessage } from "./no-derived-rpc-message.ts";
 import { noInstantFalse } from "./no-instant-false.ts";
 import { noJsxSvg } from "./no-jsx-svg.ts";
+import { noNativeDrag } from "./no-native-drag.ts";
+import { noPackageInternals } from "./no-package-internals.ts";
 import { noPrivateCacheProfile } from "./no-private-cache-profile.ts";
+import { noTemplateImport } from "./no-template-import.ts";
 import { noThrowInUseCache } from "./no-throw-in-use-cache.ts";
+import { stableImportName } from "./stable-import-name.ts";
 
 RuleTester.describe = describe;
 
@@ -306,6 +313,126 @@ const read = async () => { "use cache"; return redirect("/"); };`,
         code: "export default null;",
         filename: "/repo/apps/web/app/[creator_public_id]/_lib/read.ts",
       },
+    ],
+  });
+
+  tester.run("env-name", envName, {
+    invalid: [
+      {
+        code: 'const base = process.env.BASE_REF ?? "main";',
+        errors: [{ data: { name: "BASE_REF" }, messageId: "name" }],
+      },
+      {
+        code: 'const url = process.env["REDIS_URL"];',
+        errors: [{ data: { name: "REDIS_URL" }, messageId: "name" }],
+      },
+      {
+        code: "const { AUTH_SECRET, PUBLIRA_DB_URL } = process.env;",
+        errors: [{ data: { name: "AUTH_SECRET" }, messageId: "name" }],
+      },
+    ],
+    valid: [
+      "const url = process.env.PUBLIRA_GRPC_URL;",
+      "const isCi = process.env.CI || process.env.GITHUB_ACTIONS;",
+      "const { NODE_ENV } = process.env;",
+      "const value = process.env[name];",
+      "const value = settings.env.BASE_REF;",
+    ],
+  });
+
+  tester.run("no-package-internals", noPackageInternals, {
+    invalid: [
+      'import { workUnitAsyncStorage } from "next/dist/server/app-render/work-unit-async-storage.external";',
+      'export { x } from "@base-ui/react/dist/x";',
+      'export * from "lib/dist/x";',
+      'const x = await import("lib/dist/x");',
+      'type X = import("lib/dist/x").X;',
+    ].map((code) => ({ code, errors: [{ messageId: "internal" }] })),
+    valid: [
+      'import { notFound } from "next/navigation";',
+      'import { x } from "./dist/x";',
+      'import { x } from "../../dist/x";',
+      'import { x } from "#lib/dist/x";',
+      'import distance from "lib/distance/x";',
+    ],
+  });
+
+  tester.run("stable-import-name", stableImportName, {
+    invalid: [
+      {
+        code: 'import { unstable_rethrow } from "next/navigation";',
+        errors: [
+          {
+            data: { name: "unstable_rethrow", stable: "rethrow" },
+            messageId: "unstable",
+          },
+        ],
+      },
+    ],
+    valid: [
+      'import { unstable_rethrow as rethrow } from "next/navigation";',
+      'import { notFound } from "next/navigation";',
+    ],
+  });
+
+  tester.run("no-derived-rpc-message", noDerivedRpcMessage, {
+    invalid: [
+      `type Raw = Awaited<ReturnType<PlatformApiClient["tenants"]["listTenants"]>>["tenants"][number];`,
+      `type Raw = Awaited<ReturnType<typeof apiClient.tenants.listTenants>>["tenants"];`,
+      `type Raw = Awaited<ReturnType<(typeof apiClient.tenants)["listTenants"]>>["tenants"];`,
+    ].map((code) => ({ code, errors: [{ messageId: "derived" }] })),
+    valid: [
+      'type Raw = Pick<Tenant, "domain" | "name">;',
+      "type Response = Awaited<ReturnType<typeof apiClient.tenants.listTenants>>;",
+      'type Row = Awaited<ReturnType<typeof listTenants>>["tenants"];',
+    ],
+  });
+
+  tester.run("no-template-import", noTemplateImport, {
+    invalid: [
+      {
+        code: `const load = (locale) => import(\`./locales/\${locale}.json\`);`,
+        errors: [{ messageId: "template" }],
+      },
+    ],
+    valid: [
+      'const load = () => import("./locales/en.json");',
+      "const load = () => import(`./locales/en.json`);",
+    ],
+  });
+
+  tester.run("no-native-drag", noNativeDrag, {
+    invalid: [
+      {
+        code: "<li draggable onDragStart={start} />;",
+        errors: [
+          { data: { name: "draggable" }, messageId: "drag" },
+          { data: { name: "onDragStart" }, messageId: "drag" },
+        ],
+      },
+      {
+        code: "<li draggable={canMove} />;",
+        errors: [{ messageId: "drag" }],
+      },
+    ],
+    valid: [
+      "<img draggable={false} />;",
+      "<div onDragOver={over} onDrop={drop} />;",
+    ],
+  });
+
+  tester.run("english-test-label", englishTestLabel, {
+    invalid: [
+      'describe("検索", () => {});',
+      'it("保存できる", () => {});',
+      'test.describe("설정", () => {});',
+      'it.each([1, 2])("%iページ", () => {});',
+      `test(\`\${name}を保存\`, () => {});`,
+    ].map((code) => ({ code, errors: [{ messageId: "label" }] })),
+    valid: [
+      'it("trims full-width spaces", () => { expect(trim("　検索")).toBe("検索"); });',
+      'const label = translate("検索");',
+      'pattern.test("検索");',
     ],
   });
 });

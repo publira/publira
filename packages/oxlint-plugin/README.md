@@ -13,8 +13,15 @@ The repository's own oxlint rules. The root `oxlint.config.ts` loads `src/index.
 | `publira/no-private-cache-profile` | `cacheLife` with a named profile inside a `"use cache: private"` function | Everywhere |
 | `publira/layout-name` | A default export not named after the segment or route group | A `layout.tsx` under an app's `app/`, except one in a dynamic segment below a static one |
 | `publira/dynamic-segment-name` | A segment named `[<resource>_public_id]` | A page, layout, or route under an app's `app/` |
+| `publira/no-native-drag` | `onDragStart`, and `draggable` with any value but `{false}` | Everywhere |
+| `publira/no-derived-rpc-message` | A member taken out of `Awaited<ReturnType<…>>` of an API client's method | Everywhere |
+| `publira/no-template-import` | An `import()` path that is a template string with a placeholder | Everywhere |
+| `publira/env-name` | A name written at `process.env` that is neither `PUBLIRA_*` nor listed in the rule as one an outside program looks up. A name held in a constant is not seen | Everywhere |
+| `publira/no-package-internals` | Any import or re-export of a module under a package's `dist/` | Everywhere, except the paths an `oxlint.config.ts` override lists with their reasons |
+| `publira/stable-import-name` | An `unstable_` API imported without renaming it to its stable name | Everywhere |
+| `publira/english-test-label` | Japanese, Chinese, or Korean text in the label of a `describe`, `it`, or `test` call | Everywhere |
 
-Why each rule exists is in the section of [`apps/AGENTS.md`](../../apps/AGENTS.md) that states the convention.
+Why each rule exists is in the section of [`AGENTS.md`](../../AGENTS.md) or [`apps/AGENTS.md`](../../apps/AGENTS.md), or in the `coding-standards` skill, that states the convention.
 
 ## Development
 

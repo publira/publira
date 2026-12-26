@@ -11,21 +11,35 @@ import { definePlugin } from "@oxlint/plugins";
 
 import { designTokens } from "./design-tokens.ts";
 import { dynamicSegmentName } from "./dynamic-segment-name.ts";
+import { englishTestLabel } from "./english-test-label.ts";
+import { envName } from "./env-name.ts";
 import { layoutName } from "./layout-name.ts";
+import { noDerivedRpcMessage } from "./no-derived-rpc-message.ts";
 import { noInstantFalse } from "./no-instant-false.ts";
 import { noJsxSvg } from "./no-jsx-svg.ts";
+import { noNativeDrag } from "./no-native-drag.ts";
+import { noPackageInternals } from "./no-package-internals.ts";
 import { noPrivateCacheProfile } from "./no-private-cache-profile.ts";
+import { noTemplateImport } from "./no-template-import.ts";
 import { noThrowInUseCache } from "./no-throw-in-use-cache.ts";
+import { stableImportName } from "./stable-import-name.ts";
 
 export default definePlugin({
   meta: { name: "publira" },
   rules: {
     "design-tokens": designTokens,
     "dynamic-segment-name": dynamicSegmentName,
+    "english-test-label": englishTestLabel,
+    "env-name": envName,
     "layout-name": layoutName,
+    "no-derived-rpc-message": noDerivedRpcMessage,
     "no-instant-false": noInstantFalse,
     "no-jsx-svg": noJsxSvg,
+    "no-native-drag": noNativeDrag,
+    "no-package-internals": noPackageInternals,
     "no-private-cache-profile": noPrivateCacheProfile,
+    "no-template-import": noTemplateImport,
     "no-throw-in-use-cache": noThrowInUseCache,
+    "stable-import-name": stableImportName,
   },
 });
