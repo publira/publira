@@ -302,16 +302,17 @@ func TestDBReaderIconPresetUploadRefusesPastTheLimit(t *testing.T) {
 
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "RILTENANT01", "reader-icon-preset-limit.example.com", "Limit", "RILADMIN001", "admin@reader-icon-preset-limit.example.com")
+	icon, err := usericon.Build(context.Background(), nil, usericon.Upload{Data: brandingSourcePNG(t, 128, 128), ContentType: "image/png"})
+	if err != nil {
+		t.Fatalf("usericon.Build: %v", err)
+	}
 	for range maxReaderIconPresets {
-		if _, err := usericon.StorePreset(context.Background(), dbmodels.New(env.PG.DB), &testStorageProvider{}, tenant.Tenant.ID, tenant.Tenant.PublicID, usericon.Upload{
-			Data:        brandingSourcePNG(t, 128, 128),
-			ContentType: "image/png",
-		}); err != nil {
+		if _, err := usericon.StorePreset(context.Background(), dbmodels.New(env.PG.DB), &testStorageProvider{}, tenant.Tenant.ID, tenant.Tenant.PublicID, icon); err != nil {
 			t.Fatalf("usericon.StorePreset: %v", err)
 		}
 	}
 
-	_, err := env.tenantSettingsClient().UploadReaderIconPreset(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UploadReaderIconPresetRequest{
+	_, err = env.tenantSettingsClient().UploadReaderIconPreset(testutil.WithBearer(context.Background(), tenant.token()), &publiraadminv1.UploadReaderIconPresetRequest{
 		Tenant:          tenant.tenantContext(),
 		IconData:        brandingSourcePNG(t, 128, 128),
 		IconContentType: "image/png",

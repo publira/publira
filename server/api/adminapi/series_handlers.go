@@ -538,7 +538,7 @@ func (s *adminServer) CreateSeries(
 	if err := validateBundleDiscountPercent(req.BundleDiscountPercent); err != nil {
 		return nil, err
 	}
-	eyeCatchVariants, err := s.eyeCatchVariants(req.EyeCatchImageData, req.EyeCatchImageContentType)
+	eyeCatchVariants, err := s.eyeCatchVariants(ctx, tenant.ID, req.EyeCatchImageData, req.EyeCatchImageContentType)
 	if err != nil {
 		return nil, err
 	}
@@ -789,7 +789,7 @@ func (s *adminServer) UpdateSeries(
 	if err != nil {
 		return nil, err
 	}
-	eyeCatchVariants, err := s.eyeCatchVariants(req.EyeCatchImageData, req.EyeCatchImageContentType)
+	eyeCatchVariants, err := s.eyeCatchVariants(ctx, tenant.ID, req.EyeCatchImageData, req.EyeCatchImageContentType)
 	if err != nil {
 		return nil, err
 	}

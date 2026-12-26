@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"errors"
 	"image"
 	"image/png"
 	"slices"
@@ -15,12 +16,15 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/imageprocessor/imageprocessortest"
+	"github.com/publira/publira/server/internal/ownerimages"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/testutil"
+	"github.com/publira/publira/server/internal/usericon"
 )
 
 // iconStore keeps every object an icon upload stores.
@@ -387,5 +391,58 @@ func TestDBListEpisodeCommentsCarriesTheAuthorsIcon(t *testing.T) {
 		if len(comment.AuthorIconImageVariants) != 0 {
 			t.Fatalf("comment %s author icon after the removal = %v, want none", comment.PublicId, comment.AuthorIconImageVariants)
 		}
+	}
+}
+
+// With the image processing service configured, a reader's icon is stored as the
+// service made it. A failure of the service leaves the icon the reader has and
+// says nothing of itself, and a policy that takes no upload asks for no icon.
+func TestDBUploadMyIconIsMadeByTheImageProcessingService(t *testing.T) {
+	t.Parallel()
+
+	stub, url := imageprocessortest.StartStub(t, 400, 300)
+	store := &iconStore{}
+	env := newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, db *sql.DB) {
+		api.storage = store
+		api.imageProcessor = ownerimages.NewProcessor(url)
+		api.reval = recordingRequester(t, db)
+	})
+	tenant := env.seedTenant(t, "ICONTENANT", "icon.example.com", "Icon Tenant")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "ICONREADER", "icon-reader@example.com", "Icon Reader")
+	upload := func(crop *publirattypesv1.ImageCropRect) (*publirattypesv1.User, error) {
+		return env.uploadMyIcon(t, tenant, reader, &publirav1.UploadMyIconRequest{IconData: iconPNG(t, 8, 8), IconContentType: "image/png", IconCrop: crop})
+	}
+
+	uploaded, err := upload(nil)
+	if err != nil {
+		t.Fatalf("UploadMyIcon: %v", err)
+	}
+	first := iconURL(t, uploaded.IconImageVariants)
+	if variant := uploaded.IconImageVariants[0]; variant.Width != imageprocessortest.StubSize || variant.FileSizeBytes != int64(len(imageprocessortest.StubImage)) {
+		t.Fatalf("icon variant = %v, want the one the service made", variant)
+	}
+
+	_, err = upload(&publirattypesv1.ImageCropRect{X: 201, Width: 200, Height: 200})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("a crop past the image = %v, want invalid_argument", err)
+	}
+	assertPublicBadRequestField(t, err, "icon_crop")
+
+	stub.Fail(nil, connect.NewError(connect.CodeInternal, "the codec panicked"))
+	_, err = upload(nil)
+	if connectErr, ok := errors.AsType[*connect.Error](err); !ok || connectErr.Code() != connect.CodeInternal || strings.Contains(connectErr.Message(), "codec") {
+		t.Fatalf("UploadMyIcon while the service fails = %v, want internal without its text", err)
+	}
+	if me := env.getMe(t, tenant, reader); iconURL(t, me.IconImageVariants) != first || len(store.objectKeys()) != 1 {
+		t.Fatalf("icon = %v of %d objects after a failure, want the one before it", me.IconImageVariants, len(store.objectKeys()))
+	}
+
+	env.setReaderIconPolicy(t, tenant.ID, usericon.PolicyPreset)
+	before, _ := stub.Requests()
+	if _, err := upload(nil); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("UploadMyIcon under the preset policy = %v, want failed_precondition", err)
+	}
+	if after, _ := stub.Requests(); after != before {
+		t.Fatal("an icon the policy does not allow was asked of the service")
 	}
 }

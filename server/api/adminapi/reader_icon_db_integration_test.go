@@ -44,12 +44,16 @@ func newReaderIconDBEnv(t *testing.T) *adminDBEnv {
 func (e *adminDBEnv) seedReaderIcon(t *testing.T, tenant testutil.Tenant, reader testutil.TenantUser) string {
 	t.Helper()
 
+	icon, err := usericon.Build(context.Background(), nil, usericon.Upload{Data: brandingSourcePNG(t, 300, 300), ContentType: "image/png"})
+	if err != nil {
+		t.Fatalf("usericon.Build: %v", err)
+	}
 	imageID, err := usericon.Set(context.Background(), dbmodels.New(e.PG.DB), &testStorageProvider{}, usericon.Account{
 		TenantID:       tenant.ID,
 		TenantPublicID: tenant.PublicID,
 		UserID:         reader.ID,
 		UserPublicID:   reader.PublicID,
-	}, usericon.Upload{Data: brandingSourcePNG(t, 300, 300), ContentType: "image/png"})
+	}, icon)
 	if err != nil {
 		t.Fatalf("usericon.Set: %v", err)
 	}

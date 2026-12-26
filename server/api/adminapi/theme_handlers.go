@@ -664,9 +664,9 @@ func (s *adminServer) UploadTenantIcon(
 		return nil, err
 	}
 
-	variant, err := imageproc.BuildIcon(req.IconData, req.IconContentType)
+	variant, err := s.imageProcessor.Icon(ctx, req.IconData, req.IconContentType)
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "icon_data")
+		return nil, s.uploadedImageError(ctx, err, tenant.ID, "icon_data")
 	}
 
 	theme, err := s.applyTenantBrandingImage(ctx, tenant, session, tenantIconImage, &variant)
@@ -711,9 +711,9 @@ func (s *adminServer) UploadTenantLogo(
 		return nil, err
 	}
 
-	variant, err := imageproc.BuildLogo(req.LogoData, req.LogoContentType)
+	variant, err := s.imageProcessor.Logo(ctx, req.LogoData, req.LogoContentType)
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "logo_data")
+		return nil, s.uploadedImageError(ctx, err, tenant.ID, "logo_data")
 	}
 
 	theme, err := s.applyTenantBrandingImage(ctx, tenant, session, tenantLogoImage, &variant)
@@ -758,9 +758,9 @@ func (s *adminServer) UploadTenantSignInImage(
 		return nil, err
 	}
 
-	variant, err := imageproc.BuildSignInImage(req.ImageData, req.ImageContentType)
+	variant, err := s.imageProcessor.SignInImage(ctx, req.ImageData, req.ImageContentType)
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "image_data")
+		return nil, s.uploadedImageError(ctx, err, tenant.ID, "image_data")
 	}
 
 	theme, err := s.applyTenantBrandingImage(ctx, tenant, session, tenantSignInImage, &variant)

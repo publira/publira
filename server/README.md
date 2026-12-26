@@ -455,7 +455,7 @@ Building requires libvips. For the details, see [cmd/publira/README.md](cmd/publ
 
 ### Converting through the image processing service
 
-`PUBLIRA_IMAGE_PROCESSOR_URL` is the address of the [image processing service](../image-server/README.md#the-service), such as `http://image-processor:8090`. With it, a miss of the conversion cache reads the original from the object store and has the service convert it, and nothing on this path goes through Manael. A miss for an episode preview has the service render it in the same way, and an episode page that is uploaded, imported, or put in place of another has [its renditions made there](#the-renditions-of-an-episode-page). Unset, images are converted through Manael, and previews and page renditions made by `imageproc`, in this process. A value that is not an absolute `http` or `https` URL, or that carries credentials, a query, or a fragment, stops `publira server` at startup. The renditions of every other upload, such as an eye catch or an icon, are made in this process either way.
+`PUBLIRA_IMAGE_PROCESSOR_URL` is the address of the [image processing service](../image-server/README.md#the-service), such as `http://image-processor:8090`. With it, a miss of the conversion cache reads the original from the object store and has the service convert it, and nothing on this path goes through Manael. A miss for an episode preview has the service render it in the same way, and an uploaded image, whether an episode page, an eye catch, or an icon, has [its renditions made there](#the-renditions-of-an-upload). Unset, images are converted through Manael, and previews and renditions made by `imageproc`, in this process. A value that is not an absolute `http` or `https` URL, or that carries credentials, a query, or a fragment, stops `publira server` at startup.
 
 Everything else about delivery stays in `publira server` and is the same on both paths: who may read an image, the formats, `w` / `h` / `q`, the cache, and the encryption. The two make different bytes of one image, so each keeps cache entries of its own.
 
@@ -476,19 +476,19 @@ An animated GIF or PNG is not a failure: it is delivered as it is stored, and ca
 
 An episode preview is never answered with the page as it is stored, which its reader may not be allowed to open. Where the table names the original, a preview is answered `503` when the service is unreachable, overloaded, stopping, or too slow, or fails, and `500` when it refuses the page, both `no-store`.
 
-#### The renditions of an episode page
+#### The renditions of an upload
 
-A page is stored in the same sizes and formats whichever process makes them, and the images can differ as [Differences from what an upload is stored as today](../image-server/README.md#differences-from-what-an-upload-is-stored-as-today) lists. Every upload stores its pages under object keys of their own, so what is stored or cached of a page made one way is never answered for a page made the other way. `publira server` keeps deciding who may upload, and stores the renditions.
+An image is stored in the same sizes and formats whichever process makes them, and the images can differ as [Differences from what an upload is stored as today](../image-server/README.md#differences-from-what-an-upload-is-stored-as-today) lists. Every upload is stored under object keys of its own, so what is stored or cached of an image made one way is never answered for an image made the other way. `publira server` keeps deciding who may upload, which aspects and sizes are made and what an upload has to measure (`imageproc.Plan`), and stores the renditions.
 
-An upload sends its pages one after another, and one process has at most 4 pages with the service at once, whatever number of uploads they are from; the others wait. A page may take 30 seconds.
+An episode page takes one request to the service. Every other image, meaning an eye catch, a campaign banner, an icon, a logo, a brand mark, or a sign-in image, takes two: one that reads its format and size, which `publira server` checks and plans the renditions from, and one that makes them. A request may take 30 seconds. An upload of episode pages sends them one after another, and one process has at most 4 pages with the service at once, whatever number of uploads they are from. The admin API and the public API each have at most 4 requests about other images with it beside those. The others wait.
 
 | Failure | Answer |
 | --- | --- |
-| The page is malformed, in a format or with a feature the service does not take, or past a limit | `invalid_argument`, naming the page |
-| The service cannot be reached, is overloaded, or is stopping | The page is sent again for about 15 seconds, and then `internal` |
-| The service fails, is too slow, or is lost while it holds the page | `internal` |
+| The image is malformed, in a format or with a feature the service does not take, or past a limit | `invalid_argument`, naming the page or the field |
+| The service cannot be reached, is overloaded, or is stopping | The request is sent again, for about 15 seconds for an episode page and about 4 for any other image, and then `internal` |
+| The service fails, is too slow, or is lost while it holds the image | `internal` |
 
-The pages an upload stored before the one that failed stay stored. Nothing falls back to `imageproc`.
+The pages an upload stored before the one that failed stay stored. A failure on any other image stores nothing, and the image it was to replace stays. Nothing falls back to `imageproc`.
 
 ## Platform Console URL
 

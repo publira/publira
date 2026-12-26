@@ -18,6 +18,7 @@ import (
 	"connectrpc.com/connect/v2/connectproto"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
+	"github.com/publira/publira/server/internal/imageproc"
 	publiraimagev1 "github.com/publira/publira/server/internal/proto/gen/publira/image/v1"
 	publiraimagev1connect "github.com/publira/publira/server/internal/proto/gen/publira/image/v1/publiraimagev1connect"
 	"github.com/publira/publira/server/internal/tracing"
@@ -172,11 +173,84 @@ func (c *Client) GeneratePageVariants(ctx context.Context, page []byte, contentT
 	if err != nil {
 		return nil, classify(err)
 	}
-	if len(response.GetVariants()) == 0 {
+	return variantsOf(response.GetVariants())
+}
+
+// Inspect asks the service for what the header of image, an upload, says of it.
+// Its errors are those of [Client.Convert].
+func (c *Client) Inspect(ctx context.Context, image []byte, contentType string) (imageproc.Header, error) {
+	response, err := c.variants.InspectImage(ctx, &publiraimagev1.InspectImageRequest{Image: image, ContentType: contentType})
+	if err != nil {
+		return imageproc.Header{}, classify(err)
+	}
+	if response.GetContentType() == "" || response.GetWidth() == 0 || response.GetHeight() == 0 {
+		return imageproc.Header{}, errors.New("the image processing service answered without the format or the size of the image")
+	}
+	return imageproc.Header{
+		ContentType: response.GetContentType(),
+		Width:       int(response.GetWidth()),
+		Height:      int(response.GetHeight()),
+	}, nil
+}
+
+// Crop asks the service for the images plan makes of image, an upload, one for
+// each of its shapes and in their order. Its errors are those of
+// [Client.Convert].
+func (c *Client) Crop(ctx context.Context, image []byte, contentType string, plan imageproc.Plan) ([]Variant, error) {
+	request := &publiraimagev1.CropImageRequest{Image: image, ContentType: contentType}
+	if crop := plan.Crop; crop != nil {
+		request.Crop = &publiraimagev1.CropRect{
+			X:      uint32(crop.X),
+			Y:      uint32(crop.Y),
+			Width:  uint32(crop.Width),
+			Height: uint32(crop.Height),
+		}
+	}
+	for _, shape := range plan.Shapes {
+		request.Shapes = append(request.Shapes, &publiraimagev1.VariantShape{
+			AspectWidth:  uint32(shape.AspectWidth),
+			AspectHeight: uint32(shape.AspectHeight),
+			MaxWidth:     uint32(shape.MaxWidth),
+			MaxHeight:    uint32(shape.MaxHeight),
+			Format:       variantFormat(shape.ContentType),
+		})
+	}
+	response, err := c.variants.CropImage(ctx, request)
+	if err != nil {
+		return nil, classify(err)
+	}
+	variants, err := variantsOf(response.GetVariants())
+	if err != nil {
+		return nil, err
+	}
+	if len(variants) != len(plan.Shapes) {
+		return nil, fmt.Errorf("the image processing service answered with %d variants of %d", len(variants), len(plan.Shapes))
+	}
+	for i, shape := range plan.Shapes {
+		if variants[i].ContentType != shape.ContentType {
+			return nil, fmt.Errorf("the image processing service answered with a variant in %q for one in %q", variants[i].ContentType, shape.ContentType)
+		}
+	}
+	return variants, nil
+}
+
+func variantFormat(contentType string) publiraimagev1.VariantFormat {
+	switch contentType {
+	case "image/jpeg":
+		return publiraimagev1.VariantFormat_VARIANT_FORMAT_JPEG
+	case "image/png":
+		return publiraimagev1.VariantFormat_VARIANT_FORMAT_PNG
+	default:
+		return publiraimagev1.VariantFormat_VARIANT_FORMAT_UNSPECIFIED
+	}
+}
+
+func variantsOf(answers []*publiraimagev1.ImageVariant) ([]Variant, error) {
+	if len(answers) == 0 {
 		return nil, errNoImage
 	}
-	variants := make([]Variant, 0, len(response.GetVariants()))
-	for _, answer := range response.GetVariants() {
+	variants := make([]Variant, 0, len(answers))
+	for _, answer := range answers {
 		variant, err := variantOf(answer)
 		if err != nil {
 			return nil, err

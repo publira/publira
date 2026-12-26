@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/imageprocessor"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -122,7 +123,7 @@ func mapLabelAscRows(rows []dbmodels.ListLabelsByTenantAscRow) []labelPageRow {
 // no image. A nil crop takes it from the centre of the upload; a crop takes it
 // from the named rectangle instead, and the square is then fitted inside that
 // rectangle so a selection a few pixels off square still delivers a square.
-func normalizeCreatorIconImage(data []byte, contentType string, crop *imageproc.CropRect) ([]imageproc.Variant, error) {
+func (s *adminServer) normalizeCreatorIconImage(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string, crop *imageproc.CropRect) ([]imageproc.Variant, error) {
 	if len(data) == 0 {
 		return nil, nil
 	}
@@ -138,7 +139,10 @@ func normalizeCreatorIconImage(data []byte, contentType string, crop *imageproc.
 		return nil, connect.NewError(connect.CodeInvalidArgument, "icon_image_content_type must be image/jpeg, image/png, or image/webp")
 	}
 
-	variant, err := imageproc.BuildCreatorIcon(data, normalizedContentType, crop)
+	variant, err := s.imageProcessor.CreatorIcon(ctx, data, normalizedContentType, crop)
+	if errors.Is(err, imageprocessor.ErrNoRenditions) {
+		return nil, s.internalError(ctx, "failed to make the icon of a creator", err, "tenant_id", tenantID.String())
+	}
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
 	}
@@ -459,7 +463,7 @@ func (s *adminServer) CreateCreator(
 		return nil, err
 	}
 
-	iconVariants, err := normalizeCreatorIconImage(req.IconImageData, req.IconImageContentType, imageCropRect(req.IconImageCrop))
+	iconVariants, err := s.normalizeCreatorIconImage(ctx, tenant.ID, req.IconImageData, req.IconImageContentType, imageCropRect(req.IconImageCrop))
 	if err != nil {
 		return nil, err
 	}
@@ -564,7 +568,7 @@ func (s *adminServer) UpdateCreator(
 	if req.ClearIconImage && len(req.IconImageData) > 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, "clear_icon_image and icon_image_data cannot be used together")
 	}
-	iconVariants, err := normalizeCreatorIconImage(req.IconImageData, req.IconImageContentType, imageCropRect(req.IconImageCrop))
+	iconVariants, err := s.normalizeCreatorIconImage(ctx, tenant.ID, req.IconImageData, req.IconImageContentType, imageCropRect(req.IconImageCrop))
 	if err != nil {
 		return nil, err
 	}
@@ -683,7 +687,7 @@ func (s *adminServer) CreateLabel(
 	if err != nil {
 		return nil, err
 	}
-	eyeCatchVariants, err := s.eyeCatchVariants(req.EyeCatchImageData, req.EyeCatchImageContentType)
+	eyeCatchVariants, err := s.eyeCatchVariants(ctx, tenant.ID, req.EyeCatchImageData, req.EyeCatchImageContentType)
 	if err != nil {
 		return nil, err
 	}
@@ -781,7 +785,7 @@ func (s *adminServer) UpdateLabel(
 	if req.ClearEyeCatchImage && len(req.EyeCatchImageData) > 0 {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("clear_eye_catch_image and eye_catch_image_data cannot be used together"), "eye_catch_image_data")
 	}
-	eyeCatchVariants, err := s.eyeCatchVariants(req.EyeCatchImageData, req.EyeCatchImageContentType)
+	eyeCatchVariants, err := s.eyeCatchVariants(ctx, tenant.ID, req.EyeCatchImageData, req.EyeCatchImageContentType)
 	if err != nil {
 		return nil, err
 	}

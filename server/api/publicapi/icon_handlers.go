@@ -105,17 +105,23 @@ func (s *apiServer) usericonError(ctx context.Context, err error, tenantID, user
 	return s.internalError(ctx, "failed to change the reader icon", err, "tenant_id", tenantID.String(), "user_id", userID.String())
 }
 
-// requireReaderIconPolicy refuses an icon change unless the tenant's reader
-// icon policy is want, on the transaction tx carries.
+// lockReaderIconPolicy is requireReaderIconPolicy on the transaction q is of,
+// holding the policy where it is until the transaction ends.
 //
 // The tenant is locked first, so the read sees the policy a change committing
 // alongside it leaves: that change clears the icons its policy no longer
 // allows once this transaction has committed, and an icon stored under the
 // old policy is cleared with them rather than left behind.
-func (s *apiServer) requireReaderIconPolicy(ctx context.Context, q Querier, tenantID uuid.UUID, want string) error {
+func (s *apiServer) lockReaderIconPolicy(ctx context.Context, q Querier, tenantID uuid.UUID, want string) error {
 	if _, err := q.LockTenantForReaderIconChange(ctx, tenantID); err != nil {
 		return s.internalDBError(ctx, "failed to lock the tenant for an icon change", err, "tenant_id", tenantID.String())
 	}
+	return s.requireReaderIconPolicy(ctx, q, tenantID, want)
+}
+
+// requireReaderIconPolicy refuses an icon change unless the tenant's reader
+// icon policy is want.
+func (s *apiServer) requireReaderIconPolicy(ctx context.Context, q Querier, tenantID uuid.UUID, want string) error {
 	policy, err := s.readerIconPolicy(ctx, q, tenantID)
 	if err != nil {
 		return err
@@ -183,6 +189,19 @@ func (s *apiServer) changeMyIcon(ctx context.Context, tenantCtx *publirattypesv1
 		return nil, err
 	}
 
+	// Made before the transaction, so the tenant is not held locked while the
+	// image processing service works. A policy that refuses the upload is
+	// answered before that, and read again behind the lock.
+	var icon imageproc.Variant
+	if change.upload != nil {
+		if err := s.requireReaderIconPolicy(ctx, s.queriesFor(ctx), tenant.ID, usericon.PolicyUpload); err != nil {
+			return nil, err
+		}
+		if icon, err = usericon.Build(ctx, s.imageProcessor, *change.upload); err != nil {
+			return nil, s.usericonError(ctx, err, tenant.ID, user.ID)
+		}
+	}
+
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to begin icon change transaction", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
@@ -192,7 +211,7 @@ func (s *apiServer) changeMyIcon(ctx context.Context, tenantCtx *publirattypesv1
 
 	switch {
 	case change.upload != nil:
-		if err := s.requireReaderIconPolicy(ctx, txq, tenant.ID, usericon.PolicyUpload); err != nil {
+		if err := s.lockReaderIconPolicy(ctx, txq, tenant.ID, usericon.PolicyUpload); err != nil {
 			return nil, err
 		}
 		imageID, setErr := usericon.Set(ctx, txq, s.storage, usericon.Account{
@@ -200,14 +219,14 @@ func (s *apiServer) changeMyIcon(ctx context.Context, tenantCtx *publirattypesv1
 			TenantPublicID: tenant.PublicID,
 			UserID:         user.ID,
 			UserPublicID:   user.PublicID,
-		}, *change.upload)
+		}, icon)
 		if setErr != nil {
 			return nil, s.usericonError(ctx, setErr, tenant.ID, user.ID)
 		}
 		user.IconImageID = uuid.NullUUID{UUID: imageID, Valid: true}
 		user.IconPresetID = uuid.NullUUID{}
 	case change.presetID.Valid:
-		if err := s.requireReaderIconPolicy(ctx, txq, tenant.ID, usericon.PolicyPreset); err != nil {
+		if err := s.lockReaderIconPolicy(ctx, txq, tenant.ID, usericon.PolicyPreset); err != nil {
 			return nil, err
 		}
 		if selectErr := usericon.SelectPreset(ctx, txq, tenant.ID, user.ID, change.presetID.UUID); selectErr != nil {

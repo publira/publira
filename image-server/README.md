@@ -1,6 +1,6 @@
 # image-server
 
-A Cargo workspace that converts images for delivery and makes the variants an upload is stored as, by calling each native codec directly, and serves both from a process of its own. The development commands and the E2E stacks start that process beside `publira server`, which converts, renders the preview of an episode, and makes the variants of an episode page through it when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, as they do, and in its own process otherwise. Nothing asks it for the variants of any other upload yet: `publira server` makes them with `server/internal/imageproc`.
+A Cargo workspace that converts images for delivery and makes the variants an upload is stored as, by calling each native codec directly, and serves both from a process of its own. The development commands and the E2E stacks start that process beside `publira server`, which converts, renders the preview of an episode, and makes the variants of an upload through it when [`PUBLIRA_IMAGE_PROCESSOR_URL`](../server/README.md#converting-through-the-image-processing-service) names it, as they do, and in its own process otherwise.
 
 | Crate | What it is |
 | --- | --- |
@@ -184,9 +184,9 @@ pnpm test:image-server   # cargo test
 pnpm lint:image-server   # cargo fmt --check and Clippy
 pnpm scan:cargo-licenses # the licenses of the crates in Cargo.lock
 
-# Image delivery and the episode pages of publira server, through the service cargo test built
+# Image delivery and the uploads of publira server, through the service cargo test built
 (cd server && PUBLIRA_TEST_IMAGE_PROCESSOR="$PWD/../image-server/target/debug/publira-image-processor" \
-  go test -run '^TestImageProcessor' ./internal/imageserver ./internal/episodeimages)
+  go test -run '^TestImageProcessor' ./internal/imageserver ./internal/episodeimages ./internal/ownerimages)
 ```
 
 `unsafe` is denied across the workspace and allowed only in the modules that wrap a native codec, where Clippy requires every block to state why it is sound.

@@ -123,7 +123,7 @@ func requireFutureCampaignBannerEnd(window campaignBannerWindow, now time.Time) 
 // cut before the caller opens its transaction, so a refused image costs no
 // database work and the cut does not run while the row is held. Nil means no
 // upload.
-func (s *adminServer) campaignBannerImageVariants(data []byte, contentType string) ([]imageproc.Variant, error) {
+func (s *adminServer) campaignBannerImageVariants(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string) ([]imageproc.Variant, error) {
 	image, err := normalizeEyeCatchImage(data, contentType, "image_data", "image_content_type")
 	if err != nil || image == nil {
 		return nil, err
@@ -131,9 +131,9 @@ func (s *adminServer) campaignBannerImageVariants(data []byte, contentType strin
 	if s.storage == nil {
 		return nil, connect.NewError(connect.CodeInternal, "storage provider is not configured")
 	}
-	variants, err := imageproc.BuildEyeCatchAspectVariants(image.Data, image.ContentType, campaignBannerVariantType, nil)
+	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, campaignBannerVariantType, nil)
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, "image_data")
+		return nil, s.uploadedImageError(ctx, err, tenantID, "image_data")
 	}
 	return variants, nil
 }
@@ -375,7 +375,7 @@ func (s *adminServer) CreateCampaignBanner(
 	if len(req.ImageData) == 0 {
 		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("image_data is required"), "image_data")
 	}
-	variants, err := s.campaignBannerImageVariants(req.ImageData, req.ImageContentType)
+	variants, err := s.campaignBannerImageVariants(ctx, tenant.ID, req.ImageData, req.ImageContentType)
 	if err != nil {
 		return nil, err
 	}
@@ -481,7 +481,7 @@ func (s *adminServer) UpdateCampaignBanner(
 	if err != nil {
 		return nil, err
 	}
-	variants, err := s.campaignBannerImageVariants(req.ImageData, req.ImageContentType)
+	variants, err := s.campaignBannerImageVariants(ctx, tenant.ID, req.ImageData, req.ImageContentType)
 	if err != nil {
 		return nil, err
 	}
@@ -690,9 +690,9 @@ func (s *adminServer) UploadCampaignBannerAspectImage(
 		return nil, err
 	}
 
-	variants, err := imageproc.BuildEyeCatchAspectVariants(image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
+	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
 	if err != nil {
-		return nil, eyeCatchAspectBuildError(err)
+		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
 	}
 
 	tx, err := s.beginTenantTx(ctx)

@@ -31,6 +31,7 @@ import (
 	"github.com/publira/publira/server/internal/mailevent"
 	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	"github.com/publira/publira/server/internal/mailguard"
+	"github.com/publira/publira/server/internal/ownerimages"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/platformpolicy"
@@ -61,7 +62,9 @@ type adminServer struct {
 	// pageProcessor makes the renditions of an episode's pages, nil where this
 	// process makes them itself.
 	pageProcessor *episodeimages.Processor
-	recorder      auditlog.Recorder
+	// imageProcessor makes the variants of every other uploaded image.
+	imageProcessor *ownerimages.Processor
+	recorder       auditlog.Recorder
 	// requestScopedRecorder keeps the synchronous test recorder on the RLS
 	// connection acquired by the request. AsyncRecorder instead acquires a new
 	// tenant-scoped connection after the request finishes.
@@ -369,6 +372,7 @@ func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.P
 	api.server.disposable = disposabledomains.New(api.server.policy, disposableAllowed, api.server.logger)
 	api.server.serviceToken = serviceToken
 	api.server.pageProcessor = episodeimages.NewProcessor(imageProcessorURL)
+	api.server.imageProcessor = ownerimages.NewProcessor(imageProcessorURL)
 	api.server.idTokens = signin.NewVerifier(idTokens)
 	api.server.apiKeyLimiter = ratelimit.NewFromEnv(api.server.logger)
 	if payments != nil {
@@ -510,7 +514,8 @@ var readLimits = map[string]int{
 const (
 	// imageUploadDeadline is how long a procedure that carries one image may
 	// run: decoding it and building each of its variants, each within
-	// imageproc's own bound, and storing every variant.
+	// imageproc's own bound or by the image processing service, and storing
+	// every variant.
 	imageUploadDeadline = 2 * time.Minute
 	// episodeUploadDeadline is how long UploadEpisodeImages may run: an
 	// archive of around a hundred pages, each decoded and built into its

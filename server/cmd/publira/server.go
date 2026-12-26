@@ -327,7 +327,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		}, platformstorage.NewStorage)}
 		// The revalidate client is shared by the two namespaces whose writes
 		// leave a cache entry stale.
-		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, cfg.stores, login, mail, reads, cfg.disposableAllowed)
+		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, cfg.stores, login, mail, reads, cfg.disposableAllowed, cfg.imageProcessorURL)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize public api handler", err)
 		}

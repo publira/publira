@@ -15,6 +15,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/publira/publira/server/internal/imageproc"
 	publiraimagev1 "github.com/publira/publira/server/internal/proto/gen/publira/image/v1"
 	publiraimagev1connect "github.com/publira/publira/server/internal/proto/gen/publira/image/v1/publiraimagev1connect"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -33,6 +34,16 @@ type variantsStub struct {
 	publiraimagev1connect.UnimplementedImageVariantServiceHandler
 	preview func(*publiraimagev1.RenderEpisodePreviewRequest) (*publiraimagev1.RenderEpisodePreviewResponse, error)
 	page    func(*publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error)
+	inspect func(*publiraimagev1.InspectImageRequest) (*publiraimagev1.InspectImageResponse, error)
+	crop    func(*publiraimagev1.CropImageRequest) (*publiraimagev1.CropImageResponse, error)
+}
+
+func (s variantsStub) InspectImage(_ context.Context, req *publiraimagev1.InspectImageRequest) (*publiraimagev1.InspectImageResponse, error) {
+	return s.inspect(req)
+}
+
+func (s variantsStub) CropImage(_ context.Context, req *publiraimagev1.CropImageRequest) (*publiraimagev1.CropImageResponse, error) {
+	return s.crop(req)
 }
 
 func (s variantsStub) GeneratePageVariants(_ context.Context, req *publiraimagev1.GeneratePageVariantsRequest) (*publiraimagev1.GeneratePageVariantsResponse, error) {
@@ -325,6 +336,86 @@ func TestURLFromEnv(t *testing.T) {
 			}
 			if err != nil || got != tc.want {
 				t.Fatalf("URLFromEnv() = %q, %v, want %q", got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestInspectReadsTheFormatAndTheSize(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		answer *publiraimagev1.InspectImageResponse
+		err    error
+		want   error
+	}{
+		{name: "read", answer: &publiraimagev1.InspectImageResponse{ContentType: "image/webp", Width: 640, Height: 480}},
+		{name: "refused", err: rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("refused"), "MALFORMED_IMAGE"), want: ErrRefused},
+		{name: "answered without a size", answer: &publiraimagev1.InspectImageResponse{ContentType: "image/webp"}},
+		{name: "answered without a format", answer: &publiraimagev1.InspectImageResponse{Width: 640, Height: 480}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			url := newVariantService(t, variantsStub{inspect: func(req *publiraimagev1.InspectImageRequest) (*publiraimagev1.InspectImageResponse, error) {
+				if string(req.GetImage()) != "upload" || req.GetContentType() != "image/png" {
+					t.Errorf("request = %v", req)
+				}
+				return tc.answer, tc.err
+			}})
+			got, err := NewClient(url, 1, 1<<20).Inspect(t.Context(), []byte("upload"), "image/png")
+			if tc.name != "read" {
+				if err == nil || tc.want != nil && !errors.Is(err, tc.want) {
+					t.Fatalf("error = %v, want %v", err, tc.want)
+				}
+				return
+			}
+			if want := (imageproc.Header{ContentType: "image/webp", Width: 640, Height: 480}); err != nil || got != want {
+				t.Fatalf("Inspect() = %+v, %v, want %+v", got, err, want)
+			}
+		})
+	}
+}
+
+func TestCropSendsThePlan(t *testing.T) {
+	plan := imageproc.Plan{
+		Crop: &imageproc.CropRect{X: 1, Y: 2, Width: 300, Height: 400},
+		Shapes: []imageproc.Shape{
+			{ContentType: "image/jpeg", AspectWidth: 3, AspectHeight: 4, MaxWidth: 60},
+			{ContentType: "image/png", MaxWidth: 50, MaxHeight: 50},
+		},
+	}
+	want := &publiraimagev1.CropImageRequest{
+		Image:       []byte("upload"),
+		ContentType: "image/png",
+		Crop:        &publiraimagev1.CropRect{X: 1, Y: 2, Width: 300, Height: 400},
+		Shapes: []*publiraimagev1.VariantShape{
+			{AspectWidth: 3, AspectHeight: 4, MaxWidth: 60, Format: publiraimagev1.VariantFormat_VARIANT_FORMAT_JPEG},
+			{MaxWidth: 50, MaxHeight: 50, Format: publiraimagev1.VariantFormat_VARIANT_FORMAT_PNG},
+		},
+	}
+	photo := &publiraimagev1.ImageVariant{Image: []byte("photo"), ContentType: "image/jpeg", Width: 60, Height: 80}
+	logo := &publiraimagev1.ImageVariant{Image: []byte("logo"), ContentType: "image/png", Width: 38, Height: 50}
+	for _, tc := range []struct {
+		name   string
+		answer []*publiraimagev1.ImageVariant
+		ok     bool
+	}{
+		{"one for each shape", []*publiraimagev1.ImageVariant{photo, logo}, true},
+		{"one short", []*publiraimagev1.ImageVariant{photo}, false},
+		{"in another order", []*publiraimagev1.ImageVariant{logo, photo}, false},
+		{"none", nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			url := newVariantService(t, variantsStub{crop: func(req *publiraimagev1.CropImageRequest) (*publiraimagev1.CropImageResponse, error) {
+				if !proto.Equal(req, want) {
+					t.Errorf("request = %v, want %v", req, want)
+				}
+				return &publiraimagev1.CropImageResponse{Variants: tc.answer}, nil
+			}})
+			variants, err := NewClient(url, 1, 1<<20).Crop(t.Context(), []byte("upload"), "image/png", plan)
+			if (err == nil) != tc.ok {
+				t.Fatalf("Crop() = %+v, %v", variants, err)
+			}
+			if tc.ok && (string(variants[0].Data) != "photo" || variants[1].Width != 38 || variants[1].Height != 50) {
+				t.Fatalf("variants = %+v", variants)
 			}
 		})
 	}

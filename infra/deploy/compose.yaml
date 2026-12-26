@@ -349,7 +349,7 @@ services:
       timeout: 3s
 
   # Optional: the image processing service, which converts the images `server`
-  # delivers and the episode pages it stores in a process apart from it. Runs
+  # delivers and the uploads it stores in a process apart from it. Runs
   # when COMPOSE_PROFILES names `image-processor`, together with
   # PUBLIRA_IMAGE_PROCESSOR_URL in .env. It authenticates no caller and decodes
   # files readers and staff uploaded with native codecs, so it is given no port,

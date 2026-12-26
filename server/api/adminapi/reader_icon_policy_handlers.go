@@ -204,6 +204,20 @@ func (s *adminServer) UploadReaderIconPreset(
 		return nil, err
 	}
 
+	// Made before the transaction, so the tenant is not held locked while the
+	// image processing service works. A set already full is told so before that.
+	if err := s.requireReaderIconPresetRoom(ctx, tenant.ID); err != nil {
+		return nil, err
+	}
+	icon, err := usericon.Build(ctx, s.imageProcessor, usericon.Upload{
+		Data:        req.IconData,
+		ContentType: req.IconContentType,
+		Crop:        imageCropRect(req.IconCrop),
+	})
+	if err != nil {
+		return nil, s.readerIconPresetError(ctx, err, tenant.ID)
+	}
+
 	var preset *publirattypesv1.ReaderIconPreset
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
 		queries := s.queriesFor(txCtx)
@@ -212,19 +226,11 @@ func (s *adminServer) UploadReaderIconPreset(
 		if _, err := queries.LockTenantForReaderIconSettings(txCtx, tenant.ID); err != nil {
 			return nil, s.internalDBError(ctx, "failed to lock the tenant for a reader icon preset upload", err, "tenant_id", tenant.ID.String())
 		}
-		count, err := queries.CountReaderIconPresets(txCtx, tenant.ID)
-		if err != nil {
-			return nil, s.internalDBError(ctx, "failed to count reader icon presets", err, "tenant_id", tenant.ID.String())
-		}
-		if count >= maxReaderIconPresets {
-			return nil, rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errReaderIconPresetLimit, rpcerrors.ReasonReaderIconPresetLimit)
+		if err := s.requireReaderIconPresetRoom(txCtx, tenant.ID); err != nil {
+			return nil, err
 		}
 
-		presetID, err := usericon.StorePreset(txCtx, queries, s.storage, tenant.ID, tenant.PublicID, usericon.Upload{
-			Data:        req.IconData,
-			ContentType: req.IconContentType,
-			Crop:        imageCropRect(req.IconCrop),
-		})
+		presetID, err := usericon.StorePreset(txCtx, queries, s.storage, tenant.ID, tenant.PublicID, icon)
 		if err != nil {
 			return nil, s.readerIconPresetError(ctx, err, tenant.ID)
 		}
@@ -249,6 +255,19 @@ func (s *adminServer) UploadReaderIconPreset(
 		return nil, err
 	}
 	return &publiraadminv1.UploadReaderIconPresetResponse{Preset: preset}, nil
+}
+
+// requireReaderIconPresetRoom refuses a preset the tenant's set has no room
+// for.
+func (s *adminServer) requireReaderIconPresetRoom(ctx context.Context, tenantID uuid.UUID) error {
+	count, err := s.queriesFor(ctx).CountReaderIconPresets(ctx, tenantID)
+	if err != nil {
+		return s.internalDBError(ctx, "failed to count reader icon presets", err, "tenant_id", tenantID.String())
+	}
+	if count >= maxReaderIconPresets {
+		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errReaderIconPresetLimit, rpcerrors.ReasonReaderIconPresetLimit)
+	}
+	return nil
 }
 
 // readerIconPresetError reports what usericon refused against the field that

@@ -118,7 +118,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | `readiness check failed` | `publira server`、`publira worker` | 示されたチェックが失敗しました。理由は`error`フィールドでわかります |
 | `opentelemetry error` | `publira server`、`publira worker` | メトリクスまたはトレースをエクスポートできませんでした。多くの場合、コレクターに到達できないことが原因です |
 | `failed to convert through the image processing service`の繰り返し | `publira server` | `image-processor`に到達できないか、過負荷または異常な状態です。復旧するまで、画像は変換も縮小もされず、保存されているまま配信されます |
-| 失敗したアップロードのエラーに含まれる`the image processing service made no renditions of the page` | `publira server` | 原因は上と同じです。復旧するまで、エピソードのページはアップロードも差し替えもできません。ほかのページは成功するのに特定のページだけがこのエラーになる場合は、そのページに原因があります |
+| 失敗したアップロードのエラーに含まれる`the image processing service made no renditions of the upload` | `publira server` | 原因は上と同じです。復旧するまで、画像はアップロードも差し替えもできません。ほかの画像は成功するのに特定の画像だけがこのエラーになる場合は、その画像に原因があります |
 | `failed to initialize …` | `publira server`、`publira worker` | プロセスが起動できずに終了しました。オーケストレーターが再起動しますが、原因を取り除くまで同じ行が出続けます |
 
 ワーカーの定期ジョブがログと`river_job`テーブルに失敗をどう記録するかは、[ジョブの失敗の記録先](./10-scheduled-jobs.md#ジョブの失敗の記録先)を参照してください。
