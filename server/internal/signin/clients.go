@@ -164,7 +164,7 @@ type ConsoleSecretBindings struct {
 
 // Apply is what the row holding stored ends up holding once u, which is
 // [ConsoleClientsUpdate.Normalized], is saved. It writes nothing.
-func (u ConsoleClientsUpdate) Apply(stored ConsoleClients, secrets SecretManager, bindings ConsoleSecretBindings) (ConsoleClients, error) {
+func (u ConsoleClientsUpdate) Apply(stored ConsoleClients, secrets secretcrypto.SecretManager, bindings ConsoleSecretBindings) (ConsoleClients, error) {
 	next := stored
 	if u.Google != nil {
 		secret, err := nextConsoleSecret(secrets, bindings.Google, stored.GoogleClientSecret,
@@ -189,7 +189,7 @@ func (u ConsoleClientsUpdate) Apply(stored ConsoleClients, secrets SecretManager
 // nextConsoleSecret is the secret the row ends up holding for clientID. The
 // stored one is kept only for the client ID it was saved with, and goes with a
 // client that is removed.
-func nextConsoleSecret(secrets SecretManager, binding secretcrypto.Binding, stored SealedSecret, storedClientID, clientID string, mode secretupdate.Mode, replacement string) (SealedSecret, error) {
+func nextConsoleSecret(secrets secretcrypto.SecretManager, binding secretcrypto.Binding, stored SealedSecret, storedClientID, clientID string, mode secretupdate.Mode, replacement string) (SealedSecret, error) {
 	if clientID == "" || mode == secretupdate.Clear {
 		return SealedSecret{}, nil
 	}

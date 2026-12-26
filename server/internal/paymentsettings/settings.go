@@ -28,20 +28,19 @@ const (
 )
 
 var (
-	ErrSecretManagerUnavailable = errors.New("secret manager is not configured")
-	ErrSecretRequired           = errors.New("secret is required")
-	ErrFieldsRequired           = errors.New("every required credential field must be stored when payment is enabled")
-	ErrInvalidProvider          = errors.New("provider is not registered")
-	ErrUnknownField             = errors.New("credential field is not declared by the provider")
-	ErrDuplicateField           = errors.New("credential field is updated twice")
-	ErrEncryptFailed            = errors.New("failed to encrypt payment credential")
-	ErrDecryptFailed            = errors.New("failed to decrypt payment credential")
-	ErrInvalidCiphertext        = errors.New("payment credential is not an encrypted envelope")
-	ErrSecretMissing            = errors.New("required payment credential is not configured")
-	ErrNotEnabled               = errors.New("tenant payment settings are not enabled")
-	ErrProviderUnavailable      = errors.New("stored payment provider is not registered")
-	ErrUnsupportedCurrency      = errors.New("the provider does not charge in the currency")
-	ErrCurrencyLocked           = errors.New("the currency cannot change once the tenant has a purchase")
+	ErrSecretRequired      = errors.New("secret is required")
+	ErrFieldsRequired      = errors.New("every required credential field must be stored when payment is enabled")
+	ErrInvalidProvider     = errors.New("provider is not registered")
+	ErrUnknownField        = errors.New("credential field is not declared by the provider")
+	ErrDuplicateField      = errors.New("credential field is updated twice")
+	ErrEncryptFailed       = errors.New("failed to encrypt payment credential")
+	ErrDecryptFailed       = errors.New("failed to decrypt payment credential")
+	ErrInvalidCiphertext   = errors.New("payment credential is not an encrypted envelope")
+	ErrSecretMissing       = errors.New("required payment credential is not configured")
+	ErrNotEnabled          = errors.New("tenant payment settings are not enabled")
+	ErrProviderUnavailable = errors.New("stored payment provider is not registered")
+	ErrUnsupportedCurrency = errors.New("the provider does not charge in the currency")
+	ErrCurrencyLocked      = errors.New("the currency cannot change once the tenant has a purchase")
 	// ErrPriceCurrencyChanged refuses a price entered in a currency the tenant
 	// no longer sells in: its number is an amount of that currency.
 	ErrPriceCurrencyChanged = errors.New("the tenant no longer sells in the currency the price was entered in")
@@ -59,12 +58,7 @@ func IsUnavailable(err error) bool {
 		errors.Is(err, ErrDecryptFailed) ||
 		errors.Is(err, ErrInvalidCiphertext) ||
 		errors.Is(err, ErrSecretMissing) ||
-		errors.Is(err, ErrSecretManagerUnavailable)
-}
-
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
+		errors.Is(err, secretcrypto.ErrUnavailable)
 }
 
 // FieldState is what is stored for one field the provider declares.
@@ -102,7 +96,7 @@ func hintFor(field paymentprovider.Field, value string) string {
 	return value
 }
 
-func applySecretUpdate(existingEncrypted, existingHint string, mode secretupdate.Mode, newPlaintext string, mgr SecretManager, b secretcrypto.Binding) (string, string, error) {
+func applySecretUpdate(existingEncrypted, existingHint string, mode secretupdate.Mode, newPlaintext string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, string, error) {
 	resolved, err := secretupdate.Resolve(mode, newPlaintext, ErrSecretRequired)
 	if err != nil {
 		return "", "", err
@@ -117,7 +111,7 @@ func applySecretUpdate(existingEncrypted, existingHint string, mode secretupdate
 	}
 }
 
-func encryptSecret(plaintext string, mgr SecretManager, b secretcrypto.Binding) (string, string, error) {
+func encryptSecret(plaintext string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, string, error) {
 	encrypted, err := encryptValue(plaintext, mgr, b)
 	if err != nil {
 		return "", "", err
@@ -131,9 +125,9 @@ func fieldBinding(tenantID uuid.UUID, provider, field string) secretcrypto.Bindi
 	return secretcrypto.ForTenant(tenantID, secretcrypto.PurposePaymentCredentials.Field(provider, field))
 }
 
-func encryptValue(plaintext string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
+func encryptValue(plaintext string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, error) {
 	if mgr == nil {
-		return "", ErrSecretManagerUnavailable
+		return "", secretcrypto.ErrUnavailable
 	}
 	encrypted, err := mgr.EncryptString(b, plaintext)
 	if err != nil {
@@ -145,12 +139,12 @@ func encryptValue(plaintext string, mgr SecretManager, b secretcrypto.Binding) (
 	return encrypted, nil
 }
 
-func decryptEnvelope(encrypted string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
+func decryptEnvelope(encrypted string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, error) {
 	if strings.TrimSpace(encrypted) == "" {
 		return "", ErrSecretMissing
 	}
 	if mgr == nil {
-		return "", ErrSecretManagerUnavailable
+		return "", secretcrypto.ErrUnavailable
 	}
 	if !secretcrypto.IsEncryptedEnvelope(encrypted) {
 		return "", ErrInvalidCiphertext

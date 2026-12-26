@@ -23,6 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -36,7 +37,7 @@ type storedCheckoutEnv struct {
 	episode     testutil.Episode
 	fixture     readbackFixture
 	registry    *paymentprovider.Registry
-	encryptor   paymentsettings.SecretManager
+	encryptor   secretcrypto.SecretManager
 	purchases   publirav1connect.PurchaseServiceClient
 	coins       publirav1connect.CoinServiceClient
 	token       string

@@ -53,12 +53,11 @@ var (
 	ErrClientSecretRequired     = errors.New("client secret is required")
 	// ErrInvalidClientSecretMode tells the Microsoft client secret's update
 	// mode from the Apple key's, which fails with secretupdate.ErrInvalidMode.
-	ErrInvalidClientSecretMode  = errors.New("invalid client secret update mode")
-	ErrSecretManagerUnavailable = errors.New("secret manager is not configured")
-	ErrPrivateKeyRequired       = errors.New("private key is required")
-	ErrEncryptFailed            = errors.New("failed to encrypt a sign-in credential")
-	ErrDecryptFailed            = errors.New("failed to decrypt a sign-in credential")
-	ErrAppleNotConfigured       = errors.New("apple sign-in has no key to sign with")
+	ErrInvalidClientSecretMode = errors.New("invalid client secret update mode")
+	ErrPrivateKeyRequired      = errors.New("private key is required")
+	ErrEncryptFailed           = errors.New("failed to encrypt a sign-in credential")
+	ErrDecryptFailed           = errors.New("failed to decrypt a sign-in credential")
+	ErrAppleNotConfigured      = errors.New("apple sign-in has no key to sign with")
 )
 
 var (
@@ -80,13 +79,6 @@ func ValidGoogleClientID(id string) bool {
 func NormalizeMicrosoftID(id string) (string, bool) {
 	id = strings.ToLower(strings.TrimSpace(id))
 	return id, uuidPattern.MatchString(id)
-}
-
-// SecretManager encrypts the Sign in with Apple key, the Microsoft client
-// secret, and the refresh tokens.
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Querier is the persistence surface [Settings] uses. Its reads return
@@ -199,10 +191,10 @@ type AppleCredentials struct {
 // Settings reads and writes a tenant's sign-in settings.
 type Settings struct {
 	queries   Querier
-	encryptor SecretManager
+	encryptor secretcrypto.SecretManager
 }
 
-func NewSettings(queries Querier, encryptor SecretManager) *Settings {
+func NewSettings(queries Querier, encryptor secretcrypto.SecretManager) *Settings {
 	return &Settings{queries: queries, encryptor: encryptor}
 }
 
@@ -314,9 +306,9 @@ func (s *Settings) LoadAppleCredentials(ctx context.Context, tenantID uuid.UUID)
 }
 
 // Seal encrypts a credential, such as a refresh token, for storage as b.
-func Seal(mgr SecretManager, b secretcrypto.Binding, plaintext string) (string, error) {
+func Seal(mgr secretcrypto.SecretManager, b secretcrypto.Binding, plaintext string) (string, error) {
 	if mgr == nil {
-		return "", ErrSecretManagerUnavailable
+		return "", secretcrypto.ErrUnavailable
 	}
 	encrypted, err := mgr.EncryptString(b, plaintext)
 	if err != nil || !secretcrypto.IsEncryptedEnvelope(encrypted) {
@@ -326,9 +318,9 @@ func Seal(mgr SecretManager, b secretcrypto.Binding, plaintext string) (string, 
 }
 
 // Open decrypts a credential [Seal] encrypted for b.
-func Open(mgr SecretManager, b secretcrypto.Binding, sealed string) (string, error) {
+func Open(mgr secretcrypto.SecretManager, b secretcrypto.Binding, sealed string) (string, error) {
 	if mgr == nil {
-		return "", ErrSecretManagerUnavailable
+		return "", secretcrypto.ErrUnavailable
 	}
 	if !secretcrypto.IsEncryptedEnvelope(sealed) {
 		return "", ErrDecryptFailed

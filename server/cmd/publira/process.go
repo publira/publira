@@ -10,7 +10,6 @@ import (
 	"syscall"
 
 	"github.com/publira/publira/server/config"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/httpserver"
 	"github.com/publira/publira/server/internal/logging"
 	"github.com/publira/publira/server/internal/metrics"
@@ -42,7 +41,7 @@ type shared struct {
 	// the guard in emailsettings.DecryptPassword into a nil-receiver method
 	// call. A process started without keys has to report an unusable manager,
 	// so a handler can retry once an operator restarts it with them.
-	encryptor emailsettings.SecretManager
+	encryptor secretcrypto.SecretManager
 	// secrets is the manager encryptor holds, and nil when the process has no
 	// keys, for a half to tell it where the install records that it refuses
 	// values that are not sealed once the half has a pool to read that on.

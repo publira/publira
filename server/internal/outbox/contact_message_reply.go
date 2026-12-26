@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/inboundemail"
 	inboundproviders "github.com/publira/publira/server/internal/inboundprovider/providers"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
 
@@ -136,7 +137,7 @@ func NewContactMessageReplyEmailHandler(cfg EmailHandlerConfig) Handler {
 		// refuses as not set, so the Reply-To does not name an address whose
 		// mail is never accepted.
 		inbound, err := inboundemail.New(queries, cfg.Encryptor, inboundproviders.Registry(), nil, cfg.Logger).GetPublic(ctx, tenantID)
-		if errors.Is(err, inboundemail.ErrSecretManagerUnavailable) {
+		if errors.Is(err, secretcrypto.ErrUnavailable) {
 			return Blocked(fmt.Errorf("read the tenant's inbound email settings: %w", err))
 		}
 		if err != nil {

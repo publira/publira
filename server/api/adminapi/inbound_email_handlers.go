@@ -12,6 +12,7 @@ import (
 	"github.com/publira/publira/server/internal/inboundprovider"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 )
 
@@ -66,7 +67,7 @@ func mapInboundEmailSettingsUpdateError(err error) error {
 		return rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, "fields", rpcerrors.FieldReasonCredentialRequired)
 	case errors.Is(err, inboundemail.ErrValueTooShort):
 		return rpcerrors.NewFieldViolationErrorWithReason(connect.CodeInvalidArgument, err, "fields", rpcerrors.FieldReasonCredentialTooShort)
-	case errors.Is(err, inboundemail.ErrSecretManagerUnavailable):
+	case errors.Is(err, secretcrypto.ErrUnavailable):
 		return rpcerrors.NewErrorInfoError(connect.CodeFailedPrecondition, errors.New("inbound email secret encryption is not configured"), rpcerrors.ReasonSecretEncryptionUnavailable)
 	default:
 		return nil

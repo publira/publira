@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -48,7 +49,7 @@ func (r *recordingPlatformRenderer) Render(_ context.Context, request emailrende
 // worker gives them the one it read at startup.
 var platformAppURL = &url.URL{Scheme: "http", Host: "platform.localhost:3080"}
 
-func newPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, emailsettings.SecretManager) {
+func newPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, secretcrypto.SecretManager) {
 	t.Helper()
 
 	pg := testutil.StartPostgres(t)
@@ -58,7 +59,7 @@ func newPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, emailsettings.Sec
 
 // newIsolatedPlatformEmailEnv is [newPlatformEmailEnv] on a database of the
 // test's own, for a test that calls t.Parallel.
-func newIsolatedPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, emailsettings.SecretManager) {
+func newIsolatedPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, secretcrypto.SecretManager) {
 	t.Helper()
 
 	pg := testutil.StartIsolatedPostgres(t)
@@ -67,7 +68,7 @@ func newIsolatedPlatformEmailEnv(t *testing.T) (*testutil.PostgresEnv, emailsett
 
 // newPlatformEmailEnvOn configures the platform's mail on pg, for a test that
 // runs on a database of its own.
-func newPlatformEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) emailsettings.SecretManager {
+func newPlatformEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) secretcrypto.SecretManager {
 	t.Helper()
 
 	encryptor := newInvitationEncryptor(t)

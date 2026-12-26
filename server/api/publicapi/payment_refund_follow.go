@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantconn"
 )
 
@@ -21,7 +22,7 @@ import (
 // tenant's credentials are read per event.
 type PaymentFollowConfig struct {
 	DB        *sql.DB
-	Encryptor paymentsettings.SecretManager
+	Encryptor secretcrypto.SecretManager
 	Providers *paymentprovider.Registry
 	Logger    *slog.Logger
 }

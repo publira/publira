@@ -9,6 +9,7 @@ import (
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/webpushsettings"
 )
 
@@ -30,7 +31,7 @@ func setupWebPushInit(f *commandFlags) func(context.Context, *commandEnv) error 
 		}
 		// A stored key pair needs no keys to keep, so only generating one
 		// asks for them.
-		var secrets webpushsettings.SecretManager
+		var secrets secretcrypto.SecretManager
 		manager, err := env.secretManager()
 		switch {
 		case err == nil:
@@ -46,7 +47,7 @@ func setupWebPushInit(f *commandFlags) func(context.Context, *commandEnv) error 
 		defer db.Close() //nolint:errcheck
 		refuseUnsealed(secrets, db)
 		saved, err := webpushsettings.SaveSubject(ctx, db, env.logger, secrets, auditlog.SystemPlatformActor, params)
-		if errors.Is(err, webpushsettings.ErrSecretManagerUnavailable) {
+		if errors.Is(err, secretcrypto.ErrUnavailable) {
 			return errNoEncryptionKeys
 		}
 		if err != nil {

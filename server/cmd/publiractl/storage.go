@@ -11,6 +11,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/platformstorage"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/storagesettings"
 )
@@ -163,7 +164,7 @@ func setupStorageSet(f *commandFlags) func(context.Context, *commandEnv) error {
 			params.ServiceAccountKeyMode = secretupdate.Unchanged
 		}
 
-		var secrets storagesettings.SecretManager
+		var secrets secretcrypto.SecretManager
 		switch {
 		case settings.Backend == storagesettings.BackendGCS:
 			// Without a key to save there is nothing to encrypt: the saved
@@ -272,7 +273,7 @@ func setupStorageTest(_ *commandFlags) func(context.Context, *commandEnv) error 
 	return func(ctx context.Context, env *commandEnv) error {
 		// Saved settings that sign with the ambient credential hold no secret
 		// or key, and test without the keys that would decrypt one.
-		var secrets storagesettings.SecretManager
+		var secrets secretcrypto.SecretManager
 		manager, err := env.secretManager()
 		switch {
 		case err == nil:
@@ -294,7 +295,7 @@ func setupStorageTest(_ *commandFlags) func(context.Context, *commandEnv) error 
 			Recorder:  auditlog.New(q, env.logger),
 		}
 		checks, err := tester.TestSaved(ctx, q, auditlog.SystemPlatformActor)
-		if errors.Is(err, storagesettings.ErrSecretManagerUnavailable) {
+		if errors.Is(err, secretcrypto.ErrUnavailable) {
 			return errNoEncryptionKeys
 		}
 		if err != nil {

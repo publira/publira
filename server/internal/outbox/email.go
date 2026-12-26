@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/mailevent"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
 
@@ -24,7 +25,7 @@ import (
 // the one that may be absent, and a nil one means text-only mail.
 type EmailHandlerConfig struct {
 	DB        *sql.DB
-	Encryptor emailsettings.SecretManager
+	Encryptor secretcrypto.SecretManager
 	Logger    *slog.Logger
 	Mailer    internalsmtp.RenderedSender
 	Renderer  emailrenderer.Renderer

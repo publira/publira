@@ -5,7 +5,7 @@
 // adapters over its save.
 //
 // A refusal of what the caller asked for is a [*fielderr.Invalid] naming the
-// field at fault, [ErrConflict], or [ErrSecretManagerUnavailable]; any other
+// field at fault, [ErrConflict], or [secretcrypto.ErrUnavailable]; any other
 // error is an internal fault.
 package webpushsettings
 
@@ -28,7 +28,6 @@ import (
 const maxSubjectLength = 2048
 
 var (
-	ErrSecretManagerUnavailable = errors.New("secret manager is not configured")
 	// ErrNotConfigured is what a sender asks for while no subject is saved.
 	ErrNotConfigured  = errors.New("web push is not configured")
 	ErrInvalidSubject = errors.New("subject must be a mailto: URI with an address or an absolute https: URL")
@@ -36,12 +35,6 @@ var (
 
 // privateKeyBinding is what the platform's VAPID private key is sealed for.
 var privateKeyBinding = secretcrypto.ForPlatform(secretcrypto.PurposePlatformWebPushPrivateKey)
-
-// SecretManager seals and opens the stored private key.
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
-}
 
 // Querier is what generating and reading the stored pair needs.
 type Querier interface {
@@ -128,7 +121,7 @@ func ValidateSubject(subject string) error {
 // there is none, and reports whether this call stored the pair. Racing
 // processes all answer whichever pair was stored first, and only the one that
 // stored it reports true.
-func Ensure(ctx context.Context, q Querier, mgr SecretManager) (dbmodels.PlatformWebpushConfig, bool, error) {
+func Ensure(ctx context.Context, q Querier, mgr secretcrypto.SecretManager) (dbmodels.PlatformWebpushConfig, bool, error) {
 	config, err := q.GetPlatformWebPushConfig(ctx)
 	if err == nil {
 		return config, false, nil
@@ -137,7 +130,7 @@ func Ensure(ctx context.Context, q Querier, mgr SecretManager) (dbmodels.Platfor
 		return dbmodels.PlatformWebpushConfig{}, false, fmt.Errorf("read web push settings: %w", err)
 	}
 	if mgr == nil {
-		return dbmodels.PlatformWebpushConfig{}, false, ErrSecretManagerUnavailable
+		return dbmodels.PlatformWebpushConfig{}, false, secretcrypto.ErrUnavailable
 	}
 	privateKey, publicKey, err := webpush.GenerateVAPIDKeys()
 	if err != nil {
@@ -168,7 +161,7 @@ type CredentialsQuerier interface {
 
 // LoadCredentials opens the stored pair for signing, reporting
 // [ErrNotConfigured] while no pair or no subject is stored.
-func LoadCredentials(ctx context.Context, q CredentialsQuerier, mgr SecretManager) (Credentials, error) {
+func LoadCredentials(ctx context.Context, q CredentialsQuerier, mgr secretcrypto.SecretManager) (Credentials, error) {
 	config, err := q.GetPlatformWebPushConfig(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Credentials{}, ErrNotConfigured
@@ -180,7 +173,7 @@ func LoadCredentials(ctx context.Context, q CredentialsQuerier, mgr SecretManage
 		return Credentials{}, ErrNotConfigured
 	}
 	if mgr == nil {
-		return Credentials{}, ErrSecretManagerUnavailable
+		return Credentials{}, secretcrypto.ErrUnavailable
 	}
 	privateKey, err := mgr.DecryptString(privateKeyBinding, config.VapidPrivateKeyEncrypted)
 	if err != nil {

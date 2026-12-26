@@ -7,13 +7,12 @@ import (
 	"github.com/publira/publira/server/config"
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/maintenance"
-	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storeclients"
 )
 
 func runSyncGooglePlayVoidedPurchases(ctx context.Context, logger *slog.Logger, cfg *config.Config) error {
-	var secrets paymentsettings.SecretManager
+	var secrets secretcrypto.SecretManager
 	if len(cfg.Encryption.Keys) > 0 {
 		manager, err := secretcrypto.NewManager(cfg.Encryption.Keys, cfg.Encryption.PrimaryKeyID)
 		if err != nil {

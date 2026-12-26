@@ -101,7 +101,7 @@ type Account interface {
 
 	// Encryptor seals the authenticator's secret. It is nil on a server
 	// started without one.
-	Encryptor() Encryptor
+	Encryptor() secretcrypto.SecretManager
 	// SecretBinding is what the authenticator's secret is sealed for.
 	SecretBinding() secretcrypto.Binding
 	// OTPAuthLabel is the issuer and the account name an authenticator app
@@ -130,12 +130,6 @@ type Account interface {
 	// InternalError logs err with the account it happened to and answers the
 	// generic error the client is given.
 	InternalError(ctx context.Context, msg string, err error) error
-}
-
-// Encryptor seals and opens a stored secret.
-type Encryptor interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
 }
 
 // Totp is an account's authenticator, confirmed or not.

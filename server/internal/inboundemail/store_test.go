@@ -279,8 +279,8 @@ func TestStoreGetPublicWithoutAnEncryptor(t *testing.T) {
 	storeRow(t, queries, tenantID, encrypted)
 
 	store := New(queries, nil, providers.Registry(), nil, nil)
-	if _, err := store.GetPublic(t.Context(), tenantID); !errors.Is(err, ErrSecretManagerUnavailable) {
-		t.Fatalf("GetPublic error = %v, want %v", err, ErrSecretManagerUnavailable)
+	if _, err := store.GetPublic(t.Context(), tenantID); !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("GetPublic error = %v, want %v", err, secretcrypto.ErrUnavailable)
 	}
 	if _, err := store.GetPublic(t.Context(), uuid.New()); err != nil {
 		t.Fatalf("GetPublic of a tenant with no row: %v", err)

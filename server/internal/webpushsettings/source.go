@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/publira/publira/server/internal/push"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/ttlcache"
 )
 
@@ -62,7 +63,7 @@ type Senders struct {
 
 // NewSenders returns a Senders over queries that rereads the row once ttl has
 // passed.
-func NewSenders(queries CredentialsQuerier, mgr SecretManager, newClient NewClient, ttl time.Duration, logger *slog.Logger) *Senders {
+func NewSenders(queries CredentialsQuerier, mgr secretcrypto.SecretManager, newClient NewClient, ttl time.Duration, logger *slog.Logger) *Senders {
 	s := &Senders{}
 	s.cache = ttlcache.New(func(ctx context.Context) (*push.WebPushClient, error) {
 		credentials, err := LoadCredentials(ctx, queries, mgr)

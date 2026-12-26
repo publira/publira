@@ -63,7 +63,7 @@ type AppleTokens interface {
 // tenant's key is read per event.
 type AppleSignInHandlerConfig struct {
 	DB        *sql.DB
-	Encryptor signin.SecretManager
+	Encryptor secretcrypto.SecretManager
 	Tokens    AppleTokens
 	Logger    *slog.Logger
 }
@@ -74,7 +74,7 @@ type AppleSignInHandlerConfig struct {
 func QueueAppleSignInCodeExchange(
 	ctx context.Context,
 	queries dbmodels.Querier,
-	encryptor signin.SecretManager,
+	encryptor secretcrypto.SecretManager,
 	tenantID, identityID uuid.UUID,
 	nonceHash, clientID, code, redirectURI string,
 ) error {
@@ -256,7 +256,7 @@ func NewAppleSignInTokenRevokeHandler(cfg AppleSignInHandlerConfig) Handler {
 func isUnusableAppleKey(err error) bool {
 	return errors.Is(err, signin.ErrAppleNotConfigured) ||
 		errors.Is(err, signin.ErrDecryptFailed) ||
-		errors.Is(err, signin.ErrSecretManagerUnavailable)
+		errors.Is(err, secretcrypto.ErrUnavailable)
 }
 
 func (cfg AppleSignInHandlerConfig) log(ctx context.Context, message string, event dbmodels.OutboxEvent, tenantID uuid.UUID) {

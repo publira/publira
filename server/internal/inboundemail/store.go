@@ -56,7 +56,7 @@ type AuditMeta struct {
 
 type Store struct {
 	queries   Querier
-	encryptor SecretManager
+	encryptor secretcrypto.SecretManager
 	providers *inboundprovider.Registry
 	recorder  auditlog.Recorder
 	logger    *slog.Logger
@@ -65,7 +65,7 @@ type Store struct {
 // New answers a Store that validates settings against the providers in
 // registry. The recorder may be nil for a caller that only reads
 // [Store.GetPublic].
-func New(queries Querier, encryptor SecretManager, registry *inboundprovider.Registry, recorder auditlog.Recorder, logger *slog.Logger) *Store {
+func New(queries Querier, encryptor secretcrypto.SecretManager, registry *inboundprovider.Registry, recorder auditlog.Recorder, logger *slog.Logger) *Store {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -316,7 +316,7 @@ func (s *Store) unusableFields(ctx context.Context, tenantID uuid.UUID, declarat
 			continue
 		}
 		value, err := decryptEnvelope(encrypted, s.encryptor, fieldBinding(tenantID, declaration.ID, field.Name))
-		if errors.Is(err, ErrSecretManagerUnavailable) {
+		if errors.Is(err, secretcrypto.ErrUnavailable) {
 			return nil, err
 		}
 		if err != nil {
@@ -439,9 +439,9 @@ func fieldBinding(tenantID uuid.UUID, provider, field string) secretcrypto.Bindi
 	return secretcrypto.ForTenant(tenantID, secretcrypto.PurposeInboundEmailCredentials.Field(provider, field))
 }
 
-func encryptValue(plaintext string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
+func encryptValue(plaintext string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, error) {
 	if mgr == nil {
-		return "", ErrSecretManagerUnavailable
+		return "", secretcrypto.ErrUnavailable
 	}
 	encrypted, err := mgr.EncryptString(b, plaintext)
 	if err != nil || !secretcrypto.IsEncryptedEnvelope(encrypted) {
@@ -450,12 +450,12 @@ func encryptValue(plaintext string, mgr SecretManager, b secretcrypto.Binding) (
 	return encrypted, nil
 }
 
-func decryptEnvelope(encrypted string, mgr SecretManager, b secretcrypto.Binding) (string, error) {
+func decryptEnvelope(encrypted string, mgr secretcrypto.SecretManager, b secretcrypto.Binding) (string, error) {
 	if strings.TrimSpace(encrypted) == "" {
 		return "", ErrSecretMissing
 	}
 	if mgr == nil {
-		return "", ErrSecretManagerUnavailable
+		return "", secretcrypto.ErrUnavailable
 	}
 	if !secretcrypto.IsEncryptedEnvelope(encrypted) {
 		return "", ErrInvalidCiphertext

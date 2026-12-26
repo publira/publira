@@ -10,13 +10,13 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/platformconfig"
 	"github.com/publira/publira/server/internal/platformsearch"
 	"github.com/publira/publira/server/internal/platformstorage"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 func TestPlatformSettingsRefusalsCarryStableReasons(t *testing.T) {
@@ -38,7 +38,7 @@ func TestPlatformSettingsRefusalsCarryStableReasons(t *testing.T) {
 		{
 			name: "SMTP secret encryption unavailable",
 			call: func() error {
-				return server.emailSettingsError(ctx, emailsettings.ErrSecretManagerUnavailable)
+				return server.emailSettingsError(ctx, secretcrypto.ErrUnavailable)
 			},
 			reason: rpcerrors.ReasonSecretEncryptionUnavailable,
 		},

@@ -12,6 +12,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/push"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/ttlcache"
 )
 
@@ -42,7 +43,7 @@ type CredentialsQuerier interface {
 // one client per tenant and rebuilding it only when the stored row changes.
 type Senders struct {
 	queries   CredentialsQuerier
-	mgr       SecretManager
+	mgr       secretcrypto.SecretManager
 	newClient NewClient
 	ttl       time.Duration
 	logger    *slog.Logger
@@ -61,7 +62,7 @@ type tenantSender struct {
 
 // NewSenders returns Senders over queries that rereads a tenant's row once ttl
 // has passed since it was last read.
-func NewSenders(queries CredentialsQuerier, mgr SecretManager, newClient NewClient, ttl time.Duration, logger *slog.Logger) *Senders {
+func NewSenders(queries CredentialsQuerier, mgr secretcrypto.SecretManager, newClient NewClient, ttl time.Duration, logger *slog.Logger) *Senders {
 	return &Senders{
 		queries:   queries,
 		mgr:       mgr,

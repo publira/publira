@@ -11,6 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/platformsmtp"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 )
@@ -112,7 +113,7 @@ func setupSMTPSet(f *commandFlags) func(context.Context, *commandEnv) error {
 		}
 		// Without a username the worker sends without authenticating, so there
 		// is no password to ask for or to encrypt, and a saved one is cleared.
-		var secrets emailsettings.SecretManager
+		var secrets secretcrypto.SecretManager
 		if strings.TrimSpace(settings.Username) != "" {
 			manager, err := env.secretManager()
 			if err != nil {
@@ -186,7 +187,7 @@ func setupSMTPTest(f *commandFlags) func(context.Context, *commandEnv) error {
 	return func(ctx context.Context, env *commandEnv) error {
 		// Saved settings for a relay that takes no credentials hold no
 		// password, and test without the keys that would decrypt one.
-		var secrets emailsettings.SecretManager
+		var secrets secretcrypto.SecretManager
 		manager, err := env.secretManager()
 		switch {
 		case err == nil:
@@ -207,7 +208,7 @@ func setupSMTPTest(f *commandFlags) func(context.Context, *commandEnv) error {
 			Recorder:  auditlog.New(q, env.logger),
 		}
 		err = tester.SendSaved(ctx, q, auditlog.SystemPlatformActor, *to)
-		if errors.Is(err, emailsettings.ErrSecretManagerUnavailable) {
+		if errors.Is(err, secretcrypto.ErrUnavailable) {
 			return errNoEncryptionKeys
 		}
 		if err != nil {

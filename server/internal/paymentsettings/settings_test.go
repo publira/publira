@@ -89,8 +89,8 @@ func TestApplySecretUpdateRejectsEmptyAndMissingManager(t *testing.T) {
 	}
 
 	_, _, err = applySecretUpdate("", "", secretupdate.Replace, "sk_test_value", nil, testBinding)
-	if !errors.Is(err, ErrSecretManagerUnavailable) {
-		t.Fatalf("nil manager error = %v, want ErrSecretManagerUnavailable", err)
+	if !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("nil manager error = %v, want secretcrypto.ErrUnavailable", err)
 	}
 }
 

@@ -17,7 +17,6 @@ import (
 
 	"github.com/publira/publira/server/internal/buildinfo"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/publicaddr"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
@@ -35,7 +34,7 @@ const webhookTimeout = 10 * time.Second
 
 type WebhookDeliveryHandlerConfig struct {
 	DB        *sql.DB
-	Encryptor emailsettings.SecretManager
+	Encryptor secretcrypto.SecretManager
 	Logger    *slog.Logger
 	// Client sends the deliveries. Nil is [tenantwebhooks.NewHTTPClient] with
 	// AllowedAddresses; a test sending to a server on the loopback address

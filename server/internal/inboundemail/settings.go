@@ -42,21 +42,20 @@ const (
 )
 
 var (
-	ErrSecretManagerUnavailable = errors.New("secret manager is not configured")
-	ErrSecretRequired           = errors.New("secret is required")
-	ErrFieldsRequired           = errors.New("every required credential field must be stored when inbound email is enabled")
-	ErrDomainRequired           = errors.New("an inbound domain is required when inbound email is enabled")
-	ErrInvalidDomain            = errors.New("inbound domain is not a valid domain name")
-	ErrInvalidProvider          = errors.New("provider is not registered")
-	ErrUnknownField             = errors.New("credential field is not declared by the provider")
-	ErrDuplicateField           = errors.New("credential field is updated twice")
-	ErrValueTooShort            = errors.New("credential is shorter than the provider allows")
-	ErrEncryptFailed            = errors.New("failed to encrypt inbound email credential")
-	ErrDecryptFailed            = errors.New("failed to decrypt inbound email credential")
-	ErrInvalidCiphertext        = errors.New("inbound email credential is not an encrypted envelope")
-	ErrSecretMissing            = errors.New("required inbound email credential is not configured")
-	ErrNotEnabled               = errors.New("tenant inbound email settings are not enabled")
-	ErrProviderUnavailable      = errors.New("stored inbound email provider is not registered")
+	ErrSecretRequired      = errors.New("secret is required")
+	ErrFieldsRequired      = errors.New("every required credential field must be stored when inbound email is enabled")
+	ErrDomainRequired      = errors.New("an inbound domain is required when inbound email is enabled")
+	ErrInvalidDomain       = errors.New("inbound domain is not a valid domain name")
+	ErrInvalidProvider     = errors.New("provider is not registered")
+	ErrUnknownField        = errors.New("credential field is not declared by the provider")
+	ErrDuplicateField      = errors.New("credential field is updated twice")
+	ErrValueTooShort       = errors.New("credential is shorter than the provider allows")
+	ErrEncryptFailed       = errors.New("failed to encrypt inbound email credential")
+	ErrDecryptFailed       = errors.New("failed to decrypt inbound email credential")
+	ErrInvalidCiphertext   = errors.New("inbound email credential is not an encrypted envelope")
+	ErrSecretMissing       = errors.New("required inbound email credential is not configured")
+	ErrNotEnabled          = errors.New("tenant inbound email settings are not enabled")
+	ErrProviderUnavailable = errors.New("stored inbound email provider is not registered")
 )
 
 // IsUnavailable reports errors that mean the webhook must not accept mail:
@@ -71,12 +70,7 @@ func IsUnavailable(err error) bool {
 		errors.Is(err, ErrDecryptFailed) ||
 		errors.Is(err, ErrInvalidCiphertext) ||
 		errors.Is(err, ErrSecretMissing) ||
-		errors.Is(err, ErrSecretManagerUnavailable)
-}
-
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
+		errors.Is(err, secretcrypto.ErrUnavailable)
 }
 
 // FieldState is what is stored for one field the provider declares.

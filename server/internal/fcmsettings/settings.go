@@ -31,7 +31,6 @@ const (
 )
 
 var (
-	ErrSecretManagerUnavailable = errors.New("secret manager is not configured")
 	// ErrNotConfigured is what a sender answers for a tenant with no
 	// credentials stored.
 	ErrNotConfigured      = errors.New("mobile push is not configured for this tenant")
@@ -41,12 +40,6 @@ var (
 	ErrInvalidCiphertext  = errors.New("stored service account key is not an encrypted envelope")
 	ErrInvalidCredentials = push.ErrInvalidServiceAccount
 )
-
-// SecretManager seals and opens the stored key.
-type SecretManager interface {
-	EncryptString(b secretcrypto.Binding, plaintext string) (string, error)
-	DecryptString(b secretcrypto.Binding, value string) (string, error)
-}
 
 // Settings is the stored credentials as a caller may see them.
 type Settings struct {
@@ -122,7 +115,7 @@ type AuditMeta struct {
 // Store reads and writes one tenant's credentials, recording every change.
 type Store struct {
 	queries   Querier
-	encryptor SecretManager
+	encryptor secretcrypto.SecretManager
 	audit     auditlog.Querier
 }
 
@@ -130,7 +123,7 @@ type Store struct {
 // is the querier of the transaction queries writes the change on, so that the
 // change and the entry saying who made it commit together or not at all. A
 // nil audit writes no entry.
-func New(queries Querier, encryptor SecretManager, audit auditlog.Querier) *Store {
+func New(queries Querier, encryptor secretcrypto.SecretManager, audit auditlog.Querier) *Store {
 	return &Store{queries: queries, encryptor: encryptor, audit: audit}
 }
 
@@ -155,7 +148,7 @@ func (s *Store) Save(ctx context.Context, tenantID uuid.UUID, projectID, service
 		return Settings{}, err
 	}
 	if s.encryptor == nil {
-		return Settings{}, ErrSecretManagerUnavailable
+		return Settings{}, secretcrypto.ErrUnavailable
 	}
 	sealed, err := s.encryptor.EncryptString(secretcrypto.ForTenant(tenantID, secretcrypto.PurposeFCMServiceAccount), serviceAccountJSON)
 	if err != nil || !secretcrypto.IsEncryptedEnvelope(sealed) {
@@ -215,9 +208,9 @@ func (s *Store) write(ctx context.Context, tenantID uuid.UUID, action string, au
 }
 
 // open unseals a stored row's key.
-func open(row dbmodels.TenantFcmConfig, mgr SecretManager) (Credentials, error) {
+func open(row dbmodels.TenantFcmConfig, mgr secretcrypto.SecretManager) (Credentials, error) {
 	if mgr == nil {
-		return Credentials{}, ErrSecretManagerUnavailable
+		return Credentials{}, secretcrypto.ErrUnavailable
 	}
 	if !secretcrypto.IsEncryptedEnvelope(row.ServiceAccountJsonEncrypted) {
 		return Credentials{}, ErrInvalidCiphertext

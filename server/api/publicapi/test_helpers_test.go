@@ -17,10 +17,10 @@ import (
 
 	"github.com/publira/publira/server/internal/ageverification"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/readguard"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/storeclients"
@@ -45,21 +45,21 @@ func newTestPublicServer(t *testing.T) (*httptest.Server, sqlmock.Sqlmock) {
 // is about the routes or the wiring exercises the real constructor. It fails
 // the test when the environment holds flood control settings the server would
 // refuse to start on.
-func mustPublicHandler(t *testing.T, db *sql.DB, queries Querier, encryptor emailsettings.SecretManager) http.Handler {
+func mustPublicHandler(t *testing.T, db *sql.DB, queries Querier, encryptor secretcrypto.SecretManager) http.Handler {
 	t.Helper()
 	return handlerFromServer(mustPublicServer(t, db, queries, encryptor))
 }
 
 // mustMockPublicHandler is mustPublicHandler over a sqlmock database, whose
 // request connections come from [acquireMockTenantConn].
-func mustMockPublicHandler(t *testing.T, db *sql.DB, queries Querier, encryptor emailsettings.SecretManager) http.Handler {
+func mustMockPublicHandler(t *testing.T, db *sql.DB, queries Querier, encryptor secretcrypto.SecretManager) http.Handler {
 	t.Helper()
 	server := mustPublicServer(t, db, queries, encryptor)
 	server.acquireTenantConn = acquireMockTenantConn(db)
 	return handlerFromServer(server)
 }
 
-func mustPublicServer(t *testing.T, db *sql.DB, queries Querier, encryptor emailsettings.SecretManager) *apiServer {
+func mustPublicServer(t *testing.T, db *sql.DB, queries Querier, encryptor secretcrypto.SecretManager) *apiServer {
 	t.Helper()
 
 	// The read limit is the built-in one, as the server's would be with no

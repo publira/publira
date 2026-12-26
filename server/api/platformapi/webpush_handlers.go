@@ -8,6 +8,7 @@ import (
 
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/webpushsettings"
 )
 
@@ -34,7 +35,7 @@ func (s *platformServer) GetPlatformWebPushSettings(
 	// That first save cannot seal a private key without the encryption keys,
 	// so the read says so before an operator types a subject for nothing.
 	if !found && s.encryptor == nil {
-		return nil, s.webPushSettingsError(ctx, webpushsettings.ErrSecretManagerUnavailable)
+		return nil, s.webPushSettingsError(ctx, secretcrypto.ErrUnavailable)
 	}
 	stored := webpushsettings.Stored{Revision: webpushsettings.NoRevision}
 	if found {
@@ -76,7 +77,7 @@ func (s *platformServer) webPushSettingsError(ctx context.Context, err error) er
 	if connectErr := rpcerrors.FromFieldError(err); connectErr != nil {
 		return connectErr
 	}
-	if errors.Is(err, webpushsettings.ErrConflict) || errors.Is(err, webpushsettings.ErrSecretManagerUnavailable) {
+	if errors.Is(err, webpushsettings.ErrConflict) || errors.Is(err, secretcrypto.ErrUnavailable) {
 		return connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}
 	return s.internalDBError(ctx, "failed to access platform web push settings", err)

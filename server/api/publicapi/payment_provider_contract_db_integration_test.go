@@ -25,6 +25,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -82,7 +83,7 @@ func TestDBEveryRegisteredPaymentProviderPassesTheContract(t *testing.T) {
 // database, one fresh tenant per scenario.
 type contractHarness struct {
 	pg        *testutil.PostgresEnv
-	encryptor paymentsettings.SecretManager
+	encryptor secretcrypto.SecretManager
 	// outboxDB is the pool the worker reads a checkout back on.
 	outboxDB *sql.DB
 	client   publirav1connect.PurchaseServiceClient

@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
@@ -50,7 +51,7 @@ func (r *recordingReaderRenderer) Render(_ context.Context, request emailrendere
 
 // newReaderEmailEnv seeds a tenant with somewhere to send through, which is what
 // every reader auth mail needs before its own row is looked at.
-func newReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager) {
+func newReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
 	// The links asserted below are on the default scheme, whatever the shell
 	// running the tests exports.
@@ -65,7 +66,7 @@ func newReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, em
 // newIsolatedReaderEmailEnv is [newReaderEmailEnv] on a database of the test's
 // own, for a test that calls t.Parallel and asserts no link, so the scheme the
 // shell exports does not matter to it.
-func newIsolatedReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager) {
+func newIsolatedReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
 
 	pg := testutil.StartIsolatedPostgres(t)
@@ -73,7 +74,7 @@ func newIsolatedReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Te
 	return pg, tenant, encryptor
 }
 
-func readerEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, emailsettings.SecretManager) {
+func readerEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
 
 	encryptor := newInvitationEncryptor(t)
@@ -1089,7 +1090,7 @@ func claimPasswordResetToken(ctx context.Context, queries *dbmodels.Queries, ten
 // is dropped with its reason, and nothing is rendered or sent.
 func assertTenantAuthLinkEmailsDropStaleRows(
 	t *testing.T,
-	newEnv func(*testing.T) (*testutil.PostgresEnv, testutil.Tenant, emailsettings.SecretManager),
+	newEnv func(*testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager),
 	emails []tenantAuthLinkEmail,
 ) {
 	t.Helper()

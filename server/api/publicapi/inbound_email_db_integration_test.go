@@ -45,7 +45,7 @@ const inboundTestDomain = "reply.example.com"
 // one fresh tenant per scenario, for every registered provider.
 type inboundHarness struct {
 	pg        *testutil.PostgresEnv
-	encryptor inboundemail.SecretManager
+	encryptor secretcrypto.SecretManager
 	server    *apiServer
 	client    publirav1connect.ContactServiceClient
 	tenants   int

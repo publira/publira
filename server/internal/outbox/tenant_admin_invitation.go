@@ -115,7 +115,7 @@ func decodeTenantAdminInvitationPayload(event dbmodels.OutboxEvent) (TenantAdmin
 // only the tenant or an operator can put them right and the mail is owed for
 // whenever they do; a database that did not answer is an ordinary failure. The
 // settings' Platform says which of the two they are.
-func resolveSMTPSettings(ctx context.Context, queries *dbmodels.Queries, tenant dbmodels.Tenant, encryptor emailsettings.SecretManager) (emailsettings.SMTPSettings, error) {
+func resolveSMTPSettings(ctx context.Context, queries *dbmodels.Queries, tenant dbmodels.Tenant, encryptor secretcrypto.SecretManager) (emailsettings.SMTPSettings, error) {
 	tenantConfig, err := queries.GetTenantSMTPConfigByTenantID(ctx, tenant.ID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return emailsettings.SMTPSettings{}, err

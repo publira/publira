@@ -12,7 +12,6 @@ import (
 	"connectrpc.com/connect/v2/connecthttp"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	"github.com/publira/publira/server/internal/push"
@@ -24,7 +23,7 @@ import (
 // newWebPushClient serves the platform API over pg the way `publira server` does. A
 // second call over the same database is the same installation after a
 // restart: nothing but the database carries over.
-func newWebPushClient(t *testing.T, pg *testutil.PostgresEnv, encryptor emailsettings.SecretManager) publirasplatformv1connect.PlatformWebPushSettingsServiceClient {
+func newWebPushClient(t *testing.T, pg *testutil.PostgresEnv, encryptor secretcrypto.SecretManager) publirasplatformv1connect.PlatformWebPushSettingsServiceClient {
 	t.Helper()
 	db := pg.OpenPlatformDB(t)
 	api := newAPI(db, dbmodels.New(db), slog.Default(), encryptor, nil, testutil.TokenManager(), droppingRecorder{}, openMailGuard(), &recordingTester{})
@@ -90,7 +89,7 @@ func publishedWebPushPublicKey(t *testing.T, pg *testutil.PostgresEnv) string {
 }
 
 // workerWebPushCredentials is what the worker signs with, read as its role.
-func workerWebPushCredentials(t *testing.T, pg *testutil.PostgresEnv, encryptor emailsettings.SecretManager) (webpushsettings.Credentials, error) {
+func workerWebPushCredentials(t *testing.T, pg *testutil.PostgresEnv, encryptor secretcrypto.SecretManager) (webpushsettings.Credentials, error) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

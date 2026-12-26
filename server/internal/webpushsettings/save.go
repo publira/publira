@@ -14,6 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
 	"github.com/publira/publira/server/internal/revalidate"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // The fields a save is refused over.
@@ -94,7 +95,7 @@ func SaveSubject(
 	ctx context.Context,
 	db *sql.DB,
 	logger *slog.Logger,
-	mgr SecretManager,
+	mgr secretcrypto.SecretManager,
 	actor auditlog.PlatformActor,
 	p SaveParams,
 ) (dbmodels.PlatformWebpushConfig, error) {

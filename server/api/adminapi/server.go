@@ -21,7 +21,6 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/disposabledomains"
 	"github.com/publira/publira/server/internal/emailrejection"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/episodeimages"
 	"github.com/publira/publira/server/internal/health"
 	"github.com/publira/publira/server/internal/imageproc"
@@ -41,6 +40,7 @@ import (
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/signin"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/storage"
@@ -69,7 +69,7 @@ type adminServer struct {
 	// connection acquired by the request. AsyncRecorder instead acquires a new
 	// tenant-scoped connection after the request finishes.
 	requestScopedRecorder bool
-	encryptor             emailsettings.SecretManager
+	encryptor             secretcrypto.SecretManager
 	tester                internalsmtp.Tester
 	logger                *slog.Logger
 	reval                 *revalidate.Requester
@@ -340,7 +340,7 @@ type API struct {
 // as publira_admin: every handler here reads through that role's row-level
 // security. reval sends the cache tags its writes leave stale; a nil one turns
 // revalidation off.
-func New(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client) (*API, error) {
+func New(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client) (*API, error) {
 	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, tokens, reval, nil, nil)
 	if err != nil {
 		return nil, err
@@ -364,7 +364,7 @@ func New(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *
 // staff sign in with are read from. imageProcessorURL is the address of the image
 // processing service, as imageprocessor.URLFromEnv reads it; an empty one leaves
 // the renditions of an upload to this process.
-func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix, idTokens signin.VerifierConfig, imageProcessorURL string) (*API, error) {
+func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix, idTokens signin.VerifierConfig, imageProcessorURL string) (*API, error) {
 	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, tokens, reval, recorder, mail)
 	if err != nil {
 		return nil, err
@@ -401,7 +401,7 @@ func (a *API) Register(mux *http.ServeMux) {
 	registerAdminRoutes(mux, a.server)
 }
 
-func newAPI(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor emailsettings.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder auditlog.Recorder, mail *mailguard.Guard) (*API, error) {
+func newAPI(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder auditlog.Recorder, mail *mailguard.Guard) (*API, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}

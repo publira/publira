@@ -14,6 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/maileventsettings"
 	"github.com/publira/publira/server/internal/mailrelay"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -23,7 +24,7 @@ import (
 type Endpoint struct {
 	PG       *testutil.PostgresEnv
 	Fixtures map[string]Fixture
-	Secrets  maileventsettings.SecretManager
+	Secrets  secretcrypto.SecretManager
 	// Relay is the relay the endpoint takes reports about, as
 	// notification_email_deliveries.relay names it.
 	Relay string

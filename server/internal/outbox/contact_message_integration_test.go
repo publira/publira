@@ -70,7 +70,7 @@ func (m *recordingMailer) recipients() []string {
 type contactMessageEnv struct {
 	pg            *testutil.PostgresEnv
 	queries       *dbmodels.Queries
-	encryptor     emailsettings.SecretManager
+	encryptor     secretcrypto.SecretManager
 	tenantID      uuid.UUID
 	otherTenantID uuid.UUID
 	messageID     uuid.UUID

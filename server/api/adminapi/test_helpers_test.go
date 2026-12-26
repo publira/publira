@@ -27,12 +27,12 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	"github.com/publira/publira/server/internal/revalidate"
+	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/testutil"
@@ -80,7 +80,7 @@ func newTestHandler(
 	queries Querier,
 	storageProvider storage.Provider,
 	logger *slog.Logger,
-	encryptor emailsettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 	tester internalsmtp.Tester,
 ) (http.Handler, error) {
 	api, err := newTestAPI(db, queries, storageProvider, logger, encryptor, tester)
@@ -97,7 +97,7 @@ func newTestAPI(
 	queries Querier,
 	storageProvider storage.Provider,
 	logger *slog.Logger,
-	encryptor emailsettings.SecretManager,
+	encryptor secretcrypto.SecretManager,
 	tester internalsmtp.Tester,
 ) (*API, error) {
 	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, testutil.TokenManager(), nil, nil, openMailGuard())

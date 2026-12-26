@@ -21,7 +21,7 @@ func runPurgeOrphanImages(ctx context.Context, logger *slog.Logger, cfg *config.
 		logger.Error("invalid dry-run flag", "error", err)
 		return err
 	}
-	var secrets platformstorage.SecretManager
+	var secrets secretcrypto.SecretManager
 	if len(cfg.Encryption.Keys) > 0 {
 		manager, managerErr := secretcrypto.NewManager(cfg.Encryption.Keys, cfg.Encryption.PrimaryKeyID)
 		if managerErr != nil {

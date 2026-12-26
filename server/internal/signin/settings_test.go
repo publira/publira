@@ -458,8 +458,8 @@ func TestSettingsWithoutASecretManagerNeitherStoreNorLoadTheKey(t *testing.T) {
 	_, _, err := settings.Update(context.Background(), tenantID, signin.UpdateInput{
 		Apple: signin.AppleUpdate{TeamID: "TEAM123456", KeyID: "KEY1234567", PrivateKey: signintest.PrivateKeyPEM(t), PrivateKeyUpdateMode: secretupdate.Replace},
 	})
-	if !errors.Is(err, signin.ErrSecretManagerUnavailable) {
-		t.Fatalf("Update error = %v, want %v", err, signin.ErrSecretManagerUnavailable)
+	if !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("Update error = %v, want %v", err, secretcrypto.ErrUnavailable)
 	}
 	if queries.apple != nil {
 		t.Fatalf("stored row = %+v, want nothing stored", queries.apple)
@@ -470,8 +470,8 @@ func TestSettingsWithoutASecretManagerNeitherStoreNorLoadTheKey(t *testing.T) {
 		t.Fatalf("Seal: %v", err)
 	}
 	queries.apple = appleRow(tenantID, "TEAM123456", "KEY1234567", sealed)
-	if _, err := settings.LoadAppleCredentials(context.Background(), tenantID); !errors.Is(err, signin.ErrSecretManagerUnavailable) {
-		t.Fatalf("LoadAppleCredentials error = %v, want %v", err, signin.ErrSecretManagerUnavailable)
+	if _, err := settings.LoadAppleCredentials(context.Background(), tenantID); !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("LoadAppleCredentials error = %v, want %v", err, secretcrypto.ErrUnavailable)
 	}
 }
 

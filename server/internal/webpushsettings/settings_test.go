@@ -214,8 +214,8 @@ func TestEnsureRefusesToStoreAPairItCannotSeal(t *testing.T) {
 	t.Parallel()
 
 	store := &fakeStore{}
-	if _, _, err := Ensure(context.Background(), store, nil); !errors.Is(err, ErrSecretManagerUnavailable) {
-		t.Fatalf("Ensure error = %v, want ErrSecretManagerUnavailable", err)
+	if _, _, err := Ensure(context.Background(), store, nil); !errors.Is(err, secretcrypto.ErrUnavailable) {
+		t.Fatalf("Ensure error = %v, want secretcrypto.ErrUnavailable", err)
 	}
 	if store.inserts != 0 {
 		t.Fatalf("inserts = %d, want none", store.inserts)

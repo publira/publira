@@ -134,10 +134,10 @@ type StoreUpdateInput struct {
 // tenant_config row first, so they serialize against each other.
 type AppStores struct {
 	queries   AppStoresQuerier
-	encryptor SecretManager
+	encryptor secretcrypto.SecretManager
 }
 
-func NewAppStores(queries AppStoresQuerier, encryptor SecretManager) *AppStores {
+func NewAppStores(queries AppStoresQuerier, encryptor secretcrypto.SecretManager) *AppStores {
 	return &AppStores{queries: queries, encryptor: encryptor}
 }
 

@@ -14,6 +14,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentsettings"
+	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
 // EventTypeSubscriptionCancel cancels, through the tenant's payment provider,
@@ -35,7 +36,7 @@ type SubscriptionCancelPayload struct {
 // The tenant's credentials are read per event.
 type SubscriptionCancelHandlerConfig struct {
 	DB        *sql.DB
-	Encryptor paymentsettings.SecretManager
+	Encryptor secretcrypto.SecretManager
 	Providers *paymentprovider.Registry
 	Logger    *slog.Logger
 }
