@@ -42,6 +42,9 @@ pub enum Error {
         content_type: &'static str,
         feature: &'static str,
     },
+    /// The image is in SDR with no color outside sRGB, so its SDR rendition has all
+    /// of it.
+    NoFullRendition { format: InputFormat },
     /// The part of the image to keep is empty, or reaches outside the image.
     InvalidCrop { crop: Rect, width: u32, height: u32 },
     /// The encoder, the resizer, or the color conversion failed.
@@ -123,6 +126,11 @@ impl fmt::Display for Error {
                 content_type,
                 feature,
             } => write!(f, "{content_type} cannot hold {feature}"),
+            Self::NoFullRendition { format } => write!(
+                f,
+                "the {} holds nothing its SDR rendition does not",
+                format.content_type()
+            ),
             Self::InvalidCrop {
                 crop,
                 width,

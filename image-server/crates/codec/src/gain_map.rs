@@ -210,9 +210,9 @@ fn other_images(index: &[u8]) -> Option<Vec<(usize, usize)>> {
 }
 
 /// The bits of the flags of ISO 21496-1 that say how long the rest is.
-const HAS_THREE_CHANNELS: u8 = 0x80;
-const USES_BASE_COLOR_SPACE: u8 = 0x40;
-const HAS_ONE_DENOMINATOR: u8 = 0x08;
+pub(crate) const HAS_THREE_CHANNELS: u8 = 0x80;
+pub(crate) const USES_BASE_COLOR_SPACE: u8 = 0x40;
+pub(crate) const HAS_ONE_DENOMINATOR: u8 = 0x08;
 
 /// Refuses metadata of a version this does not know, or that is cut short. The
 /// rest is carried as it is.

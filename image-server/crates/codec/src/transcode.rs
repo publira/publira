@@ -5,7 +5,7 @@ use crate::plan::Bounds;
 use crate::raster::{Channels, Raster, Sample, Samples, each_depth};
 use crate::{
     Animation, Cancellation, Error, InputFormat, Limit, Limits, Quality, avif, gain_map, heif, jxl,
-    png,
+    png, webp,
 };
 
 /// A format [`transcode`] encodes.
@@ -20,6 +20,8 @@ pub enum TranscodeFormat {
     Png,
     /// Holds 8 bits a channel, without transparency, and a gain map.
     Jpeg,
+    /// Holds 8 bits a channel, and no gain map.
+    WebP,
 }
 
 impl TranscodeFormat {
@@ -30,7 +32,12 @@ impl TranscodeFormat {
             Self::Jxl => InputFormat::Jxl.content_type(),
             Self::Png => InputFormat::Png.content_type(),
             Self::Jpeg => InputFormat::Jpeg.content_type(),
+            Self::WebP => InputFormat::WebP.content_type(),
         }
+    }
+
+    pub(crate) fn holds_gain_maps(self) -> bool {
+        matches!(self, Self::Jxl | Self::Jpeg)
     }
 }
 
@@ -77,13 +84,26 @@ pub fn transcode(
 
     let raster = decode(original, input, limits)?;
     cancellation.check()?;
-    let raster = held(raster, format)?;
+    encode(raster, format, quality, limits, cancellation)
+}
 
+/// Encodes an image, or says what of it `format` does not hold.
+pub(crate) fn encode(
+    raster: Raster,
+    format: TranscodeFormat,
+    quality: Quality,
+    limits: &Limits,
+    cancellation: &Cancellation,
+) -> Result<Transcoded, Error> {
+    let raster = held(raster, format)?;
     let bytes = match format {
         TranscodeFormat::Avif => avif::encode_whole(&raster, quality, limits)?,
         TranscodeFormat::Jxl => jxl::encode(&raster, quality, limits)?,
         TranscodeFormat::Png => png::encode_whole(&raster, limits, cancellation)?,
         TranscodeFormat::Jpeg => gain_map::encode(&raster, quality, limits)?,
+        TranscodeFormat::WebP => {
+            webp::encode(&raster.to_eight_bit(), quality, limits, cancellation)?
+        }
     };
     cancellation.check()?;
     Ok(Transcoded {
@@ -93,7 +113,7 @@ pub fn transcode(
     })
 }
 
-fn input(original: &[u8], content_type: &str) -> Result<InputFormat, Error> {
+pub(crate) fn input(original: &[u8], content_type: &str) -> Result<InputFormat, Error> {
     const TAKEN: [InputFormat; 5] = [
         InputFormat::Jpeg,
         InputFormat::Png,
@@ -111,7 +131,11 @@ fn input(original: &[u8], content_type: &str) -> Result<InputFormat, Error> {
 }
 
 /// Decodes the whole of an image, upright.
-fn decode(original: &[u8], input: InputFormat, limits: &Limits) -> Result<Raster, Error> {
+pub(crate) fn decode(
+    original: &[u8],
+    input: InputFormat,
+    limits: &Limits,
+) -> Result<Raster, Error> {
     let raster = match input {
         InputFormat::Heic | InputFormat::Avif => heif::decode(original, input, limits)?,
         InputFormat::Jxl => jxl::decode(original, limits)?,
@@ -170,12 +194,12 @@ fn held(raster: Raster, format: TranscodeFormat) -> Result<Raster, Error> {
     if format != TranscodeFormat::Jxl && color.luminance.range.is_some() {
         return refused("the tone mapping information of a JPEG XL");
     }
-    if matches!(format, TranscodeFormat::Jxl | TranscodeFormat::Jpeg)
+    if !matches!(format, TranscodeFormat::Avif | TranscodeFormat::Png)
         && (color.luminance.content.is_some() || color.luminance.mastering.is_some())
     {
         return refused("the light levels of the content and the mastering display");
     }
-    if matches!(format, TranscodeFormat::Avif | TranscodeFormat::Png) && raster.gain_map.is_some() {
+    if !format.holds_gain_maps() && raster.gain_map.is_some() {
         return refused("a gain map");
     }
 
@@ -210,7 +234,7 @@ fn held(raster: Raster, format: TranscodeFormat) -> Result<Raster, Error> {
             Ok(raster)
         }
         TranscodeFormat::Png => Ok(raster),
-        TranscodeFormat::Jpeg => {
+        TranscodeFormat::Jpeg | TranscodeFormat::WebP => {
             let mut raster = raster;
             if raster.is_opaque() {
                 raster = raster.without_transparency();
@@ -220,7 +244,7 @@ fn held(raster: Raster, format: TranscodeFormat) -> Result<Raster, Error> {
                 if image.depth > 8 {
                     return refused("more than 8 bits a channel");
                 }
-                if image.channels == Channels::Rgba {
+                if format == TranscodeFormat::Jpeg && image.channels == Channels::Rgba {
                     return refused("transparency");
                 }
                 if image
