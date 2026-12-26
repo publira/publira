@@ -226,7 +226,7 @@ class _SavedEpisodes extends StatelessWidget {
                         key: const ValueKey('downloads-usage'),
                         messages.downloadsUsage(
                           used: messages.formatByteSize(storage.bytes),
-                          limit: messages.formatByteSize(storage.byteLimit),
+                          capacity: messages.formatByteSize(storage.byteLimit),
                         ),
                         style: theme.textTheme.bodyLarge,
                       ),

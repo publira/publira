@@ -8,7 +8,6 @@ import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/contact/contact_failure.dart';
 import 'package:publira/contact/contact_repository.dart';
 import 'package:publira/forms/email_input.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/router.dart';
@@ -248,7 +247,7 @@ class _ContactScreenState extends State<ContactScreen> {
                 (value ?? '').trim().runes.length >
                     ContactScreen.maxSubjectLength
                 ? messages.contactSubjectTooLong(
-                    max: messages.formatInteger(ContactScreen.maxSubjectLength),
+                    max: ContactScreen.maxSubjectLength,
                   )
                 : null,
           ),
@@ -303,9 +302,7 @@ class _ContactScreenState extends State<ContactScreen> {
       return messages.contactBodyRequired;
     }
     if (body.runes.length > ContactScreen.maxBodyLength) {
-      return messages.contactBodyTooLong(
-        max: messages.formatInteger(ContactScreen.maxBodyLength),
-      );
+      return messages.contactBodyTooLong(max: ContactScreen.maxBodyLength);
     }
     return null;
   }

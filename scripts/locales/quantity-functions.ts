@@ -63,14 +63,6 @@ export const unannotatedQuantities = (message: string): string[] => {
   return [...bare].filter((name) => !declared.has(name)).toSorted();
 };
 
-/**
- * The namespaces the check skips. An annotation in `mobile` changes the
- * parameter types of the app's generated catalog, so its messages are annotated
- * together with the app's call sites:
- * https://github.com/publira/publira/issues/8431
- */
-const SKIPPED_NAMESPACES = new Set(["mobile"]);
-
 const problemsIn = (tree: MessageTree, prefix: string): string[] =>
   Object.entries(tree).flatMap(([name, child]) => {
     const key = `${prefix}${name}`;
@@ -85,6 +77,4 @@ const problemsIn = (tree: MessageTree, prefix: string): string[] =>
 
 /** One line for each quantity a message of [catalog] leaves unannotated. */
 export const quantityProblems = (catalog: MessageTree): string[] =>
-  Object.entries(catalog)
-    .filter(([namespace]) => !SKIPPED_NAMESPACES.has(namespace))
-    .flatMap(([namespace, child]) => problemsIn({ [namespace]: child }, ""));
+  problemsIn(catalog, "");

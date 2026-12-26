@@ -63,7 +63,9 @@ describe("quantityProblems", () => {
     );
   });
 
-  it("skips the mobile namespace", () => {
-    assert.deepEqual(quantityProblems({ mobile: { unread: "{$count}" } }), []);
+  it("checks the mobile namespace", () => {
+    assert.deepEqual(quantityProblems({ mobile: { unread: "{$count}" } }), [
+      "mobile.unread: $count is a quantity; write it with a number function, as in {$count :integer}",
+    ]);
   });
 });

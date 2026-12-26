@@ -21,7 +21,6 @@ import 'package:publira/comments/comment_failure.dart';
 import 'package:publira/comments/comment_repository.dart';
 import 'package:publira/content_views/content_view_recorder.dart';
 import 'package:publira/content_views/content_view_repository.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/links/app_link.dart';
 import 'package:publira/links/link_scope.dart';
@@ -1035,9 +1034,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
               key: const ValueKey('episode-next-free'),
               onPressed: () => _open(nextFree),
               child: AutospacedText(
-                messages.viewerNextFreeEpisode(
-                  number: messages.formatInteger(nextFree.orderIndex),
-                ),
+                messages.viewerNextFreeEpisode(number: nextFree.orderIndex),
                 textAlign: TextAlign.center,
               ),
             ),
