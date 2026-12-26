@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import {
+  querySql,
   restorePlatformSettingsRow,
   runSql,
   snapshotPlatformSettingsRow,
@@ -201,7 +202,7 @@ test.describe("web-platform search settings", () => {
     snapshot = snapshotPlatformSettingsRow("platform_search_config");
   });
 
-  test.afterAll(async () => {
+  test.afterAll(async ({ browser }) => {
     if (snapshot) {
       restorePlatformSettingsRow("platform_search_config", snapshot);
     } else {
@@ -209,6 +210,23 @@ test.describe("web-platform search settings", () => {
     }
 
     await revalidatePlatformTags([platformSearchSettingsTag]);
+
+    // The console may show what a test left once more after the revalidation,
+    // and a retry of the group reads the settings in its first test.
+    const revision = querySql(
+      "SELECT COALESCE(MAX(revision), 0) FROM platform_search_config;"
+    );
+
+    const page = await browser.newPage();
+    await openSearchSettings(page);
+    await expect(async () => {
+      await page.reload();
+      await expect(page.locator('input[name="revision"]').first()).toHaveValue(
+        revision,
+        { timeout: 2000 }
+      );
+    }).toPass();
+    await page.close();
   });
 
   if (onOpenSearch) {
