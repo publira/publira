@@ -44,6 +44,17 @@ describe("purchaseStatus", () => {
       "partly_refunded"
     );
   });
+
+  it.each([
+    { expected: "expired", expiresAt: "2026-05-31T23:59:59Z" },
+    { expected: "active", expiresAt: "2026-06-01T00:00:01Z" },
+    { expected: "active", expiresAt: "not-a-time" },
+  ])(
+    "reports a purchase that expires at $expiresAt as $expected",
+    ({ expected, expiresAt }) => {
+      expect(purchaseStatus({ ...standing, expiresAt }, NOW)).toBe(expected);
+    }
+  );
 });
 
 const providerNames = new Map([["stripe", "Stripe"]]);
