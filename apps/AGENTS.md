@@ -154,7 +154,7 @@ A shared entry is refreshed only when something clears its tag or its `cacheLife
 
 A private entry is the other way round. No server keeps it, so the only thing that bounds its age is `stale`: how long the browser's router reuses it across client navigations. Every built-in profile has the same five-minute `stale`, so `cacheLife("minutes")` on a private read changes nothing. A private read whose answer changes without a write through this app — a checkout on the storefront, a payment provider's notification, the worker, the other console — declares its `stale` as a number (`cacheLife({ stale: 60 })`, kept as one constant in the app's `lib/cached-read.ts`), and so does any other private read whose age matters, rather than naming a profile. A `stale` under 30 seconds leaves the entry out of prefetches.
 
-No lint covers this.
+`pnpm check` fails on `cacheLife` with a named profile inside a `"use cache: private"` function (`publira/no-private-cache-profile`). No lint covers the rest: whether an answer is about the caller, and whether something outside the app changes it, is a review judgement.
 
 ## A private read takes the session as an argument
 
@@ -447,6 +447,8 @@ The escape is the same in both: the error leaves the app render, and `base-serve
 
 The apps sit on the good side of that line by construction: every read crosses the network, so a failure that is left to throw lands after the flush, and this section's rule keeps a cached read from throwing at all. The bare 500 is what a bug that throws synchronously at the top of a component gets. That last row is a property of the tenant route structure, not something to work around per route — a minimal reproduction showed the same throw producing Next.js's `__next_error__` document only when the root layout sits above the top-level dynamic segment, which is not this app's shape. Do not add per-route escape hatches (a `connection()` call, a `try` / `catch` around a component body) to chase it.
 
+`pnpm check` fails on a `throw` inside a cached function, and on a call there to `rethrowUnclassifiedRpcError` or to what `next/navigation` steers the render with (`publira/no-throw-in-use-cache`). A throw in a function the cached one calls, nested in it or not, and an awaited call that rejects with no `catch` around it, are left to review.
+
 ### Return the failure instead of throwing it
 
 | Inside a `"use cache"` function | Do |
@@ -507,7 +509,7 @@ Do not prefix it with something every route in the app already is. `web-storefro
 
 When the segment's name is already taken in that file — `(site)`'s layout wants to be `SiteLayout`, which is a `@publira/layouts` compound component it renders — move the chrome into a component of its own, in the segment's `_components/`, rather than inventing a longer name for the layout. The layout file is then the segment's providers and nothing else, which is the shape `web-admin`'s `(protected)/layout.tsx` already has.
 
-No lint covers this.
+`pnpm check` fails on a `layout.tsx` whose default export has another name (`publira/layout-name`).
 
 ## A dynamic segment is named `<resource>_id`
 
@@ -515,11 +517,11 @@ A dynamic route segment names the resource it identifies and nothing more: `[ser
 
 The shortening stops at the segment. The `public_id` column and proto field and the `publicId` properties in `lib/` stay one word across DB, API, and client, which is what keeps a grep for the concept complete, and a `FormData` field or search parameter such as `creator_public_id` still names the identifier it submits.
 
-No lint covers this: nothing can tell a route segment from any other identifier, so review enforces it.
+`pnpm check` fails on a `[<resource>_public_id]` directory (`publira/dynamic-segment-name`). A schema key or a type argument that keeps the longer name is not seen.
 
 ## Never use `instant = false`
 
-`export const instant = false` opts a segment out of Cache Components' static-shell validation. It is an escape hatch for codebases that cannot yet fix a blocking read, and it has no place in a product being built from scratch — **do not add it to any segment**, and do not treat an existing occurrence as licence to add another.
+`export const instant = false` opts a segment out of Cache Components' static-shell validation. It is an escape hatch for codebases that cannot yet fix a blocking read, and it has no place in a product being built from scratch — **do not add it to any segment**, and do not treat an existing occurrence as licence to add another. `pnpm check` fails on one (`publira/no-instant-false`).
 
 When the validation reports `blocking-prerender-dynamic`, the fix is the one it names: move the data access inside `<Suspense>` so the route keeps a non-empty static shell. A page whose whole body is one read becomes a `<Suspense>` with a skeleton around an async content component, which is also what lets a failed read render a fallback at all.
 

@@ -1,6 +1,6 @@
 # oxlint-plugin
 
-The repository's own oxlint rules. The root `oxlint.config.ts` loads `src/index.ts` through `jsPlugins` as the `publira` plugin, so `pnpm check` runs the rules beside every other one. The module is TypeScript that oxlint loads directly, so the package has no build step.
+The repository's own oxlint rules. The root `oxlint.config.ts` loads `src/index.ts` through `jsPlugins` as the `publira` plugin, so `pnpm check` runs the rules beside every other one. Each rule is a module of its own beside it. The modules are TypeScript that oxlint loads directly, so the package has no build step.
 
 ## Rules
 
@@ -8,8 +8,13 @@ The repository's own oxlint rules. The root `oxlint.config.ts` loads `src/index.
 | --- | --- | --- |
 | `publira/no-jsx-svg` | An `<svg>` element in JSX | Everywhere, except the paths an `oxlint.config.ts` override lists with their reasons |
 | `publira/design-tokens` | Every `rounded` class but `rounded-control`, `rounded-surface`, `rounded-full`, and `rounded-none`, every `shadow` class but `shadow-floating` and `shadow-none`, every `tracking-*`, `uppercase`, and a `font-mono` written anywhere but on a `<code>` or `<pre>` element, in a string or template literal | `apps/` and `packages/`, except test files |
+| `publira/no-instant-false` | `export const instant = false` | Everywhere |
+| `publira/no-throw-in-use-cache` | Inside a function with a `"use cache"` directive of any kind: a `throw`, and a call to `rethrowUnclassifiedRpcError` or to what `next/navigation` throws from (`notFound`, `redirect`, `forbidden`, `unauthorized`, `permanentRedirect`, `unstable_rethrow`). A throw in a function that one calls, nested in it or not, is not seen | Everywhere |
+| `publira/no-private-cache-profile` | `cacheLife` with a named profile inside a `"use cache: private"` function | Everywhere |
+| `publira/layout-name` | A default export not named after the segment or route group | A `layout.tsx` under an app's `app/`, except one in a dynamic segment below a static one |
+| `publira/dynamic-segment-name` | A segment named `[<resource>_public_id]` | A page, layout, or route under an app's `app/` |
 
-Why each rule exists is in the **Icons** and **Radius, shadow, and the face data is set in** sections of [`apps/AGENTS.md`](../../apps/AGENTS.md).
+Why each rule exists is in the section of [`apps/AGENTS.md`](../../apps/AGENTS.md) that states the convention.
 
 ## Development
 
@@ -18,4 +23,4 @@ pnpm run test --filter @publira/oxlint-plugin
 pnpm typecheck --filter @publira/oxlint-plugin
 ```
 
-oxlint reads the rules from `src/index.ts` on every run, so a change is picked up by the next `pnpm check` with nothing to rebuild.
+oxlint reads the rules from `src/` on every run, so a change is picked up by the next `pnpm check` with nothing to rebuild.
