@@ -139,7 +139,7 @@ func TestAnImageHostServesEpisodeBodiesAsTheStorefront(t *testing.T) {
 				IsPublished:     true,
 				HasPublicAccess: true,
 			},
-			userRefErr: sql.ErrNoRows,
+			userErr: sql.ErrNoRows,
 		}, token)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, body = %q", rec.Code, rec.Body.String())

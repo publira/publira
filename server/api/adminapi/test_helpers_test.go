@@ -403,13 +403,8 @@ func expectActiveSessionLookup(mock sqlmock.Sqlmock, tenantID, userID uuid.UUID,
 		panic(fmt.Sprintf("expectActiveSessionLookup: %v", err))
 	}
 	expectSessionNotSignedOut(mock)
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByPublicIDForTenant)).
-		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, testUserPublicID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "name", "email", "status", "tenant_id", "created_at"}).
-			AddRow(userID, testUserPublicID, "User", "user@example.com", "active", tenantID, now))
-
-	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByID)).
-		WithArgs(tenantID, userID).
+	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByPublicID)).
+		WithArgs(tenantID, testUserPublicID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "email", "password_hash", "name", "created_at", "status", "tenant_id", "email_verified_at", "credentials_version", "birth_date", "icon_image_id", "icon_preset_id", "last_locale", "password_proven_at", "email_undeliverable_at", "email_complained_at", "email_proven_at", "email_changed_at"}).
 			AddRow(userID, testUserPublicID, "user@example.com", "hashed", "User", now, "active", tenantID, now, int32(1), nil, nil, nil, nil, nil, nil, nil, nil, nil))
 
