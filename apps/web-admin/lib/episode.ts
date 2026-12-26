@@ -52,6 +52,8 @@ import {
   mentionsAspectImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
+import { toImageVariants } from "./image-variant";
+import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageKey } from "./messages";
 import type { PurchaseAvailabilityOverride } from "./purchase-availability";
@@ -105,15 +107,7 @@ export interface EpisodeItem {
    * The episode's own eye-catch, empty when it has none and its series' stands
    * in for it.
    */
-  eyeCatchImageVariants: {
-    variantType: string;
-    label: string;
-    url: string;
-    contentType: string;
-    width: number;
-    height: number;
-    fileSizeBytes: bigint;
-  }[];
+  eyeCatchImageVariants: ImageVariantItem[];
   eyeCatchImageUpdatedAt: string;
 }
 
@@ -448,23 +442,7 @@ const mapEpisode = (episode: RawEpisode): EpisodeItem => ({
   // form on it; a list only loses the mark on that row.
   availability: toSurfaceAvailabilityValue(episode.availability) ?? "",
   eyeCatchImageUpdatedAt: episode.eyeCatchImageUpdatedAt ?? "",
-  eyeCatchImageVariants: (episode.eyeCatchImageVariants ?? []).flatMap(
-    (variant) => {
-      const mappedVariant = {
-        contentType: variant.contentType ?? "",
-        fileSizeBytes: variant.fileSizeBytes ?? 0n,
-        height: variant.height ?? 0,
-        label: variant.label ?? "",
-        url: variant.url ?? "",
-        variantType: variant.variantType ?? "",
-        width: variant.width ?? 0,
-      };
-
-      return mappedVariant.label.length > 0 && mappedVariant.url.length > 0
-        ? [mappedVariant]
-        : [];
-    }
-  ),
+  eyeCatchImageVariants: toImageVariants(episode.eyeCatchImageVariants),
   id: episode.id,
   orderIndex: episode.orderIndex,
   previewPageCount: episode.previewPageCount ?? 0,

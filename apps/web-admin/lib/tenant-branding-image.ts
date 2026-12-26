@@ -1,4 +1,5 @@
-import type { TenantImageVariant } from "@publira/api-client/admin/types";
+import { toImageVariants } from "./image-variant";
+import type { ImageVariantItem, RawImageVariant } from "./image-variant";
 
 /**
  * The theme's icon, logo, and sign-in image arrive the way the eye-catch images
@@ -6,64 +7,20 @@ import type { TenantImageVariant } from "@publira/api-client/admin/types";
  * string. A tenant that has not uploaded one has no variants, so an empty list
  * is how a screen tells "unset" from "set".
  */
-export interface TenantBrandingImageVariant {
-  label: string;
-  variantType: string;
-  url: string;
-  contentType: string;
-  width: number;
-  height: number;
-  fileSizeBytes: bigint;
-}
-
 export interface TenantBrandingImage {
   updatedAt: string;
-  variants: TenantBrandingImageVariant[];
+  variants: ImageVariantItem[];
 }
-
-/** The generated `TenantImageVariant` fields {@link toVariants} reads. */
-type RawTenantImageVariant = Pick<
-  TenantImageVariant,
-  | "contentType"
-  | "fileSizeBytes"
-  | "height"
-  | "label"
-  | "url"
-  | "variantType"
-  | "width"
->;
-
-const toVariants = (
-  variants: RawTenantImageVariant[] | undefined
-): TenantBrandingImageVariant[] =>
-  (variants ?? []).flatMap((variant) => {
-    const mapped = {
-      contentType: variant.contentType ?? "",
-      fileSizeBytes: variant.fileSizeBytes ?? 0n,
-      height: variant.height ?? 0,
-      label: variant.label ?? "",
-      url: variant.url ?? "",
-      variantType: variant.variantType ?? "",
-      width: variant.width ?? 0,
-    };
-
-    // The preview lays out at the stored master's own width and height, so a
-    // variant that arrives without them would render at 0x0. Dropping it leaves
-    // the card in its "unset" state instead of showing an invisible image.
-    return mapped.label.length > 0 &&
-      mapped.url.length > 0 &&
-      mapped.width > 0 &&
-      mapped.height > 0
-      ? [mapped]
-      : [];
-  });
 
 /** `null` when the tenant has not uploaded this image. */
 export const toTenantBrandingImage = (
   updatedAt: string | undefined,
-  variants: RawTenantImageVariant[] | undefined
+  variants: readonly RawImageVariant[] | undefined
 ): TenantBrandingImage | null => {
-  const mapped = toVariants(variants);
+  // The preview lays out at the stored master's own width and height. Dropping
+  // a variant that arrives without them leaves the card in its "unset" state
+  // instead of showing an invisible image.
+  const mapped = toImageVariants(variants, { requireSize: true });
 
   if (mapped.length === 0) {
     return null;
@@ -79,4 +36,4 @@ export const toTenantBrandingImage = (
  */
 export const tenantBrandingVariant = (
   image: TenantBrandingImage | null
-): TenantBrandingImageVariant | null => image?.variants[0] ?? null;
+): ImageVariantItem | null => image?.variants[0] ?? null;
