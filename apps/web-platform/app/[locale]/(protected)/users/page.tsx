@@ -155,19 +155,24 @@ const buildSummaryText = async (
   return t("platform.users.showing", { count: usersLength });
 };
 
-const emptyListMessageKeys = {
-  email: "platform.users.empty_email",
-  filtered: "platform.users.empty_filtered",
-  none: "platform.users.empty",
-} as const satisfies Record<EmptyListCause, string>;
+const EmptyListMessage = ({ cause }: { cause: EmptyListCause }) => {
+  switch (cause) {
+    case "email": {
+      return <Message message="platform.users.empty_email" />;
+    }
 
-const buildEmptyMessage = async (
-  cause: EmptyListCause,
-  locale: Locale
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
+    case "filtered": {
+      return <Message message="platform.users.empty_filtered" />;
+    }
 
-  return t(emptyListMessageKeys[cause]);
+    case "none": {
+      return <Message message="platform.users.empty" />;
+    }
+
+    default: {
+      return cause satisfies never;
+    }
+  }
 };
 
 /**
@@ -447,7 +452,9 @@ const UsersTableSection = async ({
         {users.length === 0 && !hideEmptyMessage ? (
           <Table.Row>
             <Table.Cell className="text-muted-foreground" colSpan={5}>
-              {await buildEmptyMessage(emptyCause, locale)}
+              <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+                <EmptyListMessage cause={emptyCause} />
+              </Suspense>
             </Table.Cell>
           </Table.Row>
         ) : null}

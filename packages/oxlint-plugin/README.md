@@ -20,6 +20,7 @@ The repository's own oxlint rules. The root `oxlint.config.ts` loads `src/index.
 | `publira/no-package-internals` | Any import or re-export of a module under a package's `dist/` | Everywhere, except the paths an `oxlint.config.ts` override lists with their reasons |
 | `publira/stable-import-name` | An `unstable_` API imported without renaming it to its stable name | Everywhere |
 | `publira/english-test-label` | Japanese, Chinese, or Korean text in the label of a `describe`, `it`, or `test` call | Everywhere |
+| `publira/literal-message-key` | A `message` of `<Message>` or `<ClientMessage>` that is not a string literal | Everywhere |
 
 Why each rule exists is in the section of [`AGENTS.md`](../../AGENTS.md) or [`apps/AGENTS.md`](../../apps/AGENTS.md), or in the `coding-standards` skill, that states the convention.
 

@@ -393,6 +393,7 @@ export default defineConfig({
     "publira/english-test-label": "error",
     "publira/env-name": "error",
     "publira/layout-name": "error",
+    "publira/literal-message-key": "error",
     "publira/no-derived-rpc-message": "error",
     "publira/no-instant-false": "error",
     // Icons come from `@publira/icons`, so JSX draws no `<svg>` of its own.

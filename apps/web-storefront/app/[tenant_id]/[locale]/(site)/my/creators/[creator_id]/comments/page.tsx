@@ -209,13 +209,11 @@ const CreatorCommentList = async (props: CreatorCommentsPageProps) => {
         <EmptyState.Root>
           <EmptyState.Description>
             <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
-              <Message
-                message={
-                  token
-                    ? "storefront.my_creator.comments.page_empty"
-                    : "storefront.my_creator.comments.empty"
-                }
-              />
+              {token ? (
+                <Message message="storefront.my_creator.comments.page_empty" />
+              ) : (
+                <Message message="storefront.my_creator.comments.empty" />
+              )}
             </Suspense>
           </EmptyState.Description>
         </EmptyState.Root>

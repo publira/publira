@@ -16,7 +16,7 @@ import {
 } from "#lib/account-icon";
 import type { AccountIconFileProblem } from "#lib/account-icon";
 import type { AccountIcon as AccountIconValue } from "#lib/auth";
-import type { StorefrontClientMessageKey } from "#lib/messages";
+import type { StorefrontClientMessageAccessor } from "#lib/messages";
 import type { TenantReaderIconChoice } from "#lib/reader-icon-policy";
 
 import {
@@ -26,13 +26,45 @@ import {
 } from "../_lib/icon-actions";
 import type { IconActionResult } from "../_lib/icon-actions";
 
-const FILE_PROBLEM_MESSAGES: Record<
-  AccountIconFileProblem,
-  StorefrontClientMessageKey
-> = {
-  "too-large": "storefront.settings.icon_too_large",
-  "too-small": "storefront.settings.icon_too_small",
-  unsupported: "storefront.settings.icon_unsupported",
+const fileProblemMessage = (
+  problem: AccountIconFileProblem,
+  t: StorefrontClientMessageAccessor
+): string => {
+  switch (problem) {
+    case "too-large": {
+      return t("storefront.settings.icon_too_large");
+    }
+
+    case "too-small": {
+      return t("storefront.settings.icon_too_small");
+    }
+
+    case "unsupported": {
+      return t("storefront.settings.icon_unsupported");
+    }
+
+    default: {
+      return problem satisfies never;
+    }
+  }
+};
+
+const UploadLabel = ({
+  hasIcon,
+  isUploading,
+}: {
+  hasIcon: boolean;
+  isUploading: boolean;
+}) => {
+  if (isUploading) {
+    return <ClientMessage message="storefront.settings.icon_uploading" />;
+  }
+
+  return hasIcon ? (
+    <ClientMessage message="storefront.settings.icon_replace" />
+  ) : (
+    <ClientMessage message="storefront.settings.icon_upload" />
+  );
 };
 
 type IconChange = "remove" | "select" | "upload";
@@ -113,7 +145,7 @@ export const AccountIconField = ({
         const problem = await checkAccountIconImage(file);
 
         if (problem) {
-          return { message: t(FILE_PROBLEM_MESSAGES[problem]), ok: false };
+          return { message: fileProblemMessage(problem, t), ok: false };
         }
 
         const body = formFor();
@@ -171,11 +203,11 @@ export const AccountIconField = ({
             <>
               <input
                 accept={ACCOUNT_ICON_CONTENT_TYPES.join(",")}
-                aria-label={t(
+                aria-label={
                   icon
-                    ? "storefront.settings.icon_replace"
-                    : "storefront.settings.icon_upload"
-                )}
+                    ? t("storefront.settings.icon_replace")
+                    : t("storefront.settings.icon_upload")
+                }
                 className="hidden"
                 onChange={onFileChange}
                 ref={fileInputRef}
@@ -188,17 +220,10 @@ export const AccountIconField = ({
                 type="button"
                 variant="outline"
               >
-                {isPending && action === "upload" ? (
-                  <ClientMessage message="storefront.settings.icon_uploading" />
-                ) : (
-                  <ClientMessage
-                    message={
-                      icon
-                        ? "storefront.settings.icon_replace"
-                        : "storefront.settings.icon_upload"
-                    }
-                  />
-                )}
+                <UploadLabel
+                  hasIcon={icon !== null}
+                  isUploading={isPending && action === "upload"}
+                />
               </Button>
             </>
           ) : null}
@@ -264,13 +289,11 @@ export const AccountIconField = ({
         </ul>
       ) : null}
       <p className="text-xs text-muted-foreground">
-        <ClientMessage
-          message={
-            choice.kind === "preset"
-              ? "storefront.settings.icon_preset_help"
-              : "storefront.settings.icon_help"
-          }
-        />
+        {choice.kind === "preset" ? (
+          <ClientMessage message="storefront.settings.icon_preset_help" />
+        ) : (
+          <ClientMessage message="storefront.settings.icon_help" />
+        )}
       </p>
       {outcome ? (
         <FormMessage variant={outcome.ok ? "success" : "destructive"}>

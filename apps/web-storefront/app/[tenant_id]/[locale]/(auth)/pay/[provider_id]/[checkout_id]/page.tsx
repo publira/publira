@@ -26,7 +26,6 @@ import { Message } from "#components/message";
 import { TenantIdField } from "#components/tenant-id-field";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
-import type { StorefrontMessageKey } from "#lib/messages";
 import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
@@ -70,40 +69,6 @@ const PayHeader = async () => {
   );
 };
 
-/** One labelled text field of the form, its label resolved from the catalog. */
-const PayField = ({
-  autoComplete,
-  label,
-  labelWidth,
-  name,
-  required = false,
-  children,
-}: {
-  autoComplete: string;
-  label: StorefrontMessageKey;
-  labelWidth: string;
-  name: string;
-  required?: boolean;
-  children?: ReactNode;
-}) => (
-  <Field.Root>
-    <Field.Label required={required}>
-      <Suspense fallback={<SkeletonLine className={`h-4 ${labelWidth}`} />}>
-        <Message message={label} />
-      </Suspense>
-    </Field.Label>
-    <Field.Content>
-      <Input
-        autoComplete={autoComplete}
-        name={name}
-        required={required}
-        type="text"
-      />
-      {children}
-    </Field.Content>
-  </Field.Root>
-);
-
 /**
  * What the provider asks of the reader that the server holds nothing of: the
  * name it bills, and the address it is billed at.
@@ -111,61 +76,107 @@ const PayField = ({
 const BuyerFields = () => (
   <>
     <div className="grid gap-4 sm:grid-cols-2">
-      <PayField
-        autoComplete="family-name"
-        label="storefront.pay.family_name_label"
-        labelWidth="w-20"
-        name="familyName"
-        required
-      />
-      <PayField
-        autoComplete="given-name"
-        label="storefront.pay.given_name_label"
-        labelWidth="w-20"
-        name="givenName"
-        required
-      />
+      <Field.Root>
+        <Field.Label required>
+          <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            <Message message="storefront.pay.family_name_label" />
+          </Suspense>
+        </Field.Label>
+        <Field.Content>
+          <Input
+            autoComplete="family-name"
+            name="familyName"
+            required
+            type="text"
+          />
+        </Field.Content>
+      </Field.Root>
+      <Field.Root>
+        <Field.Label required>
+          <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+            <Message message="storefront.pay.given_name_label" />
+          </Suspense>
+        </Field.Label>
+        <Field.Content>
+          <Input
+            autoComplete="given-name"
+            name="givenName"
+            required
+            type="text"
+          />
+        </Field.Content>
+      </Field.Root>
     </div>
-    <PayField
-      autoComplete="postal-code"
-      label="storefront.pay.postal_code_label"
-      labelWidth="w-24"
-      name="postalCode"
-      required
-    >
-      <Field.Description>
-        <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
-          <Message message="storefront.pay.postal_code_help" />
+    <Field.Root>
+      <Field.Label required>
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Message message="storefront.pay.postal_code_label" />
         </Suspense>
-      </Field.Description>
-    </PayField>
-    <PayField
-      autoComplete="address-level1"
-      label="storefront.pay.prefecture_label"
-      labelWidth="w-24"
-      name="prefecture"
-      required
-    />
-    <PayField
-      autoComplete="address-level2"
-      label="storefront.pay.city_label"
-      labelWidth="w-20"
-      name="city"
-      required
-    />
-    <PayField
-      autoComplete="address-line1"
-      label="storefront.pay.address_line_label"
-      labelWidth="w-28"
-      name="addressLine"
-      required
-    />
-    <PayField
-      autoComplete="address-line2"
-      label="storefront.pay.building_label"
-      labelWidth="w-32"
-      name="building"
-    />
+      </Field.Label>
+      <Field.Content>
+        <Input
+          autoComplete="postal-code"
+          name="postalCode"
+          required
+          type="text"
+        />
+        <Field.Description>
+          <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
+            <Message message="storefront.pay.postal_code_help" />
+          </Suspense>
+        </Field.Description>
+      </Field.Content>
+    </Field.Root>
+    <Field.Root>
+      <Field.Label required>
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <Message message="storefront.pay.prefecture_label" />
+        </Suspense>
+      </Field.Label>
+      <Field.Content>
+        <Input
+          autoComplete="address-level1"
+          name="prefecture"
+          required
+          type="text"
+        />
+      </Field.Content>
+    </Field.Root>
+    <Field.Root>
+      <Field.Label required>
+        <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+          <Message message="storefront.pay.city_label" />
+        </Suspense>
+      </Field.Label>
+      <Field.Content>
+        <Input autoComplete="address-level2" name="city" required type="text" />
+      </Field.Content>
+    </Field.Root>
+    <Field.Root>
+      <Field.Label required>
+        <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
+          <Message message="storefront.pay.address_line_label" />
+        </Suspense>
+      </Field.Label>
+      <Field.Content>
+        <Input
+          autoComplete="address-line1"
+          name="addressLine"
+          required
+          type="text"
+        />
+      </Field.Content>
+    </Field.Root>
+    <Field.Root>
+      <Field.Label>
+        <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
+          <Message message="storefront.pay.building_label" />
+        </Suspense>
+      </Field.Label>
+      <Field.Content>
+        <Input autoComplete="address-line2" name="building" type="text" />
+      </Field.Content>
+    </Field.Root>
   </>
 );
 

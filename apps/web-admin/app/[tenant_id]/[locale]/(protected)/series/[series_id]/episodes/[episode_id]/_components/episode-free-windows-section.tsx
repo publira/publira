@@ -15,7 +15,7 @@ import { scheduledPeriodStatus } from "#lib/scheduled-period";
 import type { ScheduledPeriodStatus } from "#lib/scheduled-period";
 
 import type { EpisodeEditActionState } from "../episode-edit-types";
-import { ScheduledPeriodDeleteButton } from "./scheduled-period-delete-button";
+import * as ScheduledPeriodDeleteDialog from "./scheduled-period-delete-dialog";
 
 interface EpisodeFreeWindowsSectionProps {
   createAction: (
@@ -175,22 +175,50 @@ export const EpisodeFreeWindowsSection = ({
                 </Suspense>
               </span>
             ) : (
-              <ScheduledPeriodDeleteButton
+              <ScheduledPeriodDeleteDialog.Root
                 action={deleteAction}
                 fieldName="free_window_id"
-                messages={{
-                  confirmAction:
-                    "admin.series.episodes.free_windows.delete_confirm_action",
-                  confirmDescription:
-                    "admin.series.episodes.free_windows.delete_confirm_description",
-                  confirmTitle:
-                    "admin.series.episodes.free_windows.delete_confirm_title",
-                  delete: "admin.series.episodes.free_windows.delete",
-                  deleting: "admin.series.episodes.free_windows.deleting",
-                }}
                 periodId={window.id}
                 tenantId={tenantId}
-              />
+              >
+                <Suspense
+                  fallback={<SkeletonButton className="w-18" size="sm" />}
+                >
+                  <ScheduledPeriodDeleteDialog.Trigger>
+                    <ActionForm.Idle>
+                      <Message message="admin.series.episodes.free_windows.delete" />
+                    </ActionForm.Idle>
+                    <ActionForm.Pending>
+                      <Message message="admin.series.episodes.free_windows.deleting" />
+                    </ActionForm.Pending>
+                  </ScheduledPeriodDeleteDialog.Trigger>
+                </Suspense>
+                <ScheduledPeriodDeleteDialog.Content>
+                  <ScheduledPeriodDeleteDialog.Header>
+                    <ScheduledPeriodDeleteDialog.Title>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-5 w-48" />}
+                      >
+                        <Message message="admin.series.episodes.free_windows.delete_confirm_title" />
+                      </Suspense>
+                    </ScheduledPeriodDeleteDialog.Title>
+                    <ScheduledPeriodDeleteDialog.Description>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-72" />}
+                      >
+                        <Message message="admin.series.episodes.free_windows.delete_confirm_description" />
+                      </Suspense>
+                    </ScheduledPeriodDeleteDialog.Description>
+                  </ScheduledPeriodDeleteDialog.Header>
+                  <ScheduledPeriodDeleteDialog.Footer>
+                    <Suspense fallback={<SkeletonButton className="w-20" />}>
+                      <ScheduledPeriodDeleteDialog.Action>
+                        <Message message="admin.series.episodes.free_windows.delete_confirm_action" />
+                      </ScheduledPeriodDeleteDialog.Action>
+                    </Suspense>
+                  </ScheduledPeriodDeleteDialog.Footer>
+                </ScheduledPeriodDeleteDialog.Content>
+              </ScheduledPeriodDeleteDialog.Root>
             )}
           </li>
         ))}
