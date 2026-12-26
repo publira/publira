@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -31,8 +33,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
@@ -74,7 +76,7 @@ const READER_ID = "01920000-0000-7000-8000-000000000001";
 
 const readerForm = (): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
   data.set("public_id", "SeedMMBRAAA1");
   data.set("reader_id", READER_ID);
 
@@ -108,10 +110,12 @@ describe("reader moderation actions", () => {
       await actions[name](null, readerForm());
 
       expect(mockModerateReader).toHaveBeenCalledWith(
-        { action, readerId: READER_ID, tenantId: "TENANT001" },
+        { action, readerId: READER_ID, tenantId: TENANT_ID },
         "en"
       );
-      expect(mockUpdateTag.mock.calls).toEqual([["tenant:TENANT001:members"]]);
+      expect(mockUpdateTag.mock.calls).toEqual([
+        [`tenant:${TENANT_ID}:members`],
+      ]);
       expect(mockRedirect).toHaveBeenCalledWith(destination);
     }
   );
@@ -123,14 +127,14 @@ describe("reader moderation actions", () => {
     await deleteReaderAction(null, readerForm());
 
     expect(mockModerateReader).toHaveBeenCalledWith(
-      { action: "delete", readerId: READER_ID, tenantId: "TENANT001" },
+      { action: "delete", readerId: READER_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag.mock.calls).toEqual([
-      ["tenant:TENANT001:members"],
-      ["tenant:TENANT001:purchases"],
-      ["tenant:TENANT001:promotion-codes"],
-      ["tenant:TENANT001:access-tickets"],
+      [`tenant:${TENANT_ID}:members`],
+      [`tenant:${TENANT_ID}:purchases`],
+      [`tenant:${TENANT_ID}:promotion-codes`],
+      [`tenant:${TENANT_ID}:access-tickets`],
     ]);
     expect(mockRedirect).toHaveBeenCalledWith("/readers?deleted=1");
   });
@@ -162,7 +166,7 @@ describe("removeReaderIconAction", () => {
 
     expect(mockAssertSameOrigin).toHaveBeenCalled();
     expect(mockRemoveReaderIcon).toHaveBeenCalledWith(
-      { readerId: READER_ID, tenantId: "TENANT001" },
+      { readerId: READER_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
@@ -207,7 +211,7 @@ describe("resetReaderMfaAction", () => {
 
     expect(mockAssertSameOrigin).toHaveBeenCalled();
     expect(mockResetReaderMfa).toHaveBeenCalledWith(
-      { readerId: READER_ID, tenantId: "TENANT001" },
+      { readerId: READER_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
@@ -259,7 +263,7 @@ describe("setReaderBirthDateAction", () => {
     await setReaderBirthDateAction(null, birthDateForm(" 2001-04-02 "));
 
     expect(mockSetReaderBirthDate).toHaveBeenCalledWith(
-      { birthDate: "2001-04-02", readerId: READER_ID, tenantId: "TENANT001" },
+      { birthDate: "2001-04-02", readerId: READER_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
@@ -274,7 +278,7 @@ describe("setReaderBirthDateAction", () => {
     await setReaderBirthDateAction(null, birthDateForm(""));
 
     expect(mockSetReaderBirthDate).toHaveBeenCalledWith(
-      { birthDate: "", readerId: READER_ID, tenantId: "TENANT001" },
+      { birthDate: "", readerId: READER_ID, tenantId: TENANT_ID },
       "en"
     );
   });

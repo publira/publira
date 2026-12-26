@@ -6,6 +6,8 @@ import {
 } from "#lib/auth-session.testing";
 import type { CampaignBannerItem } from "#lib/campaign-banner";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCreateCampaignBanner,
@@ -39,8 +41,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -125,7 +127,7 @@ const createFormData = (fields: FormFields = {}) =>
       link_url: "/series/SERIES001",
       published: "on",
       starts_at: "2099-06-01T00:00:00Z",
-      tenant_id: "TENANT001",
+      tenant_id: TENANT_ID,
     },
     fields
   );
@@ -145,7 +147,7 @@ const imageFormData = (fields: FormFields = {}) =>
       campaign_banner_id: BANNER_ID,
       current_eye_catch_image_updated_at: "2099-05-01T00:00:00Z",
       eye_catch_image: imageFile(),
-      tenant_id: "TENANT001",
+      tenant_id: TENANT_ID,
     },
     fields
   );
@@ -195,12 +197,12 @@ describe("createCampaignBannerAction", () => {
         linkUrl: "/series/SERIES001",
         published: true,
         startsAt: "2099-06-01T00:00:00Z",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-campaign-banners"
+      `tenant:${TENANT_ID}:console-campaign-banners`
     );
   });
 
@@ -339,12 +341,12 @@ describe("updateCampaignBannerAction", () => {
         linkUrl: "https://example.com/sale",
         published: false,
         startsAt: "2099-06-01T00:00:00Z",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-campaign-banners"
+      `tenant:${TENANT_ID}:console-campaign-banners`
     );
   });
 
@@ -383,7 +385,7 @@ describe("updateCampaignBannerImageAction", () => {
 
     expect(result).toEqual({ message: "Banner image updated.", ok: true });
     expect(mockReadCampaignBannerForWrite).toHaveBeenCalledWith(
-      { id: BANNER_ID, tenantId: "TENANT001" },
+      { id: BANNER_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateCampaignBanner).toHaveBeenCalledWith(
@@ -394,7 +396,7 @@ describe("updateCampaignBannerImageAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-campaign-banners"
+      `tenant:${TENANT_ID}:console-campaign-banners`
     );
   });
 
@@ -440,7 +442,7 @@ describe("updateCampaignBannerImageAction", () => {
         linkUrl: "https://example.com/autumn",
         published: false,
         startsAt: "2099-08-01T00:00:00Z",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -522,7 +524,7 @@ describe("deleteCampaignBannerAction", () => {
     mockDeleteCampaignBanner.mockResolvedValueOnce({ ok: true });
 
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("campaign_banner_id", BANNER_ID);
 
     const { deleteCampaignBannerAction } = await import("./actions");
@@ -530,11 +532,11 @@ describe("deleteCampaignBannerAction", () => {
 
     expect(result).toEqual({ message: "Campaign banner deleted.", ok: true });
     expect(mockDeleteCampaignBanner).toHaveBeenCalledWith(
-      { id: BANNER_ID, tenantId: "TENANT001" },
+      { id: BANNER_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-campaign-banners"
+      `tenant:${TENANT_ID}:console-campaign-banners`
     );
   });
 });
@@ -546,7 +548,7 @@ describe("reorderCampaignBannersAction", () => {
     mockReorderCampaignBanners.mockResolvedValueOnce({ ok: true });
 
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("campaign_banner_ids", JSON.stringify([SECOND_ID, BANNER_ID]));
     formData.set(
       "expected_campaign_banner_ids",
@@ -561,18 +563,18 @@ describe("reorderCampaignBannersAction", () => {
       {
         expectedIds: [BANNER_ID, SECOND_ID],
         ids: [SECOND_ID, BANNER_ID],
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-campaign-banners"
+      `tenant:${TENANT_ID}:console-campaign-banners`
     );
   });
 
   it("refuses an order that does not match the one it replaces", async () => {
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("campaign_banner_ids", JSON.stringify([BANNER_ID]));
     formData.set(
       "expected_campaign_banner_ids",
@@ -598,7 +600,7 @@ describe("uploadCampaignBannerAspectImageAction", () => {
     });
 
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("campaign_banner_id", BANNER_ID);
     formData.set("variant_type", "landscape");
     formData.set("aspect_image", imageFile());
@@ -655,7 +657,7 @@ describe("the banner image upload", () => {
           toFormData(
             {
               campaign_banner_id: BANNER_ID,
-              tenant_id: "TENANT001",
+              tenant_id: TENANT_ID,
               variant_type: "landscape",
             },
             { aspect_image: file }
@@ -719,7 +721,7 @@ describe("the banner image upload", () => {
 
 const rowFormData = () => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("campaign_banner_id", BANNER_ID);
 
   return formData;
@@ -762,7 +764,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) => {
         const formData = new FormData();
 
-        formData.set("tenant_id", "TENANT001");
+        formData.set("tenant_id", TENANT_ID);
         formData.set("campaign_banner_ids", JSON.stringify([BANNER_ID]));
         formData.set(
           "expected_campaign_banner_ids",

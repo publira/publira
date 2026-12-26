@@ -6,10 +6,10 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { confirmAdminEmailChange } from "#lib/auth";
 import type { AdminEmailChangeConfirmResult } from "#lib/auth";
-import { authTokenFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import { authTokenFormSchema } from "#lib/auth-input";
 import { ADMIN_SESSION_CACHE_TAG } from "#lib/auth-shared";
 import { assertSameOrigin } from "#lib/csrf";
 import { tenantMembersCacheTag } from "#lib/tenant-members";
@@ -51,16 +51,12 @@ export const confirmEmailAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [tenantId, token] = await Promise.all([
-    tenantIdFormSchema(locale),
-    authTokenFormSchema(locale),
-  ]);
+  const token = await authTokenFormSchema(locale);
 
-  const parsed = z.object({ tenantId, token }).safeParse(
+  const parsed = z.object({ token }).safeParse(
     toFormDataInput(formData, {
-      tenantId: { kind: "value", name: "tenant_id" },
       token: "value",
     })
   );
@@ -69,14 +65,11 @@ export const confirmEmailAction = async (
     redirect(buildConfirmEmailPath());
   }
 
-  const result = await confirmAdminEmailChange(
-    parsed.data.tenantId,
-    parsed.data.token
-  );
+  const result = await confirmAdminEmailChange(tenantId, parsed.data.token);
 
   // The operator's address is on their own account read and the tenant's
   // member list.
-  updateTag(tenantMembersCacheTag(parsed.data.tenantId));
+  updateTag(tenantMembersCacheTag(tenantId));
   updateTag(ADMIN_SESSION_CACHE_TAG);
 
   redirect(buildConfirmEmailPath(confirmEmailStatus(result)));

@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -35,16 +37,9 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -177,7 +172,7 @@ describe("saving a payment provider", () => {
         credential_webhook_secret_mode: "replace",
         enabled: "on",
         provider: "stripe",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -186,7 +181,7 @@ describe("saving a payment provider", () => {
       ok: true,
     });
     expect(mockGetPaymentProvider).toHaveBeenCalledWith(
-      "TENANT001",
+      TENANT_ID,
       "stripe",
       "en"
     );
@@ -199,12 +194,12 @@ describe("saving a payment provider", () => {
           { mode: 2, name: "webhook_secret", value: "whsec_NEW" },
         ],
         provider: "stripe",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:payment-settings"
+      `tenant:${TENANT_ID}:payment-settings`
     );
   });
 
@@ -226,7 +221,7 @@ describe("saving a payment provider", () => {
         credential_webhook_secret_mode: "replace",
         enabled: "on",
         provider: "stripe",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -240,7 +235,7 @@ describe("saving a payment provider", () => {
           { mode: 1, name: "webhook_secret", value: "" },
         ],
         provider: "stripe",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -267,7 +262,7 @@ describe("saving a payment provider", () => {
         credential_webhook_token_mode: "clear",
         enabled: "on",
         provider: "examplepay",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -281,7 +276,7 @@ describe("saving a payment provider", () => {
           { mode: 3, name: "webhook_token", value: "" },
         ],
         provider: "examplepay",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -298,7 +293,7 @@ describe("saving a payment provider", () => {
         credential_webhook_token_mode: "replace",
         enabled: "on",
         provider: "examplepay",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -328,7 +323,7 @@ describe("saving a payment provider", () => {
         credential_secret_key_mode: "replace",
         credential_webhook_secret_mode: "replace",
         provider: "stripe",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -350,7 +345,7 @@ describe("saving a payment provider", () => {
         credential_webhook_secret_mode: "replace",
         currency: "USD",
         provider: "stripe",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -359,7 +354,7 @@ describe("saving a payment provider", () => {
       expect.objectContaining({ currency: "USD", provider: "stripe" }),
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
   });
 
   it("refuses a currency the provider does not charge in", async () => {
@@ -370,7 +365,7 @@ describe("saving a payment provider", () => {
       textFormData({
         currency: "USD",
         provider: "examplepay",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -387,7 +382,7 @@ describe("saving a payment provider", () => {
 
     const result = await saveTenantPaymentProviderAction(
       null,
-      textFormData({ provider: "unknown", tenant_id: "TENANT001" })
+      textFormData({ provider: "unknown", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -397,19 +392,16 @@ describe("saving a payment provider", () => {
     expect(mockUpsertTenantPaymentProvider).not.toHaveBeenCalled();
   });
 
-  it("does not save when the tenant id and the provider are missing", async () => {
+  it("does not save when the provider is missing", async () => {
     const { saveTenantPaymentProviderAction } = await import("./actions");
 
     const result = await saveTenantPaymentProviderAction(
       null,
-      textFormData({})
+      textFormData({ tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
-      fieldErrors: {
-        provider: "Choose a payment provider.",
-        tenantId: "The tenant ID is missing.",
-      },
+      fieldErrors: { provider: "Choose a payment provider." },
       message: "Please check the information you entered.",
       ok: false,
     });
@@ -432,7 +424,7 @@ describe("saving a payment provider", () => {
         credential_secret_key_mode: "replace",
         credential_webhook_secret_mode: "replace",
         provider: "stripe",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -471,7 +463,7 @@ describe("adding a payment provider beside the ones held", () => {
         currency: "JPY",
         enabled: "on",
         provider: "stripe",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -485,14 +477,14 @@ describe("adding a payment provider beside the ones held", () => {
           { mode: 2, name: "webhook_secret", value: "whsec_NEW" },
         ],
         provider: "stripe",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:payment-settings"
+      `tenant:${TENANT_ID}:payment-settings`
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:site");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
   });
 
   it("asks for the required credentials before turning a new provider on", async () => {
@@ -505,7 +497,7 @@ describe("adding a payment provider beside the ones held", () => {
         credential_webhook_secret_mode: "replace",
         enabled: "on",
         provider: "stripe",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -534,7 +526,7 @@ describe("adding a payment provider beside the ones held", () => {
         credential_secret_key_mode: "replace",
         credential_webhook_secret_mode: "replace",
         provider: "stripe",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -566,7 +558,7 @@ describe("removeTenantPaymentProviderAction", () => {
 
     const result = await removeTenantPaymentProviderAction(
       null,
-      textFormData({ provider: "stripe", tenant_id: "TENANT001" })
+      textFormData({ provider: "stripe", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -575,11 +567,11 @@ describe("removeTenantPaymentProviderAction", () => {
       ok: true,
     });
     expect(mockRemoveTenantPaymentProvider).toHaveBeenCalledWith(
-      { provider: "stripe", tenantId: "TENANT001" },
+      { provider: "stripe", tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:payment-settings"
+      `tenant:${TENANT_ID}:payment-settings`
     );
   });
 
@@ -594,7 +586,7 @@ describe("removeTenantPaymentProviderAction", () => {
 
     const result = await removeTenantPaymentProviderAction(
       null,
-      textFormData({ provider: "stripe", retired: "1", tenant_id: "TENANT001" })
+      textFormData({ provider: "stripe", retired: "1", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -615,7 +607,7 @@ describe("removeTenantPaymentProviderAction", () => {
 
     const result = await removeTenantPaymentProviderAction(
       null,
-      textFormData({ provider: "oldpay", retired: "1", tenant_id: "TENANT001" })
+      textFormData({ provider: "oldpay", retired: "1", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -634,7 +626,7 @@ describe("removeTenantPaymentProviderAction", () => {
 
     const result = await removeTenantPaymentProviderAction(
       null,
-      textFormData({ provider: "stripe", tenant_id: "TENANT001" })
+      textFormData({ provider: "stripe", tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -672,7 +664,7 @@ describe("updateTenantPurchaseSettingsAction", () => {
         app_store_url: " https://apps.apple.com/app/id123 ",
         google_play_url: "",
         purchase_availability: "app",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -685,12 +677,12 @@ describe("updateTenantPurchaseSettingsAction", () => {
         appStoreUrl: "https://apps.apple.com/app/id123",
         googlePlayUrl: "",
         purchaseAvailability: "app",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:purchase-settings"
+      `tenant:${TENANT_ID}:purchase-settings`
     );
   });
 
@@ -706,7 +698,7 @@ describe("updateTenantPurchaseSettingsAction", () => {
         app_store_url: `${"http"}://apps.apple.com/app/id123`,
         google_play_url: "play.google.com/store/apps/details?id=a.b",
         purchase_availability: "all",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -734,7 +726,7 @@ describe("updateTenantPurchaseSettingsAction", () => {
         app_store_url: "",
         google_play_url: "",
         purchase_availability: "",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -763,7 +755,7 @@ describe("updateTenantPurchaseSettingsAction", () => {
         app_store_url: "",
         google_play_url: "",
         purchase_availability: "web",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -781,7 +773,7 @@ const tipFormData = (
   values: Record<string, string> = {}
 ) => {
   const formData = textFormData({
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
     tip_amounts_currency: "JPY",
     tips_enabled: "on",
     ...values,
@@ -818,13 +810,13 @@ describe("updateTenantTipSettingsAction", () => {
     });
     expect(mockUpdateTenantTipSettings).toHaveBeenCalledWith(
       {
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         tips: { amounts: [100, 300, 1000], enabled: true },
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:purchase-settings"
+      `tenant:${TENANT_ID}:purchase-settings`
     );
   });
 
@@ -839,7 +831,7 @@ describe("updateTenantTipSettingsAction", () => {
     );
 
     expect(mockUpdateTenantTipSettings).toHaveBeenCalledWith(
-      { tenantId: "TENANT001", tips: { amounts: [300], enabled: false } },
+      { tenantId: TENANT_ID, tips: { amounts: [300], enabled: false } },
       "en"
     );
   });
@@ -970,7 +962,7 @@ const storeFormData = (
     private_key_mode: "replace",
     service_account_key_configured: "0",
     service_account_key_mode: "replace",
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
     ...values,
   });
 
@@ -1028,12 +1020,12 @@ describe("updateTenantStorePaymentSettingsAction", () => {
           enabled: false,
           serviceAccountKey: { mode: 1, value: "" },
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:store-payment-settings"
+      `tenant:${TENANT_ID}:store-payment-settings`
     );
   });
 
@@ -1292,7 +1284,7 @@ const providerFormData = () =>
     credential_webhook_secret_mode: "replace",
     enabled: "on",
     provider: "stripe",
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
   });
 
 const expectNothingSent = () => {
@@ -1329,7 +1321,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) =>
         await actions.removeTenantPaymentProviderAction(
           null,
-          textFormData({ provider: "stripe", tenant_id: "TENANT001" })
+          textFormData({ provider: "stripe", tenant_id: TENANT_ID })
         ),
     ],
     [
@@ -1341,7 +1333,7 @@ describe("a write the request may not make", () => {
             app_store_url: "https://apps.apple.com/app/id123",
             google_play_url: "",
             purchase_availability: "app",
-            tenant_id: "TENANT001",
+            tenant_id: TENANT_ID,
           })
         ),
     ],

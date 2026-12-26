@@ -6,13 +6,12 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import {
   redirectToLoginIfSessionRejected,
   withAdminSessionReauth,
 } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import { requiredTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { closeRoyaltyStatement, previewRoyaltyStatement } from "#lib/royalties";
 import { royaltyPeriodSchema } from "#lib/royalty-period";
@@ -35,7 +34,7 @@ export const closeRoyaltyStatementAction = async (
   formData: FormData
 ): Promise<CloseRoyaltyStatementActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
   const closeFailed = t("admin.royalties.close_failed");
 
@@ -46,13 +45,11 @@ export const closeRoyaltyStatementAction = async (
         .regex(/^-?\d+$/u, closeFailed)
         .transform(BigInt),
       period: royaltyPeriodSchema,
-      tenantId: requiredTrimmedString(closeFailed),
     })
     .safeParse(
       toFormDataInput(formData, {
         payout: "value",
         period: "value",
-        tenantId: { kind: "value", name: "tenant_id" },
       })
     );
 
@@ -60,7 +57,7 @@ export const closeRoyaltyStatementAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { payout, period, tenantId } = parsed.data;
+  const { payout, period } = parsed.data;
 
   const preview = await withAdminSessionReauth(() =>
     previewRoyaltyStatement(tenantId, locale, period)

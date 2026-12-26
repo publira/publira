@@ -5,7 +5,7 @@ import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -23,7 +23,6 @@ import { checkServiceAccountKey } from "#lib/service-account-key";
 import {
   fcmCredentialsFormFields,
   fcmCredentialsFormSchema,
-  fcmDeleteFormSchema,
 } from "./fcm-form-schemas";
 
 export const saveFcmCredentialsAction = async (
@@ -31,7 +30,7 @@ export const saveFcmCredentialsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -46,7 +45,7 @@ export const saveFcmCredentialsAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { projectId, serviceAccountFile, tenantId } = parsed.data;
+  const { projectId, serviceAccountFile } = parsed.data;
   const serviceAccountJson = await serviceAccountFile.text();
   const key = checkServiceAccountKey(serviceAccountJson, t);
 
@@ -92,22 +91,7 @@ export const deleteFcmCredentialsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    fcmDeleteFormSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, fcmCredentialsFormFields)
-  );
-
-  if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
-  }
-
-  const { tenantId } = parsed.data;
+  const { locale, tenantId } = await getActionContext(formData);
 
   const result = await withAdminSessionReauth(() =>
     deleteTenantFcmCredentials(tenantId, locale)
@@ -118,6 +102,8 @@ export const deleteFcmCredentialsAction = async (
   }
 
   updateTag(tenantFcmSettingsCacheTag(tenantId));
+
+  const t = await getMessagesFor(locale);
 
   return { message: t("admin.settings.mobile_push.deleted"), ok: true };
 };

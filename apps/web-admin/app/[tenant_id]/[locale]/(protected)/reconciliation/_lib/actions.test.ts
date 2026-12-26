@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const { mockAssertSameOrigin, mockGetAccessToken, mockRedirect, mockStart } =
   vi.hoisted(() => ({
     mockAssertSameOrigin: vi.fn(),
@@ -21,8 +23,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -39,7 +41,7 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 const formData = (fields: Record<string, string>): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
 
   for (const [name, value] of Object.entries(fields)) {
     data.set(name, value);
@@ -77,7 +79,7 @@ describe("startPaymentReconciliationAction", () => {
 
     expect(mockAssertSameOrigin).toHaveBeenCalled();
     expect(mockStart).toHaveBeenCalledWith(
-      { endDate: "2026-10-31", startDate: "2026-10-01", tenantId: "TENANT001" },
+      { endDate: "2026-10-31", startDate: "2026-10-01", tenantId: TENANT_ID },
       "en"
     );
   });

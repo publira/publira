@@ -6,6 +6,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCreateLabel,
@@ -43,8 +45,8 @@ vi.mock("#lib/auth-session", async (importOriginal) => ({
   verifyAdminSession: mockVerifyAdminSession,
 }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -84,7 +86,7 @@ vi.mock("#lib/series", () => ({
 
 const renameFormData = (): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
   formData.set("name", "Renamed label");
 
@@ -94,7 +96,7 @@ const renameFormData = (): FormData => {
 /** What the eye-catch tab posts: the ids, and the image or its removal. */
 const eyeCatchFormData = (fields: Record<string, string | File> = {}) => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
   formData.set("label_public_id", "SeedLABLAAA1");
   formData.set("clear_eye_catch_image", "0");
@@ -151,7 +153,7 @@ describe("label actions", () => {
 
     expect(result?.ok).toBe(true);
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-labels"
+      `tenant:${TENANT_ID}:console-labels`
     );
     // The edit addresses the label by its ID; the detail page's cache is
     // filed under the public ID its URL names, which the answer carries.
@@ -159,10 +161,10 @@ describe("label actions", () => {
       id: "018f0e6a-5000-7000-8000-000000000001",
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-labels:SeedLABLAAA1"
+      `tenant:${TENANT_ID}:console-labels:SeedLABLAAA1`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-series"
+      `tenant:${TENANT_ID}:console-series`
     );
   });
 
@@ -203,7 +205,7 @@ describe("label actions", () => {
       {
         id: "018f0e6a-5000-7000-8000-000000000001",
         name: "Renamed label",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -234,7 +236,7 @@ describe("label actions", () => {
         id: "018f0e6a-5000-7000-8000-000000000001",
         image: { contentType: "image/png", data: new Uint8Array([1, 2, 3]) },
         publicId: "SeedLABLAAA1",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -266,7 +268,7 @@ describe("label actions", () => {
         id: "018f0e6a-5000-7000-8000-000000000001",
         image: null,
         publicId: "SeedLABLAAA1",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -309,10 +311,10 @@ describe("label actions", () => {
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-labels"
+      `tenant:${TENANT_ID}:console-labels`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-labels:SeedLABLAAA1"
+      `tenant:${TENANT_ID}:console-labels:SeedLABLAAA1`
     );
   });
 
@@ -344,10 +346,10 @@ describe("label actions", () => {
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-labels"
+      `tenant:${TENANT_ID}:console-labels`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-labels:SeedLABLAAA1"
+      `tenant:${TENANT_ID}:console-labels:SeedLABLAAA1`
     );
   });
 
@@ -385,7 +387,7 @@ describe("deleteLabelAction", () => {
 
   const deleteLabelForm = (nameConfirmation: string): FormData => {
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("label_id", LABEL_ID);
     formData.set("label_public_id", "SeedLABLAAA1");
     formData.set("name_confirmation", nameConfirmation);
@@ -411,7 +413,7 @@ describe("deleteLabelAction", () => {
       deleteLabelForm("Harbor Press ")
     );
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(result).toEqual({
       message: "The name entered is not this label's name.",
       ok: false,
@@ -492,17 +494,17 @@ describe("deleteLabelAction", () => {
     await deleteLabelAction(null, deleteLabelForm("Harbor Press"));
 
     expect(mockDeleteLabel).toHaveBeenCalledWith(
-      { id: LABEL_ID, tenantId: "TENANT001" },
+      { id: LABEL_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-labels"
+      `tenant:${TENANT_ID}:console-labels`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-labels:SeedLABLAAA1"
+      `tenant:${TENANT_ID}:console-labels:SeedLABLAAA1`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:promotion-codes"
+      `tenant:${TENANT_ID}:promotion-codes`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/labels?deleted=1");
   });
@@ -517,7 +519,7 @@ describe("deleteLabelAction", () => {
       deleteLabelAction(null, deleteLabelForm("Harbor Press"))
     ).rejects.toBe(loginRedirect);
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockGetLabelForTenant).not.toHaveBeenCalled();
     expect(mockDeleteLabel).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();
@@ -649,7 +651,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) => {
         const formData = new FormData();
 
-        formData.set("tenant_id", "TENANT001");
+        formData.set("tenant_id", TENANT_ID);
         formData.set("name", "Harbor Press");
 
         return await actions.createLabelAction(null, formData);

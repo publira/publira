@@ -27,8 +27,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -51,6 +51,7 @@ vi.mock("#lib/reader-icon-settings", () => ({
   uploadReaderIconPreset: mockUploadReaderIconPreset,
 }));
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
 const PRESET_ID = "0199e3a4-5b6c-7d8e-9f01-23456789abcd";
 
 const formDataOf = (values: Record<string, File | string>): FormData => {
@@ -94,7 +95,7 @@ describe("reader icon settings actions", () => {
 
       const result = await updateReaderIconPolicyAction(
         null,
-        formDataOf({ reader_icon_policy: "preset", tenant_id: "T1" })
+        formDataOf({ reader_icon_policy: "preset", tenant_id: TENANT_ID })
       );
 
       expect(result).toEqual({
@@ -103,11 +104,11 @@ describe("reader icon settings actions", () => {
       });
       expect(mockAssertSameOrigin).toHaveBeenCalled();
       expect(mockUpdateTenantReaderIconPolicy).toHaveBeenCalledWith(
-        { policy: "preset", tenantId: "T1" },
+        { policy: "preset", tenantId: TENANT_ID },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:T1:reader-icon-policy"
+        `tenant:${TENANT_ID}:reader-icon-policy`
       );
     });
 
@@ -116,7 +117,7 @@ describe("reader icon settings actions", () => {
 
       const result = await updateReaderIconPolicyAction(
         null,
-        formDataOf({ reader_icon_policy: "everyone", tenant_id: "T1" })
+        formDataOf({ reader_icon_policy: "everyone", tenant_id: TENANT_ID })
       );
 
       expect(result).toEqual({
@@ -136,7 +137,7 @@ describe("reader icon settings actions", () => {
 
       const result = await updateReaderIconPolicyAction(
         null,
-        formDataOf({ reader_icon_policy: "disabled", tenant_id: "T1" })
+        formDataOf({ reader_icon_policy: "disabled", tenant_id: TENANT_ID })
       );
 
       expect(result).toEqual({
@@ -154,7 +155,7 @@ describe("reader icon settings actions", () => {
 
       const result = await uploadReaderIconPresetAction(
         null,
-        formDataOf({ icon: imageFile("image/webp", 4), tenant_id: "T1" })
+        formDataOf({ icon: imageFile("image/webp", 4), tenant_id: TENANT_ID })
       );
 
       expect(result).toEqual({
@@ -165,12 +166,12 @@ describe("reader icon settings actions", () => {
         {
           iconContentType: "image/webp",
           iconData: new Uint8Array(4),
-          tenantId: "T1",
+          tenantId: TENANT_ID,
         },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:T1:reader-icon-presets"
+        `tenant:${TENANT_ID}:reader-icon-presets`
       );
     });
 
@@ -179,7 +180,7 @@ describe("reader icon settings actions", () => {
 
       const result = await uploadReaderIconPresetAction(
         null,
-        formDataOf({ tenant_id: "T1" })
+        formDataOf({ tenant_id: TENANT_ID })
       );
 
       expect(result).toEqual({
@@ -194,7 +195,7 @@ describe("reader icon settings actions", () => {
 
       const result = await uploadReaderIconPresetAction(
         null,
-        formDataOf({ icon: imageFile("image/gif"), tenant_id: "T1" })
+        formDataOf({ icon: imageFile("image/gif"), tenant_id: TENANT_ID })
       );
 
       expect(result).toEqual({
@@ -211,7 +212,7 @@ describe("reader icon settings actions", () => {
         null,
         formDataOf({
           icon: imageFile("image/png", 10 * 1024 * 1024 + 1),
-          tenant_id: "T1",
+          tenant_id: TENANT_ID,
         })
       );
 
@@ -230,7 +231,7 @@ describe("reader icon settings actions", () => {
 
       const result = await deleteReaderIconPresetAction(
         null,
-        formDataOf({ preset_id: PRESET_ID, tenant_id: "T1" })
+        formDataOf({ preset_id: PRESET_ID, tenant_id: TENANT_ID })
       );
 
       expect(result).toEqual({
@@ -238,11 +239,11 @@ describe("reader icon settings actions", () => {
         ok: true,
       });
       expect(mockDeleteReaderIconPreset).toHaveBeenCalledWith(
-        { presetId: PRESET_ID, tenantId: "T1" },
+        { presetId: PRESET_ID, tenantId: TENANT_ID },
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "tenant:T1:reader-icon-presets"
+        `tenant:${TENANT_ID}:reader-icon-presets`
       );
     });
 
@@ -251,7 +252,7 @@ describe("reader icon settings actions", () => {
 
       const result = await deleteReaderIconPresetAction(
         null,
-        formDataOf({ preset_id: "not-an-id", tenant_id: "T1" })
+        formDataOf({ preset_id: "not-an-id", tenant_id: TENANT_ID })
       );
 
       expect(result).toEqual({
@@ -270,7 +271,7 @@ describe("reader icon settings actions", () => {
         async (actions: typeof import("./actions")) =>
           await actions.updateReaderIconPolicyAction(
             null,
-            formDataOf({ reader_icon_policy: "preset", tenant_id: "T1" })
+            formDataOf({ reader_icon_policy: "preset", tenant_id: TENANT_ID })
           ),
       ],
       [
@@ -278,7 +279,10 @@ describe("reader icon settings actions", () => {
         async (actions: typeof import("./actions")) =>
           await actions.uploadReaderIconPresetAction(
             null,
-            formDataOf({ icon: imageFile("image/webp", 4), tenant_id: "T1" })
+            formDataOf({
+              icon: imageFile("image/webp", 4),
+              tenant_id: TENANT_ID,
+            })
           ),
       ],
       [
@@ -286,7 +290,7 @@ describe("reader icon settings actions", () => {
         async (actions: typeof import("./actions")) =>
           await actions.deleteReaderIconPresetAction(
             null,
-            formDataOf({ preset_id: PRESET_ID, tenant_id: "T1" })
+            formDataOf({ preset_id: PRESET_ID, tenant_id: TENANT_ID })
           ),
       ],
     ] as const;

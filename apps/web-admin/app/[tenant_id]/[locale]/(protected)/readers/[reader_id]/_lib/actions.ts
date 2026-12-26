@@ -10,14 +10,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { accessTicketsCacheTag } from "#lib/access-ticket";
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   optionalPlainDate,
   requiredPublicId,
   requiredRecordId,
-  requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
@@ -45,16 +44,12 @@ const readerActionSchema = async (locale: Locale) => {
   return z.object({
     publicId: requiredPublicId(t("admin.readers.validation.target_missing")),
     readerId: requiredRecordId(t("admin.readers.validation.target_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.readers.validation.tenant_missing")
-    ),
   });
 };
 
 const readerActionFormFields = {
   publicId: { kind: "value", name: "public_id" },
   readerId: { kind: "value", name: "reader_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /** The reader's page, with the flash flag that raises its toast. */
@@ -71,7 +66,7 @@ const moderate = async (
   formData: FormData
 ): Promise<{ publicId: string } | { state: ActionForm.State }> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await readerActionSchema(locale);
 
   const parsed = schema.safeParse(
@@ -87,7 +82,7 @@ const moderate = async (
     };
   }
 
-  const { readerId, tenantId } = parsed.data;
+  const { readerId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(tenantId, locale, () =>
@@ -159,7 +154,7 @@ export const setReaderBirthDateAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, readerSchema] = await Promise.all([
     getMessagesFor(locale),
@@ -181,7 +176,7 @@ export const setReaderBirthDateAction = async (
     };
   }
 
-  const { birthDate, publicId, readerId, tenantId } = parsed.data;
+  const { birthDate, publicId, readerId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     setReaderBirthDate({ birthDate, readerId, tenantId }, locale)
@@ -203,7 +198,7 @@ export const removeReaderIconAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await readerActionSchema(locale);
 
   const parsed = schema.safeParse(
@@ -217,7 +212,7 @@ export const removeReaderIconAction = async (
     };
   }
 
-  const { publicId, readerId, tenantId } = parsed.data;
+  const { publicId, readerId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     removeReaderIcon({ readerId, tenantId }, locale)
@@ -239,7 +234,7 @@ export const resetReaderMfaAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await readerActionSchema(locale);
 
   const parsed = schema.safeParse(
@@ -253,7 +248,7 @@ export const resetReaderMfaAction = async (
     };
   }
 
-  const { publicId, readerId, tenantId } = parsed.data;
+  const { publicId, readerId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     withReauthentication(tenantId, locale, () =>

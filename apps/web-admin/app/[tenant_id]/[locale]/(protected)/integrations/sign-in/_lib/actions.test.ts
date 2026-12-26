@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -23,16 +25,9 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -69,7 +64,7 @@ const signInFormData = (
     apple_private_key_mode: "replace",
     microsoft_client_secret_configured: "0",
     microsoft_client_secret_mode: "replace",
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
     ...values,
   })) {
     formData.set(name, value);
@@ -148,12 +143,12 @@ describe("updateTenantSignInSettingsAction", () => {
           clientSecret: { mode: 2, value: "client-secret" },
           enabled: true,
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:sign-in-settings"
+      `tenant:${TENANT_ID}:sign-in-settings`
     );
   });
 
@@ -365,12 +360,9 @@ describe("updateTenantSignInSettingsAction", () => {
   it("does not save without a tenant", async () => {
     const { updateTenantSignInSettingsAction } = await import("./actions");
 
-    const result = await updateTenantSignInSettingsAction(
-      null,
-      signInFormData({ tenant_id: " " })
-    );
-
-    expect(result).toMatchObject({ message: VALIDATION, ok: false });
+    await expect(
+      updateTenantSignInSettingsAction(null, signInFormData({ tenant_id: " " }))
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
     expect(mockUpdateTenantSignInSettings).not.toHaveBeenCalled();
   });
 

@@ -556,8 +556,7 @@
         "reset": "Reset",
         "actor_remove": "Remove actor",
         "validation": {
-          "actor_query_too_long": "Shorten the search to {$count :integer} characters or fewer.",
-          "tenant_missing": "The tenant ID is missing."
+          "actor_query_too_long": "Shorten the search to {$count :integer} characters or fewer."
         }
       },
       "export": {
@@ -863,7 +862,6 @@
       "validation": {
         "body_required": "The body is required.",
         "body_too_long": "The body must be {$count :integer} characters or fewer.",
-        "tenant_missing": "The tenant ID is missing.",
         "title_required": "The title is required.",
         "title_too_long": "The title must be {$count :integer} characters or fewer.",
         "translation_incomplete": "Enter both a title and a body in {$language}, or leave both empty.",
@@ -986,7 +984,6 @@
         "image_update": "Update image"
       },
       "validation": {
-        "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The campaign banner ID to update is missing.",
         "link_required": "Enter where the banner links.",
         "link_invalid": "Enter a path on this site starting with / or a full http(s) URL, of at most 2048 characters.",
@@ -1123,7 +1120,6 @@
       },
       "validation": {
         "target_missing": "Could not tell which comment this applies to. Reload the list and try again.",
-        "tenant_missing": "Could not tell which tenant this applies to. Reload the list and try again.",
         "reason_required": "Write why the comment is being purged. It is the only record left once the row is gone.",
         "reason_too_long": "Keep the reason to {$count :integer} characters or fewer."
       }
@@ -1194,7 +1190,6 @@
         "reset_link_invalid": "This reset link is invalid. Request the reset email again.",
         "reset_request_failed": "Could not send the reset email. Please try again later.",
         "reset_request_invalid_email": "Check the email address.",
-        "tenant_missing": "The tenant identifier could not be found. Check the URL and try again.",
         "password_sign_in_off": "Password sign-in to this console is off. Reload the screen and continue with Google or Microsoft."
       },
       "fields": {
@@ -1206,8 +1201,7 @@
         "password_required": "Enter your password.",
         "password_requirement": "Use at least {$count :integer} characters.",
         "password_too_long": "This password is too long. Enter a shorter one.",
-        "password_too_short": "Enter a password of at least {$count :integer} characters.",
-        "tenant_missing": "The tenant ID could not be found. Check the URL and try again."
+        "password_too_short": "Enter a password of at least {$count :integer} characters."
       },
       "forgot_password": {
         "description": "We will send a reset link to the email address registered for this admin console.",
@@ -1441,7 +1435,6 @@
       },
       "validation": {
         "target_missing": "Could not tell which message this applies to. Reload the page and try again.",
-        "tenant_missing": "Could not tell which tenant this applies to. Reload the page and try again.",
         "assignee_invalid": "Choose a member of staff from the list, or Unassigned.",
         "staff_note_too_long": "Keep the note to {$count :integer} characters or fewer."
       }
@@ -1493,7 +1486,6 @@
       "validation": {
         "name_required": "Name is required.",
         "name_too_long": "Name must be {$count :integer} characters or fewer.",
-        "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The author ID to update is missing."
       },
       "updated": "Author updated.",
@@ -1608,7 +1600,6 @@
       "validation": {
         "name_required": "Role name is required.",
         "name_too_long": "Role name must be {$count :integer} characters or fewer.",
-        "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The role ID to update is missing."
       },
       "name_taken": "A role with this name already exists.",
@@ -1789,7 +1780,6 @@
       "validation": {
         "name_required": "Genre name is required.",
         "name_too_long": "Genre name must be {$count :integer} characters or fewer.",
-        "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The genre ID to update is missing."
       },
       "name_taken": "A genre with this name already exists.",
@@ -1848,7 +1838,6 @@
       "validation": {
         "name_required": "Label name is required.",
         "name_too_long": "Label name must be {$count :integer} characters or fewer.",
-        "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The label ID to update is missing."
       },
       "delete": {
@@ -1963,7 +1952,6 @@
       "invitation_not_found": "This invitation could not be found. Reload the invitation list.",
       "invitation_already_canceled": "This invitation has already been canceled.",
       "validation": {
-        "tenant_missing": "The tenant could not be identified. Reload the page.",
         "member_missing": "The member could not be identified. Reload the page.",
         "role_invalid": "Choose a role.",
         "invitation_missing": "The invitation could not be identified. Reload the page.",
@@ -2087,7 +2075,6 @@
         "locale_not_offered": "This site does not offer that language. Switch it on under Settings first.",
         "locales_unavailable": "Could not check the languages this site offers. Please try again later.",
         "slug_too_long": "Slug must be 255 characters or fewer.",
-        "tenant_missing": "Tenant ID is missing.",
         "update_id_missing": "The page ID to update is missing.",
         "version_id_missing": "The version ID is missing."
       },
@@ -2330,8 +2317,7 @@
       "own_account": "This is the account you are signed in with, so it cannot be suspended or deleted here.",
       "last_tenant_admin": "This account is the tenant's last active tenant admin. Make someone else a tenant admin before suspending or deleting it.",
       "validation": {
-        "target_missing": "Could not tell which reader this applies to. Reload the page and try again.",
-        "tenant_missing": "Could not tell which tenant this applies to. Reload the page and try again."
+        "target_missing": "Could not tell which reader this applies to. Reload the page and try again."
       }
     },
     "reader_picker": {
@@ -2340,8 +2326,7 @@
       "searching": "Searching…",
       "option": "{$name} ({$email})",
       "validation": {
-        "query_too_long": "Shorten the search to {$count :integer} characters or fewer.",
-        "tenant_missing": "The tenant ID is missing."
+        "query_too_long": "Shorten the search to {$count :integer} characters or fewer."
       }
     },
     "list_filter": {
@@ -2513,7 +2498,6 @@
         "rental_period_invalid": "Rental period must be a non-negative integer.",
         "bundle_discount_invalid": "Bundle discount must be a whole number from 0 to 99.",
         "synopsis_required": "Synopsis is required.",
-        "tenant_missing": "Tenant ID is missing.",
         "title_required": "Title is required.",
         "id_missing": "The series ID to update is missing.",
         "published_at_invalid": "The publication date and time is invalid.",
@@ -2737,7 +2721,6 @@
           "rental_period_invalid": "Rental period must be a whole number of hours, 1 or more, when a rental price is set.",
           "preview_page_count_invalid": "Preview pages must be a whole number, 0 or more.",
           "series_missing": "Series ID is missing.",
-          "tenant_missing": "Tenant ID is missing.",
           "title_required": "Title is required.",
           "sort_data_missing": "Information required to update the sort order is missing.",
           "publish_at_invalid": "The publication date and time is invalid.",
@@ -3226,7 +3209,6 @@
           "submitting": "Submitting…"
         },
         "validation": {
-          "tenant_missing": "Tenant ID is missing.",
           "series_missing": "The series ID is missing.",
           "id_missing": "The volume ID to update is missing.",
           "title_required": "Enter the volume's title.",
@@ -3563,7 +3545,6 @@
       "basic_description": "Manage what this tenant shows on its public site.",
       "account_title": "Account settings",
       "account_description": "Manage the administrator account you are signed in as.",
-      "tenant_missing": "The tenant ID is missing.",
       "admin_only": "Only a tenant administrator can change this setting. You have read-only access.",
       "saving": "Saving…",
       "save": "Save",
@@ -5379,7 +5360,6 @@
       "validation": {
         "episode_id_required": "Select an episode.",
         "user_id_required": "Select a reader.",
-        "tenant_missing": "The tenant ID is missing.",
         "expires_at_invalid": "The expiry is not a valid date and time.",
         "expires_at_past": "The expiry must be in the future.",
         "revoke_target": "The ticket to revoke is not valid.",
@@ -5932,7 +5912,6 @@
         "pagination_aria": "Redemptions pagination"
       },
       "validation": {
-        "tenant_missing": "The tenant could not be identified. Reload the page and try again.",
         "code_missing": "The promotion code could not be identified. Reload the page and try again.",
         "code_invalid": "Enter 1 to 32 letters and digits, with no spaces or symbols.",
         "code_in_use": "Another promotion code is already spelled this way. Choose another code.",
@@ -6245,7 +6224,6 @@
         "submitting": "Saving…"
       },
       "validation": {
-        "tenant_missing": "Tenant ID is missing.",
         "id_missing": "The subscription plan ID to update is missing.",
         "name_required": "Enter the plan's name.",
         "name_too_long": "Keep the name to 100 characters or fewer.",

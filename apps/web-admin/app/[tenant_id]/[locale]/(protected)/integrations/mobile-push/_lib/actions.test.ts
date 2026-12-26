@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockDeleteTenantFcmCredentials,
@@ -25,8 +27,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -70,7 +72,7 @@ const serviceAccountKey = (
 
 const saveFormData = (projectId: string, keyFile?: string): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("project_id", projectId);
 
   if (keyFile !== undefined) {
@@ -113,11 +115,13 @@ describe("saveFcmCredentialsAction", () => {
       {
         projectId: "example-app",
         serviceAccountJson: serviceAccountKey(),
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:fcm-settings");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:fcm-settings`
+    );
   });
 
   it("asks for a file when none was chosen", async () => {
@@ -238,7 +242,7 @@ describe("deleteFcmCredentialsAction", () => {
     mockDeleteTenantFcmCredentials.mockResolvedValueOnce({ ok: true });
     const { deleteFcmCredentialsAction } = await import("./actions");
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
 
     const result = await deleteFcmCredentialsAction(null, formData);
 
@@ -247,10 +251,12 @@ describe("deleteFcmCredentialsAction", () => {
       ok: true,
     });
     expect(mockDeleteTenantFcmCredentials).toHaveBeenCalledWith(
-      "TENANT001",
+      TENANT_ID,
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:fcm-settings");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:fcm-settings`
+    );
   });
 });
 

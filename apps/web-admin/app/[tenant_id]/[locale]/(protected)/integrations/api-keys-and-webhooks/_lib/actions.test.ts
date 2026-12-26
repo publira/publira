@@ -37,8 +37,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -84,7 +84,7 @@ vi.mock("#lib/webhooks", () => ({
     `tenant:${tenantId}:webhook-endpoints`,
 }));
 
-const TENANT_ID = "TENANT001";
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
 const ENDPOINT_ID = "018f2000-0001-7000-8000-000000000001";
 const DELIVERY_ID = "018f2000-0002-7000-8000-000000000001";
 const API_KEY_ID = "018f2000-0003-7000-8000-000000000001";
@@ -144,7 +144,7 @@ describe("createApiKeyAction", () => {
       { name: "CRM", scopes: ["purchases", "catalog"], tenantId: TENANT_ID },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:api-keys");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:api-keys`);
   });
 
   it("refuses a key with no scope before asking the API", async () => {
@@ -194,7 +194,7 @@ describe("revokeApiKeyAction", () => {
 
     expect(result).toEqual({ message: "The API key was revoked.", ok: true });
     expect(mockRevokeApiKey).toHaveBeenCalledWith(TENANT_ID, API_KEY_ID, "en");
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:api-keys");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:api-keys`);
   });
 
   it("refuses a key ID that is not a UUID", async () => {
@@ -240,7 +240,7 @@ describe("createWebhookEndpointAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:webhook-endpoints"
+      `tenant:${TENANT_ID}:webhook-endpoints`
     );
   });
 
@@ -348,10 +348,10 @@ describe("updateWebhookEndpointAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:webhook-endpoints"
+      `tenant:${TENANT_ID}:webhook-endpoints`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:webhook-deliveries"
+      `tenant:${TENANT_ID}:webhook-deliveries`
     );
   });
 
@@ -452,7 +452,7 @@ describe("rotateWebhookSecretAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:webhook-endpoints"
+      `tenant:${TENANT_ID}:webhook-endpoints`
     );
   });
 });
@@ -469,10 +469,10 @@ describe("deleteWebhookEndpointAction", () => {
 
     expect(result).toEqual({ message: "The endpoint was deleted.", ok: true });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:webhook-endpoints"
+      `tenant:${TENANT_ID}:webhook-endpoints`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:webhook-deliveries"
+      `tenant:${TENANT_ID}:webhook-deliveries`
     );
   });
 });
@@ -497,7 +497,7 @@ describe("sendTestWebhookAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:webhook-deliveries"
+      `tenant:${TENANT_ID}:webhook-deliveries`
     );
   });
 });
@@ -560,7 +560,7 @@ describe("resendWebhookDeliveryAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:webhook-deliveries"
+      `tenant:${TENANT_ID}:webhook-deliveries`
     );
   });
 

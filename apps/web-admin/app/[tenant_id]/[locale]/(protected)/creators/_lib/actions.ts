@@ -9,7 +9,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
 import {
@@ -56,9 +56,6 @@ const creatorCommonSchema = async (locale: Locale) => {
       })
     ),
     profileText: optionalTrimmedString(10_000),
-    tenantId: requiredTrimmedString(
-      t("admin.creators.validation.tenant_missing")
-    ),
   });
 };
 
@@ -79,7 +76,6 @@ const creatorFormFields = {
   iconImageCrop: { kind: "value", name: CROP_RECT_FIELD },
   name: "value",
   profileText: { kind: "value", name: "profile_text" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 const toFailure = (message: string): ActionForm.State => ({
@@ -103,7 +99,7 @@ export const createCreatorAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await creatorCommonSchema(locale);
   const parsed = schema.safeParse(toFormDataInput(formData, creatorFormFields));
 
@@ -111,7 +107,7 @@ export const createCreatorAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { iconImage, iconImageCrop, name, profileText, tenantId } = parsed.data;
+  const { iconImage, iconImageCrop, name, profileText } = parsed.data;
 
   const result = await withAdminSessionReauth(async () =>
     createCreator(
@@ -140,7 +136,7 @@ export const updateCreatorAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -158,15 +154,8 @@ export const updateCreatorAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const {
-    clearIconImage,
-    iconImage,
-    iconImageCrop,
-    id,
-    name,
-    profileText,
-    tenantId,
-  } = parsed.data;
+  const { clearIconImage, iconImage, iconImageCrop, id, name, profileText } =
+    parsed.data;
 
   const result = await withAdminSessionReauth(async () =>
     updateCreator(
@@ -204,9 +193,6 @@ const deleteCreatorSchema = async (locale: Locale) => {
     // Compared as it was typed, as the dialog compares it.
     nameConfirmation: z.string().catch(""),
     publicId: requiredPublicId(t("admin.creators.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.creators.validation.tenant_missing")
-    ),
   });
 };
 
@@ -219,7 +205,7 @@ export const deleteCreatorAction = async (
   formData: FormData
 ): Promise<CreatorDeleteActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteCreatorSchema(locale);
 
   const parsed = schema.safeParse(
@@ -227,7 +213,6 @@ export const deleteCreatorAction = async (
       id: { kind: "value", name: "creator_id" },
       nameConfirmation: { kind: "value", name: "name_confirmation" },
       publicId: { kind: "value", name: "creator_public_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -235,7 +220,7 @@ export const deleteCreatorAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, nameConfirmation, publicId, tenantId } = parsed.data;
+  const { id, nameConfirmation, publicId } = parsed.data;
   await verifyAdminSession(tenantId);
 
   const t = await getMessagesFor(locale);
@@ -288,9 +273,6 @@ const creatorAccountSchema = async (locale: Locale) => {
     readerId: requiredRecordId(
       t("admin.creators.accounts.validation.reader_required")
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.creators.validation.tenant_missing")
-    ),
   });
 };
 
@@ -298,7 +280,6 @@ const creatorAccountFormFields = {
   creatorId: { kind: "value", name: "creator_id" },
   creatorPublicId: { kind: "value", name: "creator_public_id" },
   readerId: { kind: "value", name: "reader_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const linkCreatorAccountAction = async (
@@ -306,7 +287,7 @@ export const linkCreatorAccountAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -321,7 +302,7 @@ export const linkCreatorAccountAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { creatorId, creatorPublicId, readerId, tenantId } = parsed.data;
+  const { creatorId, creatorPublicId, readerId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     linkCreatorAccount({ creatorId, readerId, tenantId }, locale)
@@ -348,7 +329,7 @@ export const unlinkCreatorAccountAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -363,7 +344,7 @@ export const unlinkCreatorAccountAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { creatorId, creatorPublicId, readerId, tenantId } = parsed.data;
+  const { creatorId, creatorPublicId, readerId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     unlinkCreatorAccount({ creatorId, readerId, tenantId }, locale)

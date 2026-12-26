@@ -47,16 +47,9 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -99,8 +92,7 @@ vi.mock("#lib/theme-settings", () => ({
 
 const TENANT_ID = "018f1010-0001-7000-8000-000000000001";
 
-const tenantMissing =
-  "The tenant ID could not be found. Check the URL and try again.";
+const NOT_A_TENANT = "tenant_id is missing or is not a tenant id";
 
 const textFormData = (values: Record<string, string>): FormData => {
   const formData = new FormData();
@@ -250,9 +242,9 @@ describe("updateTenantThemeSettingsAction", () => {
     formData.set("tenant_id", new File([TENANT_ID], "tenant.txt"));
 
     const { updateTenantThemeSettingsAction } = await import("./actions");
-    const result = await updateTenantThemeSettingsAction(null, formData);
-
-    expect(result).toEqual({ message: tenantMissing, ok: false });
+    await expect(
+      updateTenantThemeSettingsAction(null, formData)
+    ).rejects.toThrow(NOT_A_TENANT);
     expect(mockUpdateTenantThemeSettings).not.toHaveBeenCalled();
   });
 
@@ -412,12 +404,9 @@ describe("updateTenantDarkThemeAction", () => {
 
     const { updateTenantDarkThemeAction } = await import("./actions");
 
-    const result = await updateTenantDarkThemeAction(null, formData);
-
-    expect(result).toEqual({
-      message: tenantMissing,
-      ok: false,
-    });
+    await expect(updateTenantDarkThemeAction(null, formData)).rejects.toThrow(
+      NOT_A_TENANT
+    );
     expect(mockUpdateTenantDarkThemeSettings).not.toHaveBeenCalled();
   });
 });
@@ -460,12 +449,9 @@ describe("deleteTenantDarkThemeAction", () => {
   it("does not call the API without a tenant", async () => {
     const { deleteTenantDarkThemeAction } = await import("./actions");
 
-    const result = await deleteTenantDarkThemeAction(null, textFormData({}));
-
-    expect(result).toEqual({
-      message: tenantMissing,
-      ok: false,
-    });
+    await expect(
+      deleteTenantDarkThemeAction(null, textFormData({}))
+    ).rejects.toThrow(NOT_A_TENANT);
     expect(mockDeleteTenantDarkThemeSettings).not.toHaveBeenCalled();
   });
 
@@ -475,12 +461,9 @@ describe("deleteTenantDarkThemeAction", () => {
 
     const { deleteTenantDarkThemeAction } = await import("./actions");
 
-    const result = await deleteTenantDarkThemeAction(null, formData);
-
-    expect(result).toEqual({
-      message: tenantMissing,
-      ok: false,
-    });
+    await expect(deleteTenantDarkThemeAction(null, formData)).rejects.toThrow(
+      NOT_A_TENANT
+    );
     expect(mockDeleteTenantDarkThemeSettings).not.toHaveBeenCalled();
   });
 });

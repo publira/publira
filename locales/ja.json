@@ -556,8 +556,7 @@
         "reset": "リセット",
         "actor_remove": "実行者の選択を解除",
         "validation": {
-          "actor_query_too_long": "検索語は{$count :integer}文字以内で入力してください。",
-          "tenant_missing": "テナントIDが指定されていません。"
+          "actor_query_too_long": "検索語は{$count :integer}文字以内で入力してください。"
         }
       },
       "export": {
@@ -863,7 +862,6 @@
       "validation": {
         "body_required": "本文は必須です。",
         "body_too_long": "本文は{$count :integer}文字以内で入力してください。",
-        "tenant_missing": "テナントIDが指定されていません。",
         "title_required": "タイトルは必須です。",
         "title_too_long": "タイトルは{$count :integer}文字以内で入力してください。",
         "translation_incomplete": "{$language}のタイトルと本文を両方入力するか、両方とも空にしてください。",
@@ -986,7 +984,6 @@
         "image_update": "画像を更新"
       },
       "validation": {
-        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新するキャンペーンバナーのIDが見つかりません。",
         "link_required": "バナーのリンク先を入力してください。",
         "link_invalid": "/で始まるこのサイト内のパス、またはhttpかhttpsから始まるURLを2048文字以内で入力してください。",
@@ -1123,7 +1120,6 @@
       },
       "validation": {
         "target_missing": "対象のコメントを特定できませんでした。一覧を再読み込みして操作し直してください。",
-        "tenant_missing": "対象のテナントを特定できませんでした。一覧を再読み込みして操作し直してください。",
         "reason_required": "完全削除の理由を入力してください。行が消えたあとに残る唯一の記録です。",
         "reason_too_long": "理由は{$count :integer}文字以内で入力してください。"
       }
@@ -1194,7 +1190,6 @@
         "reset_link_invalid": "再設定リンクが無効です。もう一度メール送信からやり直してください。",
         "reset_request_failed": "再設定メールの送信に失敗しました。時間をおいて再試行してください。",
         "reset_request_invalid_email": "メールアドレスを確認してください。",
-        "tenant_missing": "テナント識別子が見つかりません。URLを確認してください。",
         "password_sign_in_off": "このコンソールでは、パスワードでのログインがオフになっています。画面を再読み込みして、GoogleまたはMicrosoftで続けてください。"
       },
       "fields": {
@@ -1206,8 +1201,7 @@
         "password_required": "パスワードを入力してください。",
         "password_requirement": "{$count :integer}文字以上で入力してください。",
         "password_too_long": "パスワードが長すぎます。短いパスワードを入力してください。",
-        "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。",
-        "tenant_missing": "テナントIDが見つかりません。URLを確認してください。"
+        "password_too_short": "パスワードは{$count :integer}文字以上で入力してください。"
       },
       "forgot_password": {
         "description": "管理画面に登録済みのメールアドレス宛てに、再設定リンクを送信します。",
@@ -1441,7 +1435,6 @@
       },
       "validation": {
         "target_missing": "対象のお問い合わせを特定できませんでした。ページを再読み込みしてもう一度お試しください。",
-        "tenant_missing": "対象のテナントを特定できませんでした。ページを再読み込みしてもう一度お試しください。",
         "assignee_invalid": "一覧からスタッフを選ぶか、未割り当てを選んでください。",
         "staff_note_too_long": "メモは{$count :integer}文字以内で入力してください。"
       }
@@ -1493,7 +1486,6 @@
       "validation": {
         "name_required": "名前は必須です。",
         "name_too_long": "名前は{$count :integer}文字以内で入力してください。",
-        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新対象の著者IDが見つかりません。"
       },
       "updated": "著者を更新しました。",
@@ -1608,7 +1600,6 @@
       "validation": {
         "name_required": "役割名を入力してください。",
         "name_too_long": "役割名は{$count :integer}文字以内で入力してください。",
-        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新する役割のIDが指定されていません。"
       },
       "name_taken": "同じ名前の役割がすでに存在します。",
@@ -1789,7 +1780,6 @@
       "validation": {
         "name_required": "ジャンル名を入力してください。",
         "name_too_long": "ジャンル名は{$count :integer}文字以内で入力してください。",
-        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新するジャンルのIDが指定されていません。"
       },
       "name_taken": "同じ名前のジャンルがすでに存在します。",
@@ -1848,7 +1838,6 @@
       "validation": {
         "name_required": "レーベル名は必須です。",
         "name_too_long": "レーベル名は{$count :integer}文字以内で入力してください。",
-        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新対象のレーベルIDが見つかりません。"
       },
       "delete": {
@@ -1963,7 +1952,6 @@
       "invitation_not_found": "対象の招待が見つかりません。招待一覧を読み込み直してください。",
       "invitation_already_canceled": "この招待はすでに取り消されています。",
       "validation": {
-        "tenant_missing": "テナントを特定できませんでした。ページを読み込み直してください。",
         "member_missing": "メンバーを特定できませんでした。ページを読み込み直してください。",
         "role_invalid": "ロールを選んでください。",
         "invitation_missing": "招待を特定できませんでした。ページを読み込み直してください。",
@@ -2087,7 +2075,6 @@
         "locale_not_offered": "このサイトはその言語を提供していません。先に設定で提供する言語に加えてください。",
         "locales_unavailable": "このサイトが提供する言語を確認できませんでした。時間をおいて再試行してください。",
         "slug_too_long": "slugは255文字以内で入力してください。",
-        "tenant_missing": "テナントIDが指定されていません。",
         "update_id_missing": "更新対象のページIDが見つかりません。",
         "version_id_missing": "対象の版IDが見つかりません。"
       },
@@ -2330,8 +2317,7 @@
       "own_account": "ログイン中のアカウントのため、ここでは停止も削除もできません。",
       "last_tenant_admin": "このアカウントはテナント最後の有効なテナント管理者です。ほかの人をテナント管理者にしてから停止または削除してください。",
       "validation": {
-        "target_missing": "対象の読者を特定できませんでした。ページを再読み込みしてもう一度お試しください。",
-        "tenant_missing": "対象のテナントを特定できませんでした。ページを再読み込みしてもう一度お試しください。"
+        "target_missing": "対象の読者を特定できませんでした。ページを再読み込みしてもう一度お試しください。"
       }
     },
     "reader_picker": {
@@ -2340,8 +2326,7 @@
       "searching": "検索中…",
       "option": "{$name} ({$email})",
       "validation": {
-        "query_too_long": "検索語は{$count :integer}文字以内で入力してください。",
-        "tenant_missing": "テナントIDが指定されていません。"
+        "query_too_long": "検索語は{$count :integer}文字以内で入力してください。"
       }
     },
     "list_filter": {
@@ -2513,7 +2498,6 @@
         "rental_period_invalid": "レンタル期間は0以上の整数で入力してください。",
         "bundle_discount_invalid": "まとめ買い割引は0から99までの整数で入力してください。",
         "synopsis_required": "概要は必須です。",
-        "tenant_missing": "テナントIDが指定されていません。",
         "title_required": "タイトルは必須です。",
         "id_missing": "更新対象のシリーズIDが見つかりません。",
         "published_at_invalid": "公開日時の形式が正しくありません。",
@@ -2737,7 +2721,6 @@
           "rental_period_invalid": "レンタル価格を入力したときは、レンタル期間を1以上の整数で入力してください。",
           "preview_page_count_invalid": "試し読みページ数は0以上の整数で入力してください。",
           "series_missing": "シリーズIDが見つかりません。",
-          "tenant_missing": "テナントIDが指定されていません。",
           "title_required": "タイトルは必須です。",
           "sort_data_missing": "並び順の更新に必要な情報が不足しています。",
           "publish_at_invalid": "公開日時の形式が正しくありません。",
@@ -3226,7 +3209,6 @@
           "submitting": "送信中…"
         },
         "validation": {
-          "tenant_missing": "テナントIDが指定されていません。",
           "series_missing": "シリーズIDが見つかりません。",
           "id_missing": "更新する巻のIDが見つかりません。",
           "title_required": "巻のタイトルを入力してください。",
@@ -3563,7 +3545,6 @@
       "basic_description": "テナントごとの公開表示設定を管理します。",
       "account_title": "アカウント設定",
       "account_description": "ログイン中の管理者アカウントの情報を管理します。",
-      "tenant_missing": "テナントIDが指定されていません。",
       "admin_only": "この設定はテナント管理者のみ編集できます。現在は閲覧専用です。",
       "saving": "保存中…",
       "save": "保存",
@@ -5379,7 +5360,6 @@
       "validation": {
         "episode_id_required": "エピソードを選択してください。",
         "user_id_required": "読者を選択してください。",
-        "tenant_missing": "テナントIDが指定されていません。",
         "expires_at_invalid": "有効期限の形式が正しくありません。",
         "expires_at_past": "有効期限は未来の日時を指定してください。",
         "revoke_target": "失効対象が不正です。",
@@ -5932,7 +5912,6 @@
         "pagination_aria": "利用履歴のページ送り"
       },
       "validation": {
-        "tenant_missing": "テナントを特定できませんでした。ページを再読み込みしてやり直してください。",
         "code_missing": "プロモーションコードを特定できませんでした。ページを再読み込みしてやり直してください。",
         "code_invalid": "半角英数字1～32文字で入力してください。スペースや記号は使えません。",
         "code_in_use": "同じつづりのプロモーションコードがすでにあります。別のコードにしてください。",
@@ -6245,7 +6224,6 @@
         "submitting": "保存中…"
       },
       "validation": {
-        "tenant_missing": "テナントIDが指定されていません。",
         "id_missing": "更新するサブスクリプションプランのIDがありません。",
         "name_required": "プラン名を入力してください。",
         "name_too_long": "プラン名は100文字以内で入力してください。",

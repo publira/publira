@@ -1,11 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { z } from "zod";
 
-import {
-  checkboxOnFormSchema,
-  isFormText,
-  requiredTrimmedString,
-} from "#lib/form-schemas";
+import { checkboxOnFormSchema, isFormText } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import { MAX_ANDROID_CERT_FINGERPRINTS } from "#lib/tenant-mobile-app-association";
 import type { TenantMobileAppAssociation } from "#lib/tenant-mobile-app-association";
@@ -23,7 +19,6 @@ export const appLinksFormFields = {
   iosBundleIdentifier: { kind: "value", name: "ios_bundle_identifier" },
   iosEnabled: { kind: "value", name: "ios_enabled" },
   iosTeamId: { kind: "value", name: "ios_team_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /** The textarea's fingerprints, one per line, with blank lines dropped. */
@@ -44,7 +39,6 @@ const trimmed = z.preprocess(
 
 export interface AppLinksFormValues {
   association: TenantMobileAppAssociation;
-  tenantId: string;
 }
 
 /**
@@ -64,7 +58,6 @@ export const appLinksFormSchema = async (
       iosBundleIdentifier: trimmed,
       iosEnabled: checkboxOnFormSchema,
       iosTeamId: trimmed.transform((value) => value.toUpperCase()),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .superRefine((data, ctx) => {
       if (data.androidEnabled) {
@@ -160,6 +153,5 @@ export const appLinksFormSchema = async (
             }
           : undefined,
       },
-      tenantId: data.tenantId,
     }));
 };

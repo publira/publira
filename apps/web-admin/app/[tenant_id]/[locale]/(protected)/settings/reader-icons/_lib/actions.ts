@@ -7,10 +7,10 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
+import { requiredRecordId } from "#lib/form-schemas";
 import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import {
@@ -22,12 +22,6 @@ import {
 } from "#lib/reader-icon-settings";
 import { TENANT_READER_ICON_POLICIES } from "#lib/reader-icon-settings-shared";
 
-const tenantIdSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return requiredTrimmedString(t("admin.settings.tenant_missing"));
-};
-
 const policySchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
@@ -35,14 +29,12 @@ const policySchema = async (locale: Locale) => {
     policy: z.enum(TENANT_READER_ICON_POLICIES, {
       error: t("admin.settings.reader_icons.policy.validation.required"),
     }),
-    tenantId: await tenantIdSchema(locale),
   });
 };
 
 const uploadSchema = async (locale: Locale) =>
   z.object({
     icon: await imageUploadFileSchema(locale),
-    tenantId: await tenantIdSchema(locale),
   });
 
 const deleteSchema = async (locale: Locale) => {
@@ -52,7 +44,6 @@ const deleteSchema = async (locale: Locale) => {
     presetId: requiredRecordId(
       t("admin.settings.reader_icons.presets.validation.id_missing")
     ),
-    tenantId: await tenantIdSchema(locale),
   });
 };
 
@@ -61,7 +52,7 @@ export const updateReaderIconPolicyAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -71,7 +62,6 @@ export const updateReaderIconPolicyAction = async (
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       policy: { kind: "value", name: "reader_icon_policy" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -79,7 +69,7 @@ export const updateReaderIconPolicyAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { policy, tenantId } = parsed.data;
+  const { policy } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantReaderIconPolicy({ policy, tenantId }, locale)
@@ -105,7 +95,7 @@ export const uploadReaderIconPresetAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -115,7 +105,6 @@ export const uploadReaderIconPresetAction = async (
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       icon: { kind: "file", name: "icon" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -124,7 +113,7 @@ export const uploadReaderIconPresetAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { icon, tenantId } = parsed.data;
+  const { icon } = parsed.data;
 
   // The file is read into memory inside the callback, so an unauthorized caller
   // never gets a 10MB upload buffered on its behalf.
@@ -156,7 +145,7 @@ export const deleteReaderIconPresetAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -166,7 +155,6 @@ export const deleteReaderIconPresetAction = async (
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       presetId: { kind: "value", name: "preset_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -174,7 +162,7 @@ export const deleteReaderIconPresetAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { presetId, tenantId } = parsed.data;
+  const { presetId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     deleteReaderIconPreset({ presetId, tenantId }, locale)

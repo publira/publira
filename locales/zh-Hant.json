@@ -556,8 +556,7 @@
         "reset": "重設",
         "actor_remove": "移除操作者",
         "validation": {
-          "actor_query_too_long": "搜尋內容請控制在{$count :integer}個字元以內。",
-          "tenant_missing": "缺少租戶ID。"
+          "actor_query_too_long": "搜尋內容請控制在{$count :integer}個字元以內。"
         }
       },
       "export": {
@@ -863,7 +862,6 @@
       "validation": {
         "body_required": "正文為必填。",
         "body_too_long": "正文請控制在{$count :integer}個字元以內。",
-        "tenant_missing": "缺少租戶ID。",
         "title_required": "標題為必填。",
         "title_too_long": "標題請控制在{$count :integer}個字元以內。",
         "translation_incomplete": "請同時填寫{$language}的標題與正文，或將兩者都留空。",
@@ -986,7 +984,6 @@
         "image_update": "更新圖片"
       },
       "validation": {
-        "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的活動橫幅ID。",
         "link_required": "請輸入橫幅的連結目標。",
         "link_invalid": "請輸入以/開頭的本站路徑，或以http(s)開頭的完整URL，最多2048個字元。",
@@ -1123,7 +1120,6 @@
       },
       "validation": {
         "target_missing": "無法確定這項操作對應哪則留言。請重新載入列表後再試。",
-        "tenant_missing": "無法確定這項操作對應哪個租戶。請重新載入列表後再試。",
         "reason_required": "請填寫永久刪除該留言的理由。資料被刪除後，它是唯一留下的記錄。",
         "reason_too_long": "理由請控制在{$count :integer}個字元以內。"
       }
@@ -1194,7 +1190,6 @@
         "reset_link_invalid": "此重設連結無效。請重新申請重設郵件。",
         "reset_request_failed": "無法寄送重設郵件。請稍後再試。",
         "reset_request_invalid_email": "請檢查電子郵件地址。",
-        "tenant_missing": "找不到租戶識別碼。",
         "password_sign_in_off": "此主控台的密碼登入已關閉。請重新載入頁面，然後透過Google或Microsoft繼續。"
       },
       "fields": {
@@ -1206,8 +1201,7 @@
         "password_required": "請輸入密碼。",
         "password_requirement": "請輸入至少{$count :integer}個字元。",
         "password_too_long": "密碼過長，請輸入更短的密碼。",
-        "password_too_short": "請輸入至少{$count :integer}個字元的密碼。",
-        "tenant_missing": "找不到租戶ID。"
+        "password_too_short": "請輸入至少{$count :integer}個字元的密碼。"
       },
       "forgot_password": {
         "description": "我們會向此管理主控台註冊的電子郵件地址寄出重設連結。",
@@ -1441,7 +1435,6 @@
       },
       "validation": {
         "target_missing": "無法確定要操作的諮詢。請重新整理頁面後再試。",
-        "tenant_missing": "無法確定要操作的租戶。請重新整理頁面後再試。",
         "assignee_invalid": "請從清單中選擇工作人員，或選擇未指派。",
         "staff_note_too_long": "備註請控制在{$count :integer}個字元以內。"
       }
@@ -1493,7 +1486,6 @@
       "validation": {
         "name_required": "姓名為必填。",
         "name_too_long": "姓名請控制在{$count :integer}個字元以內。",
-        "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的作者ID。"
       },
       "updated": "作者已更新。",
@@ -1608,7 +1600,6 @@
       "validation": {
         "name_required": "角色名稱為必填。",
         "name_too_long": "角色名稱請控制在{$count :integer}個字元以內。",
-        "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的角色ID。"
       },
       "name_taken": "同名的角色已存在。",
@@ -1789,7 +1780,6 @@
       "validation": {
         "name_required": "類型名稱為必填。",
         "name_too_long": "類型名稱請控制在{$count :integer}個字元以內。",
-        "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的類型ID。"
       },
       "name_taken": "同名的類型已存在。",
@@ -1848,7 +1838,6 @@
       "validation": {
         "name_required": "書系名稱為必填。",
         "name_too_long": "書系名稱請控制在{$count :integer}個字元以內。",
-        "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的書系ID。"
       },
       "delete": {
@@ -1963,7 +1952,6 @@
       "invitation_not_found": "找不到該邀請。請重新載入邀請列表。",
       "invitation_already_canceled": "此邀請已被取消。",
       "validation": {
-        "tenant_missing": "無法識別租戶。請重新載入頁面。",
         "member_missing": "無法識別成員。請重新載入頁面。",
         "role_invalid": "請選擇角色。",
         "invitation_missing": "無法識別邀請。請重新載入頁面。",
@@ -2087,7 +2075,6 @@
         "locale_not_offered": "此網站未提供該語言。請先在設定中將其加入提供的語言。",
         "locales_unavailable": "無法確認此網站提供的語言。請稍後再試。",
         "slug_too_long": "slug請控制在255個字元以內。",
-        "tenant_missing": "缺少租戶ID。",
         "update_id_missing": "缺少要更新的頁面ID。",
         "version_id_missing": "缺少目標版本ID。"
       },
@@ -2330,8 +2317,7 @@
       "own_account": "這是你目前登入的帳戶，因此無法在此暫停或刪除。",
       "last_tenant_admin": "此帳戶是該租戶最後一位有效的租戶管理員。請先將其他人設為租戶管理員，再暫停或刪除此帳戶。",
       "validation": {
-        "target_missing": "無法確定要操作的讀者。請重新整理頁面後再試。",
-        "tenant_missing": "無法確定要操作的租戶。請重新整理頁面後再試。"
+        "target_missing": "無法確定要操作的讀者。請重新整理頁面後再試。"
       }
     },
     "reader_picker": {
@@ -2340,8 +2326,7 @@
       "searching": "正在搜尋…",
       "option": "{$name}（{$email}）",
       "validation": {
-        "query_too_long": "搜尋內容請控制在{$count :integer}個字元以內。",
-        "tenant_missing": "缺少租戶ID。"
+        "query_too_long": "搜尋內容請控制在{$count :integer}個字元以內。"
       }
     },
     "list_filter": {
@@ -2513,7 +2498,6 @@
         "rental_period_invalid": "租借期限必須是非負整數。",
         "bundle_discount_invalid": "打包優惠必須是0到99之間的整數。",
         "synopsis_required": "簡介為必填。",
-        "tenant_missing": "缺少租戶ID。",
         "title_required": "標題為必填。",
         "id_missing": "缺少要更新的系列ID。",
         "published_at_invalid": "發布日期與時間無效。",
@@ -2737,7 +2721,6 @@
           "rental_period_invalid": "填寫租借價格時，租借期限必須是不小於1的整數。",
           "preview_page_count_invalid": "試讀頁數必須是非負整數。",
           "series_missing": "缺少系列ID。",
-          "tenant_missing": "缺少租戶ID。",
           "title_required": "標題為必填。",
           "sort_data_missing": "缺少更新排序所需的資訊。",
           "publish_at_invalid": "發布日期與時間無效。",
@@ -3226,7 +3209,6 @@
           "submitting": "正在送出…"
         },
         "validation": {
-          "tenant_missing": "缺少租戶ID。",
           "series_missing": "缺少系列ID。",
           "id_missing": "缺少要更新的卷的ID。",
           "title_required": "請輸入卷的標題。",
@@ -3563,7 +3545,6 @@
       "basic_description": "管理該租戶在公開網站上呈現的內容。",
       "account_title": "帳戶設定",
       "account_description": "管理您目前登入的管理員帳戶。",
-      "tenant_missing": "缺少租戶ID。",
       "admin_only": "只有租戶管理員才能變更此設定。您只有唯讀權限。",
       "saving": "正在儲存…",
       "save": "儲存",
@@ -5379,7 +5360,6 @@
       "validation": {
         "episode_id_required": "請選擇章節。",
         "user_id_required": "請選擇讀者。",
-        "tenant_missing": "缺少租戶ID。",
         "expires_at_invalid": "有效期限不是有效的日期與時間。",
         "expires_at_past": "有效期限必須是未來的時間。",
         "revoke_target": "要撤銷的閱讀券無效。",
@@ -5932,7 +5912,6 @@
         "pagination_aria": "使用記錄分頁"
       },
       "validation": {
-        "tenant_missing": "無法識別租戶。請重新載入頁面後再試。",
         "code_missing": "無法識別促銷代碼。請重新載入頁面後再試。",
         "code_invalid": "請輸入1到32個英文字母與數字，不含空格或符號。",
         "code_in_use": "已有拼寫相同的促銷代碼。請選擇其他代碼。",
@@ -6245,7 +6224,6 @@
         "submitting": "正在儲存…"
       },
       "validation": {
-        "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的訂閱方案ID。",
         "name_required": "請輸入方案名稱。",
         "name_too_long": "名稱不能超過100個字元。",

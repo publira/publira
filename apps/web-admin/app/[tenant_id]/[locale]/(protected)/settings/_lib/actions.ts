@@ -9,9 +9,8 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 
 import { accessTicketsCacheTag } from "#lib/access-ticket";
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { requestAdminEmailChange } from "#lib/auth";
-import { tenantIdFormSchema } from "#lib/auth-input";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { episodesCacheTag } from "#lib/episode";
@@ -126,13 +125,9 @@ import type {
  * operator immediate feedback instead of a round trip.
  */
 const tenantTimezoneSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   return z.object({
-    tenantId,
     timezone: z
       .string({
         error: t("admin.settings.timezone.validation.required"),
@@ -153,14 +148,10 @@ const tenantTimezoneSchema = async (locale: Locale) => {
  * of its own, so a set that leaves it out was not sent by the form.
  */
 const tenantLocalesSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   return z
     .object({
-      tenantId,
       defaultLocale: z.enum(getLocales(), {
         error: t("admin.settings.locales.validation.required"),
       }),
@@ -186,10 +177,7 @@ const tenantLocalesSchema = async (locale: Locale) => {
  * read as 0 — the value that turns the automatic removal off.
  */
 const tenantCommentSettingsSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   const thresholdError = t(
     "admin.settings.comments.validation.auto_hide_range",
@@ -197,7 +185,6 @@ const tenantCommentSettingsSchema = async (locale: Locale) => {
   );
 
   return z.object({
-    tenantId,
     autoHideReportThreshold: z
       .string()
       .trim()
@@ -217,33 +204,19 @@ const tenantCommentSettingsSchema = async (locale: Locale) => {
  * Both boxes are written together. An unchecked box is absent from the form,
  * which is off. Sales on while the pages stay off is a pair the server keeps.
  */
-const tenantCreatorPageSettingsSchema = async (locale: Locale) => {
-  const tenantId = await tenantIdFormSchema(locale);
+const tenantCreatorPageSettingsSchema = z.object({
+  creatorPagesEnabled: checkboxOnFormSchema,
+  creatorPagesShowSales: checkboxOnFormSchema,
+});
 
-  return z.object({
-    creatorPagesEnabled: checkboxOnFormSchema,
-    creatorPagesShowSales: checkboxOnFormSchema,
-    tenantId,
-  });
-};
-
-const tenantEpisodeReviewSettingsSchema = async (locale: Locale) => {
-  const tenantId = await tenantIdFormSchema(locale);
-
-  return z.object({
-    episodeReviewRequired: checkboxOnFormSchema,
-    tenantId,
-  });
-};
+const tenantEpisodeReviewSettingsSchema = z.object({
+  episodeReviewRequired: checkboxOnFormSchema,
+});
 
 const tenantAgeVerificationSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   return z.object({
-    tenantId,
     ageVerification: z.enum(TENANT_AGE_VERIFICATIONS, {
       error: t("admin.settings.age_verification.validation.required"),
     }),
@@ -255,10 +228,7 @@ const tenantAgeVerificationSchema = async (locale: Locale) => {
  * a published page of the tenant is the server's check.
  */
 const tenantLegalPagesSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   const error = t("admin.settings.legal_pages.validation.page_invalid");
 
@@ -269,7 +239,6 @@ const tenantLegalPagesSchema = async (locale: Locale) => {
     .pipe(optionalRecordId(error));
 
   return z.object({
-    tenantId,
     privacyPageId: pageId,
     termsPageId: pageId,
   });
@@ -282,10 +251,7 @@ const tenantLegalPagesSchema = async (locale: Locale) => {
  * accepts. The switch is a checkbox, present only while it is on.
  */
 const tenantEmailRejectionSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   return z.object({
     entries: z.array(z.string()).transform((values, context) => {
@@ -315,7 +281,6 @@ const tenantEmailRejectionSchema = async (locale: Locale) => {
       .trim()
       .regex(/^\d{1,19}$/u, t("admin.settings.policy.revision_invalid"))
       .transform(BigInt),
-    tenantId,
   });
 };
 
@@ -328,10 +293,7 @@ const tenantEmailRejectionSchema = async (locale: Locale) => {
  * server's check.
  */
 const tenantCrawlerSettingsSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   return z.object({
     excludedPaths: z.array(z.string()).transform((values, context) => {
@@ -359,7 +321,6 @@ const tenantCrawlerSettingsSchema = async (locale: Locale) => {
       .trim()
       .regex(/^\d{1,19}$/u, t("admin.settings.policy.revision_invalid"))
       .transform(BigInt),
-    tenantId,
   });
 };
 
@@ -372,15 +333,11 @@ const tenantCrawlerSettingsSchema = async (locale: Locale) => {
  * a missing one is refused rather than read as empty.
  */
 const siteSettingsSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   const text = z.string({ error: t("errors.validation") });
 
   return z.object({
-    tenantId,
     copyrightText: text,
     siteDescription: text,
     siteTagline: text,
@@ -400,7 +357,7 @@ export const updateSiteSettingsAction = async (
   formData: FormData
 ): Promise<SiteSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -412,7 +369,6 @@ export const updateSiteSettingsAction = async (
       copyrightText: { kind: "value", name: "copyright_text" },
       siteDescription: { kind: "value", name: "site_description" },
       siteTagline: { kind: "value", name: "site_tagline" },
-      tenantId: { kind: "value", name: "tenant_id" },
       translationLocale: { kind: "value", name: "translation_locale" },
     })
   );
@@ -424,10 +380,8 @@ export const updateSiteSettingsAction = async (
     };
   }
 
-  const { tenantId } = parsed.data;
-
   const result = await withAdminSessionReauth(() =>
-    updateTenantSiteSettings(parsed.data, locale)
+    updateTenantSiteSettings({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -450,13 +404,15 @@ export const updateTenantTimezoneAction = async (
   formData: FormData
 ): Promise<TenantTimezoneActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
-  const schema = await tenantTimezoneSchema(locale);
+  const { locale, tenantId } = await getActionContext(formData);
+
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    tenantTimezoneSchema(locale),
+  ]);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
-      tenantId: { kind: "value", name: "tenant_id" },
       timezone: "value",
     })
   );
@@ -469,7 +425,7 @@ export const updateTenantTimezoneAction = async (
     };
   }
 
-  const { tenantId, timezone } = parsed.data;
+  const { timezone } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantTimezone({ tenantId, timezone }, locale)
@@ -497,15 +453,17 @@ export const updateTenantLocalesAction = async (
   formData: FormData
 ): Promise<TenantLocalesActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
-  const schema = await tenantLocalesSchema(locale);
+  const { locale, tenantId } = await getActionContext(formData);
+
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    tenantLocalesSchema(locale),
+  ]);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       defaultLocale: { kind: "value", name: "default_locale" },
       supportedLocales: { kind: "values", name: "supported_locales" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -517,7 +475,7 @@ export const updateTenantLocalesAction = async (
     };
   }
 
-  const { defaultLocale, supportedLocales, tenantId } = parsed.data;
+  const { defaultLocale, supportedLocales } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantLocales({ defaultLocale, supportedLocales, tenantId }, locale)
@@ -557,9 +515,12 @@ export const updateTenantCommentSettingsAction = async (
   formData: FormData
 ): Promise<TenantCommentSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
-  const schema = await tenantCommentSettingsSchema(locale);
+  const { locale, tenantId } = await getActionContext(formData);
+
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    tenantCommentSettingsSchema(locale),
+  ]);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
@@ -568,7 +529,6 @@ export const updateTenantCommentSettingsAction = async (
         name: "auto_hide_report_threshold",
       },
       commentMode: { kind: "value", name: "comment_mode" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -579,7 +539,7 @@ export const updateTenantCommentSettingsAction = async (
     };
   }
 
-  const { autoHideReportThreshold, commentMode, tenantId } = parsed.data;
+  const { autoHideReportThreshold, commentMode } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantCommentSettings(
@@ -611,20 +571,15 @@ export const updateTenantEpisodeReviewSettingsAction = async (
   formData: FormData
 ): Promise<TenantEpisodeReviewSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
+  const t = await getMessagesFor(locale);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantEpisodeReviewSettingsSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
+  const parsed = tenantEpisodeReviewSettingsSchema.safeParse(
     toFormDataInput(formData, {
       episodeReviewRequired: {
         kind: "value",
         name: "episode_review_required",
       },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -635,7 +590,7 @@ export const updateTenantEpisodeReviewSettingsAction = async (
     };
   }
 
-  const { episodeReviewRequired, tenantId } = parsed.data;
+  const { episodeReviewRequired } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantEpisodeReviewSettings(
@@ -667,21 +622,16 @@ export const updateTenantCreatorPageSettingsAction = async (
   formData: FormData
 ): Promise<TenantCreatorPageSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
+  const t = await getMessagesFor(locale);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantCreatorPageSettingsSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
+  const parsed = tenantCreatorPageSettingsSchema.safeParse(
     toFormDataInput(formData, {
       creatorPagesEnabled: { kind: "value", name: "creator_pages_enabled" },
       creatorPagesShowSales: {
         kind: "value",
         name: "creator_pages_show_sales",
       },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -692,7 +642,7 @@ export const updateTenantCreatorPageSettingsAction = async (
     };
   }
 
-  const { creatorPagesEnabled, creatorPagesShowSales, tenantId } = parsed.data;
+  const { creatorPagesEnabled, creatorPagesShowSales } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantCreatorPageSettings(
@@ -724,14 +674,16 @@ export const updateTenantAgeVerificationAction = async (
   formData: FormData
 ): Promise<TenantAgeVerificationActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
-  const schema = await tenantAgeVerificationSchema(locale);
+  const { locale, tenantId } = await getActionContext(formData);
+
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    tenantAgeVerificationSchema(locale),
+  ]);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       ageVerification: { kind: "value", name: "age_verification" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -742,7 +694,7 @@ export const updateTenantAgeVerificationAction = async (
     };
   }
 
-  const { ageVerification, tenantId } = parsed.data;
+  const { ageVerification } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantAgeVerification({ ageVerification, tenantId }, locale)
@@ -771,15 +723,17 @@ export const updateTenantLegalPagesAction = async (
   formData: FormData
 ): Promise<TenantLegalPagesActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
-  const schema = await tenantLegalPagesSchema(locale);
+  const { locale, tenantId } = await getActionContext(formData);
+
+  const [t, schema] = await Promise.all([
+    getMessagesFor(locale),
+    tenantLegalPagesSchema(locale),
+  ]);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       privacyPageId: { kind: "value", name: "privacy_page_id" },
       termsPageId: { kind: "value", name: "terms_page_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -790,7 +744,7 @@ export const updateTenantLegalPagesAction = async (
     };
   }
 
-  const { privacyPageId, tenantId, termsPageId } = parsed.data;
+  const { privacyPageId, termsPageId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantLegalPages({ privacyPageId, tenantId, termsPageId }, locale)
@@ -818,7 +772,7 @@ export const updateTenantEmailRejectionAction = async (
   formData: FormData
 ): Promise<TenantEmailRejectionActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -833,7 +787,6 @@ export const updateTenantEmailRejectionAction = async (
         name: "reject_disposable_domains",
       },
       revision: { kind: "value", name: "revision" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -847,7 +800,7 @@ export const updateTenantEmailRejectionAction = async (
     };
   }
 
-  const { entries, rejectDisposableDomains, revision, tenantId } = parsed.data;
+  const { entries, rejectDisposableDomains, revision } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantEmailRejectionSettings(
@@ -884,7 +837,7 @@ export const updateTenantCrawlerSettingsAction = async (
   formData: FormData
 ): Promise<TenantCrawlerSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -896,7 +849,6 @@ export const updateTenantCrawlerSettingsAction = async (
       excludedPaths: { kind: "values", name: "excluded_paths" },
       excludedUserAgents: { kind: "values", name: "excluded_user_agents" },
       revision: { kind: "value", name: "revision" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -913,7 +865,7 @@ export const updateTenantCrawlerSettingsAction = async (
     };
   }
 
-  const { excludedPaths, excludedUserAgents, revision, tenantId } = parsed.data;
+  const { excludedPaths, excludedUserAgents, revision } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantCrawlerSettings(
@@ -949,10 +901,7 @@ export const updateTenantCrawlerSettingsAction = async (
  * so what is sent is the code alone. Blank clears the code.
  */
 const tenantSiteVerificationSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   const code = (service: SiteVerificationService) =>
     z.string().transform((value, context) => {
@@ -973,7 +922,6 @@ const tenantSiteVerificationSchema = async (locale: Locale) => {
   return z.object({
     bing: code("bing"),
     google: code("google"),
-    tenantId,
   });
 };
 
@@ -982,7 +930,7 @@ export const updateTenantSiteVerificationAction = async (
   formData: FormData
 ): Promise<TenantSiteVerificationActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -993,7 +941,6 @@ export const updateTenantSiteVerificationAction = async (
     toFormDataInput(formData, {
       bing: { kind: "value", name: "bing_site_verification" },
       google: { kind: "value", name: "google_site_verification" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -1007,7 +954,7 @@ export const updateTenantSiteVerificationAction = async (
     };
   }
 
-  const { bing, google, tenantId } = parsed.data;
+  const { bing, google } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantSiteVerification({ bing, google, tenantId }, locale)
@@ -1052,7 +999,6 @@ const tenantSignUpSettingsSchema = async (locale: Locale) => {
       )
       .transform((value) => value.trim()),
     signUpOpen: checkboxOnFormSchema,
-    tenantId: z.string().trim().min(1, t("admin.settings.tenant_missing")),
   });
 };
 
@@ -1061,7 +1007,7 @@ export const updateTenantSignUpSettingsAction = async (
   formData: FormData
 ): Promise<TenantSignUpSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -1072,7 +1018,6 @@ export const updateTenantSignUpSettingsAction = async (
     toFormDataInput(formData, {
       closedMessage: { kind: "value", name: "closed_message" },
       signUpOpen: { kind: "value", name: "sign_up_open" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -1086,7 +1031,7 @@ export const updateTenantSignUpSettingsAction = async (
     };
   }
 
-  const { closedMessage, signUpOpen, tenantId } = parsed.data;
+  const { closedMessage, signUpOpen } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateTenantSignUpSettings({ closedMessage, signUpOpen, tenantId }, locale)
@@ -1122,10 +1067,7 @@ export const updateTenantSignUpSettingsAction = async (
  * immediate feedback instead of a round trip.
  */
 const tenantTaxSettingsSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   const rate = z
     .string()
@@ -1146,7 +1088,6 @@ const tenantTaxSettingsSchema = async (locale: Locale) => {
     });
 
   return z.object({
-    tenantId,
     invoiceLegalName: z
       .string()
       .default("")
@@ -1202,7 +1143,7 @@ export const updateTenantTaxSettingsAction = async (
   formData: FormData
 ): Promise<TenantTaxSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -1217,7 +1158,6 @@ export const updateTenantTaxSettingsAction = async (
         name: "invoice_registration_number",
       },
       taxRateBps: { kind: "value", name: "tax_rate" },
-      tenantId: { kind: "value", name: "tenant_id" },
       withholdingRateBps: { kind: "value", name: "withholding_rate" },
     })
   );
@@ -1237,10 +1177,8 @@ export const updateTenantTaxSettingsAction = async (
     };
   }
 
-  const { tenantId, ...settings } = parsed.data;
-
   const result = await withAdminSessionReauth(() =>
-    updateTenantTaxSettings({ ...settings, tenantId }, locale)
+    updateTenantTaxSettings({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -1267,16 +1205,12 @@ export const updateTenantTaxSettingsAction = async (
  * a blank field.
  */
 const emailChangeSchema = async (locale: Locale) => {
-  const [t, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
   const required = t("admin.settings.email_change.all_fields_required");
   const email = z.string({ error: required }).trim().min(1, required);
 
   return z.object({
-    tenantId,
     currentEmail: email,
     currentPassword: z.string({ error: required }).min(1, required),
     newEmail: email,
@@ -1288,7 +1222,7 @@ export const requestEmailChangeAction = async (
   formData: FormData
 ): Promise<EmailChangeActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -1300,7 +1234,6 @@ export const requestEmailChangeAction = async (
       currentEmail: { kind: "value", name: "current_email" },
       currentPassword: { kind: "value", name: "current_password" },
       newEmail: { kind: "value", name: "new_email" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -1311,7 +1244,7 @@ export const requestEmailChangeAction = async (
     };
   }
 
-  const { currentEmail, currentPassword, newEmail, tenantId } = parsed.data;
+  const { currentEmail, currentPassword, newEmail } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     requestAdminEmailChange(

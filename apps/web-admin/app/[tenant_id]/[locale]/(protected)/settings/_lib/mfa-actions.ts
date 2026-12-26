@@ -5,12 +5,11 @@ import type * as ActionForm from "@publira/ui-components/action-form";
 import { toQrCodePath } from "@publira/ui-components/qr-code";
 import { updateTag } from "next/cache";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import {
   mfaCodeFormSchema,
   passkeyCredentialFormSchema,
   passkeyNameFormSchema,
-  tenantIdFormSchema,
 } from "#lib/auth-input";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
@@ -48,25 +47,6 @@ import { parseConfirmation } from "./mfa-confirmation";
  * `lib/mfa.ts` classifies that as a form message first.
  */
 
-/** The tenant a form names, or the message for a form that names none. */
-const parseTenantId = async (
-  formData: FormData,
-  locale: Locale
-): Promise<{ tenantId: string } | { message: string }> => {
-  const [t, tenantIdSchema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdFormSchema(locale),
-  ]);
-
-  const tenantId = tenantIdSchema.safeParse(formData.get("tenant_id"));
-
-  if (!tenantId.success) {
-    return { message: t("admin.settings.tenant_missing") };
-  }
-
-  return { tenantId: tenantId.data };
-};
-
 /**
  * The passkey a row's form names. A form that names none did not come from
  * the list, so it is answered as a passkey that is not there.
@@ -74,16 +54,8 @@ const parseTenantId = async (
 const parsePasskeyForm = async (
   formData: FormData,
   locale: Locale
-): Promise<{ id: string; tenantId: string } | { message: string }> => {
-  const [t, tenant] = await Promise.all([
-    getMessagesFor(locale),
-    parseTenantId(formData, locale),
-  ]);
-
-  if ("message" in tenant) {
-    return tenant;
-  }
-
+): Promise<{ id: string } | { message: string }> => {
+  const t = await getMessagesFor(locale);
   const notFound = t("admin.settings.mfa.passkey_not_found");
 
   const id = requiredPublicId(notFound).safeParse(formData.get("passkey_id"));
@@ -92,34 +64,21 @@ const parsePasskeyForm = async (
     return { message: notFound };
   }
 
-  return { id: id.data, tenantId: tenant.tenantId };
+  return { id: id.data };
 };
-
-interface MfaFormInput {
-  code: string;
-  tenantId: string;
-}
 
 const parseMfaForm = async (
   formData: FormData,
   locale: Locale
-): Promise<MfaFormInput | { message: string }> => {
-  const [t, tenant] = await Promise.all([
-    getMessagesFor(locale),
-    parseTenantId(formData, locale),
-  ]);
-
-  if ("message" in tenant) {
-    return tenant;
-  }
-
+): Promise<{ code: string } | { message: string }> => {
+  const t = await getMessagesFor(locale);
   const code = mfaCodeFormSchema.safeParse(formData.get("code"));
 
   if (!code.success) {
     return { message: t("admin.auth.mfa.code_required") };
   }
 
-  return { code: code.data, tenantId: tenant.tenantId };
+  return { code: code.data };
 };
 
 export const startAccountMfaEnrollmentAction = async (
@@ -127,20 +86,10 @@ export const startAccountMfaEnrollmentAction = async (
   formData: FormData
 ): Promise<MfaEnrollmentStartState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const input = await parseTenantId(formData, locale);
-
-  if ("message" in input) {
-    return { message: input.message, ok: false };
-  }
+  const { locale, tenantId } = await getActionContext(formData);
 
   const result = await withAdminSessionReauth(() =>
-    startAdminMfaEnrollment(
-      input.tenantId,
-      "",
-      locale,
-      parseConfirmation(formData)
-    )
+    startAdminMfaEnrollment(tenantId, "", locale, parseConfirmation(formData))
   );
 
   if (!result.ok) {
@@ -160,7 +109,7 @@ export const confirmAccountMfaEnrollmentAction = async (
   formData: FormData
 ): Promise<MfaEnrollmentConfirmState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, input] = await Promise.all([
     getMessagesFor(locale),
@@ -172,14 +121,14 @@ export const confirmAccountMfaEnrollmentAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    confirmAdminMfaEnrollment(input.tenantId, "", input.code, locale)
+    confirmAdminMfaEnrollment(tenantId, "", input.code, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(adminMfaStatusCacheTag(input.tenantId));
+  updateTag(adminMfaStatusCacheTag(tenantId));
 
   // The session that authorized this call is the session it keeps; only a
   // challenge enrollment issues one, so nothing here changes who is signed in.
@@ -196,7 +145,7 @@ export const regenerateAccountMfaRecoveryCodesAction = async (
   formData: FormData
 ): Promise<MfaRecoveryCodesState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, input] = await Promise.all([
     getMessagesFor(locale),
@@ -208,18 +157,14 @@ export const regenerateAccountMfaRecoveryCodesAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    regenerateAdminMfaRecoveryCodes(
-      input.tenantId,
-      { code: input.code },
-      locale
-    )
+    regenerateAdminMfaRecoveryCodes(tenantId, { code: input.code }, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(adminMfaStatusCacheTag(input.tenantId));
+  updateTag(adminMfaStatusCacheTag(tenantId));
 
   return {
     message: t("admin.settings.mfa.regenerate_done"),
@@ -240,15 +185,10 @@ export const beginAccountPasskeyConfirmationAction = async (
   formData: FormData
 ): Promise<PasskeyCeremonyStartState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const input = await parseTenantId(formData, locale);
-
-  if ("message" in input) {
-    return { message: input.message, ok: false };
-  }
+  const { locale, tenantId } = await getActionContext(formData);
 
   const result = await withAdminSessionReauth(() =>
-    beginAdminPasskeyConfirmation(input.tenantId, locale)
+    beginAdminPasskeyConfirmation(tenantId, locale)
   );
 
   if (!result.ok) {
@@ -266,16 +206,9 @@ export const regenerateAccountMfaRecoveryCodesWithPasskeyAction = async (
   formData: FormData
 ): Promise<MfaRecoveryCodesState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, input] = await Promise.all([
-    getMessagesFor(locale),
-    parseTenantId(formData, locale),
-  ]);
-
-  if ("message" in input) {
-    return { message: input.message, ok: false };
-  }
+  const t = await getMessagesFor(locale);
 
   // A submission without a credential did not come from the ceremony, so it
   // is reported the way a ceremony that failed in the browser is.
@@ -289,7 +222,7 @@ export const regenerateAccountMfaRecoveryCodesWithPasskeyAction = async (
 
   const result = await withAdminSessionReauth(() =>
     regenerateAdminMfaRecoveryCodes(
-      input.tenantId,
+      tenantId,
       { passkeyCredentialJson: credential.data },
       locale
     )
@@ -299,7 +232,7 @@ export const regenerateAccountMfaRecoveryCodesWithPasskeyAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(adminMfaStatusCacheTag(input.tenantId));
+  updateTag(adminMfaStatusCacheTag(tenantId));
 
   return {
     message: t("admin.settings.mfa.regenerate_done"),
@@ -313,7 +246,7 @@ export const disableAccountMfaAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, input] = await Promise.all([
     getMessagesFor(locale),
@@ -325,14 +258,14 @@ export const disableAccountMfaAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    disableAdminMfa(input.tenantId, input.code, locale)
+    disableAdminMfa(tenantId, input.code, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(adminMfaStatusCacheTag(input.tenantId));
+  updateTag(adminMfaStatusCacheTag(tenantId));
 
   // The answer names what was removed and nothing about what is left: the
   // card's status line, read again after `updateTag`, is what says whether a
@@ -352,15 +285,10 @@ export const beginAccountPasskeyRegistrationAction = async (
   formData: FormData
 ): Promise<PasskeyCeremonyStartState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const input = await parseTenantId(formData, locale);
-
-  if ("message" in input) {
-    return { message: input.message, ok: false };
-  }
+  const { locale, tenantId } = await getActionContext(formData);
 
   const result = await withAdminSessionReauth(() =>
-    beginAdminPasskeyRegistration(input.tenantId, "", locale)
+    beginAdminPasskeyRegistration(tenantId, "", locale)
   );
 
   if (!result.ok) {
@@ -379,16 +307,9 @@ export const finishAccountPasskeyRegistrationAction = async (
   formData: FormData
 ): Promise<PasskeyRegistrationState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, input] = await Promise.all([
-    getMessagesFor(locale),
-    parseTenantId(formData, locale),
-  ]);
-
-  if ("message" in input) {
-    return { message: input.message, ok: false };
-  }
+  const t = await getMessagesFor(locale);
 
   // A submission without a credential did not come from the ceremony, so it
   // is reported the way a ceremony that failed in the browser is.
@@ -402,7 +323,7 @@ export const finishAccountPasskeyRegistrationAction = async (
 
   const result = await withAdminSessionReauth(() =>
     finishAdminPasskeyRegistration(
-      input.tenantId,
+      tenantId,
       "",
       credential.data,
       locale,
@@ -414,7 +335,7 @@ export const finishAccountPasskeyRegistrationAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(adminMfaStatusCacheTag(input.tenantId));
+  updateTag(adminMfaStatusCacheTag(tenantId));
 
   return {
     message: t("admin.settings.mfa.passkey_added"),
@@ -429,7 +350,7 @@ export const renameAccountPasskeyAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, input, nameSchema] = await Promise.all([
     getMessagesFor(locale),
@@ -451,14 +372,14 @@ export const renameAccountPasskeyAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    renameAdminPasskey(input.tenantId, input.id, name.data, locale)
+    renameAdminPasskey(tenantId, input.id, name.data, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(adminMfaStatusCacheTag(input.tenantId));
+  updateTag(adminMfaStatusCacheTag(tenantId));
 
   return { message: t("admin.settings.mfa.passkey_named"), ok: true };
 };
@@ -468,7 +389,7 @@ export const deleteAccountPasskeyAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, input] = await Promise.all([
     getMessagesFor(locale),
@@ -480,19 +401,14 @@ export const deleteAccountPasskeyAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deleteAdminPasskey(
-      input.tenantId,
-      input.id,
-      parseConfirmation(formData),
-      locale
-    )
+    deleteAdminPasskey(tenantId, input.id, parseConfirmation(formData), locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(adminMfaStatusCacheTag(input.tenantId));
+  updateTag(adminMfaStatusCacheTag(tenantId));
 
   return { message: t("admin.settings.mfa.passkey_removed"), ok: true };
 };

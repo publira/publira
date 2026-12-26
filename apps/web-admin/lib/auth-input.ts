@@ -23,7 +23,6 @@ import { z } from "zod";
 import { sanitizeRedirectPath } from "./auth-shared";
 import { isFormText } from "./form-schemas";
 import { getMessagesFor } from "./messages";
-import { isTenantIdFormat } from "./tenant-id-format";
 
 /** Paths in `next` can carry a query string; 255 would clip real ones. */
 const NEXT_PATH_MAX_LENGTH = 2048;
@@ -91,17 +90,6 @@ export const inviteTokenFormSchema = async (locale: Locale) => {
     .refine((value) => AUTH_TOKEN_PATTERN.test(value), {
       error: t("admin.auth.accept_invite.invalid_token"),
     });
-};
-
-export const tenantIdFormSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-  const missing = t("admin.auth.fields.tenant_missing");
-
-  return z
-    .string({ error: missing })
-    .trim()
-    .min(1, missing)
-    .refine(isTenantIdFormat, { error: missing });
 };
 
 export const emailFormSchema = async (locale: Locale) => {

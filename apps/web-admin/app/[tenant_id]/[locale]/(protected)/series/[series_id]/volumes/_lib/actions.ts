@@ -9,7 +9,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -57,15 +57,11 @@ const seriesFieldsSchema = async (locale: Locale) => {
     seriesId: requiredRecordId(
       t("admin.series.volumes.validation.series_missing")
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.series.volumes.validation.tenant_missing")
-    ),
   });
 };
 
 const seriesFormFields = {
   seriesId: { kind: "value", name: "series_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /** {@link seriesFieldsSchema} and the volume a form on its screen writes. */
@@ -149,7 +145,7 @@ export const createVolumeAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base, details] = await Promise.all([
     getMessagesFor(locale),
@@ -176,8 +172,8 @@ export const createVolumeAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { seriesId, seriesPublicId, tenantId, title } = parsed.data;
-  const price = await parseVolumePrice(parsed.data, locale);
+  const { seriesId, seriesPublicId, title } = parsed.data;
+  const price = await parseVolumePrice({ ...parsed.data, tenantId }, locale);
 
   if (!price.ok) {
     return { message: price.message, ok: false };
@@ -212,7 +208,7 @@ export const updateVolumeAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base, details] = await Promise.all([
     getMessagesFor(locale),
@@ -231,8 +227,8 @@ export const updateVolumeAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, seriesId, tenantId, title } = parsed.data;
-  const price = await parseVolumePrice(parsed.data, locale);
+  const { id, seriesId, title } = parsed.data;
+  const price = await parseVolumePrice({ ...parsed.data, tenantId }, locale);
 
   if (!price.ok) {
     return { message: price.message, ok: false };
@@ -264,7 +260,7 @@ export const publishVolumeAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base] = await Promise.all([
     getMessagesFor(locale),
@@ -282,7 +278,7 @@ export const publishVolumeAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, published, seriesId, tenantId } = parsed.data;
+  const { id, published, seriesId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     publishVolume({ id, published, tenantId }, locale)
@@ -313,7 +309,7 @@ export const setVolumeEpisodesAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base] = await Promise.all([
     getMessagesFor(locale),
@@ -339,7 +335,7 @@ export const setVolumeEpisodesAction = async (
     };
   }
 
-  const { episodeIds, id, seriesId, tenantId } = parsed.data;
+  const { episodeIds, id, seriesId } = parsed.data;
 
   if (new Set(episodeIds).size !== episodeIds.length) {
     return { message: t("admin.series.volumes.episodes.invalid"), ok: false };
@@ -425,7 +421,7 @@ export const setVolumeBookstoreLinksAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base] = await Promise.all([
     getMessagesFor(locale),
@@ -451,7 +447,7 @@ export const setVolumeBookstoreLinksAction = async (
     };
   }
 
-  const { id, seriesId, tenantId } = parsed.data;
+  const { id, seriesId } = parsed.data;
 
   if (parsed.data.bookstoreLinks.length > MAX_VOLUME_BOOKSTORE_LINKS) {
     return {
@@ -514,7 +510,7 @@ export const reorderVolumesAction = async (
   formData: FormData
 ): Promise<VolumeReorderResult> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base] = await Promise.all([
     getMessagesFor(locale),
@@ -551,18 +547,18 @@ export const reorderVolumesAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderVolumes(parsed.data, locale)
+    reorderVolumes({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
     if (result.conflict) {
-      updateTag(volumesCacheTag(parsed.data.tenantId, parsed.data.seriesId));
+      updateTag(volumesCacheTag(tenantId, parsed.data.seriesId));
     }
 
     return { message: result.message, ok: false };
   }
 
-  updateTag(volumesCacheTag(parsed.data.tenantId, parsed.data.seriesId));
+  updateTag(volumesCacheTag(tenantId, parsed.data.seriesId));
 
   return { ok: true };
 };
@@ -601,7 +597,7 @@ export const updateVolumeCoverAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
@@ -637,7 +633,6 @@ export const updateVolumeCoverAction = async (
     currentCoverImageUpdatedAt,
     id,
     seriesId,
-    tenantId,
   } = parsed.data;
 
   if (clearCoverImage) {

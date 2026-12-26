@@ -22,30 +22,25 @@ const MAX_ENUM_VALUE = 2_147_483_647;
 export const apiKeyCreateFormFields = {
   name: { kind: "value", name: "name" },
   scopes: { kind: "values", name: "scopes" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const apiKeyRevokeFormFields = {
   apiKeyId: { kind: "value", name: "api_key_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const webhookEndpointFormFields = {
   enabled: { kind: "value", name: "enabled" },
   eventTypes: { kind: "values", name: "event_types" },
-  tenantId: { kind: "value", name: "tenant_id" },
   unknownEventTypes: { kind: "values", name: "unknown_event_types" },
   url: { kind: "value", name: "url" },
 } as const;
 
 export const webhookEndpointIdFormFields = {
   endpointId: { kind: "value", name: "endpoint_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const webhookDeliveryIdFormFields = {
   deliveryId: { kind: "value", name: "delivery_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /**
@@ -82,7 +77,6 @@ export const apiKeyCreateFormSchema = async (locale: Locale) => {
       .array(z.enum(API_KEY_SCOPES))
       .min(1, t("admin.settings.api_keys.validation.scopes_required"))
       .transform((scopes) => [...new Set(scopes)]),
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });
 };
 
@@ -91,7 +85,6 @@ export const apiKeyRevokeFormSchema = async (locale: Locale) => {
 
   return z.object({
     apiKeyId: requiredRecordId(t("admin.settings.api_keys.id_missing")),
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });
 };
 
@@ -107,7 +100,6 @@ export const webhookEndpointFormSchema = async (locale: Locale) => {
       eventTypes: z
         .array(z.enum(WEBHOOK_EVENT_TYPES))
         .transform((eventTypes) => [...new Set(eventTypes)]),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
       // The events a newer server added, which the form posts back as numbers
       // because this console has no name for them.
       unknownEventTypes: z
@@ -140,7 +132,6 @@ export const webhookEndpointIdFormSchema = async (locale: Locale) => {
 
   return z.object({
     endpointId: requiredRecordId(t("admin.settings.webhooks.id_missing")),
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });
 };
 
@@ -151,6 +142,5 @@ export const webhookDeliveryIdFormSchema = async (locale: Locale) => {
     deliveryId: requiredRecordId(
       t("admin.settings.webhooks.deliveries.id_missing")
     ),
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });
 };

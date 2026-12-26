@@ -8,7 +8,7 @@ import { SECRET_UPDATE_MODE_REPLACE } from "@publira/utils/secret-update";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -84,7 +84,6 @@ const tenantPaymentSettingsSchema = async (locale: Locale) => {
     provider: requiredTrimmedString(
       t("admin.settings.payment.validation.provider_invalid")
     ),
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });
 };
 
@@ -98,7 +97,7 @@ const saveProviderSettings = async (
   saved: (t: AdminMessageAccessor, provider: string) => string
 ): Promise<TenantPaymentSettingsFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -110,7 +109,6 @@ const saveProviderSettings = async (
       currency: "value",
       enabled: "value",
       provider: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -123,7 +121,7 @@ const saveProviderSettings = async (
   }
 
   const declared = await withAdminSessionReauth(() =>
-    getPaymentProvider(parsed.data.tenantId, parsed.data.provider, locale)
+    getPaymentProvider(tenantId, parsed.data.provider, locale)
   );
 
   if (!declared.ok) {
@@ -160,14 +158,14 @@ const saveProviderSettings = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(parsed.data.tenantId, locale, () =>
+    withReauthentication(tenantId, locale, () =>
       upsertTenantPaymentProvider(
         {
           currency,
+          tenantId,
           enabled: parsed.data.enabled,
           fields: credentials.fields,
           provider: declared.provider.id,
-          tenantId: parsed.data.tenantId,
         },
         locale
       )
@@ -185,10 +183,10 @@ const saveProviderSettings = async (
     };
   }
 
-  updateTag(tenantPaymentSettingsCacheTag(parsed.data.tenantId));
+  updateTag(tenantPaymentSettingsCacheTag(tenantId));
   // The currency every price on the console is shown and entered in is read
   // from the public tenant read.
-  updateTag(tenantSiteCacheTag(parsed.data.tenantId));
+  updateTag(tenantSiteCacheTag(tenantId));
 
   return {
     message: saved(t, declared.provider.displayName),
@@ -224,7 +222,6 @@ const removePaymentProviderSchema = async (locale: Locale) => {
     // Whether the card asked to delete a provider removed before, which only
     // decides which sentence describes a provider that stays removed.
     retired: flagOneFormSchema,
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });
 };
 
@@ -237,7 +234,7 @@ export const removeTenantPaymentProviderAction = async (
   formData: FormData
 ): Promise<TenantPaymentProviderRemoveFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -248,15 +245,12 @@ export const removeTenantPaymentProviderAction = async (
     toFormDataInput(formData, {
       provider: "value",
       retired: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
   if (!parsed.success) {
     return { message: t("errors.validation"), ok: false };
   }
-
-  const { tenantId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     removeTenantPaymentProvider(
@@ -311,7 +305,6 @@ const tenantPurchaseSettingsSchema = async (locale: Locale) => {
     purchaseAvailability: z.enum(SURFACE_AVAILABILITIES, {
       error: t("admin.settings.purchase.validation.availability_invalid"),
     }),
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });
 };
 
@@ -320,7 +313,7 @@ export const updateTenantPurchaseSettingsAction = async (
   formData: FormData
 ): Promise<TenantPurchaseSettingsFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -332,7 +325,6 @@ export const updateTenantPurchaseSettingsAction = async (
       appStoreUrl: { kind: "value", name: "app_store_url" },
       googlePlayUrl: { kind: "value", name: "google_play_url" },
       purchaseAvailability: { kind: "value", name: "purchase_availability" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -345,7 +337,7 @@ export const updateTenantPurchaseSettingsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateTenantPurchaseSettings(parsed.data, locale)
+    updateTenantPurchaseSettings({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -355,7 +347,7 @@ export const updateTenantPurchaseSettingsAction = async (
   // The settings screen and the series and episode forms that name the default
   // read it through a private cache. The storefront's copies are dropped by the
   // API as the update lands.
-  updateTag(tenantPurchaseSettingsCacheTag(parsed.data.tenantId));
+  updateTag(tenantPurchaseSettingsCacheTag(tenantId));
 
   return {
     message: t("admin.settings.purchase.saved"),
@@ -363,21 +355,16 @@ export const updateTenantPurchaseSettingsAction = async (
   };
 };
 
-const tenantTipSettingsSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return z.object({
-    // Read once the tenant's currency is known.
-    amounts: z.array(z.string()),
-    // The currency the form showed the amounts in.
-    amountsCurrency: z.preprocess(
-      (value) => (isFormText(value) ? value.trim() : ""),
-      z.string()
-    ),
-    enabled: checkboxOnFormSchema,
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
-  });
-};
+const tenantTipSettingsSchema = z.object({
+  // Read once the tenant's currency is known.
+  amounts: z.array(z.string()),
+  // The currency the form showed the amounts in.
+  amountsCurrency: z.preprocess(
+    (value) => (isFormText(value) ? value.trim() : ""),
+    z.string()
+  ),
+  enabled: checkboxOnFormSchema,
+});
 
 /** What the card says of amounts {@link parseTipAmounts} refused. */
 const tipAmountsMessage = (
@@ -414,19 +401,14 @@ export const updateTenantTipSettingsAction = async (
   formData: FormData
 ): Promise<TenantTipSettingsFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
+  const t = await getMessagesFor(locale);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantTipSettingsSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
+  const parsed = tenantTipSettingsSchema.safeParse(
     toFormDataInput(formData, {
       amounts: { kind: "values", name: "tip_amounts" },
       amountsCurrency: { kind: "value", name: "tip_amounts_currency" },
       enabled: { kind: "value", name: "tips_enabled" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -434,7 +416,7 @@ export const updateTenantTipSettingsAction = async (
     return { message: t("errors.validation"), ok: false };
   }
 
-  const { amountsCurrency, enabled, tenantId } = parsed.data;
+  const { amountsCurrency, enabled } = parsed.data;
   // Read in the currency the tenant sells in now, never one the form claims.
   // A form opened before it changed was typed in the old one.
   const currency = await getTenantCurrency(tenantId);
@@ -512,7 +494,6 @@ const tenantStorePaymentSettingsSchema = async (locale: Locale) => {
         t("admin.settings.service_account_key.too_large"),
         MAX_SERVICE_ACCOUNT_KEY_BYTES
       ),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .superRefine((value, ctx) => {
       if (value.appStoreEnabled) {
@@ -564,7 +545,7 @@ export const updateTenantStorePaymentSettingsAction = async (
   formData: FormData
 ): Promise<TenantStorePaymentSettingsFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -578,7 +559,6 @@ export const updateTenantStorePaymentSettingsAction = async (
       googlePlayEnabled: { kind: "value", name: "google_play_enabled" },
       issuerId: { kind: "value", name: "issuer_id" },
       keyId: { kind: "value", name: "key_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     }),
     privateKey: secretKeyFormInput(formData, "private_key"),
     serviceAccountKey: secretKeyFormInput(formData, "service_account_key"),
@@ -610,7 +590,7 @@ export const updateTenantStorePaymentSettingsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(parsed.data.tenantId, locale, () =>
+    withReauthentication(tenantId, locale, () =>
       updateTenantStorePaymentSettings(
         {
           appPurchaseRoute: parsed.data.appPurchaseRoute,
@@ -624,7 +604,7 @@ export const updateTenantStorePaymentSettingsAction = async (
             enabled: parsed.data.googlePlayEnabled,
             serviceAccountKey,
           },
-          tenantId: parsed.data.tenantId,
+          tenantId,
         },
         locale
       )
@@ -643,7 +623,7 @@ export const updateTenantStorePaymentSettingsAction = async (
     };
   }
 
-  updateTag(tenantStorePaymentSettingsCacheTag(parsed.data.tenantId));
+  updateTag(tenantStorePaymentSettingsCacheTag(tenantId));
 
   return {
     message: t("admin.settings.store_payment.saved"),

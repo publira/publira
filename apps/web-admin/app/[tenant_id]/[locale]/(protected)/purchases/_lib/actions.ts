@@ -7,7 +7,7 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
@@ -35,9 +35,6 @@ const refundPurchaseSchema = async (locale: Locale) => {
       t("admin.purchases.validation.reason_required"),
       1000,
       t("admin.purchases.validation.reason_too_long")
-    ),
-    tenantId: requiredTrimmedString(
-      t("admin.purchases.validation.refund_target")
     ),
   });
 };
@@ -93,14 +90,13 @@ export const refundPurchaseAction = async (
   formData: FormData
 ): Promise<RefundPurchaseActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await refundPurchaseSchema(locale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       purchaseId: { kind: "value", name: "purchase_id" },
       reason: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -134,13 +130,13 @@ export const refundPurchaseAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(parsed.data.tenantId, locale, () =>
+    withReauthentication(tenantId, locale, () =>
       amount
         ? refundPurchaseInPart(
-            { ...parsed.data, amount: amount.amount },
+            { ...parsed.data, amount: amount.amount, tenantId },
             locale
           )
-        : refundPurchase(parsed.data, locale)
+        : refundPurchase({ ...parsed.data, tenantId }, locale)
     )
   );
 
@@ -152,7 +148,7 @@ export const refundPurchaseAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(purchasesCacheTag(parsed.data.tenantId));
+  updateTag(purchasesCacheTag(tenantId));
   const t = await getMessagesFor(locale);
 
   if (amount) {

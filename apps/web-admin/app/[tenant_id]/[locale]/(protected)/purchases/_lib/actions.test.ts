@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -25,8 +27,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -49,7 +51,7 @@ const PURCHASE_ID = "018f0e6a-5000-7000-8000-000000000001";
 
 const refundFormData = (reason: string): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("purchase_id", PURCHASE_ID);
   formData.set("reason", reason);
 
@@ -96,11 +98,11 @@ describe("refundPurchaseAction", () => {
       {
         purchaseId: PURCHASE_ID,
         reason: "Bought twice by mistake.",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:purchases`);
     expect(state).toEqual({
       message: "The refund was requested.",
       ok: true,
@@ -175,12 +177,12 @@ describe("refundPurchaseAction", () => {
         amount: 200n,
         purchaseId: PURCHASE_ID,
         reason: "Half of the pages would not load.",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockRefundPurchase).not.toHaveBeenCalled();
-    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:purchases`);
     expect(state).toEqual({
       message: "A refund of ¥200 was requested.",
       ok: true,
@@ -198,7 +200,7 @@ describe("refundPurchaseAction", () => {
         amount: 500n,
         purchaseId: PURCHASE_ID,
         reason: "Half of the pages would not load.",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );

@@ -11,8 +11,8 @@ const { mockAssertSameOrigin, mockRedirect, mockRequestAdminPasswordReset } =
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/auth", () => ({
@@ -84,19 +84,15 @@ describe("requestPasswordResetAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it("names the missing tenant rather than the email when the page lost it", async () => {
+  it("refuses a tenant ID that is not one before anything is sent", async () => {
     const { requestPasswordResetAction } = await import("./actions");
 
-    const result = await requestPasswordResetAction(
-      null,
-      resetFormData({ email: "", tenant_id: "favicon.ico" })
-    );
-
-    expect(result).toEqual({
-      message:
-        "The tenant identifier could not be found. Check the URL and try again.",
-      ok: false,
-    });
+    await expect(
+      requestPasswordResetAction(
+        null,
+        resetFormData({ tenant_id: "favicon.ico" })
+      )
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
     expect(mockRequestAdminPasswordReset).not.toHaveBeenCalled();
   });
 

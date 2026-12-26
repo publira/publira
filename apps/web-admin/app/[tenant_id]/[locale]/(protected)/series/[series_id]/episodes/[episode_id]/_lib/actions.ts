@@ -13,7 +13,7 @@ import { z } from "zod";
 import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
 import { accessTicketsCacheTag } from "#lib/access-ticket";
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
@@ -104,9 +104,6 @@ const hiddenParamsSchema = async (locale: Locale) => {
     seriesPublicId: requiredPublicId(
       t("admin.series.episodes.validation.series_missing")
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
   });
 };
 
@@ -136,9 +133,6 @@ const deleteFreeWindowSchema = async (locale: Locale) => {
 
   return z.object({
     freeWindowId: requiredRecordId(missing),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
   });
 };
 
@@ -164,9 +158,6 @@ const deleteCampaignPriceSchema = async (locale: Locale) => {
 
   return z.object({
     campaignPriceId: requiredRecordId(missing),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
   });
 };
 
@@ -191,9 +182,6 @@ const reorderImagesSchema = async (locale: Locale) => {
       t("admin.series.episodes.validation.sort_data_missing")
     ),
     orderedImageIds: jsonRecordIdArrayFormSchema,
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.sort_data_missing")
-    ),
   });
 };
 
@@ -201,7 +189,6 @@ const hiddenFormFields = {
   episodeId: { kind: "value", name: "episode_id" },
   episodePublicId: { kind: "value", name: "episode_public_id" },
   seriesPublicId: { kind: "value", name: "series_public_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /**
@@ -292,7 +279,7 @@ export const updateEpisodeScheduleAction = async (
   formData: FormData
 ): Promise<EpisodeEditActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await scheduleFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -308,7 +295,7 @@ export const updateEpisodeScheduleAction = async (
 
   const schedule = await parsePublishAtToRFC3339(
     parsed.data.publishAt,
-    parsed.data.tenantId,
+    tenantId,
     locale
   );
 
@@ -316,7 +303,10 @@ export const updateEpisodeScheduleAction = async (
     return schedule;
   }
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return toFailure(mismatch);
@@ -327,7 +317,7 @@ export const updateEpisodeScheduleAction = async (
       {
         episodeId: parsed.data.episodeId,
         publishAt: schedule.iso,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
@@ -337,9 +327,9 @@ export const updateEpisodeScheduleAction = async (
     return toFailure(result.message);
   }
 
-  updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
-  updateTag(episodesCacheTag(parsed.data.tenantId));
-  updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
+  updateTag(tenantDashboardCacheTag(tenantId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
 
   redirect(
     `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?schedule_updated=1`
@@ -356,7 +346,7 @@ export const submitEpisodeForReviewAction = async (
   formData: FormData
 ): Promise<EpisodeEditActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await hiddenParamsSchema(locale);
 
   const parsed = schema.safeParse(toFormDataInput(formData, hiddenFormFields));
@@ -365,7 +355,10 @@ export const submitEpisodeForReviewAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return toFailure(mismatch);
@@ -373,7 +366,7 @@ export const submitEpisodeForReviewAction = async (
 
   const result = await withAdminSessionReauth(() =>
     submitEpisodeForReview(
-      { episodeId: parsed.data.episodeId, tenantId: parsed.data.tenantId },
+      { episodeId: parsed.data.episodeId, tenantId },
       locale
     )
   );
@@ -382,9 +375,9 @@ export const submitEpisodeForReviewAction = async (
     return toFailure(result.message);
   }
 
-  updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
-  updateTag(episodesCacheTag(parsed.data.tenantId));
-  updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
+  updateTag(tenantDashboardCacheTag(tenantId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
 
   redirect(
     `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?review_submitted=1`
@@ -426,7 +419,7 @@ export const decideEpisodeReviewAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await reviewDecisionFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -445,13 +438,16 @@ export const decideEpisodeReviewAction = async (
     };
   }
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return toFailure(mismatch);
   }
 
-  const { comment, decision, episodeId, tenantId } = parsed.data;
+  const { comment, decision, episodeId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     decision === "approve"
@@ -517,7 +513,7 @@ export const updateEpisodeTitleAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await titleFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -536,12 +532,14 @@ export const updateEpisodeTitleAction = async (
     episodeId,
     episodePublicId,
     seriesPublicId,
-    tenantId,
     title,
     translationLocale,
   } = parsed.data;
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return { message: mismatch, ok: false };
@@ -582,7 +580,7 @@ export const deleteEpisodeTranslationAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteTranslationSchema(locale);
 
   const parsed = schema.safeParse(
@@ -596,15 +594,13 @@ export const deleteEpisodeTranslationAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const {
-    episodeId,
-    episodePublicId,
-    seriesPublicId,
-    tenantId,
-    translationLocale,
-  } = parsed.data;
+  const { episodeId, episodePublicId, seriesPublicId, translationLocale } =
+    parsed.data;
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return { message: mismatch, ok: false };
@@ -658,7 +654,7 @@ export const deleteEpisodeAction = async (
   formData: FormData
 ): Promise<EpisodeDeleteActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteEpisodeSchema(locale);
 
   const parsed = schema.safeParse(
@@ -678,7 +674,6 @@ export const deleteEpisodeAction = async (
     episodePublicId,
     seriesId,
     seriesPublicId,
-    tenantId,
     titleConfirmation,
   } = parsed.data;
 
@@ -761,7 +756,7 @@ export const updateEpisodePricingAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await pricingFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -790,10 +785,12 @@ export const updateEpisodePricingAction = async (
     rentalPeriodHours,
     rentalPrice,
     seriesPublicId,
-    tenantId,
   } = parsed.data;
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return { message: mismatch, ok: false };
@@ -874,7 +871,7 @@ export const updateEpisodeAvailabilityAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await availabilityFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -888,10 +885,13 @@ export const updateEpisodeAvailabilityAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { availability, episodeId, episodePublicId, seriesPublicId, tenantId } =
+  const { availability, episodeId, episodePublicId, seriesPublicId } =
     parsed.data;
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return { message: mismatch, ok: false };
@@ -934,7 +934,7 @@ export const updateEpisodePurchaseAvailabilityAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await purchaseAvailabilityFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -948,15 +948,13 @@ export const updateEpisodePurchaseAvailabilityAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const {
-    episodeId,
-    episodePublicId,
-    purchaseAvailability,
-    seriesPublicId,
-    tenantId,
-  } = parsed.data;
+  const { episodeId, episodePublicId, purchaseAvailability, seriesPublicId } =
+    parsed.data;
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return { message: mismatch, ok: false };
@@ -1015,7 +1013,7 @@ export const updateEpisodeLayoutAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await layoutFormSchema(locale);
 
   const input = toFormDataInput(formData, {
@@ -1045,7 +1043,10 @@ export const updateEpisodeLayoutAction = async (
     spreadStart,
   } = parsed.data;
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return { message: mismatch, ok: false };
@@ -1056,9 +1057,9 @@ export const updateEpisodeLayoutAction = async (
       {
         episodeId,
         readingDirection,
+        tenantId,
         spreadStartIndex:
           spreadStart.source === "episode" ? spreadStart.page : undefined,
-        tenantId: parsed.data.tenantId,
       },
       locale
     )
@@ -1068,8 +1069,8 @@ export const updateEpisodeLayoutAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(episodesCacheTag(parsed.data.tenantId));
-  updateTag(episodeCacheTag(parsed.data.tenantId, episodeId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, episodeId));
 
   redirect(
     `${encodePath("series", seriesPublicId, "episodes", episodePublicId)}?layout_updated=1`
@@ -1081,7 +1082,7 @@ export const replaceEpisodeCreditsAction = async (
   formData: FormData
 ): Promise<EpisodeEditActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await creditsFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -1095,7 +1096,10 @@ export const replaceEpisodeCreditsAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return toFailure(mismatch);
@@ -1106,7 +1110,7 @@ export const replaceEpisodeCreditsAction = async (
       {
         creatorCredits: parsed.data.creatorCredits,
         episodeId: parsed.data.episodeId,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
@@ -1116,8 +1120,8 @@ export const replaceEpisodeCreditsAction = async (
     return toFailure(result.message);
   }
 
-  updateTag(episodesCacheTag(parsed.data.tenantId));
-  updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
   redirect(
     `${encodePath("series", parsed.data.seriesPublicId, "episodes", parsed.data.episodePublicId)}?credits_updated=1`
   );
@@ -1130,15 +1134,11 @@ const eyeCatchTargetSchema = async (locale: Locale) => {
     episodeId: requiredRecordId(
       t("admin.series.episodes.validation.episode_missing")
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
   });
 };
 
 const eyeCatchTargetFormFields = {
   episodeId: { kind: "value", name: "episode_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /**
@@ -1153,7 +1153,7 @@ export const updateEpisodeEyeCatchAction = async (
   formData: FormData
 ): Promise<EpisodeEditActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
@@ -1188,7 +1188,6 @@ export const updateEpisodeEyeCatchAction = async (
     currentEyeCatchImageUpdatedAt,
     episodeId,
     eyeCatchImage,
-    tenantId,
   } = parsed.data;
 
   if (clearEyeCatchImage) {
@@ -1248,7 +1247,7 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, base, imageFile] = await Promise.all([
     getMessagesFor(locale),
@@ -1277,7 +1276,7 @@ export const uploadEpisodeEyeCatchAspectImageAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { aspectImage, crop, episodeId, tenantId, variantType } = parsed.data;
+  const { aspectImage, crop, episodeId, variantType } = parsed.data;
 
   if (!aspectImage) {
     return toFailure(t("admin.eye_catch.aspect.image_required"));
@@ -1318,7 +1317,7 @@ export const reorderEpisodeImagesAction = async (
   formData: FormData
 ): Promise<EpisodeReorderResult> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -1329,7 +1328,6 @@ export const reorderEpisodeImagesAction = async (
     toFormDataInput(formData, {
       episodeId: { kind: "value", name: "episode_id" },
       orderedImageIds: { kind: "value", name: "ordered_image_ids" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -1354,7 +1352,7 @@ export const reorderEpisodeImagesAction = async (
       {
         episodeId: parsed.data.episodeId,
         imageIds: parsed.data.orderedImageIds,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
@@ -1362,14 +1360,14 @@ export const reorderEpisodeImagesAction = async (
 
   if (!result.ok) {
     if (result.conflict) {
-      updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
+      updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
     }
 
     return { message: result.message, ok: false };
   }
 
-  updateTag(episodesCacheTag(parsed.data.tenantId));
-  updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
 
   return {
     ok: true,
@@ -1386,9 +1384,6 @@ const deleteImageSchema = async (locale: Locale) => {
     imageId: requiredRecordId(
       t("admin.series.episodes.validation.image_missing")
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
   });
 };
 
@@ -1397,14 +1392,13 @@ export const deleteEpisodeImageAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteImageSchema(locale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       episodeId: { kind: "value", name: "episode_id" },
       imageId: { kind: "value", name: "image_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -1413,7 +1407,7 @@ export const deleteEpisodeImageAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deleteEpisodeImage(parsed.data, locale)
+    deleteEpisodeImage({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -1422,8 +1416,8 @@ export const deleteEpisodeImageAction = async (
 
   // The page goes from the grid with the button in it, so success is a toast
   // rather than a message left under a form that is gone.
-  updateTag(episodesCacheTag(parsed.data.tenantId));
-  updateTag(episodeCacheTag(parsed.data.tenantId, parsed.data.episodeId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(episodeCacheTag(tenantId, parsed.data.episodeId));
   const t = await getMessagesFor(locale);
 
   return { message: t("admin.series.episodes.image_delete.deleted"), ok: true };
@@ -1434,7 +1428,7 @@ export const createEpisodeFreeWindowAction = async (
   formData: FormData
 ): Promise<EpisodeEditActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await freeWindowFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -1449,7 +1443,7 @@ export const createEpisodeFreeWindowAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { episodeId, episodePublicId, seriesPublicId, tenantId } = parsed.data;
+  const { episodeId, episodePublicId, seriesPublicId } = parsed.data;
 
   const period = await toScheduledPeriod(
     parsed.data,
@@ -1461,7 +1455,10 @@ export const createEpisodeFreeWindowAction = async (
     return toFailure(period.message);
   }
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return toFailure(mismatch);
@@ -1495,13 +1492,12 @@ export const deleteEpisodeFreeWindowAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteFreeWindowSchema(locale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       freeWindowId: { kind: "value", name: "free_window_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -1510,7 +1506,7 @@ export const deleteEpisodeFreeWindowAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deleteEpisodeFreeWindow(parsed.data, locale)
+    deleteEpisodeFreeWindow({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -1520,7 +1516,7 @@ export const deleteEpisodeFreeWindowAction = async (
   // The row goes from the list, so success is a toast rather than a message
   // left under a form that is gone. A window someone else deleted first leaves
   // the list too, which is why the tag is cleared on that outcome as well.
-  updateTag(episodeFreeWindowsCacheTag(parsed.data.tenantId));
+  updateTag(episodeFreeWindowsCacheTag(tenantId));
   const t = await getMessagesFor(locale);
 
   return {
@@ -1536,7 +1532,7 @@ export const createEpisodeCampaignPriceAction = async (
   formData: FormData
 ): Promise<EpisodeEditActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await campaignPriceFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -1553,7 +1549,7 @@ export const createEpisodeCampaignPriceAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { episodeId, episodePublicId, seriesPublicId, tenantId } = parsed.data;
+  const { episodeId, episodePublicId, seriesPublicId } = parsed.data;
 
   const period = await toScheduledPeriod(
     parsed.data,
@@ -1565,7 +1561,10 @@ export const createEpisodeCampaignPriceAction = async (
     return toFailure(period.message);
   }
 
-  const mismatch = await confirmEpisodeTarget(parsed.data, locale);
+  const mismatch = await confirmEpisodeTarget(
+    { ...parsed.data, tenantId },
+    locale
+  );
 
   if (mismatch) {
     return toFailure(mismatch);
@@ -1610,13 +1609,12 @@ export const deleteEpisodeCampaignPriceAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteCampaignPriceSchema(locale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       campaignPriceId: { kind: "value", name: "campaign_price_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -1625,7 +1623,7 @@ export const deleteEpisodeCampaignPriceAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deleteEpisodeCampaignPrice(parsed.data, locale)
+    deleteEpisodeCampaignPrice({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -1636,7 +1634,7 @@ export const deleteEpisodeCampaignPriceAction = async (
   // left under a form that is gone. A campaign someone else deleted first
   // leaves the list too, which is why the tag is cleared on that outcome as
   // well.
-  updateTag(episodeCampaignPricesCacheTag(parsed.data.tenantId));
+  updateTag(episodeCampaignPricesCacheTag(tenantId));
   const t = await getMessagesFor(locale);
 
   return {
@@ -1649,7 +1647,6 @@ export const deleteEpisodeCampaignPriceAction = async (
 
 const renewPreviewUrlsSchema = z.object({
   episodeId: requiredRecordId(),
-  tenantId: z.string().trim().min(1),
 });
 
 /**
@@ -1658,18 +1655,19 @@ const renewPreviewUrlsSchema = z.object({
  * those pages failed, with their reload control.
  */
 export const renewEpisodePreviewUrlsAction = async (
-  tenantId: string,
+  tenantIdInput: string,
   episodeId: string
 ): Promise<Record<string, string>> => {
   // This Server Action only reads; the same-origin check applies to mutations.
-  const parsed = renewPreviewUrlsSchema.safeParse({ episodeId, tenantId });
+  const { tenantId } = await getActionContext(tenantIdInput);
+  const parsed = renewPreviewUrlsSchema.safeParse({ episodeId });
 
   if (!parsed.success) {
     return {};
   }
 
   // The tenant comes from the client, so the session is checked against it.
-  await verifyAdminSession(parsed.data.tenantId);
+  await verifyAdminSession(tenantId);
 
-  return (await renewEpisodeImageUrls(parsed.data)) ?? {};
+  return (await renewEpisodeImageUrls({ ...parsed.data, tenantId })) ?? {};
 };

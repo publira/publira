@@ -9,7 +9,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { listAllCreatorsForTenant } from "#lib/creator";
 import { listCreatorRolesForTenant } from "#lib/creator-roles";
@@ -42,7 +42,6 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
-import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
   parseCampaignPrice,
@@ -104,9 +103,6 @@ const createEpisodeSchema = async (locale: Locale) => {
     seriesPublicId: requiredPublicId(
       t("admin.series.episodes.validation.series_missing")
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
     title: requiredTrimmedString(
       t("admin.series.episodes.validation.title_required")
     ),
@@ -120,9 +116,6 @@ const reorderEpisodesSchema = async (locale: Locale) => {
     currentEpisodeIds: jsonRecordIdArrayFormSchema,
     orderedEpisodeIds: jsonRecordIdArrayFormSchema,
     seriesId: requiredRecordId(
-      t("admin.series.episodes.validation.sort_data_missing")
-    ),
-    tenantId: requiredTrimmedString(
       t("admin.series.episodes.validation.sort_data_missing")
     ),
   });
@@ -183,7 +176,7 @@ export const createEpisodeAction = async (
   formData: FormData
 ): Promise<EpisodeActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await createEpisodeSchema(locale);
 
   const parsed = schema.safeParse(
@@ -200,7 +193,6 @@ export const createEpisodeAction = async (
       rentalPrice: { kind: "value", name: "rental_price" },
       seriesId: { kind: "value", name: "series_id" },
       seriesPublicId: { kind: "value", name: "series_public_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
       title: "value",
     })
   );
@@ -212,7 +204,7 @@ export const createEpisodeAction = async (
   const price = await parseTenantPrice(
     parsed.data.price,
     parsed.data.priceCurrency,
-    parsed.data.tenantId,
+    tenantId,
     locale
   );
 
@@ -236,7 +228,7 @@ export const createEpisodeAction = async (
 
   const scheduledAt = await toScheduledAt(
     parsed.data.publishAt,
-    parsed.data.tenantId,
+    tenantId,
     locale
   );
 
@@ -249,6 +241,7 @@ export const createEpisodeAction = async (
   const result = await withAdminSessionReauth(() =>
     createEpisode(
       {
+        tenantId,
         availability: parsed.data.availability,
         currency: price.currency,
         previewPageCount: previewPageCountFor(
@@ -262,7 +255,6 @@ export const createEpisodeAction = async (
         rentalPeriodHours: rental.rentalPeriodHours,
         rentalPrice: rental.rentalPrice,
         seriesId: parsed.data.seriesId,
-        tenantId: parsed.data.tenantId,
         title: parsed.data.title,
       },
       locale
@@ -273,8 +265,8 @@ export const createEpisodeAction = async (
     return toCreateFailure(result.message);
   }
 
-  updateTag(episodesCacheTag(parsed.data.tenantId));
-  updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
+  updateTag(episodesCacheTag(tenantId));
+  updateTag(tenantDashboardCacheTag(tenantId));
 
   const { afterCreate, seriesPublicId } = parsed.data;
 
@@ -289,7 +281,7 @@ export const reorderEpisodesAction = async (
   formData: FormData
 ): Promise<EpisodeReorderResult> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -301,7 +293,6 @@ export const reorderEpisodesAction = async (
       currentEpisodeIds: { kind: "value", name: "current_episode_ids" },
       orderedEpisodeIds: { kind: "value", name: "ordered_episode_ids" },
       seriesId: { kind: "value", name: "series_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -340,7 +331,7 @@ export const reorderEpisodesAction = async (
         currentEpisodeIds: parsed.data.currentEpisodeIds,
         episodeIds: parsed.data.orderedEpisodeIds,
         seriesId: parsed.data.seriesId,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
@@ -348,13 +339,13 @@ export const reorderEpisodesAction = async (
 
   if (!reordered.ok) {
     if (reordered.conflict) {
-      updateTag(episodesCacheTag(parsed.data.tenantId));
+      updateTag(episodesCacheTag(tenantId));
     }
 
     return { message: reordered.message, ok: false };
   }
 
-  updateTag(episodesCacheTag(parsed.data.tenantId));
+  updateTag(episodesCacheTag(tenantId));
 
   return {
     ok: true,
@@ -368,9 +359,6 @@ const bulkEditEpisodeCreditsSchema = async (locale: Locale) => {
     episodeIds: jsonRecordIdArrayFormSchema,
     seriesId: requiredRecordId(
       t("admin.series.episodes.validation.series_missing")
-    ),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
     ),
   };
 
@@ -465,23 +453,17 @@ const listEpisodeCreditRangeOptionsSchema = async (locale: Locale) => {
     seriesId: requiredRecordId(
       t("admin.series.episodes.validation.series_missing")
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
   });
 };
 
 export const listEpisodeCreditRangeOptionsAction = async (
-  tenantId: string,
+  tenantIdInput: string,
   seriesId: string
 ): Promise<ListEpisodeCreditRangeCatalogResult> => {
-  const locale = await getAdminLocale(tenantId);
+  const { locale, tenantId } = await getActionContext(tenantIdInput);
   const schema = await listEpisodeCreditRangeOptionsSchema(locale);
 
-  const parsed = schema.safeParse({
-    seriesId,
-    tenantId,
-  });
+  const parsed = schema.safeParse({ seriesId });
 
   if (!parsed.success) {
     const message = toFormErrorMessage(parsed.error, { locale });
@@ -496,16 +478,16 @@ export const listEpisodeCreditRangeOptionsAction = async (
 
   // The tenant comes from the client and these lists are read with the
   // service credential, which answers for any tenant.
-  await verifyAdminSession(parsed.data.tenantId);
+  await verifyAdminSession(tenantId);
 
   const [episodesResult, creatorsResult, creatorRolesResult] =
     await Promise.all([
       listAllEpisodesForTenant(
-        { seriesId: parsed.data.seriesId, tenantId: parsed.data.tenantId },
+        { seriesId: parsed.data.seriesId, tenantId },
         locale
       ),
-      listAllCreatorsForTenant(parsed.data.tenantId, locale),
-      listCreatorRolesForTenant(parsed.data.tenantId, locale),
+      listAllCreatorsForTenant(tenantId, locale),
+      listCreatorRolesForTenant(tenantId, locale),
     ]);
 
   return {
@@ -539,7 +521,7 @@ export const bulkEditEpisodeCreditsAction = async (
   formData: FormData
 ): Promise<BulkEditEpisodeCreditsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -556,7 +538,6 @@ export const bulkEditEpisodeCreditsAction = async (
       roleId: { kind: "value", name: "role_id" },
       seriesId: { kind: "value", name: "series_id" },
       share: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
       toCreatorId: { kind: "value", name: "to_creator_id" },
       toRoleId: { kind: "value", name: "to_role_id" },
     })
@@ -569,10 +550,10 @@ export const bulkEditEpisodeCreditsAction = async (
     };
   }
 
-  await verifyAdminSession(parsed.data.tenantId);
+  await verifyAdminSession(tenantId);
 
   const listed = await listAllEpisodesForTenant(
-    { seriesId: parsed.data.seriesId, tenantId: parsed.data.tenantId },
+    { seriesId: parsed.data.seriesId, tenantId },
     locale
   );
 
@@ -615,14 +596,14 @@ export const bulkEditEpisodeCreditsAction = async (
         operation: parsed.data.operation,
         episodeIds: selected.map((episode) => episode.id),
         seriesId: parsed.data.seriesId,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
   );
 
   if (result.ok) {
-    updateTag(episodesCacheTag(parsed.data.tenantId));
+    updateTag(episodesCacheTag(tenantId));
   }
 
   return result;
@@ -637,9 +618,6 @@ const createSeriesFreeWindowsSchema = async (locale: Locale) => {
       t("admin.series.episodes.validation.series_missing")
     ),
     startsAt: optionalTrimmedString(),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
   };
 
   return z.discriminatedUnion(
@@ -680,7 +658,7 @@ export const createSeriesFreeWindowsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -695,7 +673,6 @@ export const createSeriesFreeWindowsAction = async (
       seriesId: { kind: "value", name: "series_id" },
       startsAt: { kind: "value", name: "starts_at" },
       target: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -703,7 +680,7 @@ export const createSeriesFreeWindowsAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { seriesId, tenantId } = parsed.data;
+  const { seriesId } = parsed.data;
 
   const period = await toScheduledPeriod(
     parsed.data,
@@ -798,9 +775,6 @@ const createSeriesCampaignPricesSchema = async (locale: Locale) => {
       t("admin.series.episodes.validation.series_missing")
     ),
     startsAt: optionalTrimmedString(),
-    tenantId: requiredTrimmedString(
-      t("admin.series.episodes.validation.tenant_missing")
-    ),
   });
 };
 
@@ -815,7 +789,7 @@ export const createSeriesCampaignPricesAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -830,7 +804,6 @@ export const createSeriesCampaignPricesAction = async (
       priceCurrency: { kind: "value", name: "price_currency" },
       seriesId: { kind: "value", name: "series_id" },
       startsAt: { kind: "value", name: "starts_at" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -838,7 +811,7 @@ export const createSeriesCampaignPricesAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { seriesId, tenantId } = parsed.data;
+  const { seriesId } = parsed.data;
 
   const period = await toScheduledPeriod(
     parsed.data,

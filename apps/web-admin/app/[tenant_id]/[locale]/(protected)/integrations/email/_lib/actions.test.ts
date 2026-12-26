@@ -10,6 +10,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -38,16 +40,9 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -99,7 +94,7 @@ const smtpFormData = (): FormData =>
     port: "587",
     revision: "4",
     smtp_override_enabled: "on",
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
     username: "mailer",
   });
 
@@ -145,7 +140,7 @@ describe("updateTenantEmailSettingsAction", () => {
       settings: savedSmtpSettings,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:email-settings"
+      `tenant:${TENANT_ID}:email-settings`
     );
   });
 
@@ -356,7 +351,7 @@ const inboundFormData = (values: Record<string, string> = {}): FormData =>
     domain: "reply.comics.example",
     enabled: "on",
     provider: "resend",
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
     ...values,
   });
 
@@ -402,12 +397,12 @@ describe("updateTenantInboundEmailSettingsAction", () => {
           { mode: 2, name: "webhook_secret", value: "whsec_NEW" },
         ],
         provider: "resend",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:inbound-email-settings"
+      `tenant:${TENANT_ID}:inbound-email-settings`
     );
   });
 
@@ -427,7 +422,7 @@ describe("updateTenantInboundEmailSettingsAction", () => {
         credential_webhook_secret_mode: "replace",
         domain: "",
         provider: "resend",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -544,7 +539,7 @@ const mailEventFormData = (values: Record<string, string> = {}): FormData =>
     enabled: "on",
     provider: "ses",
     revision: "2",
-    tenant_id: "TENANT001",
+    tenant_id: TENANT_ID,
     ...values,
   });
 
@@ -592,12 +587,12 @@ describe("updateTenantMailEventSettingsAction", () => {
           },
         ],
         provider: "ses",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:mail-event-settings"
+      `tenant:${TENANT_ID}:mail-event-settings`
     );
   });
 

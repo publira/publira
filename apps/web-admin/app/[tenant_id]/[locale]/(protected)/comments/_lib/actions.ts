@@ -6,16 +6,12 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { refresh } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { moderateComment, resolveCommentReport } from "#lib/comment";
 import type { CommentModerationAction } from "#lib/comment";
 import { assertSameOrigin } from "#lib/csrf";
-import {
-  optionalTrimmedString,
-  requiredRecordId,
-  requiredTrimmedString,
-} from "#lib/form-schemas";
+import { optionalTrimmedString, requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 
@@ -45,16 +41,12 @@ const moderationSchema = async (locale: Locale) => {
         count: COMMENT_REASON_MAX_LENGTH,
       })
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.comments.validation.tenant_missing")
-    ),
   });
 };
 
 const moderationFormFields = {
   commentId: { kind: "value", name: "comment_id" },
   reason: "value",
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /** What the toast of a moderation that went through says. */
@@ -97,7 +89,7 @@ const moderate = async (
   options: { requireReason?: boolean } = {}
 ): Promise<CommentModerationState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -123,9 +115,9 @@ const moderate = async (
     moderateComment(
       {
         action,
+        tenantId,
         commentId: parsed.data.commentId,
         reason: parsed.data.reason,
-        tenantId: parsed.data.tenantId,
       },
       locale
     )
@@ -183,9 +175,6 @@ const reportDecisionSchema = async (locale: Locale) => {
     reason: optionalTrimmedString(1000),
     reportId: requiredRecordId(t("admin.comments.validation.target_missing")),
     resolution: z.enum(COMMENT_REPORT_RESOLUTIONS),
-    tenantId: requiredTrimmedString(
-      t("admin.comments.validation.tenant_missing")
-    ),
   });
 };
 
@@ -193,7 +182,6 @@ const reportDecisionFormFields = {
   reason: "value",
   reportId: { kind: "value", name: "report_id" },
   resolution: "value",
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /** What the toast of a decision that went through says. */
@@ -210,7 +198,7 @@ export const resolveCommentReportAction = async (
   formData: FormData
 ): Promise<CommentModerationState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await reportDecisionSchema(locale);
 
   const parsed = schema.safeParse(
@@ -227,7 +215,7 @@ export const resolveCommentReportAction = async (
         reason: parsed.data.reason,
         reportId: parsed.data.reportId,
         resolution: parsed.data.resolution,
-        tenantId: parsed.data.tenantId,
+        tenantId,
       },
       locale
     )
