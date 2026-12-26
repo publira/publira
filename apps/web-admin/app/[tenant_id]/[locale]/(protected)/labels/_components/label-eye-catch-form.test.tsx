@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   act,
   cleanup,
@@ -17,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
-import type { LabelActionState, LabelListItem } from "../label-types";
+import type { LabelListItem } from "../label-types";
 import { LabelEyeCatchForm } from "./label-eye-catch-form";
 
 vi.mock("#components/message", () => ({
@@ -73,10 +74,10 @@ describe("LabelEyeCatchForm", () => {
   // submitted, so a change made while it is in flight would not be saved.
   it("closes the image controls while the save is in flight", async () => {
     // Never resolved: the assertions are about the window the save is open in.
-    const save = Promise.withResolvers<LabelActionState>();
+    const save = Promise.withResolvers<ActionForm.State>();
 
     const pendingAction = vi.fn<
-      (state: LabelActionState, formData: FormData) => Promise<LabelActionState>
+      (state: ActionForm.State, formData: FormData) => Promise<ActionForm.State>
     >(() => save.promise);
 
     await act(() => {

@@ -45,14 +45,6 @@ export interface SeriesListItem {
   availability: SurfaceAvailabilityValue;
 }
 
-export type SeriesMutationMode = "create" | "update";
-
-export type SeriesActionState = {
-  ok: boolean;
-  message: string;
-  mode: SeriesMutationMode;
-} | null;
-
 /**
  * A deletion the API refused, with the screen that holds what refers to the
  * series. A deletion that goes through leaves the screen instead of answering.

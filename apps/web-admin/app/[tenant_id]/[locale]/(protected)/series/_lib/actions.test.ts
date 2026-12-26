@@ -216,7 +216,6 @@ describe("series actions", () => {
     formData.set("reading_direction", "rtl");
     formData.set("spread_start_page", "2");
     formData.set("published_at", "2030-01-01T10:00");
-    formData.set("clear_eye_catch_image", "0");
     formData.set("rental_period_hours", "48");
     formData.set("bundle_discount_percent", "15");
     formData.set("expected_revision", "7");
@@ -257,6 +256,44 @@ describe("series actions", () => {
     expect(mockRedirect).toHaveBeenCalledWith("/series/SeedSERSAAA1?updated=1");
   });
 
+  it.each([
+    {
+      expected: { isPublished: true, publishedAt: "2030-01-01T01:00:00Z" },
+      name: "published when a publication time is set",
+      publishedAt: "2030-01-01T10:00",
+    },
+    {
+      expected: { isPublished: false, publishedAt: "" },
+      name: "unpublished when the publication time is empty",
+      publishedAt: "",
+    },
+  ])(
+    "creating and updating a series send it as $name",
+    async ({ expected, publishedAt }) => {
+      const saved = { ok: true, series: { publicId: "SeedSERSAAA1" } };
+      mockCreateSeries.mockResolvedValueOnce(saved);
+      mockUpdateSeries.mockResolvedValueOnce(saved);
+
+      const { createSeriesAction, updateSeriesAction } =
+        await import("./actions");
+
+      const formData = basicsFormAt("7");
+      formData.set("published_at", publishedAt);
+
+      await createSeriesAction(null, formData);
+      await updateSeriesAction(null, formData);
+
+      expect(mockCreateSeries).toHaveBeenCalledWith(
+        expect.objectContaining(expected),
+        "en"
+      );
+      expect(mockUpdateSeries).toHaveBeenCalledWith(
+        expect.objectContaining(expected),
+        "en"
+      );
+    }
+  );
+
   it("updating the basics clears every read that shows the series' title", async () => {
     mockUpdateSeries.mockResolvedValueOnce({
       ok: true,
@@ -278,7 +315,6 @@ describe("series actions", () => {
     formData.set("purchase_availability", "");
     formData.set("reading_direction", "rtl");
     formData.set("spread_start_page", "1");
-    formData.set("clear_eye_catch_image", "0");
 
     await updateSeriesAction(null, formData);
 
@@ -313,7 +349,6 @@ describe("series actions", () => {
     expect(result).toEqual({
       message:
         "This series changed elsewhere while this page was open, so your changes were not saved. Reload the page and make them again.",
-      mode: "update",
       ok: false,
     });
     // A save made without this console, through an API key, leaves the
@@ -348,7 +383,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Reload the page and make the change again.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateSeries).not.toHaveBeenCalled();
@@ -508,7 +542,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "The publication date and time is invalid.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateSeries).not.toHaveBeenCalled();
@@ -521,7 +554,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Select an image or choose to remove it.",
-      mode: "update",
       ok: false,
     });
     expect(mockSaveSeriesEyeCatchImage).not.toHaveBeenCalled();
@@ -672,7 +704,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "A series can carry at most 20 tags.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -729,7 +760,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Select how comments on this series are published.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -785,7 +815,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Choose where the series is shown.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -811,7 +840,6 @@ describe("series actions", () => {
     expect(result).toEqual({
       message:
         "The upload was accepted, but generated images could not be confirmed. Please try again.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
@@ -845,7 +873,6 @@ describe("series actions", () => {
     expect(result).toEqual({
       message:
         "The upload has not been applied. Select the image again and try again.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
@@ -881,7 +908,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Cover image updated.",
-      mode: "update",
       ok: true,
     });
     expect(mockSaveSeriesEyeCatchImage).toHaveBeenCalledWith(
@@ -972,7 +998,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Choose where the series is sold, or follow the tenant setting.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1034,7 +1059,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Select a reading direction.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateSeries).not.toHaveBeenCalled();
@@ -1063,7 +1087,6 @@ describe("series actions", () => {
       expect(result).toEqual({
         message:
           "Enter the page spreads start at as a whole number of 1 or more.",
-        mode: "create",
         ok: false,
       });
       expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1171,7 +1194,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Every author credit needs an author and a role.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1206,7 +1228,7 @@ describe("series actions", () => {
 
     const result = await createSeriesAction(null, formData);
 
-    expect(result).toMatchObject({ mode: "create", ok: false });
+    expect(result).toMatchObject({ ok: false });
     expect(mockCreateSeries).not.toHaveBeenCalled();
   });
 
@@ -1230,7 +1252,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Select a serialization status.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1289,7 +1310,6 @@ describe("series actions", () => {
 
     expect(result).toEqual({
       message: "Bundle discount must be a whole number from 0 to 99.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1684,7 +1704,6 @@ describe("a series' title and synopsis per language", () => {
 
     expect(result).toEqual({
       message: "Choose a supported language.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateSeries).not.toHaveBeenCalled();

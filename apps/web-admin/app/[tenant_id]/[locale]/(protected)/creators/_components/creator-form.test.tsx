@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -16,7 +17,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
-import type { CreatorActionState, CreatorListItem } from "../creator-types";
+import type { CreatorListItem } from "../creator-types";
 import { CreatorForm } from "./creator-form";
 
 vi.mock("#components/client-message", () => ({
@@ -210,7 +211,7 @@ const submittedControls = () => [
 // change made while it is in flight would sit in the form unsaved.
 it("closes every field while the save is in flight", async () => {
   // Never resolved: the assertions are about the window the save is open in.
-  const save = Promise.withResolvers<CreatorActionState>();
+  const save = Promise.withResolvers<ActionForm.State>();
   await renderForm({
     action: () => save.promise,
     initialCreator: {

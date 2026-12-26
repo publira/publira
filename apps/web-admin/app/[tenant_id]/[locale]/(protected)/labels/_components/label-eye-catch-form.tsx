@@ -5,13 +5,13 @@ import { Suspense } from "react";
 import { EyeCatchFormField } from "#components/eye-catch/form-field";
 import { Message } from "#components/message";
 
-import type { LabelActionState, LabelListItem } from "../label-types";
+import type { LabelListItem } from "../label-types";
 
 interface LabelEyeCatchFormProps {
   action: (
-    prevState: LabelActionState,
+    prevState: ActionForm.State,
     formData: FormData
-  ) => Promise<LabelActionState>;
+  ) => Promise<ActionForm.State>;
   initialLabel: LabelListItem;
   tenantId: string;
 }

@@ -10,15 +10,15 @@ import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 
 import { CREATOR_NAME_MAX_LENGTH } from "../creator-types";
-import type { CreatorActionState, CreatorListItem } from "../creator-types";
+import type { CreatorListItem } from "../creator-types";
 import * as CreatorIcon from "./creator-icon-controls";
 
 interface CreatorFormProps {
   mode: "create" | "update";
   action: (
-    prevState: CreatorActionState,
+    prevState: ActionForm.State,
     formData: FormData
-  ) => Promise<CreatorActionState>;
+  ) => Promise<ActionForm.State>;
   initialCreator?: CreatorListItem;
   tenantId: string;
 }

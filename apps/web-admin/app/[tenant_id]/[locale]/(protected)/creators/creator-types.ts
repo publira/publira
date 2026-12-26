@@ -15,22 +15,6 @@ export interface CreatorListItem {
   iconImageUpdatedAt: string;
 }
 
-export type CreatorMutationMode = "create" | "update";
-
-export type CreatorActionState =
-  | {
-      ok: false;
-      message: string;
-      mode: CreatorMutationMode;
-    }
-  | {
-      ok: true;
-      message: string;
-      mode: CreatorMutationMode;
-      creator: CreatorListItem;
-    }
-  | null;
-
 /**
  * A deletion the API refused, with the screen to clear the reference from
  * when there is one. A deletion that goes through leaves the screen instead of

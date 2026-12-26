@@ -116,7 +116,6 @@ describe("createCreatorAction", () => {
 
     expect(result).toEqual({
       message: "Name must be 255 characters or fewer.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateCreator).not.toHaveBeenCalled();
