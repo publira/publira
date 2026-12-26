@@ -18,7 +18,6 @@ import 'package:publira/catalog/eye_catch_cover.dart';
 import 'package:publira/catalog/genre_chip.dart';
 import 'package:publira/catalog/paged_rows.dart';
 import 'package:publira/catalog/series_tile.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/published_creator.dart';
@@ -494,9 +493,7 @@ class _CreatorsShelf extends StatelessWidget {
           radius: _nameArtworkSize / 2,
         ),
         name: creator.name,
-        subtitle: messages.commonSeriesCount(
-          count: messages.formatInteger(creator.seriesCount),
-        ),
+        subtitle: messages.commonSeriesCount(count: creator.seriesCount),
         onTap: () => context.pushInTab(AppRoutes.creatorDetailPath(creator.id)),
       ),
     );

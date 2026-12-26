@@ -4,7 +4,6 @@ import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/series_item.dart';
@@ -250,9 +249,7 @@ class _EpisodeReactionControlState extends State<EpisodeReactionControl> {
                 _submitting
                     ? messages.viewerReactionSubmitting
                     : reaction != null && reaction.allowsMultiplePresses
-                    ? messages.viewerReactionScore(
-                        score: messages.formatInteger(reaction.score),
-                      )
+                    ? messages.viewerReactionScore(score: reaction.score)
                     : messages.viewerReactionPress,
               ),
             ),

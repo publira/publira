@@ -27,10 +27,10 @@ const _currencySymbols = {
 
 /// Values rendered the way the catalog's locale writes them.
 ///
-/// A message that inserts a number without a numeric function such as
-/// `:integer` takes it as a `String`, so a screen formats the number here and
-/// hands the result to the message. A variable a numeric function takes is a
-/// `num` parameter instead, formatted by the message itself.
+/// A count or any other quantity in a message is a `num` parameter, which the
+/// message formats itself. What a message has no function for, such as a price,
+/// a percentage, or a date, it takes as a `String`, so a screen formats that
+/// here and hands the result to the message.
 extension AppMessagesFormatting on AppMessages {
   /// [value] with the digit grouping of this locale — `1,234` under `en-US`.
   String formatInteger(int value) =>
@@ -216,16 +216,16 @@ extension AppMessagesFormatting on AppMessages {
       return values.isEmpty ? '' : values.first;
     }
     if (values.length == 2) {
-      return commonListTwo(first: values.first, rest: values.last);
+      return commonListTwo(item: values.first, rest: values.last);
     }
     var rest = commonListEnd(
-      first: values[values.length - 2],
+      item: values[values.length - 2],
       rest: values.last,
     );
     for (var index = values.length - 3; index >= 1; index--) {
-      rest = commonListMiddle(first: values[index], rest: rest);
+      rest = commonListMiddle(item: values[index], rest: rest);
     }
-    return commonListStart(first: values.first, rest: rest);
+    return commonListStart(item: values.first, rest: rest);
   }
 
   /// [details] on one line, such as when a purchase was made and what it cost

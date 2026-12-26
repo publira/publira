@@ -465,12 +465,7 @@ class _CommentFormState extends State<_CommentForm> {
       return;
     }
     if (body.runes.length > _maxBodyRunes) {
-      _report(
-        messages.commentsBodyTooLong(
-          max: messages.formatInteger(_maxBodyRunes),
-        ),
-        failed: true,
-      );
+      _report(messages.commentsBodyTooLong(max: _maxBodyRunes), failed: true);
       return;
     }
 
@@ -784,9 +779,7 @@ class _ReportDialogState extends State<_ReportDialog> {
     final note = _note.text.trim();
     if (note.runes.length > _maxNoteRunes) {
       setState(() {
-        _error = messages.commentsReportNoteTooLong(
-          max: messages.formatInteger(_maxNoteRunes),
-        );
+        _error = messages.commentsReportNoteTooLong(max: _maxNoteRunes);
       });
       return;
     }

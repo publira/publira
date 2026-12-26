@@ -10,7 +10,6 @@ import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
 import 'package:publira/catalog/paged_series_sliver.dart';
 import 'package:publira/catalog/series_filter_bar.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/series_classification.dart';
 import 'package:publira/models/series_item.dart';
@@ -385,9 +384,7 @@ class _ClassificationHeader extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           AutospacedText(
-            messages.commonSeriesCount(
-              count: messages.formatInteger(classification.seriesCount),
-            ),
+            messages.commonSeriesCount(count: classification.seriesCount),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

@@ -38,9 +38,7 @@ class RankedSeriesTile extends StatelessWidget {
                 messages.formatInteger(item.rank),
                 // The figure alone is what fits the column, and a screen
                 // reader is told what it counts.
-                semanticsLabel: messages.rankingRankPosition(
-                  rank: messages.formatInteger(item.rank),
-                ),
+                semanticsLabel: messages.rankingRankPosition(rank: item.rank),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                   fontFeatures: const [FontFeature.tabularFigures()],

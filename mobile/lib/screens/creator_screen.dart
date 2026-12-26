@@ -8,7 +8,6 @@ import 'package:publira/catalog/creator_tile.dart';
 import 'package:publira/catalog/paged_series_sliver.dart';
 import 'package:publira/follow/follow_control.dart';
 import 'package:publira/follow/follow_repository.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/follow.dart';
 import 'package:publira/models/published_creator.dart';
@@ -177,9 +176,7 @@ class _CreatorHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     AutospacedText(
-                      messages.commonSeriesCount(
-                        count: messages.formatInteger(creator.seriesCount),
-                      ),
+                      messages.commonSeriesCount(count: creator.seriesCount),
                       style: theme.textTheme.bodyMedium?.merge(muted),
                     ),
                   ],

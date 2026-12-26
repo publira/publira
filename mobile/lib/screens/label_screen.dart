@@ -7,7 +7,6 @@ import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
 import 'package:publira/catalog/paged_series_sliver.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/published_label.dart';
 import 'package:publira/models/series_item.dart';
@@ -175,7 +174,7 @@ class _LabelHeader extends StatelessWidget {
           if (label.seriesCount case final count?) ...[
             const SizedBox(height: 4),
             AutospacedText(
-              messages.commonSeriesCount(count: messages.formatInteger(count)),
+              messages.commonSeriesCount(count: count),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

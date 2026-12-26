@@ -244,9 +244,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           ? Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: AutospacedText(
-                messages.announcementsUnreadShown(
-                  count: messages.formatInteger(unread),
-                ),
+                messages.announcementsUnreadShown(count: unread),
                 key: const ValueKey('announcements-unread-count'),
                 style: Theme.of(context).textTheme.labelLarge,
               ),

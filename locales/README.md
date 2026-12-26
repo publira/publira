@@ -86,7 +86,7 @@ Markup (`{#strong}…{/strong}`) is valid and formats to nothing: every reader f
 
 ### Validation
 
-`pnpm locales:check` uses `@publira/intl/validation` to check MF2 syntax, catalog policy, keys, and variable parity. The generator also checks the catalog's ellipses, CJK spacing, and Japanese half-width parentheses. It refuses a quantity written without a number function too, in every namespace but `mobile`: `scripts/locales/quantity-functions.ts` lists the variable names that stand for a quantity in every message, such as `$count`, `$max`, and `$total`. Text passed to a message, such as a formatted price or an identifier, takes another name.
+`pnpm locales:check` uses `@publira/intl/validation` to check MF2 syntax, catalog policy, keys, and variable parity. The generator also checks the catalog's ellipses, CJK spacing, and Japanese half-width parentheses. It refuses a quantity written without a number function too: `scripts/locales/quantity-functions.ts` lists the variable names that stand for a quantity in every message, such as `$count`, `$max`, and `$total`. Text passed to a message, such as a formatted price or an identifier, takes another name.
 
 ## Japanese wording
 

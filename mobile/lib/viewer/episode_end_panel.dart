@@ -146,7 +146,7 @@ class EpisodeEndPanel extends StatelessWidget {
                 onPressed: () => onOpenNext(nextFree),
                 child: AutospacedText(
                   messages.viewerEndNextFreeEpisode(
-                    number: messages.formatInteger(nextFree.orderIndex),
+                    number: nextFree.orderIndex,
                   ),
                   textAlign: TextAlign.center,
                 ),

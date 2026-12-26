@@ -806,7 +806,7 @@ final class AppMessages {
   }
 
   /// `mobile.announcements.unread_shown`
-  String announcementsUnreadShown({required String count}) {
+  String announcementsUnreadShown({required num count}) {
     return _format('mobile.announcements.unread_shown', {'count': count});
   }
 
@@ -947,8 +947,8 @@ final class AppMessages {
 
   /// `mobile.catalog.campaign_banner_position`
   String catalogCampaignBannerPosition({
-    required String count,
-    required String position,
+    required num count,
+    required num position,
   }) {
     return _format('mobile.catalog.campaign_banner_position', {
       'count': count,
@@ -1475,7 +1475,7 @@ final class AppMessages {
   }
 
   /// `mobile.comments.body_too_long`
-  String commentsBodyTooLong({required String max}) {
+  String commentsBodyTooLong({required num max}) {
     return _format('mobile.comments.body_too_long', {'max': max});
   }
 
@@ -1608,7 +1608,7 @@ final class AppMessages {
   }
 
   /// `mobile.comments.report_note_too_long`
-  String commentsReportNoteTooLong({required String max}) {
+  String commentsReportNoteTooLong({required num max}) {
     return _format('mobile.comments.report_note_too_long', {'max': max});
   }
 
@@ -1703,23 +1703,23 @@ final class AppMessages {
   }
 
   /// `mobile.common.list_end`
-  String commonListEnd({required String first, required String rest}) {
-    return _format('mobile.common.list_end', {'first': first, 'rest': rest});
+  String commonListEnd({required String item, required String rest}) {
+    return _format('mobile.common.list_end', {'item': item, 'rest': rest});
   }
 
   /// `mobile.common.list_middle`
-  String commonListMiddle({required String first, required String rest}) {
-    return _format('mobile.common.list_middle', {'first': first, 'rest': rest});
+  String commonListMiddle({required String item, required String rest}) {
+    return _format('mobile.common.list_middle', {'item': item, 'rest': rest});
   }
 
   /// `mobile.common.list_start`
-  String commonListStart({required String first, required String rest}) {
-    return _format('mobile.common.list_start', {'first': first, 'rest': rest});
+  String commonListStart({required String item, required String rest}) {
+    return _format('mobile.common.list_start', {'item': item, 'rest': rest});
   }
 
   /// `mobile.common.list_two`
-  String commonListTwo({required String first, required String rest}) {
-    return _format('mobile.common.list_two', {'first': first, 'rest': rest});
+  String commonListTwo({required String item, required String rest}) {
+    return _format('mobile.common.list_two', {'item': item, 'rest': rest});
   }
 
   /// `mobile.common.more_series_failed`
@@ -1748,7 +1748,7 @@ final class AppMessages {
   }
 
   /// `mobile.common.series_count`
-  String commonSeriesCount({required String count}) {
+  String commonSeriesCount({required num count}) {
     return _format('mobile.common.series_count', {'count': count});
   }
 
@@ -1858,7 +1858,7 @@ final class AppMessages {
   }
 
   /// `mobile.contact.body_too_long`
-  String contactBodyTooLong({required String max}) {
+  String contactBodyTooLong({required num max}) {
     return _format('mobile.contact.body_too_long', {'max': max});
   }
 
@@ -1933,7 +1933,7 @@ final class AppMessages {
   }
 
   /// `mobile.contact.subject_too_long`
-  String contactSubjectTooLong({required String max}) {
+  String contactSubjectTooLong({required num max}) {
     return _format('mobile.contact.subject_too_long', {'max': max});
   }
 
@@ -2498,8 +2498,11 @@ final class AppMessages {
   }
 
   /// `mobile.downloads.usage`
-  String downloadsUsage({required String limit, required String used}) {
-    return _format('mobile.downloads.usage', {'limit': limit, 'used': used});
+  String downloadsUsage({required String capacity, required String used}) {
+    return _format('mobile.downloads.usage', {
+      'capacity': capacity,
+      'used': used,
+    });
   }
 
   /// `mobile.edit_name.failed`
@@ -2893,7 +2896,7 @@ final class AppMessages {
   }
 
   /// `mobile.navigation.notifications_unread`
-  String navigationNotificationsUnread({required String count}) {
+  String navigationNotificationsUnread({required num count}) {
     return _format('mobile.navigation.notifications_unread', {'count': count});
   }
 
@@ -3103,7 +3106,7 @@ final class AppMessages {
   }
 
   /// `mobile.notifications.unread_count`
-  String notificationsUnreadCount({required String count}) {
+  String notificationsUnreadCount({required num count}) {
     return _format('mobile.notifications.unread_count', {'count': count});
   }
 
@@ -3721,8 +3724,10 @@ final class AppMessages {
   }
 
   /// `mobile.purchases.registration_number`
-  String purchasesRegistrationNumber({required String number}) {
-    return _format('mobile.purchases.registration_number', {'number': number});
+  String purchasesRegistrationNumber({required String registrationNumber}) {
+    return _format('mobile.purchases.registration_number', {
+      'registration_number': registrationNumber,
+    });
   }
 
   /// `mobile.purchases.rental`
@@ -3817,7 +3822,7 @@ final class AppMessages {
   }
 
   /// `mobile.ranking.rank_position`
-  String rankingRankPosition({required String rank}) {
+  String rankingRankPosition({required num rank}) {
     return _format('mobile.ranking.rank_position', {'rank': rank});
   }
 
@@ -4997,7 +5002,7 @@ final class AppMessages {
   }
 
   /// `mobile.viewer.end.next_free_episode`
-  String viewerEndNextFreeEpisode({required String number}) {
+  String viewerEndNextFreeEpisode({required num number}) {
     return _format('mobile.viewer.end.next_free_episode', {'number': number});
   }
 
@@ -5054,7 +5059,7 @@ final class AppMessages {
   }
 
   /// `mobile.viewer.next_free_episode`
-  String viewerNextFreeEpisode({required String number}) {
+  String viewerNextFreeEpisode({required num number}) {
     return _format('mobile.viewer.next_free_episode', {'number': number});
   }
 
@@ -5084,15 +5089,15 @@ final class AppMessages {
   }
 
   /// `mobile.viewer.page_status`
-  String viewerPageStatus({required String page, required String total}) {
+  String viewerPageStatus({required num page, required num total}) {
     return _format('mobile.viewer.page_status', {'page': page, 'total': total});
   }
 
   /// `mobile.viewer.page_status_range`
   String viewerPageStatusRange({
-    required String first,
-    required String last,
-    required String total,
+    required num first,
+    required num last,
+    required num total,
   }) {
     return _format('mobile.viewer.page_status_range', {
       'first': first,
@@ -5147,7 +5152,7 @@ final class AppMessages {
   }
 
   /// `mobile.viewer.reaction.score`
-  String viewerReactionScore({required String score}) {
+  String viewerReactionScore({required num score}) {
     return _format('mobile.viewer.reaction.score', {'score': score});
   }
 
@@ -5374,7 +5379,7 @@ const _jaSources = <String, String>{
   'mobile.announcements.open_link': '遷移先を開く',
   'mobile.announcements.title': 'お知らせ',
   'mobile.announcements.unread': '未読',
-  'mobile.announcements.unread_shown': '表示中のうち未読{\$count}件',
+  'mobile.announcements.unread_shown': '表示中のうち未読{\$count :integer}件',
   'mobile.app_update.description':
       'このバージョンのアプリはご利用いただけなくなりました。インストールしたストアから最新バージョンにアップデートしてください。',
   'mobile.app_update.downloads': 'ダウンロードしたエピソードはこの端末に残り、オフラインでも読めます。',
@@ -5407,7 +5412,7 @@ const _jaSources = <String, String>{
   'mobile.catalog.all_series_heading': 'すべてのシリーズ',
   'mobile.catalog.campaign_banner': 'キャンペーンバナー',
   'mobile.catalog.campaign_banner_position':
-      'キャンペーンバナー ({\$count}件中{\$position}件目)',
+      'キャンペーンバナー ({\$count :integer}件中{\$position :integer}件目)',
   'mobile.catalog.continue_failed': '読みかけの作品を表示できませんでした。もう一度お試しください。',
   'mobile.catalog.continue_heading': '読みかけの作品',
   'mobile.catalog.creators_failed': '注目の著者を表示できませんでした。もう一度お試しください。',
@@ -5513,7 +5518,7 @@ const _jaSources = <String, String>{
   'mobile.comments.body_label': 'コメント',
   'mobile.comments.body_placeholder': 'このエピソードの感想を書く',
   'mobile.comments.body_required': 'コメントを入力してください。',
-  'mobile.comments.body_too_long': 'コメントは{\$max}文字以内で入力してください。',
+  'mobile.comments.body_too_long': 'コメントは{\$max :integer}文字以内で入力してください。',
   'mobile.comments.creator_badge': '著者',
   'mobile.comments.delete': '削除',
   'mobile.comments.delete_aria': '{\$date}に投稿したコメントを削除',
@@ -5541,7 +5546,7 @@ const _jaSources = <String, String>{
   'mobile.comments.report_failed': '報告を送信できませんでした。しばらくしてからもう一度お試しください。',
   'mobile.comments.report_note_label': '補足',
   'mobile.comments.report_note_placeholder': '任意。このコメントの何が問題かを書いてください。',
-  'mobile.comments.report_note_too_long': '補足は{\$max}文字以内で入力してください。',
+  'mobile.comments.report_note_too_long': '補足は{\$max :integer}文字以内で入力してください。',
   'mobile.comments.report_reason_abuse': '誹謗中傷や嫌がらせ',
   'mobile.comments.report_reason_label': '報告する理由を選んでください',
   'mobile.comments.report_reason_other': 'その他',
@@ -5560,16 +5565,16 @@ const _jaSources = <String, String>{
   'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': '無料',
   'mobile.common.free_until': '{\$date}まで無料',
-  'mobile.common.list_end': '{\$first}、{\$rest}',
-  'mobile.common.list_middle': '{\$first}、{\$rest}',
-  'mobile.common.list_start': '{\$first}、{\$rest}',
-  'mobile.common.list_two': '{\$first}、{\$rest}',
+  'mobile.common.list_end': '{\$item}、{\$rest}',
+  'mobile.common.list_middle': '{\$item}、{\$rest}',
+  'mobile.common.list_start': '{\$item}、{\$rest}',
+  'mobile.common.list_two': '{\$item}、{\$rest}',
   'mobile.common.more_series_failed': 'シリーズの続きを表示できませんでした。もう一度お試しください。',
   'mobile.common.open_link_failed': '遷移先を開けませんでした。',
   'mobile.common.price_tax_included': '{\$price}税込',
   'mobile.common.regular_price': '通常価格{\$price}',
   'mobile.common.retry': '再試行',
-  'mobile.common.series_count': '公開中シリーズ{\$count}件',
+  'mobile.common.series_count': '公開中シリーズ{\$count :integer}件',
   'mobile.common.sign_in': 'ログイン',
   'mobile.confirm_email.changed': 'メールアドレスの変更が完了しました。',
   'mobile.confirm_email.confirming': 'メールアドレスの変更を確認しています…',
@@ -5594,7 +5599,7 @@ const _jaSources = <String, String>{
   'mobile.confirm_password.title': '新しいパスワード設定',
   'mobile.contact.body_label': 'お問い合わせ内容',
   'mobile.contact.body_required': 'お問い合わせ内容を入力してください。',
-  'mobile.contact.body_too_long': 'お問い合わせ内容は{\$max}文字以内で入力してください。',
+  'mobile.contact.body_too_long': 'お問い合わせ内容は{\$max :integer}文字以内で入力してください。',
   'mobile.contact.description': 'このサイトの運営者にメッセージを送ります。返信は入力したメールアドレスに届きます。',
   'mobile.contact.done': '完了',
   'mobile.contact.email_help': '返信はこのアドレスに届きます。',
@@ -5609,7 +5614,7 @@ const _jaSources = <String, String>{
   'mobile.contact.sent_reference_help': 'この件であらためて連絡するときは、この番号をお伝えください。',
   'mobile.contact.sent_reference_label': 'お問い合わせ番号',
   'mobile.contact.subject_label': '件名 (任意)',
-  'mobile.contact.subject_too_long': '件名は{\$max}文字以内で入力してください。',
+  'mobile.contact.subject_too_long': '件名は{\$max :integer}文字以内で入力してください。',
   'mobile.contact.submit': '送信する',
   'mobile.contact.submit_duplicate':
       'このメッセージはさきほど送信済みです。同じ内容は、しばらく時間をおいてから送信できます。',
@@ -5743,7 +5748,7 @@ const _jaSources = <String, String>{
   'mobile.downloads.readable_until': '{\$date}までオフラインで読めます',
   'mobile.downloads.saved_at': '{\$date}に保存 · {\$size}',
   'mobile.downloads.title': 'ダウンロード',
-  'mobile.downloads.usage': '{\$limit}中{\$used}を使用',
+  'mobile.downloads.usage': '{\$capacity}中{\$used}を使用',
   'mobile.edit_name.failed': 'プロフィールの更新に失敗しました。もう一度お試しください。',
   'mobile.edit_name.label': '表示名',
   'mobile.edit_name.save': '保存',
@@ -5827,7 +5832,7 @@ const _jaSources = <String, String>{
   'mobile.navigation.home': 'ホーム',
   'mobile.navigation.library': '本棚',
   'mobile.navigation.notifications': '通知',
-  'mobile.navigation.notifications_unread': '通知、未読{\$count}件',
+  'mobile.navigation.notifications_unread': '通知、未読{\$count :integer}件',
   'mobile.navigation.search': '検索',
   'mobile.not_found.message': '「{\$uri}」は存在しません。',
   'mobile.not_found.title': 'ページが見つかりません',
@@ -5872,7 +5877,7 @@ const _jaSources = <String, String>{
   'mobile.notifications.unknown_description': '内容の詳細はありません。',
   'mobile.notifications.unknown_title': '通知',
   'mobile.notifications.unread': '未読',
-  'mobile.notifications.unread_count': '未読{\$count}件',
+  'mobile.notifications.unread_count': '未読{\$count :integer}件',
   'mobile.pages.body_empty': '本文はまだありません。',
   'mobile.pages.fallback_notice':
       'このページはお使いの言語では公開されていないため、{\$language}で表示しています。',
@@ -6011,7 +6016,7 @@ const _jaSources = <String, String>{
       '{\$amount}の返金を依頼済みです。決済事業者が返金を確定すると完了します。',
   'mobile.purchases.refunded': '返金済み',
   'mobile.purchases.refunded_note': '決済事業者が{\$amount}を返金しました。',
-  'mobile.purchases.registration_number': '登録番号{\$number}',
+  'mobile.purchases.registration_number': '登録番号{\$registration_number}',
   'mobile.purchases.rental': 'レンタル',
   'mobile.purchases.revoked_note':
       'この購入ではもう閲覧できません。もう一度読むには、改めて購入するか、閲覧できるチケットや購読を利用してください。',
@@ -6031,7 +6036,7 @@ const _jaSources = <String, String>{
   'mobile.ranking.load_failed': 'ランキングを表示できませんでした。もう一度お試しください。',
   'mobile.ranking.period_daily': 'デイリー',
   'mobile.ranking.period_weekly': 'ウィークリー',
-  'mobile.ranking.rank_position': '{\$rank}位',
+  'mobile.ranking.rank_position': '{\$rank :integer}位',
   'mobile.ranking.title': 'ランキング',
   'mobile.ranking.title_genre': '{\$genre}ランキング',
   'mobile.reading_history.account_description':
@@ -6299,7 +6304,7 @@ const _jaSources = <String, String>{
   'mobile.viewer.capture_notice.body_unnamed': 'このページは個人で楽しむ範囲でご利用ください。',
   'mobile.viewer.capture_notice.dismiss': '閉じる',
   'mobile.viewer.creator_access': '著者として閲覧できます',
-  'mobile.viewer.end.next_free_episode': '第{\$number}話を無料で読む',
+  'mobile.viewer.end.next_free_episode': '第{\$number :integer}話を無料で読む',
   'mobile.viewer.end.up_next': '次のエピソード',
   'mobile.viewer.end.up_to_date_description': '「{\$title}」にはこの先のエピソードがまだありません',
   'mobile.viewer.end.up_to_date_title': '最新のエピソードまで読み終えました',
@@ -6312,7 +6317,7 @@ const _jaSources = <String, String>{
       'この話はウェブサイトで販売しています。購入済みの場合はログインしてください。',
   'mobile.viewer.locked_title': 'このエピソードは有料です',
   'mobile.viewer.next_episode': '次のエピソード',
-  'mobile.viewer.next_free_episode': '第{\$number}話を無料で読む',
+  'mobile.viewer.next_free_episode': '第{\$number :integer}話を無料で読む',
   'mobile.viewer.next_page': '次のページ',
   'mobile.viewer.no_pages': 'このエピソードにはまだページがありません',
   'mobile.viewer.not_found': 'エピソードが見つかりません ({\$id})',
@@ -6320,8 +6325,9 @@ const _jaSources = <String, String>{
       'オフラインのため、このエピソードを表示できません。端末に保存済みのエピソードのみ読めます。',
   'mobile.viewer.page_failed':
       'ネットワークエラーか、サーバーの一時的な問題でこのページを読み込めませんでした。再読み込みしてください。',
-  'mobile.viewer.page_status': '{\$page} / {\$total}',
-  'mobile.viewer.page_status_range': '{\$first}–{\$last} / {\$total}',
+  'mobile.viewer.page_status': '{\$page :integer} / {\$total :integer}',
+  'mobile.viewer.page_status_range':
+      '{\$first :integer}–{\$last :integer} / {\$total :integer}',
   'mobile.viewer.preview_ended_title': '試し読みはここまでです',
   'mobile.viewer.previous_episode': '前のエピソード',
   'mobile.viewer.previous_page': '前のページ',
@@ -6333,7 +6339,7 @@ const _jaSources = <String, String>{
       '著者としてクレジットされているエピソードにはリアクションできません。',
   'mobile.viewer.reaction.reader_is_staff':
       'スタッフの役割を持つ間はエピソードにリアクションできません。スタッフの閲覧は読者に表示される評価に含まれません。',
-  'mobile.viewer.reaction.score': 'リアクションする ({\$score}/5)',
+  'mobile.viewer.reaction.score': 'リアクションする ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': 'リアクションするにはログイン',
   'mobile.viewer.reaction.submitting': 'リアクション中…',
   'mobile.viewer.reload': '再読み込み',
@@ -6550,7 +6556,8 @@ const _enSources = <String, String>{
   'mobile.announcements.open_link': 'Open link',
   'mobile.announcements.title': 'Announcements',
   'mobile.announcements.unread': 'Unread',
-  'mobile.announcements.unread_shown': '{\$count} unread among those shown',
+  'mobile.announcements.unread_shown':
+      '{\$count :integer} unread among those shown',
   'mobile.app_update.description':
       'This version of the app can no longer be used. Update it to the latest version from the store you installed it from.',
   'mobile.app_update.downloads':
@@ -6591,7 +6598,7 @@ const _enSources = <String, String>{
   'mobile.catalog.all_series_heading': 'All series',
   'mobile.catalog.campaign_banner': 'Campaign banner',
   'mobile.catalog.campaign_banner_position':
-      'Campaign banner {\$position} of {\$count}',
+      'Campaign banner {\$position :integer} of {\$count :integer}',
   'mobile.catalog.continue_failed':
       'Could not show what you were reading. Try again.',
   'mobile.catalog.continue_heading': 'Continue reading',
@@ -6716,7 +6723,7 @@ const _enSources = <String, String>{
   'mobile.comments.body_placeholder': 'Share what you thought of this episode',
   'mobile.comments.body_required': 'Write something before posting.',
   'mobile.comments.body_too_long':
-      'A comment can be at most {\$max} characters.',
+      'A comment can be at most {\$max :integer} characters.',
   'mobile.comments.creator_badge': 'Author',
   'mobile.comments.delete': 'Delete',
   'mobile.comments.delete_aria': 'Delete your comment posted on {\$date}',
@@ -6753,7 +6760,7 @@ const _enSources = <String, String>{
   'mobile.comments.report_note_placeholder':
       'Optional. Describe what is wrong with this comment.',
   'mobile.comments.report_note_too_long':
-      'A note can be at most {\$max} characters.',
+      'A note can be at most {\$max :integer} characters.',
   'mobile.comments.report_reason_abuse': 'Abuse or harassment',
   'mobile.comments.report_reason_label': 'Why are you reporting this comment?',
   'mobile.comments.report_reason_other': 'Something else',
@@ -6773,16 +6780,16 @@ const _enSources = <String, String>{
   'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': 'Free',
   'mobile.common.free_until': 'Free until {\$date}',
-  'mobile.common.list_end': '{\$first}, and {\$rest}',
-  'mobile.common.list_middle': '{\$first}, {\$rest}',
-  'mobile.common.list_start': '{\$first}, {\$rest}',
-  'mobile.common.list_two': '{\$first} and {\$rest}',
+  'mobile.common.list_end': '{\$item}, and {\$rest}',
+  'mobile.common.list_middle': '{\$item}, {\$rest}',
+  'mobile.common.list_start': '{\$item}, {\$rest}',
+  'mobile.common.list_two': '{\$item} and {\$rest}',
   'mobile.common.more_series_failed': 'Could not show more series. Try again.',
   'mobile.common.open_link_failed': 'Could not open the link.',
   'mobile.common.price_tax_included': '{\$price} incl. tax',
   'mobile.common.regular_price': 'Regular price {\$price}',
   'mobile.common.retry': 'Retry',
-  'mobile.common.series_count': '{\$count} published series',
+  'mobile.common.series_count': '{\$count :integer} published series',
   'mobile.common.sign_in': 'Sign in',
   'mobile.confirm_email.changed': 'Your email address has been changed.',
   'mobile.confirm_email.confirming':
@@ -6811,7 +6818,7 @@ const _enSources = <String, String>{
   'mobile.contact.body_label': 'Message',
   'mobile.contact.body_required': 'Enter a message.',
   'mobile.contact.body_too_long':
-      'Keep the message to {\$max} characters or fewer.',
+      'Keep the message to {\$max :integer} characters or fewer.',
   'mobile.contact.description':
       'Send a message to the people who run this site. They reply to the email address you give.',
   'mobile.contact.done': 'Done',
@@ -6830,7 +6837,7 @@ const _enSources = <String, String>{
   'mobile.contact.sent_reference_label': 'Reference',
   'mobile.contact.subject_label': 'Subject (optional)',
   'mobile.contact.subject_too_long':
-      'Keep the subject to {\$max} characters or fewer.',
+      'Keep the subject to {\$max :integer} characters or fewer.',
   'mobile.contact.submit': 'Send',
   'mobile.contact.submit_duplicate':
       'You have just sent this message. The same message can be sent again after a while.',
@@ -6982,7 +6989,7 @@ const _enSources = <String, String>{
   'mobile.downloads.readable_until': 'Readable offline until {\$date}',
   'mobile.downloads.saved_at': 'Saved {\$date} · {\$size}',
   'mobile.downloads.title': 'Downloads',
-  'mobile.downloads.usage': '{\$used} of {\$limit} used',
+  'mobile.downloads.usage': '{\$used} of {\$capacity} used',
   'mobile.edit_name.failed': 'Could not update your profile. Try again.',
   'mobile.edit_name.label': 'Display name',
   'mobile.edit_name.save': 'Save',
@@ -7082,7 +7089,8 @@ const _enSources = <String, String>{
   'mobile.navigation.home': 'Home',
   'mobile.navigation.library': 'Library',
   'mobile.navigation.notifications': 'Notifications',
-  'mobile.navigation.notifications_unread': 'Notifications, {\$count} unread',
+  'mobile.navigation.notifications_unread':
+      'Notifications, {\$count :integer} unread',
   'mobile.navigation.search': 'Search',
   'mobile.not_found.message': '“{\$uri}” does not exist.',
   'mobile.not_found.title': 'Page not found',
@@ -7134,7 +7142,7 @@ const _enSources = <String, String>{
   'mobile.notifications.unknown_description': 'No further details.',
   'mobile.notifications.unknown_title': 'Notification',
   'mobile.notifications.unread': 'Unread',
-  'mobile.notifications.unread_count': '{\$count} unread',
+  'mobile.notifications.unread_count': '{\$count :integer} unread',
   'mobile.pages.body_empty': 'This page has no content yet.',
   'mobile.pages.fallback_notice':
       'This page is not published in your language, so it is shown in {\$language}.',
@@ -7298,7 +7306,8 @@ const _enSources = <String, String>{
   'mobile.purchases.refunded': 'Refunded',
   'mobile.purchases.refunded_note':
       'The payment provider has refunded {\$amount}.',
-  'mobile.purchases.registration_number': 'Registration number {\$number}',
+  'mobile.purchases.registration_number':
+      'Registration number {\$registration_number}',
   'mobile.purchases.rental': 'Rental',
   'mobile.purchases.revoked_note':
       'This purchase no longer opens anything to read. To read again, buy it again, or use a ticket or a subscription that opens it.',
@@ -7321,7 +7330,7 @@ const _enSources = <String, String>{
   'mobile.ranking.load_failed': 'Could not show the ranking. Try again.',
   'mobile.ranking.period_daily': 'Daily',
   'mobile.ranking.period_weekly': 'Weekly',
-  'mobile.ranking.rank_position': 'No. {\$rank}',
+  'mobile.ranking.rank_position': 'No. {\$rank :integer}',
   'mobile.ranking.title': 'Ranking',
   'mobile.ranking.title_genre': '{\$genre} ranking',
   'mobile.reading_history.account_description':
@@ -7636,7 +7645,8 @@ const _enSources = <String, String>{
       'These pages are for your personal use only.',
   'mobile.viewer.capture_notice.dismiss': 'Close',
   'mobile.viewer.creator_access': 'Open to you as its author',
-  'mobile.viewer.end.next_free_episode': 'Read episode {\$number} for free',
+  'mobile.viewer.end.next_free_episode':
+      'Read episode {\$number :integer} for free',
   'mobile.viewer.end.up_next': 'Up next',
   'mobile.viewer.end.up_to_date_description':
       '“{\$title}” has no episode after this one yet.',
@@ -7651,7 +7661,8 @@ const _enSources = <String, String>{
       'This episode is sold on the website. If you have already bought it there, sign in.',
   'mobile.viewer.locked_title': 'This episode is paid',
   'mobile.viewer.next_episode': 'Next episode',
-  'mobile.viewer.next_free_episode': 'Read episode {\$number} for free',
+  'mobile.viewer.next_free_episode':
+      'Read episode {\$number :integer} for free',
   'mobile.viewer.next_page': 'Next page',
   'mobile.viewer.no_pages': 'This episode has no pages yet.',
   'mobile.viewer.not_found': 'Episode not found ({\$id})',
@@ -7659,8 +7670,9 @@ const _enSources = <String, String>{
       'You are offline, and only the episodes saved on this device can be read.',
   'mobile.viewer.page_failed':
       'This page could not be loaded because of a network error or a temporary problem on the server. Reload to try again.',
-  'mobile.viewer.page_status': '{\$page} / {\$total}',
-  'mobile.viewer.page_status_range': '{\$first}–{\$last} / {\$total}',
+  'mobile.viewer.page_status': '{\$page :integer} / {\$total :integer}',
+  'mobile.viewer.page_status_range':
+      '{\$first :integer}–{\$last :integer} / {\$total :integer}',
   'mobile.viewer.preview_ended_title': 'The preview ends here',
   'mobile.viewer.previous_episode': 'Previous episode',
   'mobile.viewer.previous_page': 'Previous page',
@@ -7673,7 +7685,7 @@ const _enSources = <String, String>{
       'You cannot react to an episode you are credited on as its author.',
   'mobile.viewer.reaction.reader_is_staff':
       'You cannot react to episodes while you hold a staff role, so your reading does not count toward the ratings readers see.',
-  'mobile.viewer.reaction.score': 'React ({\$score}/5)',
+  'mobile.viewer.reaction.score': 'React ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': 'Sign in to react',
   'mobile.viewer.reaction.submitting': 'Reacting…',
   'mobile.viewer.reload': 'Reload',
@@ -7856,7 +7868,7 @@ const _koSources = <String, String>{
   'mobile.announcements.open_link': '링크 열기',
   'mobile.announcements.title': '공지사항',
   'mobile.announcements.unread': '읽지 않음',
-  'mobile.announcements.unread_shown': '표시된 항목 중 읽지 않음 {\$count}개',
+  'mobile.announcements.unread_shown': '표시된 항목 중 읽지 않음 {\$count :integer}개',
   'mobile.app_update.description':
       '이 버전의 앱은 더 이상 이용할 수 없습니다. 설치한 스토어에서 최신 버전으로 업데이트해 주세요.',
   'mobile.app_update.downloads': '다운로드한 에피소드는 이 기기에 남아 있으며 오프라인으로도 읽을 수 있습니다.',
@@ -7890,7 +7902,7 @@ const _koSources = <String, String>{
   'mobile.catalog.all_series_heading': '전체 시리즈',
   'mobile.catalog.campaign_banner': '캠페인 배너',
   'mobile.catalog.campaign_banner_position':
-      '캠페인 배너 ({\$count}개 중 {\$position}번째)',
+      '캠페인 배너 ({\$count :integer}개 중 {\$position :integer}번째)',
   'mobile.catalog.continue_failed': '읽던 작품을 표시할 수 없습니다',
   'mobile.catalog.continue_heading': '이어서 읽기',
   'mobile.catalog.creators_failed': '주목할 작가를 표시할 수 없습니다. 다시 시도해 주세요.',
@@ -7998,7 +8010,7 @@ const _koSources = <String, String>{
   'mobile.comments.body_label': '댓글',
   'mobile.comments.body_placeholder': '이 에피소드를 읽은 소감을 남겨 주세요',
   'mobile.comments.body_required': '댓글을 입력해 주세요.',
-  'mobile.comments.body_too_long': '댓글은 {\$max}자 이내로 입력해 주세요.',
+  'mobile.comments.body_too_long': '댓글은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.comments.creator_badge': '작가',
   'mobile.comments.delete': '삭제',
   'mobile.comments.delete_aria': '{\$date}에 작성한 댓글 삭제',
@@ -8027,7 +8039,8 @@ const _koSources = <String, String>{
   'mobile.comments.report_note_label': '추가 설명',
   'mobile.comments.report_note_placeholder':
       '선택 사항입니다. 이 댓글의 어떤 점이 문제인지 적어 주세요.',
-  'mobile.comments.report_note_too_long': '추가 설명은 {\$max}자 이내로 입력해 주세요.',
+  'mobile.comments.report_note_too_long':
+      '추가 설명은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.comments.report_reason_abuse': '비방 또는 괴롭힘',
   'mobile.comments.report_reason_label': '신고하는 이유를 선택해 주세요',
   'mobile.comments.report_reason_other': '기타',
@@ -8046,16 +8059,16 @@ const _koSources = <String, String>{
   'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': '무료',
   'mobile.common.free_until': '{\$date}까지 무료',
-  'mobile.common.list_end': '{\$first} 및 {\$rest}',
-  'mobile.common.list_middle': '{\$first}, {\$rest}',
-  'mobile.common.list_start': '{\$first}, {\$rest}',
-  'mobile.common.list_two': '{\$first} 및 {\$rest}',
+  'mobile.common.list_end': '{\$item} 및 {\$rest}',
+  'mobile.common.list_middle': '{\$item}, {\$rest}',
+  'mobile.common.list_start': '{\$item}, {\$rest}',
+  'mobile.common.list_two': '{\$item} 및 {\$rest}',
   'mobile.common.more_series_failed': '시리즈를 더 표시할 수 없습니다. 다시 시도해 주세요.',
   'mobile.common.open_link_failed': '링크를 열 수 없습니다.',
   'mobile.common.price_tax_included': '{\$price} 세금 포함',
   'mobile.common.regular_price': '정가 {\$price}',
   'mobile.common.retry': '다시 시도',
-  'mobile.common.series_count': '공개 중인 시리즈 {\$count}건',
+  'mobile.common.series_count': '공개 중인 시리즈 {\$count :integer}건',
   'mobile.common.sign_in': '로그인',
   'mobile.confirm_email.changed': '이메일 주소 변경이 완료되었습니다.',
   'mobile.confirm_email.confirming': '이메일 주소 변경을 확인하고 있습니다…',
@@ -8080,7 +8093,7 @@ const _koSources = <String, String>{
   'mobile.confirm_password.title': '새 비밀번호 설정',
   'mobile.contact.body_label': '문의 내용',
   'mobile.contact.body_required': '문의 내용을 입력해 주세요.',
-  'mobile.contact.body_too_long': '문의 내용은 {\$max}자 이내로 입력해 주세요.',
+  'mobile.contact.body_too_long': '문의 내용은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.contact.description': '이 사이트 운영자에게 메시지를 보냅니다. 답장은 입력한 이메일 주소로 전달됩니다.',
   'mobile.contact.done': '완료',
   'mobile.contact.email_help': '답장은 이 주소로 전달됩니다.',
@@ -8095,7 +8108,7 @@ const _koSources = <String, String>{
   'mobile.contact.sent_reference_help': '이 문의에 대해 다시 연락할 때 이 번호를 알려 주세요.',
   'mobile.contact.sent_reference_label': '문의 번호',
   'mobile.contact.subject_label': '제목(선택)',
-  'mobile.contact.subject_too_long': '제목은 {\$max}자 이내로 입력해 주세요.',
+  'mobile.contact.subject_too_long': '제목은 {\$max :integer}자 이내로 입력해 주세요.',
   'mobile.contact.submit': '보내기',
   'mobile.contact.submit_duplicate': '방금 보낸 메시지입니다. 같은 내용은 잠시 후에 다시 보낼 수 있습니다.',
   'mobile.contact.submit_failed': '메시지를 보내지 못했습니다. 다시 시도해 주세요.',
@@ -8232,7 +8245,7 @@ const _koSources = <String, String>{
   'mobile.downloads.readable_until': '{\$date}까지 오프라인으로 읽을 수 있음',
   'mobile.downloads.saved_at': '{\$date}에 저장 · {\$size}',
   'mobile.downloads.title': '다운로드',
-  'mobile.downloads.usage': '{\$limit} 중 {\$used} 사용',
+  'mobile.downloads.usage': '{\$capacity} 중 {\$used} 사용',
   'mobile.edit_name.failed': '프로필을 변경하지 못했습니다. 다시 시도해 주세요.',
   'mobile.edit_name.label': '표시 이름',
   'mobile.edit_name.save': '저장',
@@ -8321,7 +8334,7 @@ const _koSources = <String, String>{
   'mobile.navigation.home': '홈',
   'mobile.navigation.library': '보관함',
   'mobile.navigation.notifications': '알림',
-  'mobile.navigation.notifications_unread': '알림, 읽지 않음 {\$count}건',
+  'mobile.navigation.notifications_unread': '알림, 읽지 않음 {\$count :integer}건',
   'mobile.navigation.search': '검색',
   'mobile.not_found.message': '“{\$uri}”은(는) 존재하지 않습니다.',
   'mobile.not_found.title': '페이지를 찾을 수 없습니다',
@@ -8368,7 +8381,7 @@ const _koSources = <String, String>{
   'mobile.notifications.unknown_description': '자세한 내용이 없습니다.',
   'mobile.notifications.unknown_title': '알림',
   'mobile.notifications.unread': '읽지 않음',
-  'mobile.notifications.unread_count': '읽지 않음 {\$count}개',
+  'mobile.notifications.unread_count': '읽지 않음 {\$count :integer}개',
   'mobile.pages.body_empty': '이 페이지에는 아직 내용이 없습니다.',
   'mobile.pages.fallback_notice':
       '이 페이지는 사용 중인 언어로 게시되어 있지 않아 {\$language}로 표시합니다.',
@@ -8509,7 +8522,7 @@ const _koSources = <String, String>{
       '{\$amount} 환불을 요청했습니다. 결제 사업자가 환불을 확정하면 완료됩니다.',
   'mobile.purchases.refunded': '환불됨',
   'mobile.purchases.refunded_note': '결제 사업자가 환불한 금액: {\$amount}',
-  'mobile.purchases.registration_number': '등록번호 {\$number}',
+  'mobile.purchases.registration_number': '등록번호 {\$registration_number}',
   'mobile.purchases.rental': '대여',
   'mobile.purchases.revoked_note':
       '이 구매로는 더 이상 열람할 수 없습니다. 다시 읽으려면 다시 구매하거나, 열람할 수 있는 이용권이나 구독을 이용해 주세요.',
@@ -8530,7 +8543,7 @@ const _koSources = <String, String>{
   'mobile.ranking.load_failed': '랭킹을 표시할 수 없습니다. 다시 시도해 주세요.',
   'mobile.ranking.period_daily': '일간',
   'mobile.ranking.period_weekly': '주간',
-  'mobile.ranking.rank_position': '{\$rank}위',
+  'mobile.ranking.rank_position': '{\$rank :integer}위',
   'mobile.ranking.title': '랭킹',
   'mobile.ranking.title_genre': '{\$genre} 랭킹',
   'mobile.reading_history.account_description':
@@ -8799,7 +8812,7 @@ const _koSources = <String, String>{
   'mobile.viewer.capture_notice.body_unnamed': '이 페이지는 개인적인 용도로만 이용해 주세요.',
   'mobile.viewer.capture_notice.dismiss': '닫기',
   'mobile.viewer.creator_access': '작가로서 열람할 수 있습니다',
-  'mobile.viewer.end.next_free_episode': '{\$number}화 무료로 읽기',
+  'mobile.viewer.end.next_free_episode': '{\$number :integer}화 무료로 읽기',
   'mobile.viewer.end.up_next': '다음 에피소드',
   'mobile.viewer.end.up_to_date_description': '“{\$title}”에는 아직 다음 에피소드가 없습니다',
   'mobile.viewer.end.up_to_date_title': '최신 에피소드까지 읽었습니다',
@@ -8813,15 +8826,16 @@ const _koSources = <String, String>{
       '이 에피소드는 웹사이트에서 판매합니다. 이미 구매하셨다면 로그인해 주세요.',
   'mobile.viewer.locked_title': '이 에피소드는 유료입니다',
   'mobile.viewer.next_episode': '다음 에피소드',
-  'mobile.viewer.next_free_episode': '{\$number}화 무료로 읽기',
+  'mobile.viewer.next_free_episode': '{\$number :integer}화 무료로 읽기',
   'mobile.viewer.next_page': '다음 페이지',
   'mobile.viewer.no_pages': '이 에피소드에는 아직 페이지가 없습니다',
   'mobile.viewer.not_found': '에피소드를 찾을 수 없습니다 ({\$id})',
   'mobile.viewer.offline_not_saved': '오프라인 상태이며, 이 기기에 저장된 에피소드만 읽을 수 있습니다.',
   'mobile.viewer.page_failed':
       '네트워크 오류 또는 서버의 일시적인 문제로 이 페이지를 불러오지 못했습니다. 새로고침해 주세요.',
-  'mobile.viewer.page_status': '{\$page} / {\$total}',
-  'mobile.viewer.page_status_range': '{\$first}–{\$last} / {\$total}',
+  'mobile.viewer.page_status': '{\$page :integer} / {\$total :integer}',
+  'mobile.viewer.page_status_range':
+      '{\$first :integer}–{\$last :integer} / {\$total :integer}',
   'mobile.viewer.preview_ended_title': '미리보기는 여기까지입니다',
   'mobile.viewer.previous_episode': '이전 에피소드',
   'mobile.viewer.previous_page': '이전 페이지',
@@ -8832,7 +8846,7 @@ const _koSources = <String, String>{
   'mobile.viewer.reaction.reader_credited': '작가로 등록된 에피소드에는 반응할 수 없습니다.',
   'mobile.viewer.reaction.reader_is_staff':
       '스태프 역할이 있는 동안에는 에피소드에 반응할 수 없습니다. 스태프의 열람은 독자에게 표시되는 평가에 포함되지 않습니다.',
-  'mobile.viewer.reaction.score': '반응하기 ({\$score}/5)',
+  'mobile.viewer.reaction.score': '반응하기 ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': '반응하려면 로그인',
   'mobile.viewer.reaction.submitting': '반응하는 중…',
   'mobile.viewer.reload': '새로고침',
@@ -8994,7 +9008,7 @@ const _zhHansSources = <String, String>{
   'mobile.announcements.open_link': '打开链接',
   'mobile.announcements.title': '公告',
   'mobile.announcements.unread': '未读',
-  'mobile.announcements.unread_shown': '已显示的公告中有{\$count}条未读',
+  'mobile.announcements.unread_shown': '已显示的公告中有{\$count :integer}条未读',
   'mobile.app_update.description': '此版本的应用已无法使用。请从安装应用的商店更新到最新版本。',
   'mobile.app_update.downloads': '已下载的章节会保留在此设备上，仍可离线阅读。',
   'mobile.app_update.open_store': '打开商店',
@@ -9023,7 +9037,8 @@ const _zhHansSources = <String, String>{
   'mobile.auth.verification_sent': '我们已发送确认邮件。请打开邮件中的链接完成注册。',
   'mobile.catalog.all_series_heading': '全部系列',
   'mobile.catalog.campaign_banner': '活动横幅',
-  'mobile.catalog.campaign_banner_position': '活动横幅（第{\$position}个，共{\$count}个）',
+  'mobile.catalog.campaign_banner_position':
+      '活动横幅（第{\$position :integer}个，共{\$count :integer}个）',
   'mobile.catalog.continue_failed': '无法显示您正在阅读的作品。',
   'mobile.catalog.continue_heading': '继续阅读',
   'mobile.catalog.creators_failed': '无法显示推荐作者。请重试。',
@@ -9120,7 +9135,7 @@ const _zhHansSources = <String, String>{
   'mobile.comments.body_label': '您的评论',
   'mobile.comments.body_placeholder': '分享您对这一章的感想',
   'mobile.comments.body_required': '请先输入内容再发表。',
-  'mobile.comments.body_too_long': '评论最多{\$max}个字符。',
+  'mobile.comments.body_too_long': '评论最多{\$max :integer}个字符。',
   'mobile.comments.creator_badge': '作者',
   'mobile.comments.delete': '删除',
   'mobile.comments.delete_aria': '删除您在{\$date}发表的评论',
@@ -9147,7 +9162,7 @@ const _zhHansSources = <String, String>{
   'mobile.comments.report_failed': '无法提交举报。请稍后再试。',
   'mobile.comments.report_note_label': '补充说明',
   'mobile.comments.report_note_placeholder': '选填。请描述这条评论有什么问题。',
-  'mobile.comments.report_note_too_long': '补充说明最多{\$max}个字符。',
+  'mobile.comments.report_note_too_long': '补充说明最多{\$max :integer}个字符。',
   'mobile.comments.report_reason_abuse': '辱骂或骚扰',
   'mobile.comments.report_reason_label': '您举报这条评论的原因是什么？',
   'mobile.comments.report_reason_other': '其他原因',
@@ -9166,16 +9181,16 @@ const _zhHansSources = <String, String>{
   'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': '免费',
   'mobile.common.free_until': '免费至{\$date}',
-  'mobile.common.list_end': '{\$first}和{\$rest}',
-  'mobile.common.list_middle': '{\$first}、{\$rest}',
-  'mobile.common.list_start': '{\$first}、{\$rest}',
-  'mobile.common.list_two': '{\$first}和{\$rest}',
+  'mobile.common.list_end': '{\$item}和{\$rest}',
+  'mobile.common.list_middle': '{\$item}、{\$rest}',
+  'mobile.common.list_start': '{\$item}、{\$rest}',
+  'mobile.common.list_two': '{\$item}和{\$rest}',
   'mobile.common.more_series_failed': '无法显示更多系列。请重试。',
   'mobile.common.open_link_failed': '无法打开链接。',
   'mobile.common.price_tax_included': '{\$price}含税',
   'mobile.common.regular_price': '原价{\$price}',
   'mobile.common.retry': '重试',
-  'mobile.common.series_count': '已发布{\$count}部系列',
+  'mobile.common.series_count': '已发布{\$count :integer}部系列',
   'mobile.common.sign_in': '登录',
   'mobile.confirm_email.changed': '您的邮箱地址已变更。',
   'mobile.confirm_email.confirming': '正在确认邮箱地址的变更…',
@@ -9197,7 +9212,7 @@ const _zhHansSources = <String, String>{
   'mobile.confirm_password.title': '设置新密码',
   'mobile.contact.body_label': '留言内容',
   'mobile.contact.body_required': '请输入留言内容。',
-  'mobile.contact.body_too_long': '留言内容不能超过{\$max}个字符。',
+  'mobile.contact.body_too_long': '留言内容不能超过{\$max :integer}个字符。',
   'mobile.contact.description': '向本站点的运营者发送消息。回复将发送到您填写的邮箱地址。',
   'mobile.contact.done': '完成',
   'mobile.contact.email_help': '回复将发送到此地址。',
@@ -9212,7 +9227,7 @@ const _zhHansSources = <String, String>{
   'mobile.contact.sent_reference_help': '再次就此消息联系本站点时，请提供此编号。',
   'mobile.contact.sent_reference_label': '咨询编号',
   'mobile.contact.subject_label': '主题（可选）',
-  'mobile.contact.subject_too_long': '主题不能超过{\$max}个字符。',
+  'mobile.contact.subject_too_long': '主题不能超过{\$max :integer}个字符。',
   'mobile.contact.submit': '发送',
   'mobile.contact.submit_duplicate': '您刚刚已发送过这条消息。相同的内容需过一段时间才能再次发送。',
   'mobile.contact.submit_failed': '无法发送您的消息。请重试。',
@@ -9334,7 +9349,7 @@ const _zhHansSources = <String, String>{
   'mobile.downloads.readable_until': '可离线阅读至{\$date}',
   'mobile.downloads.saved_at': '{\$date}保存 · {\$size}',
   'mobile.downloads.title': '下载',
-  'mobile.downloads.usage': '已使用{\$used}，共{\$limit}',
+  'mobile.downloads.usage': '已使用{\$used}，共{\$capacity}',
   'mobile.edit_name.failed': '无法更新您的个人资料。请重试。',
   'mobile.edit_name.label': '显示名称',
   'mobile.edit_name.save': '保存',
@@ -9414,7 +9429,7 @@ const _zhHansSources = <String, String>{
   'mobile.navigation.home': '首页',
   'mobile.navigation.library': '书架',
   'mobile.navigation.notifications': '通知',
-  'mobile.navigation.notifications_unread': '通知，{\$count}条未读',
+  'mobile.navigation.notifications_unread': '通知，{\$count :integer}条未读',
   'mobile.navigation.search': '搜索',
   'mobile.not_found.message': '“{\$uri}”不存在。',
   'mobile.not_found.title': '找不到页面',
@@ -9455,7 +9470,7 @@ const _zhHansSources = <String, String>{
   'mobile.notifications.unknown_description': '没有更多详情。',
   'mobile.notifications.unknown_title': '通知',
   'mobile.notifications.unread': '未读',
-  'mobile.notifications.unread_count': '{\$count}条未读',
+  'mobile.notifications.unread_count': '{\$count :integer}条未读',
   'mobile.pages.body_empty': '此页面还没有内容。',
   'mobile.pages.fallback_notice': '此页面没有以您所用的语言发布的版本，因此以{\$language}显示。',
   'mobile.pages.list_empty': '本站点尚未发布任何页面。',
@@ -9576,7 +9591,7 @@ const _zhHansSources = <String, String>{
   'mobile.purchases.refund_requested_note': '已申请退款{\$amount}。支付服务商确认退款后即完成。',
   'mobile.purchases.refunded': '已退款',
   'mobile.purchases.refunded_note': '支付服务商已退款{\$amount}。',
-  'mobile.purchases.registration_number': '登记编号{\$number}',
+  'mobile.purchases.registration_number': '登记编号{\$registration_number}',
   'mobile.purchases.rental': '租阅',
   'mobile.purchases.revoked_note': '此购买已无法用于阅读。如需再次阅读，请重新购买，或使用可阅读的阅读券或订阅。',
   'mobile.purchases.series_bundle_title': '剩余的{\$count :integer}章',
@@ -9595,7 +9610,7 @@ const _zhHansSources = <String, String>{
   'mobile.ranking.load_failed': '无法显示排行榜。请重试。',
   'mobile.ranking.period_daily': '日榜',
   'mobile.ranking.period_weekly': '周榜',
-  'mobile.ranking.rank_position': '第{\$rank}名',
+  'mobile.ranking.rank_position': '第{\$rank :integer}名',
   'mobile.ranking.title': '排行榜',
   'mobile.ranking.title_genre': '{\$genre}排行榜',
   'mobile.reading_history.account_description': '查看您正在阅读和已读完的章节，无论在哪里阅读。',
@@ -9840,7 +9855,7 @@ const _zhHansSources = <String, String>{
   'mobile.viewer.capture_notice.body_unnamed': '本页面仅限个人使用。',
   'mobile.viewer.capture_notice.dismiss': '关闭',
   'mobile.viewer.creator_access': '您作为作者可以阅读本章',
-  'mobile.viewer.end.next_free_episode': '免费阅读第{\$number}章',
+  'mobile.viewer.end.next_free_episode': '免费阅读第{\$number :integer}章',
   'mobile.viewer.end.up_next': '接下来',
   'mobile.viewer.end.up_to_date_description': '《{\$title}》还没有下一章。',
   'mobile.viewer.end.up_to_date_title': '已看到最新一章',
@@ -9851,14 +9866,15 @@ const _zhHansSources = <String, String>{
   'mobile.viewer.locked_sold_on_web_signed_out': '本章在网站上销售。如果您已经购买，请登录。',
   'mobile.viewer.locked_title': '本章为付费内容',
   'mobile.viewer.next_episode': '下一章',
-  'mobile.viewer.next_free_episode': '免费阅读第{\$number}章',
+  'mobile.viewer.next_free_episode': '免费阅读第{\$number :integer}章',
   'mobile.viewer.next_page': '下一页',
   'mobile.viewer.no_pages': '本章还没有页面。',
   'mobile.viewer.not_found': '找不到章节（{\$id}）',
   'mobile.viewer.offline_not_saved': '您当前处于离线状态，只能阅读已保存到此设备的章节。',
   'mobile.viewer.page_failed': '网络错误或服务器暂时出现问题，导致本页无法加载。请重新加载。',
-  'mobile.viewer.page_status': '{\$page} / {\$total}',
-  'mobile.viewer.page_status_range': '{\$first}–{\$last} / {\$total}',
+  'mobile.viewer.page_status': '{\$page :integer} / {\$total :integer}',
+  'mobile.viewer.page_status_range':
+      '{\$first :integer}–{\$last :integer} / {\$total :integer}',
   'mobile.viewer.preview_ended_title': '试读到此结束',
   'mobile.viewer.previous_episode': '上一章',
   'mobile.viewer.previous_page': '上一页',
@@ -9869,7 +9885,7 @@ const _zhHansSources = <String, String>{
   'mobile.viewer.reaction.reader_credited': '您无法对自己作为作者的章节进行反馈。',
   'mobile.viewer.reaction.reader_is_staff':
       '您拥有工作人员角色期间无法对章节进行反馈，工作人员的阅读不计入读者看到的评价。',
-  'mobile.viewer.reaction.score': '反馈 ({\$score}/5)',
+  'mobile.viewer.reaction.score': '反馈 ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': '登录后反馈',
   'mobile.viewer.reaction.submitting': '正在反馈…',
   'mobile.viewer.reload': '重新加载',
@@ -10028,7 +10044,7 @@ const _zhHantSources = <String, String>{
   'mobile.announcements.open_link': '開啟連結',
   'mobile.announcements.title': '公告',
   'mobile.announcements.unread': '未讀',
-  'mobile.announcements.unread_shown': '已顯示的公告中有{\$count}則未讀',
+  'mobile.announcements.unread_shown': '已顯示的公告中有{\$count :integer}則未讀',
   'mobile.app_update.description': '此版本的應用程式已無法使用。請從安裝應用程式的商店更新至最新版本。',
   'mobile.app_update.downloads': '已下載的章節會保留在此裝置上，仍可離線閱讀。',
   'mobile.app_update.open_store': '開啟商店',
@@ -10057,7 +10073,8 @@ const _zhHantSources = <String, String>{
   'mobile.auth.verification_sent': '我們已寄出確認郵件。請開啟郵件中的連結完成註冊。',
   'mobile.catalog.all_series_heading': '全部系列',
   'mobile.catalog.campaign_banner': '活動橫幅',
-  'mobile.catalog.campaign_banner_position': '活動橫幅（第{\$position}個，共{\$count}個）',
+  'mobile.catalog.campaign_banner_position':
+      '活動橫幅（第{\$position :integer}個，共{\$count :integer}個）',
   'mobile.catalog.continue_failed': '無法顯示您正在閱讀的作品。',
   'mobile.catalog.continue_heading': '繼續閱讀',
   'mobile.catalog.creators_failed': '無法顯示推薦作者。請重試。',
@@ -10155,7 +10172,7 @@ const _zhHantSources = <String, String>{
   'mobile.comments.body_label': '您的留言',
   'mobile.comments.body_placeholder': '分享您對這一章的感想',
   'mobile.comments.body_required': '請先輸入內容再發表。',
-  'mobile.comments.body_too_long': '留言最多{\$max}個字元。',
+  'mobile.comments.body_too_long': '留言最多{\$max :integer}個字元。',
   'mobile.comments.creator_badge': '作者',
   'mobile.comments.delete': '刪除',
   'mobile.comments.delete_aria': '刪除您在{\$date}發表的留言',
@@ -10182,7 +10199,7 @@ const _zhHantSources = <String, String>{
   'mobile.comments.report_failed': '無法送出檢舉。請稍後再試。',
   'mobile.comments.report_note_label': '補充說明',
   'mobile.comments.report_note_placeholder': '選填。請描述這則留言有什麼問題。',
-  'mobile.comments.report_note_too_long': '補充說明最多{\$max}個字元。',
+  'mobile.comments.report_note_too_long': '補充說明最多{\$max :integer}個字元。',
   'mobile.comments.report_reason_abuse': '辱罵或騷擾',
   'mobile.comments.report_reason_label': '您檢舉這則留言的原因是什麼？',
   'mobile.comments.report_reason_other': '其他原因',
@@ -10201,16 +10218,16 @@ const _zhHantSources = <String, String>{
   'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': '免費',
   'mobile.common.free_until': '免費至{\$date}',
-  'mobile.common.list_end': '{\$first}和{\$rest}',
-  'mobile.common.list_middle': '{\$first}、{\$rest}',
-  'mobile.common.list_start': '{\$first}、{\$rest}',
-  'mobile.common.list_two': '{\$first}和{\$rest}',
+  'mobile.common.list_end': '{\$item}和{\$rest}',
+  'mobile.common.list_middle': '{\$item}、{\$rest}',
+  'mobile.common.list_start': '{\$item}、{\$rest}',
+  'mobile.common.list_two': '{\$item}和{\$rest}',
   'mobile.common.more_series_failed': '無法顯示更多系列。請重試。',
   'mobile.common.open_link_failed': '無法開啟連結。',
   'mobile.common.price_tax_included': '{\$price}含稅',
   'mobile.common.regular_price': '原價{\$price}',
   'mobile.common.retry': '重試',
-  'mobile.common.series_count': '已發布{\$count}部系列',
+  'mobile.common.series_count': '已發布{\$count :integer}部系列',
   'mobile.common.sign_in': '登入',
   'mobile.confirm_email.changed': '您的電子郵件地址已變更。',
   'mobile.confirm_email.confirming': '正在確認電子郵件地址的變更…',
@@ -10233,7 +10250,7 @@ const _zhHantSources = <String, String>{
   'mobile.confirm_password.title': '設定新密碼',
   'mobile.contact.body_label': '留言內容',
   'mobile.contact.body_required': '請輸入留言內容。',
-  'mobile.contact.body_too_long': '留言內容不能超過{\$max}個字元。',
+  'mobile.contact.body_too_long': '留言內容不能超過{\$max :integer}個字元。',
   'mobile.contact.description': '向本網站的營運者傳送訊息。回覆會寄到您填寫的電子郵件地址。',
   'mobile.contact.done': '完成',
   'mobile.contact.email_help': '回覆會寄到這個地址。',
@@ -10248,7 +10265,7 @@ const _zhHantSources = <String, String>{
   'mobile.contact.sent_reference_help': '再次就這則訊息聯絡本網站時，請提供此編號。',
   'mobile.contact.sent_reference_label': '諮詢編號',
   'mobile.contact.subject_label': '主旨（選填）',
-  'mobile.contact.subject_too_long': '主旨不能超過{\$max}個字元。',
+  'mobile.contact.subject_too_long': '主旨不能超過{\$max :integer}個字元。',
   'mobile.contact.submit': '傳送',
   'mobile.contact.submit_duplicate': '您剛剛已傳送過這則訊息。相同的內容需過一段時間才能再次傳送。',
   'mobile.contact.submit_failed': '無法傳送您的訊息。請再試一次。',
@@ -10370,7 +10387,7 @@ const _zhHantSources = <String, String>{
   'mobile.downloads.readable_until': '可離線閱讀至{\$date}',
   'mobile.downloads.saved_at': '{\$date}儲存 · {\$size}',
   'mobile.downloads.title': '下載',
-  'mobile.downloads.usage': '已使用{\$used}，共{\$limit}',
+  'mobile.downloads.usage': '已使用{\$used}，共{\$capacity}',
   'mobile.edit_name.failed': '無法更新您的個人資料。請重試。',
   'mobile.edit_name.label': '顯示名稱',
   'mobile.edit_name.save': '儲存',
@@ -10450,7 +10467,7 @@ const _zhHantSources = <String, String>{
   'mobile.navigation.home': '首頁',
   'mobile.navigation.library': '書架',
   'mobile.navigation.notifications': '通知',
-  'mobile.navigation.notifications_unread': '通知，{\$count}則未讀',
+  'mobile.navigation.notifications_unread': '通知，{\$count :integer}則未讀',
   'mobile.navigation.search': '搜尋',
   'mobile.not_found.message': '「{\$uri}」不存在。',
   'mobile.not_found.title': '找不到頁面',
@@ -10491,7 +10508,7 @@ const _zhHantSources = <String, String>{
   'mobile.notifications.unknown_description': '沒有更多詳細資訊。',
   'mobile.notifications.unknown_title': '通知',
   'mobile.notifications.unread': '未讀',
-  'mobile.notifications.unread_count': '{\$count}則未讀',
+  'mobile.notifications.unread_count': '{\$count :integer}則未讀',
   'mobile.pages.body_empty': '此頁面還沒有內容。',
   'mobile.pages.fallback_notice': '此頁面沒有以你所使用的語言發布的版本，因此以{\$language}顯示。',
   'mobile.pages.list_empty': '本網站尚未發布任何頁面。',
@@ -10612,7 +10629,7 @@ const _zhHantSources = <String, String>{
   'mobile.purchases.refund_requested_note': '已申請退款{\$amount}。支付服務商確認退款後即完成。',
   'mobile.purchases.refunded': '已退款',
   'mobile.purchases.refunded_note': '支付服務商已退款{\$amount}。',
-  'mobile.purchases.registration_number': '登記編號{\$number}',
+  'mobile.purchases.registration_number': '登記編號{\$registration_number}',
   'mobile.purchases.rental': '租閱',
   'mobile.purchases.revoked_note': '此購買已無法用於閱讀。如需再次閱讀，請重新購買，或使用可閱讀的閱讀券或訂閱。',
   'mobile.purchases.series_bundle_title': '剩餘的{\$count :integer}章',
@@ -10631,7 +10648,7 @@ const _zhHantSources = <String, String>{
   'mobile.ranking.load_failed': '無法顯示排行榜。請重試。',
   'mobile.ranking.period_daily': '日榜',
   'mobile.ranking.period_weekly': '週榜',
-  'mobile.ranking.rank_position': '第{\$rank}名',
+  'mobile.ranking.rank_position': '第{\$rank :integer}名',
   'mobile.ranking.title': '排行榜',
   'mobile.ranking.title_genre': '{\$genre}排行榜',
   'mobile.reading_history.account_description': '查看您正在閱讀和已讀完的章節，無論在哪裡閱讀。',
@@ -10876,7 +10893,7 @@ const _zhHantSources = <String, String>{
   'mobile.viewer.capture_notice.body_unnamed': '本頁面僅限個人使用。',
   'mobile.viewer.capture_notice.dismiss': '關閉',
   'mobile.viewer.creator_access': '您作為作者可以閱讀本章',
-  'mobile.viewer.end.next_free_episode': '免費閱讀第{\$number}章',
+  'mobile.viewer.end.next_free_episode': '免費閱讀第{\$number :integer}章',
   'mobile.viewer.end.up_next': '接下來',
   'mobile.viewer.end.up_to_date_description': '《{\$title}》還沒有下一章。',
   'mobile.viewer.end.up_to_date_title': '已看到最新一章',
@@ -10887,14 +10904,15 @@ const _zhHantSources = <String, String>{
   'mobile.viewer.locked_sold_on_web_signed_out': '本章在網站上販售。如果您已經購買，請登入。',
   'mobile.viewer.locked_title': '本章為付費內容',
   'mobile.viewer.next_episode': '下一章',
-  'mobile.viewer.next_free_episode': '免費閱讀第{\$number}章',
+  'mobile.viewer.next_free_episode': '免費閱讀第{\$number :integer}章',
   'mobile.viewer.next_page': '下一頁',
   'mobile.viewer.no_pages': '本章還沒有頁面。',
   'mobile.viewer.not_found': '找不到章節（{\$id}）',
   'mobile.viewer.offline_not_saved': '您目前處於離線狀態，只能閱讀已儲存到此裝置的章節。',
   'mobile.viewer.page_failed': '網路錯誤或伺服器暫時發生問題，導致本頁無法載入。請重新載入。',
-  'mobile.viewer.page_status': '{\$page} / {\$total}',
-  'mobile.viewer.page_status_range': '{\$first}–{\$last} / {\$total}',
+  'mobile.viewer.page_status': '{\$page :integer} / {\$total :integer}',
+  'mobile.viewer.page_status_range':
+      '{\$first :integer}–{\$last :integer} / {\$total :integer}',
   'mobile.viewer.preview_ended_title': '試讀到此結束',
   'mobile.viewer.previous_episode': '上一章',
   'mobile.viewer.previous_page': '上一頁',
@@ -10905,7 +10923,7 @@ const _zhHantSources = <String, String>{
   'mobile.viewer.reaction.reader_credited': '您無法回應自己作為作者的章節。',
   'mobile.viewer.reaction.reader_is_staff':
       '您擁有工作人員角色期間無法回應章節，工作人員的閱讀不計入讀者看到的評價。',
-  'mobile.viewer.reaction.score': '回應 ({\$score}/5)',
+  'mobile.viewer.reaction.score': '回應 ({\$score :integer}/5)',
   'mobile.viewer.reaction.sign_in': '登入後即可回應',
   'mobile.viewer.reaction.submitting': '正在回應…',
   'mobile.viewer.reload': '重新載入',
