@@ -412,16 +412,9 @@ func (s *apiServer) ListCoinTransactions(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultCoinTransactionPageSize, maxCoinTransactionPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	rows, err := s.coinTransactionPage(ctx, tenant.ID, user.ID, surface, readerLocale, keys, cursor.Direction, limit+1)
@@ -439,21 +432,9 @@ func (s *apiServer) ListCoinTransactions(
 	}
 
 	res := &publirav1.ListCoinTransactionsResponse{Transactions: items, CoinName: offer.name}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].createdAt, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row coinTransactionPageRow) (time.Time, uuid.UUID) {
+		return row.createdAt, row.id
+	})
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return noStorePrivateResponse(ctx, res), nil
 }

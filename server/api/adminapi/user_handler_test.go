@@ -328,7 +328,7 @@ func TestListTenantUsersRejectsAnotherQueryToken(t *testing.T) {
 			req.Query = tt.query
 			req.Token = tt.token
 			_, err := client.ListTenantUsers(testutil.WithBearer(context.Background(), sessionToken), req)
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListTenantUsers error = %v, want invalid_argument for another filter", err)
 			}
 			assertExpectations(t, mock)

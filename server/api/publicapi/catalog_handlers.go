@@ -20,7 +20,6 @@ import (
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/publishedseries"
-	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
@@ -29,8 +28,6 @@ const (
 	maxSeriesPageSize     = int32(100)
 	defaultLabelPageSize  = int32(20)
 	maxLabelPageSize      = int32(100)
-	seriesInclusiveKey    = "inclusive"
-	labelInclusiveKey     = "inclusive"
 )
 
 var seriesOrders = map[publirav1.SeriesOrder]publishedseries.Order{
@@ -175,7 +172,7 @@ func encodeSeriesRecoveryToken(direction pagination.Direction, order publishedse
 	default:
 		sortValue = keys.publishedAt.Time.UTC().Format(time.RFC3339Nano)
 	}
-	return pagination.Encode(direction, publishedseries.ListKeyIn(order, filters, locale), sortValue, keys.id.UUID.String(), seriesInclusiveKey)
+	return pagination.Encode(direction, publishedseries.ListKeyIn(order, filters, locale), sortValue, keys.id.UUID.String(), pagination.InclusiveKey)
 }
 
 // decodeSeriesCursorKeys reads a token into the keyset the query compares
@@ -183,39 +180,26 @@ func encodeSeriesRecoveryToken(direction pagination.Direction, order publishedse
 // order in another locale, is rejected rather than reinterpreted: its keys
 // point into a page that does not exist in the requested list.
 func decodeSeriesCursorKeys(cursor pagination.Cursor, order publishedseries.Order, filters publishedseries.Filter, locale string) (seriesCursorKeys, error) {
-	invalid := connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	if len(cursor.Keys) != 3 && len(cursor.Keys) != 4 {
-		return seriesCursorKeys{}, invalid
-	}
-	inclusive := len(cursor.Keys) == 4
-	if inclusive && cursor.Keys[3] != seriesInclusiveKey {
-		return seriesCursorKeys{}, invalid
-	}
-	if cursor.Keys[0] != publishedseries.ListKeyIn(order, filters, locale) {
-		return seriesCursorKeys{}, connect.NewError(connect.CodeInvalidArgument, "token was issued for another order or filter")
-	}
-
-	seriesID, err := uuid.Parse(cursor.Keys[2])
+	cursor, err := cursor.Unbind(publishedseries.ListKeyIn(order, filters, locale))
 	if err != nil {
-		return seriesCursorKeys{}, invalid
-	}
-	keys := seriesCursorKeys{id: uuid.NullUUID{UUID: seriesID, Valid: true}, inclusive: inclusive}
-
-	if order.Column == publishedseries.ColumnTitle {
-		keys.title = sql.NullString{String: cursor.Keys[1], Valid: true}
-		return keys, nil
+		return seriesCursorKeys{}, err
 	}
 
-	at, err := time.Parse(time.RFC3339Nano, cursor.Keys[1])
+	var keys seriesCursorKeys
+	reader := cursor.Reader()
+	switch order.Column {
+	case publishedseries.ColumnTitle:
+		keys.title = sql.NullString{String: reader.Text(), Valid: true}
+	case publishedseries.ColumnLatestEpisodeAt:
+		keys.latestEpisodeAt = sql.NullTime{Time: reader.Time(), Valid: true}
+	default:
+		keys.publishedAt = sql.NullTime{Time: reader.Time(), Valid: true}
+	}
+	keys.id = uuid.NullUUID{UUID: reader.UUID(), Valid: true}
+	keys.inclusive, err = reader.EndInclusive()
 	if err != nil {
-		return seriesCursorKeys{}, invalid
+		return seriesCursorKeys{}, err
 	}
-	if order.Column == publishedseries.ColumnLatestEpisodeAt {
-		keys.latestEpisodeAt = sql.NullTime{Time: at.UTC(), Valid: true}
-		return keys, nil
-	}
-	keys.publishedAt = sql.NullTime{Time: at.UTC(), Valid: true}
-
 	return keys, nil
 }
 
@@ -670,18 +654,11 @@ func (s *apiServer) ListPublishedLabels(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultLabelPageSize, maxLabelPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	hasPublishedSeries := req.HasPublishedSeries
 	listKey := labelListKey(hasPublishedSeries)
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	rows, err := s.labelPage(ctx, tenant.ID, surface, hasPublishedSeries, keys, cursor.Direction, limit+1)
@@ -706,23 +683,9 @@ func (s *apiServer) ListPublishedLabels(
 	}
 
 	res := &publirav1.ListPublishedLabelsResponse{Labels: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row dbmodels.ListPublishedLabelsDescRow) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 
 	return res, nil
@@ -763,16 +726,11 @@ func (s *apiServer) ListPublishedSeries(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultSeriesPageSize, maxSeriesPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, func(cursor pagination.Cursor) (seriesCursorKeys, error) {
+		return decodeSeriesCursorKeys(cursor, order, filters, readerLocale)
+	})
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys seriesCursorKeys
-	if !cursor.IsZero() {
-		keys, err = decodeSeriesCursorKeys(cursor, order, filters, readerLocale)
-		if err != nil {
-			return nil, err
-		}
+		return nil, err
 	}
 	// Walking back through the list runs against the sort order.
 	descending := order.Descending != (cursor.Direction == pagination.Backward)
@@ -798,24 +756,14 @@ func (s *apiServer) ListPublishedSeries(
 	}
 
 	res := &publirav1.ListPublishedSeriesResponse{Series: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			first := rows[0]
-			res.PreviousToken = encodeSeriesCursor(pagination.Backward, order, filters, readerLocale, seriesBoundary{row: first, latestEpisodeAt: latestEpisodeAtByID[first.ID]})
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = encodeSeriesCursor(pagination.Forward, order, filters, readerLocale, seriesBoundary{row: last, latestEpisodeAt: latestEpisodeAtByID[last.ID]})
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		res.PreviousToken = encodeSeriesRecoveryToken(pagination.Backward, order, filters, readerLocale, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		res.NextToken = encodeSeriesRecoveryToken(pagination.Forward, order, filters, readerLocale, keys)
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListActiveSeriesByIDsRow) string {
+			return encodeSeriesCursor(direction, order, filters, readerLocale, seriesBoundary{row: row, latestEpisodeAt: latestEpisodeAtByID[row.ID]})
+		},
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
+			return encodeSeriesRecoveryToken(direction, order, filters, readerLocale, keys)
+		}),
+	)
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return res, nil
 }

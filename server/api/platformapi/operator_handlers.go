@@ -22,6 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/publicid"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
@@ -205,16 +206,9 @@ func (s *platformServer) ListOperators(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultOperatorListLimit, maxOperatorListLimit)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	rows, err := s.operatorPage(ctx, keys, cursor.Direction, limit+1)
@@ -229,21 +223,9 @@ func (s *platformServer) ListOperators(
 	for index, row := range rows {
 		resp.Operators[index] = listOperatorRowToProto(row)
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			resp.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			resp.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		resp.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		resp.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	resp.PreviousToken, resp.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row operatorPageRow) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 	return resp, nil
 }
 

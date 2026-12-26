@@ -304,7 +304,7 @@ func TestListAuditLogsRejectsAnotherFiltersToken(t *testing.T) {
 				Action:      tt.action,
 				Token:       tt.token,
 			})
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListAuditLogs error = %v, want invalid_argument for another filter", err)
 			}
 			assertIntegrationExpectations(t, mock)

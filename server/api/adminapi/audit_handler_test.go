@@ -432,7 +432,7 @@ func TestListAuditLogsRejectsAnotherFiltersToken(t *testing.T) {
 			req.CreatedTo = tt.createdTo
 			req.Token = tt.token
 			_, err := client.ListAuditLogs(testutil.WithBearer(context.Background(), sessionToken), req)
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListAuditLogs error = %v, want invalid_argument for another filter", err)
 			}
 			assertExpectations(t, mock)

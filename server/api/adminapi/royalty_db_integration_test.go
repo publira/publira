@@ -667,7 +667,7 @@ func TestDBAdminRoyaltyStatementsPage(t *testing.T) {
 
 	// A line token names the statement it was issued for.
 	_, err := client.GetRoyaltyStatement(testutil.WithBearer(ctx, f.admin.token()), &publiraadminv1.GetRoyaltyStatementRequest{Tenant: f.admin.tenantContext(), Period: "2026-06", Token: page.NextToken})
-	if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+	if err == nil || err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("line token of another period error = %v, want it refused as another filter's", err)
 	}
 }

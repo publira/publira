@@ -307,7 +307,7 @@ func TestDBAdminAudienceBySeriesRanksAndPages(t *testing.T) {
 	moved := req(first.NextToken)
 	moved.EndDate = "2026-01-13"
 	moved.Tenant = f.admin.tenantContext()
-	if _, err := env.engagementClient().GetAudienceStats(testutil.WithBearer(context.Background(), f.admin.token()), moved); err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+	if _, err := env.engagementClient().GetAudienceStats(testutil.WithBearer(context.Background(), f.admin.token()), moved); err == nil || err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("a token used for another period: error = %v, want it refused as another filter's", err)
 	}
 }

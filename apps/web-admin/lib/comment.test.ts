@@ -201,10 +201,7 @@ describe("comment lib", () => {
 
   it("says when the server refuses the page token the request carried", async () => {
     mockListComments.mockRejectedValue(
-      new ConnectError(
-        "token was issued for another filter",
-        Code.InvalidArgument
-      )
+      new ConnectError("token is invalid", Code.InvalidArgument)
     );
 
     const { listComments } = await import("./comment");

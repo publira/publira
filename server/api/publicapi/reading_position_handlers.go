@@ -234,16 +234,9 @@ func (s *apiServer) ListMyRecentSeries(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultRecentSeriesPageSize, maxRecentSeriesPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -279,24 +272,9 @@ func (s *apiServer) ListMyRecentSeries(
 	}
 
 	res := &publirav1.ListMyRecentSeriesResponse{Series: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			first := rows[0]
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, first.LastActivityAt, first.SeriesID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.LastActivityAt, last.SeriesID)
-		}
-	// An empty page means the boundary row moved. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.ListMyRecentSeriesDescRow) (time.Time, uuid.UUID) {
+		return row.LastActivityAt, row.SeriesID
+	})
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 
 	return noStorePrivateResponse(ctx, res), nil

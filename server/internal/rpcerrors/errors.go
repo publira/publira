@@ -443,12 +443,10 @@ func NewErrorInfoErrorWithMetadata(code connect.Code, err error, reason string, 
 	})
 }
 
-// NewPageTokenError maps a pagination decoding error to invalid_argument
-// without echoing the token back.
-func NewPageTokenError(err error) *connect.Error {
-	if errors.Is(err, pagination.ErrListMismatch) {
-		return connect.NewError(connect.CodeInvalidArgument, "token was issued for another filter")
-	}
+// NewPageTokenError answers a page token that is refused, whatever the reason:
+// it is malformed, or was issued for another order, filter, query, or surface.
+// Naming the reason would tell the caller what a token carries.
+func NewPageTokenError() *connect.Error {
 	return connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 }
 
@@ -459,14 +457,14 @@ func DecodePageToken[K any](token string, decode func(pagination.Cursor) (K, err
 	var none K
 	cursor, err := pagination.Decode(token)
 	if err != nil {
-		return pagination.Cursor{}, none, NewPageTokenError(err)
+		return pagination.Cursor{}, none, NewPageTokenError()
 	}
 	if cursor.IsZero() {
 		return cursor, none, nil
 	}
 	keys, err := decode(cursor)
 	if err != nil {
-		return pagination.Cursor{}, none, NewPageTokenError(err)
+		return pagination.Cursor{}, none, NewPageTokenError()
 	}
 	return cursor, keys, nil
 }

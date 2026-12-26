@@ -210,10 +210,7 @@ describe("listAccessTickets", () => {
 
   it("says when the server refuses the page token the request carried", async () => {
     mockListAccessTickets.mockRejectedValue(
-      new ConnectError(
-        "token was issued for another filter",
-        Code.InvalidArgument
-      )
+      new ConnectError("token is invalid", Code.InvalidArgument)
     );
 
     const { listAccessTickets } = await import("./access-ticket");

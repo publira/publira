@@ -206,7 +206,7 @@ func TestListMyRecommendedSeriesRecoversOnceFromAnEmptyPage(t *testing.T) {
 		"1", "8", "3",
 		publishedAt.UTC().Format(time.RFC3339Nano),
 		boundary.id.String(),
-		seriesInclusiveKey,
+		pagination.InclusiveKey,
 	)
 	bindRecommendedOrderTokens(readerRecommendedOrderKey, &recovery)
 	if want := onWeb(recovery); resp.PreviousToken != want {

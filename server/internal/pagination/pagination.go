@@ -35,7 +35,6 @@ const (
 
 	tokenVersion = "v1"
 	separator    = "|"
-	inclusiveKey = "inclusive"
 )
 
 // ErrInvalidToken is returned for a token that was not produced by Encode.
@@ -91,7 +90,7 @@ func EncodeTimeUUID(direction Direction, at time.Time, id uuid.UUID) string {
 
 // EncodeTimeUUIDRecovery builds a token that includes its boundary row once.
 func EncodeTimeUUIDRecovery(direction Direction, at time.Time, id uuid.UUID) string {
-	return Encode(direction, at.UTC().Format(time.RFC3339Nano), id.String(), inclusiveKey)
+	return Encode(direction, at.UTC().Format(time.RFC3339Nano), id.String(), InclusiveKey)
 }
 
 // Decode parses a token. An empty token is the first page, not an error.
@@ -136,7 +135,7 @@ func DecodeTimeUUID(cursor Cursor) (TimeUUIDKeys, error) {
 	}
 
 	inclusive := len(cursor.Keys) == 3
-	if inclusive && cursor.Keys[2] != inclusiveKey {
+	if inclusive && cursor.Keys[2] != InclusiveKey {
 		return TimeUUIDKeys{}, ErrInvalidToken
 	}
 
@@ -164,7 +163,7 @@ func EncodeCountUUID(direction Direction, count int64, id uuid.UUID) string {
 
 // EncodeCountUUIDRecovery builds a token that includes its boundary row once.
 func EncodeCountUUIDRecovery(direction Direction, count int64, id uuid.UUID) string {
-	return Encode(direction, strconv.FormatInt(count, 10), id.String(), inclusiveKey)
+	return Encode(direction, strconv.FormatInt(count, 10), id.String(), InclusiveKey)
 }
 
 // DecodeCountUUID parses the keys of an (int64, uuid.UUID) cursor. Both regular
@@ -187,7 +186,7 @@ func decodeCountUUID(cursor Cursor, bitSize int) (CountUUIDKeys, error) {
 	}
 
 	inclusive := len(cursor.Keys) == 3
-	if inclusive && cursor.Keys[2] != inclusiveKey {
+	if inclusive && cursor.Keys[2] != InclusiveKey {
 		return CountUUIDKeys{}, ErrInvalidToken
 	}
 

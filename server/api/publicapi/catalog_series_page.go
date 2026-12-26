@@ -3,10 +3,10 @@ package publicapi
 import (
 	"context"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -41,16 +41,11 @@ func (s *apiServer) titleOrderedSeriesPage(
 ) ([]*publirattypesv1.Series, string, string, error) {
 	order := seriesOrders[publirav1.SeriesOrder_SERIES_ORDER_TITLE_ASC]
 	limit := pagination.NormalizeLimit(requestedLimit, defaultSeriesPageSize, maxSeriesPageSize)
-	cursor, err := decodeSurfaceToken(token, surface)
+	cursor, keys, err := decodeSurfacePageToken(token, surface, func(cursor pagination.Cursor) (seriesCursorKeys, error) {
+		return decodeSeriesCursorKeys(cursor, order, publishedseries.Filter{}, locale)
+	})
 	if err != nil {
-		return nil, "", "", connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys seriesCursorKeys
-	if !cursor.IsZero() {
-		keys, err = decodeSeriesCursorKeys(cursor, order, publishedseries.Filter{}, locale)
-		if err != nil {
-			return nil, "", "", err
-		}
+		return nil, "", "", err
 	}
 	descending := cursor.Direction == pagination.Backward
 	ids, err := list.pageIDs(ctx, descending, keys, limit+1)
@@ -67,21 +62,14 @@ func (s *apiServer) titleOrderedSeriesPage(
 		return nil, "", "", err
 	}
 
-	var previousToken, nextToken string
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			previousToken = encodeSeriesCursor(pagination.Backward, order, publishedseries.Filter{}, locale, seriesBoundary{row: rows[0]})
-		}
-		if hasNext {
-			nextToken = encodeSeriesCursor(pagination.Forward, order, publishedseries.Filter{}, locale, seriesBoundary{row: rows[len(rows)-1]})
-		}
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		previousToken = encodeSeriesRecoveryToken(pagination.Backward, order, publishedseries.Filter{}, locale, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		nextToken = encodeSeriesRecoveryToken(pagination.Forward, order, publishedseries.Filter{}, locale, keys)
-	}
+	previousToken, nextToken := pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListActiveSeriesByIDsRow) string {
+			return encodeSeriesCursor(direction, order, publishedseries.Filter{}, locale, seriesBoundary{row: row})
+		},
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
+			return encodeSeriesRecoveryToken(direction, order, publishedseries.Filter{}, locale, keys)
+		}),
+	)
 	bindSurfaceTokens(surface, &previousToken, &nextToken)
 	return items, previousToken, nextToken, nil
 }

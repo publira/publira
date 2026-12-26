@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
-	"strings"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -20,6 +19,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
@@ -330,7 +330,7 @@ func encodeRankedSeriesRecoveryToken(
 		keys.snapshotID.UUID.String(),
 		strconv.FormatInt(int64(keys.rank.Int32), 10),
 		keys.id.UUID.String(),
-		seriesInclusiveKey,
+		pagination.InclusiveKey,
 	)
 }
 
@@ -344,39 +344,22 @@ type rankedSeriesCursorKeys struct {
 }
 
 func decodeRankedSeriesCursorKeys(cursor pagination.Cursor, leaderboard rankingLeaderboard) (rankedSeriesCursorKeys, error) {
-	invalid := connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	if len(cursor.Keys) != 5 && len(cursor.Keys) != 6 {
-		return rankedSeriesCursorKeys{}, invalid
-	}
-	inclusive := len(cursor.Keys) == 6
-	if inclusive && cursor.Keys[5] != seriesInclusiveKey {
-		return rankedSeriesCursorKeys{}, invalid
-	}
-	if cursor.Keys[0] != leaderboard.listKey() {
-		if rankingKey, _, _ := strings.Cut(cursor.Keys[0], "+"); rankingKey == leaderboard.rankingKey {
-			return rankedSeriesCursorKeys{}, connect.NewError(connect.CodeInvalidArgument, "token was issued for another genre")
-		}
-		return rankedSeriesCursorKeys{}, connect.NewError(connect.CodeInvalidArgument, "token was issued for another period")
-	}
-	if cursor.Keys[1] != leaderboard.ageRating {
-		return rankedSeriesCursorKeys{}, connect.NewError(connect.CodeInvalidArgument, "token was issued for another age rating")
-	}
-	snapshotID, err := uuid.Parse(cursor.Keys[2])
+	cursor, err := cursor.Unbind(leaderboard.listKey(), leaderboard.ageRating)
 	if err != nil {
-		return rankedSeriesCursorKeys{}, invalid
+		return rankedSeriesCursorKeys{}, err
 	}
-	rank, err := strconv.ParseInt(cursor.Keys[3], 10, 32)
+	reader := cursor.Reader()
+	snapshotID := reader.UUID()
+	rank := reader.Int32()
+	id := reader.UUID()
+	inclusive, err := reader.EndInclusive()
 	if err != nil {
-		return rankedSeriesCursorKeys{}, invalid
-	}
-	id, err := uuid.Parse(cursor.Keys[4])
-	if err != nil {
-		return rankedSeriesCursorKeys{}, invalid
+		return rankedSeriesCursorKeys{}, err
 	}
 	return rankedSeriesCursorKeys{
 		id:         uuid.NullUUID{UUID: id, Valid: true},
 		inclusive:  inclusive,
-		rank:       sql.NullInt32{Int32: int32(rank), Valid: true},
+		rank:       sql.NullInt32{Int32: rank, Valid: true},
 		snapshotID: uuid.NullUUID{UUID: snapshotID, Valid: true},
 	}, nil
 }
@@ -469,16 +452,11 @@ func (s *apiServer) ListRankedSeries(
 		genrePublicID: req.GenrePublicId,
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultRankedSeriesPageSize, maxRankedSeriesPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, func(cursor pagination.Cursor) (rankedSeriesCursorKeys, error) {
+		return decodeRankedSeriesCursorKeys(cursor, leaderboard)
+	})
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys rankedSeriesCursorKeys
-	if !cursor.IsZero() {
-		keys, err = decodeRankedSeriesCursorKeys(cursor, leaderboard)
-		if err != nil {
-			return nil, err
-		}
+		return nil, err
 	}
 	leaderboard.genreID, err = s.resolveRankingGenre(ctx, tenant.ID, req.GenrePublicId)
 	if err != nil {
@@ -500,7 +478,7 @@ func (s *apiServer) ListRankedSeries(
 
 	snapshots, err := s.rankingSnapshotsForPage(ctx, tenant.ID, leaderboard, keys.snapshotID)
 	if errors.Is(err, errRankingSnapshotUnavailable) {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is no longer valid")
+		return nil, rpcerrors.NewPageTokenError()
 	}
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read the ranking snapshot", err, "tenant_id", tenant.ID.String())
@@ -558,26 +536,14 @@ func (s *apiServer) ListRankedSeries(
 		PeriodStart:  snapshots.current.PeriodStart.Format(time.DateOnly),
 		PeriodEnd:    snapshots.current.PeriodEnd.Format(time.DateOnly),
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			first := rows[0]
-			res.PreviousToken = encodeRankedSeriesCursor(
-				pagination.Backward, leaderboard, snapshots.current.ID, rankByID[first.ID], first.ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = encodeRankedSeriesCursor(
-				pagination.Forward, leaderboard, snapshots.current.ID, rankByID[last.ID], last.ID)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		res.PreviousToken = encodeRankedSeriesRecoveryToken(pagination.Backward, leaderboard, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		res.NextToken = encodeRankedSeriesRecoveryToken(pagination.Forward, leaderboard, keys)
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListActiveSeriesByIDsRow) string {
+			return encodeRankedSeriesCursor(direction, leaderboard, snapshots.current.ID, rankByID[row.ID], row.ID)
+		},
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
+			return encodeRankedSeriesRecoveryToken(direction, leaderboard, keys)
+		}),
+	)
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return respond(res), nil
 }
