@@ -35,5 +35,6 @@ message GetDashboardSummaryResponse {
 }
 
 service PlatformDashboardService {
+  // Minimum role: platform_auditor.
   rpc GetDashboardSummary(GetDashboardSummaryRequest) returns (GetDashboardSummaryResponse) {}
 }

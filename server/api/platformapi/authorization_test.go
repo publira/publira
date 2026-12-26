@@ -73,6 +73,64 @@ func TestEveryPlatformProcedureIsClassified(t *testing.T) {
 	}
 }
 
+// sessionlessProcedures are the platformOpen procedures that a caller without
+// a session may use, each on whatever its own comment in the proto asks for
+// instead. Every other platformOpen procedure acts on the signed-in operator's
+// own account, and its handler checks the session.
+var sessionlessProcedures = []string{
+	publirasplatformv1connect.PlatformAuthServiceLoginProcedure,
+	publirasplatformv1connect.PlatformAuthServiceLogoutProcedure,
+	publirasplatformv1connect.PlatformAuthServiceVerifyMfaProcedure,
+	publirasplatformv1connect.PlatformAuthServiceStartMfaEnrollmentProcedure,
+	publirasplatformv1connect.PlatformAuthServiceConfirmMfaEnrollmentProcedure,
+	publirasplatformv1connect.PlatformAuthServiceRequestPasswordResetProcedure,
+	publirasplatformv1connect.PlatformAuthServiceVerifyPasswordResetTokenProcedure,
+	publirasplatformv1connect.PlatformAuthServiceConfirmPasswordResetProcedure,
+	publirasplatformv1connect.PlatformAuthServiceVerifyEmailChangeTokenProcedure,
+	publirasplatformv1connect.PlatformAuthServiceConfirmEmailChangeProcedure,
+	publirasplatformv1connect.PlatformAuthServiceListSignInProvidersProcedure,
+	publirasplatformv1connect.PlatformAuthServiceLoginWithIdTokenProcedure,
+	publirasplatformv1connect.PlatformAuthServiceSetUpSignInWithIdTokenProcedure,
+	publirasplatformv1connect.PlatformMailEventWebhookServiceProcessPlatformMailEventWebhookProcedure,
+	publirasplatformv1connect.PlatformSetupServiceCheckSetupStatusProcedure,
+	publirasplatformv1connect.PlatformSetupServiceCreateInitialUserProcedure,
+}
+
+// minimumPlatformRole is the weakest operator role procedure admits, as its
+// proto comment names it: "none" for one that needs no session.
+func minimumPlatformRole(procedure string) string {
+	switch platformProcedures[procedure] {
+	case platformWriteRole:
+		method := procedure[strings.LastIndex(procedure, "/")+1:]
+		if _, ok := superAdminRPCs[method]; ok {
+			return auth.RolePlatformSuperAdmin
+		}
+		return auth.RolePlatformOperator
+	case platformOpen:
+		if slices.Contains(sessionlessProcedures, procedure) {
+			return "none"
+		}
+	}
+	return auth.RolePlatformAuditor
+}
+
+// TestEveryPlatformRPCNamesItsMinimumRole holds the last line of every RPC's
+// proto comment to the role the server admits it from.
+func TestEveryPlatformRPCNamesItsMinimumRole(t *testing.T) {
+	t.Parallel()
+
+	for procedure, named := range testutil.RPCCommentTrailers(t, "publira.platform.v1", "Minimum role") {
+		if want := minimumPlatformRole(procedure); named != want {
+			t.Errorf("the proto comment of %s names the minimum role %q, want its last line to be \"Minimum role: %s.\"", procedure, named, want)
+		}
+	}
+	for _, procedure := range sessionlessProcedures {
+		if platformProcedures[procedure] != platformOpen {
+			t.Errorf("%s is listed as needing no session but is not a platformOpen procedure", procedure)
+		}
+	}
+}
+
 // TestPlatformSessionProceduresRefuseACallerWithoutASession calls every
 // procedure that needs a session without one. The mock expects no query, so a
 // handler reached before the refusal fails the case too.
@@ -80,7 +138,7 @@ func TestPlatformSessionProceduresRefuseACallerWithoutASession(t *testing.T) {
 	t.Parallel()
 
 	for procedure, access := range platformProcedures {
-		if access == platformOpen {
+		if access == platformOpen && slices.Contains(sessionlessProcedures, procedure) {
 			continue
 		}
 		t.Run(procedure, func(t *testing.T) {

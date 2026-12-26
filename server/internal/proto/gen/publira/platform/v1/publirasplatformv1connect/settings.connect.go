@@ -55,7 +55,9 @@ type PlatformSettingsServiceClient interface {
 	// not_found while the platform has saved no settings, which is the state it
 	// starts in before the initial setup. A settings row that exists but cannot
 	// be read answers internal.
+	// Minimum role: platform_auditor.
 	GetPlatformSettings(context.Context, *v1.GetPlatformSettingsRequest) (*v1.GetPlatformSettingsResponse, error)
+	// Minimum role: platform_operator.
 	UpdatePlatformSettings(context.Context, *v1.UpdatePlatformSettingsRequest) (*v1.UpdatePlatformSettingsResponse, error)
 }
 
@@ -72,7 +74,9 @@ type PlatformSettingsServiceHandler interface {
 	// not_found while the platform has saved no settings, which is the state it
 	// starts in before the initial setup. A settings row that exists but cannot
 	// be read answers internal.
+	// Minimum role: platform_auditor.
 	GetPlatformSettings(context.Context, *v1.GetPlatformSettingsRequest) (*v1.GetPlatformSettingsResponse, error)
+	// Minimum role: platform_operator.
 	UpdatePlatformSettings(context.Context, *v1.UpdatePlatformSettingsRequest) (*v1.UpdatePlatformSettingsResponse, error)
 }
 

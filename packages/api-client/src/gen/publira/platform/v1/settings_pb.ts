@@ -272,6 +272,7 @@ export const PlatformSettingsService: GenService<{
    * not_found while the platform has saved no settings, which is the state it
    * starts in before the initial setup. A settings row that exists but cannot
    * be read answers internal.
+   * Minimum role: platform_auditor.
    *
    * @generated from rpc publira.platform.v1.PlatformSettingsService.GetPlatformSettings
    */
@@ -281,6 +282,8 @@ export const PlatformSettingsService: GenService<{
     output: typeof GetPlatformSettingsResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformSettingsService.UpdatePlatformSettings
    */
   updatePlatformSettings: {

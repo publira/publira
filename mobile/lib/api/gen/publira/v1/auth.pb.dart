@@ -8772,6 +8772,7 @@ class AuthServiceApi {
   /// account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
   /// whose address has not been confirmed: only the latter is lifted by the
   /// mail RequestEmailVerification sends.
+  /// Authentication: none.
   $async.Future<LoginResponse> login(
           $pb.ClientContext? ctx, LoginRequest request) =>
       _client.invoke<LoginResponse>(
@@ -8780,10 +8781,13 @@ class AuthServiceApi {
   /// Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
   /// suspended is refused with failed_precondition and the ErrorInfo reason
   /// ACCOUNT_SUSPENDED, as Login refuses it.
+  /// Authentication: none.
   $async.Future<LoginWithIdTokenResponse> loginWithIdToken(
           $pb.ClientContext? ctx, LoginWithIdTokenRequest request) =>
       _client.invoke<LoginWithIdTokenResponse>(ctx, 'AuthService',
           'LoginWithIdToken', request, LoginWithIdTokenResponse());
+
+  /// Authentication: required.
   $async.Future<ListMyIdentitiesResponse> listMyIdentities(
           $pb.ClientContext? ctx, ListMyIdentitiesRequest request) =>
       _client.invoke<ListMyIdentitiesResponse>(ctx, 'AuthService',
@@ -8791,14 +8795,19 @@ class AuthServiceApi {
 
   /// resource_exhausted once the reader has spent the allowance
   /// PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
+  /// Authentication: required.
   $async.Future<UnlinkIdentityResponse> unlinkIdentity(
           $pb.ClientContext? ctx, UnlinkIdentityRequest request) =>
       _client.invoke<UnlinkIdentityResponse>(ctx, 'AuthService',
           'UnlinkIdentity', request, UnlinkIdentityResponse());
+
+  /// Authentication: required.
   $async.Future<LinkIdentityResponse> linkIdentity(
           $pb.ClientContext? ctx, LinkIdentityRequest request) =>
       _client.invoke<LinkIdentityResponse>(
           ctx, 'AuthService', 'LinkIdentity', request, LinkIdentityResponse());
+
+  /// Authentication: none.
   $async.Future<BeginPasskeyLoginResponse> beginPasskeyLogin(
           $pb.ClientContext? ctx, BeginPasskeyLoginRequest request) =>
       _client.invoke<BeginPasskeyLoginResponse>(ctx, 'AuthService',
@@ -8806,10 +8815,13 @@ class AuthServiceApi {
 
   /// Signs in with a passkey's assertion. Once it verifies, the account is
   /// refused as Login refuses it, with the same reasons.
+  /// Authentication: none.
   $async.Future<FinishPasskeyLoginResponse> finishPasskeyLogin(
           $pb.ClientContext? ctx, FinishPasskeyLoginRequest request) =>
       _client.invoke<FinishPasskeyLoginResponse>(ctx, 'AuthService',
           'FinishPasskeyLogin', request, FinishPasskeyLoginResponse());
+
+  /// Authentication: required.
   $async.Future<BeginPasskeyRegistrationResponse> beginPasskeyRegistration(
           $pb.ClientContext? ctx, BeginPasskeyRegistrationRequest request) =>
       _client.invoke<BeginPasskeyRegistrationResponse>(
@@ -8818,6 +8830,8 @@ class AuthServiceApi {
           'BeginPasskeyRegistration',
           request,
           BeginPasskeyRegistrationResponse());
+
+  /// Authentication: required.
   $async.Future<FinishPasskeyRegistrationResponse> finishPasskeyRegistration(
           $pb.ClientContext? ctx, FinishPasskeyRegistrationRequest request) =>
       _client.invoke<FinishPasskeyRegistrationResponse>(
@@ -8826,18 +8840,26 @@ class AuthServiceApi {
           'FinishPasskeyRegistration',
           request,
           FinishPasskeyRegistrationResponse());
+
+  /// Authentication: required.
   $async.Future<ListMyPasskeysResponse> listMyPasskeys(
           $pb.ClientContext? ctx, ListMyPasskeysRequest request) =>
       _client.invoke<ListMyPasskeysResponse>(ctx, 'AuthService',
           'ListMyPasskeys', request, ListMyPasskeysResponse());
+
+  /// Authentication: required.
   $async.Future<RenamePasskeyResponse> renamePasskey(
           $pb.ClientContext? ctx, RenamePasskeyRequest request) =>
       _client.invoke<RenamePasskeyResponse>(ctx, 'AuthService', 'RenamePasskey',
           request, RenamePasskeyResponse());
+
+  /// Authentication: required.
   $async.Future<DeletePasskeyResponse> deletePasskey(
           $pb.ClientContext? ctx, DeletePasskeyRequest request) =>
       _client.invoke<DeletePasskeyResponse>(ctx, 'AuthService', 'DeletePasskey',
           request, DeletePasskeyResponse());
+
+  /// Authentication: required.
   $async.Future<BeginPasskeyConfirmationResponse> beginPasskeyConfirmation(
           $pb.ClientContext? ctx, BeginPasskeyConfirmationRequest request) =>
       _client.invoke<BeginPasskeyConfirmationResponse>(
@@ -8849,6 +8871,7 @@ class AuthServiceApi {
 
   /// Settles the second step of a sign-in Login or LoginWithIdToken answered
   /// with an MfaChallenge, for the session.
+  /// Authentication: none.
   $async.Future<VerifyMfaResponse> verifyMfa(
           $pb.ClientContext? ctx, VerifyMfaRequest request) =>
       _client.invoke<VerifyMfaResponse>(
@@ -8857,10 +8880,13 @@ class AuthServiceApi {
   /// The two-step verification of the signed-in reader's account. The
   /// authenticator is the account's, so one set up in the tenant's console is
   /// reported, and changed, here too.
+  /// Authentication: required.
   $async.Future<GetMfaStatusResponse> getMfaStatus(
           $pb.ClientContext? ctx, GetMfaStatusRequest request) =>
       _client.invoke<GetMfaStatusResponse>(
           ctx, 'AuthService', 'GetMfaStatus', request, GetMfaStatusResponse());
+
+  /// Authentication: required.
   $async.Future<StartMfaEnrollmentResponse> startMfaEnrollment(
           $pb.ClientContext? ctx, StartMfaEnrollmentRequest request) =>
       _client.invoke<StartMfaEnrollmentResponse>(ctx, 'AuthService',
@@ -8868,6 +8894,7 @@ class AuthServiceApi {
 
   /// Turns the authenticator StartMfaEnrollment set up on, and answers the
   /// recovery codes that stand in for it.
+  /// Authentication: required.
   $async.Future<ConfirmMfaEnrollmentResponse> confirmMfaEnrollment(
           $pb.ClientContext? ctx, ConfirmMfaEnrollmentRequest request) =>
       _client.invoke<ConfirmMfaEnrollmentResponse>(ctx, 'AuthService',
@@ -8880,6 +8907,7 @@ class AuthServiceApi {
   /// platform requires a second factor of in the tenant's console: the site
   /// sees none of the console's passkeys, so the console takes it off instead,
   /// where it can tell whether another factor stays.
+  /// Authentication: required.
   $async.Future<DisableMfaResponse> disableMfa(
           $pb.ClientContext? ctx, DisableMfaRequest request) =>
       _client.invoke<DisableMfaResponse>(
@@ -8887,6 +8915,7 @@ class AuthServiceApi {
 
   /// Replaces the recovery codes. failed_precondition for an account that holds
   /// no authenticator.
+  /// Authentication: required.
   $async.Future<RegenerateMfaRecoveryCodesResponse> regenerateMfaRecoveryCodes(
           $pb.ClientContext? ctx, RegenerateMfaRecoveryCodesRequest request) =>
       _client.invoke<RegenerateMfaRecoveryCodesResponse>(
@@ -8895,14 +8924,20 @@ class AuthServiceApi {
           'RegenerateMfaRecoveryCodes',
           request,
           RegenerateMfaRecoveryCodesResponse());
+
+  /// Authentication: none.
   $async.Future<CreateUserResponse> createUser(
           $pb.ClientContext? ctx, CreateUserRequest request) =>
       _client.invoke<CreateUserResponse>(
           ctx, 'AuthService', 'CreateUser', request, CreateUserResponse());
+
+  /// Authentication: none.
   $async.Future<VerifyUserEmailResponse> verifyUserEmail(
           $pb.ClientContext? ctx, VerifyUserEmailRequest request) =>
       _client.invoke<VerifyUserEmailResponse>(ctx, 'AuthService',
           'VerifyUserEmail', request, VerifyUserEmailResponse());
+
+  /// Authentication: none.
   $async.Future<RequestEmailVerificationResponse> requestEmailVerification(
           $pb.ClientContext? ctx, RequestEmailVerificationRequest request) =>
       _client.invoke<RequestEmailVerificationResponse>(
@@ -8911,22 +8946,32 @@ class AuthServiceApi {
           'RequestEmailVerification',
           request,
           RequestEmailVerificationResponse());
+
+  /// Authentication: required.
   $async.Future<RequestEmailChangeResponse> requestEmailChange(
           $pb.ClientContext? ctx, RequestEmailChangeRequest request) =>
       _client.invoke<RequestEmailChangeResponse>(ctx, 'AuthService',
           'RequestEmailChange', request, RequestEmailChangeResponse());
+
+  /// Authentication: none.
   $async.Future<ConfirmEmailChangeResponse> confirmEmailChange(
           $pb.ClientContext? ctx, ConfirmEmailChangeRequest request) =>
       _client.invoke<ConfirmEmailChangeResponse>(ctx, 'AuthService',
           'ConfirmEmailChange', request, ConfirmEmailChangeResponse());
+
+  /// Authentication: none.
   $async.Future<RequestPasswordResetResponse> requestPasswordReset(
           $pb.ClientContext? ctx, RequestPasswordResetRequest request) =>
       _client.invoke<RequestPasswordResetResponse>(ctx, 'AuthService',
           'RequestPasswordReset', request, RequestPasswordResetResponse());
+
+  /// Authentication: none.
   $async.Future<ConfirmPasswordResetResponse> confirmPasswordReset(
           $pb.ClientContext? ctx, ConfirmPasswordResetRequest request) =>
       _client.invoke<ConfirmPasswordResetResponse>(ctx, 'AuthService',
           'ConfirmPasswordReset', request, ConfirmPasswordResetResponse());
+
+  /// Authentication: required.
   $async.Future<ChangePasswordResponse> changePassword(
           $pb.ClientContext? ctx, ChangePasswordRequest request) =>
       _client.invoke<ChangePasswordResponse>(ctx, 'AuthService',
@@ -8936,10 +8981,13 @@ class AuthServiceApi {
   /// from then on, until it would have expired, while the account's other
   /// sessions carry on. A request with no token, or with one that holds no
   /// session any more, succeeds and ends nothing.
+  /// Authentication: optional.
   $async.Future<LogoutResponse> logout(
           $pb.ClientContext? ctx, LogoutRequest request) =>
       _client.invoke<LogoutResponse>(
           ctx, 'AuthService', 'Logout', request, LogoutResponse());
+
+  /// Authentication: required.
   $async.Future<GetMeResponse> getMe(
           $pb.ClientContext? ctx, GetMeRequest request) =>
       _client.invoke<GetMeResponse>(
@@ -8947,6 +8995,7 @@ class AuthServiceApi {
 
   /// resource_exhausted once the reader has spent the allowance
   /// PlatformPolicy.profile_update sets.
+  /// Authentication: required.
   $async.Future<UpdateMeResponse> updateMe(
           $pb.ClientContext? ctx, UpdateMeRequest request) =>
       _client.invoke<UpdateMeResponse>(
@@ -8956,6 +9005,7 @@ class AuthServiceApi {
   /// with the STORAGE_NOT_CONFIGURED reason, while the platform has no object
   /// store, and with READER_ICON_NOT_ALLOWED unless the tenant's reader icon
   /// policy is READER_ICON_POLICY_UPLOAD.
+  /// Authentication: required.
   $async.Future<UploadMyIconResponse> uploadMyIcon(
           $pb.ClientContext? ctx, UploadMyIconRequest request) =>
       _client.invoke<UploadMyIconResponse>(
@@ -8964,12 +9014,14 @@ class AuthServiceApi {
   /// failed_precondition, with the READER_ICON_NOT_ALLOWED reason, unless the
   /// tenant's reader icon policy is READER_ICON_POLICY_PRESET; not_found for a
   /// preset the tenant does not hold.
+  /// Authentication: required.
   $async.Future<SelectMyIconResponse> selectMyIcon(
           $pb.ClientContext? ctx, SelectMyIconRequest request) =>
       _client.invoke<SelectMyIconResponse>(
           ctx, 'AuthService', 'SelectMyIcon', request, SelectMyIconResponse());
 
   /// Accepted under every reader icon policy.
+  /// Authentication: required.
   $async.Future<DeleteMyIconResponse> deleteMyIcon(
           $pb.ClientContext? ctx, DeleteMyIconRequest request) =>
       _client.invoke<DeleteMyIconResponse>(
@@ -8978,10 +9030,13 @@ class AuthServiceApi {
   /// Deletes the caller's account. A staff account is deleted too; the tenant's
   /// audit entries keep its name and public ID. failed_precondition, with the
   /// LAST_TENANT_ADMIN reason, for the tenant's last active tenant_admin.
+  /// Authentication: required.
   $async.Future<DeleteMeResponse> deleteMe(
           $pb.ClientContext? ctx, DeleteMeRequest request) =>
       _client.invoke<DeleteMeResponse>(
           ctx, 'AuthService', 'DeleteMe', request, DeleteMeResponse());
+
+  /// Authentication: required.
   $async.Future<GetNotificationSettingsResponse> getNotificationSettings(
           $pb.ClientContext? ctx, GetNotificationSettingsRequest request) =>
       _client.invoke<GetNotificationSettingsResponse>(
@@ -8990,6 +9045,8 @@ class AuthServiceApi {
           'GetNotificationSettings',
           request,
           GetNotificationSettingsResponse());
+
+  /// Authentication: required.
   $async.Future<UpdateNotificationSettingsResponse> updateNotificationSettings(
           $pb.ClientContext? ctx, UpdateNotificationSettingsRequest request) =>
       _client.invoke<UpdateNotificationSettingsResponse>(
@@ -8998,10 +9055,14 @@ class AuthServiceApi {
           'UpdateNotificationSettings',
           request,
           UpdateNotificationSettingsResponse());
+
+  /// Authentication: required.
   $async.Future<GetViewerPreferencesResponse> getViewerPreferences(
           $pb.ClientContext? ctx, GetViewerPreferencesRequest request) =>
       _client.invoke<GetViewerPreferencesResponse>(ctx, 'AuthService',
           'GetViewerPreferences', request, GetViewerPreferencesResponse());
+
+  /// Authentication: required.
   $async.Future<UpdateViewerPreferencesResponse> updateViewerPreferences(
           $pb.ClientContext? ctx, UpdateViewerPreferencesRequest request) =>
       _client.invoke<UpdateViewerPreferencesResponse>(
@@ -9010,14 +9071,20 @@ class AuthServiceApi {
           'UpdateViewerPreferences',
           request,
           UpdateViewerPreferencesResponse());
+
+  /// Authentication: optional.
   $async.Future<GetAnnouncementResponse> getAnnouncement(
           $pb.ClientContext? ctx, GetAnnouncementRequest request) =>
       _client.invoke<GetAnnouncementResponse>(ctx, 'AuthService',
           'GetAnnouncement', request, GetAnnouncementResponse());
+
+  /// Authentication: none.
   $async.Future<GetPinnedAnnouncementResponse> getPinnedAnnouncement(
           $pb.ClientContext? ctx, GetPinnedAnnouncementRequest request) =>
       _client.invoke<GetPinnedAnnouncementResponse>(ctx, 'AuthService',
           'GetPinnedAnnouncement', request, GetPinnedAnnouncementResponse());
+
+  /// Authentication: optional.
   $async.Future<ListAnnouncementsResponse> listAnnouncements(
           $pb.ClientContext? ctx, ListAnnouncementsRequest request) =>
       _client.invoke<ListAnnouncementsResponse>(ctx, 'AuthService',
@@ -9027,6 +9094,7 @@ class AuthServiceApi {
   /// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
   /// NotificationService's MarkNotificationAsRead and
   /// MarkAllNotificationsAsRead spend as well.
+  /// Authentication: required.
   $async.Future<MarkAnnouncementAsReadResponse> markAnnouncementAsRead(
           $pb.ClientContext? ctx, MarkAnnouncementAsReadRequest request) =>
       _client.invoke<MarkAnnouncementAsReadResponse>(ctx, 'AuthService',
@@ -9034,6 +9102,7 @@ class AuthServiceApi {
 
   /// resource_exhausted once the reader has spent the allowance
   /// MarkAnnouncementAsRead spends.
+  /// Authentication: required.
   $async.Future<MarkAllAnnouncementsAsReadResponse> markAllAnnouncementsAsRead(
           $pb.ClientContext? ctx, MarkAllAnnouncementsAsReadRequest request) =>
       _client.invoke<MarkAllAnnouncementsAsReadResponse>(
@@ -9052,6 +9121,7 @@ class AuthServiceApi {
   /// RPC that requires a session refuses them with failed_precondition and the
   /// ErrorInfo reason LEGAL_PAGE_AGREEMENT_REQUIRED, which is the one answer a
   /// client has to recognize to send them to agree.
+  /// Authentication: required.
   $async.Future<GetMyLegalPageAgreementsResponse> getMyLegalPageAgreements(
           $pb.ClientContext? ctx, GetMyLegalPageAgreementsRequest request) =>
       _client.invoke<GetMyLegalPageAgreementsResponse>(
@@ -9062,6 +9132,7 @@ class AuthServiceApi {
           GetMyLegalPageAgreementsResponse());
 
   /// Records the signed-in reader's agreement to the versions they were shown.
+  /// Authentication: required.
   $async.Future<AgreeToLegalPagesResponse> agreeToLegalPages(
           $pb.ClientContext? ctx, AgreeToLegalPagesRequest request) =>
       _client.invoke<AgreeToLegalPagesResponse>(ctx, 'AuthService',
@@ -9076,12 +9147,14 @@ class AuthServiceApi {
   /// request of theirs is still pending, and with STORAGE_NOT_CONFIGURED while
   /// the platform has no object store to keep the archive in.
   /// resource_exhausted past the platform policy's data_export limit.
+  /// Authentication: required.
   $async.Future<RequestMyDataExportResponse> requestMyDataExport(
           $pb.ClientContext? ctx, RequestMyDataExportRequest request) =>
       _client.invoke<RequestMyDataExportResponse>(ctx, 'AuthService',
           'RequestMyDataExport', request, RequestMyDataExportResponse());
 
   /// The signed-in reader's latest request for their archive.
+  /// Authentication: required.
   $async.Future<GetMyDataExportResponse> getMyDataExport(
           $pb.ClientContext? ctx, GetMyDataExportRequest request) =>
       _client.invoke<GetMyDataExportResponse>(ctx, 'AuthService',
@@ -9090,6 +9163,7 @@ class AuthServiceApi {
   /// Streams the signed-in reader's latest ready archive, as a ZIP file in
   /// pieces, until it expires. Any number of times until then. not_found when
   /// there is none.
+  /// Authentication: required.
   $async.Future<DownloadMyDataExportResponse> downloadMyDataExport(
           $pb.ClientContext? ctx, DownloadMyDataExportRequest request) =>
       _client.invoke<DownloadMyDataExportResponse>(ctx, 'AuthService',

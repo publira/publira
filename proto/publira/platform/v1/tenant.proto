@@ -296,11 +296,15 @@ message UpdateTenantResponse {
 
 // Tenant administration for the platform operator.
 service PlatformTenantService {
+  // Minimum role: platform_auditor.
   rpc ListTenants(ListTenantsRequest) returns (ListTenantsResponse) {}
+  // Minimum role: platform_auditor.
   rpc GetTenant(GetTenantRequest) returns (GetTenantResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc CreateTenant(CreateTenantRequest) returns (CreateTenantResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc UpdateTenant(UpdateTenantRequest) returns (UpdateTenantResponse) {}
   // Stops serving the tenant, and leaves its data as it is. The public API,
   // the admin API, and the image routes refuse it from then on, as
@@ -326,11 +330,13 @@ service PlatformTenantService {
   //   publications, free windows, royalty closing, the daily statistics and
   //   the retention purges — so a resumed tenant is where its own schedule
   //   would have put it.
+  // Minimum role: platform_operator.
   rpc SuspendTenant(SuspendTenantRequest) returns (SuspendTenantResponse) {}
   // Serves a suspended tenant again, at once and with nothing else to do:
   // its sessions are honoured again, and its data is what it was. A deleting
   // tenant is refused with failed_precondition and the ErrorInfo reason
   // TENANT_DELETING.
+  // Minimum role: platform_operator.
   rpc ResumeTenant(ResumeTenantRequest) returns (ResumeTenantResponse) {}
   // Marks a suspended tenant for deletion and returns; the worker then erases
   // every row the tenant holds, its objects in the bucket, its documents in
@@ -340,16 +346,18 @@ service PlatformTenantService {
   // platform audit log keeps an entry of the request and of the deletion,
   // with the tenant's name, domain, and console host.
   //
-  // Only a Super admin may call it. name must be the tenant's name, or the
-  // call is refused with invalid_argument on name. A tenant that is active is
-  // refused with failed_precondition and the ErrorInfo reason
-  // TENANT_NOT_SUSPENDED. Asking again for a deleting tenant changes nothing.
+  // name must be the tenant's name, or the call is refused with
+  // invalid_argument on name. A tenant that is active is refused with
+  // failed_precondition and the ErrorInfo reason TENANT_NOT_SUSPENDED. Asking
+  // again for a deleting tenant changes nothing.
   //
   // Nothing outside the install is told: a subscription a reader holds with
   // the tenant's payment provider or app store is not cancelled, and nothing
   // is refunded.
   // Requires a recent re-authentication.
+  // Minimum role: platform_super_admin.
   rpc DeleteTenant(DeleteTenantRequest) returns (DeleteTenantResponse) {}
+  // Minimum role: platform_auditor.
   rpc ListTenantMembers(ListTenantMembersRequest) returns (ListTenantMembersResponse) {}
   // An account that is suspended is refused with failed_precondition and the
   // ErrorInfo reason ACCOUNT_SUSPENDED, and one that is not active yet, whose
@@ -357,13 +365,20 @@ service PlatformTenantService {
   // had proved the address, such as one chosen on a sign-up form, with
   // ACCOUNT_UNCONFIRMED: such an account is invited instead.
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc AddTenantMember(AddTenantMemberRequest) returns (AddTenantMemberResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc UpdateTenantMemberRole(UpdateTenantMemberRoleRequest) returns (UpdateTenantMemberRoleResponse) {}
+  // Minimum role: platform_operator.
   rpc RemoveTenantMember(RemoveTenantMemberRequest) returns (RemoveTenantMemberResponse) {}
+  // Minimum role: platform_auditor.
   rpc ListTenantAdminInvitations(ListTenantAdminInvitationsRequest) returns (ListTenantAdminInvitationsResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc CreateTenantAdminInvitation(CreateTenantAdminInvitationRequest) returns (CreateTenantAdminInvitationResponse) {}
+  // Minimum role: platform_operator.
   rpc ResendTenantAdminInvitation(ResendTenantAdminInvitationRequest) returns (ResendTenantAdminInvitationResponse) {}
+  // Minimum role: platform_operator.
   rpc CancelTenantAdminInvitation(CancelTenantAdminInvitationRequest) returns (CancelTenantAdminInvitationResponse) {}
 }

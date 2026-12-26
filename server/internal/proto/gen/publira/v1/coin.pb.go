@@ -360,7 +360,7 @@ func (x *CoinSettings) GetDisclosures() *CoinDisclosures {
 	return nil
 }
 
-// Answers the tenant's coin settings. Optional authentication.
+// Answers the tenant's coin settings.
 type GetCoinSettingsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

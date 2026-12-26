@@ -1284,10 +1284,11 @@ class CommentServiceApi {
 
   /// Lists the published comments on a currently public episode, newest first.
   ///
-  /// Public: it takes no session, and its result is the same for every reader,
-  /// which is what lets a storefront cache it. Every comment in another state
-  /// reaches its author through ListMyEpisodeComments instead, so no reader's
-  /// pending or removed comment can leak into a shared cache entry.
+  /// Its result is the same for every reader, which is what lets a storefront
+  /// cache it. Every comment in another state reaches its author through
+  /// ListMyEpisodeComments instead, so no reader's pending or removed comment
+  /// can leak into a shared cache entry.
+  /// Authentication: none.
   $async.Future<ListEpisodeCommentsResponse> listEpisodeComments(
           $pb.ClientContext? ctx, ListEpisodeCommentsRequest request) =>
       _client.invoke<ListEpisodeCommentsResponse>(ctx, 'CommentService',
@@ -1296,8 +1297,9 @@ class CommentServiceApi {
   /// Lists the caller's own comments on one episode that the public list omits,
   /// newest first.
   ///
-  /// Session required. A comment staff removed is returned exactly as it was
-  /// before the removal, because the author is never told about it.
+  /// A comment staff removed is returned exactly as it was before the removal,
+  /// because the author is never told about it.
+  /// Authentication: required.
   $async.Future<ListMyEpisodeCommentsResponse> listMyEpisodeComments(
           $pb.ClientContext? ctx, ListMyEpisodeCommentsRequest request) =>
       _client.invoke<ListMyEpisodeCommentsResponse>(ctx, 'CommentService',
@@ -1313,6 +1315,7 @@ class CommentServiceApi {
   /// AGE_RESTRICTED when the tenant's age rule is what stops them, which
   /// GetEpisodeDetail reports as EPISODE_ACCESS_AGE_RESTRICTED, free episode or
   /// not.
+  /// Authentication: required.
   $async.Future<PostEpisodeCommentResponse> postEpisodeComment(
           $pb.ClientContext? ctx, PostEpisodeCommentRequest request) =>
       _client.invoke<PostEpisodeCommentResponse>(ctx, 'CommentService',
@@ -1327,6 +1330,7 @@ class CommentServiceApi {
   ///
   /// resource_exhausted once the reader has spent the allowance
   /// PlatformPolicy.comment_withdrawal sets.
+  /// Authentication: required.
   $async.Future<WithdrawEpisodeCommentResponse> withdrawEpisodeComment(
           $pb.ClientContext? ctx, WithdrawEpisodeCommentRequest request) =>
       _client.invoke<WithdrawEpisodeCommentResponse>(ctx, 'CommentService',
@@ -1335,13 +1339,14 @@ class CommentServiceApi {
   /// Flags one published comment as breaking the rules, as the authenticated
   /// reader.
   ///
-  /// Session required. It is idempotent per reader: a reader who has already
-  /// reported this comment gets the same success, and their second submission
-  /// adds nothing to the count the removal threshold reads.
+  /// It is idempotent per reader: a reader who has already reported this
+  /// comment gets the same success, and their second submission adds nothing to
+  /// the count the removal threshold reads.
   ///
   /// A comment the caller cannot see — never published, removed, withdrawn, or
   /// on an episode that is not public — is not_found, and their own comment is
   /// failed_precondition.
+  /// Authentication: required.
   $async.Future<ReportEpisodeCommentResponse> reportEpisodeComment(
           $pb.ClientContext? ctx, ReportEpisodeCommentRequest request) =>
       _client.invoke<ReportEpisodeCommentResponse>(ctx, 'CommentService',

@@ -240,7 +240,7 @@ export const ListSubscriptionPlansRequestSchema: GenMessage<ListSubscriptionPlan
 
 /**
  * Every published plan of the tenant, in the order the tenant created them. A
- * tenant holds at most 20 plans, so the list is never paged. Needs no session.
+ * tenant holds at most 20 plans, so the list is never paged.
  *
  * @generated from message publira.v1.ListSubscriptionPlansResponse
  */
@@ -268,15 +268,15 @@ export const ListSubscriptionPlansResponseSchema: GenMessage<ListSubscriptionPla
  * asking for another plan closes it before the new one is started, so a page
  * still showing it can no longer be paid.
  *
- * Signed-in readers only. A plan that is not published is not_found, and a
- * tenant that takes no payments, or takes them through a provider that sells
- * no subscriptions, is failed_precondition. A reader who already holds a
- * subscription that is trialing, active, past due, unpaid, or paused, whether
- * Stripe or a store bills it, is already_exists, and so is one who has paid a checkout whose subscription
- * Stripe has not reported as ended: one reader holds one subscription, and
- * changing it is what CreateBillingPortalSession is for. Each call spends the
- * reader's allowance for subscription checkouts, and a reader past it is
- * resource_exhausted before anything is asked of Stripe.
+ * A plan that is not published is not_found, and a tenant that takes no
+ * payments, or takes them through a provider that sells no subscriptions, is
+ * failed_precondition. A reader who already holds a subscription that is
+ * trialing, active, past due, unpaid, or paused, whether Stripe or a store
+ * bills it, is already_exists, and so is one who has paid a checkout whose
+ * subscription Stripe has not reported as ended: one reader holds one
+ * subscription, and changing it is what CreateBillingPortalSession is for.
+ * Each call spends the reader's allowance for subscription checkouts, and a
+ * reader past it is resource_exhausted before anything is asked of Stripe.
  *
  * The reader returns to `/my` on the tenant's site with `subscription=success`
  * in the query, or to `/plans` with `subscription=cancelled`.
@@ -417,15 +417,14 @@ export const CreateBillingPortalSessionResponseSchema: GenMessage<CreateBillingP
  * (`appAccountToken` on iOS, `obfuscatedAccountId` on Android), which is how
  * ConfirmStoreSubscription learns whose subscription the transaction is.
  *
- * Signed-in readers only. A plan that is not published is not_found. A tenant
- * whose app does not sell through the store, a `store` that is not ready, and
- * a plan that names no product in that store are failed_precondition. A reader
- * who already holds a subscription that is trialing, active, past due, unpaid,
- * or paused, whether Stripe or a store bills it, is already_exists. Asking
- * again for the same plan answers the same intent. Each call spends the
- * reader's allowance for subscription checkouts, the one
- * StartSubscriptionCheckout spends, and a reader past it is
- * resource_exhausted.
+ * A plan that is not published is not_found. A tenant whose app does not sell
+ * through the store, a `store` that is not ready, and a plan that names no
+ * product in that store are failed_precondition. A reader who already holds a
+ * subscription that is trialing, active, past due, unpaid, or paused, whether
+ * Stripe or a store bills it, is already_exists. Asking again for the same
+ * plan answers the same intent. Each call spends the reader's allowance for
+ * subscription checkouts, the one StartSubscriptionCheckout spends, and a
+ * reader past it is resource_exhausted.
  *
  * @generated from message publira.v1.StartStoreSubscriptionRequest
  */
@@ -571,6 +570,8 @@ export const ConfirmStoreSubscriptionResponseSchema: GenMessage<ConfirmStoreSubs
  */
 export const SubscriptionService: GenService<{
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.SubscriptionService.ListSubscriptionPlans
    */
   listSubscriptionPlans: {
@@ -579,6 +580,8 @@ export const SubscriptionService: GenService<{
     output: typeof ListSubscriptionPlansResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.SubscriptionService.StartSubscriptionCheckout
    */
   startSubscriptionCheckout: {
@@ -587,6 +590,8 @@ export const SubscriptionService: GenService<{
     output: typeof StartSubscriptionCheckoutResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.SubscriptionService.GetMySubscription
    */
   getMySubscription: {
@@ -598,6 +603,7 @@ export const SubscriptionService: GenService<{
    * Each call that reaches the payment provider spends the reader's allowance
    * for subscription checkouts, the one StartSubscriptionCheckout spends, and a
    * reader past it is resource_exhausted before the provider is asked.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.SubscriptionService.CreateBillingPortalSession
    */
@@ -607,6 +613,8 @@ export const SubscriptionService: GenService<{
     output: typeof CreateBillingPortalSessionResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.SubscriptionService.StartStoreSubscription
    */
   startStoreSubscription: {
@@ -615,6 +623,8 @@ export const SubscriptionService: GenService<{
     output: typeof StartStoreSubscriptionResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.SubscriptionService.ConfirmStoreSubscription
    */
   confirmStoreSubscription: {

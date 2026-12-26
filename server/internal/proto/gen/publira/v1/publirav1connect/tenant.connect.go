@@ -100,12 +100,19 @@ var (
 
 // TenantServiceClient is a client for the publira.v1.TenantService service.
 type TenantServiceClient interface {
+	// Authentication: none.
 	GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error)
+	// Authentication: none.
 	GetTenantLegalPages(context.Context, *v1.GetTenantLegalPagesRequest) (*v1.GetTenantLegalPagesResponse, error)
+	// Authentication: none.
 	GetTenantMobileAppAssociation(context.Context, *v1.GetTenantMobileAppAssociationRequest) (*v1.GetTenantMobileAppAssociationResponse, error)
+	// Authentication: none.
 	GetTenantReaderIconPolicy(context.Context, *v1.GetTenantReaderIconPolicyRequest) (*v1.GetTenantReaderIconPolicyResponse, error)
+	// Authentication: none.
 	GetTenantAnalyticsSettings(context.Context, *v1.GetTenantAnalyticsSettingsRequest) (*v1.GetTenantAnalyticsSettingsResponse, error)
+	// Authentication: none.
 	GetTenantCrawlerSettings(context.Context, *v1.GetTenantCrawlerSettingsRequest) (*v1.GetTenantCrawlerSettingsResponse, error)
+	// Authentication: none.
 	GetTenantAppSupport(context.Context, *v1.GetTenantAppSupportRequest) (*v1.GetTenantAppSupportResponse, error)
 }
 
@@ -117,12 +124,19 @@ func NewTenantServiceClient(client *connect.Client) TenantServiceClient {
 
 // TenantServiceHandler is an implementation of the publira.v1.TenantService service.
 type TenantServiceHandler interface {
+	// Authentication: none.
 	GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error)
+	// Authentication: none.
 	GetTenantLegalPages(context.Context, *v1.GetTenantLegalPagesRequest) (*v1.GetTenantLegalPagesResponse, error)
+	// Authentication: none.
 	GetTenantMobileAppAssociation(context.Context, *v1.GetTenantMobileAppAssociationRequest) (*v1.GetTenantMobileAppAssociationResponse, error)
+	// Authentication: none.
 	GetTenantReaderIconPolicy(context.Context, *v1.GetTenantReaderIconPolicyRequest) (*v1.GetTenantReaderIconPolicyResponse, error)
+	// Authentication: none.
 	GetTenantAnalyticsSettings(context.Context, *v1.GetTenantAnalyticsSettingsRequest) (*v1.GetTenantAnalyticsSettingsResponse, error)
+	// Authentication: none.
 	GetTenantCrawlerSettings(context.Context, *v1.GetTenantCrawlerSettingsRequest) (*v1.GetTenantCrawlerSettingsResponse, error)
+	// Authentication: none.
 	GetTenantAppSupport(context.Context, *v1.GetTenantAppSupportRequest) (*v1.GetTenantAppSupportResponse, error)
 }
 

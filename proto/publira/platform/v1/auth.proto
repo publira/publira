@@ -357,38 +357,55 @@ service PlatformAuthService {
   // turned off it is failed_precondition with the ErrorInfo reason
   // PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
   // so is each MFA RPC given the challenge of a sign-in begun before that.
+  // Minimum role: none.
   rpc Login(PlatformAuthServiceLoginRequest) returns (PlatformAuthServiceLoginResponse) {}
   // Ends the session the request's access token holds: that token is refused
   // from then on, until it would have expired, while the account's other
   // sessions carry on. A request with no token, or with one that holds no
   // session any more, succeeds and ends nothing.
+  // Minimum role: none.
   rpc Logout(PlatformAuthServiceLogoutRequest) returns (PlatformAuthServiceLogoutResponse) {}
+  // Minimum role: none.
   rpc VerifyMfa(PlatformAuthServiceVerifyMfaRequest) returns (PlatformAuthServiceVerifyMfaResponse) {}
+  // Minimum role: platform_auditor.
   rpc GetMfaStatus(PlatformAuthServiceGetMfaStatusRequest) returns (PlatformAuthServiceGetMfaStatusResponse) {}
+  // Minimum role: none.
   rpc StartMfaEnrollment(PlatformAuthServiceStartMfaEnrollmentRequest) returns (PlatformAuthServiceStartMfaEnrollmentResponse) {}
+  // Minimum role: none.
   rpc ConfirmMfaEnrollment(PlatformAuthServiceConfirmMfaEnrollmentRequest) returns (PlatformAuthServiceConfirmMfaEnrollmentResponse) {}
   // Takes the authenticator off. failed_precondition for an operator who
   // holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while the
   // platform policy requires the factor of every operator.
+  // Minimum role: platform_auditor.
   rpc DisableMfa(PlatformAuthServiceDisableMfaRequest) returns (PlatformAuthServiceDisableMfaResponse) {}
+  // Minimum role: platform_auditor.
   rpc RegenerateMfaRecoveryCodes(PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) returns (PlatformAuthServiceRegenerateMfaRecoveryCodesResponse) {}
+  // Minimum role: none.
   rpc RequestPasswordReset(PlatformAuthServiceRequestPasswordResetRequest) returns (PlatformAuthServiceRequestPasswordResetResponse) {}
+  // Minimum role: none.
   rpc VerifyPasswordResetToken(PlatformAuthServiceVerifyPasswordResetTokenRequest) returns (PlatformAuthServiceVerifyPasswordResetTokenResponse) {}
   // Sets a password with a mailed link. While the password sign-in is turned
   // off, a link that SetUpSignInWithIdToken takes is failed_precondition with
   // the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, and is not spent: a password
   // would leave the operator with no way in.
+  // Minimum role: none.
   rpc ConfirmPasswordReset(PlatformAuthServiceConfirmPasswordResetRequest) returns (PlatformAuthServiceConfirmPasswordResetResponse) {}
   // Sets a new password for the signed-in operator, who proves it with the
   // current one. Every session the account holds ends, the reset links mailed
   // to it before stop working, and a notice of the change is mailed to its
   // address.
+  // Minimum role: platform_auditor.
   rpc ChangePassword(PlatformAuthServiceChangePasswordRequest) returns (PlatformAuthServiceChangePasswordResponse) {}
+  // Minimum role: platform_auditor.
   rpc RequestEmailChange(PlatformAuthServiceRequestEmailChangeRequest) returns (PlatformAuthServiceRequestEmailChangeResponse) {}
+  // Minimum role: none.
   rpc VerifyEmailChangeToken(PlatformAuthServiceVerifyEmailChangeTokenRequest) returns (PlatformAuthServiceVerifyEmailChangeTokenResponse) {}
+  // Minimum role: none.
   rpc ConfirmEmailChange(PlatformAuthServiceConfirmEmailChangeRequest) returns (PlatformAuthServiceConfirmEmailChangeResponse) {}
+  // Minimum role: platform_auditor.
   rpc GetMe(PlatformAuthServiceGetMeRequest) returns (PlatformAuthServiceGetMeResponse) {}
   // What the sign-in screen offers.
+  // Minimum role: none.
   rpc ListSignInProviders(PlatformAuthServiceListSignInProvidersRequest) returns (PlatformAuthServiceListSignInProvidersResponse) {}
   // Signs in the operator a provider account is linked to. It asks for no
   // second factor of the console's own, whatever the operator holds and the
@@ -396,17 +413,22 @@ service PlatformAuthService {
   // organization asks for one. It creates no account and links none, so a
   // provider account no active operator with a role has linked is
   // failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+  // Minimum role: none.
   rpc LoginWithIdToken(PlatformAuthServiceLoginWithIdTokenRequest) returns (PlatformAuthServiceLoginWithIdTokenResponse) {}
   // Links a provider account to an operator who has just been added, in place
   // of ConfirmPasswordReset setting a password, and spends the mailed link. The
   // account is left without a password.
+  // Minimum role: none.
   rpc SetUpSignInWithIdToken(PlatformAuthServiceSetUpSignInWithIdTokenRequest) returns (PlatformAuthServiceSetUpSignInWithIdTokenResponse) {}
+  // Minimum role: platform_auditor.
   rpc ListMyIdentities(PlatformAuthServiceListMyIdentitiesRequest) returns (PlatformAuthServiceListMyIdentitiesResponse) {}
   // Links a provider account to the signed-in operator, one per provider.
   // failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
   // provider linked already, and IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a
   // provider account that signs in to another operator.
+  // Minimum role: platform_auditor.
   rpc LinkIdentity(PlatformAuthServiceLinkIdentityRequest) returns (PlatformAuthServiceLinkIdentityResponse) {}
+  // Minimum role: platform_auditor.
   rpc UnlinkIdentity(PlatformAuthServiceUnlinkIdentityRequest) returns (PlatformAuthServiceUnlinkIdentityResponse) {}
   // Exchanges the signed-in operator's password, a code from their
   // authenticator, or a fresh sign-in to a provider account linked to them,
@@ -415,5 +437,6 @@ service PlatformAuthService {
   // with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
   // which the console answers by asking the operator for this proof and
   // sending the request again.
+  // Minimum role: platform_auditor.
   rpc Reauthenticate(PlatformAuthServiceReauthenticateRequest) returns (PlatformAuthServiceReauthenticateResponse) {}
 }

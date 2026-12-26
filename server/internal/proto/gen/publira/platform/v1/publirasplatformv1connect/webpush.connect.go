@@ -53,7 +53,9 @@ var (
 // PlatformWebPushSettingsServiceClient is a client for the
 // publira.platform.v1.PlatformWebPushSettingsService service.
 type PlatformWebPushSettingsServiceClient interface {
+	// Minimum role: platform_auditor.
 	GetPlatformWebPushSettings(context.Context, *v1.GetPlatformWebPushSettingsRequest) (*v1.GetPlatformWebPushSettingsResponse, error)
+	// Minimum role: platform_operator.
 	UpdatePlatformWebPushSubject(context.Context, *v1.UpdatePlatformWebPushSubjectRequest) (*v1.UpdatePlatformWebPushSubjectResponse, error)
 }
 
@@ -67,7 +69,9 @@ func NewPlatformWebPushSettingsServiceClient(client *connect.Client) PlatformWeb
 // PlatformWebPushSettingsServiceHandler is an implementation of the
 // publira.platform.v1.PlatformWebPushSettingsService service.
 type PlatformWebPushSettingsServiceHandler interface {
+	// Minimum role: platform_auditor.
 	GetPlatformWebPushSettings(context.Context, *v1.GetPlatformWebPushSettingsRequest) (*v1.GetPlatformWebPushSettingsResponse, error)
+	// Minimum role: platform_operator.
 	UpdatePlatformWebPushSubject(context.Context, *v1.UpdatePlatformWebPushSubjectRequest) (*v1.UpdatePlatformWebPushSubjectResponse, error)
 }
 

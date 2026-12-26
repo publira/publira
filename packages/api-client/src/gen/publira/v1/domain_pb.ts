@@ -75,6 +75,7 @@ export const DomainService: GenService<{
    * not_found when none is, and failed_precondition with the ErrorInfo reason
    * TENANT_SUSPENDED when that tenant is suspended, so a caller can tell a
    * tenant that is not being served from a host that serves no tenant.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.DomainService.GetTenantByDomain
    */

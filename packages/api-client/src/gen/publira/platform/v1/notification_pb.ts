@@ -214,6 +214,8 @@ export const MarkAllNotificationsAsReadResponseSchema: GenMessage<MarkAllNotific
  */
 export const PlatformNotificationService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformNotificationService.ListNotifications
    */
   listNotifications: {
@@ -222,6 +224,8 @@ export const PlatformNotificationService: GenService<{
     output: typeof ListNotificationsResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformNotificationService.CountUnreadNotifications
    */
   countUnreadNotifications: {
@@ -230,6 +234,8 @@ export const PlatformNotificationService: GenService<{
     output: typeof CountUnreadNotificationsResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformNotificationService.MarkNotificationAsRead
    */
   markNotificationAsRead: {
@@ -238,6 +244,8 @@ export const PlatformNotificationService: GenService<{
     output: typeof MarkNotificationAsReadResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformNotificationService.MarkAllNotificationsAsRead
    */
   markAllNotificationsAsRead: {

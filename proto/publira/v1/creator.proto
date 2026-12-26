@@ -246,23 +246,28 @@ message ListMyCreatorEpisodeCommentsResponse {
 }
 
 // What a signed-in reader linked to a creator reads of that creator's works.
-// Every RPC requires a session and answers about the session account's links
-// alone. While GetTenantResponse.creator_pages_enabled is false every RPC is
+// Every RPC answers about the session account's links alone. While
+// GetTenantResponse.creator_pages_enabled is false every RPC is
 // failed_precondition with the CREATOR_PAGES_DISABLED reason.
 service CreatorService {
   // The creators the account is linked to.
+  // Authentication: required.
   rpc ListMyCreators(ListMyCreatorsRequest) returns (ListMyCreatorsResponse) {}
   // How the creator's episodes were read over the last 28 whole days of the
   // tenant, and how many readers follow the creator.
+  // Authentication: required.
   rpc GetMyCreatorStats(GetMyCreatorStatsRequest) returns (GetMyCreatorStatsResponse) {}
   // The creator's part of every closed month. failed_precondition with the
   // CREATOR_SALES_HIDDEN reason while ListMyCreatorsResponse.sales_visible is
   // false.
+  // Authentication: required.
   rpc ListMyCreatorStatements(ListMyCreatorStatementsRequest) returns (ListMyCreatorStatementsResponse) {}
   // The creator's part of one closed month, line by line. Refused as
   // ListMyCreatorStatements is.
+  // Authentication: required.
   rpc GetMyCreatorStatement(GetMyCreatorStatementRequest) returns (GetMyCreatorStatementResponse) {}
   // What readers say about the creator's episodes: exactly what every reader
   // reads under each of them, and nothing awaiting approval or removed.
+  // Authentication: required.
   rpc ListMyCreatorEpisodeComments(ListMyCreatorEpisodeCommentsRequest) returns (ListMyCreatorEpisodeCommentsResponse) {}
 }

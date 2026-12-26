@@ -2371,14 +2371,19 @@ class TenantServiceApi {
 
   TenantServiceApi(this._client);
 
+  /// Authentication: none.
   $async.Future<GetTenantResponse> getTenant(
           $pb.ClientContext? ctx, GetTenantRequest request) =>
       _client.invoke<GetTenantResponse>(
           ctx, 'TenantService', 'GetTenant', request, GetTenantResponse());
+
+  /// Authentication: none.
   $async.Future<GetTenantLegalPagesResponse> getTenantLegalPages(
           $pb.ClientContext? ctx, GetTenantLegalPagesRequest request) =>
       _client.invoke<GetTenantLegalPagesResponse>(ctx, 'TenantService',
           'GetTenantLegalPages', request, GetTenantLegalPagesResponse());
+
+  /// Authentication: none.
   $async.Future<GetTenantMobileAppAssociationResponse>
       getTenantMobileAppAssociation($pb.ClientContext? ctx,
               GetTenantMobileAppAssociationRequest request) =>
@@ -2388,6 +2393,8 @@ class TenantServiceApi {
               'GetTenantMobileAppAssociation',
               request,
               GetTenantMobileAppAssociationResponse());
+
+  /// Authentication: none.
   $async.Future<GetTenantReaderIconPolicyResponse> getTenantReaderIconPolicy(
           $pb.ClientContext? ctx, GetTenantReaderIconPolicyRequest request) =>
       _client.invoke<GetTenantReaderIconPolicyResponse>(
@@ -2396,6 +2403,8 @@ class TenantServiceApi {
           'GetTenantReaderIconPolicy',
           request,
           GetTenantReaderIconPolicyResponse());
+
+  /// Authentication: none.
   $async.Future<GetTenantAnalyticsSettingsResponse> getTenantAnalyticsSettings(
           $pb.ClientContext? ctx, GetTenantAnalyticsSettingsRequest request) =>
       _client.invoke<GetTenantAnalyticsSettingsResponse>(
@@ -2404,6 +2413,8 @@ class TenantServiceApi {
           'GetTenantAnalyticsSettings',
           request,
           GetTenantAnalyticsSettingsResponse());
+
+  /// Authentication: none.
   $async.Future<GetTenantCrawlerSettingsResponse> getTenantCrawlerSettings(
           $pb.ClientContext? ctx, GetTenantCrawlerSettingsRequest request) =>
       _client.invoke<GetTenantCrawlerSettingsResponse>(
@@ -2412,6 +2423,8 @@ class TenantServiceApi {
           'GetTenantCrawlerSettings',
           request,
           GetTenantCrawlerSettingsResponse());
+
+  /// Authentication: none.
   $async.Future<GetTenantAppSupportResponse> getTenantAppSupport(
           $pb.ClientContext? ctx, GetTenantAppSupportRequest request) =>
       _client.invoke<GetTenantAppSupportResponse>(ctx, 'TenantService',

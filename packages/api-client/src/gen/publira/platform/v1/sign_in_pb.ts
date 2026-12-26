@@ -313,6 +313,8 @@ export const UpdatePlatformSignInSettingsResponseSchema: GenMessage<UpdatePlatfo
  */
 export const PlatformSignInSettingsService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformSignInSettingsService.GetPlatformSignInSettings
    */
   getPlatformSignInSettings: {
@@ -321,10 +323,11 @@ export const PlatformSignInSettingsService: GenService<{
     output: typeof GetPlatformSignInSettingsResponseSchema;
   },
   /**
-   * Requires the platform_super_admin role: whoever holds the client an
-   * operator signs in through is handed ID tokens that sign in as them, and
-   * turning the password sign-in off decides who can sign in at all.
+   * Takes the strongest role, because whoever holds the client an operator
+   * signs in through is handed ID tokens that sign in as them, and turning the
+   * password sign-in off decides who can sign in at all.
    * Requires a recent re-authentication.
+   * Minimum role: platform_super_admin.
    *
    * @generated from rpc publira.platform.v1.PlatformSignInSettingsService.UpdatePlatformSignInSettings
    */

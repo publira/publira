@@ -956,6 +956,8 @@ export const GetTenantAppSupportResponseSchema: GenMessage<GetTenantAppSupportRe
  */
 export const TenantService: GenService<{
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.TenantService.GetTenant
    */
   getTenant: {
@@ -964,6 +966,8 @@ export const TenantService: GenService<{
     output: typeof GetTenantResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.TenantService.GetTenantLegalPages
    */
   getTenantLegalPages: {
@@ -972,6 +976,8 @@ export const TenantService: GenService<{
     output: typeof GetTenantLegalPagesResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.TenantService.GetTenantMobileAppAssociation
    */
   getTenantMobileAppAssociation: {
@@ -980,6 +986,8 @@ export const TenantService: GenService<{
     output: typeof GetTenantMobileAppAssociationResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.TenantService.GetTenantReaderIconPolicy
    */
   getTenantReaderIconPolicy: {
@@ -988,6 +996,8 @@ export const TenantService: GenService<{
     output: typeof GetTenantReaderIconPolicyResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.TenantService.GetTenantAnalyticsSettings
    */
   getTenantAnalyticsSettings: {
@@ -996,6 +1006,8 @@ export const TenantService: GenService<{
     output: typeof GetTenantAnalyticsSettingsResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.TenantService.GetTenantCrawlerSettings
    */
   getTenantCrawlerSettings: {
@@ -1004,6 +1016,8 @@ export const TenantService: GenService<{
     output: typeof GetTenantCrawlerSettingsResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.TenantService.GetTenantAppSupport
    */
   getTenantAppSupport: {

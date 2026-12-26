@@ -51,8 +51,12 @@ message MarkAllNotificationsAsReadResponse {
 }
 
 service PlatformNotificationService {
+  // Minimum role: platform_auditor.
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {}
+  // Minimum role: platform_auditor.
   rpc CountUnreadNotifications(CountUnreadNotificationsRequest) returns (CountUnreadNotificationsResponse) {}
+  // Minimum role: platform_auditor.
   rpc MarkNotificationAsRead(MarkNotificationAsReadRequest) returns (MarkNotificationAsReadResponse) {}
+  // Minimum role: platform_auditor.
   rpc MarkAllNotificationsAsRead(MarkAllNotificationsAsReadRequest) returns (MarkAllNotificationsAsReadResponse) {}
 }

@@ -360,6 +360,8 @@ export const DeactivateOperatorResponseSchema: GenMessage<DeactivateOperatorResp
  */
 export const PlatformOperatorService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.ListOperators
    */
   listOperators: {
@@ -368,6 +370,8 @@ export const PlatformOperatorService: GenService<{
     output: typeof ListOperatorsResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.GetOperator
    */
   getOperator: {
@@ -377,6 +381,7 @@ export const PlatformOperatorService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_super_admin.
    *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.CreateOperator
    */
@@ -387,6 +392,7 @@ export const PlatformOperatorService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_super_admin.
    *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.UpdateOperatorRole
    */
@@ -396,6 +402,8 @@ export const PlatformOperatorService: GenService<{
     output: typeof UpdateOperatorRoleResponseSchema;
   },
   /**
+   * Minimum role: platform_super_admin.
+   *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.SuspendOperator
    */
   suspendOperator: {
@@ -404,6 +412,8 @@ export const PlatformOperatorService: GenService<{
     output: typeof SuspendOperatorResponseSchema;
   },
   /**
+   * Minimum role: platform_super_admin.
+   *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.UnsuspendOperator
    */
   unsuspendOperator: {
@@ -413,6 +423,7 @@ export const PlatformOperatorService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_super_admin.
    *
    * @generated from rpc publira.platform.v1.PlatformOperatorService.DeactivateOperator
    */

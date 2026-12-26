@@ -954,6 +954,8 @@ export const UpdateTenantResponseSchema: GenMessage<UpdateTenantResponse> = /*@_
  */
 export const PlatformTenantService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.ListTenants
    */
   listTenants: {
@@ -962,6 +964,8 @@ export const PlatformTenantService: GenService<{
     output: typeof ListTenantsResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.GetTenant
    */
   getTenant: {
@@ -971,6 +975,7 @@ export const PlatformTenantService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.CreateTenant
    */
@@ -981,6 +986,7 @@ export const PlatformTenantService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.UpdateTenant
    */
@@ -1014,6 +1020,7 @@ export const PlatformTenantService: GenService<{
    *   publications, free windows, royalty closing, the daily statistics and
    *   the retention purges — so a resumed tenant is where its own schedule
    *   would have put it.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.SuspendTenant
    */
@@ -1027,6 +1034,7 @@ export const PlatformTenantService: GenService<{
    * its sessions are honoured again, and its data is what it was. A deleting
    * tenant is refused with failed_precondition and the ErrorInfo reason
    * TENANT_DELETING.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.ResumeTenant
    */
@@ -1044,15 +1052,16 @@ export const PlatformTenantService: GenService<{
    * platform audit log keeps an entry of the request and of the deletion,
    * with the tenant's name, domain, and console host.
    *
-   * Only a Super admin may call it. name must be the tenant's name, or the
-   * call is refused with invalid_argument on name. A tenant that is active is
-   * refused with failed_precondition and the ErrorInfo reason
-   * TENANT_NOT_SUSPENDED. Asking again for a deleting tenant changes nothing.
+   * name must be the tenant's name, or the call is refused with
+   * invalid_argument on name. A tenant that is active is refused with
+   * failed_precondition and the ErrorInfo reason TENANT_NOT_SUSPENDED. Asking
+   * again for a deleting tenant changes nothing.
    *
    * Nothing outside the install is told: a subscription a reader holds with
    * the tenant's payment provider or app store is not cancelled, and nothing
    * is refunded.
    * Requires a recent re-authentication.
+   * Minimum role: platform_super_admin.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.DeleteTenant
    */
@@ -1062,6 +1071,8 @@ export const PlatformTenantService: GenService<{
     output: typeof DeleteTenantResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.ListTenantMembers
    */
   listTenantMembers: {
@@ -1076,6 +1087,7 @@ export const PlatformTenantService: GenService<{
    * had proved the address, such as one chosen on a sign-up form, with
    * ACCOUNT_UNCONFIRMED: such an account is invited instead.
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.AddTenantMember
    */
@@ -1086,6 +1098,7 @@ export const PlatformTenantService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.UpdateTenantMemberRole
    */
@@ -1095,6 +1108,8 @@ export const PlatformTenantService: GenService<{
     output: typeof UpdateTenantMemberRoleResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.RemoveTenantMember
    */
   removeTenantMember: {
@@ -1103,6 +1118,8 @@ export const PlatformTenantService: GenService<{
     output: typeof RemoveTenantMemberResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.ListTenantAdminInvitations
    */
   listTenantAdminInvitations: {
@@ -1112,6 +1129,7 @@ export const PlatformTenantService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformTenantService.CreateTenantAdminInvitation
    */
@@ -1121,6 +1139,8 @@ export const PlatformTenantService: GenService<{
     output: typeof CreateTenantAdminInvitationResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.ResendTenantAdminInvitation
    */
   resendTenantAdminInvitation: {
@@ -1129,6 +1149,8 @@ export const PlatformTenantService: GenService<{
     output: typeof ResendTenantAdminInvitationResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformTenantService.CancelTenantAdminInvitation
    */
   cancelTenantAdminInvitation: {

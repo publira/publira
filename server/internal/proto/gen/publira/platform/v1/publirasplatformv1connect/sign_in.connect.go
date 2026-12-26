@@ -53,11 +53,13 @@ var (
 // PlatformSignInSettingsServiceClient is a client for the
 // publira.platform.v1.PlatformSignInSettingsService service.
 type PlatformSignInSettingsServiceClient interface {
+	// Minimum role: platform_auditor.
 	GetPlatformSignInSettings(context.Context, *v1.GetPlatformSignInSettingsRequest) (*v1.GetPlatformSignInSettingsResponse, error)
-	// Requires the platform_super_admin role: whoever holds the client an
-	// operator signs in through is handed ID tokens that sign in as them, and
-	// turning the password sign-in off decides who can sign in at all.
+	// Takes the strongest role, because whoever holds the client an operator
+	// signs in through is handed ID tokens that sign in as them, and turning the
+	// password sign-in off decides who can sign in at all.
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	UpdatePlatformSignInSettings(context.Context, *v1.UpdatePlatformSignInSettingsRequest) (*v1.UpdatePlatformSignInSettingsResponse, error)
 }
 
@@ -71,11 +73,13 @@ func NewPlatformSignInSettingsServiceClient(client *connect.Client) PlatformSign
 // PlatformSignInSettingsServiceHandler is an implementation of the
 // publira.platform.v1.PlatformSignInSettingsService service.
 type PlatformSignInSettingsServiceHandler interface {
+	// Minimum role: platform_auditor.
 	GetPlatformSignInSettings(context.Context, *v1.GetPlatformSignInSettingsRequest) (*v1.GetPlatformSignInSettingsResponse, error)
-	// Requires the platform_super_admin role: whoever holds the client an
-	// operator signs in through is handed ID tokens that sign in as them, and
-	// turning the password sign-in off decides who can sign in at all.
+	// Takes the strongest role, because whoever holds the client an operator
+	// signs in through is handed ID tokens that sign in as them, and turning the
+	// password sign-in off decides who can sign in at all.
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	UpdatePlatformSignInSettings(context.Context, *v1.UpdatePlatformSignInSettingsRequest) (*v1.UpdatePlatformSignInSettingsResponse, error)
 }
 

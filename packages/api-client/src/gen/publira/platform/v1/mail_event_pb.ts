@@ -223,6 +223,8 @@ export const ProcessPlatformMailEventWebhookResponseSchema: GenMessage<ProcessPl
  */
 export const PlatformMailEventSettingsService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformMailEventSettingsService.ListPlatformMailEventProviders
    */
   listPlatformMailEventProviders: {
@@ -231,6 +233,8 @@ export const PlatformMailEventSettingsService: GenService<{
     output: typeof ListPlatformMailEventProvidersResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformMailEventSettingsService.GetPlatformMailEventSettings
    */
   getPlatformMailEventSettings: {
@@ -240,6 +244,7 @@ export const PlatformMailEventSettingsService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformMailEventSettingsService.UpdatePlatformMailEventSettings
    */
@@ -261,8 +266,8 @@ export const PlatformMailEventWebhookService: GenService<{
    * tenant, that the reported mail was sent to through that relay. It answers
    * the same codes.
    *
-   * No session is required. The provider's own credential is what the request
-   * is verified with.
+   * The provider's own credential is what the request is verified with.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformMailEventWebhookService.ProcessPlatformMailEventWebhook
    */

@@ -175,7 +175,7 @@ export const CoinSettingsSchema: GenMessage<CoinSettings> = /*@__PURE__*/
   messageDesc(file_publira_v1_coin, 2);
 
 /**
- * Answers the tenant's coin settings. Optional authentication.
+ * Answers the tenant's coin settings.
  *
  * @generated from message publira.v1.GetCoinSettingsRequest
  */
@@ -738,13 +738,14 @@ export const CoinTransactionKindSchema: GenEnum<CoinTransactionKind> = /*@__PURE
  * spending them on an episode. Every RPC here is failed_precondition with the
  * ErrorInfo reason COINS_UNAVAILABLE while the platform does not allow tenant
  * coins or the tenant has not turned its coins on, and a client answered that
- * shows nothing about coins. GetCoinSettings takes optional authentication;
- * the others answer the signed-in reader alone.
+ * shows nothing about coins.
  *
  * @generated from service publira.v1.CoinService
  */
 export const CoinService: GenService<{
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.CoinService.GetCoinSettings
    */
   getCoinSettings: {
@@ -753,6 +754,8 @@ export const CoinService: GenService<{
     output: typeof GetCoinSettingsResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.CoinService.GetCoinBalance
    */
   getCoinBalance: {
@@ -761,6 +764,8 @@ export const CoinService: GenService<{
     output: typeof GetCoinBalanceResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.CoinService.ListCoinTransactions
    */
   listCoinTransactions: {
@@ -769,6 +774,8 @@ export const CoinService: GenService<{
     output: typeof ListCoinTransactionsResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.CoinService.PayEpisodeWithCoins
    */
   payEpisodeWithCoins: {
@@ -777,6 +784,8 @@ export const CoinService: GenService<{
     output: typeof PayEpisodeWithCoinsResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.CoinService.StartCoinPackCheckout
    */
   startCoinPackCheckout: {

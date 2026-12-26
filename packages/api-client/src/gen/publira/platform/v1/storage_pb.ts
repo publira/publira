@@ -476,6 +476,8 @@ export const PlatformStorageOperationSchema: GenEnum<PlatformStorageOperation> =
  */
 export const PlatformStorageSettingsService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformStorageSettingsService.GetPlatformStorageSettings
    */
   getPlatformStorageSettings: {
@@ -485,6 +487,7 @@ export const PlatformStorageSettingsService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformStorageSettingsService.UpdatePlatformStorageSettings
    */
@@ -494,6 +497,8 @@ export const PlatformStorageSettingsService: GenService<{
     output: typeof UpdatePlatformStorageSettingsResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformStorageSettingsService.TestPlatformStorageConnection
    */
   testPlatformStorageConnection: {

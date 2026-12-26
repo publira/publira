@@ -144,12 +144,13 @@ export const ContactService: GenService<{
    * Stores one message for the tenant's staff and queues the mail that tells
    * them it arrived.
    *
-   * A session is optional. A reader who is signed in has their account attached
-   * to the message, and a guest may send one as well, because a reader who
-   * cannot sign in is one of the people who needs to reach the tenant.
+   * A reader who is signed in has their account attached to the message, and a
+   * guest may send one as well, because a reader who cannot sign in is one of
+   * the people who needs to reach the tenant.
    *
    * resource_exhausted once the sender has spent the allowance held by their
    * account or the one held by their client.
+   * Authentication: optional.
    *
    * @generated from rpc publira.v1.ContactService.SubmitContactMessage
    */
@@ -189,6 +190,7 @@ export const ContactService: GenService<{
    * read is invalid_argument; neither stores anything. unavailable when the
    * provider's API, which some providers have the mail's content read from,
    * cannot be reached.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.ContactService.ProcessInboundEmailWebhook
    */

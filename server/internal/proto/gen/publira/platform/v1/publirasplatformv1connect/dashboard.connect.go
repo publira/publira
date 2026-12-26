@@ -42,6 +42,7 @@ var (
 // PlatformDashboardServiceClient is a client for the publira.platform.v1.PlatformDashboardService
 // service.
 type PlatformDashboardServiceClient interface {
+	// Minimum role: platform_auditor.
 	GetDashboardSummary(context.Context, *v1.GetDashboardSummaryRequest) (*v1.GetDashboardSummaryResponse, error)
 }
 
@@ -55,6 +56,7 @@ func NewPlatformDashboardServiceClient(client *connect.Client) PlatformDashboard
 // PlatformDashboardServiceHandler is an implementation of the
 // publira.platform.v1.PlatformDashboardService service.
 type PlatformDashboardServiceHandler interface {
+	// Minimum role: platform_auditor.
 	GetDashboardSummary(context.Context, *v1.GetDashboardSummaryRequest) (*v1.GetDashboardSummaryResponse, error)
 }
 

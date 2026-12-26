@@ -91,14 +91,20 @@ var (
 
 // SubscriptionServiceClient is a client for the publira.v1.SubscriptionService service.
 type SubscriptionServiceClient interface {
+	// Authentication: none.
 	ListSubscriptionPlans(context.Context, *v1.ListSubscriptionPlansRequest) (*v1.ListSubscriptionPlansResponse, error)
+	// Authentication: required.
 	StartSubscriptionCheckout(context.Context, *v1.StartSubscriptionCheckoutRequest) (*v1.StartSubscriptionCheckoutResponse, error)
+	// Authentication: required.
 	GetMySubscription(context.Context, *v1.GetMySubscriptionRequest) (*v1.GetMySubscriptionResponse, error)
 	// Each call that reaches the payment provider spends the reader's allowance
 	// for subscription checkouts, the one StartSubscriptionCheckout spends, and a
 	// reader past it is resource_exhausted before the provider is asked.
+	// Authentication: required.
 	CreateBillingPortalSession(context.Context, *v1.CreateBillingPortalSessionRequest) (*v1.CreateBillingPortalSessionResponse, error)
+	// Authentication: required.
 	StartStoreSubscription(context.Context, *v1.StartStoreSubscriptionRequest) (*v1.StartStoreSubscriptionResponse, error)
+	// Authentication: required.
 	ConfirmStoreSubscription(context.Context, *v1.ConfirmStoreSubscriptionRequest) (*v1.ConfirmStoreSubscriptionResponse, error)
 }
 
@@ -110,14 +116,20 @@ func NewSubscriptionServiceClient(client *connect.Client) SubscriptionServiceCli
 
 // SubscriptionServiceHandler is an implementation of the publira.v1.SubscriptionService service.
 type SubscriptionServiceHandler interface {
+	// Authentication: none.
 	ListSubscriptionPlans(context.Context, *v1.ListSubscriptionPlansRequest) (*v1.ListSubscriptionPlansResponse, error)
+	// Authentication: required.
 	StartSubscriptionCheckout(context.Context, *v1.StartSubscriptionCheckoutRequest) (*v1.StartSubscriptionCheckoutResponse, error)
+	// Authentication: required.
 	GetMySubscription(context.Context, *v1.GetMySubscriptionRequest) (*v1.GetMySubscriptionResponse, error)
 	// Each call that reaches the payment provider spends the reader's allowance
 	// for subscription checkouts, the one StartSubscriptionCheckout spends, and a
 	// reader past it is resource_exhausted before the provider is asked.
+	// Authentication: required.
 	CreateBillingPortalSession(context.Context, *v1.CreateBillingPortalSessionRequest) (*v1.CreateBillingPortalSessionResponse, error)
+	// Authentication: required.
 	StartStoreSubscription(context.Context, *v1.StartStoreSubscriptionRequest) (*v1.StartStoreSubscriptionResponse, error)
+	// Authentication: required.
 	ConfirmStoreSubscription(context.Context, *v1.ConfirmStoreSubscriptionRequest) (*v1.ConfirmStoreSubscriptionResponse, error)
 }
 

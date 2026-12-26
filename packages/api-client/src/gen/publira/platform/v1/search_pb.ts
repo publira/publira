@@ -695,6 +695,8 @@ export const PlatformSearchBuildStateSchema: GenEnum<PlatformSearchBuildState> =
  */
 export const PlatformSearchSettingsService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformSearchSettingsService.GetPlatformSearchSettings
    */
   getPlatformSearchSettings: {
@@ -704,6 +706,7 @@ export const PlatformSearchSettingsService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformSearchSettingsService.UpdatePlatformSearchSettings
    */
@@ -713,6 +716,8 @@ export const PlatformSearchSettingsService: GenService<{
     output: typeof UpdatePlatformSearchSettingsResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformSearchSettingsService.TestPlatformSearchConnection
    */
   testPlatformSearchConnection: {

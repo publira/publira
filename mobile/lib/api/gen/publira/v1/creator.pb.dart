@@ -1888,8 +1888,8 @@ class ListMyCreatorEpisodeCommentsResponse extends $pb.GeneratedMessage {
 }
 
 /// What a signed-in reader linked to a creator reads of that creator's works.
-/// Every RPC requires a session and answers about the session account's links
-/// alone. While GetTenantResponse.creator_pages_enabled is false every RPC is
+/// Every RPC answers about the session account's links alone. While
+/// GetTenantResponse.creator_pages_enabled is false every RPC is
 /// failed_precondition with the CREATOR_PAGES_DISABLED reason.
 class CreatorServiceApi {
   final $pb.RpcClient _client;
@@ -1897,6 +1897,7 @@ class CreatorServiceApi {
   CreatorServiceApi(this._client);
 
   /// The creators the account is linked to.
+  /// Authentication: required.
   $async.Future<ListMyCreatorsResponse> listMyCreators(
           $pb.ClientContext? ctx, ListMyCreatorsRequest request) =>
       _client.invoke<ListMyCreatorsResponse>(ctx, 'CreatorService',
@@ -1904,6 +1905,7 @@ class CreatorServiceApi {
 
   /// How the creator's episodes were read over the last 28 whole days of the
   /// tenant, and how many readers follow the creator.
+  /// Authentication: required.
   $async.Future<GetMyCreatorStatsResponse> getMyCreatorStats(
           $pb.ClientContext? ctx, GetMyCreatorStatsRequest request) =>
       _client.invoke<GetMyCreatorStatsResponse>(ctx, 'CreatorService',
@@ -1912,6 +1914,7 @@ class CreatorServiceApi {
   /// The creator's part of every closed month. failed_precondition with the
   /// CREATOR_SALES_HIDDEN reason while ListMyCreatorsResponse.sales_visible is
   /// false.
+  /// Authentication: required.
   $async.Future<ListMyCreatorStatementsResponse> listMyCreatorStatements(
           $pb.ClientContext? ctx, ListMyCreatorStatementsRequest request) =>
       _client.invoke<ListMyCreatorStatementsResponse>(
@@ -1923,6 +1926,7 @@ class CreatorServiceApi {
 
   /// The creator's part of one closed month, line by line. Refused as
   /// ListMyCreatorStatements is.
+  /// Authentication: required.
   $async.Future<GetMyCreatorStatementResponse> getMyCreatorStatement(
           $pb.ClientContext? ctx, GetMyCreatorStatementRequest request) =>
       _client.invoke<GetMyCreatorStatementResponse>(ctx, 'CreatorService',
@@ -1930,6 +1934,7 @@ class CreatorServiceApi {
 
   /// What readers say about the creator's episodes: exactly what every reader
   /// reads under each of them, and nothing awaiting approval or removed.
+  /// Authentication: required.
   $async.Future<ListMyCreatorEpisodeCommentsResponse>
       listMyCreatorEpisodeComments($pb.ClientContext? ctx,
               ListMyCreatorEpisodeCommentsRequest request) =>

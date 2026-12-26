@@ -1102,56 +1102,70 @@ service CatalogService {
   // Every label of the tenant, including one with no published series, so a
   // label's URL keeps working after its last series is taken down. A label
   // whose published series are all kept off the calling surface is left out.
+  // Authentication: none.
   rpc ListPublishedLabels(ListPublishedLabelsRequest) returns (ListPublishedLabelsResponse) {}
+  // Authentication: none.
   rpc ListPublishedSeries(ListPublishedSeriesRequest) returns (ListPublishedSeriesResponse) {}
   // The published episodes of the whole catalogue, most recently published
   // first, whichever series they belong to. An episode whose series is
   // unpublished, or that the calling surface may not show, is left out. The
   // answer is the same for every reader; GetSeriesEpisodeAccess says what one
   // reader may open.
+  // Authentication: none.
   rpc ListPublishedEpisodes(ListPublishedEpisodesRequest) returns (ListPublishedEpisodesResponse) {}
+  // Authentication: none.
   rpc GetSeriesDetail(GetSeriesDetailRequest) returns (GetSeriesDetailResponse) {}
   // The access state GetEpisodeDetail would answer for each published episode
   // of one series, for the caller. It is separate from GetSeriesDetail so that
-  // read stays the same for every reader. Optional authentication: a guest and
-  // a bearer this server cannot verify are answered as a guest. Unpublished,
-  // cross-tenant, and missing series, and a series the calling surface may not
-  // show, are all surfaced as not_found.
+  // read stays the same for every reader. A caller whose bearer this server
+  // cannot verify is answered as a guest. Unpublished, cross-tenant, and
+  // missing series, and a series the calling surface may not show, are all
+  // surfaced as not_found.
+  // Authentication: optional.
   rpc GetSeriesEpisodeAccess(GetSeriesEpisodeAccessRequest) returns (GetSeriesEpisodeAccessResponse) {}
   // Returns only currently published episodes in the requested tenant.
   // Unpublished, cross-tenant, and missing episodes, and an episode the calling
   // surface may not show, are all surfaced as not_found to prevent content
   // existence leakage.
+  // Authentication: optional.
   rpc GetEpisodeDetail(GetEpisodeDetailRequest) returns (GetEpisodeDetailResponse) {}
+  // Authentication: none.
   rpc ListPublishedCreators(ListPublishedCreatorsRequest) returns (ListPublishedCreatorsResponse) {}
   // Returns a creator only when they have at least one currently published
   // series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
   // creators are all surfaced as not_found so an unpublished creator cannot be
   // distinguished from one that does not exist.
+  // Authentication: none.
   rpc GetPublishedCreatorDetail(GetPublishedCreatorDetailRequest) returns (GetPublishedCreatorDetailResponse) {}
   // Returns a label that belongs to the requested tenant. Cross-tenant and
   // missing labels are surfaced as not_found so a foreign label cannot be
   // distinguished from one that does not exist. A label ListPublishedLabels
   // leaves out for the calling surface is not_found there too.
+  // Authentication: none.
   rpc GetPublishedLabelDetail(GetPublishedLabelDetailRequest) returns (GetPublishedLabelDetailResponse) {}
   // The tenant's genres, in the order the console put them in, each with how
   // many of its series are published right now.
+  // Authentication: none.
   rpc ListPublishedGenres(ListPublishedGenresRequest) returns (ListPublishedGenresResponse) {}
   // The tags at least one published series carries, the most-carried first.
+  // Authentication: none.
   rpc ListPublishedTags(ListPublishedTagsRequest) returns (ListPublishedTagsResponse) {}
   // Keyword search over published series titles and synopses, narrowed and
   // sorted by the fields ListPublishedSeries takes. An empty query is
   // invalid_argument. A token carries the Unicode-lowercased query it was
   // built for; sending it with a query that lowers to a different string is
   // invalid_argument.
+  // Authentication: none.
   rpc SearchPublishedSeries(SearchPublishedSeriesRequest) returns (SearchPublishedSeriesResponse) {}
   // Keyword search over the names of creators who hold at least one currently
   // published series. An empty query is invalid_argument, and the token rule
   // is the one SearchPublishedSeries states.
+  // Authentication: none.
   rpc SearchPublishedCreators(SearchPublishedCreatorsRequest) returns (SearchPublishedCreatorsResponse) {}
   // Keyword search over the names of labels that hold at least one currently
   // published series. An empty query is invalid_argument, and the token rule
   // is the one SearchPublishedSeries states.
+  // Authentication: none.
   rpc SearchPublishedLabels(SearchPublishedLabelsRequest) returns (SearchPublishedLabelsResponse) {}
   // Every published series, ordered by the latest ranking snapshot of
   // behavioural signals and then by publication date, so a storefront slot can
@@ -1160,6 +1174,7 @@ service CatalogService {
   // arrivals alone.
   // A ranking rebuilt between two pages moves the boundary the same way an
   // unpublished series does; the token names a position, not a snapshot.
+  // Authentication: none.
   rpc ListRecommendedSeries(ListRecommendedSeriesRequest) returns (ListRecommendedSeriesResponse) {}
   // Every published series, ordered for the authenticated member from the
   // features the daily batch computes out of their own last 28 days.
@@ -1185,6 +1200,7 @@ service CatalogService {
   // exactly what ListRecommendedSeries answers. The response is private to the
   // member either way and is never shared between readers; a guest calls
   // ListRecommendedSeries instead, whose answer is cached and shared.
+  // Authentication: required.
   rpc ListMyRecommendedSeries(ListMyRecommendedSeriesRequest) returns (ListMyRecommendedSeriesResponse) {}
   // One page of the latest ranking snapshot for a period, an age rating, and
   // optionally a genre, in the positions that snapshot recorded. A tenant or
@@ -1193,6 +1209,7 @@ service CatalogService {
   // unpublished — or taken out of the genre — since the snapshot was written
   // drops out and leaves a gap in the positions, because a snapshot describes
   // a past window rather than the catalogue as it stands now.
+  // Authentication: optional.
   rpc ListRankedSeries(ListRankedSeriesRequest) returns (ListRankedSeriesResponse) {}
   // The tenant's other published series, ordered by how much they share with
   // one series: each creator they have in common counts 3, the same label 2,
@@ -1207,23 +1224,27 @@ service CatalogService {
   //
   // Nothing here depends on who is reading, so a response can be cached and
   // shared between readers.
+  // Authentication: none.
   rpc ListRelatedSeries(ListRelatedSeriesRequest) returns (ListRelatedSeriesResponse) {}
   // Every page the web storefront publishes for the tenant, with the time each
   // last changed, for the storefront's sitemap. It reads nothing about the
   // caller, so a response can be cached and shared.
+  // Authentication: none.
   rpc ListSitemapEntries(ListSitemapEntriesRequest) returns (ListSitemapEntriesResponse) {}
   // Where each file of the tenant's sitemap starts in ListSitemapEntries'
   // list, for files of a fixed number of entries, so a file is read from its
   // own start rather than after every file before it. A list that would need
   // more files than a sitemap index may name, 50000, is failed_precondition.
   // It reads nothing about the caller, so a response can be cached and shared.
+  // Authentication: none.
   rpc ListSitemapFileStarts(ListSitemapFileStartsRequest) returns (ListSitemapFileStartsResponse) {}
   // The banners whose display window is open at the moment of the read:
   // published, and with the read inside the half-open window. The window is a
   // pair of instants the console entered in the tenant's own time zone, so the
   // answer turns over at the same moment for every reader wherever they are.
-  // It reads nothing about the caller and needs no session, so a response can
-  // be cached and shared until the next boundary.
+  // It reads nothing about the caller, so a response can be cached and shared
+  // until the next boundary.
+  // Authentication: none.
   rpc ListCampaignBanners(ListCampaignBannersRequest) returns (ListCampaignBannersResponse) {}
 }
 
@@ -1424,20 +1445,24 @@ service EpisodeReadService {
   // inaccessible episodes are all surfaced as not_found. resource_exhausted once
   // the reader has spent the allowance PlatformPolicy.reading_progress sets,
   // which SaveReadingPosition spends as well.
+  // Authentication: required.
   rpc MarkEpisodeAsRead(MarkEpisodeAsReadRequest) returns (MarkEpisodeAsReadResponse) {}
   // Stores where the authenticated member stopped in an episode they may read.
   // Saving the same page again changes nothing, and a page they went back to
   // is accepted like any other. Unpublished, foreign, missing, and
   // inaccessible episodes are all surfaced as not_found. resource_exhausted once
   // the reader has spent the allowance MarkEpisodeAsRead spends.
+  // Authentication: required.
   rpc SaveReadingPosition(SaveReadingPositionRequest) returns (SaveReadingPositionResponse) {}
   // Returns where the authenticated member stopped in an episode. An episode
   // they may no longer read has no position, the same answer as one they never
   // opened.
+  // Authentication: required.
   rpc GetMyReadingPosition(GetMyReadingPositionRequest) returns (GetMyReadingPositionResponse) {}
   // Returns the authenticated member's standing in one published series. It is
   // separate from CatalogService.GetSeriesDetail so the series detail stays
   // shared-cacheable while this read stays private.
+  // Authentication: required.
   rpc GetMySeriesProgress(GetMySeriesProgressRequest) returns (GetMySeriesProgressResponse) {}
   // The series the authenticated member was in the middle of, newest activity
   // first, each with the episode to continue from. A series whose published
@@ -1445,12 +1470,14 @@ service EpisodeReadService {
   // drops out until another episode is published. A series that is no longer
   // published is skipped like one the member never read, so the list never
   // names something the storefront has taken down.
+  // Authentication: required.
   rpc ListMyRecentSeries(ListMyRecentSeriesRequest) returns (ListMyRecentSeriesResponse) {}
   // The episodes the authenticated member has finished, most recent first. An
   // episode whose series or listing is no longer published is skipped, the way
   // ListMyRecentSeries skips one, so the history never names something the
   // storefront has taken down. Body access is not re-checked: the member did
   // read the episode, and an expired rental is still part of what they read.
+  // Authentication: required.
   rpc ListMyEpisodeReads(ListMyEpisodeReadsRequest) returns (ListMyEpisodeReadsResponse) {}
 }
 
@@ -1569,16 +1596,20 @@ message ListMyFollowUpdatesResponse {
 
 service FollowService {
   // Returns the authenticated member's relation to a currently public target.
+  // Authentication: required.
   rpc GetMyFollowStatus(GetMyFollowStatusRequest) returns (GetMyFollowStatusResponse) {}
   // Idempotently follows a currently public target. resource_exhausted once
   // the reader has spent the allowance PlatformPolicy.follow sets, which
   // Unfollow spends as well.
+  // Authentication: required.
   rpc Follow(FollowRequest) returns (FollowResponse) {}
   // Idempotently removes the follow for a currently public target.
   // resource_exhausted once the reader has spent the allowance Follow spends.
+  // Authentication: required.
   rpc Unfollow(UnfollowRequest) returns (UnfollowResponse) {}
   // Lists only the authenticated member's follows whose targets remain public,
   // newest follow first.
+  // Authentication: required.
   rpc ListMyFollows(ListMyFollowsRequest) returns (ListMyFollowsResponse) {}
   // The episodes that have arrived in what the authenticated member follows,
   // most recently published first: the published episodes of a series they
@@ -1592,6 +1623,7 @@ service FollowService {
   // An episode whose series or listing is no longer published is skipped, the
   // way ListMyEpisodeReads skips one, so the list never names something the
   // storefront has taken down.
+  // Authentication: required.
   rpc ListMyFollowUpdates(ListMyFollowUpdatesRequest) returns (ListMyFollowUpdatesResponse) {}
 }
 
@@ -1703,6 +1735,7 @@ service RatingService {
   // account holds a staff role in the tenant is refused the same way, with the
   // reason READER_IS_TENANT_STAFF: the role opens every episode, and a rating
   // from the tenant's own staff is not a reader's opinion either.
+  // Authentication: required.
   rpc RateEpisode(RateEpisodeRequest) returns (RateEpisodeResponse) {}
   // Returns the authenticated reader's rating of a currently published episode,
   // how many readers have rated it, and which press mode governs it.
@@ -1714,6 +1747,7 @@ service RatingService {
   // It also says whether the reader is credited on the episode, or holds a
   // staff role in the tenant, which are what RateEpisode refuses by and what
   // GetEpisodeDetail reports only beside EPISODE_ACCESS_ENTITLED.
+  // Authentication: required.
   rpc GetMyEpisodeRating(GetMyEpisodeRatingRequest) returns (GetMyEpisodeRatingResponse) {}
   // Returns what the authenticated reader's own reactions say about a currently
   // published series: the mean of the scores they gave its episodes.
@@ -1722,6 +1756,7 @@ service RatingService {
   // rated by reacting to the episodes it is made of, which is also why this
   // answer covers only the episodes this reader reacted to rather than every
   // episode of the series.
+  // Authentication: required.
   rpc GetMySeriesRating(GetMySeriesRatingRequest) returns (GetMySeriesRatingResponse) {}
 }
 
@@ -1763,16 +1798,15 @@ service ContentViewService {
   // cache hit never reaches this server at all. This RPC is called once per
   // page a reader actually opened.
   //
-  // Optional authentication. A signed-in reader is attributed to their account
-  // and everyone else to the publira_aid cookie, which is minted and returned
-  // in Set-Cookie when the request carries none. The cookie's value is opaque
-  // to the caller and signed by this server; one it did not sign is treated as
-  // absent and replaced, so a caller cannot make up a new viewer per request.
-  // A bearer this server cannot
-  // verify does not fail the call: the view falls back to the cookie, and is
-  // recorded only if one came with it, because minting an identifier for a
-  // caller that presented a session of its own would open a new actor per
-  // request.
+  // A signed-in reader is attributed to their account and everyone else to the
+  // publira_aid cookie, which is minted and returned in Set-Cookie when the
+  // request carries none. The cookie's value is opaque to the caller and
+  // signed by this server; one it did not sign is treated as absent and
+  // replaced, so a caller cannot make up a new viewer per request. A bearer
+  // this server cannot verify does not fail the call: the view falls back to
+  // the cookie, and is recorded only if one came with it, because minting an
+  // identifier for a caller that presented a session of its own would open a
+  // new actor per request.
   //
   // Every call spends the calling client's allowance, PlatformPolicy's
   // content_view_per_client, signed in or not, and one past it is refused with
@@ -1781,6 +1815,7 @@ service ContentViewService {
   // Cross-tenant, unpublished, and missing targets are all surfaced as
   // not_found, matching FollowService and RatingService, so a view cannot be
   // used to probe for hidden content.
+  // Authentication: optional.
   rpc RecordContentView(RecordContentViewRequest) returns (RecordContentViewResponse) {}
 }
 
@@ -2179,13 +2214,13 @@ enum InAppPurchaseStore {
 // on those terms: the price and the reading period of an episode, and the
 // coins, the bonus coins, and the tenant's expiry_days of a pack.
 //
-// Signed-in readers only. An episode the app may not show is not_found; one it
-// may not sell, a free one, a tenant whose app does not sell through the
-// store, and a `store` that is not ready are failed_precondition, and an
-// episode the reader already holds is already_exists. An episode that credits
-// a creator the reader's account is linked to is permission_denied with the
-// ErrorInfo reason READER_CREDITED_ON_EPISODE. Asking again for the same
-// episode at the same price answers the same intent.
+// An episode the app may not show is not_found; one it may not sell, a free
+// one, a tenant whose app does not sell through the store, and a `store` that
+// is not ready are failed_precondition, and an episode the reader already
+// holds is already_exists. An episode that credits a creator the reader's
+// account is linked to is permission_denied with the ErrorInfo reason
+// READER_CREDITED_ON_EPISODE. Asking again for the same episode at the same
+// price answers the same intent.
 //
 // `promotion_code` applies one of the tenant's codes to an episode's price as
 // StartEpisodeCheckout does, with the same refusals, and the intent is opened
@@ -2243,11 +2278,11 @@ message StartStorePurchaseResponse {
 // store purchase, which sells the permanent copy of an episode alone, and
 // checks that the tenant's store sells the discounted price.
 //
-// Signed-in readers only. One call is one lookup of the code, however many
-// sales it carries: it spends one from the reader's allowance for promotion
-// codes before the code is read, and a reader past it is
-// resource_exhausted. A series' volumes are quoted together for that one
-// lookup, and the permanent copy and the rental of an episode alike.
+// One call is one lookup of the code, however many sales it carries: it spends
+// one from the reader's allowance for promotion codes before the code is read,
+// and a reader past it is resource_exhausted. A series' volumes are quoted
+// together for that one lookup, and the permanent copy and the rental of an
+// episode alike.
 //
 // A refusal that belongs to the code fails the whole call as
 // failed_precondition with an ErrorInfo reason:
@@ -2515,20 +2550,34 @@ message ProcessGooglePlayNotificationRequest {
 message ProcessGooglePlayNotificationResponse {}
 
 service PurchaseService {
+  // Authentication: required.
   rpc StartEpisodeCheckout(StartEpisodeCheckoutRequest) returns (StartEpisodeCheckoutResponse) {}
+  // Authentication: required.
   rpc StartVolumeCheckout(StartVolumeCheckoutRequest) returns (StartVolumeCheckoutResponse) {}
+  // Authentication: required.
   rpc StartSeriesRemainderCheckout(StartSeriesRemainderCheckoutRequest) returns (StartSeriesRemainderCheckoutResponse) {}
   // Lists only the authenticated reader's purchases in the requested tenant.
+  // Authentication: required.
   rpc ListMyPurchases(ListMyPurchasesRequest) returns (ListMyPurchasesResponse) {}
+  // Authentication: none.
   rpc ProcessPaymentWebhook(ProcessPaymentWebhookRequest) returns (ProcessPaymentWebhookResponse) {}
+  // Authentication: none.
   rpc GetBrowserCheckout(GetBrowserCheckoutRequest) returns (GetBrowserCheckoutResponse) {}
+  // Authentication: none.
   rpc CompleteBrowserCheckout(CompleteBrowserCheckoutRequest) returns (CompleteBrowserCheckoutResponse) {}
+  // Authentication: required.
   rpc StartStorePurchase(StartStorePurchaseRequest) returns (StartStorePurchaseResponse) {}
+  // Authentication: required.
   rpc PreviewPromotionCode(PreviewPromotionCodeRequest) returns (PreviewPromotionCodeResponse) {}
+  // Authentication: required.
   rpc ConfirmStorePurchase(ConfirmStorePurchaseRequest) returns (ConfirmStorePurchaseResponse) {}
+  // Authentication: none.
   rpc ProcessAppStoreNotification(ProcessAppStoreNotificationRequest) returns (ProcessAppStoreNotificationResponse) {}
+  // Authentication: none.
   rpc ProcessGooglePlayNotification(ProcessGooglePlayNotificationRequest) returns (ProcessGooglePlayNotificationResponse) {}
+  // Authentication: required.
   rpc StartTipCheckout(StartTipCheckoutRequest) returns (StartTipCheckoutResponse) {}
+  // Authentication: required.
   rpc StartStoreTip(StartStoreTipRequest) returns (StartStoreTipResponse) {}
 }
 
@@ -2571,11 +2620,12 @@ message UseTicketResponse {
 }
 
 // Wait-for-free: the reader's own tickets on a series that offers the rule
-// GetSeriesDetailResponse.wait_free describes. Both RPCs need a session, and
-// both answer not_found for a series or episode the calling surface does not
-// show and failed_precondition with ErrorInfo reason WAIT_FREE_NOT_OFFERED for
-// a series whose rule is off.
+// GetSeriesDetailResponse.wait_free describes. Both RPCs answer not_found for
+// a series or episode the calling surface does not show and
+// failed_precondition with ErrorInfo reason WAIT_FREE_NOT_OFFERED for a series
+// whose rule is off.
 service WaitFreeService {
+  // Authentication: required.
   rpc GetMyTicketState(GetMyTicketStateRequest) returns (GetMyTicketStateResponse) {}
   // Spends the reader's ticket on the episode's series and opens the episode
   // for the series' access period, through an access ticket the episode's
@@ -2598,5 +2648,6 @@ service WaitFreeService {
   // Every request, refused or not, spends the reader's allowance in the
   // platform policy's wait_free_ticket_use first, and one past it is
   // resource_exhausted with Retry-After.
+  // Authentication: required.
   rpc UseTicket(UseTicketRequest) returns (UseTicketResponse) {}
 }

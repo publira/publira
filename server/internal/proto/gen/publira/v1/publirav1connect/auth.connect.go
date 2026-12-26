@@ -498,36 +498,53 @@ type AuthServiceClient interface {
 	// account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
 	// whose address has not been confirmed: only the latter is lifted by the
 	// mail RequestEmailVerification sends.
+	// Authentication: none.
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
 	// Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
 	// suspended is refused with failed_precondition and the ErrorInfo reason
 	// ACCOUNT_SUSPENDED, as Login refuses it.
+	// Authentication: none.
 	LoginWithIdToken(context.Context, *v1.LoginWithIdTokenRequest) (*v1.LoginWithIdTokenResponse, error)
+	// Authentication: required.
 	ListMyIdentities(context.Context, *v1.ListMyIdentitiesRequest) (*v1.ListMyIdentitiesResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
+	// Authentication: required.
 	UnlinkIdentity(context.Context, *v1.UnlinkIdentityRequest) (*v1.UnlinkIdentityResponse, error)
+	// Authentication: required.
 	LinkIdentity(context.Context, *v1.LinkIdentityRequest) (*v1.LinkIdentityResponse, error)
+	// Authentication: none.
 	BeginPasskeyLogin(context.Context, *v1.BeginPasskeyLoginRequest) (*v1.BeginPasskeyLoginResponse, error)
 	// Signs in with a passkey's assertion. Once it verifies, the account is
 	// refused as Login refuses it, with the same reasons.
+	// Authentication: none.
 	FinishPasskeyLogin(context.Context, *v1.FinishPasskeyLoginRequest) (*v1.FinishPasskeyLoginResponse, error)
+	// Authentication: required.
 	BeginPasskeyRegistration(context.Context, *v1.BeginPasskeyRegistrationRequest) (*v1.BeginPasskeyRegistrationResponse, error)
+	// Authentication: required.
 	FinishPasskeyRegistration(context.Context, *v1.FinishPasskeyRegistrationRequest) (*v1.FinishPasskeyRegistrationResponse, error)
+	// Authentication: required.
 	ListMyPasskeys(context.Context, *v1.ListMyPasskeysRequest) (*v1.ListMyPasskeysResponse, error)
+	// Authentication: required.
 	RenamePasskey(context.Context, *v1.RenamePasskeyRequest) (*v1.RenamePasskeyResponse, error)
+	// Authentication: required.
 	DeletePasskey(context.Context, *v1.DeletePasskeyRequest) (*v1.DeletePasskeyResponse, error)
+	// Authentication: required.
 	BeginPasskeyConfirmation(context.Context, *v1.BeginPasskeyConfirmationRequest) (*v1.BeginPasskeyConfirmationResponse, error)
 	// Settles the second step of a sign-in Login or LoginWithIdToken answered
 	// with an MfaChallenge, for the session.
+	// Authentication: none.
 	VerifyMfa(context.Context, *v1.VerifyMfaRequest) (*v1.VerifyMfaResponse, error)
 	// The two-step verification of the signed-in reader's account. The
 	// authenticator is the account's, so one set up in the tenant's console is
 	// reported, and changed, here too.
+	// Authentication: required.
 	GetMfaStatus(context.Context, *v1.GetMfaStatusRequest) (*v1.GetMfaStatusResponse, error)
+	// Authentication: required.
 	StartMfaEnrollment(context.Context, *v1.StartMfaEnrollmentRequest) (*v1.StartMfaEnrollmentResponse, error)
 	// Turns the authenticator StartMfaEnrollment set up on, and answers the
 	// recovery codes that stand in for it.
+	// Authentication: required.
 	ConfirmMfaEnrollment(context.Context, *v1.ConfirmMfaEnrollmentRequest) (*v1.ConfirmMfaEnrollmentResponse, error)
 	// Takes the authenticator off, with its recovery codes unless the account
 	// keeps a passkey in the tenant's console that they stand in for too.
@@ -536,56 +553,82 @@ type AuthServiceClient interface {
 	// platform requires a second factor of in the tenant's console: the site
 	// sees none of the console's passkeys, so the console takes it off instead,
 	// where it can tell whether another factor stays.
+	// Authentication: required.
 	DisableMfa(context.Context, *v1.DisableMfaRequest) (*v1.DisableMfaResponse, error)
 	// Replaces the recovery codes. failed_precondition for an account that holds
 	// no authenticator.
+	// Authentication: required.
 	RegenerateMfaRecoveryCodes(context.Context, *v1.RegenerateMfaRecoveryCodesRequest) (*v1.RegenerateMfaRecoveryCodesResponse, error)
+	// Authentication: none.
 	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error)
+	// Authentication: none.
 	VerifyUserEmail(context.Context, *v1.VerifyUserEmailRequest) (*v1.VerifyUserEmailResponse, error)
+	// Authentication: none.
 	RequestEmailVerification(context.Context, *v1.RequestEmailVerificationRequest) (*v1.RequestEmailVerificationResponse, error)
+	// Authentication: required.
 	RequestEmailChange(context.Context, *v1.RequestEmailChangeRequest) (*v1.RequestEmailChangeResponse, error)
+	// Authentication: none.
 	ConfirmEmailChange(context.Context, *v1.ConfirmEmailChangeRequest) (*v1.ConfirmEmailChangeResponse, error)
+	// Authentication: none.
 	RequestPasswordReset(context.Context, *v1.RequestPasswordResetRequest) (*v1.RequestPasswordResetResponse, error)
+	// Authentication: none.
 	ConfirmPasswordReset(context.Context, *v1.ConfirmPasswordResetRequest) (*v1.ConfirmPasswordResetResponse, error)
+	// Authentication: required.
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*v1.ChangePasswordResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
 	// sessions carry on. A request with no token, or with one that holds no
 	// session any more, succeeds and ends nothing.
+	// Authentication: optional.
 	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
+	// Authentication: required.
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.profile_update sets.
+	// Authentication: required.
 	UpdateMe(context.Context, *v1.UpdateMeRequest) (*v1.UpdateMeResponse, error)
 	// Sets the caller's icon, replacing the one it showed. failed_precondition,
 	// with the STORAGE_NOT_CONFIGURED reason, while the platform has no object
 	// store, and with READER_ICON_NOT_ALLOWED unless the tenant's reader icon
 	// policy is READER_ICON_POLICY_UPLOAD.
+	// Authentication: required.
 	UploadMyIcon(context.Context, *v1.UploadMyIconRequest) (*v1.UploadMyIconResponse, error)
 	// failed_precondition, with the READER_ICON_NOT_ALLOWED reason, unless the
 	// tenant's reader icon policy is READER_ICON_POLICY_PRESET; not_found for a
 	// preset the tenant does not hold.
+	// Authentication: required.
 	SelectMyIcon(context.Context, *v1.SelectMyIconRequest) (*v1.SelectMyIconResponse, error)
 	// Accepted under every reader icon policy.
+	// Authentication: required.
 	DeleteMyIcon(context.Context, *v1.DeleteMyIconRequest) (*v1.DeleteMyIconResponse, error)
 	// Deletes the caller's account. A staff account is deleted too; the tenant's
 	// audit entries keep its name and public ID. failed_precondition, with the
 	// LAST_TENANT_ADMIN reason, for the tenant's last active tenant_admin.
+	// Authentication: required.
 	DeleteMe(context.Context, *v1.DeleteMeRequest) (*v1.DeleteMeResponse, error)
+	// Authentication: required.
 	GetNotificationSettings(context.Context, *v1.GetNotificationSettingsRequest) (*v1.GetNotificationSettingsResponse, error)
+	// Authentication: required.
 	UpdateNotificationSettings(context.Context, *v1.UpdateNotificationSettingsRequest) (*v1.UpdateNotificationSettingsResponse, error)
+	// Authentication: required.
 	GetViewerPreferences(context.Context, *v1.GetViewerPreferencesRequest) (*v1.GetViewerPreferencesResponse, error)
+	// Authentication: required.
 	UpdateViewerPreferences(context.Context, *v1.UpdateViewerPreferencesRequest) (*v1.UpdateViewerPreferencesResponse, error)
+	// Authentication: optional.
 	GetAnnouncement(context.Context, *v1.GetAnnouncementRequest) (*v1.GetAnnouncementResponse, error)
+	// Authentication: none.
 	GetPinnedAnnouncement(context.Context, *v1.GetPinnedAnnouncementRequest) (*v1.GetPinnedAnnouncementResponse, error)
+	// Authentication: optional.
 	ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
 	// NotificationService's MarkNotificationAsRead and
 	// MarkAllNotificationsAsRead spend as well.
+	// Authentication: required.
 	MarkAnnouncementAsRead(context.Context, *v1.MarkAnnouncementAsReadRequest) (*v1.MarkAnnouncementAsReadResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// MarkAnnouncementAsRead spends.
+	// Authentication: required.
 	MarkAllAnnouncementsAsRead(context.Context, *v1.MarkAllAnnouncementsAsReadRequest) (*v1.MarkAllAnnouncementsAsReadResponse, error)
 	// Which of the tenant's terms of service and privacy policy the signed-in
 	// reader has still to agree to.
@@ -596,8 +639,10 @@ type AuthServiceClient interface {
 	// RPC that requires a session refuses them with failed_precondition and the
 	// ErrorInfo reason LEGAL_PAGE_AGREEMENT_REQUIRED, which is the one answer a
 	// client has to recognize to send them to agree.
+	// Authentication: required.
 	GetMyLegalPageAgreements(context.Context, *v1.GetMyLegalPageAgreementsRequest) (*v1.GetMyLegalPageAgreementsResponse, error)
 	// Records the signed-in reader's agreement to the versions they were shown.
+	// Authentication: required.
 	AgreeToLegalPages(context.Context, *v1.AgreeToLegalPagesRequest) (*v1.AgreeToLegalPagesResponse, error)
 	// Asks for an archive of what the install keeps about the signed-in reader,
 	// which the worker builds, and then tells the reader of in their inbox and
@@ -608,12 +653,15 @@ type AuthServiceClient interface {
 	// request of theirs is still pending, and with STORAGE_NOT_CONFIGURED while
 	// the platform has no object store to keep the archive in.
 	// resource_exhausted past the platform policy's data_export limit.
+	// Authentication: required.
 	RequestMyDataExport(context.Context, *v1.RequestMyDataExportRequest) (*v1.RequestMyDataExportResponse, error)
 	// The signed-in reader's latest request for their archive.
+	// Authentication: required.
 	GetMyDataExport(context.Context, *v1.GetMyDataExportRequest) (*v1.GetMyDataExportResponse, error)
 	// Streams the signed-in reader's latest ready archive, as a ZIP file in
 	// pieces, until it expires. Any number of times until then. not_found when
 	// there is none.
+	// Authentication: required.
 	DownloadMyDataExport(context.Context, *v1.DownloadMyDataExportRequest) (AuthServiceDownloadMyDataExportClientStream, error)
 }
 
@@ -651,36 +699,53 @@ type AuthServiceHandler interface {
 	// account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
 	// whose address has not been confirmed: only the latter is lifted by the
 	// mail RequestEmailVerification sends.
+	// Authentication: none.
 	Login(context.Context, *v1.LoginRequest) (*v1.LoginResponse, error)
 	// Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
 	// suspended is refused with failed_precondition and the ErrorInfo reason
 	// ACCOUNT_SUSPENDED, as Login refuses it.
+	// Authentication: none.
 	LoginWithIdToken(context.Context, *v1.LoginWithIdTokenRequest) (*v1.LoginWithIdTokenResponse, error)
+	// Authentication: required.
 	ListMyIdentities(context.Context, *v1.ListMyIdentitiesRequest) (*v1.ListMyIdentitiesResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
+	// Authentication: required.
 	UnlinkIdentity(context.Context, *v1.UnlinkIdentityRequest) (*v1.UnlinkIdentityResponse, error)
+	// Authentication: required.
 	LinkIdentity(context.Context, *v1.LinkIdentityRequest) (*v1.LinkIdentityResponse, error)
+	// Authentication: none.
 	BeginPasskeyLogin(context.Context, *v1.BeginPasskeyLoginRequest) (*v1.BeginPasskeyLoginResponse, error)
 	// Signs in with a passkey's assertion. Once it verifies, the account is
 	// refused as Login refuses it, with the same reasons.
+	// Authentication: none.
 	FinishPasskeyLogin(context.Context, *v1.FinishPasskeyLoginRequest) (*v1.FinishPasskeyLoginResponse, error)
+	// Authentication: required.
 	BeginPasskeyRegistration(context.Context, *v1.BeginPasskeyRegistrationRequest) (*v1.BeginPasskeyRegistrationResponse, error)
+	// Authentication: required.
 	FinishPasskeyRegistration(context.Context, *v1.FinishPasskeyRegistrationRequest) (*v1.FinishPasskeyRegistrationResponse, error)
+	// Authentication: required.
 	ListMyPasskeys(context.Context, *v1.ListMyPasskeysRequest) (*v1.ListMyPasskeysResponse, error)
+	// Authentication: required.
 	RenamePasskey(context.Context, *v1.RenamePasskeyRequest) (*v1.RenamePasskeyResponse, error)
+	// Authentication: required.
 	DeletePasskey(context.Context, *v1.DeletePasskeyRequest) (*v1.DeletePasskeyResponse, error)
+	// Authentication: required.
 	BeginPasskeyConfirmation(context.Context, *v1.BeginPasskeyConfirmationRequest) (*v1.BeginPasskeyConfirmationResponse, error)
 	// Settles the second step of a sign-in Login or LoginWithIdToken answered
 	// with an MfaChallenge, for the session.
+	// Authentication: none.
 	VerifyMfa(context.Context, *v1.VerifyMfaRequest) (*v1.VerifyMfaResponse, error)
 	// The two-step verification of the signed-in reader's account. The
 	// authenticator is the account's, so one set up in the tenant's console is
 	// reported, and changed, here too.
+	// Authentication: required.
 	GetMfaStatus(context.Context, *v1.GetMfaStatusRequest) (*v1.GetMfaStatusResponse, error)
+	// Authentication: required.
 	StartMfaEnrollment(context.Context, *v1.StartMfaEnrollmentRequest) (*v1.StartMfaEnrollmentResponse, error)
 	// Turns the authenticator StartMfaEnrollment set up on, and answers the
 	// recovery codes that stand in for it.
+	// Authentication: required.
 	ConfirmMfaEnrollment(context.Context, *v1.ConfirmMfaEnrollmentRequest) (*v1.ConfirmMfaEnrollmentResponse, error)
 	// Takes the authenticator off, with its recovery codes unless the account
 	// keeps a passkey in the tenant's console that they stand in for too.
@@ -689,56 +754,82 @@ type AuthServiceHandler interface {
 	// platform requires a second factor of in the tenant's console: the site
 	// sees none of the console's passkeys, so the console takes it off instead,
 	// where it can tell whether another factor stays.
+	// Authentication: required.
 	DisableMfa(context.Context, *v1.DisableMfaRequest) (*v1.DisableMfaResponse, error)
 	// Replaces the recovery codes. failed_precondition for an account that holds
 	// no authenticator.
+	// Authentication: required.
 	RegenerateMfaRecoveryCodes(context.Context, *v1.RegenerateMfaRecoveryCodesRequest) (*v1.RegenerateMfaRecoveryCodesResponse, error)
+	// Authentication: none.
 	CreateUser(context.Context, *v1.CreateUserRequest) (*v1.CreateUserResponse, error)
+	// Authentication: none.
 	VerifyUserEmail(context.Context, *v1.VerifyUserEmailRequest) (*v1.VerifyUserEmailResponse, error)
+	// Authentication: none.
 	RequestEmailVerification(context.Context, *v1.RequestEmailVerificationRequest) (*v1.RequestEmailVerificationResponse, error)
+	// Authentication: required.
 	RequestEmailChange(context.Context, *v1.RequestEmailChangeRequest) (*v1.RequestEmailChangeResponse, error)
+	// Authentication: none.
 	ConfirmEmailChange(context.Context, *v1.ConfirmEmailChangeRequest) (*v1.ConfirmEmailChangeResponse, error)
+	// Authentication: none.
 	RequestPasswordReset(context.Context, *v1.RequestPasswordResetRequest) (*v1.RequestPasswordResetResponse, error)
+	// Authentication: none.
 	ConfirmPasswordReset(context.Context, *v1.ConfirmPasswordResetRequest) (*v1.ConfirmPasswordResetResponse, error)
+	// Authentication: required.
 	ChangePassword(context.Context, *v1.ChangePasswordRequest) (*v1.ChangePasswordResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
 	// sessions carry on. A request with no token, or with one that holds no
 	// session any more, succeeds and ends nothing.
+	// Authentication: optional.
 	Logout(context.Context, *v1.LogoutRequest) (*v1.LogoutResponse, error)
+	// Authentication: required.
 	GetMe(context.Context, *v1.GetMeRequest) (*v1.GetMeResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.profile_update sets.
+	// Authentication: required.
 	UpdateMe(context.Context, *v1.UpdateMeRequest) (*v1.UpdateMeResponse, error)
 	// Sets the caller's icon, replacing the one it showed. failed_precondition,
 	// with the STORAGE_NOT_CONFIGURED reason, while the platform has no object
 	// store, and with READER_ICON_NOT_ALLOWED unless the tenant's reader icon
 	// policy is READER_ICON_POLICY_UPLOAD.
+	// Authentication: required.
 	UploadMyIcon(context.Context, *v1.UploadMyIconRequest) (*v1.UploadMyIconResponse, error)
 	// failed_precondition, with the READER_ICON_NOT_ALLOWED reason, unless the
 	// tenant's reader icon policy is READER_ICON_POLICY_PRESET; not_found for a
 	// preset the tenant does not hold.
+	// Authentication: required.
 	SelectMyIcon(context.Context, *v1.SelectMyIconRequest) (*v1.SelectMyIconResponse, error)
 	// Accepted under every reader icon policy.
+	// Authentication: required.
 	DeleteMyIcon(context.Context, *v1.DeleteMyIconRequest) (*v1.DeleteMyIconResponse, error)
 	// Deletes the caller's account. A staff account is deleted too; the tenant's
 	// audit entries keep its name and public ID. failed_precondition, with the
 	// LAST_TENANT_ADMIN reason, for the tenant's last active tenant_admin.
+	// Authentication: required.
 	DeleteMe(context.Context, *v1.DeleteMeRequest) (*v1.DeleteMeResponse, error)
+	// Authentication: required.
 	GetNotificationSettings(context.Context, *v1.GetNotificationSettingsRequest) (*v1.GetNotificationSettingsResponse, error)
+	// Authentication: required.
 	UpdateNotificationSettings(context.Context, *v1.UpdateNotificationSettingsRequest) (*v1.UpdateNotificationSettingsResponse, error)
+	// Authentication: required.
 	GetViewerPreferences(context.Context, *v1.GetViewerPreferencesRequest) (*v1.GetViewerPreferencesResponse, error)
+	// Authentication: required.
 	UpdateViewerPreferences(context.Context, *v1.UpdateViewerPreferencesRequest) (*v1.UpdateViewerPreferencesResponse, error)
+	// Authentication: optional.
 	GetAnnouncement(context.Context, *v1.GetAnnouncementRequest) (*v1.GetAnnouncementResponse, error)
+	// Authentication: none.
 	GetPinnedAnnouncement(context.Context, *v1.GetPinnedAnnouncementRequest) (*v1.GetPinnedAnnouncementResponse, error)
+	// Authentication: optional.
 	ListAnnouncements(context.Context, *v1.ListAnnouncementsRequest) (*v1.ListAnnouncementsResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
 	// NotificationService's MarkNotificationAsRead and
 	// MarkAllNotificationsAsRead spend as well.
+	// Authentication: required.
 	MarkAnnouncementAsRead(context.Context, *v1.MarkAnnouncementAsReadRequest) (*v1.MarkAnnouncementAsReadResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// MarkAnnouncementAsRead spends.
+	// Authentication: required.
 	MarkAllAnnouncementsAsRead(context.Context, *v1.MarkAllAnnouncementsAsReadRequest) (*v1.MarkAllAnnouncementsAsReadResponse, error)
 	// Which of the tenant's terms of service and privacy policy the signed-in
 	// reader has still to agree to.
@@ -749,8 +840,10 @@ type AuthServiceHandler interface {
 	// RPC that requires a session refuses them with failed_precondition and the
 	// ErrorInfo reason LEGAL_PAGE_AGREEMENT_REQUIRED, which is the one answer a
 	// client has to recognize to send them to agree.
+	// Authentication: required.
 	GetMyLegalPageAgreements(context.Context, *v1.GetMyLegalPageAgreementsRequest) (*v1.GetMyLegalPageAgreementsResponse, error)
 	// Records the signed-in reader's agreement to the versions they were shown.
+	// Authentication: required.
 	AgreeToLegalPages(context.Context, *v1.AgreeToLegalPagesRequest) (*v1.AgreeToLegalPagesResponse, error)
 	// Asks for an archive of what the install keeps about the signed-in reader,
 	// which the worker builds, and then tells the reader of in their inbox and
@@ -761,12 +854,15 @@ type AuthServiceHandler interface {
 	// request of theirs is still pending, and with STORAGE_NOT_CONFIGURED while
 	// the platform has no object store to keep the archive in.
 	// resource_exhausted past the platform policy's data_export limit.
+	// Authentication: required.
 	RequestMyDataExport(context.Context, *v1.RequestMyDataExportRequest) (*v1.RequestMyDataExportResponse, error)
 	// The signed-in reader's latest request for their archive.
+	// Authentication: required.
 	GetMyDataExport(context.Context, *v1.GetMyDataExportRequest) (*v1.GetMyDataExportResponse, error)
 	// Streams the signed-in reader's latest ready archive, as a ZIP file in
 	// pieces, until it expires. Any number of times until then. not_found when
 	// there is none.
+	// Authentication: required.
 	DownloadMyDataExport(context.Context, *v1.DownloadMyDataExportRequest, AuthServiceDownloadMyDataExportServerStream) error
 }
 

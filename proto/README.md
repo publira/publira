@@ -12,6 +12,20 @@ No rule reads what a comment says, so three spellings are the author's to keep:
 - The timestamp format is `RFC 3339`, with the space.
 - A size counted in powers of 1024 is in `KiB` or `MiB`, not `KB` or `MB`.
 
+## Who may call an RPC
+
+The comment over an RPC ends with one line that says what it asks of its caller, so the contract answers that without the server's code beside it. The line is the last one, directly above `rpc`.
+
+| Package | Last line | Values |
+| --- | --- | --- |
+| `publira.admin.v1` | `Minimum role: <role>.` | The weakest tenant role the RPC admits: `tenant_auditor`, `tenant_editor`, or `tenant_admin`. The `AdminAuthService` RPCs that run before a session exists, or act on the caller's own account, carry no line |
+| `publira.platform.v1` | `Minimum role: <role>.` | The weakest operator role the RPC admits: `platform_auditor`, `platform_operator`, or `platform_super_admin`. `none` when it can be called without an operator's session |
+| `publira.v1` | `Authentication: <value>.` | `required`: a request without a valid reader session is `unauthenticated`. `optional`: a guest is answered, a session changes the answer or what is recorded, and one that does not verify does not fail the call. `none`: the RPC verifies no session |
+
+An RPC that says `none` may still ask for another credential, such as a webhook's signature, a token from a mail, or the platform service token; its comment, or the comment on the field that carries the credential, says which.
+
+`TestEveryAdminRPCRequiresItsLevel`, `TestEveryPlatformRPCNamesItsMinimumRole`, and `TestEveryPublicRPCNamesItsAuthentication` in `server/api/` hold the line to what the server does, so a new RPC without one fails them.
+
 ## Compatibility with the previous release
 
 The web apps and `publira server` of a release work with those of the release before it, in either direction. An install replaces its processes one copy at a time, may bring up either side first, and may roll one of them back, so for a while the newer web apps call the older server, or the older web apps the newer one. A change to `proto/` is therefore made so that both pairs keep working: what the newest release sends still means what it meant, and what it reads still arrives. A contract that no release tag carries yet is not held to this, and changes freely until one does.

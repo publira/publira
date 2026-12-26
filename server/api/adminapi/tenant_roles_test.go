@@ -1,22 +1,17 @@
 package adminapi
 
 import (
-	"bufio"
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
-	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
-
 	"github.com/publira/publira/server/internal/auth"
 	_ "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 // levelHelpers maps each level helper to the role it names.
@@ -62,83 +57,12 @@ var levelFreeProcedures = []string{
 	"/publira.admin.v1.AdminAuthService/Reauthenticate",
 }
 
-var (
-	protoServicePattern = regexp.MustCompile(`^service (\w+) \{`)
-	protoRPCPattern     = regexp.MustCompile(`^\s*rpc (\w+)\(`)
-	protoLevelPattern   = regexp.MustCompile(`^\s*// Minimum role: (\w+)\.$`)
-)
-
 // adminRPCLevels reads, from the proto sources, the level every
 // publira.admin.v1 RPC names in its comment, keyed by procedure. An RPC whose
 // comment names none maps to "".
 func adminRPCLevels(t *testing.T) map[string]string {
 	t.Helper()
-
-	paths, err := filepath.Glob(filepath.Join("..", "..", "..", "proto", "publira", "admin", "v1", "*.proto"))
-	if err != nil {
-		t.Fatalf("glob the admin protos: %v", err)
-	}
-	if len(paths) == 0 {
-		t.Fatal("found no admin proto under proto/publira/admin/v1")
-	}
-
-	levels := map[string]string{}
-	for _, path := range paths {
-		file, err := os.Open(path)
-		if err != nil {
-			t.Fatalf("open %s: %v", path, err)
-		}
-		service, level := "", ""
-		scanner := bufio.NewScanner(file)
-		for scanner.Scan() {
-			line := scanner.Text()
-			if match := protoServicePattern.FindStringSubmatch(line); match != nil {
-				service, level = match[1], ""
-				continue
-			}
-			if match := protoLevelPattern.FindStringSubmatch(line); match != nil {
-				level = match[1]
-				continue
-			}
-			if match := protoRPCPattern.FindStringSubmatch(line); match != nil && service != "" {
-				levels["/publira.admin.v1."+service+"/"+match[1]] = level
-			}
-			// The level line is the last of the comment over its RPC, so
-			// anything but a comment between the two drops it.
-			if !strings.HasPrefix(strings.TrimSpace(line), "//") {
-				level = ""
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			t.Fatalf("read %s: %v", path, err)
-		}
-		_ = file.Close()
-	}
-
-	// The registry is what the server is generated from, so a proto the
-	// scanner above misreads shows up as a difference here.
-	var registered []string
-	protoregistry.GlobalFiles.RangeFilesByPackage("publira.admin.v1", func(file protoreflect.FileDescriptor) bool {
-		services := file.Services()
-		for i := range services.Len() {
-			methods := services.Get(i).Methods()
-			for j := range methods.Len() {
-				method := methods.Get(j)
-				registered = append(registered, "/"+string(method.Parent().FullName())+"/"+string(method.Name()))
-			}
-		}
-		return true
-	})
-	read := make([]string, 0, len(levels))
-	for procedure := range levels {
-		read = append(read, procedure)
-	}
-	slices.Sort(registered)
-	slices.Sort(read)
-	if !slices.Equal(read, registered) {
-		t.Fatalf("the RPCs read from the proto sources differ from the registered ones\nread:       %v\nregistered: %v", read, registered)
-	}
-	return levels
+	return testutil.RPCCommentTrailers(t, "publira.admin.v1", "Minimum role")
 }
 
 // levelHelperCalls counts, for every function and method of this package, the

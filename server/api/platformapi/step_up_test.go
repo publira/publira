@@ -1,70 +1,12 @@
 package platformapi
 
 import (
-	"bufio"
-	"os"
-	"path/filepath"
-	"regexp"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/testutil"
 )
-
-var (
-	protoServicePattern = regexp.MustCompile(`^service (\w+) \{`)
-	protoRPCPattern     = regexp.MustCompile(`^\s*rpc (\w+)\(`)
-	protoStepUpPattern  = regexp.MustCompile(`^\s*// Requires a recent re-authentication\.$`)
-)
-
-// stepUpProceduresInProto reads, from the proto sources, every
-// publira.platform.v1 RPC whose comment says it requires a recent
-// re-authentication.
-func stepUpProceduresInProto(t *testing.T) []string {
-	t.Helper()
-
-	paths, err := filepath.Glob(filepath.Join("..", "..", "..", "proto", "publira", "platform", "v1", "*.proto"))
-	if err != nil {
-		t.Fatalf("glob the platform protos: %v", err)
-	}
-	var marked []string
-	for _, path := range paths {
-		file, err := os.Open(path)
-		if err != nil {
-			t.Fatalf("open %s: %v", path, err)
-		}
-		service, stepUp := "", false
-		scanner := bufio.NewScanner(file)
-		for scanner.Scan() {
-			line := scanner.Text()
-			if match := protoServicePattern.FindStringSubmatch(line); match != nil {
-				service, stepUp = match[1], false
-				continue
-			}
-			if protoStepUpPattern.MatchString(line) {
-				stepUp = true
-				continue
-			}
-			if match := protoRPCPattern.FindStringSubmatch(line); match != nil && service != "" {
-				if stepUp {
-					marked = append(marked, "/publira.platform.v1."+service+"/"+match[1])
-				}
-				stepUp = false
-				continue
-			}
-			if !strings.HasPrefix(strings.TrimSpace(line), "//") {
-				stepUp = false
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			t.Fatalf("read %s: %v", path, err)
-		}
-		_ = file.Close()
-	}
-	slices.Sort(marked)
-	return marked
-}
 
 // The procedures that ask for a step-up token are the ones whose proto
 // comment says so, every one of them is a write an operator's session makes,
@@ -78,7 +20,7 @@ func TestStepUpProceduresMatchTheirProtoComments(t *testing.T) {
 		listed = append(listed, procedure)
 	}
 	slices.Sort(listed)
-	if marked := stepUpProceduresInProto(t); len(marked) == 0 || !slices.Equal(listed, marked) {
+	if marked := testutil.ProceduresCommented(t, "publira.platform.v1", "Requires a recent re-authentication."); len(marked) == 0 || !slices.Equal(listed, marked) {
 		t.Fatalf("stepUpProcedures differs from the RPCs whose proto comment says \"Requires a recent re-authentication.\"\nlisted: %v\nproto:  %v", listed, marked)
 	}
 

@@ -53,6 +53,7 @@ var (
 type PlatformSetupServiceClient interface {
 	// Reports whether the platform has already been set up. It needs no
 	// credential, since the setup screen asks it before anyone has signed in.
+	// Minimum role: none.
 	CheckSetupStatus(context.Context, *v1.CheckSetupStatusRequest) (*v1.CheckSetupStatusResponse, error)
 	// Creates the first operator account, allowed only while no user exists.
 	// The request carries the platform service token as
@@ -61,6 +62,7 @@ type PlatformSetupServiceClient interface {
 	// whoever reaches the server first, from the private network or through an
 	// edge that forwards the Platform Console's API after all, would otherwise
 	// claim the platform.
+	// Minimum role: none.
 	CreateInitialUser(context.Context, *v1.CreateInitialUserRequest) (*v1.CreateInitialUserResponse, error)
 }
 
@@ -76,6 +78,7 @@ func NewPlatformSetupServiceClient(client *connect.Client) PlatformSetupServiceC
 type PlatformSetupServiceHandler interface {
 	// Reports whether the platform has already been set up. It needs no
 	// credential, since the setup screen asks it before anyone has signed in.
+	// Minimum role: none.
 	CheckSetupStatus(context.Context, *v1.CheckSetupStatusRequest) (*v1.CheckSetupStatusResponse, error)
 	// Creates the first operator account, allowed only while no user exists.
 	// The request carries the platform service token as
@@ -84,6 +87,7 @@ type PlatformSetupServiceHandler interface {
 	// whoever reaches the server first, from the private network or through an
 	// edge that forwards the Platform Console's API after all, would otherwise
 	// claim the platform.
+	// Minimum role: none.
 	CreateInitialUser(context.Context, *v1.CreateInitialUserRequest) (*v1.CreateInitialUserResponse, error)
 }
 

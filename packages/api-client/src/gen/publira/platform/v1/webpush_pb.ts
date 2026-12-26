@@ -149,6 +149,8 @@ export const UpdatePlatformWebPushSubjectResponseSchema: GenMessage<UpdatePlatfo
  */
 export const PlatformWebPushSettingsService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformWebPushSettingsService.GetPlatformWebPushSettings
    */
   getPlatformWebPushSettings: {
@@ -157,6 +159,8 @@ export const PlatformWebPushSettingsService: GenService<{
     output: typeof GetPlatformWebPushSettingsResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformWebPushSettingsService.UpdatePlatformWebPushSubject
    */
   updatePlatformWebPushSubject: {

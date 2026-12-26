@@ -9098,13 +9098,13 @@ func (*CompleteBrowserCheckoutResponse) Descriptor() ([]byte, []int) {
 // on those terms: the price and the reading period of an episode, and the
 // coins, the bonus coins, and the tenant's expiry_days of a pack.
 //
-// Signed-in readers only. An episode the app may not show is not_found; one it
-// may not sell, a free one, a tenant whose app does not sell through the
-// store, and a `store` that is not ready are failed_precondition, and an
-// episode the reader already holds is already_exists. An episode that credits
-// a creator the reader's account is linked to is permission_denied with the
-// ErrorInfo reason READER_CREDITED_ON_EPISODE. Asking again for the same
-// episode at the same price answers the same intent.
+// An episode the app may not show is not_found; one it may not sell, a free
+// one, a tenant whose app does not sell through the store, and a `store` that
+// is not ready are failed_precondition, and an episode the reader already
+// holds is already_exists. An episode that credits a creator the reader's
+// account is linked to is permission_denied with the ErrorInfo reason
+// READER_CREDITED_ON_EPISODE. Asking again for the same episode at the same
+// price answers the same intent.
 //
 // `promotion_code` applies one of the tenant's codes to an episode's price as
 // StartEpisodeCheckout does, with the same refusals, and the intent is opened
@@ -9281,11 +9281,11 @@ func (x *StartStorePurchaseResponse) GetPurchase() *MyPurchase {
 // store purchase, which sells the permanent copy of an episode alone, and
 // checks that the tenant's store sells the discounted price.
 //
-// Signed-in readers only. One call is one lookup of the code, however many
-// sales it carries: it spends one from the reader's allowance for promotion
-// codes before the code is read, and a reader past it is
-// resource_exhausted. A series' volumes are quoted together for that one
-// lookup, and the permanent copy and the rental of an episode alike.
+// One call is one lookup of the code, however many sales it carries: it spends
+// one from the reader's allowance for promotion codes before the code is read,
+// and a reader past it is resource_exhausted. A series' volumes are quoted
+// together for that one lookup, and the permanent copy and the rental of an
+// episode alike.
 //
 // A refusal that belongs to the code fails the whole call as
 // failed_precondition with an ErrorInfo reason:

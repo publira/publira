@@ -83,16 +83,18 @@ var (
 type CommentServiceClient interface {
 	// Lists the published comments on a currently public episode, newest first.
 	//
-	// Public: it takes no session, and its result is the same for every reader,
-	// which is what lets a storefront cache it. Every comment in another state
-	// reaches its author through ListMyEpisodeComments instead, so no reader's
-	// pending or removed comment can leak into a shared cache entry.
+	// Its result is the same for every reader, which is what lets a storefront
+	// cache it. Every comment in another state reaches its author through
+	// ListMyEpisodeComments instead, so no reader's pending or removed comment
+	// can leak into a shared cache entry.
+	// Authentication: none.
 	ListEpisodeComments(context.Context, *v1.ListEpisodeCommentsRequest) (*v1.ListEpisodeCommentsResponse, error)
 	// Lists the caller's own comments on one episode that the public list omits,
 	// newest first.
 	//
-	// Session required. A comment staff removed is returned exactly as it was
-	// before the removal, because the author is never told about it.
+	// A comment staff removed is returned exactly as it was before the removal,
+	// because the author is never told about it.
+	// Authentication: required.
 	ListMyEpisodeComments(context.Context, *v1.ListMyEpisodeCommentsRequest) (*v1.ListMyEpisodeCommentsResponse, error)
 	// Posts one comment on a currently public episode as the authenticated
 	// reader.
@@ -104,6 +106,7 @@ type CommentServiceClient interface {
 	// AGE_RESTRICTED when the tenant's age rule is what stops them, which
 	// GetEpisodeDetail reports as EPISODE_ACCESS_AGE_RESTRICTED, free episode or
 	// not.
+	// Authentication: required.
 	PostEpisodeComment(context.Context, *v1.PostEpisodeCommentRequest) (*v1.PostEpisodeCommentResponse, error)
 	// Deletes one of the caller's own comments.
 	//
@@ -114,17 +117,19 @@ type CommentServiceClient interface {
 	//
 	// resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.comment_withdrawal sets.
+	// Authentication: required.
 	WithdrawEpisodeComment(context.Context, *v1.WithdrawEpisodeCommentRequest) (*v1.WithdrawEpisodeCommentResponse, error)
 	// Flags one published comment as breaking the rules, as the authenticated
 	// reader.
 	//
-	// Session required. It is idempotent per reader: a reader who has already
-	// reported this comment gets the same success, and their second submission
-	// adds nothing to the count the removal threshold reads.
+	// It is idempotent per reader: a reader who has already reported this
+	// comment gets the same success, and their second submission adds nothing to
+	// the count the removal threshold reads.
 	//
 	// A comment the caller cannot see — never published, removed, withdrawn, or
 	// on an episode that is not public — is not_found, and their own comment is
 	// failed_precondition.
+	// Authentication: required.
 	ReportEpisodeComment(context.Context, *v1.ReportEpisodeCommentRequest) (*v1.ReportEpisodeCommentResponse, error)
 }
 
@@ -138,16 +143,18 @@ func NewCommentServiceClient(client *connect.Client) CommentServiceClient {
 type CommentServiceHandler interface {
 	// Lists the published comments on a currently public episode, newest first.
 	//
-	// Public: it takes no session, and its result is the same for every reader,
-	// which is what lets a storefront cache it. Every comment in another state
-	// reaches its author through ListMyEpisodeComments instead, so no reader's
-	// pending or removed comment can leak into a shared cache entry.
+	// Its result is the same for every reader, which is what lets a storefront
+	// cache it. Every comment in another state reaches its author through
+	// ListMyEpisodeComments instead, so no reader's pending or removed comment
+	// can leak into a shared cache entry.
+	// Authentication: none.
 	ListEpisodeComments(context.Context, *v1.ListEpisodeCommentsRequest) (*v1.ListEpisodeCommentsResponse, error)
 	// Lists the caller's own comments on one episode that the public list omits,
 	// newest first.
 	//
-	// Session required. A comment staff removed is returned exactly as it was
-	// before the removal, because the author is never told about it.
+	// A comment staff removed is returned exactly as it was before the removal,
+	// because the author is never told about it.
+	// Authentication: required.
 	ListMyEpisodeComments(context.Context, *v1.ListMyEpisodeCommentsRequest) (*v1.ListMyEpisodeCommentsResponse, error)
 	// Posts one comment on a currently public episode as the authenticated
 	// reader.
@@ -159,6 +166,7 @@ type CommentServiceHandler interface {
 	// AGE_RESTRICTED when the tenant's age rule is what stops them, which
 	// GetEpisodeDetail reports as EPISODE_ACCESS_AGE_RESTRICTED, free episode or
 	// not.
+	// Authentication: required.
 	PostEpisodeComment(context.Context, *v1.PostEpisodeCommentRequest) (*v1.PostEpisodeCommentResponse, error)
 	// Deletes one of the caller's own comments.
 	//
@@ -169,17 +177,19 @@ type CommentServiceHandler interface {
 	//
 	// resource_exhausted once the reader has spent the allowance
 	// PlatformPolicy.comment_withdrawal sets.
+	// Authentication: required.
 	WithdrawEpisodeComment(context.Context, *v1.WithdrawEpisodeCommentRequest) (*v1.WithdrawEpisodeCommentResponse, error)
 	// Flags one published comment as breaking the rules, as the authenticated
 	// reader.
 	//
-	// Session required. It is idempotent per reader: a reader who has already
-	// reported this comment gets the same success, and their second submission
-	// adds nothing to the count the removal threshold reads.
+	// It is idempotent per reader: a reader who has already reported this
+	// comment gets the same success, and their second submission adds nothing to
+	// the count the removal threshold reads.
 	//
 	// A comment the caller cannot see — never published, removed, withdrawn, or
 	// on an episode that is not public — is not_found, and their own comment is
 	// failed_precondition.
+	// Authentication: required.
 	ReportEpisodeComment(context.Context, *v1.ReportEpisodeCommentRequest) (*v1.ReportEpisodeCommentResponse, error)
 }
 

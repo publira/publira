@@ -98,8 +98,11 @@ message SendPlatformSmtpTestEmailResponse {
 }
 
 service PlatformEmailSettingsService {
+  // Minimum role: platform_auditor.
   rpc GetPlatformEmailSettings(GetPlatformEmailSettingsRequest) returns (GetPlatformEmailSettingsResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc UpdatePlatformEmailSettings(UpdatePlatformEmailSettingsRequest) returns (UpdatePlatformEmailSettingsResponse) {}
+  // Minimum role: platform_operator.
   rpc SendPlatformSmtpTestEmail(SendPlatformSmtpTestEmailRequest) returns (SendPlatformSmtpTestEmailResponse) {}
 }

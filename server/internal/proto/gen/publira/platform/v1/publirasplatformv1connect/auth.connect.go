@@ -262,38 +262,55 @@ type PlatformAuthServiceClient interface {
 	// turned off it is failed_precondition with the ErrorInfo reason
 	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
 	// so is each MFA RPC given the challenge of a sign-in begun before that.
+	// Minimum role: none.
 	Login(context.Context, *v1.PlatformAuthServiceLoginRequest) (*v1.PlatformAuthServiceLoginResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
 	// sessions carry on. A request with no token, or with one that holds no
 	// session any more, succeeds and ends nothing.
+	// Minimum role: none.
 	Logout(context.Context, *v1.PlatformAuthServiceLogoutRequest) (*v1.PlatformAuthServiceLogoutResponse, error)
+	// Minimum role: none.
 	VerifyMfa(context.Context, *v1.PlatformAuthServiceVerifyMfaRequest) (*v1.PlatformAuthServiceVerifyMfaResponse, error)
+	// Minimum role: platform_auditor.
 	GetMfaStatus(context.Context, *v1.PlatformAuthServiceGetMfaStatusRequest) (*v1.PlatformAuthServiceGetMfaStatusResponse, error)
+	// Minimum role: none.
 	StartMfaEnrollment(context.Context, *v1.PlatformAuthServiceStartMfaEnrollmentRequest) (*v1.PlatformAuthServiceStartMfaEnrollmentResponse, error)
+	// Minimum role: none.
 	ConfirmMfaEnrollment(context.Context, *v1.PlatformAuthServiceConfirmMfaEnrollmentRequest) (*v1.PlatformAuthServiceConfirmMfaEnrollmentResponse, error)
 	// Takes the authenticator off. failed_precondition for an operator who
 	// holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while the
 	// platform policy requires the factor of every operator.
+	// Minimum role: platform_auditor.
 	DisableMfa(context.Context, *v1.PlatformAuthServiceDisableMfaRequest) (*v1.PlatformAuthServiceDisableMfaResponse, error)
+	// Minimum role: platform_auditor.
 	RegenerateMfaRecoveryCodes(context.Context, *v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) (*v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error)
+	// Minimum role: none.
 	RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error)
+	// Minimum role: none.
 	VerifyPasswordResetToken(context.Context, *v1.PlatformAuthServiceVerifyPasswordResetTokenRequest) (*v1.PlatformAuthServiceVerifyPasswordResetTokenResponse, error)
 	// Sets a password with a mailed link. While the password sign-in is turned
 	// off, a link that SetUpSignInWithIdToken takes is failed_precondition with
 	// the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, and is not spent: a password
 	// would leave the operator with no way in.
+	// Minimum role: none.
 	ConfirmPasswordReset(context.Context, *v1.PlatformAuthServiceConfirmPasswordResetRequest) (*v1.PlatformAuthServiceConfirmPasswordResetResponse, error)
 	// Sets a new password for the signed-in operator, who proves it with the
 	// current one. Every session the account holds ends, the reset links mailed
 	// to it before stop working, and a notice of the change is mailed to its
 	// address.
+	// Minimum role: platform_auditor.
 	ChangePassword(context.Context, *v1.PlatformAuthServiceChangePasswordRequest) (*v1.PlatformAuthServiceChangePasswordResponse, error)
+	// Minimum role: platform_auditor.
 	RequestEmailChange(context.Context, *v1.PlatformAuthServiceRequestEmailChangeRequest) (*v1.PlatformAuthServiceRequestEmailChangeResponse, error)
+	// Minimum role: none.
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
+	// Minimum role: none.
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
+	// Minimum role: platform_auditor.
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
 	// What the sign-in screen offers.
+	// Minimum role: none.
 	ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error)
 	// Signs in the operator a provider account is linked to. It asks for no
 	// second factor of the console's own, whatever the operator holds and the
@@ -301,17 +318,22 @@ type PlatformAuthServiceClient interface {
 	// organization asks for one. It creates no account and links none, so a
 	// provider account no active operator with a role has linked is
 	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	// Minimum role: none.
 	LoginWithIdToken(context.Context, *v1.PlatformAuthServiceLoginWithIdTokenRequest) (*v1.PlatformAuthServiceLoginWithIdTokenResponse, error)
 	// Links a provider account to an operator who has just been added, in place
 	// of ConfirmPasswordReset setting a password, and spends the mailed link. The
 	// account is left without a password.
+	// Minimum role: none.
 	SetUpSignInWithIdToken(context.Context, *v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest) (*v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error)
+	// Minimum role: platform_auditor.
 	ListMyIdentities(context.Context, *v1.PlatformAuthServiceListMyIdentitiesRequest) (*v1.PlatformAuthServiceListMyIdentitiesResponse, error)
 	// Links a provider account to the signed-in operator, one per provider.
 	// failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
 	// provider linked already, and IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a
 	// provider account that signs in to another operator.
+	// Minimum role: platform_auditor.
 	LinkIdentity(context.Context, *v1.PlatformAuthServiceLinkIdentityRequest) (*v1.PlatformAuthServiceLinkIdentityResponse, error)
+	// Minimum role: platform_auditor.
 	UnlinkIdentity(context.Context, *v1.PlatformAuthServiceUnlinkIdentityRequest) (*v1.PlatformAuthServiceUnlinkIdentityResponse, error)
 	// Exchanges the signed-in operator's password, a code from their
 	// authenticator, or a fresh sign-in to a provider account linked to them,
@@ -320,6 +342,7 @@ type PlatformAuthServiceClient interface {
 	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
 	// which the console answers by asking the operator for this proof and
 	// sending the request again.
+	// Minimum role: platform_auditor.
 	Reauthenticate(context.Context, *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error)
 }
 
@@ -336,38 +359,55 @@ type PlatformAuthServiceHandler interface {
 	// turned off it is failed_precondition with the ErrorInfo reason
 	// PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
 	// so is each MFA RPC given the challenge of a sign-in begun before that.
+	// Minimum role: none.
 	Login(context.Context, *v1.PlatformAuthServiceLoginRequest) (*v1.PlatformAuthServiceLoginResponse, error)
 	// Ends the session the request's access token holds: that token is refused
 	// from then on, until it would have expired, while the account's other
 	// sessions carry on. A request with no token, or with one that holds no
 	// session any more, succeeds and ends nothing.
+	// Minimum role: none.
 	Logout(context.Context, *v1.PlatformAuthServiceLogoutRequest) (*v1.PlatformAuthServiceLogoutResponse, error)
+	// Minimum role: none.
 	VerifyMfa(context.Context, *v1.PlatformAuthServiceVerifyMfaRequest) (*v1.PlatformAuthServiceVerifyMfaResponse, error)
+	// Minimum role: platform_auditor.
 	GetMfaStatus(context.Context, *v1.PlatformAuthServiceGetMfaStatusRequest) (*v1.PlatformAuthServiceGetMfaStatusResponse, error)
+	// Minimum role: none.
 	StartMfaEnrollment(context.Context, *v1.PlatformAuthServiceStartMfaEnrollmentRequest) (*v1.PlatformAuthServiceStartMfaEnrollmentResponse, error)
+	// Minimum role: none.
 	ConfirmMfaEnrollment(context.Context, *v1.PlatformAuthServiceConfirmMfaEnrollmentRequest) (*v1.PlatformAuthServiceConfirmMfaEnrollmentResponse, error)
 	// Takes the authenticator off. failed_precondition for an operator who
 	// holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while the
 	// platform policy requires the factor of every operator.
+	// Minimum role: platform_auditor.
 	DisableMfa(context.Context, *v1.PlatformAuthServiceDisableMfaRequest) (*v1.PlatformAuthServiceDisableMfaResponse, error)
+	// Minimum role: platform_auditor.
 	RegenerateMfaRecoveryCodes(context.Context, *v1.PlatformAuthServiceRegenerateMfaRecoveryCodesRequest) (*v1.PlatformAuthServiceRegenerateMfaRecoveryCodesResponse, error)
+	// Minimum role: none.
 	RequestPasswordReset(context.Context, *v1.PlatformAuthServiceRequestPasswordResetRequest) (*v1.PlatformAuthServiceRequestPasswordResetResponse, error)
+	// Minimum role: none.
 	VerifyPasswordResetToken(context.Context, *v1.PlatformAuthServiceVerifyPasswordResetTokenRequest) (*v1.PlatformAuthServiceVerifyPasswordResetTokenResponse, error)
 	// Sets a password with a mailed link. While the password sign-in is turned
 	// off, a link that SetUpSignInWithIdToken takes is failed_precondition with
 	// the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, and is not spent: a password
 	// would leave the operator with no way in.
+	// Minimum role: none.
 	ConfirmPasswordReset(context.Context, *v1.PlatformAuthServiceConfirmPasswordResetRequest) (*v1.PlatformAuthServiceConfirmPasswordResetResponse, error)
 	// Sets a new password for the signed-in operator, who proves it with the
 	// current one. Every session the account holds ends, the reset links mailed
 	// to it before stop working, and a notice of the change is mailed to its
 	// address.
+	// Minimum role: platform_auditor.
 	ChangePassword(context.Context, *v1.PlatformAuthServiceChangePasswordRequest) (*v1.PlatformAuthServiceChangePasswordResponse, error)
+	// Minimum role: platform_auditor.
 	RequestEmailChange(context.Context, *v1.PlatformAuthServiceRequestEmailChangeRequest) (*v1.PlatformAuthServiceRequestEmailChangeResponse, error)
+	// Minimum role: none.
 	VerifyEmailChangeToken(context.Context, *v1.PlatformAuthServiceVerifyEmailChangeTokenRequest) (*v1.PlatformAuthServiceVerifyEmailChangeTokenResponse, error)
+	// Minimum role: none.
 	ConfirmEmailChange(context.Context, *v1.PlatformAuthServiceConfirmEmailChangeRequest) (*v1.PlatformAuthServiceConfirmEmailChangeResponse, error)
+	// Minimum role: platform_auditor.
 	GetMe(context.Context, *v1.PlatformAuthServiceGetMeRequest) (*v1.PlatformAuthServiceGetMeResponse, error)
 	// What the sign-in screen offers.
+	// Minimum role: none.
 	ListSignInProviders(context.Context, *v1.PlatformAuthServiceListSignInProvidersRequest) (*v1.PlatformAuthServiceListSignInProvidersResponse, error)
 	// Signs in the operator a provider account is linked to. It asks for no
 	// second factor of the console's own, whatever the operator holds and the
@@ -375,17 +415,22 @@ type PlatformAuthServiceHandler interface {
 	// organization asks for one. It creates no account and links none, so a
 	// provider account no active operator with a role has linked is
 	// failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+	// Minimum role: none.
 	LoginWithIdToken(context.Context, *v1.PlatformAuthServiceLoginWithIdTokenRequest) (*v1.PlatformAuthServiceLoginWithIdTokenResponse, error)
 	// Links a provider account to an operator who has just been added, in place
 	// of ConfirmPasswordReset setting a password, and spends the mailed link. The
 	// account is left without a password.
+	// Minimum role: none.
 	SetUpSignInWithIdToken(context.Context, *v1.PlatformAuthServiceSetUpSignInWithIdTokenRequest) (*v1.PlatformAuthServiceSetUpSignInWithIdTokenResponse, error)
+	// Minimum role: platform_auditor.
 	ListMyIdentities(context.Context, *v1.PlatformAuthServiceListMyIdentitiesRequest) (*v1.PlatformAuthServiceListMyIdentitiesResponse, error)
 	// Links a provider account to the signed-in operator, one per provider.
 	// failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
 	// provider linked already, and IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a
 	// provider account that signs in to another operator.
+	// Minimum role: platform_auditor.
 	LinkIdentity(context.Context, *v1.PlatformAuthServiceLinkIdentityRequest) (*v1.PlatformAuthServiceLinkIdentityResponse, error)
+	// Minimum role: platform_auditor.
 	UnlinkIdentity(context.Context, *v1.PlatformAuthServiceUnlinkIdentityRequest) (*v1.PlatformAuthServiceUnlinkIdentityResponse, error)
 	// Exchanges the signed-in operator's password, a code from their
 	// authenticator, or a fresh sign-in to a provider account linked to them,
@@ -394,6 +439,7 @@ type PlatformAuthServiceHandler interface {
 	// with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
 	// which the console answers by asking the operator for this proof and
 	// sending the request again.
+	// Minimum role: platform_auditor.
 	Reauthenticate(context.Context, *v1.PlatformAuthServiceReauthenticateRequest) (*v1.PlatformAuthServiceReauthenticateResponse, error)
 }
 

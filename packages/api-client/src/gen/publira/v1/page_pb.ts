@@ -168,6 +168,8 @@ export const GetPublishedPageResponseSchema: GenMessage<GetPublishedPageResponse
  */
 export const PublicPagesService: GenService<{
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.PublicPagesService.ListPublishedPages
    */
   listPublishedPages: {
@@ -176,6 +178,8 @@ export const PublicPagesService: GenService<{
     output: typeof ListPublishedPagesResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.PublicPagesService.ListPublishedPageSlugs
    */
   listPublishedPageSlugs: {
@@ -184,6 +188,8 @@ export const PublicPagesService: GenService<{
     output: typeof ListPublishedPageSlugsResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.PublicPagesService.GetPublishedPage
    */
   getPublishedPage: {

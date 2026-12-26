@@ -102,15 +102,22 @@ var (
 // PlatformOperatorServiceClient is a client for the publira.platform.v1.PlatformOperatorService
 // service.
 type PlatformOperatorServiceClient interface {
+	// Minimum role: platform_auditor.
 	ListOperators(context.Context, *v1.ListOperatorsRequest) (*v1.ListOperatorsResponse, error)
+	// Minimum role: platform_auditor.
 	GetOperator(context.Context, *v1.GetOperatorRequest) (*v1.GetOperatorResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	CreateOperator(context.Context, *v1.CreateOperatorRequest) (*v1.CreateOperatorResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	UpdateOperatorRole(context.Context, *v1.UpdateOperatorRoleRequest) (*v1.UpdateOperatorRoleResponse, error)
+	// Minimum role: platform_super_admin.
 	SuspendOperator(context.Context, *v1.SuspendOperatorRequest) (*v1.SuspendOperatorResponse, error)
+	// Minimum role: platform_super_admin.
 	UnsuspendOperator(context.Context, *v1.UnsuspendOperatorRequest) (*v1.UnsuspendOperatorResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	DeactivateOperator(context.Context, *v1.DeactivateOperatorRequest) (*v1.DeactivateOperatorResponse, error)
 }
 
@@ -124,15 +131,22 @@ func NewPlatformOperatorServiceClient(client *connect.Client) PlatformOperatorSe
 // PlatformOperatorServiceHandler is an implementation of the
 // publira.platform.v1.PlatformOperatorService service.
 type PlatformOperatorServiceHandler interface {
+	// Minimum role: platform_auditor.
 	ListOperators(context.Context, *v1.ListOperatorsRequest) (*v1.ListOperatorsResponse, error)
+	// Minimum role: platform_auditor.
 	GetOperator(context.Context, *v1.GetOperatorRequest) (*v1.GetOperatorResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	CreateOperator(context.Context, *v1.CreateOperatorRequest) (*v1.CreateOperatorResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	UpdateOperatorRole(context.Context, *v1.UpdateOperatorRoleRequest) (*v1.UpdateOperatorRoleResponse, error)
+	// Minimum role: platform_super_admin.
 	SuspendOperator(context.Context, *v1.SuspendOperatorRequest) (*v1.SuspendOperatorResponse, error)
+	// Minimum role: platform_super_admin.
 	UnsuspendOperator(context.Context, *v1.UnsuspendOperatorRequest) (*v1.UnsuspendOperatorResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	DeactivateOperator(context.Context, *v1.DeactivateOperatorRequest) (*v1.DeactivateOperatorResponse, error)
 }
 

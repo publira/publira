@@ -374,7 +374,7 @@ func (x *ListSubscriptionPlansRequest) GetLocale() string {
 }
 
 // Every published plan of the tenant, in the order the tenant created them. A
-// tenant holds at most 20 plans, so the list is never paged. Needs no session.
+// tenant holds at most 20 plans, so the list is never paged.
 type ListSubscriptionPlansResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Plans         []*SubscriptionPlan    `protobuf:"bytes,1,rep,name=plans,proto3" json:"plans,omitempty"`
@@ -428,15 +428,15 @@ func (x *ListSubscriptionPlansResponse) GetPlans() []*SubscriptionPlan {
 // asking for another plan closes it before the new one is started, so a page
 // still showing it can no longer be paid.
 //
-// Signed-in readers only. A plan that is not published is not_found, and a
-// tenant that takes no payments, or takes them through a provider that sells
-// no subscriptions, is failed_precondition. A reader who already holds a
-// subscription that is trialing, active, past due, unpaid, or paused, whether
-// Stripe or a store bills it, is already_exists, and so is one who has paid a checkout whose subscription
-// Stripe has not reported as ended: one reader holds one subscription, and
-// changing it is what CreateBillingPortalSession is for. Each call spends the
-// reader's allowance for subscription checkouts, and a reader past it is
-// resource_exhausted before anything is asked of Stripe.
+// A plan that is not published is not_found, and a tenant that takes no
+// payments, or takes them through a provider that sells no subscriptions, is
+// failed_precondition. A reader who already holds a subscription that is
+// trialing, active, past due, unpaid, or paused, whether Stripe or a store
+// bills it, is already_exists, and so is one who has paid a checkout whose
+// subscription Stripe has not reported as ended: one reader holds one
+// subscription, and changing it is what CreateBillingPortalSession is for.
+// Each call spends the reader's allowance for subscription checkouts, and a
+// reader past it is resource_exhausted before anything is asked of Stripe.
 //
 // The reader returns to `/my` on the tenant's site with `subscription=success`
 // in the query, or to `/plans` with `subscription=cancelled`.
@@ -741,15 +741,14 @@ func (x *CreateBillingPortalSessionResponse) GetUrl() string {
 // (`appAccountToken` on iOS, `obfuscatedAccountId` on Android), which is how
 // ConfirmStoreSubscription learns whose subscription the transaction is.
 //
-// Signed-in readers only. A plan that is not published is not_found. A tenant
-// whose app does not sell through the store, a `store` that is not ready, and
-// a plan that names no product in that store are failed_precondition. A reader
-// who already holds a subscription that is trialing, active, past due, unpaid,
-// or paused, whether Stripe or a store bills it, is already_exists. Asking
-// again for the same plan answers the same intent. Each call spends the
-// reader's allowance for subscription checkouts, the one
-// StartSubscriptionCheckout spends, and a reader past it is
-// resource_exhausted.
+// A plan that is not published is not_found. A tenant whose app does not sell
+// through the store, a `store` that is not ready, and a plan that names no
+// product in that store are failed_precondition. A reader who already holds a
+// subscription that is trialing, active, past due, unpaid, or paused, whether
+// Stripe or a store bills it, is already_exists. Asking again for the same
+// plan answers the same intent. Each call spends the reader's allowance for
+// subscription checkouts, the one StartSubscriptionCheckout spends, and a
+// reader past it is resource_exhausted.
 type StartStoreSubscriptionRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Tenant *v1.TenantContext      `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`

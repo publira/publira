@@ -102,6 +102,8 @@ service PlatformSettingsService {
   // not_found while the platform has saved no settings, which is the state it
   // starts in before the initial setup. A settings row that exists but cannot
   // be read answers internal.
+  // Minimum role: platform_auditor.
   rpc GetPlatformSettings(GetPlatformSettingsRequest) returns (GetPlatformSettingsResponse) {}
+  // Minimum role: platform_operator.
   rpc UpdatePlatformSettings(UpdatePlatformSettingsRequest) returns (UpdatePlatformSettingsResponse) {}
 }

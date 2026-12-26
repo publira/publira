@@ -348,6 +348,8 @@ export const DeleteEndUserResponseSchema: GenMessage<DeleteEndUserResponse> = /*
  */
 export const PlatformUserService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformUserService.ListEndUsers
    */
   listEndUsers: {
@@ -356,6 +358,8 @@ export const PlatformUserService: GenService<{
     output: typeof ListEndUsersResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformUserService.GetEndUser
    */
   getEndUser: {
@@ -364,6 +368,8 @@ export const PlatformUserService: GenService<{
     output: typeof GetEndUserResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformUserService.SuspendEndUser
    */
   suspendEndUser: {
@@ -372,6 +378,8 @@ export const PlatformUserService: GenService<{
     output: typeof SuspendEndUserResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformUserService.UnsuspendEndUser
    */
   unsuspendEndUser: {
@@ -381,6 +389,7 @@ export const PlatformUserService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformUserService.DeleteEndUser
    */

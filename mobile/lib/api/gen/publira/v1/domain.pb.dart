@@ -167,6 +167,7 @@ class DomainServiceApi {
   /// not_found when none is, and failed_precondition with the ErrorInfo reason
   /// TENANT_SUSPENDED when that tenant is suspended, so a caller can tell a
   /// tenant that is not being served from a host that serves no tenant.
+  /// Authentication: none.
   $async.Future<GetTenantByDomainResponse> getTenantByDomain(
           $pb.ClientContext? ctx, GetTenantByDomainRequest request) =>
       _client.invoke<GetTenantByDomainResponse>(ctx, 'DomainService',

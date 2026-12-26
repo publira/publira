@@ -792,6 +792,8 @@ export const UpdatePlatformRetentionDefaultsResponseSchema: GenMessage<UpdatePla
  */
 export const PlatformPolicyService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformPolicyService.GetPlatformPolicy
    */
   getPlatformPolicy: {
@@ -801,6 +803,7 @@ export const PlatformPolicyService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformPolicyService.UpdatePlatformPolicy
    */
@@ -810,6 +813,8 @@ export const PlatformPolicyService: GenService<{
     output: typeof UpdatePlatformPolicyResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformPolicyService.GetPlatformRetentionDefaults
    */
   getPlatformRetentionDefaults: {
@@ -819,6 +824,7 @@ export const PlatformPolicyService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformPolicyService.UpdatePlatformRetentionDefaults
    */
