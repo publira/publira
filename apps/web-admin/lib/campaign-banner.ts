@@ -25,6 +25,8 @@ import {
   mentionsAspectImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
+import { toImageVariants } from "./image-variant";
+import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 
@@ -42,15 +44,7 @@ export interface CampaignBannerItem {
   endsAt: string;
   published: boolean;
   imageUpdatedAt: string;
-  imageVariants: {
-    variantType: string;
-    label: string;
-    url: string;
-    contentType: string;
-    width: number;
-    height: number;
-    fileSizeBytes: bigint;
-  }[];
+  imageVariants: ImageVariantItem[];
 }
 
 export type ListCampaignBannersResult =
@@ -181,21 +175,7 @@ const mapCampaignBanner = (banner: RawCampaignBanner): CampaignBannerItem => ({
   endsAt: banner.endsAt ?? "",
   id: banner.id ?? "",
   imageUpdatedAt: banner.imageUpdatedAt ?? "",
-  imageVariants: (banner.imageVariants ?? []).flatMap((variant) => {
-    const mappedVariant = {
-      contentType: variant.contentType ?? "",
-      fileSizeBytes: variant.fileSizeBytes ?? 0n,
-      height: variant.height ?? 0,
-      label: variant.label ?? "",
-      url: variant.url ?? "",
-      variantType: variant.variantType ?? "",
-      width: variant.width ?? 0,
-    };
-
-    return mappedVariant.label.length > 0 && mappedVariant.url.length > 0
-      ? [mappedVariant]
-      : [];
-  }),
+  imageVariants: toImageVariants(banner.imageVariants),
   linkUrl: banner.linkUrl ?? "",
   publicId: banner.publicId ?? "",
   published: banner.published ?? false,

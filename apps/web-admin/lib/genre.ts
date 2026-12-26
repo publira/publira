@@ -33,6 +33,8 @@ import {
   mentionsImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
+import { toImageVariants } from "./image-variant";
+import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 
@@ -55,15 +57,7 @@ export interface GenreItem {
   translations: GenreTranslationItem[];
   slug: string;
   eyeCatchImageUpdatedAt: string;
-  eyeCatchImageVariants: {
-    variantType: string;
-    label: string;
-    url: string;
-    contentType: string;
-    width: number;
-    height: number;
-    fileSizeBytes: bigint;
-  }[];
+  eyeCatchImageVariants: ImageVariantItem[];
 }
 
 export type ListGenresResult =
@@ -176,23 +170,7 @@ type RawGenre = Pick<
 
 const mapGenre = (genre: RawGenre): GenreItem => ({
   eyeCatchImageUpdatedAt: genre.eyeCatchImageUpdatedAt ?? "",
-  eyeCatchImageVariants: (genre.eyeCatchImageVariants ?? []).flatMap(
-    (variant) => {
-      const mappedVariant = {
-        contentType: variant.contentType ?? "",
-        fileSizeBytes: variant.fileSizeBytes ?? 0n,
-        height: variant.height ?? 0,
-        label: variant.label ?? "",
-        url: variant.url ?? "",
-        variantType: variant.variantType ?? "",
-        width: variant.width ?? 0,
-      };
-
-      return mappedVariant.label.length > 0 && mappedVariant.url.length > 0
-        ? [mappedVariant]
-        : [];
-    }
-  ),
+  eyeCatchImageVariants: toImageVariants(genre.eyeCatchImageVariants),
   id: genre.id ?? "",
   name: genre.name ?? "",
   publicId: genre.publicId ?? "",

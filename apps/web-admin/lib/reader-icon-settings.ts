@@ -1,8 +1,5 @@
 import { ReaderIconPolicy } from "@publira/api-client/admin/types";
-import type {
-  ReaderIconPreset,
-  UserIconVariant,
-} from "@publira/api-client/admin/types";
+import type { ReaderIconPreset } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   isUnauthenticatedRpcError,
@@ -27,6 +24,8 @@ import {
   mentionsIconRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
+import { toIconVariants } from "./image-variant";
+import type { IconVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
 import { READER_ICON_PRESET_LIMIT } from "./reader-icon-settings-shared";
 import type { TenantReaderIconPolicy } from "./reader-icon-settings-shared";
@@ -49,21 +48,11 @@ export type UpdateTenantReaderIconPolicyResult =
   | { ok: true; policy: TenantReaderIconPolicy }
   | { ok: false; message: string };
 
-/** One stored rendition of a preset, as the gallery describes it. */
-export interface ReaderIconPresetVariant {
-  contentType: string;
-  fileSizeBytes: bigint;
-  height: number;
-  label: string;
-  url: string;
-  width: number;
-}
-
 /** An icon the tenant offers its readers to pick. */
 export interface ReaderIconPresetItem {
   id: string;
   /** The stored renditions, largest first. */
-  variants: ReaderIconPresetVariant[];
+  variants: IconVariantItem[];
 }
 
 export type ListReaderIconPresetsResult =
@@ -132,41 +121,14 @@ const toReaderIconPolicyEnum = (
   }
 };
 
-/**
- * The generated `ReaderIconPreset` and `UserIconVariant` fields
- * {@link toReaderIconPresetItem} reads.
- */
-type RawReaderIconPresetVariant = Pick<
-  UserIconVariant,
-  "contentType" | "fileSizeBytes" | "height" | "label" | "url" | "width"
->;
+/** The generated `ReaderIconPreset` fields {@link toReaderIconPresetItem} reads. */
+type RawReaderIconPreset = Pick<ReaderIconPreset, "id" | "variants">;
 
-type RawReaderIconPreset = Pick<ReaderIconPreset, "id"> & {
-  variants: readonly RawReaderIconPresetVariant[];
-};
-
-/**
- * A variant without a URL cannot be drawn, so it is left out rather than shown
- * as a broken image.
- */
 const toReaderIconPresetItem = (
   preset: RawReaderIconPreset
 ): ReaderIconPresetItem => ({
   id: preset.id,
-  variants: preset.variants.flatMap((variant) =>
-    variant.url
-      ? [
-          {
-            contentType: variant.contentType ?? "",
-            fileSizeBytes: variant.fileSizeBytes ?? 0n,
-            height: variant.height ?? 0,
-            label: variant.label ?? "",
-            url: variant.url,
-            width: variant.width ?? 0,
-          },
-        ]
-      : []
-  ),
+  variants: toIconVariants(preset.variants),
 });
 
 const getTenantReaderIconPolicyForSession = async (

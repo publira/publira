@@ -11,11 +11,11 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 
 import { verifyAdminSession } from "../lib/auth-session";
+import type { ImageVariantItem } from "../lib/image-variant";
 import { logoutAction } from "../lib/logout-action";
 import { getTenantName } from "../lib/public-api";
 import { getTenantRoleLabel } from "../lib/role-labels";
 import { tenantBrandingVariant } from "../lib/tenant-branding-image";
-import type { TenantBrandingImageVariant } from "../lib/tenant-branding-image";
 import { getTenantId } from "../lib/tenant-id";
 import { getTenantThemeLogo } from "../lib/theme-settings";
 import { AdminBrandLogo } from "./admin-brand-logo";
@@ -42,7 +42,7 @@ const getConsoleTenantName = async (): Promise<string> => {
   return (await getTenantName(tenantId)) ?? "";
 };
 
-const getConsoleLogo = async (): Promise<TenantBrandingImageVariant | null> => {
+const getConsoleLogo = async (): Promise<ImageVariantItem | null> => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
 
   return tenantBrandingVariant(await getTenantThemeLogo(tenantId, locale));

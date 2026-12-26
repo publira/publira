@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import type { TenantBrandingImageVariant } from "#lib/tenant-branding-image";
+import type { ImageVariantItem } from "#lib/image-variant";
 
 interface TenantBrandLogoProps {
   alt: string;
@@ -13,7 +13,7 @@ interface TenantBrandLogoProps {
   children?: ReactNode;
   className?: string;
   priority?: boolean;
-  variant: TenantBrandingImageVariant;
+  variant: ImageVariantItem;
 }
 
 /**

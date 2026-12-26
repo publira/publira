@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { getMessages } from "#lib/get-messages";
-import type { TenantBrandingImageVariant } from "#lib/tenant-branding-image";
+import type { ImageVariantItem } from "#lib/image-variant";
 
 import { TenantBrandLogo } from "./tenant-brand-logo";
 
@@ -25,7 +25,7 @@ export const AdminBrandLogo = async ({
   className?: string;
   priority?: boolean;
   tenantName: string;
-  variant: TenantBrandingImageVariant;
+  variant: ImageVariantItem;
 }) => {
   const t = await getMessages();
 

@@ -53,6 +53,8 @@ import {
   mentionsImageRejection,
   mentionsStorageNotConfigured,
 } from "./image-rejection";
+import { toImageVariants } from "./image-variant";
+import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageKey } from "./messages";
 import type { PurchaseAvailabilityOverride } from "./purchase-availability";
@@ -173,15 +175,7 @@ export interface SeriesItem {
   /** In the tenant's genre order, which is the order the picker offers. */
   genreIds: string[];
   tagNames: string[];
-  eyeCatchImageVariants: {
-    variantType: string;
-    label: string;
-    url: string;
-    contentType: string;
-    width: number;
-    height: number;
-    fileSizeBytes: bigint;
-  }[];
+  eyeCatchImageVariants: ImageVariantItem[];
   eyeCatchImageUpdatedAt: string;
   /** Which surfaces the series may be shown on, and every episode with it. */
   availability: SurfaceAvailabilityValue;
@@ -506,23 +500,7 @@ const mapSeries = (
         : [];
     }),
     eyeCatchImageUpdatedAt: series.eyeCatchImageUpdatedAt ?? "",
-    eyeCatchImageVariants: (series.eyeCatchImageVariants ?? []).flatMap(
-      (variant) => {
-        const mappedVariant = {
-          contentType: variant.contentType ?? "",
-          fileSizeBytes: variant.fileSizeBytes ?? 0n,
-          height: variant.height ?? 0,
-          label: variant.label ?? "",
-          url: variant.url ?? "",
-          variantType: variant.variantType ?? "",
-          width: variant.width ?? 0,
-        };
-
-        return mappedVariant.label.length > 0 && mappedVariant.url.length > 0
-          ? [mappedVariant]
-          : [];
-      }
-    ),
+    eyeCatchImageVariants: toImageVariants(series.eyeCatchImageVariants),
     genreIds: (series.genres ?? []).flatMap((genre) => {
       const id = genre.id?.trim() ?? "";
 
