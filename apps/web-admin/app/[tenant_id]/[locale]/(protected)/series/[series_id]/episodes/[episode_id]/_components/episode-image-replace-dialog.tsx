@@ -128,7 +128,7 @@ export const EpisodeImageReplaceDialog = ({
         render={
           <Button
             aria-label={t("admin.series.episodes.image_replace.label", {
-              position: String(position),
+              position,
             })}
             size="sm"
             type="button"
@@ -145,7 +145,7 @@ export const EpisodeImageReplaceDialog = ({
             <Dialog.Header>
               <Dialog.Title className="text-lg font-semibold">
                 {t("admin.series.episodes.image_replace.title", {
-                  position: String(position),
+                  position,
                 })}
               </Dialog.Title>
               <Dialog.Description className="text-sm text-muted-foreground">

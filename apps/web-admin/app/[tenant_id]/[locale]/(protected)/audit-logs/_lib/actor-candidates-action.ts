@@ -27,7 +27,7 @@ const searchAuditActorsSchema = async (locale: Locale) => {
       .max(
         ACTOR_QUERY_MAX_LENGTH,
         t("admin.audit.filter.validation.actor_query_too_long", {
-          count: String(ACTOR_QUERY_MAX_LENGTH),
+          count: ACTOR_QUERY_MAX_LENGTH,
         })
       ),
     tenantId: requiredTrimmedString(

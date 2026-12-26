@@ -137,7 +137,7 @@ export const EpisodeImagesSortableGrid = ({
                   <Sortable.ItemHandle>
                     <ClientMessage
                       message="admin.series.episodes.image_reorder_action"
-                      values={{ position: String(index + 1) }}
+                      values={{ position: index + 1 }}
                     />
                   </Sortable.ItemHandle>
                 ) : null}

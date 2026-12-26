@@ -82,7 +82,7 @@ const SpreadStartSourceSelect = ({
     seriesSpreadStartPage === undefined
       ? t("admin.series.episodes.layout.follow_series")
       : t("admin.series.episodes.layout.follow_series_spread_start", {
-          page: String(seriesSpreadStartPage),
+          page: seriesSpreadStartPage,
         });
 
   const items = [{ label: followSeries, value: "series" }];

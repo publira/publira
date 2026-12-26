@@ -204,11 +204,11 @@ describe("updateSeriesWaitFreeSettings", () => {
   it.each([
     [
       "settings.recharge_hours",
-      "Enter the hours until the next ticket as a whole number from 1 to 8760.",
+      "Enter the hours until the next ticket as a whole number from 1 to 8,760.",
     ],
     [
       "settings.access_hours",
-      "Enter the hours an episode stays open as a whole number from 1 to 8760.",
+      "Enter the hours an episode stays open as a whole number from 1 to 8,760.",
     ],
     [
       "settings.excluded_latest_count",

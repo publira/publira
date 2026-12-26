@@ -237,7 +237,7 @@ export const StatementList = async ({
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
               <Message
                 message="admin.royalties.statements.pagination_description"
-                values={{ count: String(pageSize) }}
+                values={{ count: pageSize }}
               />
             </Suspense>
           </PaginationFooter.Description>

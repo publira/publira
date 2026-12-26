@@ -31,7 +31,7 @@ const nameSchema = async (locale: Locale) => {
     t("admin.creator_roles.validation.name_required"),
     CREATOR_ROLE_NAME_MAX_LENGTH,
     t("admin.creator_roles.validation.name_too_long", {
-      count: String(CREATOR_ROLE_NAME_MAX_LENGTH),
+      count: CREATOR_ROLE_NAME_MAX_LENGTH,
     })
   );
 };

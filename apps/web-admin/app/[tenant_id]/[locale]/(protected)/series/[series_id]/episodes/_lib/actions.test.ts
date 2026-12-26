@@ -1046,7 +1046,7 @@ describe("createSeriesFreeWindowsAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Enter a number of episodes from 1 to 1000.",
+      message: "Enter a number of episodes from 1 to 1,000.",
       ok: false,
     });
   });

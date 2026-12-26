@@ -190,7 +190,7 @@ describe("createAnnouncementAction", () => {
     [
       "a body",
       { body: "b".repeat(2001), locale: "", title: "Maintenance" },
-      "The body must be 2000 characters or fewer.",
+      "The body must be 2,000 characters or fewer.",
     ],
   ])(
     "refuses %s one character over its limit as too long, not as missing",

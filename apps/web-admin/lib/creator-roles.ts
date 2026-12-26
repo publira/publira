@@ -77,7 +77,7 @@ const nameOverrides = async (
   return {
     conflict: t("admin.creator_roles.name_taken"),
     "invalid-argument": t("admin.creator_roles.name_invalid", {
-      count: String(CREATOR_ROLE_NAME_MAX_LENGTH),
+      count: CREATOR_ROLE_NAME_MAX_LENGTH,
     }),
   };
 };
@@ -401,7 +401,7 @@ export const deleteCreatorRole = async (
             creditCount === null
               ? t("admin.creator_roles.delete_in_use_unknown")
               : t("admin.creator_roles.delete_in_use", {
-                  count: String(creditCount),
+                  count: creditCount,
                 }),
         }
       ),

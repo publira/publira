@@ -103,7 +103,7 @@ export const SeriesFreeAfterForm = ({
               <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                 <Message
                   message="admin.series.free_after.days_after_publication_description"
-                  values={{ max: String(MAX_FREE_AFTER_DAYS) }}
+                  values={{ max: MAX_FREE_AFTER_DAYS }}
                 />
               </Suspense>
             </Field.Description>

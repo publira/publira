@@ -160,7 +160,7 @@ export const EpisodeReadingLayoutForm = ({
                       >
                         <Message
                           message="admin.series.episodes.layout.spread_start_page_description"
-                          values={{ count: String(pageCount) }}
+                          values={{ count: pageCount }}
                         />
                       </Suspense>
                     </Field.Description>

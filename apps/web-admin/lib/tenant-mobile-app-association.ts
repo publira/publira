@@ -162,7 +162,7 @@ const refusedFieldMessage = (
     )
   ) {
     return t("admin.settings.app_links.validation.fingerprints_count", {
-      max: String(MAX_ANDROID_CERT_FINGERPRINTS),
+      max: MAX_ANDROID_CERT_FINGERPRINTS,
     });
   }
 

@@ -127,8 +127,8 @@ export const eyeCatchAspectImageInvalidMessage = (
 
   return aspect
     ? t("admin.eye_catch.aspect.image_invalid", {
-        height: String(aspect.minHeight),
-        width: String(aspect.minWidth),
+        height: aspect.minHeight,
+        width: aspect.minWidth,
       })
     : t("errors.validation");
 };

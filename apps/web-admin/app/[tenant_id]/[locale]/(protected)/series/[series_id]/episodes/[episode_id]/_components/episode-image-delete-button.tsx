@@ -50,7 +50,7 @@ export const EpisodeImageDeleteButton = ({
             render={
               <Button
                 aria-label={t("admin.series.episodes.image_delete.label", {
-                  position: String(position),
+                  position,
                 })}
                 size="sm"
                 type="button"
@@ -69,7 +69,7 @@ export const EpisodeImageDeleteButton = ({
             <ConfirmDialog.Header>
               <ConfirmDialog.Title>
                 {t("admin.series.episodes.image_delete.confirm_title", {
-                  position: String(position),
+                  position,
                 })}
               </ConfirmDialog.Title>
               <ConfirmDialog.Description>

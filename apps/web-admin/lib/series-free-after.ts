@@ -77,7 +77,7 @@ const mapUpdateErrorToMessage = async (
     return t(
       "admin.series.free_after.validation.days_after_publication_invalid",
       {
-        max: String(MAX_FREE_AFTER_DAYS),
+        max: MAX_FREE_AFTER_DAYS,
       }
     );
   }

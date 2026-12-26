@@ -24,6 +24,7 @@ import { renderDartMessages } from "./dart-messages.ts";
 import { renderGoCurrencyFormats } from "./go-currency.ts";
 import { renderGoDateTimeFormats } from "./go-datetime.ts";
 import { renderGoLocales, renderGoMessages } from "./go-messages.ts";
+import { quantityProblems } from "./quantity-functions.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const indexPath = path.resolve(root, "locales/index.json");
@@ -56,8 +57,8 @@ if (!catalogExport || catalogExport.types !== catalogTypePath) {
   );
 }
 
-const checkCatalogTypography = (code: string, catalog: MessageTree): void => {
-  const problems: string[] = [];
+const checkCatalogCopy = (code: string, catalog: MessageTree): void => {
+  const problems = quantityProblems(catalog).map((problem) => `  ${problem}`);
   const spacingIsRendered = leavesSpacingToRenderer(code);
   const parenthesesAreSpaced = spacesParentheses(code);
 
@@ -173,7 +174,7 @@ if (diagnostics.length > 0) {
 const catalogs = rawCatalogs as ReadonlyMap<string, MessageTree>;
 
 for (const [code, catalog] of catalogs) {
-  checkCatalogTypography(code, catalog);
+  checkCatalogCopy(code, catalog);
 }
 
 const quote = (value: string) => JSON.stringify(value);

@@ -214,7 +214,7 @@ const staffNoteActionSchema = async (locale: Locale) => {
       z.string().refine(
         (value) => [...value].length <= CONTACT_MESSAGE_STAFF_NOTE_MAX_LENGTH,
         t("admin.contact_messages.validation.staff_note_too_long", {
-          count: String(CONTACT_MESSAGE_STAFF_NOTE_MAX_LENGTH),
+          count: CONTACT_MESSAGE_STAFF_NOTE_MAX_LENGTH,
         })
       )
     ),
@@ -290,7 +290,7 @@ const replyActionSchema = async (locale: Locale) => {
         .refine(
           (value) => [...value].length <= CONTACT_MESSAGE_REPLY_MAX_LENGTH,
           t("admin.contact_messages.reply.validation.body_too_long", {
-            count: String(CONTACT_MESSAGE_REPLY_MAX_LENGTH),
+            count: CONTACT_MESSAGE_REPLY_MAX_LENGTH,
           })
         )
     ),

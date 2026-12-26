@@ -1119,11 +1119,11 @@ var Messages = map[string]map[string]string{
 		"zh-Hant": "為作者打賞的章節：{$episode_title}",
 	},
 	"email.purchase_refund_notice.total": {
-		"ja":      "お支払いいただいた{$price}のうち、これまでの返金額の合計は{$total}です。",
-		"en":      "Refunded in total: {$total} of the {$price} paid",
-		"ko":      "누적 환불 금액: {$total} (결제 금액 {$price})",
-		"zh-Hans": "累计退款：{$total}（支付金额{$price}）",
-		"zh-Hant": "累計退款：{$total}（支付金額{$price}）",
+		"ja":      "お支払いいただいた{$price}のうち、これまでの返金額の合計は{$refunded}です。",
+		"en":      "Refunded in total: {$refunded} of the {$price} paid",
+		"ko":      "누적 환불 금액: {$refunded} (결제 금액 {$price})",
+		"zh-Hans": "累计退款：{$refunded}（支付金额{$price}）",
+		"zh-Hant": "累計退款：{$refunded}（支付金額{$price}）",
 	},
 	"email.purchase_refund_notice.volume": {
 		"ja":      "巻「{$volume_title}」",

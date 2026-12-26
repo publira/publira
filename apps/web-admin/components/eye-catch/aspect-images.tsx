@@ -144,8 +144,8 @@ export const EyeCatchAspectImages = ({
                     <Message
                       message="admin.eye_catch.aspect.minimum"
                       values={{
-                        height: String(minHeight),
-                        width: String(minWidth),
+                        height: minHeight,
+                        width: minWidth,
                       }}
                     />
                   </Suspense>

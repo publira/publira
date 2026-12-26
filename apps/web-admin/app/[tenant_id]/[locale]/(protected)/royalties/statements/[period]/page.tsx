@@ -275,7 +275,7 @@ const StatementContent = async ({
           <PaginationFooter.Root>
             <PaginationFooter.Description>
               {t("admin.royalties.statement.pagination_description", {
-                count: String(DEFAULT_PAGE_SIZE),
+                count: DEFAULT_PAGE_SIZE,
               })}
             </PaginationFooter.Description>
             <PaginationFooter.Controls

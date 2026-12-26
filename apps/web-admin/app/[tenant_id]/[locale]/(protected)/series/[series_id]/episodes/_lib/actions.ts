@@ -664,7 +664,7 @@ export const bulkEditEpisodeCreditsAction = async (
   if (selected.length > MAX_BULK_EPISODE_CREDIT_EPISODES) {
     return {
       message: t("admin.series.episodes.credits.selection_too_many", {
-        count: String(MAX_BULK_EPISODE_CREDIT_EPISODES),
+        count: MAX_BULK_EPISODE_CREDIT_EPISODES,
       }),
       ok: false,
     };
@@ -716,7 +716,7 @@ const createSeriesFreeWindowsSchema = async (locale: Locale) => {
         firstCount: boundedIntFormSchema(
           t(
             "admin.series.episodes.free_windows.validation.first_count_invalid",
-            { max: String(MAX_SERIES_FREE_WINDOW_EPISODES) }
+            { max: MAX_SERIES_FREE_WINDOW_EPISODES }
           ),
           { max: MAX_SERIES_FREE_WINDOW_EPISODES, min: 1 }
         ),
@@ -790,7 +790,7 @@ export const createSeriesFreeWindowsAction = async (
       return {
         message: t(
           "admin.series.episodes.free_windows.validation.selection_too_many",
-          { count: String(MAX_SERIES_FREE_WINDOW_EPISODES) }
+          { count: MAX_SERIES_FREE_WINDOW_EPISODES }
         ),
         ok: false,
       };
@@ -947,7 +947,7 @@ export const createSeriesCampaignPricesAction = async (
     return {
       message: t(
         "admin.series.episodes.campaign_prices.validation.selection_too_many",
-        { count: String(MAX_SERIES_CAMPAIGN_PRICE_EPISODES) }
+        { count: MAX_SERIES_CAMPAIGN_PRICE_EPISODES }
       ),
       ok: false,
     };

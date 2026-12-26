@@ -184,7 +184,7 @@
       "subject": "{$tenant_name}退款通知",
       "test_notice": "這是在支付服務測試模式下的購買，未產生任何實際退款。",
       "tip": "為作者打賞的章節：{$episode_title}",
-      "total": "累計退款：{$total}（支付金額{$price}）",
+      "total": "累計退款：{$refunded}（支付金額{$price}）",
       "volume": "卷：{$volume_title}"
     },
     "reader_announcement_posted": {
@@ -462,7 +462,7 @@
       "empty_title": "沒有可顯示的稽核記錄。",
       "empty_description": "此租戶還沒有記錄任何操作。",
       "empty_filtered_description": "沒有符合這些篩選條件的稽核記錄。請放寬條件，或重設篩選條件。",
-      "pagination_description": "每頁最多顯示{$count}筆。",
+      "pagination_description": "每頁最多顯示{$count :integer}筆。",
       "pagination_aria": "稽核記錄分頁",
       "actor_option": "{$name}（{$id}）",
       "actor_unnamed": "未設定姓名",
@@ -556,7 +556,7 @@
         "reset": "重設",
         "actor_remove": "移除操作者",
         "validation": {
-          "actor_query_too_long": "搜尋內容請控制在{$count}個字元以內。",
+          "actor_query_too_long": "搜尋內容請控制在{$count :integer}個字元以內。",
           "tenant_missing": "缺少租戶ID。"
         }
       },
@@ -786,7 +786,7 @@
       "empty_description": "建立公告即可發送給您的讀者。",
       "new_action": "建立公告",
       "pagination_aria": "公告分頁",
-      "pagination_description": "每頁最多顯示{$count}筆，由新到舊排列。",
+      "pagination_description": "每頁最多顯示{$count :integer}筆，由新到舊排列。",
       "list_failed": "無法載入公告。請稍後再試。",
       "create_failed": "無法發送該公告。請稍後再試。",
       "delivered": "已發送公告。",
@@ -850,7 +850,7 @@
         "audience_plan_state_active": "訂閱中",
         "audience_plan_state_ended": "訂閱已結束",
         "audience_days": "天數",
-        "audience_reach": "將送達{$count}位讀者",
+        "audience_reach": "將送達{$count :integer}位讀者",
         "audience_reach_pending": "正在計算讀者…",
         "audience_reach_failed": "無法計算讀者。公告仍可照常發送。",
         "targeted_notice": "指定了條件的公告只會送達對象讀者的通知，因此不能傳送給所有人，也不能作為網站橫幅展示。",
@@ -862,10 +862,10 @@
       },
       "validation": {
         "body_required": "正文為必填。",
-        "body_too_long": "正文請控制在{$count}個字元以內。",
+        "body_too_long": "正文請控制在{$count :integer}個字元以內。",
         "tenant_missing": "缺少租戶ID。",
         "title_required": "標題為必填。",
-        "title_too_long": "標題請控制在{$count}個字元以內。",
+        "title_too_long": "標題請控制在{$count :integer}個字元以內。",
         "translation_incomplete": "請同時填寫{$language}的標題與正文，或將兩者都留空。",
         "locale_invalid": "請選擇支援的語言。",
         "link_invalid": "連結必須以 / 或http(s):// 開頭。",
@@ -903,7 +903,7 @@
       "already_delivered": "該公告已經發送，無法再修改或刪除。",
       "audience": {
         "everyone": "所有人",
-        "targeted": "{$count}個條件"
+        "targeted": "{$count :integer}個條件"
       },
       "status": {
         "scheduled": "預約於{$at}發送",
@@ -1024,7 +1024,7 @@
       "empty_title": "沒有可顯示的留言。",
       "empty_description": "沒有符合這些篩選條件的內容。請放寬條件，或等讀者發表留言後再來查看。",
       "pagination_aria": "留言分頁",
-      "pagination_description": "每頁最多顯示{$count}筆，由新到舊排列。",
+      "pagination_description": "每頁最多顯示{$count :integer}筆，由新到舊排列。",
       "status_pending": "等待審核",
       "status_published": "已公開",
       "status_hidden": "已移除",
@@ -1074,7 +1074,7 @@
         "empty_title": "沒有可顯示的檢舉。",
         "empty_description": "沒有符合該狀態的內容。讀者沒有檢舉任何仍在等待處理的內容。",
         "pagination_aria": "被檢舉留言分頁",
-        "pagination_description": "每頁最多顯示{$count}筆，由新到舊排列。",
+        "pagination_description": "每頁最多顯示{$count :integer}筆，由新到舊排列。",
         "filter_aria": "依狀態篩選被檢舉的留言",
         "filter_all": "全部狀態",
         "status_open": "待處理",
@@ -1125,7 +1125,7 @@
         "target_missing": "無法確定這項操作對應哪則留言。請重新載入列表後再試。",
         "tenant_missing": "無法確定這項操作對應哪個租戶。請重新載入列表後再試。",
         "reason_required": "請填寫永久刪除該留言的理由。資料被刪除後，它是唯一留下的記錄。",
-        "reason_too_long": "理由請控制在{$count}個字元以內。"
+        "reason_too_long": "理由請控制在{$count :integer}個字元以內。"
       }
     },
     "auth": {
@@ -1321,10 +1321,10 @@
       "sortable": {
         "instructions": "按空白鍵或Enter鍵拿起一列。用方向鍵移動，再按一次空白鍵或Enter鍵放到新位置，按Esc鍵取消。",
         "role_description": "可拖曳",
-        "picked_up": "已拿起{$name}，目前位於第{$position}位。",
-        "moved": "{$name}已移到第{$position}位。",
-        "dropped": "{$name}已放在第{$position}位。",
-        "cancelled": "已取消移動。{$name}回到第{$position}位。"
+        "picked_up": "已拿起{$name}，目前位於第{$position :integer}位。",
+        "moved": "{$name}已移到第{$position :integer}位。",
+        "dropped": "{$name}已放在第{$position :integer}位。",
+        "cancelled": "已取消移動。{$name}回到第{$position :integer}位。"
       },
       "view_action": "檢視",
       "time_zone_unavailable": {
@@ -1344,7 +1344,7 @@
       "empty_filtered_description": "沒有處於此狀態的諮詢。請選擇其他狀態，或重設篩選條件。",
       "empty_reference_description": "沒有使用此諮詢編號的諮詢。請核對是否與讀者收到的編號一致。",
       "pagination_aria": "諮詢分頁",
-      "pagination_description": "每頁最多顯示{$count}則諮詢，依接收時間由新到舊排列。",
+      "pagination_description": "每頁最多顯示{$count :integer}則諮詢，依接收時間由新到舊排列。",
       "status_unhandled": "未處理",
       "status_in_progress": "處理中",
       "status_handled": "已處理",
@@ -1427,7 +1427,7 @@
       },
       "reply": {
         "label": "答覆",
-        "hint": ".input {$reply_route :string}\n.match $reply_route\ninbound {{答覆會以郵件寄送至{$email}，並將此諮詢標記為已處理。讀者回信時，回信會顯示在此諮詢下方。最多{$count}個字元。}}\nstaff {{答覆會以郵件寄送至{$email}，並將此諮詢標記為已處理。讀者回信時，會寄到您自己帳戶的電子郵件地址。最多{$count}個字元。}}\n* {{答覆會以郵件寄送至{$email}，並將此諮詢標記為已處理。最多{$count}個字元。}}",
+        "hint": ".input {$reply_route :string}\n.match $reply_route\ninbound {{答覆會以郵件寄送至{$email}，並將此諮詢標記為已處理。讀者回信時，回信會顯示在此諮詢下方。最多{$count :integer}個字元。}}\nstaff {{答覆會以郵件寄送至{$email}，並將此諮詢標記為已處理。讀者回信時，會寄到您自己帳戶的電子郵件地址。最多{$count :integer}個字元。}}\n* {{答覆會以郵件寄送至{$email}，並將此諮詢標記為已處理。最多{$count :integer}個字元。}}",
         "reference_hint": "郵件中會包含諮詢編號{$reference}，答覆中無需再寫。",
         "reference_hint_none": "這則諮詢還沒有編號。寄送此答覆後會指派編號，並寫入郵件。",
         "submit": "寄送答覆",
@@ -1436,14 +1436,14 @@
         "failed": "無法寄送答覆。請稍後再試。",
         "validation": {
           "body_required": "請輸入答覆。",
-          "body_too_long": "答覆請控制在{$count}個字元以內。"
+          "body_too_long": "答覆請控制在{$count :integer}個字元以內。"
         }
       },
       "validation": {
         "target_missing": "無法確定要操作的諮詢。請重新整理頁面後再試。",
         "tenant_missing": "無法確定要操作的租戶。請重新整理頁面後再試。",
         "assignee_invalid": "請從清單中選擇工作人員，或選擇未指派。",
-        "staff_note_too_long": "備註請控制在{$count}個字元以內。"
+        "staff_note_too_long": "備註請控制在{$count :integer}個字元以內。"
       }
     },
     "creators": {
@@ -1465,7 +1465,7 @@
       "view_description": "查看作者資訊。",
       "edit_action": "編輯",
       "pagination_aria": "作者列表分頁",
-      "pagination_description": "由新到舊排列，每頁最多{$count}筆。",
+      "pagination_description": "由新到舊排列，每頁最多{$count :integer}筆。",
       "columns": {
         "image": "圖片",
         "name": "姓名",
@@ -1492,7 +1492,7 @@
       },
       "validation": {
         "name_required": "姓名為必填。",
-        "name_too_long": "姓名請控制在{$count}個字元以內。",
+        "name_too_long": "姓名請控制在{$count :integer}個字元以內。",
         "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的作者ID。"
       },
@@ -1519,7 +1519,7 @@
         "empty_title": "沒有署名此作者的系列或章節。",
         "empty_description": "可在系列表單或章節編輯畫面的作者中為其署名。",
         "pagination_aria": "署名列表分頁",
-        "pagination_description": "依系列分組，每頁最多{$count}筆。"
+        "pagination_description": "依系列分組，每頁最多{$count :integer}筆。"
       },
       "accounts": {
         "title": "讀者帳戶",
@@ -1589,7 +1589,7 @@
       "list_error": "無法顯示作者角色",
       "empty_title": "該租戶沒有作者角色。",
       "empty_description": "請用上方的表單建立。沒有角色就無法為任何人署名。",
-      "priority_hint": "順序{$position}",
+      "priority_hint": "順序{$position :integer}",
       "save_action": "儲存",
       "saving": "正在儲存…",
       "updated": "角色已更新。",
@@ -1607,16 +1607,16 @@
       },
       "validation": {
         "name_required": "角色名稱為必填。",
-        "name_too_long": "角色名稱請控制在{$count}個字元以內。",
+        "name_too_long": "角色名稱請控制在{$count :integer}個字元以內。",
         "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的角色ID。"
       },
       "name_taken": "同名的角色已存在。",
-      "name_invalid": "請輸入至多{$count}個字元的角色名稱。",
+      "name_invalid": "請輸入至多{$count :integer}個字元的角色名稱。",
       "list_failed": "無法載入作者角色。請稍後再試。",
       "save_failed": "無法儲存該角色。請稍後再試。",
       "delete_failed": "無法刪除該角色。請稍後再試。",
-      "delete_in_use": "該角色仍被{$count}條署名使用。請先重新指定署名，然後再刪除。",
+      "delete_in_use": "該角色仍被{$count :integer}條署名使用。請先重新指定署名，然後再刪除。",
       "delete_in_use_unknown": "仍有系列或章節以該角色署名。請先重新指定署名，然後再刪除。",
       "reorder_failed": "無法調整角色順序。請稍後再試。",
       "reorder_conflict": "角色順序已在別處發生變動。請重新載入頁面後再試。"
@@ -1712,12 +1712,12 @@
         "eye_catch_required": "請先設定封面圖。封面圖存在後才能單獨取代各個比例。",
         "select_aria": "為{$aspect}選擇圖片",
         "empty": "目前沒有圖片",
-        "minimum": "至少{$width}x{$height}px",
+        "minimum": "至少{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px",
         "upload": "取代",
         "uploading": "正在上傳…",
         "uploaded": "該比例的圖片已取代。",
         "image_required": "請選擇要上傳的圖片。",
-        "image_invalid": "請檢查圖片。該比例需要不超過10MB、尺寸至少為{$width}x{$height}px的JPEG、PNG或WebP圖片，請重新嘗試。",
+        "image_invalid": "請檢查圖片。該比例需要不超過10MB、尺寸至少為{$width :integer useGrouping=never}x{$height :integer useGrouping=never}px的JPEG、PNG或WebP圖片，請重新嘗試。",
         "crop_title": "調整{$aspect}圖片的取景",
         "variant_type_missing": "缺少圖片比例。"
       }
@@ -1788,12 +1788,12 @@
       },
       "validation": {
         "name_required": "類型名稱為必填。",
-        "name_too_long": "類型名稱請控制在{$count}個字元以內。",
+        "name_too_long": "類型名稱請控制在{$count :integer}個字元以內。",
         "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的類型ID。"
       },
       "name_taken": "同名的類型已存在。",
-      "name_invalid": "請輸入至多{$count}個字元、且至少包含一個字母或數字的類型名稱。",
+      "name_invalid": "請輸入至多{$count :integer}個字元、且至少包含一個字母或數字的類型名稱。",
       "locale_not_offered": "此網站未提供該語言。請先在「語言」中將其加入提供的語言。",
       "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片，然後重試。",
       "list_failed": "無法載入類型。請稍後再試。",
@@ -1830,7 +1830,7 @@
       "tabs_aria": "書系編輯頁面",
       "edit_action": "編輯",
       "pagination_aria": "書系列表分頁",
-      "pagination_description": "由新到舊排列，每頁最多{$count}筆。",
+      "pagination_description": "由新到舊排列，每頁最多{$count :integer}筆。",
       "columns": {
         "name": "書系名稱",
         "actions": "操作"
@@ -1847,7 +1847,7 @@
       },
       "validation": {
         "name_required": "書系名稱為必填。",
-        "name_too_long": "書系名稱請控制在{$count}個字元以內。",
+        "name_too_long": "書系名稱請控制在{$count :integer}個字元以內。",
         "tenant_missing": "缺少租戶ID。",
         "id_missing": "缺少要更新的書系ID。"
       },
@@ -1905,7 +1905,7 @@
       "empty_title": "還沒有成員。",
       "empty_description": "請透過上方表單邀請成員。",
       "pagination_aria": "成員列表分頁",
-      "pagination_description": "每頁最多顯示{$count}筆。",
+      "pagination_description": "每頁最多顯示{$count :integer}筆。",
       "columns": {
         "name": "姓名",
         "email": "電子郵件",
@@ -2038,7 +2038,7 @@
       "new_action": "建立頁面",
       "edit_action": "編輯",
       "pagination_aria": "頁面列表分頁",
-      "pagination_description": "由舊到新排列，每頁最多{$count}筆。",
+      "pagination_description": "由舊到新排列，每頁最多{$count :integer}筆。",
       "columns": {
         "title": "標題",
         "slug": "Slug",
@@ -2127,7 +2127,7 @@
         "versions_description": "查看歷史記錄、切換已發布的版本，或還原到較早的版本。",
         "versions_empty": "目前沒有版本。儲存內容後會建立第一個版本。",
         "versions_pagination_aria": "版本列表分頁",
-        "versions_pagination_description": "由新到舊排列，每頁最多{$count}個版本。",
+        "versions_pagination_description": "由新到舊排列，每頁最多{$count :integer}個版本。",
         "load": "載入內容",
         "version_read_failed": "無法載入該版本的內容。請稍後再試。",
         "publish": "發布",
@@ -2138,9 +2138,9 @@
         "compare_from": "比較起點",
         "compare_to": "比較終點",
         "compare_placeholder": "選擇版本",
-        "diff_added": "新增{$count}行",
-        "diff_removed": "刪除{$count}行",
-        "diff_unchanged": "未變更{$count}行",
+        "diff_added": "新增{$count :integer}行",
+        "diff_removed": "刪除{$count :integer}行",
+        "diff_unchanged": "未變更{$count :integer}行",
         "columns": {
           "version": "版本",
           "status": "狀態",
@@ -2209,7 +2209,7 @@
       "empty_description": "還沒有人在本站註冊。",
       "empty_filtered_description": "沒有符合這些條件的讀者。請換一個姓名或電子郵件搜尋，或重設篩選條件。",
       "pagination_aria": "讀者分頁",
-      "pagination_description": "每頁最多顯示{$count}位讀者，依註冊時間由新到舊排列。",
+      "pagination_description": "每頁最多顯示{$count :integer}位讀者，依註冊時間由新到舊排列。",
       "status_active": "啟用",
       "status_suspended": "已暫停",
       "status_inactive": "未啟用",
@@ -2340,7 +2340,7 @@
       "searching": "正在搜尋…",
       "option": "{$name}（{$email}）",
       "validation": {
-        "query_too_long": "搜尋內容請控制在{$count}個字元以內。",
+        "query_too_long": "搜尋內容請控制在{$count :integer}個字元以內。",
         "tenant_missing": "缺少租戶ID。"
       }
     },
@@ -2384,7 +2384,7 @@
       "volumes_tab": "卷",
       "tabs_aria": "系列編輯頁面",
       "pagination_aria": "系列列表分頁",
-      "pagination_description": "由新到舊排列，每頁最多{$count}筆。",
+      "pagination_description": "由新到舊排列，每頁最多{$count :integer}筆。",
       "filter": {
         "query": "標題或ID",
         "status": "連載狀態",
@@ -2433,12 +2433,12 @@
         "creators_search": "搜尋作者",
         "creators_none": "尚未署名任何作者。請用下方按鈕新增。",
         "creator_roles_empty": "該租戶沒有作者角色。請先在作者角色頁面建立。",
-        "creators_creator_field_label": "作者{$position}",
-        "creators_role_field_label": "角色{$position}",
+        "creators_creator_field_label": "作者{$position :integer}",
+        "creators_role_field_label": "角色{$position :integer}",
         "creators_add": "新增作者",
         "creators_all_roles_taken": "該作者已在所有角色中署名。",
         "creators_role_no_match": "沒有相符的角色。",
-        "creators_reorder": "調整作者{$position}的順序",
+        "creators_reorder": "調整作者{$position :integer}的順序",
         "creators_role_search": "搜尋角色",
         "creators_template_note": "這裡的署名是今後建立章節時使用的範本。修改後，已建立的章節署名不會改變。",
         "creators_description": "請為每位作者選擇角色。同一個人可以擔任兩個角色。同一角色內的順序可以拖曳列來調整，儲存後會依照作者角色頁面設定的優先順序重新分組。",
@@ -2455,10 +2455,10 @@
         "eye_catch_description": "請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片。儲存時會產生各用途的比例（3:4 / 1:1 / 16:9 / OG）與各裝置尺寸的圖片。",
         "eye_catch_update": "更新封面圖",
         "creators_no_match": "沒有相符的作者。",
-        "creators_remove": "移除作者{$position}",
-        "creators_share_field_label": "作者{$position}的分潤",
-        "creators_share_summary": "作者{$total} · 出版方{$publisher}",
-        "creators_share_over": "分潤合計為{$total}，超出100% 共{$excess}。請降低後再儲存。",
+        "creators_remove": "移除作者{$position :integer}",
+        "creators_share_field_label": "作者{$position :integer}的分潤",
+        "creators_share_summary": "作者{$authors} · 出版方{$publisher}",
+        "creators_share_over": "分潤合計為{$share}，超出100% 共{$excess}。請降低後再儲存。",
         "creators_share_invalid": "請以0到100的百分比輸入每項分潤，最多保留兩位小數。",
         "creators_share_description": "每位作者旁的百分比是其在一章銷售額中的分潤。分潤以外的部分歸出版方所有。",
         "creators_share_admin_only": "只有租戶管理員才能變更分潤。您新增的作者分潤為0%，已有分潤的作者將維持不變。",
@@ -2482,7 +2482,7 @@
         "tags": "標籤",
         "tags_add": "新增",
         "tags_remove": "移除{$name}",
-        "tags_description": "按Enter或 新增 寫入標籤。最多{$count}個。與正在使用的標籤同名時會歸入該標籤。",
+        "tags_description": "按Enter或 新增 寫入標籤。最多{$count :integer}個。與正在使用的標籤同名時會歸入該標籤。",
         "comment_mode": "留言",
         "comment_mode_description": "本作品的章節公開留言的方式。作品未自行指定時沿用租戶設定，該設定變更後也會繼續沿用。",
         "comment_mode_options": {
@@ -2519,7 +2519,7 @@
         "published_at_invalid": "發布日期與時間無效。",
         "status_invalid": "請選擇連載狀態。",
         "age_rating_invalid": "請選擇年齡分級。",
-        "tags_too_many": "標籤最多{$count}個。",
+        "tags_too_many": "標籤最多{$count :integer}個。",
         "comment_mode_invalid": "請選擇本作品公開留言的方式。",
         "creator_credits_invalid": "作者署名需要同時指定作者與角色。",
         "reading_direction_invalid": "請選擇閱讀方向。",
@@ -2598,16 +2598,16 @@
         "edit_action": "編輯",
         "reorder_action": "調整{$title}的順序",
         "pagination_aria": "章節列表分頁",
-        "pagination_description": "依顯示順序排列，每頁最多{$count}筆。",
-        "image_alt": "第{$index}頁",
-        "image_reorder_action": "調整第{$position}頁的順序",
+        "pagination_description": "依顯示順序排列，每頁最多{$count :integer}筆。",
+        "image_alt": "第{$index :integer}頁",
+        "image_reorder_action": "調整第{$position :integer}頁的順序",
         "image_list_error": "無法顯示頁面圖片",
         "page_not_found": "找不到該頁面。請重新載入頁面後再試。",
         "image_delete": {
           "action": "刪除",
-          "label": "刪除第{$position}頁",
+          "label": "刪除第{$position :integer}頁",
           "pending": "正在刪除...",
-          "confirm_title": "要刪除第{$position}頁嗎？",
+          "confirm_title": "要刪除第{$position :integer}頁嗎？",
           "confirm_description": "其後的頁面會依序往前移一頁。若章節已發布，讀者也會立即看不到該頁。",
           "confirm_action": "刪除頁面",
           "deleted": "頁面已刪除。",
@@ -2615,8 +2615,8 @@
         },
         "image_replace": {
           "action": "替換",
-          "label": "替換第{$position}頁",
-          "title": "替換第{$position}頁",
+          "label": "替換第{$position :integer}頁",
+          "title": "替換第{$position :integer}頁",
           "description": "新圖片會放在此頁的位置，其他頁面的順序維持不變。若章節已發布，讀者也會立即看到。",
           "file": "新的頁面圖片",
           "file_description": "請選擇一張不超過20MB的JPEG、PNG、GIF或WebP圖片。",
@@ -2765,10 +2765,10 @@
           "follow_series": "沿用作品設定",
           "follow_series_direction": "沿用作品設定（{$direction}）",
           "spread_start": "跨頁起始",
-          "follow_series_spread_start": "沿用作品設定（第{$page}頁）",
+          "follow_series_spread_start": "沿用作品設定（第{$page :integer}頁）",
           "spread_start_override": "為該章節指定",
           "spread_start_page": "跨頁起始頁",
-          "spread_start_page_description": "指定第1至{$count}頁中的一頁。此前的頁面逐頁顯示。",
+          "spread_start_page_description": "指定第1至{$count :integer}頁中的一頁。此前的頁面逐頁顯示。",
           "spread_start_no_pages": "若要為該章節指定跨頁起始頁，請先新增頁面圖片。",
           "update": "更新頁面版面",
           "updated": "頁面版面已更新。",
@@ -2787,9 +2787,9 @@
           "previous_page": "上一頁",
           "next_page": "下一頁",
           "no_pages": "目前沒有頁面",
-          "page_status": "第{$first}頁，共{$total}頁",
-          "page_status_range": "第{$first}–{$last}頁，共{$total}頁",
-          "page_title": "{$title}第{$page}頁",
+          "page_status": "第{$first :integer}頁，共{$total :integer}頁",
+          "page_status_range": "第{$first :integer}–{$last :integer}頁，共{$total :integer}頁",
+          "page_title": "{$title}第{$page :integer}頁",
           "pages": "漫畫頁面"
         },
         "credits": {
@@ -2823,7 +2823,7 @@
           "selection_search": "篩選章節",
           "selection_no_match": "沒有符合的章節。",
           "selection_count": "已選擇{$count :integer}章。",
-          "selection_too_many": "一次最多只能涵蓋{$count}章。",
+          "selection_too_many": "一次最多只能涵蓋{$count :integer}章。",
           "episodes_changed": "所選的某一章已不在本系列中。請重新整理頁面後再試。",
           "selection_select_visible": "全選列出的章節",
           "selection_clear": "清除選擇",
@@ -2937,8 +2937,8 @@
           "validation": {
             "target_invalid": "請選擇要免費開放的章節。",
             "selection_empty": "請在列表中至少選擇一章。",
-            "selection_too_many": "一次最多可為{$count}章設定免費閱讀期間。",
-            "first_count_invalid": "請輸入1到{$max}之間的章節數。",
+            "selection_too_many": "一次最多可為{$count :integer}章設定免費閱讀期間。",
+            "first_count_invalid": "請輸入1到{$max :integer}之間的章節數。",
             "free_window_missing": "未指定要刪除的免費閱讀期間。"
           }
         },
@@ -2986,7 +2986,7 @@
             "price_not_cheaper": "活動價格必須低於本章的價格。",
             "bulk_price_not_cheaper": "活動價格必須低於所選各章節的價格。免費章節不能設定活動價格。",
             "selection_empty": "請在列表中至少選擇一章。",
-            "selection_too_many": "一次最多可為{$count}章設定活動價格。",
+            "selection_too_many": "一次最多可為{$count :integer}章設定活動價格。",
             "campaign_price_missing": "未指定要刪除的活動價格。"
           }
         },
@@ -3102,9 +3102,9 @@
         "enabled": "為本系列提供免費券",
         "enabled_description": "關閉後，下方的數值仍會保留，下次開啟時繼續使用。讀者已用免費券開啟的章節在到期前仍可閱讀。",
         "recharge_hours": "獲得下一張免費券的時間",
-        "recharge_hours_description": "讀者使用免費券後，到可以使用下一張為止的時間（1～{$max}小時）。變更從每位讀者下次使用免費券時開始生效，已在等待的讀者的等待時間不變。",
+        "recharge_hours_description": "讀者使用免費券後，到可以使用下一張為止的時間（1～{$max :integer}小時）。變更從每位讀者下次使用免費券時開始生效，已在等待的讀者的等待時間不變。",
         "access_hours": "章節可閱讀的時間",
-        "access_hours_description": "用免費券開啟的章節可閱讀的時間（1～{$max}小時）。",
+        "access_hours_description": "用免費券開啟的章節可閱讀的時間（1～{$max :integer}小時）。",
         "excluded_latest_count": "免費券不可閱讀的最新章節數",
         "excluded_latest_count_description": "依系列順序，從已發布的最新章節往前數。輸入0則所有付費章節都可用免費券閱讀。",
         "submit": "儲存等待即可免費設定",
@@ -3113,8 +3113,8 @@
         "load_failed": "無法載入等待即可免費設定。請稍後再試。",
         "save_failed": "無法儲存等待即可免費設定。請稍後再試。",
         "validation": {
-          "recharge_hours_invalid": "獲得下一張免費券的時間請輸入1～{$max}之間的整數。",
-          "access_hours_invalid": "章節可閱讀的時間請輸入1～{$max}之間的整數。",
+          "recharge_hours_invalid": "獲得下一張免費券的時間請輸入1～{$max :integer}之間的整數。",
+          "access_hours_invalid": "章節可閱讀的時間請輸入1～{$max :integer}之間的整數。",
           "excluded_latest_count_invalid": "免費券不可閱讀的最新章節數請輸入0或以上的整數。"
         }
       },
@@ -3124,7 +3124,7 @@
         "enabled": "章節發布後轉為免費",
         "enabled_description": "關閉後，下方的數值仍會保留，下次開啟時繼續使用。",
         "days_after_publication": "發布後天數",
-        "days_after_publication_description": "章節發布後到轉為免費為止的天數（1～{$max}天）。",
+        "days_after_publication_description": "章節發布後到轉為免費為止的天數（1～{$max :integer}天）。",
         "excluded_latest_count": "保持付費的最新章節數",
         "excluded_latest_count_description": "依系列順序，從已發布的最新章節往前數。輸入0則所有付費章節到期後都會轉為免費。",
         "help": "系統會在每個章節到期當天將其轉為免費。它新增的免費閱讀期間顯示在該章節的「免費閱讀期間」中，且無法在那裡刪除。關閉後，這些章節將重新收費。",
@@ -3134,7 +3134,7 @@
         "load_failed": "無法載入發布後免費設定。請稍後再試。",
         "save_failed": "無法儲存發布後免費設定。請稍後再試。",
         "validation": {
-          "days_after_publication_invalid": "發布後天數請輸入1～{$max}之間的整數。",
+          "days_after_publication_invalid": "發布後天數請輸入1～{$max :integer}之間的整數。",
           "excluded_latest_count_invalid": "保持付費的最新章節數請輸入0或以上的整數。"
         }
       },
@@ -3238,7 +3238,7 @@
           "description": "購買此卷後可閱讀的章節，依卷內順序排列。一個章節只能屬於一卷。",
           "locked": "此卷曾經銷售過，因此可以新增章節和調整順序，但不能移除章節。",
           "none": "此卷還沒有章節。",
-          "position": "系列中的第{$position}章",
+          "position": "系列中的第{$position :integer}章",
           "reorder": "調整{$title}的順序",
           "remove": "移除{$title}",
           "add_label": "新增章節",
@@ -3552,7 +3552,7 @@
         "save_failed": "無法儲存主題。請稍後再試。",
         "validation": {
           "hex_color": "請以 #RRGGBB的形式輸入顏色。",
-          "contrast": "{$background}與{$foreground}的對比度至少需要達到{$minimum}:1（目前為{$actual}:1）。",
+          "contrast": "{$background}與{$foreground}的對比度至少需要達到{$minimum :number}:1（目前為{$actual :number minimumFractionDigits=2 maximumFractionDigits=2}:1）。",
           "contrast_summary": "請檢查這些顏色組合，以確保文字清晰可讀。",
           "font_family": "請只輸入以逗號分隔的字體家族名稱。",
           "palette_required": "請輸入主題配色。"
@@ -3661,7 +3661,7 @@
         "save_failed": "無法儲存留言設定。請稍後再試。",
         "validation": {
           "mode_required": "請選擇留言的公開方式。",
-          "auto_hide_range": "請輸入0到{$max}之間的整數。"
+          "auto_hide_range": "請輸入0到{$max :integer}之間的整數。"
         }
       },
       "episode_review": {
@@ -3753,8 +3753,8 @@
         "disposable_unavailable": "平台尚未設定拋棄式網域清單，因此在設定之前此開關不會生效。",
         "entries_label": "不接受的地址和網域",
         "entries_description": "每欄填寫一個電子郵件地址或網域。貼上多行時會依行分成多欄。網域也會拒絕其子網域，地址也會拒絕加上+標籤的同一地址。",
-        "entry_label": "地址或網域{$position}",
-        "entry_remove": "刪除地址或網域{$position}",
+        "entry_label": "地址或網域{$position :integer}",
+        "entry_remove": "刪除地址或網域{$position :integer}",
         "entries_add": "新增地址或網域",
         "submit": "儲存不接受的電子郵件地址",
         "saved": "不接受的電子郵件地址已儲存。",
@@ -3764,8 +3764,8 @@
         "load_error_hint": "此時儲存會覆蓋已儲存的設定，請先重新載入頁面，再進行修改。",
         "validation": {
           "entry_invalid": "「{$entry}」既不是電子郵件地址也不是網域。",
-          "too_many": "地址和網域最多可列出{$max}個。",
-          "entries_refused": "請檢查清單。每欄只能填寫一個電子郵件地址或網域，最多可列出{$max}個。"
+          "too_many": "地址和網域最多可列出{$max :integer}個。",
+          "entries_refused": "請檢查清單。每欄只能填寫一個電子郵件地址或網域，最多可列出{$max :integer}個。"
         }
       },
       "sign_up": {
@@ -3775,7 +3775,7 @@
         "open_label": "接受新讀者",
         "open_description": "關閉後將暫停註冊。網站的註冊頁面會顯示下方的訊息，而不是註冊表單。",
         "message_label": "暫停註冊期間顯示的訊息",
-        "message_description": "純文字，最多{$max}個字元。留空時，網站會顯示預設提示，說明目前不接受新帳戶註冊。",
+        "message_description": "純文字，最多{$max :integer}個字元。留空時，網站會顯示預設提示，說明目前不接受新帳戶註冊。",
         "load_error_hint": "此時儲存會覆蓋已儲存的設定，請先重新載入頁面，再進行修改。",
         "submit": "儲存註冊設定",
         "saved_open": "已開放註冊。訪客可以建立讀者帳戶。",
@@ -3783,7 +3783,7 @@
         "load_failed": "無法載入註冊設定。請稍後再試。",
         "save_failed": "無法儲存註冊設定。請稍後再試。",
         "validation": {
-          "message_too_long": "訊息不能超過{$max}個字元。"
+          "message_too_long": "訊息不能超過{$max :integer}個字元。"
         }
       },
       "crawlers": {
@@ -3812,8 +3812,8 @@
         },
         "paths_label": "對所有爬蟲排除的路徑",
         "paths_description": "每欄輸入一個以/開頭的路徑，例如/drafts。路徑也包括其下的所有內容。貼上多行時，每行會成為一欄。不支援萬用字元，且不能排除robots.txt與網站地圖。",
-        "path_label": "路徑{$position}",
-        "path_remove": "刪除路徑{$position}",
+        "path_label": "路徑{$position :integer}",
+        "path_remove": "刪除路徑{$position :integer}",
         "paths_add": "新增路徑",
         "submit": "儲存爬蟲排除規則",
         "saved": "爬蟲排除規則已儲存。",
@@ -3823,10 +3823,10 @@
         "load_error_hint": "此時儲存會覆蓋已儲存的設定，請先重新載入頁面，再進行修改。",
         "validation": {
           "path_invalid": "「{$path}」不是路徑。請以/開頭，且不要包含空格、*、$、?與#。",
-          "path_too_long": "「{$path}」太長。路徑最多{$max}位元組。",
+          "path_too_long": "「{$path}」太長。路徑最多{$max :integer}位元組。",
           "path_reserved": "無法排除「{$path}」，因為爬蟲需要robots.txt與網站地圖來讀取網站。",
           "path_refused": "無法排除「{$path}」。請檢查路徑後重新儲存。",
-          "too_many": "路徑最多{$max}個。",
+          "too_many": "路徑最多{$max :integer}個。",
           "crawler_refused": "{$crawler}已無法排除。請重新載入頁面後再選擇。"
         }
       },
@@ -3856,9 +3856,9 @@
         "withholding_label": "扣繳稅率（%）",
         "withholding_description": "結算版稅月份時，對每位作者的支付額扣除其中所含稅金後的金額進行扣繳，例如10.21。留空則不扣繳。",
         "legal_name_label": "開立名稱",
-        "legal_name_description": "收據上作為開立者的名稱，最多{$max}個字元。留空則不顯示。",
+        "legal_name_description": "收據上作為開立者的名稱，最多{$max :integer}個字元。留空則不顯示。",
         "registration_number_label": "登記編號",
-        "registration_number_description": "合格發票制度下的登記編號，例如T1234567890123，顯示在每張收據上。最多{$max}個字元，不能包含空格。留空則不顯示。",
+        "registration_number_description": "合格發票制度下的登記編號，例如T1234567890123，顯示在每張收據上。最多{$max :integer}個字元，不能包含空格。留空則不顯示。",
         "submit": "儲存稅金與發票設定",
         "saved": "稅金與發票設定已儲存。",
         "load_failed": "無法載入稅金與發票設定。請稍後再試。",
@@ -3866,9 +3866,9 @@
         "load_error_hint": "此時儲存會覆蓋已儲存的設定，請先重新載入頁面，再進行修改。",
         "validation": {
           "rate": "請輸入0.01到100之間、最多兩位小數的百分比，或留空。",
-          "legal_name_too_long": "開立名稱最多{$max}個字元。",
+          "legal_name_too_long": "開立名稱最多{$max :integer}個字元。",
           "legal_name_control": "開立名稱不能包含換行等控制字元。",
-          "registration_number_too_long": "登記編號最多{$max}個字元。",
+          "registration_number_too_long": "登記編號最多{$max :integer}個字元。",
           "registration_number_whitespace": "登記編號不能包含空格或換行。",
           "refused": "此值未被接受。請檢查後重新儲存。"
         }
@@ -4524,8 +4524,8 @@
         "enabled_description": "在每個章節末尾向讀者提供以下金額。關閉後不再提供打賞，金額會保留。",
         "amounts": "打賞金額",
         "amounts_description": "最多{$max :integer}個以{$currency}計的金額，每個皆須大於0，依由小到大的順序提供。貼上多行時會依行分成多欄。",
-        "amount_label": "打賞金額{$position}",
-        "amount_remove": "刪除打賞金額{$position}",
+        "amount_label": "打賞金額{$position :integer}",
+        "amount_remove": "刪除打賞金額{$position :integer}",
         "amounts_add": "新增金額",
         "submit": "儲存打賞設定",
         "saved": "打賞設定已儲存。",
@@ -4629,7 +4629,7 @@
           "purchases_description": "購買記錄，以及每位購買者的電子郵件地址。",
           "catalog_write_label": "編輯作品",
           "catalog_write_description": "建立和更新系列與章節及其頁面、封面圖和作者，並預約章節的發布。發布前必須審核時，已預約的章節須等待租戶管理員核准，且無法用金鑰變更已發布章節的頁面、標題、價格、版面、封面圖、署名以及顯示位置和販售位置。",
-          "unknown_label": "未知範圍（{$number}）"
+          "unknown_label": "未知範圍（{$scope}）"
         },
         "create_title": "建立API金鑰",
         "name": "名稱",
@@ -4790,7 +4790,7 @@
         "application_id": "應用程式ID",
         "application_id_description": "已發布應用程式的套件名稱，即建置時所用應用程式資訊清單中的android.applicationId，也會顯示在其Google Play網址的id= 中。",
         "fingerprints": "SHA-256簽署憑證指紋",
-        "fingerprints_description": "每行一個，最多{$max}個，使用冒號分隔的十六進位（AA:BB:…）。若使用Play應用程式簽署，請從Play Console複製應用程式簽署金鑰憑證的指紋；否則請對發布用金鑰庫執行keytool -list -v並複製結果。",
+        "fingerprints_description": "每行一個，最多{$max :integer}個，使用冒號分隔的十六進位（AA:BB:…）。若使用Play應用程式簽署，請從Play Console複製應用程式簽署金鑰憑證的指紋；否則請對發布用金鑰庫執行keytool -list -v並複製結果。",
         "ios_legend": "iOS",
         "ios_enabled": "在租戶的iOS應用程式中開啟連結",
         "team_id": "Apple Team ID",
@@ -4803,7 +4803,7 @@
         "save_failed": "無法儲存應用程式連結。請稍後再試。",
         "validation": {
           "application_id_invalid": "請依com.example.reader的形式，以點分隔的兩個或更多部分輸入應用程式ID。每個部分以字母開頭，只能包含字母、數字和底線。",
-          "fingerprints_count": "請輸入1至{$max}個SHA-256憑證指紋，每行一個。",
+          "fingerprints_count": "請輸入1至{$max :integer}個SHA-256憑證指紋，每行一個。",
           "fingerprint_invalid": "不是SHA-256憑證指紋：{$fingerprint}。請以冒號分隔的32個十六進位位元組（AA:BB:…）輸入。",
           "fingerprint_duplicate": "同一憑證指紋輸入了兩次：{$fingerprint}",
           "fingerprint_refused": "憑證指紋未被接受：{$fingerprint}。請將每個指紋以冒號分隔的32個十六進位位元組輸入，且只輸入一次。",
@@ -5061,7 +5061,7 @@
         },
         "day_label": "結算日",
         "day_placeholder": "選擇日期",
-        "day_option": "{$day}日",
+        "day_option": "{$day :integer}日",
         "day_description": "結算某月的次月日期，依租戶的時區計算。為確保每個月都有該日期，只能選擇1至28日。",
         "submit": "儲存結算設定",
         "saved": "結算設定已儲存。",
@@ -5080,8 +5080,8 @@
         "community": {
           "title": "社群限制",
           "description": "讀者發表留言、檢舉、評分或聯絡您的頻率。每項限制以平台值為起點，只能設得更嚴格。",
-          "platform_minute_day": "平台上限：每分鐘{$per_minute}次，每天{$per_day}次",
-          "platform_hour_day": "平台上限：每小時{$per_hour}次，每天{$per_day}次",
+          "platform_minute_day": "平台上限：每分鐘{$per_minute :integer}次，每天{$per_day :integer}次",
+          "platform_hour_day": "平台上限：每小時{$per_hour :integer}次，每天{$per_day :integer}次",
           "platform_window": "平台判定時間：{$minutes :integer}分鐘",
           "comment_post_legend": "發表留言",
           "comment_post_per_minute": "每分鐘留言數",
@@ -5181,12 +5181,12 @@
         },
         "presets": {
           "title": "預設頭像",
-          "description": "讀者在「從預設中選擇」下可以選擇的頭像，最多{$limit}個。可以在切換設定之前先新增。",
+          "description": "讀者在「從預設中選擇」下可以選擇的頭像，最多{$limit :integer}個。可以在切換設定之前先新增。",
           "list_error": "無法顯示預設頭像",
           "empty_title": "還沒有預設頭像",
           "empty_description": "請在下方新增圖片。清單為空時，讀者無法選擇任何頭像。",
-          "image_alt": "預設頭像{$position}",
-          "variant_size": "{$width} × {$height} px",
+          "image_alt": "預設頭像{$position :integer}",
+          "variant_size": "{$width :integer useGrouping=never} × {$height :integer useGrouping=never} px",
           "file": "頭像圖片",
           "file_description": "請選擇不超過10MB、尺寸至少為128×128px的JPEG、PNG或WebP圖片。圖片會從中心裁切為正方形。",
           "submit": "新增頭像",
@@ -5194,11 +5194,11 @@
           "uploaded": "預設頭像已新增。",
           "upload_failed": "無法新增預設頭像。請稍後再試。",
           "rejected": "無法讀取該圖片。請選擇尺寸至少為128×128px的JPEG、PNG或WebP圖片。",
-          "limit_reached": "預設頭像已達到上限{$limit}個。如需新增，請先刪除一個。",
+          "limit_reached": "預設頭像已達到上限{$limit :integer}個。如需新增，請先刪除一個。",
           "load_failed": "無法載入預設頭像。請稍後再試。",
           "delete": "刪除",
           "deleting": "正在刪除…",
-          "delete_confirm_title": "要刪除預設頭像{$position}嗎？",
+          "delete_confirm_title": "要刪除預設頭像{$position :integer}嗎？",
           "delete_confirm_description": "選擇了此頭像的讀者將不再有頭像，在選擇其他頭像之前顯示預設圖片。此操作無法復原。",
           "delete_confirm_action": "刪除",
           "deleted": "預設頭像已刪除。",
@@ -5248,7 +5248,7 @@
       "mark_all_read": "全部標示為已讀",
       "mark_read_aria": "將{$label}標示為已讀",
       "pagination_aria": "通知分頁",
-      "pagination_description": "每頁最多顯示{$count}筆，由新到舊排列。",
+      "pagination_description": "每頁最多顯示{$count :integer}筆，由新到舊排列。",
       "columns": {
         "status": "狀態",
         "created_at": "日期與時間",
@@ -5298,7 +5298,7 @@
       "navigation_open": "開啟導覽",
       "navigation_title": "導覽",
       "notifications_none": "通知，沒有未讀",
-      "notifications_unread": "通知，{$count}則未讀",
+      "notifications_unread": "通知，{$count :integer}則未讀",
       "offline": "目前處於離線狀態，正在等待網路恢復。",
       "tenant_title": "{$name}管理主控台",
       "title": "管理主控台"
@@ -5315,7 +5315,7 @@
       "empty_description": "發放閱讀券即可讓使用者閱讀指定章節。",
       "new_action": "發放閱讀券",
       "pagination_aria": "閱讀券分頁",
-      "pagination_description": "每頁最多顯示{$count}筆，由新到舊排列。",
+      "pagination_description": "每頁最多顯示{$count :integer}筆，由新到舊排列。",
       "status_active": "有效",
       "status_expired": "已過期",
       "status_revoked": "已撤銷",
@@ -5479,7 +5479,7 @@
         "empty_title": "該期間內沒有章節被閱讀",
         "empty_description": "當某一天有會員開啟或讀完章節，且當日統計已執行後，讀完率就會顯示在這裡。",
         "pagination_aria": "讀完率分頁",
-        "pagination_description": "每頁最多顯示{$count}個章節。",
+        "pagination_description": "每頁最多顯示{$count :integer}個章節。",
         "columns": {
           "series": "系列",
           "episode": "章節",
@@ -5523,7 +5523,7 @@
         "columns": {
           "week": "註冊週",
           "readers": "讀者",
-          "week_after": "第{$week}週"
+          "week_after": "第{$week :integer}週"
         },
         "share_unavailable": "—",
         "definition": "同期群是在租戶時區內從週一到週日的一週中建立帳戶的讀者。期間內只要包含一天的週都各是一個同期群，並以整週統計。之後的每一週顯示同期群中在該週任一天瀏覽、讀完或購買過章節的讀者所占的比例，在該週結束並完成統計後顯示；尚未結束的週留空。選擇系列後只統計該系列上的活動，同期群仍是所有註冊的讀者。",
@@ -5640,7 +5640,7 @@
         "empty_description": "結算月份後，明細將顯示在這裡。",
         "item_label": "明細",
         "pagination_aria": "已結算明細分頁",
-        "pagination_description": "每頁最多顯示{$count}份明細。",
+        "pagination_description": "每頁最多顯示{$count :integer}份明細。",
         "closed_by_none": "—",
         "columns": {
           "period": "月份",
@@ -5665,7 +5665,7 @@
         "subtotal_note": "小計僅合計本頁的明細列。",
         "item_label": "明細列",
         "pagination_aria": "明細列分頁",
-        "pagination_description": "每頁最多顯示{$count}列。",
+        "pagination_description": "每頁最多顯示{$count :integer}列。",
         "back_to_list": "返回已結算明細"
       },
       "export": {
@@ -6502,7 +6502,7 @@
       "campaign_until": "優惠價至{$date}",
       "cancel": "取消",
       "close": "關閉",
-      "episode_number": "第{$number}章",
+      "episode_number": "第{$number :integer}章",
       "error_id": "錯誤ID：",
       "find_series": "瀏覽系列",
       "free": "免費",
@@ -6516,7 +6516,7 @@
       "read": "閱讀",
       "regular_price": "原價",
       "retry": "重試",
-      "series_count": "已發布{$count}部系列",
+      "series_count": "已發布{$count :integer}部系列",
       "show_password": "顯示密碼",
       "site_fallback": "網站",
       "sold_in_app": "在應用程式內販售",
@@ -6570,7 +6570,7 @@
       "back_to_top": "返回首頁",
       "body_label": "留言內容",
       "body_required": "請輸入留言內容。",
-      "body_too_long": "留言內容不能超過{$max}個字元。",
+      "body_too_long": "留言內容不能超過{$max :integer}個字元。",
       "description": "向本網站的營運者傳送訊息。回覆會寄到您填寫的電子郵件地址。",
       "email_help": "回覆會寄到這個地址。",
       "email_label": "您的電子郵件地址",
@@ -6583,7 +6583,7 @@
       "sent_reference_label": "諮詢編號",
       "sent_title": "已傳送",
       "subject_label": "主旨（選填）",
-      "subject_too_long": "主旨不能超過{$max}個字元。",
+      "subject_too_long": "主旨不能超過{$max :integer}個字元。",
       "submit": "傳送",
       "submit_duplicate": "您剛剛已傳送過這則訊息。相同的內容需過一段時間才能再次傳送。",
       "submit_failed": "無法傳送您的訊息。請再試一次。",
@@ -6592,7 +6592,7 @@
     },
     "creators": {
       "back_to_list": "返回作者列表",
-      "detail_description": "{$name}參與的已發布系列共{$count}部",
+      "detail_description": "{$name}參與的已發布系列共{$count :integer}部",
       "detail_failed": "無法載入該作者。請稍後再試。",
       "first_page": "前往作者列表第一頁",
       "icon_alt": "{$name}的頭像",
@@ -6633,7 +6633,7 @@
         "body_label": "您的留言",
         "body_placeholder": "分享您對這一章的感想",
         "body_required": "請先輸入內容再發表。",
-        "body_too_long": "留言最多{$max}個字元。",
+        "body_too_long": "留言最多{$max :integer}個字元。",
         "creator_badge": "作者",
         "delete": "刪除",
         "delete_aria": "刪除您在{$date}發表的留言",
@@ -6659,7 +6659,7 @@
         "report_failed": "無法送出檢舉。請稍後再試。",
         "report_note_label": "補充說明",
         "report_note_placeholder": "選填。請描述這則留言有什麼問題。",
-        "report_note_too_long": "補充說明最多{$max}個字元。",
+        "report_note_too_long": "補充說明最多{$max :integer}個字元。",
         "report_reason_abuse": "辱罵或騷擾",
         "report_reason_label": "您檢舉這則留言的原因是什麼？",
         "report_reason_other": "其他原因",
@@ -6679,7 +6679,7 @@
       "end": {
         "back_to_series": "返回系列",
         "more_episodes": "更多章節",
-        "next_free_episode": "免費閱讀第{$number}章",
+        "next_free_episode": "免費閱讀第{$number :integer}章",
         "up_to_date_description": "《{$title}》還沒有下一章。追蹤該系列，新章節發布時就會通知您。",
         "up_to_date_title": "已看到最新一章"
       },
@@ -6692,7 +6692,7 @@
         "preview_ended_title": "試讀到此結束",
         "guest_unpayable_description": "要閱讀本章，請登入並請管理員為您發放閱讀券。本網站目前無法受理購買。",
         "login": "登入後閱讀",
-        "next_free_episode": "免費閱讀第{$number}章",
+        "next_free_episode": "免費閱讀第{$number :integer}章",
         "purchase": "前往結帳",
         "purchase_for": "以{$price}購買",
         "purchase_for_tax_included": "以含稅價{$price}購買",
@@ -6731,12 +6731,12 @@
       "published": "發布於{$date}",
       "reaction": {
         "control_error": "無法顯示回應操作",
-        "count_aria": "已回應的讀者：{$count}",
+        "count_aria": "已回應的讀者：{$count :integer}",
         "failed": "無法記錄回應。請稍後再試。",
         "login_aria": "登入後回應此章節",
         "max_aria": "你已回應此章節",
         "press_aria": "回應此章節",
-        "press_progress_aria": "回應此章節，{$score} / {$max}",
+        "press_progress_aria": "回應此章節，{$score :integer} / {$max :integer}",
         "reader_credited": "您無法回應自己作為作者的章節。",
         "reader_is_staff": "您擁有工作人員角色期間無法回應章節，工作人員的閱讀不計入讀者看到的評價。",
         "status_error": "無法顯示你的回應",
@@ -6767,9 +6767,9 @@
         "navigation": "翻頁導覽",
         "no_pages": "目前沒有頁面",
         "page_error": "網路錯誤或伺服器暫時發生問題，導致本頁無法載入。請重新載入。",
-        "page_status": "第{$first}頁，共{$total}頁",
-        "page_status_range": "第{$first}–{$last}頁，共{$total}頁",
-        "page_title": "{$title}第{$page}頁",
+        "page_status": "第{$first :integer}頁，共{$total :integer}頁",
+        "page_status_range": "第{$first :integer}–{$last :integer}頁，共{$total :integer}頁",
+        "page_title": "{$title}第{$page :integer}頁",
         "pages": "漫畫頁面",
         "progress": "閱讀進度",
         "reload": "重新載入"
@@ -6811,7 +6811,7 @@
     },
     "genres": {
       "back_to_list": "返回類型列表",
-      "detail_description": "{$name}類型已發布的系列共{$count}部",
+      "detail_description": "{$name}類型已發布的系列共{$count :integer}部",
       "list_description": "{$site}已新增的類型",
       "list_empty": "尚未新增任何類型。",
       "list_error": "無法顯示類型列表",
@@ -6827,7 +6827,7 @@
     },
     "labels": {
       "back_to_list": "返回書系列表",
-      "detail_description": "{$name}已發布的系列共{$count}部",
+      "detail_description": "{$name}已發布的系列共{$count :integer}部",
       "detail_failed": "無法載入該書系。請稍後再試。",
       "first_page": "前往書系列表第一頁",
       "list_description": "{$site}收錄的書系",
@@ -7018,7 +7018,7 @@
       "navigation_close": "關閉導覽",
       "navigation_open": "開啟導覽",
       "notifications_none": "通知，沒有未讀",
-      "notifications_unread": "通知，{$count}則未讀",
+      "notifications_unread": "通知，{$count :integer}則未讀",
       "search": "搜尋",
       "search_label": "搜尋作品",
       "search_submit": "搜尋",
@@ -7127,16 +7127,16 @@
       "list_title_genre": "{$genre}排行榜",
       "list_title_r15": "R15排行榜",
       "list_title_r18": "R18排行榜",
-      "movement_down": "下降{$count}名",
+      "movement_down": "下降{$count :integer}名",
       "movement_new": "新上榜",
       "movement_none": "排名不變",
-      "movement_up": "上升{$count}名",
+      "movement_up": "上升{$count :integer}名",
       "page_empty": "本頁沒有可顯示的作品。",
       "pagination_aria": "排行榜分頁",
       "period_daily": "日榜",
       "period_nav": "排行榜週期",
       "period_weekly": "週榜",
-      "rank_position": "第{$rank}名",
+      "rank_position": "第{$rank :integer}名",
       "rating_all": "全年齡",
       "rating_nav": "排行榜年齡分級"
     },
@@ -7358,7 +7358,7 @@
       "icon_label": "頭像",
       "icon_not_allowed": "此網站已不再允許這樣變更頭像。請重新載入頁面。",
       "icon_preset_help": "請從此網站提供的頭像中選擇一個。",
-      "icon_preset_option": "頭像{$number}",
+      "icon_preset_option": "頭像{$number :integer}",
       "icon_preset_unavailable": "此頭像已無法選擇。請重新載入頁面並選擇其他頭像。",
       "icon_presets_label": "可選擇的頭像",
       "icon_refused": "此圖片無法用作頭像。請選擇不超過10MB、尺寸至少為128x128px的JPEG、PNG或WebP圖片。",
@@ -7534,7 +7534,7 @@
       "unsubscribed_followed_episodes": "已停止追蹤的系列與章節的新章節郵件。"
     },
     "tags": {
-      "detail_description": "帶有{$name}標籤的已發布系列共{$count}部",
+      "detail_description": "帶有{$name}標籤的已發布系列共{$count :integer}部",
       "detail_failed": "無法載入該標籤。請稍後再試。",
       "not_found_title": "找不到該標籤",
       "series_empty": "尚無帶有該標籤的已發布系列。",
@@ -7570,7 +7570,7 @@
       "new_episodes_heading": "最新章節",
       "published_on": "發布於{$date}",
       "ranking_heading": "本週前十名",
-      "read_episode": "閱讀第{$number}章",
+      "read_episode": "閱讀第{$number :integer}章",
       "recommended_empty": "目前沒有已發布的系列。",
       "recommended_error": "無法顯示推薦作品",
       "recommended_failed": "無法載入推薦作品。請稍後再試。",
@@ -8974,7 +8974,7 @@
       "pagination_aria": "稽核記錄分頁",
       "period_from": "開始",
       "period_to": "結束",
-      "showing": "顯示{$count}筆",
+      "showing": "顯示{$count :integer}筆",
       "targets": {
         "audit_log": "{$period}的稽核記錄",
         "mail_event_config": "退信與垃圾郵件檢舉設定",
@@ -9348,7 +9348,7 @@
       "page_description": "查看寄給您的營運事件並標示為已讀。",
       "pagination_aria": "通知分頁",
       "pending": "正在更新…",
-      "per_page": "每頁最多顯示{$count}則，由新到舊排列。",
+      "per_page": "每頁最多顯示{$count :integer}則，由新到舊排列。",
       "read": "已讀",
       "title": "通知",
       "unread": "未讀",
@@ -9619,7 +9619,7 @@
       "navigation_open": "開啟導覽",
       "navigation_title": "導覽",
       "notifications_none": "通知，沒有未讀",
-      "notifications_unread": "通知，{$count}則未讀",
+      "notifications_unread": "通知，{$count :integer}則未讀",
       "offline": "目前處於離線狀態，正在等待網路恢復。",
       "title": "Publira平台主控台"
     },
@@ -9829,7 +9829,7 @@
       "search_tenant": "搜尋租戶",
       "search_tenant_placeholder": "依租戶名稱或ID搜尋",
       "select_tenant": "請選擇租戶",
-      "showing": "顯示{$count}筆",
+      "showing": "顯示{$count :integer}筆",
       "status": "狀態",
       "suspend": "暫停",
       "suspend_action": "暫停",

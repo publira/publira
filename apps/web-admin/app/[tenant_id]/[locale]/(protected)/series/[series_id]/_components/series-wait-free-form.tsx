@@ -102,7 +102,7 @@ export const SeriesWaitFreeForm = ({
               <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                 <Message
                   message="admin.series.wait_free.recharge_hours_description"
-                  values={{ max: String(MAX_WAIT_FREE_HOURS) }}
+                  values={{ max: MAX_WAIT_FREE_HOURS }}
                 />
               </Suspense>
             </Field.Description>
@@ -131,7 +131,7 @@ export const SeriesWaitFreeForm = ({
               <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                 <Message
                   message="admin.series.wait_free.access_hours_description"
-                  values={{ max: String(MAX_WAIT_FREE_HOURS) }}
+                  values={{ max: MAX_WAIT_FREE_HOURS }}
                 />
               </Suspense>
             </Field.Description>

@@ -76,7 +76,7 @@ describe("ContactMessageReplyForm", () => {
 
     expect(
       screen.getByText(
-        "The answer is mailed to reader@example.com and marks the message handled. When the reader writes back, the reply appears under this message. Up to 4000 characters."
+        "The answer is mailed to reader@example.com and marks the message handled. When the reader writes back, the reply appears under this message. Up to 4,000 characters."
       )
     ).toBeTruthy();
   });
@@ -92,7 +92,7 @@ describe("ContactMessageReplyForm", () => {
 
     expect(
       screen.getByText(
-        "The answer is mailed to reader@example.com and marks the message handled. When the reader writes back, the reply reaches your own account's email address. Up to 4000 characters."
+        "The answer is mailed to reader@example.com and marks the message handled. When the reader writes back, the reply reaches your own account's email address. Up to 4,000 characters."
       )
     ).toBeTruthy();
   });
@@ -108,7 +108,7 @@ describe("ContactMessageReplyForm", () => {
 
     expect(
       screen.getByText(
-        "The answer is mailed to reader@example.com and marks the message handled. Up to 4000 characters."
+        "The answer is mailed to reader@example.com and marks the message handled. Up to 4,000 characters."
       )
     ).toBeTruthy();
   });
