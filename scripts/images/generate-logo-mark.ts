@@ -74,8 +74,7 @@ const DOWNLOAD_TIMEOUT_MS = 300_000;
 const OUTPUT = new URL("../../assets/brand/logo-mark.svg", import.meta.url);
 
 const fail = (message: string): never => {
-  console.error(`generate-logo-mark: ${message}`);
-  process.exit(1);
+  throw new Error(message);
 };
 
 const downloadFont = async (): Promise<ArrayBuffer> => {

@@ -274,7 +274,7 @@ export const evaluate = (
 const readOutput = (source: string): Finding[] =>
   readFindings(splitJsonStream(source));
 
-if (import.meta.main) {
+const main = async (): Promise<void> => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: { base: { type: "string" } },
@@ -286,7 +286,9 @@ if (import.meta.main) {
     console.error(
       "usage: node scripts/vulns/go-vulns.ts <ignore-file> [--base <base-output>] < govulncheck.json"
     );
-    process.exit(2);
+    process.exitCode = 2;
+
+    return;
   }
 
   const findings = readOutput(await text(process.stdin));
@@ -331,4 +333,8 @@ if (import.meta.main) {
       `govulncheck: no reachable vulnerability${scope} outside ${file} (${findings.length} reachable, ${report.ignored.length} ignored)`
     );
   }
+};
+
+if (import.meta.main) {
+  await main();
 }

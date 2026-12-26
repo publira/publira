@@ -529,21 +529,25 @@ const readScans = (root: string): Scan[] =>
         })
     );
 
-if (import.meta.main) {
+const main = (): void => {
   const [file, root, ...rest] = process.argv.slice(2);
 
   if (file === undefined || root === undefined || rest.length > 0) {
     console.error(
       "usage: node scripts/vulns/image-vulns.ts <ignore-file> <scan-dir>"
     );
-    process.exit(2);
+    process.exitCode = 2;
+
+    return;
   }
 
   const scans = readScans(root);
 
   if (scans.length === 0) {
     console.error(`${root} holds no <image>/<arch>/ scan`);
-    process.exit(1);
+    process.exitCode = 1;
+
+    return;
   }
 
   const { entries, problems } = readIgnoreFile(
@@ -583,4 +587,8 @@ if (import.meta.main) {
       `trivy: no critical finding outside the base images and ${file} across ${scans.length} images (${report.base.length} in base images, ${report.ignored.length} ignored)`
     );
   }
+};
+
+if (import.meta.main) {
+  main();
 }
