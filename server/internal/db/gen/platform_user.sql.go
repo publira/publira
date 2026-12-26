@@ -148,22 +148,7 @@ SELECT pu.id,
     pu.public_id,
     pu.email,
     pu.name,
-    COALESCE(
-        (
-            SELECT pur.role
-            FROM platform_user_roles pur
-            WHERE pur.platform_user_id = pu.id
-            ORDER BY CASE
-                    WHEN pur.role = 'platform_super_admin' THEN 3
-                    WHEN pur.role = 'platform_operator' THEN 2
-                    WHEN pur.role = 'platform_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                pur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    platform_user_role(pu.id)::text AS role,
     pu.status,
     pu.created_at
 FROM platform_users pu
@@ -201,22 +186,7 @@ SELECT pu.id,
     pu.public_id,
     pu.email,
     pu.name,
-    COALESCE(
-        (
-            SELECT pur.role
-            FROM platform_user_roles pur
-            WHERE pur.platform_user_id = pu.id
-            ORDER BY CASE
-                    WHEN pur.role = 'platform_super_admin' THEN 3
-                    WHEN pur.role = 'platform_operator' THEN 2
-                    WHEN pur.role = 'platform_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                pur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    platform_user_role(pu.id)::text AS role,
     pu.status,
     pu.created_at
 FROM platform_users pu
@@ -381,22 +351,7 @@ SELECT pu.id,
     pu.public_id,
     pu.email,
     pu.name,
-    COALESCE(
-        (
-            SELECT pur.role
-            FROM platform_user_roles pur
-            WHERE pur.platform_user_id = pu.id
-            ORDER BY CASE
-                    WHEN pur.role = 'platform_super_admin' THEN 3
-                    WHEN pur.role = 'platform_operator' THEN 2
-                    WHEN pur.role = 'platform_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                pur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    platform_user_role(pu.id)::text AS role,
     pu.status,
     pu.created_at
 FROM platform_users pu
@@ -473,22 +428,7 @@ SELECT pu.id,
     pu.public_id,
     pu.email,
     pu.name,
-    COALESCE(
-        (
-            SELECT pur.role
-            FROM platform_user_roles pur
-            WHERE pur.platform_user_id = pu.id
-            ORDER BY CASE
-                    WHEN pur.role = 'platform_super_admin' THEN 3
-                    WHEN pur.role = 'platform_operator' THEN 2
-                    WHEN pur.role = 'platform_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                pur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    platform_user_role(pu.id)::text AS role,
     pu.status,
     pu.created_at
 FROM platform_users pu
