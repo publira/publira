@@ -235,8 +235,6 @@ const CommentListBody = ({
   canModerate,
   canViewReaders,
   comments,
-  emptyDescription,
-  emptyTitle,
   hasPageLinks,
   itemLabel,
   listErrorMessage,
@@ -246,10 +244,7 @@ const CommentListBody = ({
 }: {
   canModerate: boolean;
   canViewReaders: boolean;
-  /** The empty state's copy, resolved by the async parent. */
   comments: CommentItem[];
-  emptyDescription: string;
-  emptyTitle: string;
   hasPageLinks: boolean;
   itemLabel: string;
   listErrorMessage?: string;
@@ -278,8 +273,16 @@ const CommentListBody = ({
     return (
       <CursorPageEmptyState hasPageLinks={hasPageLinks} itemLabel={itemLabel}>
         <EmptyState.Heading>
-          <EmptyState.Title>{emptyTitle}</EmptyState.Title>
-          <EmptyState.Description>{emptyDescription}</EmptyState.Description>
+          <EmptyState.Title>
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="admin.comments.empty_title" />
+            </Suspense>
+          </EmptyState.Title>
+          <EmptyState.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              <Message message="admin.comments.empty_description" />
+            </Suspense>
+          </EmptyState.Description>
         </EmptyState.Heading>
       </CursorPageEmptyState>
     );
@@ -439,9 +442,8 @@ export const CommentManager = async ({
         canModerate={canModerate}
         canViewReaders={canViewReaders}
         comments={comments}
-        emptyDescription={t("admin.comments.empty_description")}
-        emptyTitle={t("admin.comments.empty_title")}
         hasPageLinks={hasPageLinks}
+        // Interpolated into another message, so this one has to be a string.
         itemLabel={t("admin.comments.item_label")}
         listErrorMessage={listErrorMessage}
         locale={locale}

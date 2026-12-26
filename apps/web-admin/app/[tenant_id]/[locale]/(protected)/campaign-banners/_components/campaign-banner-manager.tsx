@@ -1,8 +1,10 @@
 import type { Locale } from "@publira/i18n";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { Suspense } from "react";
 
-import { getMessagesFor } from "#lib/messages";
+import { Message } from "#components/message";
 
 import type { CampaignBannerListItem } from "../campaign-banner-types";
 import { CampaignBannerList } from "./campaign-banner-list";
@@ -20,7 +22,7 @@ interface CampaignBannerManagerProps {
   timeZone: string;
 }
 
-export const CampaignBannerManager = async ({
+export const CampaignBannerManager = ({
   banners,
   canEdit,
   listErrorMessage,
@@ -29,8 +31,6 @@ export const CampaignBannerManager = async ({
   tenantId,
   timeZone,
 }: CampaignBannerManagerProps) => {
-  const t = await getMessagesFor(locale);
-
   // A failed read still hands an empty array; the empty state next to the
   // error would read as "this tenant has no banners".
   if (listErrorMessage) {
@@ -38,7 +38,9 @@ export const CampaignBannerManager = async ({
       <SectionError.Root>
         <SectionError.Heading>
           <SectionError.Title>
-            {t("admin.campaign_banners.list_error")}
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="admin.campaign_banners.list_error" />
+            </Suspense>
           </SectionError.Title>
           <SectionError.Description>
             {listErrorMessage}
@@ -53,12 +55,18 @@ export const CampaignBannerManager = async ({
       <EmptyState.Root>
         <EmptyState.Heading>
           <EmptyState.Title>
-            {t("admin.campaign_banners.empty_title")}
+            <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+              <Message message="admin.campaign_banners.empty_title" />
+            </Suspense>
           </EmptyState.Title>
           <EmptyState.Description>
-            {canEdit
-              ? t("admin.campaign_banners.empty_description")
-              : t("admin.campaign_banners.empty_description_read_only")}
+            <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>
+              {canEdit ? (
+                <Message message="admin.campaign_banners.empty_description" />
+              ) : (
+                <Message message="admin.campaign_banners.empty_description_read_only" />
+              )}
+            </Suspense>
           </EmptyState.Description>
         </EmptyState.Heading>
       </EmptyState.Root>
