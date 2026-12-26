@@ -1533,7 +1533,7 @@ class _SeriesRating extends StatelessWidget {
         AutospacedText(
           key: const ValueKey('series-rating'),
           messages.seriesRating(
-            average: series.ratingAverage.toStringAsFixed(1),
+            average: messages.formatRatingAverage(series.ratingAverage),
             count: series.ratingCount,
           ),
           style: style,
@@ -1541,7 +1541,9 @@ class _SeriesRating extends StatelessWidget {
       if (ownRating case final rating?)
         AutospacedText(
           key: const ValueKey('series-rating-own'),
-          messages.seriesRatingOwn(average: rating.toStringAsFixed(1)),
+          messages.seriesRatingOwn(
+            average: messages.formatRatingAverage(rating),
+          ),
           style: style,
         ),
       if (ownRatingFailed)
@@ -1650,7 +1652,7 @@ class _VolumeTile extends StatelessWidget {
                 AutospacedText(volume.title, style: theme.textTheme.titleSmall),
                 const SizedBox(height: 4),
                 AutospacedText(
-                  [
+                  messages.formatDetails([
                     messages.seriesEpisodeCount(
                       count: volume.episodeIds.length,
                     ),
@@ -1660,7 +1662,7 @@ class _VolumeTile extends StatelessWidget {
                         currency,
                         taxIncluded: taxIncluded,
                       ),
-                  ].join(' · '),
+                  ]),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

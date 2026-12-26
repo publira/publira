@@ -156,7 +156,7 @@ List<TextSpan> _classification(AppMessages messages, SeriesItem series) {
   ];
   return [
     for (final (index, part) in parts.indexed) ...[
-      if (index > 0) const TextSpan(text: ' · '),
+      if (index > 0) TextSpan(text: messages.commonDetailSeparator),
       part,
     ],
   ];

@@ -1682,6 +1682,16 @@ final class AppMessages {
     return _format('mobile.common.cancel');
   }
 
+  /// `mobile.common.detail_separator`
+  String get commonDetailSeparator {
+    return _format('mobile.common.detail_separator');
+  }
+
+  /// `mobile.common.episode_number`
+  String commonEpisodeNumber({required num number}) {
+    return _format('mobile.common.episode_number', {'number': number});
+  }
+
   /// `mobile.common.free`
   String get commonFree {
     return _format('mobile.common.free');
@@ -5546,6 +5556,8 @@ const _jaSources = <String, String>{
   'mobile.common.back_to_catalog': 'カタログへ戻る',
   'mobile.common.campaign_until': '{\$date}までキャンペーン価格',
   'mobile.common.cancel': 'キャンセル',
+  'mobile.common.detail_separator': ' · ',
+  'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': '無料',
   'mobile.common.free_until': '{\$date}まで無料',
   'mobile.common.list_end': '{\$first}、{\$rest}',
@@ -6757,6 +6769,8 @@ const _enSources = <String, String>{
   'mobile.common.back_to_catalog': 'Back to the catalog',
   'mobile.common.campaign_until': 'Sale until {\$date}',
   'mobile.common.cancel': 'Cancel',
+  'mobile.common.detail_separator': ' · ',
+  'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': 'Free',
   'mobile.common.free_until': 'Free until {\$date}',
   'mobile.common.list_end': '{\$first}, and {\$rest}',
@@ -8028,6 +8042,8 @@ const _koSources = <String, String>{
   'mobile.common.back_to_catalog': '카탈로그로 돌아가기',
   'mobile.common.campaign_until': '{\$date}까지 할인가',
   'mobile.common.cancel': '취소',
+  'mobile.common.detail_separator': ' · ',
+  'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': '무료',
   'mobile.common.free_until': '{\$date}까지 무료',
   'mobile.common.list_end': '{\$first} 및 {\$rest}',
@@ -9146,6 +9162,8 @@ const _zhHansSources = <String, String>{
   'mobile.common.back_to_catalog': '返回作品目录',
   'mobile.common.campaign_until': '优惠价至{\$date}',
   'mobile.common.cancel': '取消',
+  'mobile.common.detail_separator': ' · ',
+  'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': '免费',
   'mobile.common.free_until': '免费至{\$date}',
   'mobile.common.list_end': '{\$first}和{\$rest}',
@@ -10179,6 +10197,8 @@ const _zhHantSources = <String, String>{
   'mobile.common.back_to_catalog': '返回作品目錄',
   'mobile.common.campaign_until': '優惠價至{\$date}',
   'mobile.common.cancel': '取消',
+  'mobile.common.detail_separator': ' · ',
+  'mobile.common.episode_number': '#{\$number :integer}',
   'mobile.common.free': '免費',
   'mobile.common.free_until': '免費至{\$date}',
   'mobile.common.list_end': '{\$first}和{\$rest}',

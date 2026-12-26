@@ -36,6 +36,14 @@ extension AppMessagesFormatting on AppMessages {
   String formatInteger(int value) =>
       NumberFormat.decimalPattern(intlLocale).format(value);
 
+  /// [average], a mean of reader ratings, always with one decimal place —
+  /// `4.0` under `en-US` — the way the site writes one.
+  String formatRatingAverage(double average) =>
+      NumberFormat.decimalPatternDigits(
+        locale: intlLocale,
+        decimalDigits: 1,
+      ).format(average);
+
   /// [amount], an integer in the minor unit of [currency] the way the API
   /// sends every price, written as that currency in this locale — `500` is
   /// `¥500` in JPY, `$5.00` in USD, and `CA$5.00` in CAD under `en-US`.
@@ -219,4 +227,13 @@ extension AppMessagesFormatting on AppMessages {
     }
     return commonListStart(first: values.first, rest: rest);
   }
+
+  /// [details] on one line, such as when a purchase was made and what it cost
+  /// — `Rental · Paid ¥100`.
+  ///
+  /// The details are separate facts rather than items of one list, so the
+  /// catalog's separator stands between them: [formatList] would read them out
+  /// as a sentence, `Rental and Paid ¥100`.
+  String formatDetails(List<String> details) =>
+      details.join(commonDetailSeparator);
 }
