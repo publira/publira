@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentprovider"
@@ -161,7 +162,7 @@ func (s *apiServer) coinBalance(ctx context.Context, q Querier, tenantID, userID
 	for i, row := range rows {
 		balance.Coins += row.Coins
 		if i == 0 {
-			balance.NearestExpiryAt = row.ExpiresAt.UTC().Format(time.RFC3339)
+			balance.NearestExpiryAt = apitime.Format(row.ExpiresAt)
 			balance.NearestExpiryCoins = row.Coins
 		}
 	}
@@ -361,10 +362,10 @@ func coinTransactionFromRow(row coinTransactionPageRow) (*publirav1.CoinTransact
 		Id:        row.id.String(),
 		Kind:      kind,
 		Coins:     row.coins,
-		CreatedAt: row.createdAt.UTC().Format(time.RFC3339),
+		CreatedAt: apitime.Format(row.createdAt),
 	}
 	if kind == publirav1.CoinTransactionKind_COIN_TRANSACTION_KIND_GRANT && row.grantExpiresAt.Valid {
-		item.ExpiresAt = row.grantExpiresAt.Time.UTC().Format(time.RFC3339)
+		item.ExpiresAt = apitime.Format(row.grantExpiresAt.Time)
 	}
 	if row.purchaseID.Valid {
 		item.PurchaseId = row.purchaseID.UUID.String()

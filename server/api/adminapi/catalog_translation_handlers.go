@@ -6,11 +6,11 @@ import (
 	"errors"
 	"slices"
 	"strings"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/catalogindex"
 	"github.com/publira/publira/server/internal/clientip"
@@ -93,8 +93,8 @@ func (s *adminServer) seriesTranslations(ctx context.Context, tenantID, seriesID
 			Locale:    row.Locale,
 			Title:     row.Title,
 			Synopsis:  row.Synopsis,
-			CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339),
-			UpdatedAt: row.UpdatedAt.UTC().Format(time.RFC3339),
+			CreatedAt: apitime.Format(row.CreatedAt),
+			UpdatedAt: apitime.Format(row.UpdatedAt),
 		})
 	}
 	return translations, nil
@@ -113,8 +113,8 @@ func (s *adminServer) episodeTranslations(ctx context.Context, tenantID, episode
 		translations = append(translations, &publiraadminv1.EpisodeTranslation{
 			Locale:    row.Locale,
 			Title:     row.Title,
-			CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339),
-			UpdatedAt: row.UpdatedAt.UTC().Format(time.RFC3339),
+			CreatedAt: apitime.Format(row.CreatedAt),
+			UpdatedAt: apitime.Format(row.UpdatedAt),
 		})
 	}
 	return translations, nil

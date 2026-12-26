@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
@@ -124,7 +125,7 @@ func (s *adminServer) fillEpisodeReviews(ctx context.Context, tenantID uuid.UUID
 		}
 		reviews[row.EpisodeID.String()] = &publirattypesv1.EpisodeReview{
 			State:       state,
-			SubmittedAt: row.SubmittedAt.UTC().Format(time.RFC3339),
+			SubmittedAt: apitime.Format(row.SubmittedAt),
 			DecidedAt:   formatOptionalTime(row.DecidedAt),
 			Comment:     row.Comment.String,
 		}
@@ -556,7 +557,7 @@ func (s *adminServer) ListEpisodeReviews(
 		}
 		rounds = append(rounds, &publiraadminv1.EpisodeReviewRound{
 			Id:                      row.ID.String(),
-			SubmittedAt:             row.SubmittedAt.UTC().Format(time.RFC3339),
+			SubmittedAt:             apitime.Format(row.SubmittedAt),
 			SubmittedByUserPublicId: row.SubmittedByPublicID,
 			SubmittedByName:         row.SubmittedByName,
 			State:                   state,

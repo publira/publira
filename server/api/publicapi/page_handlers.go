@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pageslug"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -23,8 +24,8 @@ func pageFromPublishedModel(p dbmodels.Page, t dbmodels.PageTranslation) *publir
 		Id:              p.ID.String(),
 		Slug:            p.Slug,
 		Title:           t.Title,
-		CreatedAt:       p.CreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt:       updatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
+		CreatedAt:       apitime.Format(p.CreatedAt),
+		UpdatedAt:       apitime.Format(updatedAt),
 		DisplayInFooter: p.DisplayInFooter,
 		Locale:          t.Locale,
 	}
@@ -40,13 +41,13 @@ func pageVersionFromPublishedRow(row dbmodels.GetPublishedPageBySlugForTenantRow
 		PageId:          row.PageID.String(),
 		VersionNumber:   row.VersionNumber,
 		ContentMarkdown: row.ContentMarkdown,
-		CreatedAt:       row.VersionCreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
+		CreatedAt:       apitime.Format(row.VersionCreatedAt),
 	}
 	if row.PublishAt.Valid {
-		item.PublishAt = row.PublishAt.Time.UTC().Format("2006-01-02T15:04:05Z07:00")
+		item.PublishAt = apitime.Format(row.PublishAt.Time)
 	}
 	if row.PublishedAt.Valid {
-		item.PublishedAt = row.PublishedAt.Time.UTC().Format("2006-01-02T15:04:05Z07:00")
+		item.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
 	return item
 }

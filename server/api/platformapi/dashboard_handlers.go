@@ -2,8 +2,8 @@ package platformapi
 
 import (
 	"context"
-	"time"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -26,7 +26,7 @@ func toDashboardRecentEvent(row dbmodels.ListRecentPlatformEventsAcrossTenantsRo
 		Target:     row.Target,
 		TargetName: row.TargetName,
 		Actor:      actor,
-		At:         row.OccurredAt.UTC().Format(time.RFC3339),
+		At:         apitime.Format(row.OccurredAt),
 	}
 }
 

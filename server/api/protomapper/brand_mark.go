@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
 
@@ -70,9 +71,9 @@ func TenantBrandMark(row TenantBrandMarkRow, variantsByImageID map[uuid.UUID][]*
 	}
 	return &publirattypesv1.TenantBrandMark{
 		Kind:            kind,
-		ImageUpdatedAt:  row.ImageUpdatedAt.UTC().Format(time.RFC3339),
+		ImageUpdatedAt:  apitime.Format(row.ImageUpdatedAt),
 		ImageVariants:   variantsByImageID[row.ImageID],
 		TermsUrl:        row.TermsURL,
-		TermsAcceptedAt: row.TermsAcceptedAt.UTC().Format(time.RFC3339),
+		TermsAcceptedAt: apitime.Format(row.TermsAcceptedAt),
 	}, nil
 }

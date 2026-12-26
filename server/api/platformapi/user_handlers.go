@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
@@ -53,7 +54,7 @@ func newEndUser(id uuid.UUID, publicID, name, email, status string, createdAt ti
 		Name:           name,
 		Email:          email,
 		Status:         status,
-		CreatedAt:      createdAt.UTC().Format("2006-01-02T15:04:05Z"),
+		CreatedAt:      apitime.Format(createdAt),
 		TenantName:     tenant.name,
 		TenantMember:   tenantMember,
 		TenantId:       tenant.id.String(),

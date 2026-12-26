@@ -5,11 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
@@ -54,7 +54,7 @@ func (s *adminServer) creatorAccounts(ctx context.Context, tenantID, creatorID u
 				IconPresetID:    row.IconPresetID,
 				Role:            row.Role,
 			}, icons),
-			LinkedAt: row.LinkedAt.UTC().Format(time.RFC3339),
+			LinkedAt: apitime.Format(row.LinkedAt),
 		})
 	}
 	return accounts, nil

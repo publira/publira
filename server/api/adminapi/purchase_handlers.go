@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -110,7 +111,7 @@ func mapPurchase(row dbmodels.ListPurchasesForTenantByIDsRow, payments paymentse
 		ReaderEmail:           formatOptionalString(row.ReaderEmail),
 		Price:                 int64(row.PriceAtPurchase),
 		Currency:              row.Currency,
-		PurchasedAt:           row.PurchasedAt.UTC().Format(time.RFC3339),
+		PurchasedAt:           apitime.Format(row.PurchasedAt),
 		ExpiresAt:             formatOptionalTime(row.ExpiresAt),
 		Provider:              formatOptionalString(row.Provider),
 		Store:                 formatOptionalString(row.Store), //nolint:staticcheck // sent beside in_app_purchase_store until the release that may remove it

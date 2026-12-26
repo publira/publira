@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 )
@@ -57,7 +58,7 @@ func (s *adminServer) GetDashboard(
 			Status:          row.Status,
 		}
 		if row.ScheduledAt.Valid {
-			item.ScheduledAt = row.ScheduledAt.Time.UTC().Format("2006-01-02T15:04:05Z07:00")
+			item.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
 		}
 		if row.ReviewState.Valid {
 			item.ReviewState, err = episodeReviewStateFromStored(row.ReviewState.String)

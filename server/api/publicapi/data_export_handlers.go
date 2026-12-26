@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
@@ -185,14 +186,14 @@ func dataExportState(row dbmodels.UserDataExport) publirav1.DataExportState {
 func dataExportToProto(row dbmodels.UserDataExport) *publirav1.DataExport {
 	export := &publirav1.DataExport{
 		State:       dataExportState(row),
-		RequestedAt: row.RequestedAt.UTC().Format(time.RFC3339),
+		RequestedAt: apitime.Format(row.RequestedAt),
 		SizeBytes:   row.SizeBytes.Int64,
 	}
 	if row.ReadyAt.Valid {
-		export.ReadyAt = row.ReadyAt.Time.UTC().Format(time.RFC3339)
+		export.ReadyAt = apitime.Format(row.ReadyAt.Time)
 	}
 	if row.ExpiresAt.Valid {
-		export.ExpiresAt = row.ExpiresAt.Time.UTC().Format(time.RFC3339)
+		export.ExpiresAt = apitime.Format(row.ExpiresAt.Time)
 	}
 	return export
 }

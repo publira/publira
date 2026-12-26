@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
@@ -54,7 +55,7 @@ func (s *adminServer) GetTenantAdminInvitationState(
 	return &publiraadminv1.AdminAuthServiceGetTenantAdminInvitationStateResponse{
 		Email:     invitation.Email,
 		Status:    tenantmembers.InvitationStatus(invitation, time.Now()),
-		ExpiresAt: invitation.ExpiresAt.UTC().Format(time.RFC3339),
+		ExpiresAt: apitime.Format(invitation.ExpiresAt),
 		// An account whose credentials are not proven answers as none, so the
 		// invitee is asked for the name and password, or the provider account,
 		// that replace its own.

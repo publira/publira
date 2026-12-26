@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/contentevents"
@@ -337,7 +338,7 @@ func adminComment(row commentProjection, periods retention.Periods, icons map[uu
 		PublicId:        row.publicID,
 		Body:            row.body,
 		Status:          row.status,
-		CreatedAt:       row.createdAt.UTC().Format(time.RFC3339),
+		CreatedAt:       apitime.Format(row.createdAt),
 		PublishedAt:     formatOptionalTime(row.publishedAt),
 		HiddenAt:        formatOptionalTime(row.hiddenAt),
 		HiddenReason:    formatOptionalString(row.hiddenReason),
@@ -354,7 +355,7 @@ func adminComment(row commentProjection, periods retention.Periods, icons map[uu
 	}
 	comment.AuthorIconImageVariants = icons[row.authorUserID].Variants
 	if row.withdrawnAt.Valid {
-		comment.PurgeDueAt = periods.WithdrawnCommentPurgeDueAt(row.withdrawnAt.Time).Format(time.RFC3339)
+		comment.PurgeDueAt = apitime.Format(periods.WithdrawnCommentPurgeDueAt(row.withdrawnAt.Time))
 	}
 	return comment
 }
@@ -382,7 +383,7 @@ func adminCommentReport(row commentReportRow, periods retention.Periods, icons m
 		CommentReportReason: protomapper.CommentReportReasonFromStored(row.Reason),
 		Note:                formatOptionalString(row.Note),
 		Status:              row.ReportStatus,
-		CreatedAt:           row.ReportCreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:           apitime.Format(row.ReportCreatedAt),
 		ResolvedAt:          formatOptionalTime(row.ResolvedAt),
 		ReporterPublicId:    row.ReporterPublicID,
 		ReporterName:        row.ReporterName,

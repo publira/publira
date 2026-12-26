@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
@@ -92,7 +93,7 @@ func platformAuditLogToProto(row platformAuditLogPageRow) *publirasplatformv1.Pl
 		ActorRole:         row.actorRole,
 		Action:            row.action,
 		Outcome:           row.outcome,
-		CreatedAt:         row.createdAt.UTC().Format(time.RFC3339),
+		CreatedAt:         apitime.Format(row.createdAt),
 		ActorName:         row.actorName,
 		TenantName:        row.tenantName,
 		TargetName:        row.targetName,

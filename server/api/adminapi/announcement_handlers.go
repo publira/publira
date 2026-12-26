@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/announcementaudience"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -124,7 +125,7 @@ func mapAdminAnnouncement(
 		Title:          row.Title,
 		Body:           row.Body,
 		LinkUrl:        row.LinkUrl.String,
-		CreatedAt:      row.CreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:      apitime.Format(row.CreatedAt),
 		Pinned:         row.Pinned,
 		PinnedUntil:    formatPinnedUntil(row.PinnedUntil),
 		Translations:   items,
@@ -187,7 +188,7 @@ func formatAnnouncementInstant(instant sql.NullTime) string {
 	if !instant.Valid {
 		return ""
 	}
-	return instant.Time.UTC().Format(time.RFC3339)
+	return apitime.Format(instant.Time)
 }
 
 // announcementPage loads one over-fetched page. Admin ListAnnouncements is

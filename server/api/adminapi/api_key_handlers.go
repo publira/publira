@@ -6,12 +6,12 @@ import (
 	"errors"
 	"slices"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -42,7 +42,7 @@ func apiKeyToProto(row dbmodels.TenantApiKey) *publiraadminv1.ApiKey {
 		Name:       row.Name,
 		Prefix:     tenantapikeys.DisplayPrefix(row.Prefix),
 		Scopes:     scopes,
-		CreatedAt:  row.CreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:  apitime.Format(row.CreatedAt),
 		LastUsedAt: formatOptionalTime(row.LastUsedAt),
 		RevokedAt:  formatOptionalTime(row.RevokedAt),
 	}

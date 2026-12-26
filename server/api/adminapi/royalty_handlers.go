@@ -11,6 +11,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/csvexport"
@@ -40,7 +41,7 @@ func royaltyConfigToProto(config dbmodels.TenantRoyaltyConfig) *publiraadminv1.R
 		result.AutoCloseDay = &day
 	}
 	if config.AutomaticSince.Valid {
-		result.AutomaticSince = config.AutomaticSince.Time.Format(time.RFC3339)
+		result.AutomaticSince = apitime.Format(config.AutomaticSince.Time)
 	}
 	return result
 }
@@ -287,8 +288,8 @@ func (s *adminServer) PreviewRoyaltyStatement(
 		Period:   royalties.FormatPeriod(month.Period),
 		TimeZone: month.TimeZone,
 		Currency: computation.Currency,
-		StartsAt: computation.Bounds.Start.UTC().Format(time.RFC3339),
-		EndsAt:   computation.Bounds.End.UTC().Format(time.RFC3339),
+		StartsAt: apitime.Format(computation.Bounds.Start),
+		EndsAt:   apitime.Format(computation.Bounds.End),
 		Totals: &publiraadminv1.RoyaltyStatementTotals{
 			Gross:       computation.Totals.Gross,
 			Refunded:    computation.Totals.Refunded,
@@ -819,7 +820,7 @@ func royaltyStatementToProto(statement dbmodels.RoyaltyStatement, closedByPublic
 	return &publiraadminv1.RoyaltyStatement{
 		Period:               royalties.FormatPeriod(statement.Period),
 		TimeZone:             statement.TimeZone,
-		ClosedAt:             statement.ClosedAt.UTC().Format(time.RFC3339),
+		ClosedAt:             apitime.Format(statement.ClosedAt),
 		ClosedByUserPublicId: closedByPublicID,
 		ClosedByUserName:     closedByName,
 		Currency:             statement.Currency,

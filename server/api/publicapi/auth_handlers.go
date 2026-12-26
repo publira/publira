@@ -14,6 +14,7 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/ageverification"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -1449,11 +1450,11 @@ func mapAnnouncementAscRows(rows []dbmodels.ListAnnouncementsForUserAscRow) []an
 func toAnnouncementItem(row announcementPageRow) *publirav1.AnnouncementItem {
 	readAt := ""
 	if row.readAt.Valid {
-		readAt = row.readAt.Time.UTC().Format(time.RFC3339)
+		readAt = apitime.Format(row.readAt.Time)
 	}
 	pinnedUntil := ""
 	if row.pinnedUntil.Valid {
-		pinnedUntil = row.pinnedUntil.Time.UTC().Format(time.RFC3339)
+		pinnedUntil = apitime.Format(row.pinnedUntil.Time)
 	}
 	return &publirav1.AnnouncementItem{
 		Id:               row.id.String(),
@@ -1463,7 +1464,7 @@ func toAnnouncementItem(row announcementPageRow) *publirav1.AnnouncementItem {
 		LinkUrl:          row.linkURL.String,
 		IsRead:           row.isRead,
 		ReadAt:           readAt,
-		CreatedAt:        row.deliveredAt.UTC().Format(time.RFC3339),
+		CreatedAt:        apitime.Format(row.deliveredAt),
 		Pinned:           row.pinned,
 		PinnedUntil:      pinnedUntil,
 		Locale:           row.locale,

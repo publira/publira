@@ -2,10 +2,10 @@ package publicapi
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 )
 
@@ -42,7 +42,7 @@ func (s *apiServer) ListCampaignBanners(
 			PublicId:       row.PublicID,
 			LinkUrl:        row.LinkUrl,
 			AltText:        row.AltText,
-			ImageUpdatedAt: row.ImageUpdatedAt.UTC().Format(time.RFC3339),
+			ImageUpdatedAt: apitime.Format(row.ImageUpdatedAt),
 			ImageVariants:  variants[row.ImageID.UUID],
 		})
 	}

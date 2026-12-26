@@ -13,6 +13,7 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/ageverification"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -113,7 +114,7 @@ func adminReader(row readerRow, icons map[uuid.UUID]protomapper.UserIcon) *publi
 		Name:              row.Name,
 		Email:             row.Email,
 		Status:            row.Status,
-		CreatedAt:         row.CreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:         apitime.Format(row.CreatedAt),
 		EmailVerifiedAt:   formatOptionalTime(row.EmailVerifiedAt),
 		BirthDate:         formatOptionalBirthDate(row.BirthDate),
 		Role:              row.Role,

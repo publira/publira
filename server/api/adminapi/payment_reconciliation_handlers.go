@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/csvexport"
@@ -503,7 +504,7 @@ func paymentReconciliationToProto(run dbmodels.PaymentReconciliation) *publiraad
 		InAppPurchaseStore: protomapper.InAppPurchaseStoreFromStored(run.Store.String),
 		StartDate:          run.StartDate.Format(time.DateOnly),
 		EndDate:            run.EndDate.Format(time.DateOnly),
-		StartedAt:          run.StartedAt.UTC().Format(time.RFC3339),
+		StartedAt:          apitime.Format(run.StartedAt),
 		RecordCount:        int64(run.RecordCount.Int32),
 		PurchaseCount:      int64(run.PurchaseCount.Int32),
 		MatchedCount:       int64(run.MatchedCount.Int32),
@@ -524,7 +525,7 @@ func paymentReconciliationToProto(run dbmodels.PaymentReconciliation) *publiraad
 		out.Status = publiraadminv1.PaymentReconciliationStatus_PAYMENT_RECONCILIATION_STATUS_PENDING
 	}
 	if run.FinishedAt.Valid {
-		out.FinishedAt = run.FinishedAt.Time.UTC().Format(time.RFC3339)
+		out.FinishedAt = apitime.Format(run.FinishedAt.Time)
 	}
 	return out
 }
@@ -560,7 +561,7 @@ func paymentReconciliationFindingToProto(row dbmodels.PaymentReconciliationFindi
 		RecordAmount:           row.RecordAmount.Int64,
 		RecordRefundedAmount:   row.RecordRefundedAmount.Int64,
 		RecordCurrency:         row.RecordCurrency.String,
-		OccurredAt:             row.OccurredAt.UTC().Format(time.RFC3339),
+		OccurredAt:             apitime.Format(row.OccurredAt),
 	}
 	if row.PurchaseID.Valid {
 		out.PurchaseId = row.PurchaseID.UUID.String()

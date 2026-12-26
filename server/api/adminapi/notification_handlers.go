@@ -11,6 +11,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -109,7 +110,7 @@ func (s *adminServer) notificationPage(
 func mapAdminNotificationFromRow(row notificationPageRow) *publiraadminv1.AdminNotification {
 	readAt := ""
 	if row.readAt.Valid {
-		readAt = row.readAt.Time.UTC().Format(time.RFC3339)
+		readAt = apitime.Format(row.readAt.Time)
 	}
 	return &publiraadminv1.AdminNotification{
 		Id:               row.id.String(),
@@ -117,7 +118,7 @@ func mapAdminNotificationFromRow(row notificationPageRow) *publiraadminv1.AdminN
 		Payload:          notificationPayloadJSON(row.payload),
 		IsRead:           row.isRead,
 		ReadAt:           readAt,
-		CreatedAt:        row.createdAt.UTC().Format(time.RFC3339),
+		CreatedAt:        apitime.Format(row.createdAt),
 	}
 }
 

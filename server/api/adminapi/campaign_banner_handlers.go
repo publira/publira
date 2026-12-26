@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/campaignbanners"
 	"github.com/publira/publira/server/internal/clientip"
@@ -85,7 +86,7 @@ func (w campaignBannerWindow) equal(startsAt, endsAt time.Time) bool {
 
 // parseCampaignBannerWindow reads the two instants a banner shows between.
 // Both are truncated to the second, because they are answered with
-// time.RFC3339: what is stored is then exactly what the console reads back,
+// apitime.Format: what is stored is then exactly what the console reads back,
 // and an end it reuses as the next banner's start meets it rather than
 // overlapping it by a fraction of a second.
 func parseCampaignBannerWindow(startsAt, endsAt string) (campaignBannerWindow, error) {
@@ -197,14 +198,14 @@ func (s *adminServer) campaignBannerMessages(ctx context.Context, tenantID uuid.
 			PublicId:  row.publicID,
 			LinkUrl:   row.linkURL,
 			AltText:   row.altText,
-			StartsAt:  row.startsAt.UTC().Format(time.RFC3339),
-			EndsAt:    row.endsAt.UTC().Format(time.RFC3339),
+			StartsAt:  apitime.Format(row.startsAt),
+			EndsAt:    apitime.Format(row.endsAt),
 			Published: row.published,
-			CreatedAt: row.createdAt.UTC().Format(time.RFC3339),
-			UpdatedAt: row.updatedAt.UTC().Format(time.RFC3339),
+			CreatedAt: apitime.Format(row.createdAt),
+			UpdatedAt: apitime.Format(row.updatedAt),
 		}
 		if row.imageUpdatedAt.Valid {
-			banner.ImageUpdatedAt = row.imageUpdatedAt.Time.UTC().Format(time.RFC3339)
+			banner.ImageUpdatedAt = apitime.Format(row.imageUpdatedAt.Time)
 		}
 		banners = append(banners, banner)
 		if row.imageID.Valid {

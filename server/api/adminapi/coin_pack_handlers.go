@@ -6,11 +6,11 @@ import (
 	"errors"
 	"math"
 	"slices"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -73,8 +73,8 @@ func coinPackToProto(row dbmodels.TenantCoinPack, currency string) *publiraadmin
 		SortOrder:  row.SortOrder,
 		OnSale:     row.OnSale,
 		Sold:       row.FirstSoldAt.Valid,
-		CreatedAt:  row.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:  row.UpdatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:  apitime.Format(row.CreatedAt),
+		UpdatedAt:  apitime.Format(row.UpdatedAt),
 	}
 }
 

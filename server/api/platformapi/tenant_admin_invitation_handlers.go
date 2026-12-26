@@ -7,6 +7,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/pagination"
@@ -19,19 +20,19 @@ import (
 func tenantAdminInvitationToProto(invitation dbmodels.TenantAdminInvitation, now time.Time) *publirasplatformv1.TenantAdminInvitation {
 	acceptedAt := ""
 	if invitation.AcceptedAt.Valid {
-		acceptedAt = invitation.AcceptedAt.Time.UTC().Format(time.RFC3339)
+		acceptedAt = apitime.Format(invitation.AcceptedAt.Time)
 	}
 	canceledAt := ""
 	if invitation.CanceledAt.Valid {
-		canceledAt = invitation.CanceledAt.Time.UTC().Format(time.RFC3339)
+		canceledAt = apitime.Format(invitation.CanceledAt.Time)
 	}
 
 	return &publirasplatformv1.TenantAdminInvitation{
 		Id:         invitation.ID.String(),
 		Email:      invitation.Email,
 		Status:     tenantmembers.InvitationStatus(invitation, now),
-		CreatedAt:  invitation.CreatedAt.UTC().Format(time.RFC3339),
-		ExpiresAt:  invitation.ExpiresAt.UTC().Format(time.RFC3339),
+		CreatedAt:  apitime.Format(invitation.CreatedAt),
+		ExpiresAt:  apitime.Format(invitation.ExpiresAt),
 		AcceptedAt: acceptedAt,
 		CanceledAt: canceledAt,
 		Role:       invitation.Role,

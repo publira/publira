@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
@@ -119,7 +120,7 @@ func (s *platformServer) notificationPage(
 func mapPlatformNotificationFromRow(row platformNotificationPageRow) *publirasplatformv1.PlatformNotification {
 	readAt := ""
 	if row.readAt.Valid {
-		readAt = row.readAt.Time.UTC().Format(time.RFC3339)
+		readAt = apitime.Format(row.readAt.Time)
 	}
 	return &publirasplatformv1.PlatformNotification{
 		Id:               row.id.String(),
@@ -127,7 +128,7 @@ func mapPlatformNotificationFromRow(row platformNotificationPageRow) *publiraspl
 		Payload:          notificationPayloadJSON(row.payload),
 		IsRead:           row.isRead,
 		ReadAt:           readAt,
-		CreatedAt:        row.createdAt.UTC().Format(time.RFC3339),
+		CreatedAt:        apitime.Format(row.createdAt),
 	}
 }
 

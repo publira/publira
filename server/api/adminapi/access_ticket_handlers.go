@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -44,7 +45,7 @@ func formatOptionalTime(t sql.NullTime) string {
 	if !t.Valid {
 		return ""
 	}
-	return t.Time.UTC().Format(time.RFC3339)
+	return apitime.Format(t.Time)
 }
 
 func formatOptionalString(value sql.NullString) string {
@@ -84,7 +85,7 @@ func mapAccessTicket(fields accessTicketFields, now time.Time) *publiraadminv1.A
 		ExpiresAt:       formatOptionalTime(fields.expiresAt),
 		RevokedAt:       formatOptionalTime(fields.revokedAt),
 		Note:            formatOptionalString(fields.note),
-		CreatedAt:       fields.createdAt.UTC().Format(time.RFC3339),
+		CreatedAt:       apitime.Format(fields.createdAt),
 		Status:          accessTicketStatus(fields.revokedAt, fields.expiresAt, now),
 	}
 }

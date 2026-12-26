@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
@@ -497,11 +498,11 @@ func (s *apiServer) mySubscription(ctx context.Context, queries Querier, tenantI
 		Plan:              plan,
 		Status:            status,
 		CancelAtPeriodEnd: row.CancelAtPeriodEnd,
-		CreatedAt:         row.CreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:         apitime.Format(row.CreatedAt),
 		Store:             store,
 	}
 	if row.CurrentPeriodEnd.Valid {
-		subscription.CurrentPeriodEnd = row.CurrentPeriodEnd.Time.UTC().Format(time.RFC3339)
+		subscription.CurrentPeriodEnd = apitime.Format(row.CurrentPeriodEnd.Time)
 	}
 	return subscription, nil
 }

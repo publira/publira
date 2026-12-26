@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/catalogindex"
@@ -150,10 +151,10 @@ func (r episodePageRow) toProto() (*publirattypesv1.Episode, error) {
 	}
 	protomapper.SetEpisodeRental(episode, r.rentalPrice, r.rentalPeriodHours)
 	if r.scheduledAt.Valid {
-		episode.ScheduledAt = r.scheduledAt.Time.UTC().Format(time.RFC3339)
+		episode.ScheduledAt = apitime.Format(r.scheduledAt.Time)
 	}
 	if r.publishedAt.Valid {
-		episode.PublishedAt = r.publishedAt.Time.UTC().Format(time.RFC3339)
+		episode.PublishedAt = apitime.Format(r.publishedAt.Time)
 	}
 	if err := setEpisodeAvailability(episode, r.availability); err != nil {
 		return nil, err
@@ -831,10 +832,10 @@ func (s *adminServer) CreateEpisode(
 	}
 	protomapper.SetEpisodeRental(episode, listing.RentalPrice, listing.RentalPeriodHours)
 	if listing.ScheduledAt.Valid {
-		episode.ScheduledAt = listing.ScheduledAt.Time.UTC().Format(time.RFC3339)
+		episode.ScheduledAt = apitime.Format(listing.ScheduledAt.Time)
 	}
 	if listing.PublishedAt.Valid {
-		episode.PublishedAt = listing.PublishedAt.Time.UTC().Format(time.RFC3339)
+		episode.PublishedAt = apitime.Format(listing.PublishedAt.Time)
 	}
 	if err := setEpisodeAvailability(episode, base.Availability); err != nil {
 		return nil, s.internalError(ctx, "episode holds an availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", base.PublicID)

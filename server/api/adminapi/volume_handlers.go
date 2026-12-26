@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -174,15 +175,15 @@ func (s *adminServer) volumeMessages(ctx context.Context, tenantID uuid.UUID, ro
 			Price:          row.price,
 			EpisodeIds:     episodeIDs,
 			Published:      row.published,
-			CreatedAt:      row.createdAt.UTC().Format(time.RFC3339),
-			UpdatedAt:      row.updatedAt.UTC().Format(time.RFC3339),
+			CreatedAt:      apitime.Format(row.createdAt),
+			UpdatedAt:      apitime.Format(row.updatedAt),
 			BookstoreLinks: linksByVolume[row.id],
 		}
 		if row.publishedAt.Valid {
-			volume.PublishedAt = row.publishedAt.Time.UTC().Format(time.RFC3339)
+			volume.PublishedAt = apitime.Format(row.publishedAt.Time)
 		}
 		if row.coverImageID.Valid && row.coverImageUpdatedAt.Valid {
-			volume.CoverImageUpdatedAt = row.coverImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+			volume.CoverImageUpdatedAt = apitime.Format(row.coverImageUpdatedAt.Time)
 			volume.CoverImageVariants = covers[row.coverImageID.UUID]
 		}
 		volumes = append(volumes, volume)

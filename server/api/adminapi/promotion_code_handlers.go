@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/pagination"
@@ -146,8 +147,8 @@ func promotionCodeToProto(row dbmodels.ListPromotionCodesByIDsRow, currency stri
 		},
 		PausedAt:        formatOptionalTime(row.PausedAt),
 		RedemptionCount: row.RedemptionCount,
-		CreatedAt:       row.CreatedAt.UTC().Format(time.RFC3339),
-		UpdatedAt:       row.UpdatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:       apitime.Format(row.CreatedAt),
+		UpdatedAt:       apitime.Format(row.UpdatedAt),
 	}
 }
 
@@ -636,7 +637,7 @@ func (s *adminServer) ListPromotionCodeRedemptions(
 		}
 		redemptions = append(redemptions, &publiraadminv1.PromotionCodeRedemption{
 			Id:              row.ID.String(),
-			RedeemedAt:      row.RedeemedAt.UTC().Format(time.RFC3339),
+			RedeemedAt:      apitime.Format(row.RedeemedAt),
 			ReaderPublicId:  formatOptionalString(row.UserPublicID),
 			ReaderEmail:     formatOptionalString(row.UserEmail),
 			PurchaseId:      row.PurchaseID.String(),

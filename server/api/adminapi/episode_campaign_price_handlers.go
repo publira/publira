@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/campaignprices"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
@@ -552,8 +553,8 @@ func campaignPriceFromRow(row campaignPriceListRow) *publiraadminv1.AdminEpisode
 		SeriesId:        row.SeriesID.String(),
 		SeriesPublicId:  row.SeriesPublicID,
 		Price:           row.Price,
-		StartsAt:        row.StartsAt.UTC().Format(time.RFC3339),
-		EndsAt:          row.EndsAt.UTC().Format(time.RFC3339),
-		CreatedAt:       row.CreatedAt.UTC().Format(time.RFC3339),
+		StartsAt:        apitime.Format(row.StartsAt),
+		EndsAt:          apitime.Format(row.EndsAt),
+		CreatedAt:       apitime.Format(row.CreatedAt),
 	}
 }

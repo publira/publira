@@ -7,12 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/contactreference"
@@ -119,13 +119,13 @@ func contactMessageToProto(row contactMessageRow) *publiraadminv1.ContactMessage
 		ReplyToEmail: row.ReplyToEmail,
 		Subject:      row.Subject.String,
 		Body:         row.Body,
-		CreatedAt:    row.CreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:    apitime.Format(row.CreatedAt),
 		SenderName:   row.SenderName.String,
 		Status:       contactMessageStatus(row),
 		Reference:    row.Reference.String,
 	}
 	if row.HandledAt.Valid {
-		message.HandledAt = row.HandledAt.Time.UTC().Format(time.RFC3339)
+		message.HandledAt = apitime.Format(row.HandledAt.Time)
 	}
 	if row.UserID.Valid {
 		message.SenderUserId = row.UserID.UUID.String()
@@ -146,7 +146,7 @@ func contactMessageEntryToProto(row dbmodels.ListContactMessageEntriesRow) *publ
 		Id:        row.ID.String(),
 		Direction: row.Direction,
 		Body:      row.Body,
-		CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt: apitime.Format(row.CreatedAt),
 		FromEmail: row.FromEmail.String,
 	}
 	if row.AuthorID.Valid {

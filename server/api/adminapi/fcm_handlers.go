@@ -3,11 +3,11 @@ package adminapi
 import (
 	"context"
 	"errors"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fcmsettings"
@@ -47,7 +47,7 @@ func tenantFcmSettingsToProto(settings fcmsettings.Settings) *publiraadminv1.Ten
 		Configured:  true,
 		ProjectId:   settings.ProjectID,
 		ClientEmail: settings.ClientEmail,
-		UpdatedAt:   settings.UpdatedAt.UTC().Format(time.RFC3339),
+		UpdatedAt:   apitime.Format(settings.UpdatedAt),
 	}
 }
 

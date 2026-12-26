@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/ageverification"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
@@ -508,7 +509,7 @@ func (s *apiServer) ListMyIdentities(
 		identities = append(identities, &publirav1.LinkedIdentity{
 			Provider: identityProviderToProto(row.Provider),
 			Email:    row.EmailAtLink,
-			LinkedAt: row.CreatedAt.UTC().Format(time.RFC3339),
+			LinkedAt: apitime.Format(row.CreatedAt),
 		})
 	}
 	passkeys, err := s.countSignInPasskeys(ctx, s.queriesFor(ctx), tenant, user.ID)
@@ -765,7 +766,7 @@ func (s *apiServer) LinkIdentity(
 		Identity: &publirav1.LinkedIdentity{
 			Provider: identityProviderToProto(identity.Provider),
 			Email:    identity.EmailAtLink,
-			LinkedAt: identity.CreatedAt.UTC().Format(time.RFC3339),
+			LinkedAt: apitime.Format(identity.CreatedAt),
 		},
 	}, nil
 }

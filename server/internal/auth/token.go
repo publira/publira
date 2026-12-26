@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/clientip"
 	"github.com/publira/publira/server/internal/logging"
 )
@@ -110,5 +111,5 @@ func AuditEvent(ctx context.Context, action, outcome, tenantPublicID, userPublic
 
 // FormatExpiresAt formats token expiry for API responses.
 func FormatExpiresAt(t time.Time) string {
-	return t.UTC().Format(time.RFC3339)
+	return apitime.Format(t)
 }

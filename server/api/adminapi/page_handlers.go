@@ -12,6 +12,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
@@ -146,8 +147,8 @@ func pageFromModel(p dbmodels.Page, t dbmodels.PageTranslation) *publirattypesv1
 		Id:              p.ID.String(),
 		Slug:            p.Slug,
 		Title:           t.Title,
-		CreatedAt:       p.CreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt:       updatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
+		CreatedAt:       apitime.Format(p.CreatedAt),
+		UpdatedAt:       apitime.Format(updatedAt),
 		DisplayInFooter: p.DisplayInFooter,
 		Locale:          t.Locale,
 	}
@@ -163,8 +164,8 @@ func pageTranslationFromModel(t dbmodels.PageTranslation) *publirattypesv1.PageT
 		PageId:    t.PageID.String(),
 		Locale:    t.Locale,
 		Title:     t.Title,
-		CreatedAt: t.CreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
-		UpdatedAt: t.UpdatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
+		CreatedAt: apitime.Format(t.CreatedAt),
+		UpdatedAt: apitime.Format(t.UpdatedAt),
 	}
 	if t.PublishedVersionID.Valid {
 		proto.PublishedVersionId = t.PublishedVersionID.UUID.String()
@@ -179,19 +180,19 @@ func pageVersionFromModel(v dbmodels.PageVersion) *publirattypesv1.PageVersion {
 		VersionNumber:   v.VersionNumber,
 		ContentMarkdown: v.ContentMarkdown,
 		Status:          v.Status,
-		CreatedAt:       v.CreatedAt.UTC().Format("2006-01-02T15:04:05Z07:00"),
+		CreatedAt:       apitime.Format(v.CreatedAt),
 	}
 	if v.AuthorUserID.Valid {
 		proto.AuthorUserId = v.AuthorUserID.UUID.String()
 	}
 	if v.PublishAt.Valid {
-		proto.PublishAt = v.PublishAt.Time.UTC().Format("2006-01-02T15:04:05Z07:00")
+		proto.PublishAt = apitime.Format(v.PublishAt.Time)
 	}
 	if v.PublishedAt.Valid {
-		proto.PublishedAt = v.PublishedAt.Time.UTC().Format("2006-01-02T15:04:05Z07:00")
+		proto.PublishedAt = apitime.Format(v.PublishedAt.Time)
 	}
 	if v.AgreementRequiredAt.Valid {
-		proto.AgreementRequiredAt = v.AgreementRequiredAt.Time.UTC().Format("2006-01-02T15:04:05Z07:00")
+		proto.AgreementRequiredAt = apitime.Format(v.AgreementRequiredAt.Time)
 	}
 	return proto
 }

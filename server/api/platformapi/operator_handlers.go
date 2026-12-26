@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/credentialflow"
@@ -95,7 +96,7 @@ func listOperatorRowToProto(row operatorPageRow) *publirasplatformv1.PlatformOpe
 		row.Email,
 		row.Role,
 		row.Status,
-		row.CreatedAt.UTC().Format("2006-01-02T15:04:05Z"),
+		apitime.Format(row.CreatedAt),
 	)
 }
 
@@ -107,7 +108,7 @@ func getOperatorRowToProto(row dbmodels.GetPlatformOperatorByIDRow) *publiraspla
 		row.Email,
 		row.Role,
 		row.Status,
-		row.CreatedAt.UTC().Format("2006-01-02T15:04:05Z"),
+		apitime.Format(row.CreatedAt),
 	)
 }
 
