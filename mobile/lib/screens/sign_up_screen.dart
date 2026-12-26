@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_failure_copy.dart';
@@ -14,8 +13,8 @@ import 'package:publira/forms/password_input.dart';
 import 'package:publira/forms/sign_up_fields.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
-import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
+import 'package:publira/screens/sign_in_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// Creating a reader account through `AuthService/CreateUser`, and what
@@ -329,7 +328,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           const SizedBox(height: 8),
           OutlinedButton(
             key: const ValueKey('sign-up-to-sign-in'),
-            onPressed: () => _openSignIn(context),
+            onPressed: () => replaceScreen(context, AppRoutes.signIn),
             child: AutospacedText(messages.commonSignIn),
           ),
         ],
@@ -443,7 +442,7 @@ class _SignUpPendingState extends State<_SignUpPending> {
         const SizedBox(height: 16),
         FilledButton(
           key: const ValueKey('sign-up-pending-sign-in'),
-          onPressed: () => _openSignIn(context),
+          onPressed: () => replaceScreen(context, AppRoutes.signIn),
           child: AutospacedText(messages.commonSignIn),
         ),
       ],
@@ -452,15 +451,5 @@ class _SignUpPendingState extends State<_SignUpPending> {
 
   String _resendFailureCopy(AppMessages messages, AuthFailureKind failure) {
     return authFailureCopy(messages, failure, messages.authResendFailed);
-  }
-}
-
-/// The sign-in form, in place of whichever of these screens asked for it, so
-/// the back gesture does not land on a form the reader has finished with.
-void _openSignIn(BuildContext context) {
-  if (context.canPop()) {
-    context.pushReplacementInTab(AppRoutes.signIn);
-  } else {
-    context.goInTab(AppRoutes.signIn);
   }
 }

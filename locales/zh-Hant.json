@@ -8698,14 +8698,12 @@
       "disable_heading": "關閉兩步驟驗證",
       "disable_description": "登入時將不再要求輸入驗證碼。請輸入驗證器應用程式中的驗證碼或其中一組復原碼以確認。",
       "password_label": "目前的密碼",
-      "wrong_password": "密碼不正確。",
       "disable_failed": "無法關閉兩步驟驗證。請稍後再試。",
       "disabled": "兩步驟驗證現已關閉。",
       "disable_with_apple": "透過Apple關閉",
       "disable_with_google": "透過Google關閉",
       "disable_with_microsoft": "透過Microsoft關閉",
       "disable_with_passkey": "使用通行金鑰關閉",
-      "disable_unconfirmed": "無法確認您的登入。請重試。",
       "disable_no_confirmation": "與您連結的帳戶目前都無法在本應用程式中登入。如需關閉兩步驟驗證，請先設定密碼。"
     },
     "legal_page_agreement": {

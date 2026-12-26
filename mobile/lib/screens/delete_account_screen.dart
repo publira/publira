@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/account_confirmation.dart';
-import 'package:publira/auth/auth_controller.dart';
+import 'package:publira/auth/account_confirmation_form.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
@@ -13,7 +13,6 @@ import 'package:publira/auth/passkey.dart';
 import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/auth/signed_out_notice.dart';
 import 'package:publira/coins/coin_repository.dart';
-import 'package:publira/forms/password_field.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/offline/offline_scope.dart';
@@ -42,10 +41,9 @@ class DeleteAccountScreen extends StatefulWidget {
 
 class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _passwordController = TextEditingController();
 
   var _submitting = false;
-  ScreenFailure<_Failure>? _failure;
+  ConfirmationFailure? _failure;
 
   /// How the account confirms the deletion, `null` until it has been read.
   AccountConfirmation? _confirmation;
@@ -93,7 +91,6 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
@@ -190,69 +187,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     });
   }
 
-  Future<void> _submit() async {
+  /// Asks a second time, then deletes the account with [method] and leaves for
+  /// the catalog once it has gone through.
+  Future<void> _submit(ConfirmationMethod method) async {
     if (_submitting || !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    final password = _passwordController.text;
-    await _delete((auth) => auth.deleteAccount(password: password));
-  }
-
-  Future<void> _submitWithProvider(
-    IdentityProvider provider,
-    SignInProviders providers,
-  ) async {
-    final signIn = ProviderSignInScope.maybeOf(context);
-    if (_submitting || signIn == null) {
-      return;
-    }
-    await _delete((auth) async {
-      final ProviderCredential credential;
-      try {
-        credential = await signIn.signIn(provider, providers);
-      } on ProviderSignInCancelled {
-        throw const _Cancelled();
-      } on ProviderSignInFailure {
-        throw const AuthFailure(AuthFailureKind.unexpected);
-      }
-      await auth.deleteAccountWithProvider(credential);
-    });
-  }
-
-  /// Confirms with whichever of the reader's passkeys they pick in the
-  /// system's sheet. A closed sheet is said so, because the system answers
-  /// one that timed out the same way and the reader may not have closed it.
-  Future<void> _submitWithPasskey() async {
-    final passkeys = PasskeyAuthenticatorScope.maybeOf(context);
-    if (_submitting || passkeys == null) {
-      return;
-    }
-    await _delete((auth) async {
-      try {
-        await auth.deleteAccountWithPasskey(passkeys);
-      } on PasskeyCancelled {
-        throw const _Refused(_Failure.passkeyCancelled);
-      } on PasskeyFailure {
-        throw const _Refused(_Failure.passkeyFailed);
-      } on AuthFailure catch (error) {
-        throw switch (error.kind) {
-          AuthFailureKind.passkeyNotFound => const _Refused(
-            _Failure.passkeyNone,
-          ),
-          AuthFailureKind.passkeyRefused => const _Refused(
-            _Failure.passkeyFailed,
-          ),
-          _ => error,
-        };
-      }
-    });
-  }
-
-  /// Asks a second time, then runs [delete] and leaves for the catalog once
-  /// it has gone through.
-  Future<void> _delete(
-    Future<void> Function(AuthController auth) delete,
-  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
@@ -291,27 +231,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
       _submitting = true;
       _failure = null;
     });
-    ScreenFailure<_Failure>? failure;
-    var cancelled = false;
-    try {
-      await delete(auth);
-    } on _Cancelled {
-      cancelled = true;
-    } on _Refused catch (refused) {
-      failure = (kind: AuthFailureKind.unexpected, reason: refused.failure);
-    } on AuthFailure catch (error) {
-      failure = (
-        kind: error.kind,
-        reason: switch (error.kind) {
-          AuthFailureKind.wrongPassword => _Failure.wrongPassword,
-          AuthFailureKind.lastTenantAdmin => _Failure.lastTenantAdmin,
-          _ => _Failure.failed,
-        },
-      );
-    } on Exception {
-      failure = (kind: AuthFailureKind.unexpected, reason: _Failure.failed);
-    }
-    if (failure == null && !cancelled) {
+    final result = await method.send(
+      withPassword: (password) => auth.deleteAccount(password: password),
+      withPasskey: auth.deleteAccountWithPasskey,
+      withProvider: auth.deleteAccountWithProvider,
+    );
+    if (result is ConfirmationAccepted) {
       messenger.showSnackBar(
         SnackBar(content: AutospacedText(messages.deleteAccountDeleted)),
       );
@@ -323,7 +248,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     }
     setState(() {
       _submitting = false;
-      _failure = failure;
+      _failure = result is ConfirmationFailure ? result : null;
     });
   }
 
@@ -344,13 +269,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   child: switch (_confirmation) {
                     _ when _loadFailed => _loadError(messages),
                     null => const Center(child: CircularProgressIndicator()),
-                    AccountConfirmation(providers: null) => _form(messages),
-                    AccountConfirmation(
-                      :final providers?,
-                      :final linked,
-                      :final passkey,
-                    ) =>
-                      _signInForm(messages, providers, linked, passkey),
+                    final confirmation => _form(messages, confirmation),
                   },
                 ),
               ),
@@ -358,9 +277,16 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     );
   }
 
-  Widget _form(AppMessages messages) {
+  Widget _form(AppMessages messages, AccountConfirmation confirmation) {
     final failure = _failure;
     final colors = Theme.of(context).colorScheme;
+    final error = failure == null
+        ? null
+        : AutospacedText(
+            _failureCopy(messages, failure),
+            key: const ValueKey('delete-account-error'),
+            style: TextStyle(color: colors.error),
+          );
     return Form(
       key: _formKey,
       child: Column(
@@ -370,39 +296,45 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
           const SizedBox(height: 16),
           _consequenceList(),
           const SizedBox(height: 24),
-          if (failure != null) ...[
-            AutospacedText(
-              _failureCopy(messages, failure),
-              key: const ValueKey('delete-account-error'),
-              style: TextStyle(color: colors.error),
-            ),
+          if (confirmation.providers == null && error != null) ...[
+            error,
             const SizedBox(height: 16),
           ],
-          PasswordField(
-            key: const ValueKey('delete-account-password'),
-            controller: _passwordController,
-            label: messages.deleteAccountPasswordLabel,
-            autofillHints: const [AutofillHints.password],
-            textInputAction: TextInputAction.done,
-            validator: (value) => (value ?? '').trim().isEmpty
-                ? messages.authPasswordRequired
-                : null,
-            onFieldSubmitted: (_) => unawaited(_submit()),
-          ),
-          const SizedBox(height: 24),
-          FilledButton(
-            key: const ValueKey('delete-account-submit'),
-            style: FilledButton.styleFrom(
+          AccountConfirmationForm(
+            confirmation: confirmation,
+            busy: _submitting,
+            passwordKey: const ValueKey('delete-account-password'),
+            passwordLabel: messages.deleteAccountPasswordLabel,
+            submitKey: const ValueKey('delete-account-submit'),
+            submitLabel: messages.deleteAccountSubmit,
+            signInKeyPrefix: 'delete-account-with-',
+            passkeyLabel: messages.deleteAccountWithPasskey,
+            providerLabel: (provider) => switch (provider) {
+              IdentityProvider.apple => messages.deleteAccountWithApple,
+              IdentityProvider.google => messages.deleteAccountWithGoogle,
+              IdentityProvider.microsoft => messages.deleteAccountWithMicrosoft,
+            },
+            signInNote: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AutospacedText(switch ((
+                  confirmation.passkey,
+                  confirmation.linked.isNotEmpty,
+                )) {
+                  (true, true) =>
+                    messages.deleteAccountConfirmWithPasskeyOrProvider,
+                  (true, false) => messages.deleteAccountConfirmWithPasskey,
+                  (false, true) => messages.deleteAccountConfirmWithProvider,
+                  (false, false) => messages.deleteAccountNoProvider,
+                }, key: const ValueKey('delete-account-provider-note')),
+                if (error != null) ...[const SizedBox(height: 16), error],
+              ],
+            ),
+            buttonStyle: FilledButton.styleFrom(
               backgroundColor: colors.error,
               foregroundColor: colors.onError,
             ),
-            onPressed: _submitting ? null : () => unawaited(_submit()),
-            child: _submitting
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : AutospacedText(messages.deleteAccountSubmit),
+            onChosen: (method) => unawaited(_submit(method)),
           ),
         ],
       ),
@@ -438,107 +370,17 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     );
   }
 
-  Widget _signInForm(
-    AppMessages messages,
-    SignInProviders providers,
-    List<IdentityProvider> linked,
-    bool passkey,
-  ) {
-    final failure = _failure;
-    final colors = Theme.of(context).colorScheme;
-    final confirmStyle = FilledButton.styleFrom(
-      backgroundColor: colors.error,
-      foregroundColor: colors.onError,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AutospacedText(messages.deleteAccountDescription),
-        const SizedBox(height: 16),
-        _consequenceList(),
-        const SizedBox(height: 24),
-        AutospacedText(switch ((passkey, linked.isNotEmpty)) {
-          (true, true) => messages.deleteAccountConfirmWithPasskeyOrProvider,
-          (true, false) => messages.deleteAccountConfirmWithPasskey,
-          (false, true) => messages.deleteAccountConfirmWithProvider,
-          (false, false) => messages.deleteAccountNoProvider,
-        }, key: const ValueKey('delete-account-provider-note')),
-        if (failure != null) ...[
-          const SizedBox(height: 16),
-          AutospacedText(
-            _failureCopy(messages, failure),
-            key: const ValueKey('delete-account-error'),
-            style: TextStyle(color: colors.error),
-          ),
-        ],
-        if (passkey) ...[
-          const SizedBox(height: 16),
-          FilledButton(
-            key: const ValueKey('delete-account-with-passkey'),
-            style: confirmStyle,
-            onPressed: _submitting
-                ? null
-                : () => unawaited(_submitWithPasskey()),
-            child: AutospacedText(messages.deleteAccountWithPasskey),
-          ),
-        ],
-        for (final provider in linked) ...[
-          const SizedBox(height: 16),
-          FilledButton(
-            key: ValueKey('delete-account-with-${provider.name}'),
-            style: confirmStyle,
-            onPressed: _submitting
-                ? null
-                : () => unawaited(_submitWithProvider(provider, providers)),
-            child: AutospacedText(switch (provider) {
-              IdentityProvider.apple => messages.deleteAccountWithApple,
-              IdentityProvider.google => messages.deleteAccountWithGoogle,
-              IdentityProvider.microsoft => messages.deleteAccountWithMicrosoft,
-            }),
-          ),
-        ],
-      ],
-    );
+  String _failureCopy(AppMessages messages, ConfirmationFailure failure) {
+    return switch (failure) {
+      ConfirmationRefused(:final refusal) => refusal.copy(messages),
+      ConfirmationFailed(:final kind) => switch (kind) {
+        AuthFailureKind.lastTenantAdmin =>
+          messages.deleteAccountLastTenantAdmin,
+        // The provider's token is all a deletion sends that the API refuses
+        // this way: it is another account's, or did not verify.
+        AuthFailureKind.invalidInput => messages.stepConfirmationUnconfirmed,
+        _ => authFailureCopy(messages, kind, messages.deleteAccountFailed),
+      },
+    };
   }
-
-  String _failureCopy(AppMessages messages, ScreenFailure<_Failure> failure) {
-    return authFailureCopy(messages, failure.kind, switch (failure.reason) {
-      _Failure.wrongPassword => messages.stepConfirmationWrongPassword,
-      _Failure.lastTenantAdmin => messages.deleteAccountLastTenantAdmin,
-      _Failure.passkeyCancelled => messages.passkeysConfirmCancelled,
-      _Failure.passkeyFailed => messages.passkeysConfirmFailed,
-      _Failure.passkeyNone => messages.passkeysConfirmNone,
-      _Failure.failed => messages.deleteAccountFailed,
-    });
-  }
-}
-
-/// Why the deletion did not go through, which the screen says above the way
-/// to confirm it.
-enum _Failure {
-  failed,
-  wrongPassword,
-  lastTenantAdmin,
-
-  /// The reader closed the passkey sheet, or let it time out.
-  passkeyCancelled,
-
-  /// The device could not use the passkey, or the API did not take it.
-  passkeyFailed,
-
-  /// The account holds no passkey any more.
-  passkeyNone,
-}
-
-/// The reader closed the provider's sheet, which leaves the screen as it was.
-class _Cancelled implements Exception {
-  const _Cancelled();
-}
-
-/// A passkey confirmation that did not go through, for the reason [failure]
-/// names.
-class _Refused implements Exception {
-  const _Refused(this.failure);
-
-  final _Failure failure;
 }

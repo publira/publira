@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_failure_copy.dart';
@@ -9,8 +8,8 @@ import 'package:publira/forms/password_field.dart';
 import 'package:publira/forms/password_input.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
-import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
+import 'package:publira/screens/sign_in_screen.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// Where a password reset link lands: it takes a new password and spends the
@@ -128,7 +127,7 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
         const SizedBox(height: 24),
         FilledButton(
           key: const ValueKey('confirm-password-sign-in'),
-          onPressed: () => _leaveFor(AppRoutes.signIn),
+          onPressed: () => replaceScreen(context, AppRoutes.signIn),
           child: AutospacedText(messages.commonSignIn),
         ),
       ];
@@ -149,7 +148,7 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
         const SizedBox(height: 24),
         FilledButton(
           key: const ValueKey('confirm-password-request-again'),
-          onPressed: () => _leaveFor(AppRoutes.resetPassword),
+          onPressed: () => replaceScreen(context, AppRoutes.resetPassword),
           child: AutospacedText(messages.confirmPasswordRequestAgain),
         ),
       ];
@@ -210,16 +209,6 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
         ),
       ),
     ];
-  }
-
-  /// Replaces this screen, so the back gesture does not return to a link
-  /// that has been spent or is dead.
-  void _leaveFor(String location) {
-    if (context.canPop()) {
-      context.pushReplacementInTab(location);
-    } else {
-      context.goInTab(location);
-    }
   }
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {

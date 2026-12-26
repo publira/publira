@@ -896,6 +896,29 @@ void main() {
       expect(auth.isSignedIn, isTrue);
     });
 
+    testWidgets('a provider sign-in that fails keeps the email form and says '
+        'to try again', (tester) async {
+      providerSignIn.failure = const ProviderSignInFailure('no token');
+      await pumpApp(tester, initialLocation: AppRoutes.accountEmail);
+      await pumpUntilFound(tester, googleConfirm);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('change-email-new')),
+        'moved@example.com',
+      );
+      await tester.tap(googleConfirm);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('change-email-error')),
+      );
+
+      expect(
+        find.text('Your sign-in could not be confirmed. Try again.'),
+        findsOneWidget,
+      );
+      expect(repository.emailChanges, isEmpty);
+    });
+
     testWidgets('an email change says so where no linked provider can sign '
         'in here', (tester) async {
       providerSignIn.providers = const [IdentityProvider.apple];
@@ -1024,6 +1047,34 @@ void main() {
       );
       expect(auth.isSignedIn, isFalse);
       expect(router.state.uri.path, AppRoutes.catalog);
+    });
+
+    testWidgets('a sign-in to another account deletes nothing and says to '
+        'try again', (tester) async {
+      repository.accountFailure = const AuthFailure(
+        AuthFailureKind.invalidInput,
+      );
+      await pumpApp(tester, initialLocation: AppRoutes.accountDelete);
+      final google = find.byKey(const ValueKey('delete-account-with-google'));
+      await pumpUntilFound(tester, google);
+
+      await tester.tap(google);
+      final confirm = find.byKey(
+        const ValueKey('delete-account-confirm-delete'),
+      );
+      await pumpUntilFound(tester, confirm);
+      await tester.tap(confirm);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('delete-account-error')),
+      );
+
+      expect(
+        find.text('Your sign-in could not be confirmed. Try again.'),
+        findsOneWidget,
+      );
+      expect(repository.deleted, isFalse);
+      expect(auth.isSignedIn, isTrue);
     });
 
     testWidgets('says so where no linked provider can sign in here', (

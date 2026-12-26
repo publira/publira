@@ -291,16 +291,23 @@ class _SignInScreenState extends State<SignInScreen> {
 /// entry point.
 void leaveSignIn(BuildContext context, String? returnTo) {
   if (returnTo != null) {
-    if (context.canPop()) {
-      context.pushReplacementInTab(returnTo);
-    } else {
-      context.goInTab(returnTo);
-    }
+    replaceScreen(context, returnTo);
     return;
   }
   if (context.canPop()) {
     context.pop();
   } else {
     context.go(AppRoutes.catalog);
+  }
+}
+
+/// Opens [location] on this tab in place of the screen [context] is on, so
+/// going back does not return to a form the reader has finished with or a
+/// link that has been spent.
+void replaceScreen(BuildContext context, String location) {
+  if (context.canPop()) {
+    context.pushReplacementInTab(location);
+  } else {
+    context.goInTab(location);
   }
 }

@@ -8698,14 +8698,12 @@
       "disable_heading": "2단계 인증 끄기",
       "disable_description": "로그인할 때 더 이상 코드를 요구하지 않습니다. 확인을 위해 인증 앱의 코드나 복구 코드를 입력해 주세요.",
       "password_label": "현재 비밀번호",
-      "wrong_password": "비밀번호가 올바르지 않습니다.",
       "disable_failed": "2단계 인증을 끄지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "disabled": "2단계 인증을 껐습니다.",
       "disable_with_apple": "Apple로 끄기",
       "disable_with_google": "Google로 끄기",
       "disable_with_microsoft": "Microsoft로 끄기",
       "disable_with_passkey": "패스키로 끄기",
-      "disable_unconfirmed": "로그인을 확인하지 못했습니다. 다시 시도해 주세요.",
       "disable_no_confirmation": "연결된 계정 중 지금 이 앱에서 로그인할 수 있는 계정이 없습니다. 2단계 인증을 끄려면 먼저 비밀번호를 설정해 주세요."
     },
     "legal_page_agreement": {

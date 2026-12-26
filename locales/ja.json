@@ -8698,14 +8698,12 @@
       "disable_heading": "2段階認証を無効にする",
       "disable_description": "ログインでコードを求めなくなります。確認のため、認証アプリのコードかリカバリーコードを入力してください。",
       "password_label": "現在のパスワード",
-      "wrong_password": "パスワードが正しくありません。",
       "disable_failed": "2段階認証を無効にできませんでした。しばらくしてから再試行してください。",
       "disabled": "2段階認証を無効にしました。",
       "disable_with_apple": "Appleで無効にする",
       "disable_with_google": "Googleで無効にする",
       "disable_with_microsoft": "Microsoftで無効にする",
       "disable_with_passkey": "パスキーで無効にする",
-      "disable_unconfirmed": "ログインを確認できませんでした。もう一度お試しください。",
       "disable_no_confirmation": "連携しているアカウントは、いまこのアプリでログインに使えません。2段階認証を無効にするには、先にパスワードを設定してください。"
     },
     "legal_page_agreement": {

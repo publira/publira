@@ -8698,14 +8698,12 @@
       "disable_heading": "Turn off two-step verification",
       "disable_description": "Signing in will no longer ask for a code. To confirm, enter a code from your authenticator app or one of your recovery codes.",
       "password_label": "Current password",
-      "wrong_password": "The password is incorrect.",
       "disable_failed": "Could not turn off two-step verification. Please try again later.",
       "disabled": "Two-step verification is now off.",
       "disable_with_apple": "Turn off with Apple",
       "disable_with_google": "Turn off with Google",
       "disable_with_microsoft": "Turn off with Microsoft",
       "disable_with_passkey": "Turn off with a passkey",
-      "disable_unconfirmed": "Your sign-in could not be confirmed. Please try again.",
       "disable_no_confirmation": "None of the accounts linked to yours can sign in to this app right now. Set a password first to turn off two-step verification."
     },
     "legal_page_agreement": {

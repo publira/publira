@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/account_confirmation.dart';
+import 'package:publira/auth/account_confirmation_form.dart';
 import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_failure_copy.dart';
@@ -12,7 +13,6 @@ import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/auth/sensitive_clipboard.dart';
 import 'package:publira/auth/signed_out_notice.dart';
 import 'package:publira/auth/two_step_verification.dart';
-import 'package:publira/forms/password_field.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/qr_code_image.dart';
@@ -84,20 +84,13 @@ enum _Failure {
   enableFailed,
   setUpInConsole,
   regenerateFailed,
-  disableFailed,
   invalidCode,
   locked,
-  wrongPassword,
-  unconfirmed,
-  passkeyCancelled,
-  passkeyFailed,
-  passkeyNone,
 }
 
 class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
   final _formKey = GlobalKey<FormState>();
   final _codeController = TextEditingController();
-  final _passwordController = TextEditingController();
   final _clipboard = SensitiveClipboard();
 
   MfaStatus? _status;
@@ -129,7 +122,6 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
   void dispose() {
     unawaited(_clipboard.clear());
     _codeController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
@@ -176,7 +168,6 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       _step = step;
       _failure = null;
       _codeController.clear();
-      _passwordController.clear();
     });
   }
 
@@ -195,8 +186,6 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
     T? result;
     try {
       result = await change(auth);
-    } on _Refused catch (refused) {
-      failure = (kind: AuthFailureKind.unexpected, reason: refused.failure);
     } on AuthFailure catch (error) {
       failure = (
         kind: error.kind,
@@ -279,97 +268,9 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
     await _load();
   }
 
-  Future<void> _disable() async {
-    if (_busy || !(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-    final password = _passwordController.text;
-    final code = _codeController.text.trim();
-    await _turnOff(
-      (auth) => auth.disableMfa(password: password, code: code),
-      (kind) => kind == AuthFailureKind.wrongPassword
-          ? _Failure.wrongPassword
-          : _Failure.disableFailed,
-    );
-  }
-
-  Future<void> _disableWithProvider(
-    IdentityProvider provider,
-    SignInProviders providers,
-  ) async {
-    final signIn = ProviderSignInScope.maybeOf(context);
-    if (_busy ||
-        signIn == null ||
-        !(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-    final code = _codeController.text.trim();
-    await _turnOff(
-      (auth) async {
-        final ProviderCredential credential;
-        try {
-          credential = await signIn.signIn(provider, providers);
-        } on ProviderSignInCancelled {
-          throw const _Cancelled();
-        } on ProviderSignInFailure {
-          throw const _Refused(_Failure.unconfirmed);
-        }
-        await auth.disableMfaWithProvider(credential, code: code);
-      },
-      (kind) => kind == AuthFailureKind.invalidInput
-          ? _Failure.unconfirmed
-          : _Failure.disableFailed,
-    );
-  }
-
-  /// Confirms with whichever of the reader's passkeys they pick in the
-  /// system's sheet.
-  Future<void> _disableWithPasskey() async {
-    final passkeys = PasskeyAuthenticatorScope.maybeOf(context);
-    if (_busy ||
-        passkeys == null ||
-        !(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-    final code = _codeController.text.trim();
-    await _turnOff(
-      (auth) async {
-        try {
-          await auth.disableMfaWithPasskey(passkeys, code: code);
-        } on PasskeyCancelled {
-          throw const _Refused(_Failure.passkeyCancelled);
-        } on PasskeyFailure {
-          throw const _Refused(_Failure.passkeyFailed);
-        }
-      },
-      (kind) => switch (kind) {
-        AuthFailureKind.passkeyNotFound => _Failure.passkeyNone,
-        AuthFailureKind.passkeyRefused => _Failure.passkeyFailed,
-        _ => _Failure.disableFailed,
-      },
-    );
-  }
-
-  Future<void> _turnOff(
-    Future<void> Function(AuthController auth) disable,
-    _Failure Function(AuthFailureKind kind) failureOf,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
+  Future<void> _disabled() async {
     final messages = AppMessages.of(context);
-    var cancelled = false;
-    final done = await _run((auth) async {
-      try {
-        await disable(auth);
-      } on _Cancelled {
-        // The reader closed the provider's sheet, which needs no word.
-        cancelled = true;
-      }
-      return true;
-    }, failureOf);
-    if (done == null || cancelled || !mounted) {
-      return;
-    }
-    messenger.showSnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: AutospacedText(messages.twoStepVerificationDisabled)),
     );
     _show(const _Overview());
@@ -432,7 +333,13 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
           _Enrolling(:final enrollment) => _enrolling(messages, enrollment),
           _RecoveryCodes(:final codes) => _recoveryCodes(messages, codes),
           _Regenerating() => _regenerating(messages),
-          _Disabling() => _disabling(messages, confirmation),
+          _Disabling() => [
+            _DisableForm(
+              confirmation: confirmation,
+              onDisabled: () => unawaited(_disabled()),
+              onCancel: () => _show(const _Overview()),
+            ),
+          ],
         },
       ),
     );
@@ -644,108 +551,8 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
     ];
   }
 
-  List<Widget> _disabling(
-    AppMessages messages,
-    AccountConfirmation confirmation,
-  ) {
-    final colors = Theme.of(context).colorScheme;
-    final confirmStyle = FilledButton.styleFrom(
-      backgroundColor: colors.error,
-      foregroundColor: colors.onError,
-    );
-    final codeField = TwoStepCodeField(
-      key: const ValueKey('two-step-verification-code'),
-      controller: _codeController,
-      label: messages.twoStepCodeLabel,
-      help: messages.twoStepVerificationCodeOrRecoveryHelp,
-      authenticatorOnly: false,
-    );
-    return [
-      AutospacedText(
-        messages.twoStepVerificationDisableHeading,
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      const SizedBox(height: 8),
-      AutospacedText(messages.twoStepVerificationDisableDescription),
-      const SizedBox(height: 24),
-      ..._failureNotice(messages, bottom: 16),
-      ...switch (confirmation) {
-        AccountConfirmation(providers: null) => [
-          PasswordField(
-            key: const ValueKey('two-step-verification-password'),
-            controller: _passwordController,
-            label: messages.twoStepVerificationPasswordLabel,
-            autofillHints: const [AutofillHints.password],
-            textInputAction: TextInputAction.next,
-            validator: (value) =>
-                (value ?? '').isEmpty ? messages.authPasswordRequired : null,
-          ),
-          const SizedBox(height: 16),
-          codeField,
-          const SizedBox(height: 24),
-          FilledButton(
-            key: const ValueKey('two-step-verification-disable-submit'),
-            style: confirmStyle,
-            onPressed: _busy ? null : () => unawaited(_disable()),
-            child: _busy
-                ? const _Progress()
-                : AutospacedText(messages.twoStepVerificationDisable),
-          ),
-        ],
-        AccountConfirmation(:final providers?, :final linked, :final passkey)
-            when passkey || linked.isNotEmpty =>
-          [
-            codeField,
-            if (passkey) ...[
-              const SizedBox(height: 24),
-              FilledButton(
-                key: const ValueKey('two-step-verification-disable-passkey'),
-                style: confirmStyle,
-                onPressed: _busy
-                    ? null
-                    : () => unawaited(_disableWithPasskey()),
-                child: AutospacedText(
-                  messages.twoStepVerificationDisableWithPasskey,
-                ),
-              ),
-            ],
-            for (final provider in linked) ...[
-              const SizedBox(height: 16),
-              FilledButton(
-                key: ValueKey('two-step-verification-disable-${provider.name}'),
-                style: confirmStyle,
-                onPressed: _busy
-                    ? null
-                    : () =>
-                          unawaited(_disableWithProvider(provider, providers)),
-                child: AutospacedText(switch (provider) {
-                  IdentityProvider.apple =>
-                    messages.twoStepVerificationDisableWithApple,
-                  IdentityProvider.google =>
-                    messages.twoStepVerificationDisableWithGoogle,
-                  IdentityProvider.microsoft =>
-                    messages.twoStepVerificationDisableWithMicrosoft,
-                }),
-              ),
-            ],
-          ],
-        AccountConfirmation() => [
-          AutospacedText(
-            messages.twoStepVerificationDisableNoConfirmation,
-            key: const ValueKey('two-step-verification-disable-unavailable'),
-          ),
-        ],
-      },
-      const SizedBox(height: 8),
-      _cancel(messages),
-    ];
-  }
-
-  Widget _cancel(AppMessages messages) => TextButton(
-    key: const ValueKey('two-step-verification-cancel'),
-    onPressed: _busy ? null : () => _show(const _Overview()),
-    child: AutospacedText(messages.commonCancel),
-  );
+  Widget _cancel(AppMessages messages) =>
+      _CancelButton(onPressed: _busy ? null : () => _show(const _Overview()));
 
   List<Widget> _failureNotice(AppMessages messages, {double bottom = 0}) {
     final failure = _failure;
@@ -754,11 +561,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
     }
     return [
       if (bottom == 0) const SizedBox(height: 16),
-      AutospacedText(
-        _failureCopy(messages, failure),
-        key: const ValueKey('two-step-verification-error'),
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
-      ),
+      _FailureText(_failureCopy(messages, failure)),
       if (bottom > 0) SizedBox(height: bottom),
     ];
   }
@@ -768,19 +571,8 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       _Failure.enableFailed => messages.twoStepVerificationEnableFailed,
       _Failure.setUpInConsole => messages.twoStepVerificationSetUpInConsole,
       _Failure.regenerateFailed => messages.twoStepVerificationRegenerateFailed,
-      _Failure.disableFailed => messages.twoStepVerificationDisableFailed,
-      // Only turning off takes a recovery code; every other form asks for
-      // the authenticator's.
-      _Failure.invalidCode =>
-        _step is _Disabling
-            ? messages.twoStepInvalidCodeOrRecoveryCode
-            : messages.twoStepInvalidCode,
+      _Failure.invalidCode => messages.twoStepInvalidCode,
       _Failure.locked => messages.twoStepLocked,
-      _Failure.wrongPassword => messages.twoStepVerificationWrongPassword,
-      _Failure.unconfirmed => messages.twoStepVerificationDisableUnconfirmed,
-      _Failure.passkeyCancelled => messages.passkeysConfirmCancelled,
-      _Failure.passkeyFailed => messages.passkeysConfirmFailed,
-      _Failure.passkeyNone => messages.passkeysConfirmNone,
     });
   }
 }
@@ -795,14 +587,173 @@ class _Progress extends StatelessWidget {
   );
 }
 
-/// The reader closed the provider's sheet, which leaves the form as it was.
-class _Cancelled implements Exception {
-  const _Cancelled();
+class _CancelButton extends StatelessWidget {
+  const _CancelButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    key: const ValueKey('two-step-verification-cancel'),
+    onPressed: onPressed,
+    child: AutospacedText(AppMessages.of(context).commonCancel),
+  );
 }
 
-/// A confirmation that did not go through, for the reason [failure] names.
-class _Refused implements Exception {
-  const _Refused(this.failure);
+class _FailureText extends StatelessWidget {
+  const _FailureText(this.copy);
 
-  final _Failure failure;
+  final String copy;
+
+  @override
+  Widget build(BuildContext context) => AutospacedText(
+    copy,
+    key: const ValueKey('two-step-verification-error'),
+    style: TextStyle(color: Theme.of(context).colorScheme.error),
+  );
+}
+
+/// Turns two-step verification off, for a code from the authenticator or a
+/// recovery code and what [confirmation] asks for.
+class _DisableForm extends StatefulWidget {
+  const _DisableForm({
+    required this.confirmation,
+    required this.onDisabled,
+    required this.onCancel,
+  });
+
+  final AccountConfirmation confirmation;
+  final VoidCallback onDisabled;
+  final VoidCallback onCancel;
+
+  @override
+  State<_DisableForm> createState() => _DisableFormState();
+}
+
+class _DisableFormState extends State<_DisableForm> {
+  final _formKey = GlobalKey<FormState>();
+  final _codeController = TextEditingController();
+
+  var _busy = false;
+  ConfirmationFailure? _failure;
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(ConfirmationMethod method) async {
+    if (_busy || !(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    final auth = AuthScope.of(context);
+    final code = _codeController.text.trim();
+    setState(() {
+      _busy = true;
+      _failure = null;
+    });
+    final result = await method.send(
+      withPassword: (password) =>
+          auth.disableMfa(password: password, code: code),
+      withPasskey: (authenticator) =>
+          auth.disableMfaWithPasskey(authenticator, code: code),
+      withProvider: (credential) =>
+          auth.disableMfaWithProvider(credential, code: code),
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _failure = result is ConfirmationFailure ? result : null;
+    });
+    if (result is ConfirmationAccepted) {
+      widget.onDisabled();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = AppMessages.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final confirmation = widget.confirmation;
+    final failure = _failure;
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AutospacedText(
+            messages.twoStepVerificationDisableHeading,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          AutospacedText(messages.twoStepVerificationDisableDescription),
+          const SizedBox(height: 24),
+          if (failure != null) ...[
+            _FailureText(_failureCopy(messages, failure)),
+            const SizedBox(height: 16),
+          ],
+          if (confirmation.available)
+            AccountConfirmationForm(
+              confirmation: confirmation,
+              busy: _busy,
+              passwordKey: const ValueKey('two-step-verification-password'),
+              passwordLabel: messages.twoStepVerificationPasswordLabel,
+              submitKey: const ValueKey('two-step-verification-disable-submit'),
+              submitLabel: messages.twoStepVerificationDisable,
+              signInKeyPrefix: 'two-step-verification-disable-',
+              passkeyLabel: messages.twoStepVerificationDisableWithPasskey,
+              providerLabel: (provider) => switch (provider) {
+                IdentityProvider.apple =>
+                  messages.twoStepVerificationDisableWithApple,
+                IdentityProvider.google =>
+                  messages.twoStepVerificationDisableWithGoogle,
+                IdentityProvider.microsoft =>
+                  messages.twoStepVerificationDisableWithMicrosoft,
+              },
+              detail: TwoStepCodeField(
+                key: const ValueKey('two-step-verification-code'),
+                controller: _codeController,
+                label: messages.twoStepCodeLabel,
+                help: messages.twoStepVerificationCodeOrRecoveryHelp,
+                authenticatorOnly: false,
+              ),
+              buttonStyle: FilledButton.styleFrom(
+                backgroundColor: colors.error,
+                foregroundColor: colors.onError,
+              ),
+              onChosen: (method) => unawaited(_submit(method)),
+            )
+          else
+            AutospacedText(
+              messages.twoStepVerificationDisableNoConfirmation,
+              key: const ValueKey('two-step-verification-disable-unavailable'),
+            ),
+          const SizedBox(height: 8),
+          _CancelButton(onPressed: _busy ? null : widget.onCancel),
+        ],
+      ),
+    );
+  }
+
+  String _failureCopy(AppMessages messages, ConfirmationFailure failure) {
+    return switch (failure) {
+      ConfirmationRefused(:final refusal) => refusal.copy(messages),
+      ConfirmationFailed(:final kind) => switch (kind) {
+        AuthFailureKind.mfaInvalidCode =>
+          messages.twoStepInvalidCodeOrRecoveryCode,
+        AuthFailureKind.mfaLocked => messages.twoStepLocked,
+        // A code is refused as the two above, so this is the provider's token:
+        // it is another account's, or did not verify.
+        AuthFailureKind.invalidInput => messages.stepConfirmationUnconfirmed,
+        _ => authFailureCopy(
+          messages,
+          kind,
+          messages.twoStepVerificationDisableFailed,
+        ),
+      },
+    };
+  }
 }
