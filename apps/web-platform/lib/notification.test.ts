@@ -94,11 +94,11 @@ describe("notification lib", () => {
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
-  it("fetches the first page with an empty token and default limit", async () => {
+  it("fetches the first page with an empty token", async () => {
     mockListNotificationsApi.mockResolvedValue({ notifications: [] });
 
     const { listNotifications } = await import("./notification");
-    const result = await listNotifications("en");
+    const result = await listNotifications("en", { limit: 20 });
 
     expect(mockListNotificationsApi).toHaveBeenCalledWith(
       {
@@ -120,7 +120,7 @@ describe("notification lib", () => {
     });
 
     const { listNotifications } = await import("./notification");
-    const result = await listNotifications("en");
+    const result = await listNotifications("en", { limit: 20 });
 
     expect(result.ok).toBe(true);
     expect(result.notifications).toEqual([
@@ -152,7 +152,7 @@ describe("notification lib", () => {
     });
 
     const { listNotifications } = await import("./notification");
-    const result = await listNotifications("en");
+    const result = await listNotifications("en", { limit: 20 });
 
     expect(result.notifications).toEqual([
       {
@@ -176,7 +176,7 @@ describe("notification lib", () => {
     });
 
     const { listNotifications } = await import("./notification");
-    const result = await listNotifications("en");
+    const result = await listNotifications("en", { limit: 20 });
 
     expect(result.notifications.map((item) => item.id)).toEqual(["n2", "n1"]);
   });
@@ -187,7 +187,7 @@ describe("notification lib", () => {
     );
 
     const { listNotifications } = await import("./notification");
-    const result = await listNotifications("en");
+    const result = await listNotifications("en", { limit: 20 });
 
     expect(result).toEqual({
       message:
@@ -207,7 +207,7 @@ describe("notification lib", () => {
 
     const { listNotifications } = await import("./notification");
 
-    await expect(listNotifications("en")).rejects.toThrow();
+    await expect(listNotifications("en", { limit: 20 })).rejects.toThrow();
   });
 
   it("returns a result without tokens when there is no session", async () => {
@@ -216,6 +216,7 @@ describe("notification lib", () => {
     const { listNotifications } = await import("./notification");
 
     const result = await listNotifications("en", {
+      limit: 20,
       token: "current-page",
     });
 

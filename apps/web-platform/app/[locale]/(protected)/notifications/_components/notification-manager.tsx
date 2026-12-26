@@ -12,9 +12,8 @@ import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import type { NotificationItem } from "#lib/notification";
 
-import { defaultNotificationsPageSize } from "../_lib/search-params";
-import type { NotificationItem } from "../notification-types";
 import {
   MarkAllNotificationsAsReadButton,
   MarkNotificationAsReadButton,
@@ -24,6 +23,7 @@ interface NotificationManagerProps {
   listErrorMessage?: string;
   nextHref?: string;
   notifications: NotificationItem[];
+  pageSize: number;
   previousHref?: string;
   timeZone: string;
   unreadCount: number;
@@ -198,6 +198,7 @@ export const NotificationManager = async ({
   listErrorMessage,
   nextHref,
   notifications,
+  pageSize,
   previousHref,
   timeZone,
   unreadCount,
@@ -242,7 +243,7 @@ export const NotificationManager = async ({
             <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
               <Message
                 message="platform.notifications.per_page"
-                values={{ count: defaultNotificationsPageSize }}
+                values={{ count: pageSize }}
               />
             </Suspense>
           </p>
