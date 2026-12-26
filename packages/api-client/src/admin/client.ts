@@ -98,13 +98,9 @@ export const createAdminApiClient = (
     ...transportOptions
   } = options;
 
-  const tenantHeaderInterceptor = createTenantHeaderInterceptor({
-    tenantId,
-  });
-
   const interceptors = [
     createTracingInterceptor(transport),
-    ...(tenantHeaderInterceptor ? [tenantHeaderInterceptor] : []),
+    createTenantHeaderInterceptor({ tenantId }),
     ...(transportOptions.interceptors ?? []),
   ];
 

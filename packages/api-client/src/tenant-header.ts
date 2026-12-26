@@ -58,7 +58,7 @@ const inferTenantIdFromMessage = (
 };
 
 export const createTenantHeaderInterceptor =
-  (options: TenantHeaderOptions): Interceptor | undefined =>
+  (options: TenantHeaderOptions): Interceptor =>
   (next) =>
   async (req) => {
     if (req.header.get(TENANT_ID_HEADER)?.trim()) {
