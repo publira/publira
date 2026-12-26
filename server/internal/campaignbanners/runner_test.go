@@ -1,8 +1,10 @@
 package campaignbanners
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -150,5 +152,31 @@ func TestRunOnceStopsOnAListingFailure(t *testing.T) {
 
 	if len(reval.calls) != 0 {
 		t.Fatalf("revalidations = %d, want none when the listing failed", len(reval.calls))
+	}
+}
+
+// One key per kind of ID is what lets the logs be searched by it.
+func TestRunOnceLogsInternalAndPublicIDsUnderKeysOfTheirOwn(t *testing.T) {
+	id := uuid.Must(uuid.NewV7())
+	queries := &stubQueries{due: []dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow{
+		{ID: id, TenantID: uuid.Must(uuid.NewV7()), PublicID: "banner-public", StartDue: yes(), EndDue: no()},
+	}}
+	var logs bytes.Buffer
+
+	New(queries, nil, slog.New(slog.NewJSONHandler(&logs, nil))).RunOnce(context.Background())
+
+	// The last line is the one written for the boundary itself.
+	lines := bytes.Split(bytes.TrimSpace(logs.Bytes()), []byte("\n"))
+	var line map[string]any
+	if err := json.Unmarshal(lines[len(lines)-1], &line); err != nil {
+		t.Fatalf("decode log line: %v", err)
+	}
+	for key, want := range map[string]string{
+		"campaign_banner_id":        id.String(),
+		"campaign_banner_public_id": "banner-public",
+	} {
+		if line[key] != want {
+			t.Errorf("logged %s = %v, want %s", key, line[key], want)
+		}
 	}
 }
