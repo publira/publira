@@ -111,6 +111,11 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
 ENV PORT=${PORT}
+# Milliseconds an idle connection stays open, which has to outlast the time the
+# proxy in front keeps one for reuse: 120 seconds at most in the edges this
+# repository documents. At Node.js's default of 5 seconds, a Server Action the
+# proxy sends just as the connection closes is lost, and answered with a 502.
+ENV KEEP_ALIVE_TIMEOUT=125000
 # Redis cache key namespace of @publira/next-cache-handlers
 ENV PNCH_CACHE_APP=${APP_NAME}
 

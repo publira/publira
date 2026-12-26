@@ -60,10 +60,13 @@ start_web_app() {
     web-platform) platform_service_token="${PUBLIRA_PLATFORM_SERVICE_TOKEN}" ;;
   esac
   : > "${LOG_DIR}/${app_name}.log"
+  # KEEP_ALIVE_TIMEOUT is the value infra/docker/web/Dockerfile sets, since the
+  # apps run here outside the image and behind an edge all the same.
   start_process_group "${app_name}" "${run_dir}" "${LOG_DIR}/${app_name}.log" \
     env \
     PORT="${app_port}" \
     HOSTNAME="${bind_host}" \
+    KEEP_ALIVE_TIMEOUT="125000" \
     PUBLIRA_AUTH_SECRET="${PUBLIRA_AUTH_SECRET}" \
     PUBLIRA_REDIS_URL="${PUBLIRA_REDIS_URL}" \
     PUBLIRA_REVALIDATE_TOKEN="${PUBLIRA_REVALIDATE_TOKEN}" \
