@@ -29,6 +29,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { verifyAdminPageSession } from "./admin-page-session";
@@ -70,14 +71,11 @@ import type { ReadingLayout } from "./reading-layout";
 import {
   DEFAULT_SERIES_AGE_RATING,
   DEFAULT_SERIES_STATUS,
-  SERIES_AGE_RATING_VALUES,
-  SERIES_STATUS_VALUES,
 } from "./series-classification";
 import type {
   SeriesAgeRatingValue,
   SeriesStatusValue,
 } from "./series-classification";
-import { SERIES_COMMENT_MODES } from "./series-comment-mode";
 import type { SeriesCommentMode } from "./series-comment-mode";
 import { getAccessToken } from "./session";
 import { DEFAULT_SURFACE_AVAILABILITY } from "./surface-availability";
@@ -87,6 +85,7 @@ import {
   toSurfaceAvailabilityOverrideEnum,
   toSurfaceAvailabilityValue,
 } from "./surface-availability-enum";
+import { TENANT_COMMENT_MODE_ENUM } from "./tenant-comment-mode-enum";
 
 /**
  * The tag `getSeries()` caches one series under. Every Action that changes a
@@ -357,10 +356,7 @@ type RawSeries = Pick<
   | "title"
 >;
 
-/**
- * The proto enum each stored value stands for. One table per field, read in
- * both directions, so the two halves of the conversion cannot drift apart.
- */
+/** The proto enum each stored value stands for. */
 const SERIES_STATUS_ENUM: Record<SeriesStatusValue, SeriesStatus> = {
   completed: SeriesStatus.COMPLETED,
   hiatus: SeriesStatus.HIATUS,
@@ -379,10 +375,8 @@ const SERIES_AGE_RATING_ENUM: Record<SeriesAgeRatingValue, SeriesAgeRating> = {
  * value at all.
  */
 const SERIES_COMMENT_MODE_ENUM: Record<SeriesCommentMode, CommentMode> = {
+  ...TENANT_COMMENT_MODE_ENUM,
   "": CommentMode.UNSPECIFIED,
-  approval_required: CommentMode.APPROVAL_REQUIRED,
-  disabled: CommentMode.DISABLED,
-  immediate: CommentMode.IMMEDIATE,
 };
 
 /**
@@ -393,15 +387,12 @@ const SERIES_COMMENT_MODE_ENUM: Record<SeriesCommentMode, CommentMode> = {
 const toSeriesStatusValue = (
   status: SeriesStatus | undefined
 ): SeriesStatusValue =>
-  SERIES_STATUS_VALUES.find((value) => SERIES_STATUS_ENUM[value] === status) ??
-  DEFAULT_SERIES_STATUS;
+  findEnumValue(SERIES_STATUS_ENUM, status) ?? DEFAULT_SERIES_STATUS;
 
 const toSeriesAgeRatingValue = (
   ageRating: SeriesAgeRating | undefined
 ): SeriesAgeRatingValue =>
-  SERIES_AGE_RATING_VALUES.find(
-    (value) => SERIES_AGE_RATING_ENUM[value] === ageRating
-  ) ?? DEFAULT_SERIES_AGE_RATING;
+  findEnumValue(SERIES_AGE_RATING_ENUM, ageRating) ?? DEFAULT_SERIES_AGE_RATING;
 
 /**
  * Unspecified names the series following its tenant, so it reads back as the
@@ -419,9 +410,7 @@ const toSeriesCommentMode = (
     return "";
   }
 
-  return SERIES_COMMENT_MODES.find(
-    (value) => SERIES_COMMENT_MODE_ENUM[value] === commentMode
-  );
+  return findEnumValue(SERIES_COMMENT_MODE_ENUM, commentMode);
 };
 
 /**

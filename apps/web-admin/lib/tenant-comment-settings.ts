@@ -1,4 +1,4 @@
-import { CommentMode } from "@publira/api-client/admin/types";
+import type { CommentMode } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   isUnauthenticatedRpcError,
@@ -12,12 +12,14 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
+import { TENANT_COMMENT_MODE_ENUM } from "./tenant-comment-mode-enum";
 import type { TenantCommentMode } from "./tenant-comment-settings-shared";
 
 /** What the tenant has decided about the comments its readers write. */
@@ -61,41 +63,8 @@ export const tenantCommentSettingsCacheTag = (tenantId: string): string =>
  */
 const toTenantCommentMode = (
   mode: CommentMode | undefined
-): TenantCommentMode | undefined => {
-  switch (mode) {
-    case CommentMode.DISABLED: {
-      return "disabled";
-    }
-
-    case CommentMode.IMMEDIATE: {
-      return "immediate";
-    }
-
-    case CommentMode.APPROVAL_REQUIRED: {
-      return "approval_required";
-    }
-
-    default: {
-      return undefined;
-    }
-  }
-};
-
-const toCommentModeEnum = (mode: TenantCommentMode): CommentMode => {
-  switch (mode) {
-    case "immediate": {
-      return CommentMode.IMMEDIATE;
-    }
-
-    case "approval_required": {
-      return CommentMode.APPROVAL_REQUIRED;
-    }
-
-    default: {
-      return CommentMode.DISABLED;
-    }
-  }
-};
+): TenantCommentMode | undefined =>
+  findEnumValue(TENANT_COMMENT_MODE_ENUM, mode);
 
 const getTenantCommentSettingsForSession = async (
   tenantId: string,
@@ -195,7 +164,7 @@ export const updateTenantCommentSettings = async (
     const response = await apiClient.tenantSettings.updateTenantCommentSettings(
       {
         autoHideReportThreshold: input.autoHideReportThreshold,
-        commentMode: toCommentModeEnum(input.commentMode),
+        commentMode: TENANT_COMMENT_MODE_ENUM[input.commentMode],
         tenant: { tenantId: normalizedTenantId },
       },
       withSessionHeaders(sessionId)

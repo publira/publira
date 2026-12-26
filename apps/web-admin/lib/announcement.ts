@@ -19,12 +19,14 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import type {
   AnnouncementAudienceCondition,
   AnnouncementDeliveryValue,
   AnnouncementItem,
+  AnnouncementSubscriptionStateValue,
   AnnouncementTranslationInput,
   ListAnnouncementsResult,
 } from "../app/[tenant_id]/[locale]/(protected)/announcements/announcement-types";
@@ -49,17 +51,17 @@ const mapErrorMessage = (
   locale: Locale
 ): string => rpcErrorMessage(cause, fallback, { locale });
 
-/** The API answers no unspecified delivery, and reads one in a request as preferred. */
-const deliveryValues: Record<AnnouncementDelivery, AnnouncementDeliveryValue> =
-  {
-    [AnnouncementDelivery.UNSPECIFIED]: "preferred",
-    [AnnouncementDelivery.PREFERRED]: "preferred",
-    [AnnouncementDelivery.EVERYONE]: "everyone",
-  };
-
-const deliveryEnums: Record<AnnouncementDeliveryValue, AnnouncementDelivery> = {
+const DELIVERY_ENUM: Record<AnnouncementDeliveryValue, AnnouncementDelivery> = {
   everyone: AnnouncementDelivery.EVERYONE,
   preferred: AnnouncementDelivery.PREFERRED,
+};
+
+const SUBSCRIPTION_STATE_ENUM: Record<
+  AnnouncementSubscriptionStateValue,
+  SubscriptionState
+> = {
+  active: SubscriptionState.ACTIVE,
+  ended: SubscriptionState.ENDED,
 };
 
 /**
@@ -99,9 +101,8 @@ const mapAudience = (
         conditions.push({
           planId: condition.value.planId,
           state:
-            condition.value.state === SubscriptionState.ENDED
-              ? "ended"
-              : "active",
+            findEnumValue(SUBSCRIPTION_STATE_ENUM, condition.value.state) ??
+            "active",
           type: "subscription",
         });
         break;
@@ -199,10 +200,7 @@ const toAudienceRequest = (
               case: "subscription",
               value: {
                 planId: condition.planId,
-                state:
-                  condition.state === "ended"
-                    ? SubscriptionState.ENDED
-                    : SubscriptionState.ACTIVE,
+                state: SUBSCRIPTION_STATE_ENUM[condition.state],
               },
             },
           };
@@ -293,7 +291,8 @@ const mapAnnouncement = (item: RawAnnouncement): AnnouncementItem => {
     deliverAt: item.deliverAt ?? "",
     deliveredAt: item.deliveredAt ?? "",
     deliveredCount: item.deliveredCount ?? 0n,
-    delivery: deliveryValues[item.delivery] ?? "preferred",
+    // The API reads an unspecified delivery in a request as preferred.
+    delivery: findEnumValue(DELIVERY_ENUM, item.delivery) ?? "preferred",
     id: item.id,
     linkUrl: item.linkUrl,
     openedCount: item.openedCount ?? 0n,
@@ -504,7 +503,7 @@ export type AnnouncementWriteResult =
 const announcementRequest = (input: AnnouncementInput) => ({
   audience: toAudienceRequest(input.audience),
   deliverAt: input.deliverAt,
-  delivery: deliveryEnums[input.delivery],
+  delivery: DELIVERY_ENUM[input.delivery],
   linkUrl: input.linkUrl,
   pinned: input.pinned,
   pinnedUntil: input.pinnedUntil,

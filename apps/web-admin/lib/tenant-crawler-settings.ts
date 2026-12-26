@@ -19,6 +19,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -86,29 +87,18 @@ type RawKnownCrawler = Pick<
   "operator" | "purpose" | "userAgent"
 >;
 
-const toCrawlerPurpose = (purpose: RpcCrawlerPurpose): CrawlerPurpose => {
-  switch (purpose) {
-    case RpcCrawlerPurpose.AI_TRAINING: {
-      return "ai_training";
-    }
-
-    case RpcCrawlerPurpose.AI_ASSISTANT: {
-      return "ai_assistant";
-    }
-
-    case RpcCrawlerPurpose.IMAGE_SEARCH: {
-      return "image_search";
-    }
-
-    default: {
-      return "other";
-    }
-  }
+const CRAWLER_PURPOSE_ENUM: Record<
+  Exclude<CrawlerPurpose, "other">,
+  RpcCrawlerPurpose
+> = {
+  ai_assistant: RpcCrawlerPurpose.AI_ASSISTANT,
+  ai_training: RpcCrawlerPurpose.AI_TRAINING,
+  image_search: RpcCrawlerPurpose.IMAGE_SEARCH,
 };
 
 const toKnownCrawler = (crawler: RawKnownCrawler): KnownCrawler => ({
   operator: crawler.operator ?? "",
-  purpose: toCrawlerPurpose(crawler.purpose),
+  purpose: findEnumValue(CRAWLER_PURPOSE_ENUM, crawler.purpose) ?? "other",
   userAgent: crawler.userAgent ?? "",
 });
 

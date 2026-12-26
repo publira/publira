@@ -23,6 +23,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -144,18 +145,6 @@ const targetKinds: Record<
   volume: PromotionCodeTargetKind.VOLUME,
 };
 
-const targetKindValues: Partial<
-  Record<
-    PromotionCodeTargetKind,
-    Exclude<PromotionCodeTargetKindValue, "catalog">
-  >
-> = {
-  [PromotionCodeTargetKind.EPISODE]: "episode",
-  [PromotionCodeTargetKind.LABEL]: "label",
-  [PromotionCodeTargetKind.SERIES]: "series",
-  [PromotionCodeTargetKind.VOLUME]: "volume",
-};
-
 /** The generated `PromotionCode` fields {@link mapPromotionCode} reads. */
 type RawPromotionCode = Pick<
   PromotionCode,
@@ -174,9 +163,9 @@ type RawPromotionCode = Pick<
 >;
 
 const mapTarget = (code: RawPromotionCode): PromotionCodeTarget => {
-  const kind = targetKindValues[code.targetKind];
+  const kind = findEnumValue(targetKinds, code.targetKind);
 
-  return kind
+  return kind && kind !== "catalog"
     ? { kind, id: code.targetId, title: code.targetTitle }
     : { kind: "catalog" };
 };

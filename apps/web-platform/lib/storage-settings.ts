@@ -4,6 +4,10 @@ import {
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
+import {
+  PlatformStorageBackend,
+  PlatformStorageOperation,
+} from "@publira/api-client/platform/storage";
 import type {
   PlatformStorageCheck,
   PlatformStorageSettings as RawPlatformStorageSettingsMessage,
@@ -14,6 +18,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
@@ -103,18 +108,18 @@ type RawPlatformStorageSettings = Pick<
   | "revision"
 >;
 
-/**
- * The generated enum numbers `PlatformStorageBackend`. Zero is what a server
- * answers with no configuration saved, and what a client that predates the
- * choice sends; both read as S3.
- */
-const backendNumbers = {
-  gcs: 2,
-  s3: 1,
-} as const satisfies Record<StorageBackend, number>;
+const STORAGE_BACKEND_ENUM: Record<StorageBackend, PlatformStorageBackend> = {
+  gcs: PlatformStorageBackend.GCS,
+  s3: PlatformStorageBackend.S3,
+};
 
-const toBackend = (value: number | undefined): StorageBackend =>
-  value === backendNumbers.gcs ? "gcs" : "s3";
+/**
+ * Unspecified is what a server answers with no configuration saved, and what a
+ * client that predates the choice sends; both read as S3.
+ */
+const toBackend = (
+  backend: PlatformStorageBackend | undefined
+): StorageBackend => findEnumValue(STORAGE_BACKEND_ENUM, backend) ?? "s3";
 
 export const toPlatformStorageSettings = (
   settings?: RawPlatformStorageSettings
@@ -133,7 +138,7 @@ export const toPlatformStorageSettings = (
 
 const toRequest = (input: PlatformStorageInput) => ({
   ...input,
-  backend: backendNumbers[input.backend],
+  backend: STORAGE_BACKEND_ENUM[input.backend],
 });
 
 /**
@@ -205,11 +210,13 @@ export const storageTestFailureMessage = async (
   }
 };
 
-/**
- * The generated enum numbers `PlatformStorageOperation`, listed in the order
- * the server performs them.
- */
-const storageOperations = [1, 2, 3, 4] as const;
+/** In the order the server performs them. */
+const storageOperations = [
+  PlatformStorageOperation.PUT_OBJECT,
+  PlatformStorageOperation.GET_OBJECT,
+  PlatformStorageOperation.LIST_OBJECTS,
+  PlatformStorageOperation.DELETE_OBJECT,
+] as const;
 
 const toCheckResults = async (
   checks: Pick<PlatformStorageCheck, "operation" | "reason" | "succeeded">[],
@@ -218,33 +225,24 @@ const toCheckResults = async (
 ): Promise<PlatformStorageCheckResult[]> => {
   const t = await getMessagesFor(locale);
 
-  const operationLabel = (operation: (typeof storageOperations)[number]) => {
-    switch (operation) {
-      case 1: {
-        return t("platform.storage.test.operations.put_object");
-      }
-
-      case 2: {
-        return t("platform.storage.test.operations.get_object");
-      }
-
-      case 3: {
-        return t("platform.storage.test.operations.list_objects");
-      }
-
-      case 4: {
-        return t("platform.storage.test.operations.delete_object");
-      }
-
-      default: {
-        return String(operation);
-      }
-    }
+  const operationLabels: Record<(typeof storageOperations)[number], string> = {
+    [PlatformStorageOperation.PUT_OBJECT]: t(
+      "platform.storage.test.operations.put_object"
+    ),
+    [PlatformStorageOperation.GET_OBJECT]: t(
+      "platform.storage.test.operations.get_object"
+    ),
+    [PlatformStorageOperation.LIST_OBJECTS]: t(
+      "platform.storage.test.operations.list_objects"
+    ),
+    [PlatformStorageOperation.DELETE_OBJECT]: t(
+      "platform.storage.test.operations.delete_object"
+    ),
   };
 
   return await Promise.all(
     storageOperations.map(async (operation) => {
-      const label = operationLabel(operation);
+      const label = operationLabels[operation];
 
       const check = checks.find(
         (candidate) => candidate.operation === operation

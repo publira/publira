@@ -20,6 +20,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -94,15 +95,12 @@ const SCOPE_ENUM: Record<SubscriptionPlanScopeValue, SubscriptionPlanScope> = {
   series: SubscriptionPlanScope.SERIES,
 };
 
-const INTERVAL_VALUES = new Map<
-  SubscriptionInterval,
-  SubscriptionIntervalValue
->([
-  [SubscriptionInterval.DAY, "day"],
-  [SubscriptionInterval.WEEK, "week"],
-  [SubscriptionInterval.MONTH, "month"],
-  [SubscriptionInterval.YEAR, "year"],
-]);
+const INTERVAL_ENUM: Record<SubscriptionIntervalValue, SubscriptionInterval> = {
+  day: SubscriptionInterval.DAY,
+  month: SubscriptionInterval.MONTH,
+  week: SubscriptionInterval.WEEK,
+  year: SubscriptionInterval.YEAR,
+};
 
 /**
  * A read never answers the unspecified scope, so one that does — a response
@@ -111,17 +109,7 @@ const INTERVAL_VALUES = new Map<
  */
 const toScopeValue = (
   scope: SubscriptionPlanScope | undefined
-): SubscriptionPlanScopeValue => {
-  if (scope === SubscriptionPlanScope.LABEL) {
-    return "label";
-  }
-
-  if (scope === SubscriptionPlanScope.SERIES) {
-    return "series";
-  }
-
-  return "all";
-};
+): SubscriptionPlanScopeValue => findEnumValue(SCOPE_ENUM, scope) ?? "all";
 
 /** The generated `AdminSubscriptionPlan` fields {@link mapSubscriptionPlan} reads. */
 type RawSubscriptionPlan = Pick<
@@ -152,7 +140,7 @@ export const mapSubscriptionPlan = (
   description: plan.description ?? "",
   googlePlayProductId: plan.googlePlayProductId ?? "",
   id: plan.id ?? "",
-  interval: INTERVAL_VALUES.get(plan.interval) ?? "",
+  interval: findEnumValue(INTERVAL_ENUM, plan.interval) ?? "",
   intervalCount: plan.intervalCount ?? 0,
   labelIds: plan.labelIds ?? [],
   name: plan.name ?? "",

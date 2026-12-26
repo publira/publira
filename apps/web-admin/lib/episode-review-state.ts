@@ -1,11 +1,5 @@
-export const EPISODE_REVIEW_STATES = [
-  "approved",
-  "in_review",
-  "returned",
-] as const;
-
 /** Where an episode stands in review, as the console names it. */
-export type EpisodeReviewStateValue = (typeof EPISODE_REVIEW_STATES)[number];
+export type EpisodeReviewStateValue = "approved" | "in_review" | "returned";
 
 interface ReviewedEpisode {
   reviewState: "" | EpisodeReviewStateValue;

@@ -107,6 +107,10 @@
       "types": "./dist/secret-update.d.mts",
       "default": "./dist/secret-update.mjs"
     },
+    "./enum-table": {
+      "types": "./dist/enum-table.d.mts",
+      "default": "./dist/enum-table.mjs"
+    },
     "./field-errors": {
       "types": "./dist/field-errors.d.mts",
       "default": "./dist/field-errors.mjs"

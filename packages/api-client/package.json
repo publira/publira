@@ -151,9 +151,17 @@
       "types": "./dist/platform/client.d.mts",
       "default": "./dist/platform/client.mjs"
     },
+    "./platform/search": {
+      "types": "./dist/platform/search.d.mts",
+      "default": "./dist/platform/search.mjs"
+    },
     "./platform/settings": {
       "types": "./dist/platform/settings.d.mts",
       "default": "./dist/platform/settings.mjs"
+    },
+    "./platform/storage": {
+      "types": "./dist/platform/storage.d.mts",
+      "default": "./dist/platform/storage.mjs"
     },
     "./platform/types": {
       "types": "./dist/platform/types.d.mts",

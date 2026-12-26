@@ -16,6 +16,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -75,6 +76,15 @@ export const tenantReaderIconPolicyCacheTag = (tenantId: string): string =>
 export const tenantReaderIconPresetsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "reader-icon-presets");
 
+const READER_ICON_POLICY_ENUM: Record<
+  TenantReaderIconPolicy,
+  ReaderIconPolicy
+> = {
+  disabled: ReaderIconPolicy.DISABLED,
+  preset: ReaderIconPolicy.PRESET,
+  upload: ReaderIconPolicy.UPLOAD,
+};
+
 /**
  * `READER_ICON_POLICY_UNSPECIFIED` names no policy, so it resolves to nothing
  * rather than to `upload`: the API never answers it for a stored choice, and
@@ -83,43 +93,8 @@ export const tenantReaderIconPresetsCacheTag = (tenantId: string): string =>
  */
 const toTenantReaderIconPolicy = (
   policy: ReaderIconPolicy | undefined
-): TenantReaderIconPolicy | undefined => {
-  switch (policy) {
-    case ReaderIconPolicy.UPLOAD: {
-      return "upload";
-    }
-
-    case ReaderIconPolicy.PRESET: {
-      return "preset";
-    }
-
-    case ReaderIconPolicy.DISABLED: {
-      return "disabled";
-    }
-
-    default: {
-      return undefined;
-    }
-  }
-};
-
-const toReaderIconPolicyEnum = (
-  policy: TenantReaderIconPolicy
-): ReaderIconPolicy => {
-  switch (policy) {
-    case "preset": {
-      return ReaderIconPolicy.PRESET;
-    }
-
-    case "disabled": {
-      return ReaderIconPolicy.DISABLED;
-    }
-
-    default: {
-      return ReaderIconPolicy.UPLOAD;
-    }
-  }
-};
+): TenantReaderIconPolicy | undefined =>
+  findEnumValue(READER_ICON_POLICY_ENUM, policy);
 
 /** The generated `ReaderIconPreset` fields {@link toReaderIconPresetItem} reads. */
 type RawReaderIconPreset = Pick<ReaderIconPreset, "id" | "variants">;
@@ -279,7 +254,7 @@ export const updateTenantReaderIconPolicy = async (
     const response =
       await apiClient.tenantSettings.updateTenantReaderIconPolicy(
         {
-          policy: toReaderIconPolicyEnum(input.policy),
+          policy: READER_ICON_POLICY_ENUM[input.policy],
           tenant: { tenantId: normalizedTenantId },
         },
         withSessionHeaders(sessionId)

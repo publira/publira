@@ -22,6 +22,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -181,9 +182,8 @@ const toTenantStorePaymentSettings = (settings?: {
   googlePlay?: RawGooglePlay;
 }): TenantStorePaymentSettings => ({
   appPurchaseRoute:
-    settings?.appPurchaseRoute === AppPurchaseRoute.STORE
-      ? "store"
-      : "external_checkout",
+    findEnumValue(APP_PURCHASE_ROUTE_ENUM, settings?.appPurchaseRoute) ??
+    "external_checkout",
   appStore: toAppStore(settings?.appStore),
   googlePlay: toGooglePlay(settings?.googlePlay),
 });
