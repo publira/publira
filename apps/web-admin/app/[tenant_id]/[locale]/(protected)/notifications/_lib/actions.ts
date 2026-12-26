@@ -8,6 +8,7 @@ import { z } from "zod";
 import { getActionLocale } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
+import { requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import {
   markAllNotificationsAsRead,
@@ -18,7 +19,7 @@ import {
 const tenantIdSchema = z.string().trim().min(1);
 
 const markOneSchema = z.object({
-  notificationId: z.string().trim().pipe(z.uuid()),
+  notificationId: requiredRecordId(),
   tenantId: tenantIdSchema,
 });
 

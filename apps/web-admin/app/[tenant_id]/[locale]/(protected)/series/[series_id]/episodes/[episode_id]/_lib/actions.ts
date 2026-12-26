@@ -56,10 +56,9 @@ import {
   submitEpisodeForReview,
 } from "#lib/episode-review";
 import {
-  creditShareBpsSchema,
+  creatorCreditListFormSchema,
   flagOneFormSchema,
-  isFormText,
-  jsonStringArrayFormSchema,
+  jsonRecordIdArrayFormSchema,
   nonNegativeIntFormSchema,
   optionalCropRectFormSchema,
   optionalTrimmedString,
@@ -176,29 +175,9 @@ const creditsFormSchema = async (locale: Locale) => {
     getMessagesFor(locale),
   ]);
 
-  const message = t("admin.series.episodes.validation.creator_credits_invalid");
-
   return base.extend({
-    creatorCredits: z.preprocess(
-      (value) => {
-        if (!isFormText(value) || value.trim() === "") {
-          return [];
-        }
-
-        try {
-          return JSON.parse(value);
-        } catch {
-          return null;
-        }
-      },
-      z.array(
-        z.object({
-          creatorId: requiredRecordId(message),
-          roleId: requiredRecordId(message),
-          shareBps: creditShareBpsSchema(message),
-        }),
-        { error: message }
-      )
+    creatorCredits: creatorCreditListFormSchema(
+      t("admin.series.episodes.validation.creator_credits_invalid")
     ),
   });
 };
@@ -213,7 +192,7 @@ const reorderImagesSchema = async (locale: Locale) => {
     episodePublicId: requiredPublicId(
       t("admin.series.episodes.validation.sort_data_missing")
     ),
-    orderedImageIds: jsonStringArrayFormSchema,
+    orderedImageIds: jsonRecordIdArrayFormSchema,
     seriesPublicId: requiredPublicId(
       t("admin.series.episodes.validation.sort_data_missing")
     ),
@@ -1362,11 +1341,10 @@ export const reorderEpisodeImagesAction = async (
   );
 
   if (!parsed.success) {
+    // A malformed image ID carries zod's own English message, and every other
+    // field answers with this one.
     return {
-      message: toFormErrorMessage(parsed.error, {
-        fallback: t("admin.series.episodes.validation.sort_data_missing"),
-        locale,
-      }),
+      message: t("admin.series.episodes.validation.sort_data_missing"),
       ok: false,
     };
   }
@@ -1677,7 +1655,7 @@ export const deleteEpisodeCampaignPriceAction = async (
 };
 
 const renewPreviewUrlsSchema = z.object({
-  episodeId: z.guid(),
+  episodeId: requiredRecordId(),
   tenantId: z.string().trim().min(1),
 });
 

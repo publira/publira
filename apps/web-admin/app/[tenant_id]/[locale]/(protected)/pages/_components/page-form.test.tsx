@@ -172,7 +172,7 @@ it("shows any other failure under the fields", async () => {
   expect(slugInput()?.hasAttribute("aria-invalid")).toBe(false);
 });
 
-it("posts whether the page is shown in the footer either way", async () => {
+it("leaves Show in footer out of the submission until it is ticked", async () => {
   const create =
     vi.fn<(state: PageFormState, formData: FormData) => Promise<PageFormState>>(
       action
@@ -190,7 +190,7 @@ it("posts whether the page is shown in the footer either way", async () => {
 
   expect(formData.get("tenant_id")).toBe("TENANT001");
   expect(formData.get("title")).toBe("Help");
-  expect(formData.get("display_in_footer")).toBe("false");
+  expect(formData.has("display_in_footer")).toBe(false);
 });
 
 const submittedControls = () => [

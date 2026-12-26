@@ -11,6 +11,7 @@ import { MAX_CREDIT_SHARE_BPS } from "./credit-share";
 import type { CropRect } from "./crop-rect";
 import { isCropRectField, parseCropRect } from "./crop-rect";
 import { MAX_INT32 } from "./int32";
+import type { SeriesCreatorCredit } from "./series";
 
 /**
  * Signed decimal integers only. `Number()` alone would also accept `0x10`,
@@ -48,7 +49,9 @@ export const requiredTrimmedString = (
  * `guid` checks the shape only: the API accepts any UUID, and seeded IDs are
  * not RFC-versioned.
  */
-export const requiredRecordId = (message: string): z.ZodType<string, unknown> =>
+export const requiredRecordId = (
+  message?: string
+): z.ZodType<string, unknown> =>
   z
     .string({ error: message })
     .trim()
@@ -321,12 +324,48 @@ export const jsonRecordIdArrayFormSchema = jsonStringArrayFormSchema.pipe(
  * missing share read as 0 would stop paying the person without anyone
  * choosing to.
  */
-export const creditShareBpsSchema = (message: string) =>
+const creditShareBpsSchema = (message: string) =>
   z
     .number({ error: message })
     .int(message)
     .min(0, message)
     .max(MAX_CREDIT_SHARE_BPS, message);
+
+/**
+ * The credit list, as the form posts it: one hidden JSON field holding the
+ * whole list. The pair of ids is the identity of a credit, and two repeated
+ * fields would arrive as two lists to zip back together — an entry missing from
+ * either one would shift every credit after it onto somebody else's role.
+ *
+ * A payload that is not that list fails the save rather than being compacted
+ * into the part that parsed, because the request replaces every credit the
+ * series or the episode holds: dropping a row here would un-credit the person
+ * in it.
+ */
+export const creatorCreditListFormSchema = (
+  message: string
+): z.ZodType<SeriesCreatorCredit[], unknown> =>
+  z.preprocess(
+    (value) => {
+      if (!isFormText(value) || value.trim() === "") {
+        return [];
+      }
+
+      try {
+        return JSON.parse(value);
+      } catch {
+        return null;
+      }
+    },
+    z.array(
+      z.object({
+        creatorId: requiredRecordId(message),
+        roleId: requiredRecordId(message),
+        shareBps: creditShareBpsSchema(message),
+      }),
+      { error: message }
+    )
+  );
 
 /** A scheme an absolute URL field may take. */
 export type UrlScheme = "http" | "https";

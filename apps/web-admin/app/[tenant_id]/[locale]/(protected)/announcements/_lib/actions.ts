@@ -26,9 +26,12 @@ import type {
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
+  boundedIntFormSchema,
   isFormText,
+  optionalRecordId,
   optionalSiteLinkFormSchema,
   optionalTrimmedString,
+  requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
 import { getAdminLocale } from "#lib/locale";
@@ -153,23 +156,14 @@ const translationsSchema = (t: AdminMessageAccessor) =>
  * offers the locale, is the API's to answer.
  */
 const audienceConditionsSchema = (t: AdminMessageAccessor) => {
-  const seriesId = z
-    .string()
-    .trim()
-    .min(1, t("admin.announcements.validation.audience_series_required"))
-    .max(64);
+  const seriesId = requiredRecordId(
+    t("admin.announcements.validation.audience_series_required")
+  );
 
-  const days = z.coerce
-    .number(t("admin.announcements.validation.audience_days_range"))
-    .int(t("admin.announcements.validation.audience_days_range"))
-    .min(
-      AUDIENCE_DAYS_MIN,
-      t("admin.announcements.validation.audience_days_range")
-    )
-    .max(
-      AUDIENCE_DAYS_MAX,
-      t("admin.announcements.validation.audience_days_range")
-    );
+  const days = boundedIntFormSchema(
+    t("admin.announcements.validation.audience_days_range"),
+    { max: AUDIENCE_DAYS_MAX, min: AUDIENCE_DAYS_MIN }
+  );
 
   return z
     .array(
@@ -179,7 +173,7 @@ const audienceConditionsSchema = (t: AdminMessageAccessor) => {
           z.object({ seriesId, type: z.literal("follows_series") }),
           z.object({ seriesId, type: z.literal("bought_series_episode") }),
           z.object({
-            planId: z.string().trim().max(64),
+            planId: optionalRecordId(t("errors.validation")),
             state: z.enum(["active", "ended"]),
             type: z.literal("subscription"),
           }),
@@ -579,65 +573,13 @@ export const createAnnouncementAction = async (
   );
 };
 
-const announcementIdSchema = z.string().trim().pipe(z.uuid());
-
-/**
- * Save a scheduled announcement over what it held. An empty delivery time
- * delivers it now, the way a create with none does.
- */
-export const updateAnnouncementAction = async (
-  _prevState: CreateAnnouncementActionState,
-  formData: FormData
-): Promise<CreateAnnouncementActionState> => {
-  await assertSameOrigin();
-  const parsed = await parseAnnouncementForm(formData);
-
-  if (!parsed.ok) {
-    return parsed.state;
-  }
-
-  // Written by the page rather than typed, so a failure here is a bug in the
-  // page and gets the shared validation wording.
-  const announcementId = announcementIdSchema.safeParse(
-    formData.get("announcement_id")
-  );
-
-  if (!announcementId.success) {
-    return {
-      message: toFormErrorMessage(announcementId.error, {
-        locale: parsed.locale,
-      }),
-      ok: false,
-    };
-  }
-
-  const result = await withAdminSessionReauth(() =>
-    updateAnnouncement(
-      { ...parsed.input, announcementId: announcementId.data },
-      parsed.locale
-    )
-  );
-
-  if (!result.ok) {
-    return {
-      message: result.message,
-      ok: false,
-    };
-  }
-
-  updateTag(announcementsCacheTag(parsed.input.tenantId));
-  redirect(
-    `/announcements?${parsed.input.deliverAt ? "updated" : "delivered"}=1`
-  );
-};
-
 const announcementRowFormSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
     // Both fields are written by the page rather than typed, so a failure here
     // is a bug in the page and gets the shared validation wording.
-    announcementId: announcementIdSchema,
+    announcementId: requiredRecordId(t("errors.validation")),
     tenantId: requiredTrimmedString(
       t("admin.announcements.validation.tenant_missing")
     ),
@@ -657,6 +599,50 @@ const parseAnnouncementRowForm = async (formData: FormData) => {
       })
     ),
   };
+};
+
+/**
+ * Save a scheduled announcement over what it held. An empty delivery time
+ * delivers it now, the way a create with none does.
+ */
+export const updateAnnouncementAction = async (
+  _prevState: CreateAnnouncementActionState,
+  formData: FormData
+): Promise<CreateAnnouncementActionState> => {
+  await assertSameOrigin();
+  const parsed = await parseAnnouncementForm(formData);
+
+  if (!parsed.ok) {
+    return parsed.state;
+  }
+
+  const { locale, parsed: row } = await parseAnnouncementRowForm(formData);
+
+  if (!row.success) {
+    return {
+      message: toFormErrorMessage(row.error, { locale }),
+      ok: false,
+    };
+  }
+
+  const result = await withAdminSessionReauth(() =>
+    updateAnnouncement(
+      { ...parsed.input, announcementId: row.data.announcementId },
+      locale
+    )
+  );
+
+  if (!result.ok) {
+    return {
+      message: result.message,
+      ok: false,
+    };
+  }
+
+  updateTag(announcementsCacheTag(parsed.input.tenantId));
+  redirect(
+    `/announcements?${parsed.input.deliverAt ? "updated" : "delivered"}=1`
+  );
 };
 
 /** Delete a scheduled announcement, and go back to the list it is gone from. */

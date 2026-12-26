@@ -98,7 +98,9 @@ vi.mock("#lib/tenant-locales", () => ({
 }));
 
 const TENANT_ID = "TENANT001";
-const PAGE_ID = "PAGE001";
+const PAGE_ID = "018f0e6a-9000-7000-8000-000000000001";
+const VERSION_ID = "018f0e6a-9100-7000-8000-000000000001";
+const NEXT_VERSION_ID = "018f0e6a-9100-7000-8000-000000000002";
 
 const saveForm = (values: {
   contentMarkdown: string;
@@ -116,16 +118,15 @@ const saveForm = (values: {
   data.set("content_markdown", values.contentMarkdown);
   data.set("initial_content_markdown", values.initialContentMarkdown);
 
-  if (values.displayInFooter !== undefined) {
-    data.set("display_in_footer", String(values.displayInFooter));
+  // An unchecked box posts nothing.
+  if (values.displayInFooter) {
+    data.set("display_in_footer", "on");
   }
 
-  if (values.initialDisplayInFooter !== undefined) {
-    data.set(
-      "initial_display_in_footer",
-      String(values.initialDisplayInFooter)
-    );
-  }
+  data.set(
+    "initial_display_in_footer",
+    values.initialDisplayInFooter ? "1" : "0"
+  );
 
   return data;
 };
@@ -156,7 +157,7 @@ describe("savePageAction", () => {
     mockUpdatePage.mockResolvedValue({ ok: true, page: { id: PAGE_ID } });
     mockCreatePageVersion.mockResolvedValue({
       ok: true,
-      version: { id: "VERSION002" },
+      version: { id: NEXT_VERSION_ID },
     });
   });
 
@@ -432,7 +433,7 @@ describe("createPageAction's first version", () => {
     });
     mockCreatePageVersion.mockResolvedValue({
       ok: true,
-      version: { id: "VERSION001" },
+      version: { id: VERSION_ID },
     });
   });
 
@@ -481,7 +482,7 @@ describe("publishVersionAction", () => {
     vi.resetModules();
     mockPublishPageVersion.mockResolvedValue({
       ok: true,
-      version: { id: "VERSION002" },
+      version: { id: NEXT_VERSION_ID },
     });
   });
 
@@ -489,7 +490,7 @@ describe("publishVersionAction", () => {
     const data = new FormData();
     data.set("tenant_id", TENANT_ID);
     data.set("page_id", PAGE_ID);
-    data.set("version_id", "VERSION002");
+    data.set("version_id", NEXT_VERSION_ID);
     data.set("translation_locale", "en");
 
     const { publishVersionAction } = await import("./actions");
@@ -501,7 +502,7 @@ describe("publishVersionAction", () => {
         requireAgreement: false,
         tenantId: TENANT_ID,
         translationLocale: "en",
-        versionId: "VERSION002",
+        versionId: NEXT_VERSION_ID,
       },
       "en"
     );
@@ -521,7 +522,7 @@ const publishForm = (requireAgreement: string): FormData => {
   const data = new FormData();
   data.set("tenant_id", TENANT_ID);
   data.set("page_id", PAGE_ID);
-  data.set("version_id", "VERSION002");
+  data.set("version_id", NEXT_VERSION_ID);
   data.set("translation_locale", "en");
   data.set("require_agreement", requireAgreement);
 
@@ -534,13 +535,13 @@ describe("publishVersionAction on the terms of service or privacy policy", () =>
     vi.resetModules();
     mockPublishPageVersion.mockResolvedValue({
       ok: true,
-      version: { id: "VERSION002" },
+      version: { id: NEXT_VERSION_ID },
     });
   });
 
   it("asks readers to agree again when the publisher chose to", async () => {
     const { publishVersionAction } = await import("./actions");
-    await publishVersionAction(null, publishForm("true"));
+    await publishVersionAction(null, publishForm("1"));
 
     expect(mockPublishPageVersion).toHaveBeenCalledWith(
       expect.objectContaining({ requireAgreement: true }),
@@ -550,7 +551,7 @@ describe("publishVersionAction on the terms of service or privacy policy", () =>
 
   it("publishes a correction when the publisher chose not to ask", async () => {
     const { publishVersionAction } = await import("./actions");
-    await publishVersionAction(null, publishForm("false"));
+    await publishVersionAction(null, publishForm("0"));
 
     expect(mockPublishPageVersion).toHaveBeenCalledWith(
       expect.objectContaining({ requireAgreement: false }),
@@ -570,7 +571,7 @@ const versionForm = (
     page_id: PAGE_ID,
     tenant_id: TENANT_ID,
     translation_locale: "en",
-    version_id: "VERSION002",
+    version_id: NEXT_VERSION_ID,
     ...overrides,
   };
 
@@ -737,7 +738,7 @@ describe("rollbackVersionAction", () => {
         pageId: PAGE_ID,
         tenantId: TENANT_ID,
         translationLocale: "en",
-        versionId: "VERSION002",
+        versionId: NEXT_VERSION_ID,
       },
       "en"
     );
@@ -824,7 +825,7 @@ describe("readPageVersionAction", () => {
     pageId: PAGE_ID,
     tenantId: TENANT_ID,
     translationLocale: "en",
-    versionId: "VERSION001",
+    versionId: VERSION_ID,
   };
 
   beforeEach(() => {
@@ -835,7 +836,7 @@ describe("readPageVersionAction", () => {
   it("answers with the body of the version, read in the translation shown", async () => {
     mockGetPageVersion.mockResolvedValueOnce({
       ok: true,
-      version: { contentMarkdown: "# Privacy\n", id: "VERSION001" },
+      version: { contentMarkdown: "# Privacy\n", id: VERSION_ID },
     });
 
     const { readPageVersionAction } = await import("./actions");
@@ -895,7 +896,7 @@ describe("readPageVersionAction", () => {
   it("words the answer in the language resolved for the tenant", async () => {
     mockGetPageVersion.mockResolvedValueOnce({
       ok: true,
-      version: { contentMarkdown: "# Privacy\n", id: "VERSION001" },
+      version: { contentMarkdown: "# Privacy\n", id: VERSION_ID },
     });
 
     const { readPageVersionAction } = await import("./actions");
@@ -1355,4 +1356,146 @@ describe("a write the request may not make", () => {
       expectNothingSent();
     }
   );
+});
+
+/** `data` with the id it carries under `name` replaced by one that is not. */
+const withMalformedId = (data: FormData, name: string): FormData => {
+  data.set(name, "not-an-id");
+
+  return data;
+};
+
+describe("an id that is not a record id", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  const malformedPage = {
+    message: "The page ID to update is missing.",
+    ok: false,
+  };
+
+  const malformedVersion = { message: "The version ID is missing.", ok: false };
+
+  it.each([
+    [
+      "savePageAction's page",
+      malformedPage,
+      async (actions: typeof import("./actions")) =>
+        await actions.savePageAction(
+          null,
+          withMalformedId(
+            saveForm({ ...unchanged, title: "Privacy notice" }),
+            "page_id"
+          )
+        ),
+    ],
+    [
+      "publishVersionAction's page",
+      malformedPage,
+      async (actions: typeof import("./actions")) =>
+        await actions.publishVersionAction(
+          null,
+          withMalformedId(versionForm(), "page_id")
+        ),
+    ],
+    [
+      "publishVersionAction's version",
+      malformedVersion,
+      async (actions: typeof import("./actions")) =>
+        await actions.publishVersionAction(
+          null,
+          withMalformedId(versionForm(), "version_id")
+        ),
+    ],
+    [
+      "unpublishPageAction's page",
+      malformedPage,
+      async (actions: typeof import("./actions")) =>
+        await actions.unpublishPageAction(
+          null,
+          withMalformedId(versionForm(), "page_id")
+        ),
+    ],
+    [
+      "rollbackVersionAction's page",
+      malformedPage,
+      async (actions: typeof import("./actions")) =>
+        await actions.rollbackVersionAction(
+          null,
+          withMalformedId(versionForm(), "page_id")
+        ),
+    ],
+    [
+      "rollbackVersionAction's version",
+      malformedVersion,
+      async (actions: typeof import("./actions")) =>
+        await actions.rollbackVersionAction(
+          null,
+          withMalformedId(versionForm(), "version_id")
+        ),
+    ],
+    [
+      "readPageVersionAction's page",
+      malformedPage,
+      async (actions: typeof import("./actions")) =>
+        await actions.readPageVersionAction({
+          pageId: "not-an-id",
+          tenantId: TENANT_ID,
+          translationLocale: "en",
+          versionId: VERSION_ID,
+        }),
+    ],
+    [
+      "readPageVersionAction's version",
+      malformedVersion,
+      async (actions: typeof import("./actions")) =>
+        await actions.readPageVersionAction({
+          pageId: PAGE_ID,
+          tenantId: TENANT_ID,
+          translationLocale: "en",
+          versionId: "not-an-id",
+        }),
+    ],
+    [
+      "addPageTranslationAction's page",
+      malformedPage,
+      async (actions: typeof import("./actions")) =>
+        await actions.addPageTranslationAction(
+          null,
+          withMalformedId(
+            translationForm({ title: "About us", translation_locale: "en" }),
+            "page_id"
+          )
+        ),
+    ],
+    [
+      "deletePageTranslationAction's page",
+      malformedPage,
+      async (actions: typeof import("./actions")) =>
+        await actions.deletePageTranslationAction(
+          null,
+          withMalformedId(
+            translationForm({ translation_locale: "en" }),
+            "page_id"
+          )
+        ),
+    ],
+    [
+      "deletePageAction's page",
+      malformedPage,
+      async (actions: typeof import("./actions")) =>
+        await actions.deletePageAction(
+          null,
+          withMalformedId(deleteForm("/about"), "page_id")
+        ),
+    ],
+  ] as const)("%s is refused before any request", async (_name, state, run) => {
+    await expect(run(await import("./actions"))).resolves.toEqual(state);
+
+    expectNothingSent();
+    expect(mockGetPage).not.toHaveBeenCalled();
+    expect(mockGetPageVersion).not.toHaveBeenCalled();
+  });
 });

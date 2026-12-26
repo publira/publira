@@ -60,7 +60,7 @@ const invitationSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
   return z.object({
-    invitationId: requiredTrimmedString(
+    invitationId: requiredRecordId(
       t("admin.members.validation.invitation_missing")
     ),
     tenantId: await tenantIdSchema(locale),

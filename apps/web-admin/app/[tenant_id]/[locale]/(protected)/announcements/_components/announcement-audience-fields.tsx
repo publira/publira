@@ -86,23 +86,29 @@ const toRow = (condition: AnnouncementAudienceCondition): ConditionRow => ({
   type: condition.type,
 });
 
-/** The day count a row holds, or `null` while it is not one the API takes. */
-const toDays = (value: string): number | null => {
-  const days = Number(value);
+/**
+ * A condition as the reach count sends it: a day count is the text the form
+ * posts, because the Action reads both with one schema.
+ */
+type CountedCondition =
+  | Exclude<AnnouncementAudienceCondition, { days: number }>
+  | {
+      type: Extract<AnnouncementAudienceCondition, { days: number }>["type"];
+      days: string;
+    };
 
-  return value.trim() !== "" &&
-    Number.isInteger(days) &&
-    days >= DAYS_MIN &&
-    days <= DAYS_MAX
-    ? days
-    : null;
-};
+/** Digits alone, as the Action reads a day count: `Number()` also takes `1e2`. */
+const DAYS_RE = /^\d+$/u;
+
+/** Whether the day count a row holds is one the API takes. */
+const isDayCount = (value: string): boolean =>
+  DAYS_RE.test(value) && Number(value) >= DAYS_MIN && Number(value) <= DAYS_MAX;
 
 /** The condition a row names, or `null` while one of its inputs is unfilled. */
 const toCondition = (
   row: ConditionRow,
   locales: readonly Locale[]
-): AnnouncementAudienceCondition | null => {
+): CountedCondition | null => {
   switch (row.type) {
     case "follows_series":
     case "bought_series_episode": {
@@ -119,9 +125,7 @@ const toCondition = (
 
     case "last_read_days_ago":
     case "signed_up_within_days": {
-      const days = toDays(row.days);
-
-      return days === null ? null : { days, type: row.type };
+      return isDayCount(row.days) ? { days: row.days, type: row.type } : null;
     }
 
     case "locale": {
@@ -655,7 +659,7 @@ const AudienceReach = ({
   tenantId,
 }: {
   /** The conditions to count, or `null` while one of them is unfilled. */
-  conditions: readonly AnnouncementAudienceCondition[] | null;
+  conditions: readonly CountedCondition[] | null;
   tenantId: string;
 }) => {
   // The request the count answers, so a count of conditions that have changed

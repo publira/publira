@@ -101,7 +101,7 @@ export const PagePublishForm = ({
                 <ConfirmDialog.Action
                   form={formId}
                   name="require_agreement"
-                  value="false"
+                  value="0"
                   variant="outline"
                 >
                   <Message message="admin.pages.workspace.publish_agreement.correction" />
@@ -111,7 +111,7 @@ export const PagePublishForm = ({
                 <ConfirmDialog.Action
                   form={formId}
                   name="require_agreement"
-                  value="true"
+                  value="1"
                   variant="default"
                 >
                   <Message message="admin.pages.workspace.publish_agreement.require" />

@@ -22,7 +22,7 @@ import { episodeFreeWindowsCacheTag } from "#lib/episode-free-window";
 import {
   boundedIntFormSchema,
   checkboxOnFormSchema,
-  creditShareBpsSchema,
+  creatorCreditListFormSchema,
   flagOneFormSchema,
   isFormText,
   nonNegativeIntFormSchema,
@@ -81,7 +81,6 @@ import { translationEditPath } from "#lib/translation-locales";
 
 import type {
   SeriesActionState,
-  SeriesCreatorCredit,
   SeriesDeleteActionState,
   SeriesMutationMode,
 } from "../series-types";
@@ -92,41 +91,6 @@ import type {
  * Sunday on a schedule nobody chose.
  */
 const WEEKDAY_VALUE_RE = /^[0-6]$/u;
-
-/**
- * The credit list, as the form posts it: one hidden JSON field holding the
- * whole list. The pair of ids is the identity of a credit, and two repeated
- * fields would arrive as two lists to zip back together — an entry missing from
- * either one would shift every credit after it onto somebody else's role.
- *
- * A payload that is not that list fails the save rather than being compacted
- * into the part that parsed, because the request replaces every credit the
- * series holds: dropping a row here would un-credit the person in it.
- */
-const creatorCreditListFormSchema = (
-  message: string
-): z.ZodType<SeriesCreatorCredit[], unknown> =>
-  z.preprocess(
-    (value) => {
-      if (!isFormText(value) || value.trim() === "") {
-        return [];
-      }
-
-      try {
-        return JSON.parse(value);
-      } catch {
-        return null;
-      }
-    },
-    z.array(
-      z.object({
-        creatorId: requiredRecordId(message),
-        roleId: requiredRecordId(message),
-        shareBps: creditShareBpsSchema(message),
-      }),
-      { error: message }
-    )
-  );
 
 const scheduleWeekdaysFormSchema = z
   .array(z.string())
