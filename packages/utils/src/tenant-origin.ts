@@ -1,4 +1,4 @@
-import { tenantUrlScheme } from "@publira/web-session/tenant-url-scheme";
+import { tenantUrlScheme } from "@publira/cookie-name/tenant-url-scheme";
 
 import { normalizeHost } from "./normalize-host";
 

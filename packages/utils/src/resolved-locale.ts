@@ -10,12 +10,12 @@
  * `next/headers` and reachable from a proxy.
  */
 
+import { secureCookies } from "@publira/cookie-name";
 import {
   LOCALE_COOKIE_MAX_AGE,
   RESOLVED_LOCALE_COOKIE_NAME,
 } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
-import { secureCookies } from "@publira/web-session/cookie-name";
 import type { NextRequest, NextResponse } from "next/server";
 
 /**

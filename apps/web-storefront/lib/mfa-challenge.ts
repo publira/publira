@@ -10,6 +10,11 @@
  * survives in history, in `Referer`, and in whatever a reader pastes.
  */
 
+import {
+  hostCookieDeletion,
+  hostCookieName,
+  readHostCookie,
+} from "@publira/cookie-name";
 import type { Locale } from "@publira/i18n";
 import { parseInstant } from "@publira/utils";
 import {
@@ -18,11 +23,6 @@ import {
   isSessionExpired,
   resolveAuthSecret,
 } from "@publira/web-session";
-import {
-  hostCookieDeletion,
-  hostCookieName,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 

@@ -1,7 +1,7 @@
+import { readHostCookie } from "@publira/cookie-name";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { readHostCookie } from "./cookie-name";
 import { proveSessionRejection, resolveAuthSecret } from "./index";
 
 /**

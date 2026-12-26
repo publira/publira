@@ -1,3 +1,4 @@
+import { hostCookieDeletion, readHostCookie } from "@publira/cookie-name";
 import { isLocale, negotiateInitialLocale } from "@publira/i18n";
 import {
   consoleLocalePathname,
@@ -7,10 +8,6 @@ import { isHealthProbePath } from "@publira/utils/health";
 import { RETURN_TO_HEADER_NAME } from "@publira/utils/login-path";
 import { applyResolvedLocaleCookie } from "@publira/utils/resolved-locale";
 import { applyStrictTransportSecurity } from "@publira/utils/strict-transport-security";
-import {
-  hostCookieDeletion,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
 import { isSessionRevokedRedirect } from "@publira/web-session/session-rejection";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";

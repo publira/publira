@@ -1,4 +1,4 @@
-import { secureCookies } from "@publira/web-session/cookie-name";
+import { secureCookies } from "@publira/cookie-name";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockGetCookie, mockSetCookie } = vi.hoisted(() => ({

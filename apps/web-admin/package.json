@@ -39,6 +39,7 @@
     "@publira/brand": "workspace:*",
     "@publira/comic-viewer": "catalog:",
     "@publira/comic-viewer-shell": "workspace:*",
+    "@publira/cookie-name": "workspace:*",
     "@publira/i18n": "workspace:*",
     "@publira/icons": "workspace:*",
     "@publira/intl": "catalog:",

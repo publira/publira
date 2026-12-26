@@ -7,12 +7,12 @@
 
 import { createHash } from "node:crypto";
 
+import { hostCookieName } from "@publira/cookie-name";
 import {
   decryptPayload,
   encryptPayload,
   resolveAuthSecret,
 } from "@publira/web-session";
-import { hostCookieName } from "@publira/web-session/cookie-name";
 import {
   deleteSplitCookie,
   readSplitCookie,

@@ -1,4 +1,4 @@
-import { readHostCookie } from "@publira/web-session/cookie-name";
+import { readHostCookie } from "@publira/cookie-name";
 import type { NextRequest } from "next/server";
 
 import {

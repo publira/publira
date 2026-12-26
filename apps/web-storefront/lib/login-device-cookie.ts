@@ -1,9 +1,6 @@
+import { hostCookieName, readHostCookie } from "@publira/cookie-name";
 import { loginDeviceCookie } from "@publira/web-session";
 import type { LoginDevice } from "@publira/web-session";
-import {
-  hostCookieName,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 
 export const LOGIN_DEVICE_COOKIE_NAME = hostCookieName(

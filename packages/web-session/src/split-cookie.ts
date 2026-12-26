@@ -1,5 +1,5 @@
-import { readHostCookie } from "./cookie-name";
-import type { HostCookieAttributes } from "./cookie-name";
+import { readHostCookie } from "@publira/cookie-name";
+import type { HostCookieAttributes } from "@publira/cookie-name";
 
 /** Below the 4,096 bytes a browser keeps of one cookie, its name included. */
 const PART_LENGTH = 3500;

@@ -1,3 +1,4 @@
+import { hostCookieDeletion, readHostCookie } from "@publira/cookie-name";
 import type { Locale } from "@publira/i18n";
 import { sharedMessage } from "@publira/i18n/catalog";
 import {
@@ -12,10 +13,6 @@ import {
   suspendedTenantLocale,
   suspendedTenantResponse,
 } from "@publira/utils/suspended-tenant";
-import {
-  hostCookieDeletion,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
 import { isSessionRevokedRedirect } from "@publira/web-session/session-rejection";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";

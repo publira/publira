@@ -1,9 +1,9 @@
+import { hostCookieName } from "@publira/cookie-name";
 import type { Locale } from "@publira/i18n";
 import { createLoginPaths } from "@publira/utils/login-path";
 import type { LoginPathOptions } from "@publira/utils/login-path";
 import { hasActiveSessionCookie } from "@publira/web-session";
 import type { SessionAudience } from "@publira/web-session";
-import { hostCookieName } from "@publira/web-session/cookie-name";
 
 import { splitLocalePathname, withLocalePrefix } from "./locale-path";
 

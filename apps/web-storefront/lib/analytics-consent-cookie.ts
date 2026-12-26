@@ -1,4 +1,4 @@
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import { profileCookieName } from "@publira/cookie-name";
 
 /**
  * The reader's answer on the site's consent banner, kept where the tenant asks

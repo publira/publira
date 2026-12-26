@@ -1,9 +1,9 @@
-import { sessionCookieOptions, toCookieExpires } from "@publira/web-session";
 import {
   hostCookieDeletion,
   hostCookieName,
   readHostCookie,
-} from "@publira/web-session/cookie-name";
+} from "@publira/cookie-name";
+import { sessionCookieOptions, toCookieExpires } from "@publira/web-session";
 import { cookies } from "next/headers";
 
 import { buildStepUpHeaders } from "./api-client";

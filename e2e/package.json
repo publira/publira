@@ -17,6 +17,7 @@
   "devDependencies": {
     "@next/playwright": "catalog:",
     "@playwright/test": "1.66.1",
+    "@publira/cookie-name": "workspace:*",
     "@publira/tsconfig": "workspace:*",
     "@publira/web-session": "workspace:*",
     "@types/node": "catalog:",

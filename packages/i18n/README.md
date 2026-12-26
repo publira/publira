@@ -42,7 +42,7 @@ For the apps that keep the UI locale in a cookie rather than in the URL:
 | `LOCALE_LANG_SCRIPT` | The inline `<head>` script that applies those cookies to `<html lang>` before the browser paints |
 | `PATH_LOCALE_LANG_SCRIPT` | The same for an app that keeps the locale in the path, such as `web-storefront` |
 
-Both cookie names go through `profileCookieName` from [`@publira/web-session`](../web-session), so a local development profile gets its own.
+Both cookie names go through `profileCookieName` from [`@publira/cookie-name`](../cookie-name), so a local development profile gets its own.
 
 ## Usage
 

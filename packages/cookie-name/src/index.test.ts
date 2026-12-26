@@ -7,7 +7,7 @@ import {
   profileCookieName,
   readHostCookie,
   secureCookies,
-} from "./cookie-name";
+} from "./index";
 
 const originalSuffix = process.env.PUBLIRA_COOKIE_SUFFIX;
 

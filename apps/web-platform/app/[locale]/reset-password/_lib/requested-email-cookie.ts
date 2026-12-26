@@ -1,7 +1,4 @@
-import {
-  hostCookieAttributes,
-  hostCookieName,
-} from "@publira/web-session/cookie-name";
+import { hostCookieAttributes, hostCookieName } from "@publira/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 

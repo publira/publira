@@ -1,8 +1,8 @@
 import type { Cookie, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
+import { tenantUrlScheme } from "@publira/cookie-name/tenant-url-scheme";
 import type { SessionAudience } from "@publira/web-session";
 import { encryptSessionPayload, resolveAuthSecret } from "@publira/web-session";
-import { tenantUrlScheme } from "@publira/web-session/tenant-url-scheme";
 import { SignJWT } from "jose";
 
 import { runSql } from "./db";
@@ -11,7 +11,7 @@ import { fillField, statusMessage } from "./forms";
 /**
  * Whether the apps write their cookies `Secure`: a production build does when
  * `PUBLIRA_TENANT_URL_SCHEME` is `https` (`secureCookies` in
- * `@publira/web-session/cookie-name`), and `next dev` never does. The stack
+ * `@publira/cookie-name`), and `next dev` never does. The stack
  * serves plain HTTP and runs the apps with `http`.
  */
 const secureCookies =
@@ -20,7 +20,7 @@ const secureCookies =
 /**
  * The name an app gives a cookie that carries a sign-in: `__Host-` in front
  * wherever its cookies are `Secure` (`hostCookieName` in
- * `@publira/web-session/cookie-name`).
+ * `@publira/cookie-name`).
  */
 const signInCookieName = (baseName: string): string =>
   secureCookies ? `__Host-${baseName}` : baseName;
