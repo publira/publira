@@ -23,6 +23,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
@@ -614,20 +615,21 @@ const EditSeriesPage = ({ params, searchParams }: EditSeriesPageProps) => (
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast message="admin.series.created" />
-      <FlashToast keyName="updated" message="admin.series.updated" />
-      <FlashToast
-        keyName="translation_deleted"
-        message="admin.series.translations.deleted"
-      />
-      <FlashToast
-        keyName="wait_free_updated"
-        message="admin.series.wait_free.updated"
-      />
-      <FlashToast
-        keyName="free_after_updated"
-        message="admin.series.free_after.updated"
-      />
+      <FlashToast>
+        <ClientMessage message="admin.series.created" />
+      </FlashToast>
+      <FlashToast keyName="updated">
+        <ClientMessage message="admin.series.updated" />
+      </FlashToast>
+      <FlashToast keyName="translation_deleted">
+        <ClientMessage message="admin.series.translations.deleted" />
+      </FlashToast>
+      <FlashToast keyName="wait_free_updated">
+        <ClientMessage message="admin.series.wait_free.updated" />
+      </FlashToast>
+      <FlashToast keyName="free_after_updated">
+        <ClientMessage message="admin.series.free_after.updated" />
+      </FlashToast>
       <div className="grid gap-6">
         <Suspense fallback={<SkeletonLine className="h-9 w-56" />}>
           <EditSeriesTabs params={params} searchParams={searchParams} />

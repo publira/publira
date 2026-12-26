@@ -18,6 +18,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -230,34 +231,27 @@ const ContactMessageDetailPage = ({
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <FlashToast
-            keyName="handled"
-            message="admin.contact_messages.marked_handled"
-          />
-          <FlashToast
-            keyName="replied"
-            message="admin.contact_messages.reply.sent"
-          />
-          <FlashToast
-            keyName="reopened"
-            message="admin.contact_messages.reopened"
-          />
-          <FlashToast
-            keyName="assigned"
-            message="admin.contact_messages.assignment.assigned"
-          />
-          <FlashToast
-            keyName="unassigned"
-            message="admin.contact_messages.assignment.unassigned"
-          />
-          <FlashToast
-            keyName="note_saved"
-            message="admin.contact_messages.staff_note.saved"
-          />
-          <FlashToast
-            keyName="note_cleared"
-            message="admin.contact_messages.staff_note.cleared"
-          />
+          <FlashToast keyName="handled">
+            <ClientMessage message="admin.contact_messages.marked_handled" />
+          </FlashToast>
+          <FlashToast keyName="replied">
+            <ClientMessage message="admin.contact_messages.reply.sent" />
+          </FlashToast>
+          <FlashToast keyName="reopened">
+            <ClientMessage message="admin.contact_messages.reopened" />
+          </FlashToast>
+          <FlashToast keyName="assigned">
+            <ClientMessage message="admin.contact_messages.assignment.assigned" />
+          </FlashToast>
+          <FlashToast keyName="unassigned">
+            <ClientMessage message="admin.contact_messages.assignment.unassigned" />
+          </FlashToast>
+          <FlashToast keyName="note_saved">
+            <ClientMessage message="admin.contact_messages.staff_note.saved" />
+          </FlashToast>
+          <FlashToast keyName="note_cleared">
+            <ClientMessage message="admin.contact_messages.staff_note.cleared" />
+          </FlashToast>
           <SectionErrorBoundary
             title={
               <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

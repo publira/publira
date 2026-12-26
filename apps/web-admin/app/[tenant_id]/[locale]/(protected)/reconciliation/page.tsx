@@ -12,6 +12,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -209,10 +210,9 @@ const ReconciliationPage = ({ searchParams }: ReconciliationPageProps) => (
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <FlashToast
-            keyName="started"
-            message="admin.reconciliation.started"
-          />
+          <FlashToast keyName="started">
+            <ClientMessage message="admin.reconciliation.started" />
+          </FlashToast>
           <SectionErrorBoundary
             title={
               <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

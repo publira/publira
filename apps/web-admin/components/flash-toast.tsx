@@ -10,16 +10,14 @@ import {
   useEffectEvent,
   useRef,
 } from "react";
+import type { ReactNode } from "react";
 
-import type { AdminClientMessageKey } from "#lib/messages";
-
-import { useClientMessages } from "./client-message";
 import { isFlashFlagSet } from "./flash-flag";
 
 interface FlashToastProps {
+  /** What the toast says. */
+  children: ReactNode;
   keyName?: string;
-  message?: AdminClientMessageKey;
-  title?: string;
   /**
    * `destructive` reports something the redirect left undone. It stays until
    * it is closed and is announced at once, since the operator still has to act
@@ -29,12 +27,10 @@ interface FlashToastProps {
 }
 
 const FlashToastEffect = ({
+  children,
   keyName = "created",
-  message,
-  title,
   type = "success",
 }: FlashToastProps) => {
-  const t = useClientMessages();
   // A prerendered shell reports the path `proxy.ts` rewrote the request onto,
   // with the tenant id and the locale in front, and neither is part of the URL
   // the operator is on.
@@ -42,15 +38,14 @@ const FlashToastEffect = ({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const resolvedTitle = title ?? (message ? t(message) : "");
   const { add } = Toast.useManager();
   const firedRef = useRef(false);
 
   const onFlash = useEffectEvent(() => {
     add(
       type === "destructive"
-        ? { priority: "high", timeout: 0, title: resolvedTitle, type }
-        : { title: resolvedTitle, type }
+        ? { priority: "high", timeout: 0, title: children, type }
+        : { title: children, type }
     );
     startTransition(() => {
       const next = new URLSearchParams(searchParams.toString());
@@ -85,8 +80,8 @@ const FlashToastEffect = ({
 
 /**
  * Pages place this beside their sections rather than inside one, and it reads
- * the query string and the catalog, so it carries its own boundary: it renders
- * nothing, and waiting here must not hold back the page around it.
+ * the query string, so it carries its own boundary: it renders nothing, and
+ * waiting here must not hold back the page around it.
  */
 export const FlashToast = (props: FlashToastProps) => (
   <Suspense fallback={null}>
