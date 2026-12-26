@@ -121,7 +121,6 @@ type Message struct {
 	// Recipients are the bare addresses the mail was delivered to, from the
 	// envelope and the To and Cc headers, without duplicates.
 	Recipients []string
-	Subject    string
 	// Text is the plain-text body, or a text rendering of the HTML body for a
 	// mail that has no plain-text part. The quoted mail it answers is still in
 	// it; [StripQuoted] takes it out.
@@ -165,5 +164,8 @@ type Provider interface {
 	// for a request that does not verify, [ErrMalformedRequest] for one that
 	// verifies but cannot be read, and [ErrProviderUnavailable] when the API
 	// it has to consult does not answer.
+	//
+	// The caller bounds the size of payload before it calls, so a provider
+	// bounds only what it reads from elsewhere.
 	ParseWebhook(ctx context.Context, payload []byte, headers http.Header, credentials Credentials) (Result, error)
 }

@@ -62,9 +62,6 @@ func TestParseWebhookReadsTheRecordedEmail(t *testing.T) {
 	if !slices.Equal(msg.Recipients, []string{"contact+7Hn3QzW9kPfa@reply.example.com"}) {
 		t.Errorf("Recipients = %q", msg.Recipients)
 	}
-	if msg.Subject != "Re: About my purchase" {
-		t.Errorf("Subject = %q", msg.Subject)
-	}
 	if msg.MessageID != "CAJ4k2m1+9xQ@mail.example.net" {
 		t.Errorf("MessageID = %q", msg.MessageID)
 	}

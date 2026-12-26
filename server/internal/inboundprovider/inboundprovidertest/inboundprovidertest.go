@@ -88,9 +88,6 @@ func RunParse(t *testing.T, fixture Fixture) {
 		if !slices.Contains(msg.Recipients, mail.To) {
 			t.Errorf("Recipients = %q, want them to hold %q", msg.Recipients, mail.To)
 		}
-		if msg.Subject != mail.Subject {
-			t.Errorf("Subject = %q, want %q", msg.Subject, mail.Subject)
-		}
 		if got, want := inboundprovider.StripQuoted(msg.Text), "Thank you, that worked."; got != want {
 			t.Errorf("StripQuoted(Text) = %q, want %q (Text %q)", got, want, msg.Text)
 		}

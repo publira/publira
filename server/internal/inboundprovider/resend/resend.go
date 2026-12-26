@@ -119,7 +119,6 @@ type receivedEmail struct {
 	To          []string                   `json:"to"`
 	Cc          []string                   `json:"cc"`
 	ReceivedFor []string                   `json:"received_for"`
-	Subject     string                     `json:"subject"`
 	Text        *string                    `json:"text"`
 	HTML        *string                    `json:"html"`
 	MessageID   string                     `json:"message_id"`
@@ -150,7 +149,6 @@ func (p *Provider) ParseWebhook(ctx context.Context, payload []byte, headers htt
 	// id again whenever it delivers the event again.
 	msg := inboundprovider.Message{
 		ID:          received.Data.EmailID,
-		Subject:     strings.TrimSpace(email.Subject),
 		MessageID:   inboundprovider.ParseMessageID(email.MessageID),
 		DeliveryKey: received.Data.EmailID,
 	}

@@ -81,9 +81,6 @@ func TestParseWebhookReadsAPostWithoutAttachments(t *testing.T) {
 	if !slices.Equal(msg.Recipients, []string{"contact+7Hn3QzW9kPfa@reply.example.com"}) {
 		t.Errorf("Recipients = %q", msg.Recipients)
 	}
-	if msg.Subject != "Re: About my purchase" {
-		t.Errorf("Subject = %q", msg.Subject)
-	}
 	if msg.MessageID != "CAJ4k2m1+9xQ@mail.example.net" || msg.ID != msg.MessageID {
 		t.Errorf("MessageID = %q, ID = %q", msg.MessageID, msg.ID)
 	}
@@ -105,9 +102,6 @@ func TestParseWebhookReadsAPostWithAnAttachment(t *testing.T) {
 	}
 	if !slices.Equal(msg.Recipients, []string{"contact+7Hn3QzW9kPfa@reply.example.com", "sam.reader@example.net"}) {
 		t.Errorf("Recipients = %q, want the envelope recipient and the Cc", msg.Recipients)
-	}
-	if msg.Subject != "Re: About my purchase" {
-		t.Errorf("Subject = %q, want the encoded word decoded", msg.Subject)
 	}
 	if msg.MessageID != "DM6PR02MB4433A1B2C3D4E5F6@DM6PR02MB.example.outlook.com" {
 		t.Errorf("MessageID = %q", msg.MessageID)
