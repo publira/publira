@@ -16,6 +16,7 @@ import type {
   EpisodeSeriesSummary,
   SeriesCommentMode,
 } from "#lib/catalog";
+import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getMyReadingPosition } from "#lib/reading-position";
@@ -23,7 +24,6 @@ import { resolveAccessToken } from "#lib/session";
 import { getTenantId } from "#lib/tenant-id";
 import { getMyViewerPreferences } from "#lib/viewer-preferences";
 
-import { episodePath } from "../_lib/episode-path";
 import { resumePageIndex } from "../_lib/reading-position";
 import { VIEWER_HEIGHT_CLASS } from "../_lib/viewer-layout";
 import { saveWideViewerAction } from "../_lib/wide-viewer-action";

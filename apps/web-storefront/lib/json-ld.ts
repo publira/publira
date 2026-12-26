@@ -20,6 +20,7 @@ import type {
   SeriesDetail,
 } from "./catalog";
 import type { PublishedCreatorDetail } from "./creators";
+import { episodePath } from "./episode-path";
 import { withLocalePrefix } from "./locale-path";
 import {
   getTenantPublicOrigin,
@@ -410,7 +411,7 @@ export const episodeJsonLd = (
 ): WithContext<ComicIssue> => {
   const url = jsonLdUrl(
     jsonLdSiteIn(site, episode.locale),
-    `${seriesHref(series.publicId)}/episodes/${episode.publicId}`
+    episodePath(series.publicId, episode.publicId)
   );
 
   const servedSeries = jsonLdSiteIn(site, series.locale);

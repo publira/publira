@@ -11,6 +11,7 @@ import { Message } from "#components/message";
 import { redirectToLogin } from "#lib/auth-session";
 import { listMyCoinTransactions } from "#lib/coins";
 import type { CoinTransactionItem } from "#lib/coins";
+import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getTenantDisplayTimeZone } from "#lib/tenant";
@@ -115,7 +116,7 @@ const TransactionRow = ({
             </span>{" "}
             <LocaleLink
               className="hover:underline"
-              href={`/series/${episode.seriesPublicId}/episodes/${episode.publicId}`}
+              href={episodePath(episode.seriesPublicId, episode.publicId)}
               lang={episode.locale}
             >
               #{episode.orderIndex} {episode.title}

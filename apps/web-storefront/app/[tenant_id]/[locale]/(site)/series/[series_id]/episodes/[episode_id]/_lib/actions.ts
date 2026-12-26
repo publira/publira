@@ -23,6 +23,7 @@ import { requireCheckoutAvailable } from "#lib/checkout-availability";
 import { episodeCoinsPath } from "#lib/coins-path";
 import type { EpisodeCoinsOutcome } from "#lib/coins-path";
 import { assertSameOrigin } from "#lib/csrf";
+import { episodePath } from "#lib/episode-path";
 import { localeFormSchema } from "#lib/locale-form";
 import { paymentProviderFormSchema } from "#lib/payment-providers";
 import type { EpisodeSaleKind, PromotionCodeState } from "#lib/promotion-code";
@@ -31,17 +32,16 @@ import {
   refusedForPromotionCode,
 } from "#lib/promotion-code-form";
 import { quoteEpisodePromotionCode } from "#lib/promotion-code-quote";
+import { publicIdSchema } from "#lib/public-id";
 import { purchasesCacheTag } from "#lib/purchases";
 import { recordIdSchema } from "#lib/record-id";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
-const publicIDFormSchema = z.string().trim().min(1).max(64);
-
 const episodeFormSchema = z.object({
   episodeId: recordIdSchema,
-  episodePublicId: publicIDFormSchema,
+  episodePublicId: publicIdSchema,
   locale: localeFormSchema,
-  seriesPublicId: publicIDFormSchema,
+  seriesPublicId: publicIdSchema,
   tenantId: tenantIdSchema,
 });
 
@@ -62,9 +62,6 @@ const purchaseKinds = {
   purchase: PurchaseKind.PURCHASE,
   rental: PurchaseKind.RENTAL,
 } as const;
-
-const episodePath = (seriesPublicId: string, episodePublicId: string): string =>
-  `/series/${seriesPublicId}/episodes/${episodePublicId}`;
 
 const checkoutErrorPath = (
   seriesPublicId: string,

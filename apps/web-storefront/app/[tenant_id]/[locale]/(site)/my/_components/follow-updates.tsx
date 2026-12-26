@@ -10,6 +10,7 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { RelativeTime } from "#components/relative-time";
 import { redirectToLogin, requirePublicSession } from "#lib/auth-session";
+import { episodePath } from "#lib/episode-path";
 import { listMyFollowUpdates } from "#lib/follow-updates";
 import { getLocale } from "#lib/locale";
 import { getTenantDisplayTimeZone } from "#lib/tenant";
@@ -119,7 +120,7 @@ export const FollowUpdatesSection = async ({
           <li>
             <LocaleLink
               className="group flex items-center gap-4 py-3"
-              href={`/series/${series.publicId}/episodes/${episode.publicId}`}
+              href={episodePath(series.publicId, episode.publicId)}
             >
               <EyeCatchThumbnail
                 alt={series.title}

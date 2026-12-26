@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import type { EpisodeItem } from "#lib/catalog";
+import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 import { getMySeriesProgress } from "#lib/reading-progress";
 
@@ -32,9 +33,7 @@ export const ReadingActionLink = ({
   <Suspense fallback={<SkeletonButton className="w-44" size="lg" />}>
     <LinkButton
       render={
-        <LocaleLink
-          href={`/series/${seriesPublicId}/episodes/${episodePublicId}`}
-        />
+        <LocaleLink href={episodePath(seriesPublicId, episodePublicId)} />
       }
       size="lg"
       variant="secondary"

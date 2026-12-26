@@ -52,7 +52,7 @@ vi.mock("./tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const episodeId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
-const returnTo = "/series/SERIES01/episodes/EP01";
+const returnTo = "/series/SeriesAAAAA1/episodes/EP01";
 
 const form = (values: Record<string, string> = {}): FormData => {
   const data = new FormData();
@@ -62,7 +62,7 @@ const form = (values: Record<string, string> = {}): FormData => {
     locale: "en",
     presses: "1",
     returnTo,
-    seriesPublicId: "SERIES01",
+    seriesPublicId: "SeriesAAAAA1",
     tenantId,
     ...values,
   })) {
@@ -105,7 +105,7 @@ describe("rateEpisodeAction", () => {
     });
     expect(mockUpdateTag.mock.calls).toEqual([
       [`tenant:${tenantId}:episode-ratings`],
-      [`tenant:${tenantId}:series:SERIES01`],
+      [`tenant:${tenantId}:series:SeriesAAAAA1`],
     ]);
   });
 
@@ -137,7 +137,7 @@ describe("rateEpisodeAction", () => {
     ["presses that are not a number", { presses: "many" }],
     ["an episode id that is not a UUID", { episodeId: "EP01" }],
     ["an empty series public id", { seriesPublicId: "" }],
-    ["an over-long series public id", { seriesPublicId: "S".repeat(65) }],
+    ["a malformed series public id", { seriesPublicId: "../settings" }],
     ["a tenant id that is not one", { tenantId: "not-a-tenant" }],
   ])(
     "refuses %s without asking for a session or reaching the API",
@@ -224,7 +224,7 @@ describe("a session the API turns away", () => {
     const { rateEpisodeAction } = await import("./episode-rating-actions");
 
     await expect(rateEpisodeAction(null, form())).rejects.toThrow(
-      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSERIES01%2Fepisodes%2FEP01&reason=session_revoked"
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEP01&reason=session_revoked"
     );
     expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
       "en",

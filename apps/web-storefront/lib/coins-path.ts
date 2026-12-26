@@ -1,3 +1,5 @@
+import { episodePath } from "./episode-path";
+
 /**
  * How a pack checkout the site could not start ends: `unavailable` for a pack
  * taken off sale or a tenant that stopped selling packs or taking payments,
@@ -33,7 +35,7 @@ export const episodeCoinsPath = (
   episodePublicId: string,
   outcome?: EpisodeCoinsOutcome
 ): string => {
-  const path = `/series/${seriesPublicId}/episodes/${episodePublicId}`;
+  const path = episodePath(seriesPublicId, episodePublicId);
 
   return outcome ? `${path}?coins=${outcome}` : path;
 };

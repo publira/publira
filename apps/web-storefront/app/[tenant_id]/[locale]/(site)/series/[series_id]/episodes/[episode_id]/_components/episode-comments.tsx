@@ -22,6 +22,7 @@ import {
   mergeOwnEpisodeComments,
 } from "#lib/comments";
 import type { EpisodeCommentItem } from "#lib/comments";
+import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getTenantDisplayTimeZone } from "#lib/tenant";
@@ -92,7 +93,7 @@ export const EpisodeComments = async ({
     getMe(tenantId),
   ]);
 
-  const episodePath = `/series/${seriesPublicId}/episodes/${episodePublicId}`;
+  const returnTo = episodePath(seriesPublicId, episodePublicId);
 
   const [publicResult, ownResult] = await Promise.all([
     listEpisodeComments(tenantId, {
@@ -126,7 +127,7 @@ export const EpisodeComments = async ({
         <ListPagination.Step
           href={
             page.previousToken
-              ? episodeCommentsHref(episodePath, page.previousToken)
+              ? episodeCommentsHref(returnTo, page.previousToken)
               : ""
           }
         >
@@ -136,9 +137,7 @@ export const EpisodeComments = async ({
       <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
         <ListPagination.Step
           href={
-            page.nextToken
-              ? episodeCommentsHref(episodePath, page.nextToken)
-              : ""
+            page.nextToken ? episodeCommentsHref(returnTo, page.nextToken) : ""
           }
         >
           <Message message="storefront.common.next_page" />
@@ -180,7 +179,7 @@ export const EpisodeComments = async ({
           </p>
         )
       }
-      returnTo={episodePath}
+      returnTo={returnTo}
       tenantId={tenantId}
     >
       {commentMode === "approval_required" ? (
@@ -289,7 +288,7 @@ export const EpisodeComments = async ({
                       })}
                       commentId={comment.id}
                       episodePublicId={episodePublicId}
-                      returnTo={episodePath}
+                      returnTo={returnTo}
                       tenantId={tenantId}
                     />
                   ) : null}
@@ -303,7 +302,7 @@ export const EpisodeComments = async ({
                         date: commentedAt(comment),
                       })}
                       commentId={comment.id}
-                      returnTo={episodePath}
+                      returnTo={returnTo}
                       tenantId={tenantId}
                     />
                   ) : null}

@@ -79,9 +79,9 @@ const episodeId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const checkoutForm = (): FormData => {
   const data = new FormData();
   data.set("episodeId", episodeId);
-  data.set("episodePublicId", "EP_001");
+  data.set("episodePublicId", "EpisodeAAAA1");
   data.set("locale", "en");
-  data.set("seriesPublicId", "SERIES_001");
+  data.set("seriesPublicId", "SeriesAAAAA1");
   data.set("tenantId", tenantId);
 
   return data;
@@ -189,7 +189,22 @@ describe("startEpisodeCheckoutAction", () => {
       const { startEpisodeCheckoutAction } = await import("./actions");
 
       await expect(startEpisodeCheckoutAction(checkoutForm())).rejects.toThrow(
-        new Error("NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001")
+        new Error("NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1")
+      );
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartEpisodeCheckout).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["episodePublicId", "seriesPublicId"])(
+    "Refuse a %s that would lead the redirect elsewhere",
+    async (field) => {
+      const { startEpisodeCheckoutAction } = await import("./actions");
+      const data = checkoutForm();
+      data.set(field, "../settings");
+
+      await expect(startEpisodeCheckoutAction(data)).rejects.toThrow(
+        /^NEXT_REDIRECT:\/$/u
       );
       expect(mockRequirePublicSession).not.toHaveBeenCalled();
       expect(mockStartEpisodeCheckout).not.toHaveBeenCalled();
@@ -206,7 +221,7 @@ describe("startEpisodeCheckoutAction", () => {
     const { startEpisodeCheckoutAction } = await import("./actions");
 
     await expect(startEpisodeCheckoutAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
   });
 
@@ -221,7 +236,7 @@ describe("startEpisodeCheckoutAction", () => {
     const { startEpisodeCheckoutAction } = await import("./actions");
 
     await expect(startEpisodeCheckoutAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
   });
 
@@ -256,7 +271,7 @@ describe("startEpisodeCheckoutAction", () => {
     const { startEpisodeCheckoutAction } = await import("./actions");
 
     await expect(startEpisodeCheckoutAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?promotion_code=SPRING10"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?promotion_code=SPRING10"
     );
   });
 
@@ -268,7 +283,7 @@ describe("startEpisodeCheckoutAction", () => {
     const { startEpisodeCheckoutAction } = await import("./actions");
 
     await expect(startEpisodeCheckoutAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?checkout=error"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?checkout=error"
     );
   });
 });
@@ -351,7 +366,7 @@ describe("startTipCheckoutAction", () => {
       const { startTipCheckoutAction } = await import("./actions");
 
       await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
-        new Error("NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001")
+        new Error("NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1")
       );
       expect(mockRequirePublicSession).not.toHaveBeenCalled();
       expect(mockStartTipCheckout).not.toHaveBeenCalled();
@@ -366,7 +381,7 @@ describe("startTipCheckoutAction", () => {
     const { startTipCheckoutAction } = await import("./actions");
 
     await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
   });
 
@@ -382,10 +397,10 @@ describe("startTipCheckoutAction", () => {
       const { startTipCheckoutAction } = await import("./actions");
 
       await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
-        "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?tip=error"
+        "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?tip=error"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        `tenant:${tenantId}:series:SERIES_001`
+        `tenant:${tenantId}:series:SeriesAAAAA1`
       );
       expect(mockUpdateTag).not.toHaveBeenCalledWith(
         `tenant:${tenantId}:series:detail`
@@ -403,7 +418,7 @@ describe("startTipCheckoutAction", () => {
     const { startTipCheckoutAction } = await import("./actions");
 
     await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?tip=error"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?tip=error"
     );
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
@@ -414,7 +429,7 @@ describe("startTipCheckoutAction", () => {
     const { startTipCheckoutAction } = await import("./actions");
 
     await expect(startTipCheckoutAction(tipForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?tip=error"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?tip=error"
     );
   });
 
@@ -445,7 +460,7 @@ describe("openWithWaitFreeTicketAction", () => {
     const { openWithWaitFreeTicketAction } = await import("./actions");
 
     await expect(openWithWaitFreeTicketAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
     expect(mockUseTicket).toHaveBeenCalledWith(
       {
@@ -470,7 +485,7 @@ describe("openWithWaitFreeTicketAction", () => {
     const { openWithWaitFreeTicketAction } = await import("./actions");
 
     await expect(openWithWaitFreeTicketAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
       `tenant:${tenantId}:reader-access`
@@ -486,7 +501,7 @@ describe("openWithWaitFreeTicketAction", () => {
     const { openWithWaitFreeTicketAction } = await import("./actions");
 
     await expect(openWithWaitFreeTicketAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?wait_free=error"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?wait_free=error"
     );
   });
 
@@ -498,7 +513,7 @@ describe("openWithWaitFreeTicketAction", () => {
     const { openWithWaitFreeTicketAction } = await import("./actions");
 
     await expect(openWithWaitFreeTicketAction(checkoutForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
   });
 
@@ -546,7 +561,7 @@ describe("payEpisodeWithCoinsAction", () => {
     const { payEpisodeWithCoinsAction } = await import("./actions");
 
     await expect(payEpisodeWithCoinsAction(coinPaymentForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
     expect(mockPayEpisodeWithCoins).toHaveBeenCalledWith(
       {
@@ -599,10 +614,10 @@ describe("payEpisodeWithCoinsAction", () => {
     const { payEpisodeWithCoinsAction } = await import("./actions");
 
     await expect(payEpisodeWithCoinsAction(coinPaymentForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?coins=price_changed"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?coins=price_changed"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${tenantId}:series:SERIES_001`
+      `tenant:${tenantId}:series:SeriesAAAAA1`
     );
     expect(mockUpdateTag).not.toHaveBeenCalledWith(
       `tenant:${tenantId}:series:detail`
@@ -617,10 +632,10 @@ describe("payEpisodeWithCoinsAction", () => {
     const { payEpisodeWithCoinsAction } = await import("./actions");
 
     await expect(payEpisodeWithCoinsAction(coinPaymentForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
     expect(mockRedirect).toHaveBeenLastCalledWith(
-      "/en/series/SERIES_001/episodes/EP_001"
+      "/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
   });
 
@@ -632,7 +647,7 @@ describe("payEpisodeWithCoinsAction", () => {
     const { payEpisodeWithCoinsAction } = await import("./actions");
 
     await expect(payEpisodeWithCoinsAction(coinPaymentForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?coins=pay_error"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?coins=pay_error"
     );
   });
 
@@ -644,7 +659,7 @@ describe("payEpisodeWithCoinsAction", () => {
     const { payEpisodeWithCoinsAction } = await import("./actions");
 
     await expect(payEpisodeWithCoinsAction(coinPaymentForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
   });
 
@@ -853,7 +868,7 @@ describe("applyEpisodePromotionCodeAction", () => {
         promotionCodeForm("SPRING10")
       )
     ).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
   });
 });

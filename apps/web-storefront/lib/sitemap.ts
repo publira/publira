@@ -21,6 +21,7 @@ import {
   labelsCacheTag,
   seriesDetailCacheTag,
 } from "./catalog";
+import { episodePath } from "./episode-path";
 import { localeAlternates, publishedLocaleAlternates } from "./locale-path";
 import { publishedPageHrefFromSlug } from "./pages";
 import { pagesCacheTag } from "./published-page-slugs";
@@ -108,7 +109,7 @@ const sitemapEntryHref = (entry: RawSitemapEntry): string | null => {
       const seriesPublicId = entry.seriesPublicId?.trim() ?? "";
 
       return publicId && seriesPublicId
-        ? `/series/${seriesPublicId}/episodes/${publicId}`
+        ? episodePath(seriesPublicId, publicId)
         : null;
     }
 

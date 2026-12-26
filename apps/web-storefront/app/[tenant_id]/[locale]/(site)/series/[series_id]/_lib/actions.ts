@@ -28,13 +28,14 @@ import {
   refusedForPromotionCode,
 } from "#lib/promotion-code-form";
 import { quoteVolumePromotionCode } from "#lib/promotion-code-quote";
+import { publicIdSchema } from "#lib/public-id";
 import { purchasesCacheTag } from "#lib/purchases";
 import { recordIdSchema } from "#lib/record-id";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
 
 const seriesFormSchema = z.object({
   locale: localeFormSchema,
-  seriesPublicId: z.string().trim().min(1).max(64),
+  seriesPublicId: publicIdSchema,
   tenantId: tenantIdSchema,
 });
 

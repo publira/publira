@@ -292,13 +292,13 @@ describe("finishPasskeyRegistrationAction", () => {
   it("stores the passkey, reads the list again, and hands its id to the naming step", async () => {
     mockFinishMyPasskeyRegistration.mockResolvedValueOnce({
       ok: true,
-      passkey: { id: "PSKY0001" },
+      passkey: { id: "PasskeyAAAA1" },
     });
     const { finishPasskeyRegistrationAction } = await importActions();
 
     await expect(
       finishPasskeyRegistrationAction(form({ credential }))
-    ).resolves.toEqual({ message: "", ok: true, passkeyId: "PSKY0001" });
+    ).resolves.toEqual({ message: "", ok: true, passkeyId: "PasskeyAAAA1" });
     expect(mockFinishMyPasskeyRegistration).toHaveBeenCalledWith(
       tenantId,
       credential,
@@ -340,11 +340,14 @@ describe("namePasskeyAction", () => {
     const { namePasskeyAction } = await importActions();
 
     await expect(
-      namePasskeyAction(null, form({ name: " Laptop ", passkeyId: "PSKY0001" }))
+      namePasskeyAction(
+        null,
+        form({ name: " Laptop ", passkeyId: "PasskeyAAAA1" })
+      )
     ).resolves.toEqual({ message: "", ok: true });
     expect(mockRenameMyPasskey).toHaveBeenCalledWith(
       tenantId,
-      "PSKY0001",
+      "PasskeyAAAA1",
       "Laptop",
       accessToken
     );
@@ -357,12 +360,24 @@ describe("namePasskeyAction", () => {
     await expect(
       namePasskeyAction(
         null,
-        form({ name: "x".repeat(65), passkeyId: "PSKY0001" })
+        form({ name: "x".repeat(65), passkeyId: "PasskeyAAAA1" })
       )
     ).resolves.toEqual({
       message: "Use 64 characters or fewer for the name.",
       ok: false,
     });
+    expect(mockRenameMyPasskey).not.toHaveBeenCalled();
+  });
+
+  it("refuses a malformed passkey ID without reaching the API", async () => {
+    const { namePasskeyAction } = await importActions();
+
+    const result = await namePasskeyAction(
+      null,
+      form({ name: "Laptop", passkeyId: "../sessions" })
+    );
+
+    expect(result?.ok).toBe(false);
     expect(mockRenameMyPasskey).not.toHaveBeenCalled();
   });
 
@@ -374,7 +389,10 @@ describe("namePasskeyAction", () => {
     const { namePasskeyAction } = await importActions();
 
     await expect(
-      namePasskeyAction(null, form({ name: "Laptop", passkeyId: "PSKY0001" }))
+      namePasskeyAction(
+        null,
+        form({ name: "Laptop", passkeyId: "PasskeyAAAA1" })
+      )
     ).resolves.toEqual({
       message: "That passkey is no longer registered to your account.",
       ok: false,
@@ -388,12 +406,12 @@ describe("deletePasskeyAction", () => {
     const { deletePasskeyAction } = await importActions();
 
     await expect(
-      deletePasskeyAction(null, form({ passkeyId: "PSKY0001", password }))
+      deletePasskeyAction(null, form({ passkeyId: "PasskeyAAAA1", password }))
     ).rejects.toThrow(/NEXT_REDIRECT/u);
 
     expect(mockDeleteMyPasskey).toHaveBeenCalledWith(
       tenantId,
-      "PSKY0001",
+      "PasskeyAAAA1",
       { password },
       accessToken
     );
@@ -412,7 +430,7 @@ describe("deletePasskeyAction", () => {
 
     await expect(
       deletePasskeyWithPasskeyAction(
-        form({ passkeyCredential: credential, passkeyId: "PSKY0001" })
+        form({ passkeyCredential: credential, passkeyId: "PasskeyAAAA1" })
       )
     ).resolves.toEqual({
       message:
@@ -421,7 +439,7 @@ describe("deletePasskeyAction", () => {
     });
     expect(mockDeleteMyPasskey).toHaveBeenCalledWith(
       tenantId,
-      "PSKY0001",
+      "PasskeyAAAA1",
       { passkeyCredential: credential },
       accessToken
     );
@@ -437,7 +455,7 @@ describe("deletePasskeyAction", () => {
       ok: false,
     });
     await expect(
-      deletePasskeyAction(null, form({ passkeyId: "PSKY0001" }))
+      deletePasskeyAction(null, form({ passkeyId: "PasskeyAAAA1" }))
     ).resolves.toMatchObject({ ok: false });
     expect(mockDeleteMyPasskey).not.toHaveBeenCalled();
   });
@@ -450,7 +468,7 @@ describe("confirmPasskeyChangeWithProviderAction", () => {
     await confirmPasskeyChangeWithProviderAction(
       form({
         intent: "passkey_remove",
-        passkeyId: "PSKY0001",
+        passkeyId: "PasskeyAAAA1",
         provider: "google",
       })
     );
@@ -461,7 +479,7 @@ describe("confirmPasskeyChangeWithProviderAction", () => {
         tenantId,
         intent: "passkey_remove",
         provider: "google",
-        target: "PSKY0001",
+        target: "PasskeyAAAA1",
       })
     );
   });
@@ -508,7 +526,7 @@ describe("a request from another origin", () => {
     });
     mockFinishMyPasskeyRegistration.mockResolvedValue({
       ok: true,
-      passkey: { id: "PSKY0001" },
+      passkey: { id: "PasskeyAAAA1" },
     });
     mockRenameMyPasskey.mockResolvedValue({ ok: true });
     mockDeleteMyPasskey.mockResolvedValue({ ok: true });
@@ -540,7 +558,7 @@ describe("a request from another origin", () => {
       (loaded: ActionsModule) =>
         loaded.namePasskeyAction(
           null,
-          form({ name: "Laptop", passkeyId: "PSKY0001" })
+          form({ name: "Laptop", passkeyId: "PasskeyAAAA1" })
         ),
     ],
     [
@@ -548,14 +566,14 @@ describe("a request from another origin", () => {
       (loaded: ActionsModule) =>
         loaded.deletePasskeyAction(
           null,
-          form({ passkeyId: "PSKY0001", password })
+          form({ passkeyId: "PasskeyAAAA1", password })
         ),
     ],
     [
       "deletePasskeyWithPasskeyAction",
       (loaded: ActionsModule) =>
         loaded.deletePasskeyWithPasskeyAction(
-          form({ passkeyCredential: credential, passkeyId: "PSKY0001" })
+          form({ passkeyCredential: credential, passkeyId: "PasskeyAAAA1" })
         ),
     ],
     [
@@ -564,7 +582,7 @@ describe("a request from another origin", () => {
         loaded.confirmPasskeyChangeWithProviderAction(
           form({
             intent: "passkey_remove",
-            passkeyId: "PSKY0001",
+            passkeyId: "PasskeyAAAA1",
             provider: "google",
           })
         ),
@@ -614,7 +632,7 @@ describe("a session the API turns away", () => {
       (loaded: ActionsModule) =>
         loaded.namePasskeyAction(
           null,
-          form({ name: "Laptop", passkeyId: "PSKY0001" })
+          form({ name: "Laptop", passkeyId: "PasskeyAAAA1" })
         ),
       mockRenameMyPasskey,
     ],
@@ -623,7 +641,7 @@ describe("a session the API turns away", () => {
       (loaded: ActionsModule) =>
         loaded.deletePasskeyAction(
           null,
-          form({ passkeyId: "PSKY0001", password })
+          form({ passkeyId: "PasskeyAAAA1", password })
         ),
       mockDeleteMyPasskey,
     ],
@@ -631,7 +649,7 @@ describe("a session the API turns away", () => {
       "deletePasskeyWithPasskeyAction",
       (loaded: ActionsModule) =>
         loaded.deletePasskeyWithPasskeyAction(
-          form({ passkeyCredential: credential, passkeyId: "PSKY0001" })
+          form({ passkeyCredential: credential, passkeyId: "PasskeyAAAA1" })
         ),
       mockDeleteMyPasskey,
     ],

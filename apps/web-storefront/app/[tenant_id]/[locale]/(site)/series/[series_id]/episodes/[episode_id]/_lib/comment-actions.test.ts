@@ -59,9 +59,9 @@ vi.mock("#lib/tenant", () => ({ getTenantDefaultLocale: () => "en" }));
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const episodeId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const commentId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-const returnTo = "/series/SERIES_001/episodes/EP_001";
+const returnTo = "/series/SeriesAAAAA1/episodes/EpisodeAAAA1";
 
-const episodeCommentsTag = `tenant:${tenantId}:episode:EP_001:comments`;
+const episodeCommentsTag = `tenant:${tenantId}:episode:EpisodeAAAA1:comments`;
 const creatorCommentsTag = `tenant:${tenantId}:creator-pages:comments`;
 
 const formData = (values: Record<string, string>): FormData => {
@@ -78,7 +78,7 @@ const postForm = (values: Record<string, string> = {}): FormData =>
   formData({
     body: "Loved the last page.",
     episodeId,
-    episodePublicId: "EP_001",
+    episodePublicId: "EpisodeAAAA1",
     locale: "en",
     returnTo,
     tenantId,
@@ -88,7 +88,7 @@ const postForm = (values: Record<string, string> = {}): FormData =>
 const withdrawForm = (values: Record<string, string> = {}): FormData =>
   formData({
     commentId,
-    episodePublicId: "EP_001",
+    episodePublicId: "EpisodeAAAA1",
     locale: "en",
     returnTo,
     tenantId,
@@ -227,7 +227,7 @@ describe("postEpisodeCommentAction", () => {
 
     const result = await postEpisodeCommentAction(
       null,
-      postForm({ episodeId: "EP_001" })
+      postForm({ episodeId: "EpisodeAAAA1" })
     );
 
     expect(result?.ok).toBe(false);
@@ -324,7 +324,7 @@ describe("withdrawEpisodeCommentAction", () => {
 
   it.each([
     ["an empty episode public ID", ""],
-    ["an episode public ID longer than 64 characters", "E".repeat(65)],
+    ["a malformed episode public ID", "../settings"],
   ])("refuses %s", async (_label, episodePublicId) => {
     const { withdrawEpisodeCommentAction } = await import("./comment-actions");
 
@@ -529,7 +529,7 @@ describe("a session the API turns away", () => {
       const loaded = await importActions();
 
       await expect(run(loaded)).rejects.toThrow(
-        "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSERIES_001%2Fepisodes%2FEP_001&reason=session_revoked"
+        "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1&reason=session_revoked"
       );
       expect(mockWithPublicSessionReauth).toHaveBeenCalledExactlyOnceWith(
         "en",

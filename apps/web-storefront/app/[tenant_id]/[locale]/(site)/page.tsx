@@ -43,6 +43,7 @@ import type {
   CatalogTopPopularSeries,
   CatalogTopUpdatedSeriesItem,
 } from "#lib/catalog-top";
+import { episodePath } from "#lib/episode-path";
 import { organizationJsonLd, websiteJsonLd } from "#lib/json-ld";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -258,7 +259,7 @@ const ContinueReadingSection = async () => {
             <li>
               <LocaleLink
                 className="group flex items-center gap-4 py-3"
-                href={`/series/${series.publicId}/episodes/${episode.publicId}`}
+                href={episodePath(series.publicId, episode.publicId)}
               >
                 <EyeCatchThumbnail
                   alt={series.title}
@@ -554,7 +555,10 @@ const FeaturedWorkSection = async () => {
               <LinkButton
                 render={
                   <LocaleLink
-                    href={`/series/${featured.seriesId}/episodes/${latestEpisode.episodeId}`}
+                    href={episodePath(
+                      featured.seriesId,
+                      latestEpisode.episodeId
+                    )}
                   />
                 }
                 size="lg"
@@ -846,7 +850,7 @@ const NewEpisodesSection = async () => {
             <li>
               <LocaleLink
                 className="group flex items-center gap-4 py-3"
-                href={`/series/${ids.seriesId}/episodes/${ids.episodeId}`}
+                href={episodePath(ids.seriesId, ids.episodeId)}
               >
                 <EyeCatchThumbnail
                   alt={episode.seriesTitle}
@@ -954,7 +958,7 @@ const UpdatedSeriesSection = async () => {
             <li>
               <LocaleLink
                 className="group flex items-center gap-4 py-3"
-                href={`/series/${ids.seriesId}/episodes/${ids.latestEpisodeId}`}
+                href={episodePath(ids.seriesId, ids.latestEpisodeId)}
               >
                 <EyeCatchThumbnail
                   alt={item.seriesTitle}

@@ -19,10 +19,9 @@ import type { CoinPackCheckoutOutcome } from "./coins-path";
 import { assertSameOrigin } from "./csrf";
 import { localeFormSchema } from "./locale-form";
 import { paymentProviderFormSchema } from "./payment-providers";
+import { publicIdSchema } from "./public-id";
 import { recordIdSchema } from "./record-id";
 import { tenantLocalePath } from "./tenant-locale-path";
-
-const publicIDFormSchema = z.string().trim().min(1).max(64);
 
 /**
  * A pack bought from an episode's gate names the episode, so the checkout
@@ -32,10 +31,10 @@ const coinPackCheckoutFormSchema = z.union([
   z.object({
     coinPackId: recordIdSchema,
     episodeId: recordIdSchema,
-    episodePublicId: publicIDFormSchema,
+    episodePublicId: publicIdSchema,
     locale: localeFormSchema,
     provider: paymentProviderFormSchema,
-    seriesPublicId: publicIDFormSchema,
+    seriesPublicId: publicIdSchema,
     tenantId: tenantIdSchema,
   }),
   z.object({

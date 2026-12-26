@@ -60,8 +60,8 @@ const packForm = (): FormData => {
 const gatePackForm = (): FormData => {
   const data = packForm();
   data.set("episodeId", episodeId);
-  data.set("episodePublicId", "EP_001");
-  data.set("seriesPublicId", "SERIES_001");
+  data.set("episodePublicId", "EpisodeAAAA1");
+  data.set("seriesPublicId", "SeriesAAAAA1");
 
   return data;
 };
@@ -146,7 +146,7 @@ describe("startCoinPackCheckoutAction", () => {
 
   it.each([
     ["my coins", packForm, "/en/my/coins"],
-    ["the gate", gatePackForm, "/en/series/SERIES_001/episodes/EP_001"],
+    ["the gate", gatePackForm, "/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1"],
   ])(
     "Return a reader to %s before asking them to sign in on a site that takes no payments",
     async (_, form, path) => {
@@ -186,6 +186,21 @@ describe("startCoinPackCheckoutAction", () => {
     );
   });
 
+  it.each(["episodePublicId", "seriesPublicId"])(
+    "Refuse a %s that would lead the redirect elsewhere",
+    async (field) => {
+      const { startCoinPackCheckoutAction } = await import("./coin-actions");
+      const data = gatePackForm();
+      data.set(field, "../settings");
+
+      await expect(startCoinPackCheckoutAction(data)).rejects.toThrow(
+        /^NEXT_REDIRECT:\/$/u
+      );
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
+    }
+  );
+
   it("Tell a reader at the gate that the checkout could not be started", async () => {
     mockStartCoinPackCheckout.mockRejectedValueOnce(
       new ConnectError("down", Code.Unavailable)
@@ -194,7 +209,7 @@ describe("startCoinPackCheckoutAction", () => {
     const { startCoinPackCheckoutAction } = await import("./coin-actions");
 
     await expect(startCoinPackCheckoutAction(gatePackForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001/episodes/EP_001?coins=pack_error"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?coins=pack_error"
     );
   });
 
@@ -206,7 +221,7 @@ describe("startCoinPackCheckoutAction", () => {
     const { startCoinPackCheckoutAction } = await import("./coin-actions");
 
     await expect(startCoinPackCheckoutAction(gatePackForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SERIES_001/episodes/EP_001"
+      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
     );
   });
 });

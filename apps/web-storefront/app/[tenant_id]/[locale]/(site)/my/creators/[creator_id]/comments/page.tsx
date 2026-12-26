@@ -24,6 +24,7 @@ import {
 } from "#lib/creator-page-paths";
 import { listMyCreatorComments, listMyCreators } from "#lib/creator-pages";
 import type { CreatorPageReadOptions } from "#lib/creator-pages";
+import { episodePath } from "#lib/episode-path";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
@@ -233,7 +234,7 @@ const CreatorCommentList = async (props: CreatorCommentsPageProps) => {
                 <h2 className="mb-3 font-medium">
                   <LocaleLink
                     className="hover:underline"
-                    href={`/series/${seriesPublicId}/episodes/${episodePublicId}`}
+                    href={episodePath(seriesPublicId, episodePublicId)}
                   >
                     {episodeTitle}
                   </LocaleLink>

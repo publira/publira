@@ -74,7 +74,7 @@ const volumeId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const volumeForm = (): FormData => {
   const data = new FormData();
   data.set("locale", "en");
-  data.set("seriesPublicId", "SERIES_001");
+  data.set("seriesPublicId", "SeriesAAAAA1");
   data.set("tenantId", tenantId);
   data.set("volumeId", volumeId);
 
@@ -99,7 +99,7 @@ const volumeCodeForm = (code: string, ...volumeIds: string[]): FormData => {
   const data = new FormData();
   data.set("locale", "en");
   data.set("promotionCode", code);
-  data.set("seriesPublicId", "SERIES_001");
+  data.set("seriesPublicId", "SeriesAAAAA1");
   data.set("tenantId", tenantId);
 
   for (const id of volumeIds) {
@@ -113,7 +113,7 @@ const remainderForm = (): FormData => {
   const data = new FormData();
   data.set("locale", "ja");
   data.set("seriesId", seriesId);
-  data.set("seriesPublicId", "SERIES_001");
+  data.set("seriesPublicId", "SeriesAAAAA1");
   data.set("tenantId", tenantId);
 
   return data;
@@ -126,6 +126,18 @@ beforeEach(() => {
 });
 
 describe("startVolumeCheckoutAction", () => {
+  it("Refuse a series public ID that would lead the redirect elsewhere", async () => {
+    const { startVolumeCheckoutAction } = await import("./actions");
+    const data = volumeForm();
+    data.set("seriesPublicId", "../settings");
+
+    await expect(startVolumeCheckoutAction(data)).rejects.toThrow(
+      /^NEXT_REDIRECT:\/$/u
+    );
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
+  });
+
   it("Send the reader to the provider with the URL the server answered for the volume", async () => {
     mockStartVolumeCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/volume",
@@ -206,7 +218,7 @@ describe("startVolumeCheckoutAction", () => {
     const { startVolumeCheckoutAction } = await import("./actions");
 
     await expect(startVolumeCheckoutAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001?promotion_code=SPRING10"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1?promotion_code=SPRING10"
     );
   });
 
@@ -233,7 +245,7 @@ describe("startVolumeCheckoutAction", () => {
       const { startVolumeCheckoutAction } = await import("./actions");
 
       await expect(startVolumeCheckoutAction(volumeForm())).rejects.toThrow(
-        new Error("NEXT_REDIRECT:/en/series/SERIES_001")
+        new Error("NEXT_REDIRECT:/en/series/SeriesAAAAA1")
       );
       expect(mockRequirePublicSession).not.toHaveBeenCalled();
       expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
@@ -254,7 +266,7 @@ describe("startVolumeCheckoutAction", () => {
       const { startVolumeCheckoutAction } = await import("./actions");
 
       await expect(startVolumeCheckoutAction(volumeForm())).rejects.toThrow(
-        "NEXT_REDIRECT:/en/series/SERIES_001"
+        "NEXT_REDIRECT:/en/series/SeriesAAAAA1"
       );
     }
   );
@@ -267,7 +279,7 @@ describe("startVolumeCheckoutAction", () => {
     const { startVolumeCheckoutAction } = await import("./actions");
 
     await expect(startVolumeCheckoutAction(volumeForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SERIES_001"
+      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1"
     );
   });
 
@@ -279,7 +291,7 @@ describe("startVolumeCheckoutAction", () => {
     const { startVolumeCheckoutAction } = await import("./actions");
 
     await expect(startVolumeCheckoutAction(volumeForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001?checkout=error"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1?checkout=error"
     );
   });
 
@@ -289,7 +301,7 @@ describe("startVolumeCheckoutAction", () => {
     const { startVolumeCheckoutAction } = await import("./actions");
 
     await expect(startVolumeCheckoutAction(volumeForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/series/SERIES_001?checkout=error"
+      "NEXT_REDIRECT:/en/series/SeriesAAAAA1?checkout=error"
     );
   });
 
@@ -361,7 +373,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
 
       await expect(
         startSeriesRemainderCheckoutAction(remainderForm())
-      ).rejects.toThrow(new Error("NEXT_REDIRECT:/ja/series/SERIES_001"));
+      ).rejects.toThrow(new Error("NEXT_REDIRECT:/ja/series/SeriesAAAAA1"));
       expect(mockRequirePublicSession).not.toHaveBeenCalled();
       expect(mockStartSeriesRemainderCheckout).not.toHaveBeenCalled();
     }
@@ -381,7 +393,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
 
       await expect(
         startSeriesRemainderCheckoutAction(remainderForm())
-      ).rejects.toThrow("NEXT_REDIRECT:/ja/series/SERIES_001");
+      ).rejects.toThrow("NEXT_REDIRECT:/ja/series/SeriesAAAAA1");
     }
   );
 
@@ -394,7 +406,7 @@ describe("startSeriesRemainderCheckoutAction", () => {
 
     await expect(
       startSeriesRemainderCheckoutAction(remainderForm())
-    ).rejects.toThrow("NEXT_REDIRECT:/ja/series/SERIES_001?checkout=error");
+    ).rejects.toThrow("NEXT_REDIRECT:/ja/series/SeriesAAAAA1?checkout=error");
   });
 });
 
@@ -516,7 +528,7 @@ describe("applyVolumePromotionCodeAction", () => {
         { kind: "none" },
         volumeCodeForm("SPRING10", volumeId)
       )
-    ).rejects.toThrow("NEXT_REDIRECT:/en/login?returnTo=/series/SERIES_001");
+    ).rejects.toThrow("NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1");
   });
 });
 

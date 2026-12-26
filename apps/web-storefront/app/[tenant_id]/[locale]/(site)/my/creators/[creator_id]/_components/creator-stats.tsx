@@ -15,6 +15,7 @@ import { redirectToLogin } from "#lib/auth-session";
 import { creatorPageHref } from "#lib/creator-page-paths";
 import { getMyCreatorStats } from "#lib/creator-pages";
 import type { MyCreatorEpisodeStatsItem } from "#lib/creator-pages";
+import { episodePath } from "#lib/episode-path";
 import { getMessages } from "#lib/get-messages";
 import { getMessagesFor } from "#lib/messages";
 
@@ -67,7 +68,7 @@ const EpisodeRow = ({
     <Table.Cell>
       <LocaleLink
         className="underline-offset-4 hover:underline"
-        href={`/series/${episode.seriesPublicId}/episodes/${episode.episodePublicId}`}
+        href={episodePath(episode.seriesPublicId, episode.episodePublicId)}
       >
         {episode.episodeTitle}
       </LocaleLink>

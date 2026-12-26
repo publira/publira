@@ -24,6 +24,7 @@ import {
   requireFormLocale,
 } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
+import { publicIdSchema } from "#lib/public-id";
 import { recordIdSchema } from "#lib/record-id";
 
 /**
@@ -33,8 +34,6 @@ import { recordIdSchema } from "#lib/record-id";
  * next to the box instead of turning a round trip into a generic failure.
  */
 const MAX_COMMENT_BODY_LENGTH = 1000;
-
-const publicIdFormSchema = z.string().trim().min(1).max(64);
 
 const postCommentSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -52,7 +51,7 @@ const postCommentSchema = async (locale: Locale) => {
         }),
       }),
     episodeId: recordIdSchema,
-    episodePublicId: publicIdFormSchema,
+    episodePublicId: publicIdSchema,
     locale: localeFormSchema,
     returnTo: returnToFormSchema,
     tenantId: tenantIdSchema,
@@ -95,7 +94,7 @@ const reportCommentSchema = async (locale: Locale) => {
 
 const withdrawCommentSchema = z.object({
   commentId: recordIdSchema,
-  episodePublicId: publicIdFormSchema,
+  episodePublicId: publicIdSchema,
   locale: localeFormSchema,
   returnTo: returnToFormSchema,
   tenantId: tenantIdSchema,

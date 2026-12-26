@@ -24,9 +24,9 @@ import type {
   EpisodeNeighborItem,
   EpisodeSeriesSummary,
 } from "#lib/catalog";
+import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 
-import { episodePath } from "../_lib/episode-path";
 import { laterFreeEpisode } from "../_lib/next-free-episode";
 
 /**

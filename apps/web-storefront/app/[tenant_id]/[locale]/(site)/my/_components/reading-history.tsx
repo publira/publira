@@ -11,6 +11,7 @@ import * as ListPagination from "#components/list-pagination";
 import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { redirectToLogin } from "#lib/auth-session";
+import { episodePath } from "#lib/episode-path";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import {
@@ -58,7 +59,7 @@ const HistoryRow = ({
         <h4 className="mt-1 font-medium">
           <LocaleLink
             className="hover:underline"
-            href={`/series/${series.publicId}/episodes/${episode.publicId}`}
+            href={episodePath(series.publicId, episode.publicId)}
           >
             #{episode.orderIndex} {episode.title}
           </LocaleLink>
