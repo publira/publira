@@ -33,12 +33,12 @@ export const registerWebPushDevice = async (input: {
   subscription: WebPushSubscriptionKeys;
   tenantId: string;
 }): Promise<PushDeviceResult> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
@@ -51,7 +51,7 @@ export const registerWebPushDevice = async (input: {
         platform: PushPlatform.WEB,
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };
@@ -82,12 +82,12 @@ export const unregisterWebPushDevice = async (input: {
   locale: Locale;
   tenantId: string;
 }): Promise<PushDeviceResult> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
@@ -97,7 +97,7 @@ export const unregisterWebPushDevice = async (input: {
         endpoint: input.endpoint,
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };

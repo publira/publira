@@ -1,15 +1,12 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-const {
-  mockAgreeToLegalPages,
-  mockGetMyLegalPageAgreements,
-  mockResolveAccessToken,
-} = vi.hoisted(() => ({
-  mockAgreeToLegalPages: vi.fn(),
-  mockGetMyLegalPageAgreements: vi.fn(),
-  mockResolveAccessToken: vi.fn(),
-}));
+const { mockAgreeToLegalPages, mockGetMyLegalPageAgreements } = vi.hoisted(
+  () => ({
+    mockAgreeToLegalPages: vi.fn(),
+    mockGetMyLegalPageAgreements: vi.fn(),
+  })
+);
 
 vi.mock("./api-client", () => ({
   apiClient: {
@@ -21,10 +18,6 @@ vi.mock("./api-client", () => ({
   buildSessionHeaders: (accessToken: string) => ({
     headers: { authorization: `Bearer ${accessToken}` },
   }),
-}));
-
-vi.mock("./session", () => ({
-  resolveAccessToken: mockResolveAccessToken,
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -44,10 +37,6 @@ const privacy = {
 const importModule = () => import("./legal-page-agreements");
 
 describe("getOwedLegalPages", () => {
-  beforeEach(() => {
-    mockResolveAccessToken.mockResolvedValue("access-token");
-  });
-
   it("lists each page the reader owes once, linked at its public path", async () => {
     mockGetMyLegalPageAgreements.mockResolvedValueOnce({
       privacyPage: privacy,
@@ -55,7 +44,9 @@ describe("getOwedLegalPages", () => {
     });
     const { getOwedLegalPages } = await importModule();
 
-    await expect(getOwedLegalPages(tenantId, "en")).resolves.toEqual([
+    await expect(
+      getOwedLegalPages(tenantId, "en", "access-token")
+    ).resolves.toEqual([
       { href: "/terms", title: "Terms of service", versionId: "v-terms" },
       {
         href: "/legal/privacy",
@@ -76,23 +67,20 @@ describe("getOwedLegalPages", () => {
     });
     const { getOwedLegalPages } = await importModule();
 
-    await expect(getOwedLegalPages(tenantId, "en")).resolves.toHaveLength(1);
+    await expect(
+      getOwedLegalPages(tenantId, "en", "access-token")
+    ).resolves.toHaveLength(1);
   });
 
   it("asks nothing of a browser holding no session", async () => {
-    mockResolveAccessToken.mockResolvedValueOnce("");
     const { getOwedLegalPages } = await importModule();
 
-    await expect(getOwedLegalPages(tenantId, "en")).resolves.toEqual([]);
+    await expect(getOwedLegalPages(tenantId, "en", "")).resolves.toEqual([]);
     expect(mockGetMyLegalPageAgreements).not.toHaveBeenCalled();
   });
 });
 
 describe("readLegalPageAgreementExemptPaths", () => {
-  beforeEach(() => {
-    mockResolveAccessToken.mockResolvedValue("access-token");
-  });
-
   afterEach(() => {
     vi.restoreAllMocks();
   });

@@ -95,14 +95,8 @@ const getAccessTokenFromCookie = async (): Promise<string> => {
  * unstable value during prerender. Inside a `"use cache"` scope it is a no-op.
  * @see https://nextjs.org/docs/app/api-reference/functions/io
  */
-export const resolveAccessToken = async (accessToken = ""): Promise<string> => {
+export const resolveAccessToken = async (): Promise<string> => {
   await io();
-
-  const token = accessToken.trim();
-
-  if (token) {
-    return token;
-  }
 
   return await getAccessTokenFromCookie();
 };

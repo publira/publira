@@ -130,7 +130,7 @@ const availableItem = (
 const readFollowList = async (
   tenantId: string,
   input: ListMyFollowsInput,
-  sessionId: string
+  accessToken: string
 ): Promise<CachedRead<ListMyFollowsResult>> => {
   "use cache: private";
   cacheTag(followsCacheTag(tenantId));
@@ -139,7 +139,7 @@ const readFollowList = async (
   const { locale } = input;
   const t = await getMessagesFor(locale);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       ...emptyFollowPage,
       message: t("errors.rpc.unauthenticated"),
@@ -156,7 +156,7 @@ const readFollowList = async (
         tenant: { tenantId },
         token: input.token ?? "",
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

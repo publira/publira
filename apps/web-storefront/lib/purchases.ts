@@ -298,7 +298,7 @@ export const purchasesCacheTag = (tenantId: string): string =>
 const readPurchaseList = async (
   tenantId: string,
   input: ListPurchasesInput,
-  sessionId: string
+  accessToken: string
 ): Promise<CachedListPurchasesResult> => {
   "use cache: private";
 
@@ -308,7 +308,7 @@ const readPurchaseList = async (
   const { locale } = input;
   const t = await getMessagesFor(locale);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       ...emptyPurchasePage,
       message: t("errors.rpc.unauthenticated"),
@@ -327,7 +327,7 @@ const readPurchaseList = async (
         tenant: { tenantId },
         token: input.token ?? "",
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

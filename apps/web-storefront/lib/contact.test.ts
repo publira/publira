@@ -18,8 +18,8 @@ vi.mock("./api-client", () => ({
     contact: { submitContactMessage: mockSubmitContactMessage },
   },
   buildClientAddressHeaders: mockBuildClientAddressHeaders,
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 

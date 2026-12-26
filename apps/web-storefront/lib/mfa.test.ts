@@ -33,8 +33,8 @@ vi.mock("./api-client", () => ({
     },
   },
   buildClientAddressHeaders: () => Promise.resolve({ headers: {} }),
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 
@@ -86,7 +86,6 @@ describe("getMyMfaStatus", () => {
 describe("changes to the reader's authenticator", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveAccessToken.mockResolvedValue("sid_001");
   });
 
   it("starts an enrollment with the secret and its URI", async () => {
@@ -96,11 +95,13 @@ describe("changes to the reader's authenticator", () => {
       secret: "ABC",
     });
 
-    await expect(startMyMfaEnrollment("TENANT001")).resolves.toEqual({
-      ok: true,
-      otpauthUri: "otpauth://totp/Site:reader?secret=ABC",
-      secret: "ABC",
-    });
+    await expect(startMyMfaEnrollment("TENANT001", "sid_001")).resolves.toEqual(
+      {
+        ok: true,
+        otpauthUri: "otpauth://totp/Site:reader?secret=ABC",
+        secret: "ABC",
+      }
+    );
   });
 
   it("answers the recovery codes a confirmation issued", async () => {
@@ -110,7 +111,7 @@ describe("changes to the reader's authenticator", () => {
     });
 
     await expect(
-      confirmMyMfaEnrollment("TENANT001", "123456")
+      confirmMyMfaEnrollment("TENANT001", "123456", "sid_001")
     ).resolves.toEqual({
       ok: true,
       recoveryCodes: ["aaaaa-11111", "bbbbb-22222"],
@@ -133,7 +134,7 @@ describe("changes to the reader's authenticator", () => {
       );
 
       await expect(
-        regenerateMyMfaRecoveryCodes("TENANT001", "123456")
+        regenerateMyMfaRecoveryCodes("TENANT001", "123456", "sid_001")
       ).resolves.toEqual({ code: refusal, ok: false });
     }
   );
@@ -144,7 +145,7 @@ describe("changes to the reader's authenticator", () => {
     mockRegenerateMfaRecoveryCodes.mockRejectedValueOnce(rejected);
 
     await expect(
-      regenerateMyMfaRecoveryCodes("TENANT001", "123456")
+      regenerateMyMfaRecoveryCodes("TENANT001", "123456", "sid_001")
     ).rejects.toBe(rejected);
   });
 
@@ -159,7 +160,7 @@ describe("changes to the reader's authenticator", () => {
 
     mockStartMfaEnrollment.mockRejectedValueOnce(refused);
 
-    const outcome = await startMyMfaEnrollment("TENANT001");
+    const outcome = await startMyMfaEnrollment("TENANT001", "sid_001");
 
     expect(outcome).toEqual({ error: refused, ok: false });
     expect(isMfaSetUpInConsoleError(refused)).toBe(true);
@@ -170,7 +171,7 @@ describe("changes to the reader's authenticator", () => {
     mockDisableMfa.mockResolvedValueOnce({});
 
     await expect(
-      disableMyMfa("TENANT001", "123456", { password: "pw" })
+      disableMyMfa("TENANT001", "123456", { password: "pw" }, "sid_001")
     ).resolves.toEqual({ ok: true });
     expect(mockDisableMfa).toHaveBeenCalledWith(
       { code: "123456", password: "pw", tenant: { tenantId: "TENANT001" } },
@@ -182,14 +183,24 @@ describe("changes to the reader's authenticator", () => {
     const { disableMyMfa } = await import("./mfa");
     mockDisableMfa.mockResolvedValue({});
 
-    await disableMyMfa("TENANT001", "abcde-12345", {
-      idToken: "id.token",
-      nonce: "nonce",
-      provider: "apple",
-    });
-    await disableMyMfa("TENANT001", "123456", {
-      passkeyCredential: '{"id":"cred"}',
-    });
+    await disableMyMfa(
+      "TENANT001",
+      "abcde-12345",
+      {
+        idToken: "id.token",
+        nonce: "nonce",
+        provider: "apple",
+      },
+      "sid_001"
+    );
+    await disableMyMfa(
+      "TENANT001",
+      "123456",
+      {
+        passkeyCredential: '{"id":"cred"}',
+      },
+      "sid_001"
+    );
 
     expect(mockDisableMfa).toHaveBeenNthCalledWith(
       1,

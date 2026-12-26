@@ -27,7 +27,7 @@ export const toPromotionCodeOffer = async ({
   appPayments,
   code,
   episode,
-  sessionId,
+  accessToken,
   tenantId,
 }: {
   acceptsPayments: boolean;
@@ -39,7 +39,7 @@ export const toPromotionCodeOffer = async ({
     EpisodeDetail,
     "id" | "purchaseSurface" | "rentalPeriodHours" | "rentalPrice"
   >;
-  sessionId: string;
+  accessToken: string;
   tenantId: string;
 }): Promise<PromotionCodeState<EpisodeSaleKind> | undefined> => {
   const destination = episodeSaleDestination(
@@ -60,7 +60,7 @@ export const toPromotionCodeOffer = async ({
       episodeId: episode.id,
       kinds: episodeSaleKinds(episode),
       code,
-      sessionId,
+      accessToken,
       tenantId,
     });
   } catch (error) {

@@ -44,8 +44,8 @@ vi.mock("./api-client", () => ({
       withdrawEpisodeComment: mockWithdrawEpisodeComment,
     },
   },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 

@@ -45,7 +45,7 @@ describe("quotableVolumeIds", () => {
 describe("toVolumePromotionCodeOffer", () => {
   const input = {
     code: "SPRING10",
-    sessionId: "session-token",
+    accessToken: "session-token",
     tenantId: "TENANT_001",
     volumeIds: ["VOLUME_1"],
   };

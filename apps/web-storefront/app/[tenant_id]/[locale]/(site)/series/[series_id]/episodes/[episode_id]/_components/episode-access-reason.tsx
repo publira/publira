@@ -38,12 +38,12 @@ export const EpisodeAccessReason = async ({
     return null;
   }
 
-  const [locale, sessionId] = await Promise.all([
+  const [locale, accessToken] = await Promise.all([
     getLocale(),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return null;
   }
 
@@ -51,7 +51,7 @@ export const EpisodeAccessReason = async ({
     tenantId,
     seriesPublicId,
     episodePublicId,
-    sessionId,
+    accessToken,
     locale,
     checkoutSessionId
   );

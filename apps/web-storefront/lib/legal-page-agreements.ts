@@ -7,7 +7,6 @@ import type { Locale } from "@publira/i18n";
 
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { legalPageAgreementExemptPaths } from "./legal-page-agreement-path";
-import { resolveAccessToken } from "./session";
 import { consentPages, toTenantLegalPage } from "./tenant";
 import type { TenantLegalPage } from "./tenant";
 
@@ -37,17 +36,15 @@ const toOwedPages = (response: RawOwedPages): TenantLegalPage[] =>
 export const getOwedLegalPages = async (
   tenantId: string,
   locale: Locale,
-  accessToken?: string
+  accessToken: string
 ): Promise<TenantLegalPage[]> => {
-  const sid = await resolveAccessToken(accessToken);
-
-  if (!sid) {
+  if (!accessToken) {
     return [];
   }
 
   const response = await apiClient.auth.getMyLegalPageAgreements(
     { locale, tenant: { tenantId } },
-    buildSessionHeaders(sid)
+    buildSessionHeaders(accessToken)
   );
 
   return toOwedPages(response);

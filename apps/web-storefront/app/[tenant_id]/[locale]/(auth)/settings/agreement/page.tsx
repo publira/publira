@@ -28,6 +28,7 @@ import {
 import { getOwedLegalPages } from "#lib/legal-page-agreements";
 import { getLocale } from "#lib/locale";
 import { logoutAction } from "#lib/logout-action";
+import { resolveAccessToken } from "#lib/session";
 import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -85,10 +86,11 @@ const AgreementForm = async ({
 }: {
   searchParams: PageProps<"/[tenant_id]/[locale]/settings/agreement">["searchParams"];
 }) => {
-  const [params, tenantId, locale] = await Promise.all([
+  const [params, tenantId, locale, accessToken] = await Promise.all([
     searchParams,
     getTenantId(),
     getLocale(),
+    resolveAccessToken(),
   ]);
 
   const returnTo = legalPageAgreementReturnTo(
@@ -98,7 +100,7 @@ const AgreementForm = async ({
   const pages = await withPublicSessionReauth(
     locale,
     legalPageAgreementHref(LEGAL_PAGE_AGREEMENT_PATH, returnTo),
-    () => getOwedLegalPages(tenantId, locale),
+    () => getOwedLegalPages(tenantId, locale, accessToken),
     tenantId
   );
 

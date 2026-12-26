@@ -49,74 +49,78 @@ describe("account functions without a session", () => {
     [
       "unlinkMyIdentity",
       "unlinkIdentity",
-      () => unlinkMyIdentity(TENANT_ID, "google", PASSWORD),
+      () => unlinkMyIdentity(TENANT_ID, "google", PASSWORD, ""),
     ],
     [
       "linkMyIdentity",
       "linkIdentity",
       () =>
-        linkMyIdentity(TENANT_ID, {
-          authorizationCode: "",
-          idToken: "id-token",
-          nonce: "nonce",
-          provider: "google",
-          redirectUri: "",
-        }),
+        linkMyIdentity(
+          TENANT_ID,
+          {
+            authorizationCode: "",
+            idToken: "id-token",
+            nonce: "nonce",
+            provider: "google",
+            redirectUri: "",
+          },
+          ""
+        ),
     ],
     [
       "beginMyPasskeyRegistration",
       "beginPasskeyRegistration",
-      () => beginMyPasskeyRegistration(TENANT_ID, PASSWORD),
+      () => beginMyPasskeyRegistration(TENANT_ID, PASSWORD, ""),
     ],
     [
       "finishMyPasskeyRegistration",
       "finishPasskeyRegistration",
-      () => finishMyPasskeyRegistration(TENANT_ID, "{}"),
+      () => finishMyPasskeyRegistration(TENANT_ID, "{}", ""),
     ],
     [
       "renameMyPasskey",
       "renamePasskey",
-      () => renameMyPasskey(TENANT_ID, "PSKY0001", "Laptop"),
+      () => renameMyPasskey(TENANT_ID, "PSKY0001", "Laptop", ""),
     ],
     [
       "deleteMyPasskey",
       "deletePasskey",
-      () => deleteMyPasskey(TENANT_ID, "PSKY0001", PASSWORD),
+      () => deleteMyPasskey(TENANT_ID, "PSKY0001", PASSWORD, ""),
     ],
     [
       "beginMyPasskeyConfirmation",
       "beginPasskeyConfirmation",
-      () => beginMyPasskeyConfirmation(TENANT_ID),
+      () => beginMyPasskeyConfirmation(TENANT_ID, ""),
     ],
     [
       "startMyMfaEnrollment",
       "startMfaEnrollment",
-      () => startMyMfaEnrollment(TENANT_ID),
+      () => startMyMfaEnrollment(TENANT_ID, ""),
     ],
     [
       "confirmMyMfaEnrollment",
       "confirmMfaEnrollment",
-      () => confirmMyMfaEnrollment(TENANT_ID, "123456"),
+      () => confirmMyMfaEnrollment(TENANT_ID, "123456", ""),
     ],
     [
       "regenerateMyMfaRecoveryCodes",
       "regenerateMfaRecoveryCodes",
-      () => regenerateMyMfaRecoveryCodes(TENANT_ID, "123456"),
+      () => regenerateMyMfaRecoveryCodes(TENANT_ID, "123456", ""),
     ],
     [
       "disableMyMfa",
       "disableMfa",
-      () => disableMyMfa(TENANT_ID, "123456", PASSWORD),
+      () => disableMyMfa(TENANT_ID, "123456", PASSWORD, ""),
     ],
     [
       "requestMyDataExport",
       "requestMyDataExport",
-      () => requestMyDataExport(TENANT_ID),
+      () => requestMyDataExport(TENANT_ID, ""),
     ],
     [
       "openMyDataExport",
       "downloadMyDataExport",
-      () => openMyDataExport(TENANT_ID),
+      () => openMyDataExport(TENANT_ID, ""),
     ],
   ] as const)(
     "%s sends no RPC and throws for the caller's reauthentication",

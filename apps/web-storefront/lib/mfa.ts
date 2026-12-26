@@ -36,18 +36,17 @@ export interface MyMfaStatus {
  * A session the API rejects is rethrown for the caller's reauthentication.
  */
 export const getMyMfaStatus = async (
-  tenantId: string,
-  accessToken?: string
+  tenantId: string
 ): Promise<MyMfaStatus | null> => {
-  const sid = await resolveAccessToken(accessToken);
+  const accessToken = await resolveAccessToken();
 
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
   const response = await apiClient.auth.getMfaStatus(
     { tenant: { tenantId } },
-    buildSessionHeaders(sid)
+    buildSessionHeaders(accessToken)
   );
 
   return {
@@ -96,14 +95,12 @@ export const isMfaSetUpInConsoleError = (cause: unknown): boolean =>
  */
 export const startMyMfaEnrollment = async (
   tenantId: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<MfaChangeOutcome<{ otpauthUri: string; secret: string }>> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     const response = await apiClient.auth.startMfaEnrollment(
       { tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -124,14 +121,12 @@ export const startMyMfaEnrollment = async (
 export const confirmMyMfaEnrollment = async (
   tenantId: string,
   code: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<MfaChangeOutcome<{ recoveryCodes: string[] }>> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     const response = await apiClient.auth.confirmMfaEnrollment(
       { code, tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true, recoveryCodes: response.recoveryCodes };
@@ -147,14 +142,12 @@ export const confirmMyMfaEnrollment = async (
 export const regenerateMyMfaRecoveryCodes = async (
   tenantId: string,
   code: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<MfaChangeOutcome<{ recoveryCodes: string[] }>> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     const response = await apiClient.auth.regenerateMfaRecoveryCodes(
       { code, tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true, recoveryCodes: response.recoveryCodes };
@@ -173,10 +166,8 @@ export const disableMyMfa = async (
   tenantId: string,
   code: string,
   confirmation: AccountConfirmation,
-  accessToken?: string
+  accessToken: string
 ): Promise<MfaChangeOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     await apiClient.auth.disableMfa(
       {
@@ -186,7 +177,7 @@ export const disableMyMfa = async (
           ? { password: confirmation.password }
           : freshConfirmationFields(confirmation)),
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };

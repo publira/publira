@@ -226,7 +226,7 @@ const finishDeletion = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, locale, tenantId } = request;
+  const { accessToken = "", locale, tenantId } = request;
 
   const outcome = await withConfirmingSession(
     request,
@@ -264,7 +264,7 @@ const finishEmailChange = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, emailChange, tenantId } = request;
+  const { accessToken = "", emailChange, tenantId } = request;
 
   if (!emailChange) {
     return failure(request, "email_change_failed");
@@ -309,7 +309,7 @@ const finishMfaDisable = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, mfaCode, tenantId } = request;
+  const { accessToken = "", mfaCode, tenantId } = request;
 
   if (!mfaCode) {
     return failure(request, "mfa_disable_failed");
@@ -345,7 +345,7 @@ const finishLink = async (
   request: SignInRequest,
   signIn: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, tenantId } = request;
+  const { accessToken = "", tenantId } = request;
 
   const linked = await withConfirmingSession(
     request,
@@ -415,7 +415,7 @@ const finishPasskeyRemove = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, target, tenantId } = request;
+  const { accessToken = "", target, tenantId } = request;
 
   if (!target) {
     return failure(request, "passkey_remove_failed");
@@ -463,7 +463,7 @@ const finishIdentityUnlink = async (
   request: SignInRequest,
   { idToken, nonce, provider }: IdTokenSignIn
 ): Promise<Response> => {
-  const { accessToken, target, tenantId } = request;
+  const { accessToken = "", target, tenantId } = request;
   const unlinked = SIGN_IN_PROVIDERS.find((value) => value === target);
 
   if (!unlinked) {

@@ -125,8 +125,8 @@ vi.mock("./api-client", () => ({
   },
   buildClientAddressHeaders: () =>
     Promise.resolve({ headers: { "X-Forwarded-For": "203.0.113.7" } }),
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 
@@ -695,13 +695,17 @@ describe("web-storefront auth", () => {
     mockLinkIdentity.mockResolvedValueOnce({});
 
     await expect(
-      linkMyIdentity("TENANT001", {
-        authorizationCode: "apple-code",
-        idToken: "header.payload.signature",
-        nonce: "nonce-value",
-        provider: "apple",
-        redirectUri: "https://reader.example/api/v1/auth/apple/callback",
-      })
+      linkMyIdentity(
+        "TENANT001",
+        {
+          authorizationCode: "apple-code",
+          idToken: "header.payload.signature",
+          nonce: "nonce-value",
+          provider: "apple",
+          redirectUri: "https://reader.example/api/v1/auth/apple/callback",
+        },
+        "sid_001"
+      )
     ).resolves.toEqual({ kind: "linked" });
     expect(mockLinkIdentity).toHaveBeenCalledWith(
       {
@@ -728,13 +732,17 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      linkMyIdentity("TENANT001", {
-        authorizationCode: "",
-        idToken: "header.payload.signature",
-        nonce: "nonce-value",
-        provider: "google",
-        redirectUri: "https://reader.example/api/v1/auth/google/callback",
-      })
+      linkMyIdentity(
+        "TENANT001",
+        {
+          authorizationCode: "",
+          idToken: "header.payload.signature",
+          nonce: "nonce-value",
+          provider: "google",
+          redirectUri: "https://reader.example/api/v1/auth/google/callback",
+        },
+        "sid_001"
+      )
     ).resolves.toEqual({ kind });
   });
 
@@ -744,13 +752,17 @@ describe("web-storefront auth", () => {
     mockLinkIdentity.mockRejectedValueOnce(error);
 
     await expect(
-      linkMyIdentity("TENANT001", {
-        authorizationCode: "",
-        idToken: "header.payload.signature",
-        nonce: "nonce-value",
-        provider: "google",
-        redirectUri: "https://reader.example/api/v1/auth/google/callback",
-      })
+      linkMyIdentity(
+        "TENANT001",
+        {
+          authorizationCode: "",
+          idToken: "header.payload.signature",
+          nonce: "nonce-value",
+          provider: "google",
+          redirectUri: "https://reader.example/api/v1/auth/google/callback",
+        },
+        "sid_001"
+      )
     ).resolves.toEqual({ error, kind: "refused" });
   });
 
@@ -761,13 +773,17 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      linkMyIdentity("TENANT001", {
-        authorizationCode: "",
-        idToken: "header.payload.signature",
-        nonce: "nonce-value",
-        provider: "google",
-        redirectUri: "https://reader.example/api/v1/auth/google/callback",
-      })
+      linkMyIdentity(
+        "TENANT001",
+        {
+          authorizationCode: "",
+          idToken: "header.payload.signature",
+          nonce: "nonce-value",
+          provider: "google",
+          redirectUri: "https://reader.example/api/v1/auth/google/callback",
+        },
+        "sid_001"
+      )
     ).rejects.toThrow("session ended");
   });
 
@@ -776,11 +792,15 @@ describe("web-storefront auth", () => {
     mockDeleteMe.mockResolvedValueOnce({});
 
     await expect(
-      deleteMe("TENANT001", {
-        idToken: "header.payload.signature",
-        nonce: "nonce-value",
-        provider: "apple",
-      })
+      deleteMe(
+        "TENANT001",
+        {
+          idToken: "header.payload.signature",
+          nonce: "nonce-value",
+          provider: "apple",
+        },
+        "sid_001"
+      )
     ).resolves.toBe("deleted");
     expect(mockDeleteMe).toHaveBeenCalledWith(
       {
@@ -798,7 +818,11 @@ describe("web-storefront auth", () => {
     mockDeleteMe.mockResolvedValueOnce({});
 
     await expect(
-      deleteMe("TENANT001", { passkeyCredential: '{"id":"credential"}' })
+      deleteMe(
+        "TENANT001",
+        { passkeyCredential: '{"id":"credential"}' },
+        "sid_001"
+      )
     ).resolves.toBe("deleted");
     expect(mockDeleteMe).toHaveBeenCalledWith(
       {
@@ -852,7 +876,11 @@ describe("web-storefront auth", () => {
     });
 
     await expect(
-      beginMyPasskeyRegistration("TENANT001", { password: "current-pass" })
+      beginMyPasskeyRegistration(
+        "TENANT001",
+        { password: "current-pass" },
+        "sid_001"
+      )
     ).resolves.toEqual({
       ok: true,
       optionsJson: '{"challenge":"abc"}',
@@ -869,11 +897,15 @@ describe("web-storefront auth", () => {
       creationOptionsJson: '{"challenge":"abc"}',
     });
 
-    await beginMyPasskeyRegistration("TENANT001", {
-      idToken: "id-token",
-      nonce: "nonce",
-      provider: "google",
-    });
+    await beginMyPasskeyRegistration(
+      "TENANT001",
+      {
+        idToken: "id-token",
+        nonce: "nonce",
+        provider: "google",
+      },
+      "sid_001"
+    );
 
     expect(mockBeginPasskeyRegistration).toHaveBeenCalledWith(
       {
@@ -892,7 +924,11 @@ describe("web-storefront auth", () => {
     mockBeginPasskeyRegistration.mockRejectedValueOnce(error);
 
     await expect(
-      beginMyPasskeyRegistration("TENANT001", { password: "current-pass" })
+      beginMyPasskeyRegistration(
+        "TENANT001",
+        { password: "current-pass" },
+        "sid_001"
+      )
     ).resolves.toEqual({
       error,
       ok: false,
@@ -906,7 +942,11 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      beginMyPasskeyRegistration("TENANT001", { password: "current-pass" })
+      beginMyPasskeyRegistration(
+        "TENANT001",
+        { password: "current-pass" },
+        "sid_001"
+      )
     ).rejects.toThrow("session ended");
   });
 
@@ -922,7 +962,7 @@ describe("web-storefront auth", () => {
     });
 
     await expect(
-      finishMyPasskeyRegistration("TENANT001", '{"id":"credential"}')
+      finishMyPasskeyRegistration("TENANT001", '{"id":"credential"}', "sid_001")
     ).resolves.toEqual({
       ok: true,
       passkey: {
@@ -949,7 +989,7 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      finishMyPasskeyRegistration("TENANT001", '{"id":"credential"}')
+      finishMyPasskeyRegistration("TENANT001", '{"id":"credential"}', "sid_001")
     ).rejects.toMatchObject({ code: Code.Internal });
   });
 
@@ -958,7 +998,7 @@ describe("web-storefront auth", () => {
     mockRenamePasskey.mockResolvedValueOnce({ passkey: {} });
 
     await expect(
-      renameMyPasskey("TENANT001", "PSKY0001", "Laptop")
+      renameMyPasskey("TENANT001", "PSKY0001", "Laptop", "sid_001")
     ).resolves.toEqual({ ok: true });
     expect(mockRenamePasskey).toHaveBeenCalledWith(
       { id: "PSKY0001", name: "Laptop", tenant: { tenantId: "TENANT001" } },
@@ -972,9 +1012,14 @@ describe("web-storefront auth", () => {
     mockDeletePasskey.mockRejectedValueOnce(error);
 
     await expect(
-      deleteMyPasskey("TENANT001", "PSKY0001", {
-        passkeyCredential: '{"id":"credential"}',
-      })
+      deleteMyPasskey(
+        "TENANT001",
+        "PSKY0001",
+        {
+          passkeyCredential: '{"id":"credential"}',
+        },
+        "sid_001"
+      )
     ).resolves.toEqual({
       error,
       ok: false,
@@ -994,11 +1039,16 @@ describe("web-storefront auth", () => {
     mockUnlinkIdentity.mockResolvedValueOnce({});
 
     await expect(
-      unlinkMyIdentity("TENANT001", "google", {
-        idToken: "id-token",
-        nonce: "nonce",
-        provider: "apple",
-      })
+      unlinkMyIdentity(
+        "TENANT001",
+        "google",
+        {
+          idToken: "id-token",
+          nonce: "nonce",
+          provider: "apple",
+        },
+        "sid_001"
+      )
     ).resolves.toEqual({ ok: true });
     expect(mockUnlinkIdentity).toHaveBeenCalledWith(
       {
@@ -1018,7 +1068,9 @@ describe("web-storefront auth", () => {
       requestOptionsJson: '{"challenge":"abc"}',
     });
 
-    await expect(beginMyPasskeyConfirmation("TENANT001")).resolves.toEqual({
+    await expect(
+      beginMyPasskeyConfirmation("TENANT001", "sid_001")
+    ).resolves.toEqual({
       ok: true,
       optionsJson: '{"challenge":"abc"}',
     });
@@ -1362,7 +1414,8 @@ describe("web-storefront auth", () => {
         "TENANT001",
         "reader@example.com",
         "moved@example.com",
-        { passkeyCredential: '{"id":"credential"}' }
+        { passkeyCredential: '{"id":"credential"}' },
+        "sid_001"
       )
     ).resolves.toEqual({ ok: true });
     expect(mockRequestEmailChange).toHaveBeenCalledWith(
@@ -1396,7 +1449,8 @@ describe("web-storefront auth", () => {
         "TENANT001",
         "old@example.com",
         "new@throwaway.example",
-        { password: "pw" }
+        { password: "pw" },
+        "sid_001"
       )
     ).resolves.toEqual({ emailRefusal: "disposable_domain", ok: false });
   });
@@ -1412,21 +1466,22 @@ describe("web-storefront auth", () => {
         "TENANT001",
         "old@example.com",
         "new@example.com",
-        { password: "wrong-pass" }
+        { password: "wrong-pass" },
+        "sid_001"
       )
     ).resolves.toEqual({ ok: false, wrongPassword: true });
   });
 
   it("requestPublicEmailChange: false if no session", async () => {
     const { requestPublicEmailChange } = await importAuth();
-    mockResolveAccessToken.mockResolvedValueOnce("");
 
     await expect(
       requestPublicEmailChange(
         "TENANT001",
         "old@example.com",
         "new@example.com",
-        { password: "pw" }
+        { password: "pw" },
+        ""
       )
     ).resolves.toEqual({ ok: false });
   });
@@ -1444,7 +1499,8 @@ describe("web-storefront auth", () => {
           idToken: "header.payload.signature",
           nonce: "nonce-value",
           provider: "google",
-        }
+        },
+        "sid_001"
       )
     ).resolves.toEqual({ ok: true });
     expect(mockRequestEmailChange).toHaveBeenCalledWith(
@@ -1774,7 +1830,7 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      updateMe("TENANT001", { birthDate: "", name: "NewName" })
+      updateMe("TENANT001", { birthDate: "", name: "NewName" }, "sid_001")
     ).resolves.toBeNull();
   });
 
@@ -1785,7 +1841,7 @@ describe("web-storefront auth", () => {
     );
 
     await expect(
-      deleteMe("TENANT001", { password: "pw" })
+      deleteMe("TENANT001", { password: "pw" }, "sid_001")
     ).rejects.toMatchObject({
       code: Code.Unauthenticated,
     });
@@ -1807,9 +1863,9 @@ describe("web-storefront auth", () => {
       )
     );
 
-    await expect(deleteMe("TENANT001", { password: "pw" })).resolves.toBe(
-      "last_tenant_admin"
-    );
+    await expect(
+      deleteMe("TENANT001", { password: "pw" }, "sid_001")
+    ).resolves.toBe("last_tenant_admin");
   });
 
   it("deleteMe: reports a wrong password", async () => {
@@ -1817,7 +1873,7 @@ describe("web-storefront auth", () => {
     mockDeleteMe.mockRejectedValueOnce(passwordLengthError("password", ""));
 
     await expect(
-      deleteMe("TENANT001", { password: "wrong-pass" })
+      deleteMe("TENANT001", { password: "wrong-pass" }, "sid_001")
     ).resolves.toBe("wrong_password");
   });
 
@@ -1827,18 +1883,18 @@ describe("web-storefront auth", () => {
       new ConnectError("invalid password", Code.InvalidArgument)
     );
 
-    await expect(deleteMe("TENANT001", { password: "pw" })).resolves.toBe(
-      "failed"
-    );
+    await expect(
+      deleteMe("TENANT001", { password: "pw" }, "sid_001")
+    ).resolves.toBe("failed");
   });
 
   it("deleteMe: Unclassifiable errors are propagated", async () => {
     const { deleteMe } = await importAuth();
     mockDeleteMe.mockRejectedValueOnce(new Error("network"));
 
-    await expect(deleteMe("TENANT001", { password: "pw" })).rejects.toThrow(
-      "network"
-    );
+    await expect(
+      deleteMe("TENANT001", { password: "pw" }, "sid_001")
+    ).rejects.toThrow("network");
   });
 
   it("getNotificationSettings: null if no session", async () => {
@@ -1883,7 +1939,6 @@ describe("web-storefront auth", () => {
 
   it("updateNotificationSettings: sends every cell, so none keeps a value the reader did not see", async () => {
     const { updateNotificationSettings } = await importAuth();
-    mockResolveAccessToken.mockResolvedValueOnce("session_abc");
 
     const preferences = {
       ...NOTIFICATION_CELLS_UNSAVED,
@@ -1898,7 +1953,7 @@ describe("web-storefront auth", () => {
     });
 
     await expect(
-      updateNotificationSettings("TENANT001", preferences)
+      updateNotificationSettings("TENANT001", preferences, "session_abc")
     ).resolves.toEqual(preferences);
     expect(mockUpdateNotificationSettings).toHaveBeenCalledWith(
       {

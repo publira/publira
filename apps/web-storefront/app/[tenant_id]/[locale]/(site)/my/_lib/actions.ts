@@ -44,7 +44,7 @@ export const openBillingPortalAction = async (
 
   const { locale, tenantId } = parsed.data;
   const returnTo = "/my";
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   let portalURL = "";
   let failure: "error" | "unavailable" | null = null;
@@ -52,7 +52,7 @@ export const openBillingPortalAction = async (
   try {
     const response = await apiClient.subscription.createBillingPortalSession(
       { tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     portalURL = response.url.trim();

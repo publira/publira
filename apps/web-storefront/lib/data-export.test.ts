@@ -82,7 +82,7 @@ const readAll = async (stream: ReadableStream<Uint8Array>) =>
 
 /** The archive {@link openMyDataExport} opens, failing the test on none. */
 const openArchive = async (): Promise<ReadableStream<Uint8Array>> => {
-  const archive = await openMyDataExport(TENANT_ID);
+  const archive = await openMyDataExport(TENANT_ID, "session-token");
 
   if (!archive) {
     throw new Error("No archive was opened.");
@@ -152,13 +152,14 @@ describe("getMyDataExport", () => {
 describe("requestMyDataExport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
   it("records the request", async () => {
     mockRequestMyDataExport.mockResolvedValue({});
 
-    await expect(requestMyDataExport(TENANT_ID)).resolves.toEqual({
+    await expect(
+      requestMyDataExport(TENANT_ID, "session-token")
+    ).resolves.toEqual({
       ok: true,
     });
     expect(mockRequestMyDataExport).toHaveBeenCalledWith(
@@ -175,7 +176,9 @@ describe("requestMyDataExport", () => {
       refusal(Code.FailedPrecondition, reason)
     );
 
-    await expect(requestMyDataExport(TENANT_ID)).resolves.toEqual({
+    await expect(
+      requestMyDataExport(TENANT_ID, "session-token")
+    ).resolves.toEqual({
       ok: false,
       refusal: expected,
     });
@@ -184,7 +187,9 @@ describe("requestMyDataExport", () => {
   it("keeps the disposition of a request past the platform's limit", async () => {
     mockRequestMyDataExport.mockRejectedValue(refusal(Code.ResourceExhausted));
 
-    await expect(requestMyDataExport(TENANT_ID)).resolves.toEqual({
+    await expect(
+      requestMyDataExport(TENANT_ID, "session-token")
+    ).resolves.toEqual({
       ok: false,
       refusal: "rate-limited",
     });
@@ -194,21 +199,24 @@ describe("requestMyDataExport", () => {
     const failure = refusal(Code.Unauthenticated);
     mockRequestMyDataExport.mockRejectedValue(failure);
 
-    await expect(requestMyDataExport(TENANT_ID)).rejects.toBe(failure);
+    await expect(requestMyDataExport(TENANT_ID, "session-token")).rejects.toBe(
+      failure
+    );
   });
 
   it("rethrows a failure it cannot classify", async () => {
     const failure = refusal(Code.Internal);
     mockRequestMyDataExport.mockRejectedValue(failure);
 
-    await expect(requestMyDataExport(TENANT_ID)).rejects.toBe(failure);
+    await expect(requestMyDataExport(TENANT_ID, "session-token")).rejects.toBe(
+      failure
+    );
   });
 });
 
 describe("openMyDataExport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockResolveAccessToken.mockResolvedValue("session-token");
   });
 
   it("streams every piece of the archive in the order the API sends them", async () => {
@@ -231,14 +239,18 @@ describe("openMyDataExport", () => {
       serverStream([], refusal(Code.NotFound))
     );
 
-    await expect(openMyDataExport(TENANT_ID)).resolves.toBeNull();
+    await expect(
+      openMyDataExport(TENANT_ID, "session-token")
+    ).resolves.toBeNull();
   });
 
   it("throws a refusal that comes before the first piece, so the caller can still answer it", async () => {
     const failure = refusal(Code.Unauthenticated);
     mockDownloadMyDataExport.mockReturnValue(serverStream([], failure));
 
-    await expect(openMyDataExport(TENANT_ID)).rejects.toBe(failure);
+    await expect(openMyDataExport(TENANT_ID, "session-token")).rejects.toBe(
+      failure
+    );
   });
 
   it("errors the stream when the API fails halfway through", async () => {

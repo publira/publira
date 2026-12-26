@@ -352,16 +352,16 @@ export const getMyCoinBalance = async (
   tenantId: string,
   locale: Locale
 ): Promise<MyCoinsResult<CoinBalanceItem>> => {
-  const sessionId = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return signInRequired(locale);
   }
 
   try {
     const response = await apiClient.coin.getCoinBalance(
       { locale, tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -383,9 +383,9 @@ export const listMyCoinTransactions = async (
   tenantId: string,
   { locale, token }: { locale: Locale; token: string }
 ): Promise<MyCoinsResult<CoinTransactionPage>> => {
-  const sessionId = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return signInRequired(locale);
   }
 
@@ -398,7 +398,7 @@ export const listMyCoinTransactions = async (
         locale,
         token,
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

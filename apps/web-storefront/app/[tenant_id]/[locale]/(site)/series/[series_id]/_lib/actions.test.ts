@@ -48,8 +48,8 @@ vi.mock("#lib/api-client", () => ({
       startVolumeCheckout: mockStartVolumeCheckout,
     },
   },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 
