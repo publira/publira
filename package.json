@@ -132,7 +132,7 @@
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
-    "@publira/commitlint-config": "0.1.1",
+    "@publira/commitlint-config": "0.1.2",
     "buf": "gh-release:bufbuild/buf@1.76.0",
     "eslint-plugin-github": "6.1.2",
     "eslint-plugin-sonarjs": "4.2.3",
