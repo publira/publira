@@ -248,16 +248,40 @@ void main() {
 
     final age = await controller.readReaderAge();
 
-    expect(age?.birthDate, '1990-04-02');
-    expect(age?.hasBirthDate, isTrue);
+    expect(age.birthDate, '1990-04-02');
+    expect(age.hasBirthDate, isTrue);
   });
 
-  test('readReaderAge answers nothing for a signed-out reader', () async {
-    repository.birthDate = '1990-04-02';
-    final controller = controllerFor();
+  final accountReads = <String, Future<Object?> Function(AuthController)>{
+    'readLinkedIdentities': (controller) => controller.readLinkedIdentities(),
+    'readPasskeys': (controller) => controller.readPasskeys(),
+    'readMfaStatus': (controller) => controller.readMfaStatus(),
+    'readOwedLegalPages': (controller) =>
+        controller.readOwedLegalPages(locale: 'en'),
+    'readReaderAge': (controller) => controller.readReaderAge(),
+    'readEmail': (controller) => controller.readEmail(),
+    'readNotificationSettings': (controller) =>
+        controller.readNotificationSettings(),
+    'readDataExport': (controller) => controller.readDataExport(),
+  };
+  for (final MapEntry(key: name, value: read) in accountReads.entries) {
+    test('$name refuses a signed-out reader without reporting an expired '
+        'session', () async {
+      final controller = controllerFor();
 
-    expect(await controller.readReaderAge(), isNull);
-  });
+      await expectLater(
+        read(controller),
+        throwsA(
+          isA<AuthFailure>().having(
+            (failure) => failure.kind,
+            'kind',
+            AuthFailureKind.sessionExpired,
+          ),
+        ),
+      );
+      expect(controller.expired, isFalse);
+    });
+  }
 
   test('readReaderAge signs out a reader the API no longer knows', () async {
     repository.birthDateFailure = const AuthFailure(

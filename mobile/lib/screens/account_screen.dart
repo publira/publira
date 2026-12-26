@@ -1820,7 +1820,7 @@ class _NotificationSettingsSection extends StatefulWidget {
 
 class _NotificationSettingsSectionState
     extends State<_NotificationSettingsSection> {
-  late Future<NotificationSettings?> _future;
+  late Future<NotificationSettings> _future;
   var _started = false;
 
   /// The settings the switches show once they have been read, which a change
@@ -1852,7 +1852,7 @@ class _NotificationSettingsSectionState
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return FutureBuilder<NotificationSettings?>(
+    return FutureBuilder<NotificationSettings>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
@@ -1891,10 +1891,7 @@ class _NotificationSettingsSectionState
             const _NotificationSwitch(),
           ]);
         }
-        final settings = _settings ?? snapshot.data;
-        if (settings == null) {
-          return const SizedBox.shrink();
-        }
+        final settings = _settings ?? snapshot.requireData;
         return _section([
           ListTile(
             title: AutospacedText(messages.accountNotificationPreferences),
@@ -2133,7 +2130,7 @@ class _BirthDateRow extends StatefulWidget {
 }
 
 class _BirthDateRowState extends State<_BirthDateRow> {
-  late Future<ReaderAge?> _future;
+  late Future<ReaderAge> _future;
   var _started = false;
   var _saving = false;
   String? _failure;
@@ -2157,7 +2154,7 @@ class _BirthDateRowState extends State<_BirthDateRow> {
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return FutureBuilder<ReaderAge?>(
+    return FutureBuilder<ReaderAge>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
@@ -2185,10 +2182,7 @@ class _BirthDateRowState extends State<_BirthDateRow> {
             ),
           );
         }
-        final age = snapshot.data;
-        if (age == null) {
-          return const SizedBox.shrink();
-        }
+        final age = snapshot.requireData;
         final stored = parseBirthDate(age.birthDate);
         if (stored != null) {
           // The copy asks a reader with a wrong date to get in touch, so the

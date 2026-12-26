@@ -64,8 +64,12 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
     super.dispose();
   }
 
+  /// The account the form is for, or `null` when nobody is signed in.
   Future<_Account?> _read() async {
     final auth = AuthScope.of(context);
+    if (!auth.isSignedIn) {
+      return null;
+    }
     final (email, confirmation) = await (
       auth.readEmail(),
       AccountConfirmation.read(
@@ -74,7 +78,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
         PasskeyAuthenticatorScope.maybeOf(context),
       ),
     ).wait;
-    return email == null ? null : (email: email, confirmation: confirmation);
+    return (email: email, confirmation: confirmation);
   }
 
   void _reload() {

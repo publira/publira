@@ -267,10 +267,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.listMyIdentities(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.ListMyIdentitiesRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
         ),
@@ -316,13 +313,7 @@ class HttpAuthRepository implements AuthRepository {
         case ConfirmedByPasskey(:final credentialJson):
           request.passkeyCredentialJson = credentialJson;
       }
-      await _auth.unlinkIdentity(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
-        request,
-      );
+      await _auth.unlinkIdentity(_sessionContext(tenantId, session), request);
     } on ConnectException catch (error) {
       switch (error.code) {
         // Unlinked already, from another device or the site.
@@ -346,10 +337,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       await _auth.linkIdentity(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.LinkIdentityRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           provider: credential.provider.wire,
@@ -767,8 +755,18 @@ class HttpAuthRepository implements AuthRepository {
     return null;
   }
 
-  ConnectCallContext _sessionContext(String tenantId, AuthSession session) =>
-      ConnectCallContext(tenantId: tenantId, accessToken: session.accessToken);
+  /// The context of a request made for the reader behind [session].
+  ConnectCallContext _sessionContext(
+    String tenantId,
+    AuthSession session, {
+    bool reportsRefusedToken = true,
+    Duration? timeout,
+  }) => ConnectCallContext(
+    tenantId: tenantId,
+    accessToken: session.accessToken,
+    reportsRefusedToken: reportsRefusedToken,
+    timeout: timeout,
+  );
 
   /// The context of a sign-in, whose `unauthenticated` refusal turns down
   /// the password, the provider's token, the passkey, or the challenge it
@@ -984,10 +982,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final (termsPage, privacyPage) = await send(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.TenantContext(tenantId: tenantId),
       );
       return legalPagesToAgreeTo(
@@ -1083,10 +1078,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       return await send(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.TenantContext(tenantId: tenantId),
       );
     } on ConnectException catch (error) {
@@ -1201,10 +1193,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.updateMe(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.UpdateMeRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           name: current.name.trim(),
@@ -1232,10 +1221,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.updateMe(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.UpdateMeRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           name: name,
@@ -1344,11 +1330,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final user = await send(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-          timeout: timeout,
-        ),
+        _sessionContext(tenantId, session, timeout: timeout),
         pb.TenantContext(tenantId: tenantId),
       );
       return _withUserOf(session, user);
@@ -1385,10 +1367,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.changePassword(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.ChangePasswordRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           currentPassword: currentPassword,
@@ -1496,7 +1475,7 @@ class HttpAuthRepository implements AuthRepository {
   ) async {
     final tenantId = await _tenants.resolve();
     final body = await _auth.requestEmailChange(
-      ConnectCallContext(tenantId: tenantId, accessToken: session.accessToken),
+      _sessionContext(tenantId, session),
       request(pb.TenantContext(tenantId: tenantId)),
     );
     if (!body.requested) {
@@ -1652,10 +1631,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       await _auth.deleteMe(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.DeleteMeRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           password: password,
@@ -1674,10 +1650,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       await _auth.deleteMe(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.DeleteMeRequest(
           tenant: pb.TenantContext(tenantId: tenantId),
           provider: credential.provider.wire,
@@ -1753,10 +1726,7 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       await _auth.logout(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
-        ),
+        _sessionContext(tenantId, session),
         pb.LogoutRequest(tenant: pb.TenantContext(tenantId: tenantId)),
       );
     } on ConnectException catch (error) {
@@ -1809,9 +1779,9 @@ class HttpAuthRepository implements AuthRepository {
     try {
       final tenantId = await _tenants.resolve();
       final body = await _auth.getMe(
-        ConnectCallContext(
-          tenantId: tenantId,
-          accessToken: session.accessToken,
+        _sessionContext(
+          tenantId,
+          session,
           reportsRefusedToken: reportsRefusedToken,
         ),
         pb.GetMeRequest(tenant: pb.TenantContext(tenantId: tenantId)),

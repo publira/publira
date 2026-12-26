@@ -81,7 +81,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       final identities = await auth.readLinkedIdentities();
       password = identities.hasPassword
           ? (exists: true, email: '')
-          : (exists: false, email: await auth.readEmail() ?? '');
+          : (exists: false, email: await auth.readEmail());
     } on Exception {
       if (mounted) {
         setState(() {

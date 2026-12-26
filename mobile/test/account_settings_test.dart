@@ -522,6 +522,19 @@ void main() {
       );
     });
 
+    testWidgets('a signed-out reader is offered sign-in instead of the form', (
+      tester,
+    ) async {
+      auth = fakeAuthController(repository: repository);
+      await pumpApp(tester, initialLocation: AppRoutes.accountEmail);
+
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('account-settings-sign-in')),
+      );
+      expect(find.byKey(const ValueKey('change-email-new')), findsNothing);
+    });
+
     for (final (progress, copy) in [
       (EmailChangeProgress.changed, 'Your email address has been changed.'),
       (
