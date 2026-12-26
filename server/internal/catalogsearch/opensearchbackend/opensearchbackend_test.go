@@ -200,7 +200,7 @@ func fuzzyAndReadingClauses(t *testing.T, query map[string]any) (fuzzy, reading 
 			if _, ok := spec["fuzziness"]; ok {
 				fuzzy = append(fuzzy, field)
 			}
-			if field == "reading" || strings.HasSuffix(field, ".reading") {
+			if strings.HasSuffix(field, ".reading") {
 				reading = append(reading, field)
 			}
 		}

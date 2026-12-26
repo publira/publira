@@ -186,7 +186,7 @@ type kindSearch struct {
 	// match, and the order of the hits of one score.
 	sortField string
 	// readingField is the reading sub-field of the title or the name, which
-	// the analyzer derives from the text where no reading was entered.
+	// the analyzer derives from the text.
 	readingField string
 	fields       []field
 }
@@ -495,7 +495,7 @@ func queryFor(search kindSearch, req catalogsearch.Request, query string, filter
 		should = append(should, match(f.name, f.boost, !wholeWords))
 	}
 	if wholeWords {
-		should = append(should, match(search.readingField, 2, false), match("reading", 2, false))
+		should = append(should, match(search.readingField, 2, false))
 	}
 
 	return map[string]any{

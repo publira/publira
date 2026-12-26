@@ -31,9 +31,8 @@ import (
 // names of their own and move every alias onto them in one step.
 //
 // The title and the name are analyzed twice: as they are written, and in the
-// alternate form a query may be typed in, which the reading an administrator
-// entered is analyzed in as well. The keyword sub-fields are the exact match
-// and the sort key of a ranked search, normalized by the exact-match
+// alternate form a query may be typed in. The keyword sub-fields are the exact
+// match and the sort key of a ranked search, normalized by the exact-match
 // normalizer.
 //
 // A series also carries what the published series list narrows and sorts by.
@@ -76,9 +75,6 @@ type Document struct {
 	// reader in it is shown them, which that language's index carries. A
 	// language they leave out is given Title and Synopsis.
 	Translations map[string]Translation
-	// Reading is the kana reading an administrator entered for the title or
-	// the name, and empty where there is none.
-	Reading string
 	// Surfaces are the surfaces the row is published on, and PublishedAt the
 	// instant from which it is; a search only finds it on one of those surfaces
 	// once that instant has passed. A creator or a label is published through
@@ -185,7 +181,6 @@ type documentSource struct {
 	Title       string     `json:"title,omitempty"`
 	Synopsis    string     `json:"synopsis,omitempty"`
 	Name        string     `json:"name,omitempty"`
-	Reading     string     `json:"reading,omitempty"`
 
 	GenrePublicIDs      []string             `json:"genre_public_ids,omitempty"`
 	TagSlugs            []string             `json:"tag_slugs,omitempty"`
@@ -396,7 +391,6 @@ func encodeDocument(encoder *json.Encoder, index, locale string, doc Document) e
 		source.Surfaces = doc.Surfaces
 		source.Title, source.Synopsis = doc.text(locale)
 		source.Name = doc.Name
-		source.Reading = doc.Reading
 		if !doc.PublishedAt.IsZero() {
 			at := doc.PublishedAt.UTC()
 			source.PublishedAt = &at
