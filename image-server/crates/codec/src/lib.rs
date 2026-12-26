@@ -4,7 +4,8 @@
 //! [`convert`] makes what image delivery serves. [`page_variants`] and [`crop`]
 //! make what is stored of an upload, [`inspect`] checks one, and
 //! [`episode_preview`] renders the preview of a page. [`transcode`] brings an
-//! image of any format with HDR in it from one to another as it is. Each runs on
+//! image of any format with HDR in it from one to another as it is, and
+//! [`render`] makes the renditions of one, that for SDR included. Each runs on
 //! the calling thread and starts none, so a caller bounds the CPU and the memory
 //! they take by bounding how many it runs at once.
 
@@ -14,17 +15,22 @@ mod cancellation;
 mod codecs;
 mod color;
 mod error;
+mod gain;
 mod gain_map;
+mod gamut;
 mod gif;
 mod heif;
 mod jpeg;
 mod jxl;
+mod light;
 mod limits;
 mod orientation;
 mod plan;
 mod png;
 mod raster;
+mod render;
 mod sink;
+mod tone;
 mod transcode;
 mod variant;
 mod webp;
@@ -35,6 +41,7 @@ pub use cancellation::Cancellation;
 pub use codecs::verify_codecs;
 pub use error::{Error, Limit};
 pub use limits::Limits;
+pub use render::{RENDITION_POLICY_VERSION, Rendition, render};
 pub use transcode::{TranscodeFormat, Transcoded, transcode};
 pub use variant::{
     Inspected, Rect, Shape, Variant, VariantFormat, crop, episode_preview, inspect, page_variants,
@@ -52,7 +59,7 @@ pub enum InputFormat {
     Gif,
     /// Not taken by [`convert`].
     WebP,
-    /// Taken by [`transcode`] alone, as are the two after it.
+    /// Taken by [`transcode`] and [`render`] alone, as are the two after it.
     Heic,
     Avif,
     Jxl,
@@ -123,7 +130,7 @@ impl InputFormat {
             })
     }
 
-    /// The refusal of a format that only [`transcode`] takes.
+    /// The refusal of a format that only [`transcode`] and [`render`] take.
     fn refused(self) -> Error {
         Error::UnsupportedFormat {
             declared: self.content_type().to_owned(),

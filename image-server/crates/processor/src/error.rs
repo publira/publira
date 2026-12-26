@@ -63,7 +63,9 @@ impl From<Error> for Refusal {
             Error::UnsupportedFormat { .. } => {
                 (ErrorCode::InvalidArgument, Some("UNSUPPORTED_FORMAT"))
             }
-            Error::UnsupportedConversion { .. } | Error::Unrepresentable { .. } => {
+            Error::UnsupportedConversion { .. }
+            | Error::Unrepresentable { .. }
+            | Error::NoFullRendition { .. } => {
                 (ErrorCode::InvalidArgument, Some("UNSUPPORTED_CONVERSION"))
             }
             Error::UnsupportedFeature { .. } => {

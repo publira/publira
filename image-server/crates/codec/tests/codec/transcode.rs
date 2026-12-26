@@ -14,17 +14,17 @@ use publira_image_codec::{
     verify_codecs,
 };
 
-const AVIF: &str = "image/avif";
-const HEIC: &str = "image/heic";
-const JPEG: &str = "image/jpeg";
-const JXL: &str = "image/jxl";
-const PNG: &str = "image/png";
+pub const AVIF: &str = "image/avif";
+pub const HEIC: &str = "image/heic";
+pub const JPEG: &str = "image/jpeg";
+pub const JXL: &str = "image/jxl";
+pub const PNG: &str = "image/png";
 
 fn hdr(name: &str) -> Vec<u8> {
     fixture(&format!("hdr/{name}"))
 }
 
-fn transcoded(
+pub fn transcoded(
     original: &[u8],
     content_type: &str,
     format: TranscodeFormat,
@@ -42,21 +42,21 @@ fn transcoded(
 
 /// Everything a PNG says that decides how it looks.
 #[derive(Debug, PartialEq)]
-struct Picture {
-    width: u32,
-    height: u32,
+pub struct Picture {
+    pub width: u32,
+    pub height: u32,
     /// Of 16 bits a channel.
-    samples: Vec<u16>,
-    channels: usize,
-    depth: u8,
-    code_points: Option<[u8; 4]>,
-    profile: Option<Vec<u8>>,
-    light: Option<png::ContentLightLevelInfo>,
-    display: Option<png::MasteringDisplayColorVolume>,
+    pub samples: Vec<u16>,
+    pub channels: usize,
+    pub depth: u8,
+    pub code_points: Option<[u8; 4]>,
+    pub profile: Option<Vec<u8>>,
+    pub light: Option<png::ContentLightLevelInfo>,
+    pub display: Option<png::MasteringDisplayColorVolume>,
 }
 
 impl Picture {
-    fn read(png: &[u8]) -> Self {
+    pub fn read(png: &[u8]) -> Self {
         let mut reader = png::Decoder::new(Cursor::new(png))
             .read_info()
             .expect("a PNG");
@@ -322,7 +322,7 @@ fn position(bytes: &[u8], needle: &[u8], start: usize) -> usize {
 
 /// The metadata of the gain map of a JPEG: what follows the second mark, the
 /// first being that of the image itself.
-fn gain_map_metadata(jpeg: &[u8]) -> &[u8] {
+pub fn gain_map_metadata(jpeg: &[u8]) -> &[u8] {
     let first = position(jpeg, ISO, 0);
     let second = position(jpeg, ISO, first + 1);
     let length = u16::from_be_bytes([jpeg[second - 2], jpeg[second - 1]]);
@@ -388,7 +388,7 @@ fn values(metadata: &[u8]) -> Vec<f64> {
 
 #[test]
 fn what_a_format_does_not_hold_is_refused() {
-    use TranscodeFormat::{Avif, Jpeg, Jxl, Png};
+    use TranscodeFormat::{Avif, Jpeg, Jxl, Png, WebP};
     for (name, content_type, format) in [
         ("hdr/pq-16bit.png", PNG, Avif),
         ("hdr/pq-10bit.png", PNG, Jxl),
@@ -396,6 +396,8 @@ fn what_a_format_does_not_hold_is_refused() {
         ("originals/transparent.png", PNG, Jpeg),
         ("hdr/gain-map.jpg", JPEG, Avif),
         ("hdr/gain-map.jpg", JPEG, Png),
+        ("hdr/gain-map.jpg", JPEG, WebP),
+        ("hdr/hlg-10bit.png", PNG, WebP),
     ] {
         let refused = transcoded(&fixture(name), content_type, format, 80);
         let expected = format.content_type();
@@ -654,7 +656,9 @@ fn a_cancelled_conversion_stops() {
 }
 
 /// Cancels `convert` soon after it starts, and returns what it ends with.
-fn cancelled_midway<T>(convert: impl FnOnce(&Cancellation) -> Result<T, Error>) -> Option<Error> {
+pub fn cancelled_midway<T>(
+    convert: impl FnOnce(&Cancellation) -> Result<T, Error>,
+) -> Option<Error> {
     let cancellation = Cancellation::default();
     thread::scope(|scope| {
         scope.spawn(|| {

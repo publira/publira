@@ -4,7 +4,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 
 | Crate | What it is |
 | --- | --- |
-| [`publira-image-codec`](crates/codec) | `convert`, which makes what image delivery serves, the operations on an [upload](#uploads), and [`transcode`](#hdr), which no process calls yet |
+| [`publira-image-codec`](crates/codec) | `convert`, which makes what image delivery serves, the operations on an [upload](#uploads), and [`transcode`](#hdr) and [`render`](#renditions-of-an-hdr-image), which no process calls yet |
 | [`publira-image-processor`](crates/processor) | [The service](#the-service): the conversions and the operations on an upload over ConnectRPC |
 | [`publira-image-native-sys`](crates/native-sys) | Builds libjpeg-turbo, libheif, libde265, and libjxl and generates their bindings |
 
@@ -54,6 +54,7 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 | JPEG | Yes | Yes | 8 | A color profile | No | ISO 21496-1 or `hdrgm` XMP, written as ISO 21496-1 |
 | PNG | Yes | Yes | 8, 16 | Code points, a color profile, and light levels | Yes | No |
 | AVIF | Yes | Yes | 8, 10, 12 | Code points, a color profile, and light levels | Yes | Refused |
+| WebP | No | Yes | 8 | A color profile | Yes | No |
 | JPEG XL | Yes | Yes | 8 to 16 | Code points or a color profile, and its own tone mapping information | Yes | Yes |
 | HEIC | Yes | No | 8 to 12 | Code points, a color profile, and light levels | Yes | Refused |
 
@@ -65,6 +66,23 @@ A Cargo workspace that converts images for delivery and makes the variants an up
 - `Limits` bounds what the decoders allocate as well as the size of the image.
 
 `verify_codecs` fails unless HEVC is decoded by libde265 alone and encoded by nothing, AV1 goes through a libaom of more than 8 bits both ways, and the decoder and the encoder of libjxl are of the release its bindings were made from. The service calls it before it listens, and does not start when it fails.
+
+### Renditions of an HDR image
+
+`render(original, content_type, rendition, format, quality, &limits, &cancellation)` makes one of the two renditions an image has, at its own size. It reads the originals and writes the formats `transcode` does.
+
+| Original | `Rendition::Full` | `Rendition::Sdr` |
+| --- | --- | --- |
+| PQ or HLG | As it is | Tone-mapped, then brought into sRGB |
+| SDR with a gain map | With its gain map in a JPEG and a JPEG XL; in the others with the map applied, in PQ and BT.2020 | Without the map, brought into sRGB |
+| SDR with colors outside sRGB | As it is | Brought into sRGB |
+| Any other | `Error::NoFullRendition` | In sRGB |
+
+- An SDR rendition has 8 bits a channel in sRGB and no color description, so it looks right without one being read.
+- SDR white is 203 cd/m². PQ and HLG are tone-mapped by the curve of BT.2390, and colors are brought into sRGB by the gamut mapping of CSS Color 4. The doc comment of [`render.rs`](crates/codec/src/render.rs) states the whole policy with its parameters.
+- `RENDITION_POLICY_VERSION` is the version of that policy. A cache of renditions has it in its keys.
+- `Error::UnsupportedFeature` is an image the policy does not say how to map: other code points than those of sRGB, SDR video, Display P3, and BT.2020, samples of a narrow range, or a gain map that adds no range to its image.
+- An AVIF of more than 12 bits is written with 12, and light levels are left out of a format that has no place for them. Anything else a format does not hold is `Error::Unrepresentable`, as it is for `transcode`.
 
 ## The service
 
@@ -209,4 +227,6 @@ No image comes with it. Give it JPEG and PNG files like those a site will hold, 
 
 [`fixtures/variants.json`](fixtures/variants.json) and `fixtures/variants/` do the same for uploads, with what `server/internal/imageproc` makes. After adding a row, write its variants with `go test ./internal/imageproc -run TestVariantFixturesAreWhatThisPackageMakes -update` in `server/`.
 
-`fixtures/hdr/` holds small synthetic images in HDR and wide-gamut formats, and the PNG files they were made from. Each was made with an encoder other than the one this workspace writes the format with, or with the same library through its own command: `heif-enc` with x265, `avifenc`, `cjxl`, `avifgainmaputil`, and `ultrahdr_app` of libultrahdr. `apple-gain-map.heic` has the transparency of a HEIC marked as a gain map by editing its container.
+`fixtures/hdr/` holds small synthetic images in HDR and wide-gamut formats, and the PNG files they were made from. Each was made with an encoder other than the one this workspace writes the format with, or with the same library through its own command: `heif-enc` with x265, `avifenc`, `cjxl`, `avifgainmaputil`, and `ultrahdr_app` of libultrahdr. `gain-map-whole.jpg` has a gain map of its own size, with a gamma and an HDR rendition in BT.2020. `apple-gain-map.heic` has the transparency of a HEIC marked as a gain map by editing its container.
+
+`fixtures/hdr/renditions-1/` holds the renditions that version 1 of the [policy](#renditions-of-an-hdr-image) makes, by other implementations than this one: the gamut mapping of [Color.js](https://colorjs.io) after the published formulas of BT.2100 and BT.2390, and for a gain map the linear output of `ultrahdr_app`. The tests compare an SDR rendition to within 1 of 255. They read the directory of the version in force, so a change of the policy takes a new version and a new directory, and the images of the one before are not replaced.
