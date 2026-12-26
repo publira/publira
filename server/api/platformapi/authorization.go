@@ -145,7 +145,7 @@ func (s *platformServer) requirePlatformActor(ctx context.Context, headers *conn
 	if actor, ok := platformActorFromContext(ctx); ok {
 		return actor, nil
 	}
-	_, user, role, err := s.authenticatePlatformSession(ctx, "", headers)
+	user, role, err := s.authenticatePlatformSession(ctx, headers)
 	if err != nil {
 		return platformActor{}, err
 	}

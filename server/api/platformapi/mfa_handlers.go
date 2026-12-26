@@ -435,7 +435,7 @@ func (s *platformServer) operatorFromChallenge(
 // operatorFromSession identifies a signed-in operator acting on its own
 // account.
 func (s *platformServer) operatorFromSession(ctx context.Context) (operatorMfaActor, error) {
-	_, user, role, err := s.authenticatePlatformSession(ctx, "", rpcmiddleware.RequestHeader(ctx))
+	user, role, err := s.authenticatePlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return operatorMfaActor{}, err
 	}
