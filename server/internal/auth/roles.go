@@ -11,6 +11,10 @@ const (
 	RoleTenantAuditor      = "tenant_auditor"
 )
 
+// ResolvePlatformRole returns the strongest platform role among roles, or ""
+// when none of them is one. The SQL function platform_user_role ranks them the
+// same way for the operators the Platform Console shows, and the two change
+// together.
 func ResolvePlatformRole(roles []string) string {
 	bestPriority := -1
 	bestRole := ""
