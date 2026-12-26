@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/legal_page_agreements.dart';
 import 'package:publira/auth/sign_up_requirements.dart';
@@ -111,13 +112,11 @@ class _LegalPageAgreementScreenState extends State<LegalPageAgreementScreen> {
                   if (failure != null) ...[
                     const SizedBox(height: 16),
                     AutospacedText(
-                      switch (failure) {
-                        AuthFailureKind.network =>
-                          messages.errorsRpcUnavailable,
-                        AuthFailureKind.rateLimited =>
-                          messages.errorsRpcRateLimited,
-                        _ => messages.legalPageAgreementFailed,
-                      },
+                      authFailureCopy(
+                        messages,
+                        failure,
+                        messages.legalPageAgreementFailed,
+                      ),
                       key: const ValueKey('legal-page-agreement-error'),
                       style: TextStyle(color: error),
                     ),

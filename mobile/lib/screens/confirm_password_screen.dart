@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/forms/password_field.dart';
 import 'package:publira/forms/password_input.dart';
@@ -222,10 +223,6 @@ class _ConfirmPasswordScreenState extends State<ConfirmPasswordScreen> {
   }
 
   String _failureCopy(AppMessages messages, AuthFailureKind failure) {
-    return switch (failure) {
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-      _ => messages.confirmPasswordFailed,
-    };
+    return authFailureCopy(messages, failure, messages.confirmPasswordFailed);
   }
 }

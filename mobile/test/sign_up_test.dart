@@ -12,6 +12,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_page_repository.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   const email = 'new@example.com';
@@ -610,6 +611,21 @@ void main() {
       tester,
       find.byKey(const ValueKey('verify-email-verified')),
     );
+  });
+
+  testWidgets('a rate limit leaves the link to be spent again', (tester) async {
+    repository.verifyEmailFailure = const AuthFailure(
+      AuthFailureKind.rateLimited,
+    );
+    await pumpApp(tester, initialLocation: '/verify?token=good-token');
+    await pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey('verify-email-error')),
+    );
+
+    expect(find.text(rateLimitCopy), findsOneWidget);
+    expect(find.byKey(const ValueKey('verify-email-retry')), findsOneWidget);
+    expect(find.byKey(const ValueKey('verify-email-resend')), findsNothing);
   });
 
   testWidgets('the resend form reports that the request was taken', (

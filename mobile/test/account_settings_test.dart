@@ -18,6 +18,7 @@ import 'support/fake_links.dart';
 import 'support/fake_offline_library.dart';
 import 'support/fake_push.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 import 'support/tap.dart';
 
 void main() {
@@ -574,6 +575,22 @@ void main() {
         find.byKey(const ValueKey('confirm-email-to-account')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a link refused for its rate is tried again', (tester) async {
+      repository.confirmEmailChangeFailure = const AuthFailure(
+        AuthFailureKind.rateLimited,
+      );
+      await pumpApp(
+        tester,
+        initialLocation: '${AppRoutes.confirmEmail}?token=change-token',
+      );
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('confirm-email-retry')),
+      );
+
+      expect(find.text(rateLimitCopy), findsOneWidget);
     });
 
     testWidgets('a link the API could not be reached for is tried again', (

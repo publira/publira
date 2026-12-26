@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/account_confirmation.dart';
 import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/identity_provider.dart';
 import 'package:publira/auth/passkey.dart';
@@ -44,7 +45,7 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
   var _started = false;
   var _submitting = false;
   var _requested = false;
-  _Failure? _failure;
+  ScreenFailure<_Failure>? _failure;
 
   @override
   void didChangeDependencies() {
@@ -172,25 +173,27 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
       _submitting = true;
       _failure = null;
     });
-    _Failure? failure;
+    ScreenFailure<_Failure>? failure;
     var cancelled = false;
     try {
       await request(auth);
     } on _Cancelled {
       cancelled = true;
     } on _Refused catch (refused) {
-      failure = refused.failure;
+      failure = (kind: AuthFailureKind.unexpected, reason: refused.failure);
     } on AuthFailure catch (error) {
-      failure = switch (error.kind) {
-        AuthFailureKind.network => _Failure.network,
-        AuthFailureKind.rateLimited => _Failure.rateLimited,
-        AuthFailureKind.wrongPassword => _Failure.wrongPassword,
-        AuthFailureKind.emailRefused => _Failure.emailRefused,
-        AuthFailureKind.emailDisposableDomain => _Failure.emailDisposableDomain,
-        _ => _Failure.failed,
-      };
+      failure = (
+        kind: error.kind,
+        reason: switch (error.kind) {
+          AuthFailureKind.wrongPassword => _Failure.wrongPassword,
+          AuthFailureKind.emailRefused => _Failure.emailRefused,
+          AuthFailureKind.emailDisposableDomain =>
+            _Failure.emailDisposableDomain,
+          _ => _Failure.failed,
+        },
+      );
     } on Exception {
-      failure = _Failure.failed;
+      failure = (kind: AuthFailureKind.unexpected, reason: _Failure.failed);
     }
     if (!mounted) {
       return;
@@ -405,10 +408,8 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
     ];
   }
 
-  String _failureCopy(AppMessages messages, _Failure failure) {
-    return switch (failure) {
-      _Failure.network => messages.errorsRpcUnavailable,
-      _Failure.rateLimited => messages.errorsRpcRateLimited,
+  String _failureCopy(AppMessages messages, ScreenFailure<_Failure> failure) {
+    return authFailureCopy(messages, failure.kind, switch (failure.reason) {
       _Failure.wrongPassword => messages.stepConfirmationWrongPassword,
       _Failure.emailRefused => messages.authEmailRefused,
       _Failure.emailDisposableDomain => messages.authEmailDisposableDomain,
@@ -416,15 +417,13 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
       _Failure.passkeyFailed => messages.passkeysConfirmFailed,
       _Failure.passkeyNone => messages.passkeysConfirmNone,
       _Failure.failed => messages.changeEmailFailed,
-    };
+    });
   }
 }
 
 /// Why the links did not go out, which the form says above its fields.
 enum _Failure {
   failed,
-  network,
-  rateLimited,
   wrongPassword,
 
   /// The tenant does not accept the new address.

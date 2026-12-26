@@ -11,7 +11,6 @@ import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/episode_comment.dart';
-import 'package:publira/models/episode_detail.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
@@ -166,27 +165,11 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
     CatalogRepository catalog,
     String locale,
   ) async {
-    final EpisodeDetail? detail;
-    try {
-      detail = await catalog.getEpisode(
-        widget.seriesId,
-        widget.episodeId,
-        locale: locale,
-      );
-    } on CatalogFailure catch (failure) {
-      throw CommentFailure(
-        switch (failure.kind) {
-          CatalogFailureKind.network ||
-          CatalogFailureKind.notSaved => CommentFailureKind.network,
-          CatalogFailureKind.sessionExpired =>
-            CommentFailureKind.sessionExpired,
-          CatalogFailureKind.rateLimited => CommentFailureKind.rateLimited,
-          _ => CommentFailureKind.unexpected,
-        },
-        message: failure.message,
-        retryAfter: failure.retryAfter,
-      );
-    }
+    final detail = await catalog.getEpisode(
+      widget.seriesId,
+      widget.episodeId,
+      locale: locale,
+    );
     if (detail == null) {
       throw const CommentFailure(CommentFailureKind.gone);
     }
@@ -385,7 +368,19 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
 ///
 /// A failure every app classifies the same way is told in the words they all
 /// use; only the one nothing classifies takes this section's own [fallback].
+///
+/// The episode the comments belong to is read first, and a device holding no
+/// save of it is offline, which is all that matters to comments.
 String _failureCopy(AppMessages messages, Object? error, String fallback) {
+  if (error is CatalogFailure) {
+    return catalogFailureCopy(
+      messages,
+      error,
+      fallback,
+      notSaved: messages.errorsRpcUnavailable,
+      saveExpired: fallback,
+    );
+  }
   final kind = switch (error) {
     CommentFailure(:final kind) => kind,
     CommentFailureKind kind => kind,

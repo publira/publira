@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/two_step_verification.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
@@ -204,9 +205,7 @@ class _TwoStepSignInScreenState extends State<TwoStepSignInScreen> {
             ? messages.twoStepInvalidRecoveryCode
             : messages.twoStepInvalidCode,
       AuthFailureKind.mfaLocked => messages.twoStepLocked,
-      AuthFailureKind.network => messages.errorsRpcUnavailable,
-      AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-      _ => messages.signInFailed,
+      _ => authFailureCopy(messages, failure, messages.signInFailed),
     };
   }
 }

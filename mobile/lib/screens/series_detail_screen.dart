@@ -144,9 +144,14 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
         if (snapshot.hasError) {
           return Scaffold(
             appBar: AppBar(title: AutospacedText(messages.seriesTitle)),
-            body: _DetailMessage(
+            body: CatalogMessage(
               key: const ValueKey('series-detail-error'),
-              message: _errorCopy(messages, snapshot.error),
+              message: catalogFailureCopy(
+                messages,
+                snapshot.error,
+                messages.seriesLoadFailed,
+                notSaved: messages.seriesOfflineNotSaved,
+              ),
               actionLabel: messages.commonRetry,
               onAction: _reload,
               failure: snapshot.error,
@@ -157,7 +162,7 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
         if (open == null) {
           return Scaffold(
             appBar: AppBar(title: AutospacedText(messages.seriesTitle)),
-            body: _DetailMessage(
+            body: CatalogMessage(
               key: const ValueKey('series-not-found'),
               message: messages.seriesNotFound(id: widget.seriesId),
               actionLabel: messages.commonBackToCatalog,
@@ -198,61 +203,6 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
           ),
         );
       },
-    );
-  }
-
-  String _errorCopy(AppMessages messages, Object? error) {
-    if (error is! CatalogFailure) {
-      return messages.seriesLoadFailed;
-    }
-    return switch (error.kind) {
-      CatalogFailureKind.network => messages.errorsRpcUnavailable,
-      CatalogFailureKind.notSaved ||
-      CatalogFailureKind.saveExpired => messages.seriesOfflineNotSaved,
-      CatalogFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
-      CatalogFailureKind.rateLimited => messages.errorsRpcRateLimited,
-      CatalogFailureKind.unexpected => messages.seriesLoadFailed,
-    };
-  }
-}
-
-class _DetailMessage extends StatelessWidget {
-  const _DetailMessage({
-    super.key,
-    required this.message,
-    required this.actionLabel,
-    required this.onAction,
-    this.failure,
-  });
-
-  final String message;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  /// The failure [message] reports, whose rate limit holds [onAction] back.
-  final Object? failure;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AutospacedText(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            RetryHold(
-              key: ObjectKey(failure),
-              wait: failureRetryAfter(failure),
-              builder: (context, held) => FilledButton(
-                onPressed: held ? null : onAction,
-                child: AutospacedText(actionLabel),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -10,19 +10,24 @@ import 'package:publira/typography/autospaced_text.dart';
 ///
 /// A request that could not reach the API and a device holding nothing saved
 /// are the same two answers wherever they happen, so only the rest is left to
-/// the section: [fallback] is what it calls a failure of its own.
+/// the section: [fallback] is what it calls a failure of its own. A screen of
+/// one work names that work where the device holds no save of it, in
+/// [notSaved], and in [saveExpired] where it says apart that the save ran out.
 String catalogFailureCopy(
   AppMessages messages,
   Object? error,
-  String fallback,
-) {
+  String fallback, {
+  String? notSaved,
+  String? saveExpired,
+}) {
   if (error is! CatalogFailure) {
     return fallback;
   }
+  final missingSave = notSaved ?? messages.catalogOfflineNotSaved;
   return switch (error.kind) {
     CatalogFailureKind.network => messages.errorsRpcUnavailable,
-    CatalogFailureKind.notSaved ||
-    CatalogFailureKind.saveExpired => messages.catalogOfflineNotSaved,
+    CatalogFailureKind.notSaved => missingSave,
+    CatalogFailureKind.saveExpired => saveExpired ?? missingSave,
     CatalogFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
     CatalogFailureKind.rateLimited => messages.errorsRpcRateLimited,
     CatalogFailureKind.unexpected => fallback,
@@ -87,9 +92,17 @@ class CatalogMessage extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.failure,
+    this.color,
+    this.actionStyle,
   });
 
   final String message;
+
+  /// The colour of [message] where the theme's own does not read on what is
+  /// behind it, with [actionStyle] for the button under it.
+  final Color? color;
+
+  final ButtonStyle? actionStyle;
 
   /// The failure [message] reports, whose rate limit holds [onAction] back.
   final Object? failure;
@@ -111,7 +124,11 @@ class CatalogMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AutospacedText(message, textAlign: TextAlign.center),
+            AutospacedText(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: color),
+            ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 16),
               RetryHold(
@@ -119,6 +136,7 @@ class CatalogMessage extends StatelessWidget {
                 wait: failureRetryAfter(failure),
                 builder: (context, held) => FilledButton(
                   key: actionKey,
+                  style: actionStyle,
                   onPressed: held ? null : onAction,
                   child: AutospacedText(actionLabel),
                 ),

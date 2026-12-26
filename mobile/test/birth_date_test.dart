@@ -12,6 +12,7 @@ import 'package:publira/router.dart';
 import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   late GoRouter router;
@@ -163,6 +164,17 @@ void main() {
         find.text('Enter your date of birth as a past calendar date.'),
         findsOneWidget,
       );
+      expect(addRow, findsOneWidget);
+    });
+
+    testWidgets('tells the reader to wait after a rate limit', (tester) async {
+      repository.recordFailure = const AuthFailure(AuthFailureKind.rateLimited);
+      await pumpApp(tester);
+      await pumpUntilFound(tester, addRow);
+
+      await recordBirthDate(tester, '02/03/2001');
+
+      expect(find.text(rateLimitCopy), findsOneWidget);
       expect(addRow, findsOneWidget);
     });
 

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/account_icon.dart';
 import 'package:publira/auth/account_icon_picker.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/data_export.dart';
 import 'package:publira/auth/notification_settings.dart';
@@ -722,9 +723,7 @@ class _IconSectionState extends State<_IconSection> {
           AuthFailureKind.iconRefused => messages.accountIconRefused,
           AuthFailureKind.storageNotConfigured =>
             messages.accountIconStorageUnavailable,
-          AuthFailureKind.network => messages.errorsRpcUnavailable,
-          AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-          _ => failed,
+          _ => authFailureCopy(messages, failure.kind, failed),
         };
       });
     } on Exception {
@@ -1629,9 +1628,11 @@ class _DataExportSectionState extends State<_DataExportSection> {
           messages.accountDataExportInProgress,
         AuthFailureKind.storageNotConfigured =>
           messages.accountDataExportStorageUnavailable,
-        AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-        AuthFailureKind.network => messages.errorsRpcUnavailable,
-        _ => messages.accountDataExportRequestFailed,
+        _ => authFailureCopy(
+          messages,
+          failure.kind,
+          messages.accountDataExportRequestFailed,
+        ),
       });
       // A request made on the site meanwhile is the one being prepared.
       if (failure.kind == AuthFailureKind.dataExportInProgress && mounted) {
@@ -1675,8 +1676,11 @@ class _DataExportSectionState extends State<_DataExportSection> {
     } on AuthFailure catch (failure) {
       report(switch (failure.kind) {
         AuthFailureKind.dataExportGone => messages.accountDataExportGone,
-        AuthFailureKind.network => messages.errorsRpcUnavailable,
-        _ => messages.accountDataExportDownloadFailed,
+        _ => authFailureCopy(
+          messages,
+          failure.kind,
+          messages.accountDataExportDownloadFailed,
+        ),
       });
       // The archive shown has expired, so the section offers a new request.
       if (failure.kind == AuthFailureKind.dataExportGone && mounted) {
@@ -2043,11 +2047,11 @@ class _NotificationSettingsSectionState
         _saving = false;
         _failure = (
           at: at,
-          message: switch (failure.kind) {
-            AuthFailureKind.network => messages.errorsRpcUnavailable,
-            AuthFailureKind.rateLimited => messages.errorsRpcRateLimited,
-            _ => messages.accountNotificationPreferencesUpdateFailed,
-          },
+          message: authFailureCopy(
+            messages,
+            failure.kind,
+            messages.accountNotificationPreferencesUpdateFailed,
+          ),
         );
       });
     }
@@ -2324,8 +2328,11 @@ class _BirthDateRowState extends State<_BirthDateRow> {
         _saving = false;
         _failure = switch (failure.kind) {
           AuthFailureKind.birthDateInvalid => messages.accountBirthDateInvalid,
-          AuthFailureKind.network => messages.errorsRpcUnavailable,
-          _ => messages.accountBirthDateSaveFailed,
+          _ => authFailureCopy(
+            messages,
+            failure.kind,
+            messages.accountBirthDateSaveFailed,
+          ),
         };
       });
     }

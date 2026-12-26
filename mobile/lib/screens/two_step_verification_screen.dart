@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/account_confirmation.dart';
 import 'package:publira/auth/auth_controller.dart';
 import 'package:publira/auth/auth_failure.dart';
+import 'package:publira/auth/auth_failure_copy.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/identity_provider.dart';
 import 'package:publira/auth/passkey.dart';
@@ -91,8 +92,6 @@ enum _Failure {
   passkeyCancelled,
   passkeyFailed,
   passkeyNone,
-  network,
-  rateLimited,
 }
 
 class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
@@ -110,7 +109,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
 
   _Step _step = const _Overview();
   var _busy = false;
-  _Failure? _failure;
+  ScreenFailure<_Failure>? _failure;
 
   @override
   void didChangeDependencies() {
@@ -192,22 +191,26 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       _busy = true;
       _failure = null;
     });
-    _Failure? failure;
+    ScreenFailure<_Failure>? failure;
     T? result;
     try {
       result = await change(auth);
     } on _Refused catch (refused) {
-      failure = refused.failure;
+      failure = (kind: AuthFailureKind.unexpected, reason: refused.failure);
     } on AuthFailure catch (error) {
-      failure = switch (error.kind) {
-        AuthFailureKind.mfaInvalidCode => _Failure.invalidCode,
-        AuthFailureKind.mfaLocked => _Failure.locked,
-        AuthFailureKind.network => _Failure.network,
-        AuthFailureKind.rateLimited => _Failure.rateLimited,
-        final kind => failureOf(kind),
-      };
+      failure = (
+        kind: error.kind,
+        reason: switch (error.kind) {
+          AuthFailureKind.mfaInvalidCode => _Failure.invalidCode,
+          AuthFailureKind.mfaLocked => _Failure.locked,
+          final kind => failureOf(kind),
+        },
+      );
     } on Exception {
-      failure = failureOf(AuthFailureKind.unexpected);
+      failure = (
+        kind: AuthFailureKind.unexpected,
+        reason: failureOf(AuthFailureKind.unexpected),
+      );
     }
     if (mounted) {
       setState(() {
@@ -760,8 +763,8 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
     ];
   }
 
-  String _failureCopy(AppMessages messages, _Failure failure) {
-    return switch (failure) {
+  String _failureCopy(AppMessages messages, ScreenFailure<_Failure> failure) {
+    return authFailureCopy(messages, failure.kind, switch (failure.reason) {
       _Failure.enableFailed => messages.twoStepVerificationEnableFailed,
       _Failure.setUpInConsole => messages.twoStepVerificationSetUpInConsole,
       _Failure.regenerateFailed => messages.twoStepVerificationRegenerateFailed,
@@ -778,9 +781,7 @@ class _TwoStepVerificationScreenState extends State<TwoStepVerificationScreen> {
       _Failure.passkeyCancelled => messages.passkeysConfirmCancelled,
       _Failure.passkeyFailed => messages.passkeysConfirmFailed,
       _Failure.passkeyNone => messages.passkeysConfirmNone,
-      _Failure.network => messages.errorsRpcUnavailable,
-      _Failure.rateLimited => messages.errorsRpcRateLimited,
-    };
+    });
   }
 }
 
