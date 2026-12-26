@@ -52,6 +52,15 @@ An entity has two identifiers. `id` is its primary key, a UUIDv7. `public_id` is
 
 Moving a field from one identifier to the other replaces it as [Compatibility with the previous release](#compatibility-with-the-previous-release) describes: the release that adds `<entity>_id` reads its `<entity>_public_id` twin while the key is empty, and answers the twin beside the key, and the release after reserves the twin. A list keys its tokens by the field the request named a filter with, so a token the previous release issued keeps paging the list it was issued for.
 
+## The width of an amount of money
+
+An amount of money is an integer in the minor unit of its currency. In `publira.admin.v1` its width follows from what the amount is, so that a console never converts one amount to compare it with another of the same purchase:
+
+- **A price a tenant sets on something it sells is `int32`**: the price of an episode, a volume, a pack of coins, or a subscription plan, and the amounts offered for a tip.
+- **An amount recorded of a payment is `int64`**, and so is every total of them: what a purchase was sold at and its list price, what was refunded or is asked to be, the tax in it, and the sales and payouts of a report or a royalty statement. The column behind a single purchase's amount is an `integer`, and the field is `int64` all the same, because the amounts it is added to and compared with are.
+
+`publira.v1` carries the amounts of one purchase as `int32` and totals as `int64`. A field that shipped at the other width is replaced as [Compatibility with the previous release](#compatibility-with-the-previous-release) describes, not retyped.
+
 ## Request size
 
 A procedure reads at most 1 MiB of one request message. A request past its procedure's bound is refused as `resource_exhausted` while it is read, before it is decoded, so a caller with no session cannot make the server hold more than that. The procedures whose request carries an upload or a webhook body read more: one that carries an image reads that image's own limit in the base64 the JSON encoding carries it in, and 1 MiB beside it; `UploadEpisodeImages` reads its 128 MiB upload the same way; and `ProcessInboundEmailWebhook` reads 33 MiB. The payment and App Store webhooks cap their payloads at 64 KiB and stay within the 1 MiB.

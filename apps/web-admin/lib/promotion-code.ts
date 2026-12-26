@@ -46,9 +46,9 @@ export interface PromotionCodeRedemptionItem {
   currency: string;
   id: string;
   /** The price before the code, in the minor unit of `currency`. */
-  listPrice: number;
+  listPrice: bigint;
   /** What the reader paid. */
-  price: number;
+  price: bigint;
   /** The purchase, as `/purchases?purchase=` opens it. */
   purchaseId: string;
   /** Empty, with the public ID, once the reader deleted their account. */
@@ -210,7 +210,9 @@ type RawPromotionCodeRedemption = Pick<
   | "id"
   | "kind"
   | "listPrice"
+  | "listPriceAmount"
   | "price"
+  | "priceAmount"
   | "purchaseId"
   | "readerEmail"
   | "readerPublicId"
@@ -223,8 +225,9 @@ export const mapRedemption = (
 ): PromotionCodeRedemptionItem => ({
   currency: redemption.currency,
   id: redemption.id,
-  listPrice: redemption.listPrice,
-  price: redemption.price,
+  // A server of v0.10.0 or earlier sends only the `int32` prices.
+  listPrice: redemption.listPriceAmount || BigInt(redemption.listPrice),
+  price: redemption.priceAmount || BigInt(redemption.price),
   purchaseId: redemption.purchaseId,
   readerEmail: redemption.readerEmail,
   readerPublicId: redemption.readerPublicId,
