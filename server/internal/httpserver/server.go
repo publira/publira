@@ -34,8 +34,12 @@ const (
 	ReadHeaderTimeout = 10 * time.Second
 
 	// IdleTimeout is how long a keep-alive connection may sit unused
-	// after a request. 120s matches common reverse-proxy defaults.
-	IdleTimeout = 120 * time.Second
+	// after a request. It has to outlast the time the proxy in front keeps
+	// one for reuse: 120s at most in the edges this repository documents,
+	// Caddy by default and the load balancer of the ECS guide. At an equal
+	// time, a POST the proxy sends just as the connection closes is lost,
+	// and answered with a 502.
+	IdleTimeout = 125 * time.Second
 
 	// ShutdownTimeout is the total time Serve spends after the caller
 	// cancels the serve context (SIGINT / SIGTERM): first draining

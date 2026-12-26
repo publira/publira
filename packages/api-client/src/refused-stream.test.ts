@@ -137,7 +137,7 @@ describe("the gRPC transport the Next.js apps use", () => {
     expect(streams()).toBe(1);
   });
 
-  it("closes an idle session before the API's 120-second idle timeout would", async () => {
+  it("closes an idle session before the API's 125-second idle timeout would", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     onTestFinished(() => {
       vi.useRealTimers();
@@ -154,6 +154,6 @@ describe("the gRPC transport the Next.js apps use", () => {
     await setImmediate();
     vi.advanceTimersByTime(GRPC_IDLE_CONNECTION_TIMEOUT_MS);
     await closed;
-    expect(GRPC_IDLE_CONNECTION_TIMEOUT_MS).toBeLessThan(120_000);
+    expect(GRPC_IDLE_CONNECTION_TIMEOUT_MS).toBeLessThan(125_000);
   });
 });
