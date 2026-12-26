@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   getPlatformSearchSettings,
-  getPlatformSearchSettingsForRootLocale,
+  getPlatformSearchSettingsForCookieLocale,
   platformSearchSettingsCacheTag,
   searchTestFailureMessage,
   testPlatformSearchConnection,
@@ -322,12 +322,12 @@ describe("getPlatformSearchSettings", () => {
         new ConnectError("upstream down", Code.Unavailable)
       );
 
-    await expect(getPlatformSearchSettingsForRootLocale()).resolves.toEqual({
+    await expect(getPlatformSearchSettings()).resolves.toEqual({
       message:
         "サーバーに接続できませんでした。時間をおいて再試行してください。",
       ok: false,
     });
-    await expect(getPlatformSearchSettings()).resolves.toEqual({
+    await expect(getPlatformSearchSettingsForCookieLocale()).resolves.toEqual({
       message: "Could not connect to the server. Please try again later.",
       ok: false,
     });

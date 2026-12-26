@@ -16,7 +16,7 @@ import {
   withReauthentication,
 } from "#lib/reauthentication";
 import {
-  getPlatformSearchSettings,
+  getPlatformSearchSettingsForCookieLocale,
   platformSearchSettingsCacheTag,
   testPlatformSearchConnection,
   updatePlatformSearchSettings,
@@ -142,7 +142,7 @@ export const updatePlatformSearchAnalysisAction = async (
     };
   }
 
-  const current = await getPlatformSearchSettings();
+  const current = await getPlatformSearchSettingsForCookieLocale();
 
   if (!current.ok) {
     return { message: current.message, ok: false };
