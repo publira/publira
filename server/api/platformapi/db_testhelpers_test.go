@@ -245,7 +245,7 @@ func seedEndUser(t *testing.T, pg *testutil.PostgresEnv, tenantID uuid.UUID, pub
 	defer cancel()
 	user, err := dbmodels.New(pg.DB).CreateUser(ctx, dbmodels.CreateUserParams{
 		ID:           uuid.Must(uuid.NewV7()),
-		TenantID:     uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID:     tenantID,
 		PublicID:     publicID,
 		Email:        email,
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},

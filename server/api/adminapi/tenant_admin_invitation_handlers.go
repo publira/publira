@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
-	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
@@ -45,7 +44,7 @@ func (s *adminServer) GetTenantAdminInvitationState(
 	}
 
 	user, userErr := s.queriesFor(ctx).GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+		TenantID: tenant.ID,
 		Email:    invitation.Email,
 	})
 	if userErr != nil && !errors.Is(userErr, sql.ErrNoRows) {
@@ -120,7 +119,7 @@ func (s *adminServer) AcceptTenantAdminInvitation(
 	}
 
 	user, err := txq.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+		TenantID: tenant.ID,
 		Email:    invitation.Email,
 	})
 	accountCreated, handedOver := false, false

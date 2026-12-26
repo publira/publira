@@ -111,18 +111,6 @@ describe("UserDetailPage", () => {
         .getByRole("link", { name: "Northwind Comics" })
         .getAttribute("href")
     ).toBe("/tenants/tenant_00001");
-    expect(
-      screen.queryByText("This user does not belong to any tenant.")
-    ).toBeNull();
-  });
-
-  it("says so when the user belongs to no tenant", async () => {
-    await renderPage({ ...READER, tenant: undefined });
-
-    expect(
-      screen.getByText("This user does not belong to any tenant.")
-    ).toBeDefined();
-    expect(screen.queryByRole("link", { name: "Northwind Comics" })).toBeNull();
   });
 
   it.each(["active", "suspended"])(

@@ -449,11 +449,7 @@ func (s *stubAnnouncementQuerier) ListAnnouncementRecipients(
 		return nil, s.listErr
 	}
 	s.listCalls++
-	listed := uuid.Nil
-	if arg.TenantID.Valid {
-		listed = arg.TenantID.UUID
-	}
-	s.listedTenants = append(s.listedTenants, listed)
+	s.listedTenants = append(s.listedTenants, arg.TenantID)
 	s.listedAnnouncement = arg.AnnouncementID
 
 	start := 0

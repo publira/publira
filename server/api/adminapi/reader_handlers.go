@@ -144,7 +144,7 @@ func (s *adminServer) readerPage(
 	limit int32,
 ) ([]readerRow, error) {
 	params := dbmodels.ListTenantReadersDescParams{
-		TenantID:        uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID:        tenantID,
 		Query:           filters.query,
 		Status:          filters.status,
 		Ids:             filters.ids,
@@ -312,7 +312,7 @@ func readerIDArg(raw string) (uuid.UUID, error) {
 
 func (s *adminServer) tenantReaderByID(ctx context.Context, tenantID, readerID uuid.UUID) (readerRow, error) {
 	row, err := s.queriesFor(ctx).GetTenantReaderByID(ctx, dbmodels.GetTenantReaderByIDParams{
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID: tenantID,
 		ID:       readerID,
 	})
 	if err != nil {
@@ -326,7 +326,7 @@ func (s *adminServer) tenantReaderByID(ctx context.Context, tenantID, readerID u
 
 func (s *adminServer) tenantReader(ctx context.Context, tenantID uuid.UUID, publicID string) (readerRow, error) {
 	row, err := s.queriesFor(ctx).GetTenantReaderByPublicID(ctx, dbmodels.GetTenantReaderByPublicIDParams{
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID: tenantID,
 		PublicID: publicID,
 	})
 	if err != nil {
@@ -452,7 +452,7 @@ func (s *adminServer) SuspendReader(
 			return "", err
 		}
 		updated, err := queries.SuspendTenantReader(ctx, dbmodels.SuspendTenantReaderParams{
-			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			TenantID: tenant.ID,
 			ID:       readerID,
 		})
 		if err != nil {
@@ -501,7 +501,7 @@ func (s *adminServer) UnsuspendReader(
 	var reader *publiraadminv1.AdminReader
 	err = s.changeReader(ctx, sessionCtx, "reader_unsuspended", readerID, func(_ *sql.Tx, queries *dbmodels.Queries) (string, error) {
 		updated, err := queries.UnsuspendTenantReader(ctx, dbmodels.UnsuspendTenantReaderParams{
-			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			TenantID: tenant.ID,
 			ID:       readerID,
 		})
 		if err != nil {
@@ -568,7 +568,7 @@ func (s *adminServer) SetReaderBirthDate(
 	err = s.changeReader(ctx, sessionCtx, action, readerID, func(_ *sql.Tx, queries *dbmodels.Queries) (string, error) {
 		updated, err := queries.SetTenantReaderBirthDate(ctx, dbmodels.SetTenantReaderBirthDateParams{
 			BirthDate: birthDate,
-			TenantID:  uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			TenantID:  tenant.ID,
 			ID:        readerID,
 		})
 		if err != nil {
@@ -650,7 +650,7 @@ func (s *adminServer) DeleteReader(
 			return "", err
 		}
 		deleted, err = queries.DeleteTenantReader(ctx, dbmodels.DeleteTenantReaderParams{
-			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			TenantID: tenant.ID,
 			ID:       readerID,
 		})
 		return deleted.PublicID, err

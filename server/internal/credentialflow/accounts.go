@@ -89,7 +89,7 @@ func (a TenantAccounts) RefuseAddress(ctx context.Context, q dbmodels.Querier, a
 // inbox it already has.
 func (a TenantAccounts) AddressHeld(ctx context.Context, q dbmodels.Querier, address string, except uuid.UUID) (bool, error) {
 	return q.CanonicalEmailHeldByAnotherUserForTenant(ctx, dbmodels.CanonicalEmailHeldByAnotherUserForTenantParams{
-		TenantID: uuid.NullUUID{UUID: a.TenantID, Valid: true},
+		TenantID: a.TenantID,
 		Email:    address,
 		UserID:   except,
 	})

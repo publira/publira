@@ -152,7 +152,7 @@ func (s *apiServer) checkoutBuyer(ctx context.Context, tenantID uuid.UUID, provi
 	history, err := s.queriesFor(ctx).GetReaderPaymentHistory(ctx, dbmodels.GetReaderPaymentHistoryParams{
 		Currency: purchase.Currency,
 		Provider: providerID,
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID: tenantID,
 		UserID:   purchase.ReaderID,
 	})
 	if errors.Is(err, sql.ErrNoRows) {

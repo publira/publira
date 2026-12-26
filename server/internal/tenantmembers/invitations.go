@@ -170,7 +170,7 @@ func Invite(ctx context.Context, tx *sql.Tx, p InviteParams) (Invited, error) {
 	q := dbmodels.New(tx)
 
 	user, err := q.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: p.TenantID, Valid: true},
+		TenantID: p.TenantID,
 		Email:    email,
 	})
 	switch {

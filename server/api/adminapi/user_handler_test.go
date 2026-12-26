@@ -66,7 +66,7 @@ func TestListTenantUsersAppliesRequestedLimit(t *testing.T) {
 	// limit 2 must reach the query as limit+1, not the page-size maximum.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUsersDesc)).
 		WithArgs(
-			uuid.NullUUID{UUID: tenantID, Valid: true},
+			tenantID,
 			sql.NullString{},
 			uuid.NullUUID{},
 			false,
@@ -127,7 +127,7 @@ func TestListTenantUsersFallsBackToDefaultLimit(t *testing.T) {
 
 			mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUsersDesc)).
 				WithArgs(
-					uuid.NullUUID{UUID: tenantID, Valid: true},
+					tenantID,
 					sql.NullString{},
 					uuid.NullUUID{},
 					false,
@@ -169,7 +169,7 @@ func TestListTenantUsersFiltersByQueryInSQL(t *testing.T) {
 	// still found, instead of being filtered out of an already-fetched page.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUsersDesc)).
 		WithArgs(
-			uuid.NullUUID{UUID: tenantID, Valid: true},
+			tenantID,
 			sql.NullString{String: "Editor", Valid: true},
 			uuid.NullUUID{},
 			false,
@@ -205,7 +205,7 @@ func TestListTenantUsersFollowsPreviousTokenBackwards(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUsersAsc)).
 		WithArgs(
-			uuid.NullUUID{UUID: tenantID, Valid: true},
+			tenantID,
 			sql.NullString{},
 			uuid.NullUUID{UUID: boundaryID, Valid: true},
 			false,
@@ -256,7 +256,7 @@ func TestListTenantUsersEmptyPageKeepsAWayBack(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListTenantUsersDesc)).
 		WithArgs(
-			uuid.NullUUID{UUID: tenantID, Valid: true},
+			tenantID,
 			sql.NullString{},
 			uuid.NullUUID{UUID: boundaryID, Valid: true},
 			false,

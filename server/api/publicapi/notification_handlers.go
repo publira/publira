@@ -574,7 +574,7 @@ func (s *apiServer) UnsubscribeNotificationEmail(
 	}
 	user, err := s.queriesFor(ctx).GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
 		PublicID: claims.Subject,
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+		TenantID: tenant.ID,
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, connect.NewError(connect.CodeNotFound, "reader not found")

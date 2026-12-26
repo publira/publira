@@ -17,7 +17,7 @@ message EndUser {
   // an account stands points here.
   string status = 4;
   string created_at = 5;
-  // Display name of the user's tenant. Empty when the user has no tenant.
+  // Display name of the user's tenant.
   string tenant_name = 7;
   // The user's primary key, which every request that changes a user addresses
   // it by.
@@ -28,7 +28,7 @@ message EndUser {
   // so it is false on every account the list returns.
   bool tenant_member = 9;
   // The user's tenant, by primary key and by the public ID its page address
-  // carries. Both are empty when the user has no tenant.
+  // carries. Every user has one.
   string tenant_id = 10;
   string tenant_public_id = 11;
 }

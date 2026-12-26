@@ -168,7 +168,7 @@ type Querier interface {
 	ClaimWaitFreeTicket(ctx context.Context, arg ClaimWaitFreeTicketParams) (time.Time, error)
 	// ClearUploadedReaderIcons for a policy that allows no icon at all, which
 	// clears the presets accounts elected as well.
-	ClearAllReaderIcons(ctx context.Context, tenantID uuid.NullUUID) ([]uuid.UUID, error)
+	ClearAllReaderIcons(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
 	// The ticker job's write, in the transaction that records the drop it owes. It
 	// is what makes a boundary stop being due, so a run that was down over one
 	// still catches up instead of collecting it. The window is checked again here
@@ -195,7 +195,7 @@ type Querier interface {
 	// Leaves every account of the tenant that shows an upload with no icon, for a
 	// policy that no longer allows one, answering the accounts it changed. The
 	// images are left for the orphan sweep.
-	ClearUploadedReaderIcons(ctx context.Context, tenantID uuid.NullUUID) ([]uuid.UUID, error)
+	ClearUploadedReaderIcons(ctx context.Context, tenantID uuid.UUID) ([]uuid.UUID, error)
 	// Takes back what a grant has left and records it closed.
 	CloseCoinGrant(ctx context.Context, arg CloseCoinGrantParams) error
 	// Records that every tenant has been written again into the indices the

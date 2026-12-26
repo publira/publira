@@ -149,10 +149,10 @@ SELECT u.id,
     u.status,
     u.created_at,
     u.tenant_id,
-    COALESCE(t.public_id, ''::text) AS tenant_public_id,
-    COALESCE(t.name, ''::text) AS tenant_name
+    t.public_id AS tenant_public_id,
+    t.name AS tenant_name
 FROM users u
-    LEFT JOIN tenants t ON t.id = u.tenant_id
+    JOIN tenants t ON t.id = u.tenant_id
 WHERE NOT EXISTS (
         SELECT 1
         FROM tenant_user_roles tur
@@ -192,10 +192,10 @@ SELECT u.id,
     u.status,
     u.created_at,
     u.tenant_id,
-    COALESCE(t.public_id, ''::text) AS tenant_public_id,
-    COALESCE(t.name, ''::text) AS tenant_name
+    t.public_id AS tenant_public_id,
+    t.name AS tenant_name
 FROM users u
-    LEFT JOIN tenants t ON t.id = u.tenant_id
+    JOIN tenants t ON t.id = u.tenant_id
 WHERE NOT EXISTS (
         SELECT 1
         FROM tenant_user_roles tur

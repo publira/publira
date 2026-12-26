@@ -468,16 +468,12 @@ const UsersTableSection = async ({
               {user.name || t("platform.common.unset")}
             </Table.Cell>
             <Table.Cell>
-              {user.tenant ? (
-                <Link
-                  className="underline-offset-4 hover:underline"
-                  href={encodePath("tenants", user.tenant.publicId)}
-                >
-                  {user.tenant.name}
-                </Link>
-              ) : (
-                t("platform.users.no_tenant")
-              )}
+              <Link
+                className="underline-offset-4 hover:underline"
+                href={encodePath("tenants", user.tenant.publicId)}
+              >
+                {user.tenant.name}
+              </Link>
             </Table.Cell>
             <Table.Cell>
               {formatDate(user.createdAt, {

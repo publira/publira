@@ -81,7 +81,7 @@ func TestGetUserByCanonicalEmailForTenant(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			user, err := q.GetUserByCanonicalEmailForTenant(ctx, dbmodels.GetUserByCanonicalEmailForTenantParams{
-				TenantID: uuid.NullUUID{UUID: tc.tenant, Valid: true},
+				TenantID: tc.tenant,
 				Email:    tc.email,
 			})
 			if err != nil {
@@ -94,7 +94,7 @@ func TestGetUserByCanonicalEmailForTenant(t *testing.T) {
 	}
 
 	held, err := q.CanonicalEmailHeldByAnotherUserForTenant(ctx, dbmodels.CanonicalEmailHeldByAnotherUserForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenantB, Valid: true},
+		TenantID: tenantB,
 		Email:    "john+z@example.com",
 		UserID:   other,
 	})
@@ -105,7 +105,7 @@ func TestGetUserByCanonicalEmailForTenant(t *testing.T) {
 		t.Fatal("an account's own inbox counted as held by another account")
 	}
 	held, err = q.CanonicalEmailHeldByAnotherUserForTenant(ctx, dbmodels.CanonicalEmailHeldByAnotherUserForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenantA, Valid: true},
+		TenantID: tenantA,
 		Email:    "john+z@example.com",
 		UserID:   plain,
 	})

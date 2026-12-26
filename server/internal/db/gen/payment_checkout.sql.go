@@ -119,10 +119,10 @@ WHERE u.tenant_id = $3
 `
 
 type GetReaderPaymentHistoryParams struct {
-	Currency string        `json:"currency"`
-	Provider string        `json:"provider"`
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	UserID   uuid.UUID     `json:"user_id"`
+	Currency string    `json:"currency"`
+	Provider string    `json:"provider"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
 }
 
 type GetReaderPaymentHistoryRow struct {

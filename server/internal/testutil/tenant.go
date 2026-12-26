@@ -348,7 +348,7 @@ func (e *PostgresEnv) seedUser(t *testing.T, tenantID uuid.UUID, publicID, email
 
 	user, err := dbmodels.New(e.DB).CreateUser(ctx, dbmodels.CreateUserParams{
 		ID:           uuid.Must(uuid.NewV7()),
-		TenantID:     uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID:     tenantID,
 		PublicID:     publicID,
 		Email:        email,
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},

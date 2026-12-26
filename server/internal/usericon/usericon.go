@@ -140,7 +140,7 @@ func StorePreset(ctx context.Context, q PresetQuerier, store storage.Provider, t
 func SelectPreset(ctx context.Context, q Querier, tenantID, userID, presetID uuid.UUID) error {
 	rows, err := q.SetUserIconPreset(ctx, dbmodels.SetUserIconPresetParams{
 		IconPresetID: uuid.NullUUID{UUID: presetID, Valid: true},
-		TenantID:     uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID:     tenantID,
 		ID:           userID,
 	})
 	if err != nil {
@@ -166,7 +166,7 @@ func Clear(ctx context.Context, q Querier, tenantID, userID uuid.UUID) error {
 func elect(ctx context.Context, q Querier, tenantID, userID uuid.UUID, imageID uuid.NullUUID) error {
 	rows, err := q.SetUserIconImage(ctx, dbmodels.SetUserIconImageParams{
 		IconImageID: imageID,
-		TenantID:    uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID:    tenantID,
 		ID:          userID,
 	})
 	if err != nil {

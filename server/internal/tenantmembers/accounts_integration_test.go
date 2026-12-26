@@ -6,8 +6,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/google/uuid"
-
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
@@ -53,7 +51,7 @@ func TestCreateAccountWritesAnActiveVerifiedMember(t *testing.T) {
 	}
 
 	user, err := dbmodels.New(pg.DB).GetUserByEmailForTenant(context.Background(), dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+		TenantID: tenant.ID,
 		Email:    "owner@tenant-a.example.com",
 	})
 	if err != nil {

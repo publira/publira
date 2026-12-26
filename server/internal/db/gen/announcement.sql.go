@@ -614,10 +614,10 @@ LIMIT $4
 `
 
 type ListAnnouncementRecipientsParams struct {
-	AnnouncementID uuid.UUID     `json:"announcement_id"`
-	TenantID       uuid.NullUUID `json:"tenant_id"`
-	AfterUserID    uuid.UUID     `json:"after_user_id"`
-	Limit          int32         `json:"limit"`
+	AnnouncementID uuid.UUID `json:"announcement_id"`
+	TenantID       uuid.UUID `json:"tenant_id"`
+	AfterUserID    uuid.UUID `json:"after_user_id"`
+	Limit          int32     `json:"limit"`
 }
 
 type ListAnnouncementRecipientsRow struct {

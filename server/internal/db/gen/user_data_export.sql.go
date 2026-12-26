@@ -320,8 +320,8 @@ WHERE u.tenant_id = $1
 `
 
 type GetUserForDataExportParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	UserID   uuid.UUID     `json:"user_id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	UserID   uuid.UUID `json:"user_id"`
 }
 
 type GetUserForDataExportRow struct {

@@ -9787,7 +9787,6 @@
     },
     "users": {
       "affiliated_description": "이 사용자가 속한 테넌트입니다.",
-      "affiliated_empty": "속한 테넌트가 없습니다.",
       "affiliated_title": "소속 테넌트",
       "all_statuses": "모든 상태",
       "columns_created": "가입일",
@@ -9813,7 +9812,6 @@
       "list_failed": "사용자 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "load_failed": "사용자 목록을 표시할 수 없습니다",
       "load_one_failed": "이 사용자를 표시할 수 없습니다",
-      "no_tenant": "소속 없음",
       "page_description": "사용자 상태를 확인하고 계정을 정지하거나 삭제합니다.",
       "page_size": "페이지당 표시 건수",
       "page_size_10": "10건",

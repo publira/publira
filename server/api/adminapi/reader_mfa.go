@@ -53,7 +53,7 @@ func (s *adminServer) ResetReaderMfa(
 	var reader *publiraadminv1.AdminReader
 	err = s.changeReader(ctx, sessionCtx, auditActionReaderMfaReset, readerID, func(tx *sql.Tx, queries *dbmodels.Queries) (string, error) {
 		row, err := queries.GetTenantReaderByID(ctx, dbmodels.GetTenantReaderByIDParams{
-			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			TenantID: tenant.ID,
 			ID:       readerID,
 		})
 		if err != nil {

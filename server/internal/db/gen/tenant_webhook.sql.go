@@ -721,8 +721,8 @@ WHERE u.tenant_id = $1
 `
 
 type GetWebhookReaderParams struct {
-	TenantID uuid.NullUUID `json:"tenant_id"`
-	ID       uuid.UUID     `json:"id"`
+	TenantID uuid.UUID `json:"tenant_id"`
+	ID       uuid.UUID `json:"id"`
 }
 
 type GetWebhookReaderRow struct {

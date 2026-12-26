@@ -154,7 +154,7 @@ func (s *adminServer) LinkCreatorAccount(
 
 	accounts, err := s.changeCreatorAccount(ctx, sessionCtx, "creator_account_linked", creator, func(ctx context.Context) (string, error) {
 		q := s.queriesFor(ctx)
-		if err := q.LockReaderForCreatorLink(ctx, dbmodels.LockReaderForCreatorLinkParams{TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true}, UserID: readerID}); err != nil {
+		if err := q.LockReaderForCreatorLink(ctx, dbmodels.LockReaderForCreatorLinkParams{TenantID: tenant.ID, UserID: readerID}); err != nil {
 			return "", s.internalDBError(ctx, "failed to lock the reader to link", err, "tenant_id", tenant.ID.String(), "reader_id", readerID.String())
 		}
 		reader, err := s.tenantReaderByID(ctx, tenant.ID, readerID)

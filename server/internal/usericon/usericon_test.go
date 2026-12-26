@@ -133,7 +133,7 @@ func TestSetStoresTheIconUnderTheTenantPrefixAndElectsIt(t *testing.T) {
 	if !elected.IconImageID.Valid || elected.IconImageID.UUID != imageID {
 		t.Fatalf("elected = %v, want %s", elected.IconImageID, imageID)
 	}
-	if elected.TenantID.UUID != testAccount.TenantID || elected.ID != testAccount.UserID {
+	if elected.TenantID != testAccount.TenantID || elected.ID != testAccount.UserID {
 		t.Fatalf("elected for %v/%s, want the account", elected.TenantID, elected.ID)
 	}
 }

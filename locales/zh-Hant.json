@@ -9787,7 +9787,6 @@
     },
     "users": {
       "affiliated_description": "該使用者所屬的租戶。",
-      "affiliated_empty": "該使用者不屬於任何租戶。",
       "affiliated_title": "租戶",
       "all_statuses": "全部狀態",
       "columns_created": "註冊時間",
@@ -9813,7 +9812,6 @@
       "list_failed": "無法載入使用者。請稍後再試。",
       "load_failed": "無法顯示使用者",
       "load_one_failed": "無法顯示該使用者",
-      "no_tenant": "無所屬租戶",
       "page_description": "查看使用者狀態，並暫停或刪除帳戶。",
       "page_size": "每頁顯示筆數",
       "page_size_10": "10",

@@ -41,8 +41,7 @@ export interface PlatformEndUserSummary {
   name: string;
   publicId: string;
   status: string;
-  /** Absent when the user belongs to no tenant. */
-  tenant?: PlatformEndUserTenant;
+  tenant: PlatformEndUserTenant;
   /**
    * Whether the account holds a role on its tenant. Only the tenant manages
    * such an account, so the platform API refuses to suspend, unsuspend, or
@@ -106,23 +105,19 @@ type RawEndUser = Pick<
   | "tenantPublicId"
 >;
 
-const mapEndUser = (user: RawEndUser): PlatformEndUserSummary => {
-  const tenantPublicId = user.tenantPublicId?.trim() ?? "";
-  const tenantName = user.tenantName?.trim() ?? "";
-
-  return {
-    createdAt: user.createdAt,
-    email: user.email,
-    id: user.id,
-    name: user.name,
-    publicId: user.publicId,
-    status: user.status,
-    tenant: tenantPublicId
-      ? { name: tenantName || tenantPublicId, publicId: tenantPublicId }
-      : undefined,
-    tenantMember: user.tenantMember,
-  };
-};
+const mapEndUser = (user: RawEndUser): PlatformEndUserSummary => ({
+  createdAt: user.createdAt,
+  email: user.email,
+  id: user.id,
+  name: user.name,
+  publicId: user.publicId,
+  status: user.status,
+  tenant: {
+    name: user.tenantName.trim() || user.tenantPublicId,
+    publicId: user.tenantPublicId,
+  },
+  tenantMember: user.tenantMember,
+});
 
 const normalizeUserIds = (input: ListPlatformEndUsersInput): string[] => [
   ...new Set(

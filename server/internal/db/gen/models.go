@@ -2281,7 +2281,7 @@ type User struct {
 	Name                 string         `json:"name"`
 	CreatedAt            time.Time      `json:"created_at"`
 	Status               string         `json:"status"`
-	TenantID             uuid.NullUUID  `json:"tenant_id"`
+	TenantID             uuid.UUID      `json:"tenant_id"`
 	EmailVerifiedAt      sql.NullTime   `json:"email_verified_at"`
 	CredentialsVersion   int32          `json:"credentials_version"`
 	BirthDate            sql.NullTime   `json:"birth_date"`

@@ -118,13 +118,12 @@ type ListParams struct {
 // ListMembers reads one page of the tenant's members. A backward page comes
 // back in ascending order, for [pagination.Page] to flip.
 func ListMembers(ctx context.Context, q dbmodels.Querier, p ListParams) ([]Member, error) {
-	tenantID := uuid.NullUUID{UUID: p.TenantID, Valid: true}
 	cursorID := uuid.NullUUID{UUID: p.Keys.ID, Valid: p.Keys.Valid}
 	cursorCreatedAt := sql.NullTime{Time: p.Keys.Time, Valid: p.Keys.Valid}
 
 	if p.Direction == pagination.Backward {
 		rows, err := q.ListTenantMembersAsc(ctx, dbmodels.ListTenantMembersAscParams{
-			TenantID:        tenantID,
+			TenantID:        p.TenantID,
 			CursorID:        cursorID,
 			CursorInclusive: p.Keys.Inclusive,
 			CursorCreatedAt: cursorCreatedAt,
@@ -141,7 +140,7 @@ func ListMembers(ctx context.Context, q dbmodels.Querier, p ListParams) ([]Membe
 	}
 
 	rows, err := q.ListTenantMembersDesc(ctx, dbmodels.ListTenantMembersDescParams{
-		TenantID:        tenantID,
+		TenantID:        p.TenantID,
 		CursorID:        cursorID,
 		CursorInclusive: p.Keys.Inclusive,
 		CursorCreatedAt: cursorCreatedAt,
@@ -405,7 +404,7 @@ func userByRef(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.U
 		return member, nil
 	}
 	user, err := q.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID: tenantID,
 		Email:    email,
 	})
 	if err != nil {
@@ -475,7 +474,7 @@ func validateUser(userID uuid.UUID, rawPublicID string) error {
 func tenantUser(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.UUID, publicID string) (Member, error) {
 	if userID == uuid.Nil {
 		user, err := q.GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
-			TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+			TenantID: tenantID,
 			PublicID: publicID,
 		})
 		if err != nil {
@@ -486,9 +485,6 @@ func tenantUser(ctx context.Context, q *dbmodels.Queries, tenantID, userID uuid.
 	user, err := q.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: userID})
 	if err != nil {
 		return Member{}, err
-	}
-	if !user.TenantID.Valid || user.TenantID.UUID != tenantID {
-		return Member{}, sql.ErrNoRows
 	}
 	return Member{UserID: user.ID, PublicID: user.PublicID, Name: user.Name, Email: user.Email, Status: user.Status, CreatedAt: user.CreatedAt}, nil
 }
@@ -577,7 +573,7 @@ func CreateAccount(ctx context.Context, tx *sql.Tx, p AccountParams) (Member, er
 	user, err := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.User, error) {
 		return q.CreateUser(ctx, dbmodels.CreateUserParams{
 			ID:           userID,
-			TenantID:     uuid.NullUUID{UUID: p.TenantID, Valid: true},
+			TenantID:     p.TenantID,
 			PublicID:     publicID,
 			Email:        email,
 			PasswordHash: passwordHash,
@@ -780,7 +776,7 @@ func FindByEmail(ctx context.Context, q dbmodels.Querier, tenantID uuid.UUID, ra
 		return Member{}, false, err
 	}
 	user, err := q.GetUserByEmailForTenant(ctx, dbmodels.GetUserByEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		TenantID: tenantID,
 		Email:    email,
 	})
 	if errors.Is(err, sql.ErrNoRows) {

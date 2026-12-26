@@ -9787,7 +9787,6 @@
     },
     "users": {
       "affiliated_description": "The tenant this user belongs to.",
-      "affiliated_empty": "This user does not belong to any tenant.",
       "affiliated_title": "Tenant",
       "all_statuses": "All statuses",
       "columns_created": "Registered",
@@ -9813,7 +9812,6 @@
       "list_failed": "Could not load users. Please try again later.",
       "load_failed": "Could not display users",
       "load_one_failed": "Could not display this user",
-      "no_tenant": "Unaffiliated",
       "page_description": "Review user status and suspend or delete accounts.",
       "page_size": "Users per page",
       "page_size_10": "10",

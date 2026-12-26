@@ -9787,7 +9787,6 @@
     },
     "users": {
       "affiliated_description": "このユーザーが所属するテナントです。",
-      "affiliated_empty": "所属テナントはありません。",
       "affiliated_title": "所属テナント",
       "all_statuses": "すべての状態",
       "columns_created": "登録日",
@@ -9813,7 +9812,6 @@
       "list_failed": "ユーザー一覧の取得に失敗しました。時間をおいて再試行してください。",
       "load_failed": "ユーザー一覧を表示できませんでした",
       "load_one_failed": "ユーザーを表示できませんでした",
-      "no_tenant": "未所属",
       "page_description": "ユーザーの状態を確認し、アカウントの停止や削除を行います。",
       "page_size": "1ページの表示件数",
       "page_size_10": "10件",

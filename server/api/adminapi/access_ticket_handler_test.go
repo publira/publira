@@ -78,7 +78,7 @@ func TestIssueAccessTicketSuccess(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
-		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
+		WithArgs(tenantID, memberID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "name", "email", "status", "tenant_id", "created_at"}).
 			AddRow(memberID, "MEMBER001", "Sample Member", "member@example.com", "active", tenantID, now))
 
@@ -186,7 +186,7 @@ func TestIssueAccessTicketReturnsExistingNonRevoked(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
-		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
+		WithArgs(tenantID, memberID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "name", "email", "status", "tenant_id", "created_at"}).
 			AddRow(memberID, "MEMBER001", "Sample Member", "member@example.com", "active", tenantID, now))
 
@@ -252,7 +252,7 @@ func TestIssueAccessTicketReturnsConcurrentWinnerAsExisting(t *testing.T) {
 	expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
-		WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
+		WithArgs(tenantID, memberID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "name", "email", "status", "tenant_id", "created_at"}).
 			AddRow(memberID, "MEMBER001", "Sample Member", "member@example.com", "active", tenantID, now))
 
@@ -322,7 +322,7 @@ func TestIssueAccessTicketRejectsInvalidExpiresAt(t *testing.T) {
 		expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
-			WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
+			WithArgs(tenantID, memberID).
 			WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "name", "email", "status", "tenant_id", "created_at"}).
 				AddRow(memberID, "MEMBER001", "Sample Member", "member@example.com", "active", tenantID, now))
 
@@ -350,7 +350,7 @@ func TestIssueAccessTicketRejectsInvalidExpiresAt(t *testing.T) {
 		expectActiveSessionLookup(mock, tenantID, actorID, sessionToken, now)
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetUserByIDForTenant)).
-			WithArgs(uuid.NullUUID{UUID: tenantID, Valid: true}, memberID).
+			WithArgs(tenantID, memberID).
 			WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "name", "email", "status", "tenant_id", "created_at"}).
 				AddRow(memberID, "MEMBER001", "Sample Member", "member@example.com", "active", tenantID, now))
 

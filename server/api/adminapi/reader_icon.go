@@ -109,7 +109,7 @@ func (s *adminServer) RemoveReaderIcon(
 	var owed revalidate.Owed
 	err = s.changeReader(ctx, sessionCtx, "reader_icon_removed", readerID, func(_ *sql.Tx, queries *dbmodels.Queries) (string, error) {
 		row, err := queries.GetTenantReaderByID(ctx, dbmodels.GetTenantReaderByIDParams{
-			TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			TenantID: tenant.ID,
 			ID:       readerID,
 		})
 		if err != nil {

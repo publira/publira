@@ -21,7 +21,7 @@ RETURNING id
 `
 
 type ClearReaderIconPresetElectionsParams struct {
-	TenantID           uuid.NullUUID `json:"tenant_id"`
+	TenantID           uuid.UUID     `json:"tenant_id"`
 	ReaderIconPresetID uuid.NullUUID `json:"reader_icon_preset_id"`
 }
 
@@ -293,7 +293,7 @@ WHERE tenant_id = $2
 
 type SetUserIconPresetParams struct {
 	IconPresetID uuid.NullUUID `json:"icon_preset_id"`
-	TenantID     uuid.NullUUID `json:"tenant_id"`
+	TenantID     uuid.UUID     `json:"tenant_id"`
 	ID           uuid.UUID     `json:"id"`
 }
 

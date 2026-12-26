@@ -34,9 +34,8 @@ func TestListTenantUsersPaginatesBothDirections(t *testing.T) {
 	}
 
 	queries := dbmodels.New(pg.DB)
-	tenant := uuid.NullUUID{UUID: tenantID, Valid: true}
 	firstPage, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID: tenant,
+		TenantID: tenantID,
 		Limit:    2,
 	})
 	if err != nil {
@@ -50,7 +49,7 @@ func TestListTenantUsersPaginatesBothDirections(t *testing.T) {
 	}
 
 	inclusiveNextPage, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID:        tenant,
+		TenantID:        tenantID,
 		CursorID:        uuid.NullUUID{UUID: firstPage[1].UserID, Valid: true},
 		CursorCreatedAt: sql.NullTime{Time: firstPage[1].CreatedAt, Valid: true},
 		CursorInclusive: true,
@@ -64,7 +63,7 @@ func TestListTenantUsersPaginatesBothDirections(t *testing.T) {
 	}
 
 	secondPage, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID:        tenant,
+		TenantID:        tenantID,
 		CursorID:        uuid.NullUUID{UUID: firstPage[1].UserID, Valid: true},
 		CursorCreatedAt: sql.NullTime{Time: firstPage[1].CreatedAt, Valid: true},
 		Limit:           2,
@@ -77,7 +76,7 @@ func TestListTenantUsersPaginatesBothDirections(t *testing.T) {
 	}
 
 	previousPage, err := queries.ListTenantUsersAsc(ctx, dbmodels.ListTenantUsersAscParams{
-		TenantID:        tenant,
+		TenantID:        tenantID,
 		CursorID:        uuid.NullUUID{UUID: secondPage[0].UserID, Valid: true},
 		CursorCreatedAt: sql.NullTime{Time: secondPage[0].CreatedAt, Valid: true},
 		Limit:           2,
@@ -116,9 +115,8 @@ func TestListTenantUsersFiltersByKeywordAcrossPages(t *testing.T) {
 	)
 
 	queries := dbmodels.New(pg.DB)
-	tenant := uuid.NullUUID{UUID: tenantID, Valid: true}
 	byName, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID: tenant,
+		TenantID: tenantID,
 		Query:    sql.NullString{String: "Keyword", Valid: true},
 		Limit:    2,
 	})
@@ -130,7 +128,7 @@ func TestListTenantUsersFiltersByKeywordAcrossPages(t *testing.T) {
 	}
 
 	byPublicID, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID: tenant,
+		TenantID: tenantID,
 		Query:    sql.NullString{String: "wanted", Valid: true},
 		Limit:    2,
 	})
@@ -143,7 +141,7 @@ func TestListTenantUsersFiltersByKeywordAcrossPages(t *testing.T) {
 	}
 
 	unfiltered, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID: tenant,
+		TenantID: tenantID,
 		Limit:    10,
 	})
 	if err != nil {
@@ -176,9 +174,8 @@ func TestListTenantUsersPaginatesRowsSharingCreatedAt(t *testing.T) {
 	}
 
 	queries := dbmodels.New(pg.DB)
-	tenant := uuid.NullUUID{UUID: tenantID, Valid: true}
 	firstPage, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID: tenant,
+		TenantID: tenantID,
 		Limit:    2,
 	})
 	if err != nil {
@@ -188,7 +185,7 @@ func TestListTenantUsersPaginatesRowsSharingCreatedAt(t *testing.T) {
 		t.Fatalf("first page rows = %d, want 2", len(firstPage))
 	}
 	secondPage, err := queries.ListTenantUsersDesc(ctx, dbmodels.ListTenantUsersDescParams{
-		TenantID:        tenant,
+		TenantID:        tenantID,
 		CursorID:        uuid.NullUUID{UUID: firstPage[1].UserID, Valid: true},
 		CursorCreatedAt: sql.NullTime{Time: firstPage[1].CreatedAt, Valid: true},
 		Limit:           2,

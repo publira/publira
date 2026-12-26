@@ -308,7 +308,7 @@ func (s *apiServer) resolveSignIn(
 	}
 	result := signInResult{outcome: "identity_linked"}
 	existing, err := txq.GetUserByCanonicalEmailForTenant(ctx, dbmodels.GetUserByCanonicalEmailForTenantParams{
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+		TenantID: tenant.ID,
 		Email:    claims.Email,
 	})
 	switch {
@@ -452,7 +452,7 @@ func (s *apiServer) createAccountForIdentity(
 	user, err := publicid.InsertTx(ctx, tx, func(publicID string) (dbmodels.User, error) {
 		return txq.CreateUser(ctx, dbmodels.CreateUserParams{
 			ID:        userID,
-			TenantID:  uuid.NullUUID{UUID: tenant.ID, Valid: true},
+			TenantID:  tenant.ID,
 			PublicID:  publicID,
 			Email:     emailaddress.Normalize(claims.Email),
 			Name:      name,

@@ -118,7 +118,7 @@ func TestListAnnouncementRecipientsWalksEveryUserOnceInTheirLocale(t *testing.T)
 	for {
 		page, err := queries.ListAnnouncementRecipients(ctx, dbmodels.ListAnnouncementRecipientsParams{
 			AnnouncementID: announcementID,
-			TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
+			TenantID:       tenantID,
 			AfterUserID:    after,
 			Limit:          2,
 		})
@@ -176,7 +176,7 @@ func TestSetUserLastLocaleWritesOnlyAChange(t *testing.T) {
 		t.Helper()
 		if err := queries.SetUserLastLocale(ctx, dbmodels.SetUserLastLocaleParams{
 			LastLocale:         locale,
-			TenantID:           uuid.NullUUID{UUID: tenantID, Valid: true},
+			TenantID:           tenantID,
 			PublicID:           "LOCALEUSR002",
 			CredentialsVersion: version,
 		}); err != nil {
