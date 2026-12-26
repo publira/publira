@@ -2,6 +2,7 @@
 title: For publishers
 description: Decide whether to run a comics site on Publira with an outside operator, from who does what and what each stage takes to what to agree on before launch.
 published: 2026-12-25
+updated: 2026-12-26
 ---
 
 This page is for a publisher that wants a comics site under its own brand and has nobody in-house to run servers. It helps you decide what to take on yourself, what to hire someone for, and what to settle with them before readers arrive. It assumes no technical background, and links to the pages where each step is carried out.
@@ -86,7 +87,7 @@ When Example Comics starts charging, readers pay through a payment provider, and
 
 | What | Who provides it |
 | --- | --- |
-| An account with at least one payment provider: Stripe, PAY.JP, PayPay, or Paidy | The publisher, in its own name. The provider may review the business first, so apply early |
+| An account with at least one of the [payment providers Publira supports](./4-console/4-selling-episodes.md#choosing-a-payment-provider) | The publisher, in its own name. The provider may review the business first, so apply early |
 | The provider's keys, entered in the console, and its notifications to the site | The publisher's administrator. The operator makes sure the notifications reach the install |
 | The currency, the prices, and how long a purchase stays readable | The publisher. The currency cannot be changed after the first sale |
 | A refund policy, tax settings, and the notices the law asks of a seller | The publisher, with its legal and tax advisers |
