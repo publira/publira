@@ -186,6 +186,8 @@ type Handler struct {
 	// reads bounds how fast one client may fetch the images of a tenant's
 	// site and image hosts.
 	reads *readguard.Guard
+	// tenantURLScheme is the scheme the tenants' origins are built on.
+	tenantURLScheme tenantorigin.Scheme
 }
 
 type imageCredential struct {
@@ -210,7 +212,10 @@ type imageCredential struct {
 // processorURL is the address of the image processing service, as
 // imageprocessor.URLFromEnv reads it. Images are converted and episode previews
 // rendered there alone when it is given, and in this process when it is empty.
-func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard, cacheTTL time.Duration, processorURL string) (*Server, error) {
+//
+// tenantURLScheme is the scheme the tenants' hosts are served on, as
+// tenantorigin.SchemeFromEnv reads it.
+func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenManager, reads *readguard.Guard, cacheTTL time.Duration, processorURL string, tenantURLScheme tenantorigin.Scheme) (*Server, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -218,13 +223,14 @@ func NewHandler(public, admin SiteDB, logger *slog.Logger, tokens *auth.TokenMan
 		reads = readguard.NewDefault()
 	}
 	h := &Handler{
-		public:       public,
-		admin:        admin,
-		logger:       logger,
-		tokens:       tokens,
-		cache:        newImageCache(cacheTTL, logger),
-		maxConverted: defaultMaxConvertedBytes,
-		reads:        reads,
+		public:          public,
+		admin:           admin,
+		tenantURLScheme: tenantURLScheme,
+		logger:          logger,
+		tokens:          tokens,
+		cache:           newImageCache(cacheTTL, logger),
+		maxConverted:    defaultMaxConvertedBytes,
+		reads:           reads,
 	}
 	var origin *http.Server
 	if processorURL != "" {
@@ -1242,7 +1248,7 @@ func (h *Handler) resolveTenantFromHost(ctx context.Context, r *http.Request) (d
 // image URLs do not change with the tenant's status.
 //
 // A request on an image host is answered as the storefront, and every response
-// to it carries the CORS headers [allowStorefrontOrigin] sets, the refusals
+// to it carries the CORS headers [Handler.allowStorefrontOrigin] sets, the refusals
 // included.
 func (h *Handler) tenantFromHost(w http.ResponseWriter, r *http.Request) (dbmodels.Tenant, bool, bool) {
 	ctx := r.Context()
@@ -1257,7 +1263,7 @@ func (h *Handler) tenantFromHost(w http.ResponseWriter, r *http.Request) (dbmode
 		return dbmodels.Tenant{}, false, false
 	}
 	if kind == imageHost {
-		if err := allowStorefrontOrigin(w, tenant); err != nil {
+		if err := h.allowStorefrontOrigin(w, tenant); err != nil {
 			h.logger.ErrorContext(ctx, "failed to resolve the storefront origin of an image host", "error", err, "host", r.Host)
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return dbmodels.Tenant{}, false, false
@@ -1311,8 +1317,8 @@ func (h *Handler) allowRead(w http.ResponseWriter, r *http.Request, allowance re
 //
 // The storefront's own domain and the console host are same-origin to the
 // pages that load from them, and their responses carry none of this.
-func allowStorefrontOrigin(w http.ResponseWriter, tenant dbmodels.Tenant) error {
-	site, err := tenantorigin.Site(tenant)
+func (h *Handler) allowStorefrontOrigin(w http.ResponseWriter, tenant dbmodels.Tenant) error {
+	site, err := h.tenantURLScheme.Site(tenant)
 	if err != nil {
 		return err
 	}

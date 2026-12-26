@@ -81,7 +81,7 @@ func passkeyProto(row dbmodels.UserWebauthnCredential) *publiraadminv1.Passkey {
 // adminRelyingParty is the console's relying party for the tenant an actor
 // belongs to.
 func (s *adminServer) adminRelyingParty(ctx context.Context, tenant dbmodels.Tenant) (*tenantwebauthn.RelyingParty, error) {
-	rp, err := tenantwebauthn.AdminConsole(tenant)
+	rp, err := tenantwebauthn.AdminConsole(s.tenantURLScheme, tenant)
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to build the console's relying party", err, "tenant_id", tenant.ID.String())
 	}

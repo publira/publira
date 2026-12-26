@@ -18,7 +18,6 @@ import (
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/tenantmembers"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -299,7 +298,7 @@ func TestDBMfaLoginWithIdTokenIsAskedForTheCode(t *testing.T) {
 
 // A passkey sign-in is already two factors, so it asks for no code.
 func TestDBMfaPasskeySignInAsksForNoCode(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
+	t.Parallel()
 
 	encryptor := newPublicTestEncryptor(t)
 	passkeys := seedPasskeyReader(t, newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, _ *sql.DB) {
@@ -528,7 +527,7 @@ func TestDBMfaDisableAsksForThePasswordAndACode(t *testing.T) {
 // An account without a password confirms with a passkey instead, which the
 // step spends before it looks at the code.
 func TestDBMfaDisableWithoutAPasswordConfirmsWithAPasskey(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
+	t.Parallel()
 
 	encryptor := newPublicTestEncryptor(t)
 	passkeys := seedPasskeyReader(t, newPublicDBEnvConfigured(t, openReaderGuards(), openMailGuard(), func(api *apiServer, _ *sql.DB) {

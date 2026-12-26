@@ -164,7 +164,7 @@ func (s *apiServer) ProcessGooglePlayNotification(
 		s.logger.WarnContext(ctx, "Google Play notification for a tenant with no service account", "tenant_id", tenant.ID)
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "the tenant has no Google Play service account")
 	}
-	site, err := tenantorigin.Site(tenant)
+	site, err := s.tenantURLScheme.Site(tenant)
 	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
 	}

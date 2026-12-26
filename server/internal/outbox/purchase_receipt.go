@@ -77,7 +77,7 @@ func NewPurchaseReceiptEmailHandler(cfg EmailHandlerConfig) Handler {
 			logDroppedEvent(ctx, cfg.Logger, event, purchaseID.String(), "reader_not_found")
 			return nil
 		}
-		libraryURL, err := tenantSiteURL(delivery.tenant, libraryPath)
+		libraryURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, libraryPath)
 		if err != nil {
 			return fmt.Errorf("build library url: %w", err)
 		}

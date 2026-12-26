@@ -104,7 +104,7 @@ func NewEpisodeReviewReturnedNotificationHandler(cfg EmailHandlerConfig) Handler
 			return nil
 		}
 
-		episodeURL, err := tenantAdminConsolePageURL(tenant.tenant, "/series/"+notice.SeriesPublicID+"/episodes/"+notice.EpisodePublicID)
+		episodeURL, err := tenantAdminConsolePageURL(cfg.TenantURLScheme, tenant.tenant, "/series/"+notice.SeriesPublicID+"/episodes/"+notice.EpisodePublicID)
 		if err != nil {
 			return err
 		}

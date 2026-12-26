@@ -20,7 +20,6 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
-	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 // testUnsubscribeSigner signs the unsubscribe URLs of the mail these tests
@@ -201,7 +200,6 @@ func notificationEmailTestHandler(mailer internalsmtp.RenderedSender, queries no
 }
 
 func TestNotificationEmailMailsEveryRecipientOnceAcrossPages(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "https")
 	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test", "b@example.test", "c@example.test")}
 	mailer := &failingRecipientMailer{}
 	handler := notificationEmailTestHandler(mailer, queries, notificationEmailPaging{pageSize: 2, sendTimeout: time.Second})
@@ -320,7 +318,6 @@ func unsubscribeClaims(t *testing.T, link string) *auth.AccessTokenClaims {
 // List-Unsubscribe, the URL that turns off that setting's email cell for its
 // reader, and one no setting keeps out names none.
 func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKeepsItOut(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "https")
 	tenantID := uuid.New()
 	links := notificationEmailLinks{
 		tenant:   dbmodels.Tenant{ID: tenantID, Domain: "aoto.example.test"},
@@ -417,7 +414,6 @@ func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKee
 // Each recipient's mail is handed to the relay with its own reader's one-click
 // unsubscribe.
 func TestNotificationEmailHandsTheRelayEachReadersOneClickUnsubscribe(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "https")
 	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test", "b@example.test")}
 	mailer := &failingRecipientMailer{}
 	handler := notificationEmailTestHandler(mailer, queries, defaultNotificationEmailPaging)
@@ -455,7 +451,6 @@ func (m *deliveryRecordingMailer) SendRenderedEmail(ctx context.Context, setting
 // it, with the relay it goes through, and carries the id where the relay's
 // provider gives it back.
 func TestNotificationEmailRecordsEachMailBeforeTheRelaySeesIt(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "https")
 	tenant := dbmodels.Tenant{ID: uuid.New(), Domain: "aoto.example.test"}
 	for name, tc := range map[string]struct {
 		platform  bool

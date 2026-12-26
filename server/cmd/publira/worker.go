@@ -200,6 +200,7 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 
 	var webhookAllowedAddresses, smtpAllowedAddresses []netip.Prefix
 	var platformAppURL *url.URL
+	var tenantURLScheme tenantorigin.Scheme
 	// Declared as the interface and set only from a manager that was built,
 	// the typed-nil guard the cache recorder below has as well.
 	var unsubscribe outbox.EmailUnsubscribeSigner
@@ -207,7 +208,8 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		// The Outbox drain builds the links in the mail it sends, so a value no
 		// link can be built on is refused here rather than by every mail event
 		// that retries on it.
-		if err := tenantorigin.CheckEnv(); err != nil {
+		tenantURLScheme, err = tenantorigin.SchemeFromEnv()
+		if err != nil {
 			return half{}, failed("failed to load config", err)
 		}
 		var set bool
@@ -400,9 +402,10 @@ func buildWorker(deps shared, queues workerQueues) (_ half, err error) {
 		Mailer:    mailer,
 		Renderer:  resolveEmailRenderer(logger),
 
-		PlatformAppURL: platformAppURL,
-		Unsubscribe:    unsubscribe,
-		MailEvents:     maileventproviders.Registry(),
+		PlatformAppURL:  platformAppURL,
+		TenantURLScheme: tenantURLScheme,
+		Unsubscribe:     unsubscribe,
+		MailEvents:      maileventproviders.Registry(),
 	}, pushHandlers, outbox.StaffNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.AnnouncementNotificationHandlerConfig{DB: db, Logger: logger},
 		outbox.EpisodePublishedNotificationHandlerConfig{DB: db, Logger: logger},

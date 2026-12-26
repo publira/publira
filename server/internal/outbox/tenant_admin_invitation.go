@@ -82,7 +82,7 @@ func NewTenantAdminInvitationHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return err
 		}
-		request, err := tenantAdminInvitationRequest(delivery, invitation, payload.Token)
+		request, err := tenantAdminInvitationRequest(cfg.TenantURLScheme, delivery, invitation, payload.Token)
 		if err != nil {
 			return fmt.Errorf("build tenant admin invitation email: %w", err)
 		}
@@ -171,8 +171,8 @@ func platformSMTPSettings(config dbmodels.PlatformSmtpConfig, password string) e
 // tenantAdminInvitationRequest writes the mail in the tenant's saved language
 // and no other: mailing the invitee in a language their tenant never chose is
 // not a fallback.
-func tenantAdminInvitationRequest(delivery tenantDelivery, invitation dbmodels.TenantAdminInvitation, token string) (emailrenderer.Request, error) {
-	inviteURL, err := tenantAdminConsoleURL(delivery.tenant, "/accept-invite", token)
+func tenantAdminInvitationRequest(scheme tenantorigin.Scheme, delivery tenantDelivery, invitation dbmodels.TenantAdminInvitation, token string) (emailrenderer.Request, error) {
+	inviteURL, err := tenantAdminConsoleURL(scheme, delivery.tenant, "/accept-invite", token)
 	if err != nil {
 		return emailrenderer.Request{}, err
 	}
@@ -188,8 +188,8 @@ func tenantAdminInvitationRequest(delivery tenantDelivery, invitation dbmodels.T
 // worker runs outside the request that produced the event, so the origin comes
 // from the tenant's configured admin domain rather than from an incoming Host
 // header. It fails like tenantSiteURL does.
-func tenantAdminConsoleURL(tenant dbmodels.Tenant, path, token string) (string, error) {
-	page, err := tenantAdminConsolePageURL(tenant, path)
+func tenantAdminConsoleURL(scheme tenantorigin.Scheme, tenant dbmodels.Tenant, path, token string) (string, error) {
+	page, err := tenantAdminConsolePageURL(scheme, tenant, path)
 	if err != nil {
 		return "", err
 	}
@@ -198,13 +198,10 @@ func tenantAdminConsoleURL(tenant dbmodels.Tenant, path, token string) (string, 
 
 // tenantAdminConsolePageURL is tenantAdminConsoleURL for a page that takes no
 // token: one a member of staff opens with the session they already have.
-func tenantAdminConsolePageURL(tenant dbmodels.Tenant, path string) (string, error) {
-	origin, err := tenantorigin.AdminConsole(tenant)
-	if errors.Is(err, tenantorigin.ErrAdminDomainNotConfigured) {
-		return "", Permanent(err)
-	}
+func tenantAdminConsolePageURL(scheme tenantorigin.Scheme, tenant dbmodels.Tenant, path string) (string, error) {
+	origin, err := scheme.AdminConsole(tenant)
 	if err != nil {
-		return "", Blocked(err)
+		return "", Permanent(err)
 	}
 	return origin.JoinPath(path).String(), nil
 }

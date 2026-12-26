@@ -11,21 +11,19 @@ import (
 func TestSite(t *testing.T) {
 	tests := []struct {
 		name   string
-		scheme string
+		scheme Scheme
 		domain string
 		want   string
 	}{
 		{name: "defaults to https with no port", domain: "store.example", want: "https://store.example"},
 		{name: "drops a saved scheme and trailing slash", domain: " https://store.example/ ", want: "https://store.example"},
-		{name: "takes the scheme from the environment", scheme: "http", domain: "comics.localhost", want: "http://comics.localhost"},
-		{name: "reads the scheme case-insensitively", scheme: "HTTP", domain: "comics.localhost", want: "http://comics.localhost"},
-		{name: "keeps a port saved on the domain", scheme: "http", domain: "comics.localhost:3180", want: "http://comics.localhost:3180"},
-		{name: "keeps a saved https port under an http scheme", scheme: "http", domain: "store.example:443", want: "http://store.example:443"},
+		{name: "takes the scheme it is given", scheme: HTTP, domain: "comics.localhost", want: "http://comics.localhost"},
+		{name: "keeps a port saved on the domain", scheme: HTTP, domain: "comics.localhost:3180", want: "http://comics.localhost:3180"},
+		{name: "keeps a saved https port under an http scheme", scheme: HTTP, domain: "store.example:443", want: "http://store.example:443"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv(SchemeEnv, tt.scheme)
-			got, err := Site(dbmodels.Tenant{Domain: tt.domain})
+			got, err := tt.scheme.Site(dbmodels.Tenant{Domain: tt.domain})
 			if err != nil {
 				t.Fatalf("Site: %v", err)
 			}
@@ -37,8 +35,7 @@ func TestSite(t *testing.T) {
 }
 
 func TestSiteRequiresADomain(t *testing.T) {
-	t.Setenv(SchemeEnv, "")
-	if _, err := Site(dbmodels.Tenant{Domain: " / "}); !errors.Is(err, ErrDomainNotConfigured) {
+	if _, err := HTTPS.Site(dbmodels.Tenant{Domain: " / "}); !errors.Is(err, ErrDomainNotConfigured) {
 		t.Fatalf("Site error = %v, want %v", err, ErrDomainNotConfigured)
 	}
 }
@@ -46,7 +43,7 @@ func TestSiteRequiresADomain(t *testing.T) {
 func TestAdminConsole(t *testing.T) {
 	tests := []struct {
 		name        string
-		scheme      string
+		scheme      Scheme
 		domain      string
 		adminDomain sql.NullString
 		want        string
@@ -54,13 +51,12 @@ func TestAdminConsole(t *testing.T) {
 		{name: "prefers the saved admin domain", domain: "store.example", adminDomain: sql.NullString{String: "console.example", Valid: true}, want: "https://console.example"},
 		{name: "derives the admin host from the storefront domain", domain: "store.example", want: "https://admin.store.example"},
 		{name: "derives the admin host when the saved one is blank", domain: "https://store.example/", adminDomain: sql.NullString{String: " ", Valid: true}, want: "https://admin.store.example"},
-		{name: "keeps a port saved on the admin domain", scheme: "http", domain: "comics.localhost", adminDomain: sql.NullString{String: "console.example:9443", Valid: true}, want: "http://console.example:9443"},
-		{name: "keeps a port saved on the storefront domain when deriving the console host", scheme: "http", domain: "comics.localhost:3180", want: "http://admin.comics.localhost:3180"},
+		{name: "keeps a port saved on the admin domain", scheme: HTTP, domain: "comics.localhost", adminDomain: sql.NullString{String: "console.example:9443", Valid: true}, want: "http://console.example:9443"},
+		{name: "keeps a port saved on the storefront domain when deriving the console host", scheme: HTTP, domain: "comics.localhost:3180", want: "http://admin.comics.localhost:3180"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv(SchemeEnv, tt.scheme)
-			got, err := AdminConsole(dbmodels.Tenant{Domain: tt.domain, AdminDomain: tt.adminDomain})
+			got, err := tt.scheme.AdminConsole(dbmodels.Tenant{Domain: tt.domain, AdminDomain: tt.adminDomain})
 			if err != nil {
 				t.Fatalf("AdminConsole: %v", err)
 			}
@@ -72,46 +68,36 @@ func TestAdminConsole(t *testing.T) {
 }
 
 func TestAdminConsoleRequiresADomain(t *testing.T) {
-	t.Setenv(SchemeEnv, "")
-	if _, err := AdminConsole(dbmodels.Tenant{}); !errors.Is(err, ErrAdminDomainNotConfigured) {
+	if _, err := HTTPS.AdminConsole(dbmodels.Tenant{}); !errors.Is(err, ErrAdminDomainNotConfigured) {
 		t.Fatalf("AdminConsole error = %v, want %v", err, ErrAdminDomainNotConfigured)
 	}
 }
 
-func TestOriginRejectsAnInvalidScheme(t *testing.T) {
-	t.Setenv(SchemeEnv, "ftp")
-	if _, err := Site(dbmodels.Tenant{Domain: "store.example"}); err == nil {
-		t.Fatal("Site error = nil")
-	}
-	if err := CheckEnv(); err == nil {
-		t.Fatal("CheckEnv error = nil")
-	}
-}
-
-func TestCheckEnvAcceptsTheDefaultAndAnOverride(t *testing.T) {
-	for _, scheme := range []string{"", "http"} {
-		t.Setenv(SchemeEnv, scheme)
-		if err := CheckEnv(); err != nil {
-			t.Fatalf("CheckEnv(%q) = %v", scheme, err)
+func TestParseScheme(t *testing.T) {
+	for value, want := range map[string]Scheme{"": HTTPS, " ": HTTPS, "https": HTTPS, "http": HTTP, " HTTP ": HTTP} {
+		if got, err := parseScheme(value); err != nil || got != want {
+			t.Errorf("parseScheme(%q) = %q, %v, want %q", value, got, err, want)
 		}
+	}
+	if got, err := parseScheme("ftp"); err == nil {
+		t.Errorf("parseScheme(ftp) = %q, want an error", got)
 	}
 }
 
 func TestImages(t *testing.T) {
 	tests := []struct {
 		name        string
-		scheme      string
+		scheme      Scheme
 		imageDomain string
 		want        string
 	}{
 		{name: "defaults to https", imageDomain: "images.example", want: "https://images.example"},
 		{name: "drops a saved scheme and trailing slash", imageDomain: " https://images.example/ ", want: "https://images.example"},
-		{name: "takes the scheme from the environment", scheme: "http", imageDomain: "images.localhost", want: "http://images.localhost"},
+		{name: "takes the scheme it is given", scheme: HTTP, imageDomain: "images.localhost", want: "http://images.localhost"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv(SchemeEnv, tt.scheme)
-			got, err := Images(dbmodels.Tenant{Domain: "store.example", ImageDomain: sql.NullString{String: tt.imageDomain, Valid: true}})
+			got, err := tt.scheme.Images(dbmodels.Tenant{Domain: "store.example", ImageDomain: sql.NullString{String: tt.imageDomain, Valid: true}})
 			if err != nil {
 				t.Fatalf("Images: %v", err)
 			}
@@ -123,9 +109,8 @@ func TestImages(t *testing.T) {
 }
 
 func TestImagesRequiresAnImageDomain(t *testing.T) {
-	t.Setenv(SchemeEnv, "")
 	for _, imageDomain := range []sql.NullString{{}, {String: " / ", Valid: true}} {
-		if _, err := Images(dbmodels.Tenant{Domain: "store.example", ImageDomain: imageDomain}); !errors.Is(err, ErrImageDomainNotConfigured) {
+		if _, err := HTTPS.Images(dbmodels.Tenant{Domain: "store.example", ImageDomain: imageDomain}); !errors.Is(err, ErrImageDomainNotConfigured) {
 			t.Fatalf("Images(%+v) error = %v, want %v", imageDomain, err, ErrImageDomainNotConfigured)
 		}
 	}

@@ -21,7 +21,6 @@ import (
 	"github.com/publira/publira/server/internal/secretupdate"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/signin/signintest"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantwebauthn/webauthntest"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -622,7 +621,8 @@ func TestDBUnlinkIdentityKeepsTheLastWayIn(t *testing.T) {
 // holds one may unlink its last provider, and then keeps the passkey as that
 // provider was kept.
 func TestDBUnlinkIdentityLeavesAnAccountItsPasskey(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
+	t.Parallel()
+
 	env := newIdentityDBEnv(t)
 	env.enableProviders(t)
 	signedIn := env.mustSignIn(t, publirav1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,

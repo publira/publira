@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/mailevent"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
+	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 // EmailHandlerConfig provides the worker-owned dependencies every mail handler
@@ -33,6 +34,9 @@ type EmailHandlerConfig struct {
 	// read once by [PlatformAppURLFromEnv]. A Platform Console mail handled
 	// without one waits as [Blocked].
 	PlatformAppURL *url.URL
+	// TenantURLScheme is the scheme the links to a tenant's site and console
+	// are built on, read once by tenantorigin.SchemeFromEnv.
+	TenantURLScheme tenantorigin.Scheme
 	// Unsubscribe is required by the notification email handler to sign its
 	// one-click unsubscribe URLs.
 	Unsubscribe EmailUnsubscribeSigner

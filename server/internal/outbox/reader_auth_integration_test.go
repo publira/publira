@@ -53,12 +53,7 @@ func (r *recordingReaderRenderer) Render(_ context.Context, request emailrendere
 // every reader auth mail needs before its own row is looked at.
 func newReaderEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
-	// The links asserted below are on the default scheme, whatever the shell
-	// running the tests exports.
-	t.Setenv(tenantorigin.SchemeEnv, "")
-
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant, encryptor := readerEmailEnvOn(t, pg)
 	return pg, tenant, encryptor
 }
@@ -187,6 +182,8 @@ func seedReaderEmailChangeTokenExpiringAt(
 }
 
 func TestReaderEmailVerificationEmailRendersTheStoredSignup(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB01", "reader@example.com", "Reader")
 	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
@@ -232,8 +229,9 @@ func TestReaderEmailVerificationEmailRendersTheStoredSignup(t *testing.T) {
 
 // The link uses the configured scheme and the tenant's stored host.
 func TestReaderEmailVerificationEmailLinksTheDeploymentOrigin(t *testing.T) {
+	t.Parallel()
+
 	pg, _, encryptor := newReaderEmailEnv(t)
-	t.Setenv(tenantorigin.SchemeEnv, "http")
 	tenant := pg.SeedTenant(t, "READEROUT016", "reader-outbox.example.com:3180", "Reader Outbox Tenant")
 	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB16", "reader@example.com", "Reader")
 	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
@@ -241,6 +239,7 @@ func TestReaderEmailVerificationEmailLinksTheDeploymentOrigin(t *testing.T) {
 	renderer := &recordingReaderRenderer{}
 	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: &recordingReaderMailer{}, Renderer: renderer,
+		TenantURLScheme: tenantorigin.HTTP,
 	})
 	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
 		outbox.ReaderEmailVerificationEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String(), Token: "verify-token"},
@@ -257,37 +256,12 @@ func TestReaderEmailVerificationEmailLinksTheDeploymentOrigin(t *testing.T) {
 	}
 }
 
-// A malformed deployment setting is fixed by an operator restarting the worker,
-// so the event waits for that without spending an attempt, and keeps the
-// reader's link.
-func TestReaderEmailVerificationEmailWaitsOnAMalformedTenantURLScheme(t *testing.T) {
-	pg, tenant, encryptor := newReaderEmailEnv(t)
-	t.Setenv(tenantorigin.SchemeEnv, "ftp")
-	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB17", "reader@example.com", "Reader")
-	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
-
-	renderer := &recordingReaderRenderer{}
-	mailer := &recordingReaderMailer{}
-	handler := outbox.NewReaderEmailVerificationEmailHandler(outbox.EmailHandlerConfig{
-		DB: pg.DB, Encryptor: encryptor, Mailer: mailer, Renderer: renderer,
-	})
-	event := newReaderOutboxEvent(t, tenant.ID, outbox.EventTypeReaderEmailVerificationEmail,
-		outbox.ReaderEmailVerificationEmailPayload{TenantID: tenant.ID.String(), TokenID: tokenID.String(), Token: "verify-token"},
-		"reader_email_verification_email:"+tokenID.String())
-
-	err := handler(context.Background(), event)
-	if !outbox.IsBlocked(err) {
-		t.Fatalf("handler error = %v, want it blocked", err)
-	}
-	if len(renderer.requests) != 0 || len(mailer.recipients) != 0 {
-		t.Fatalf("rendered %d and sent %d, want neither", len(renderer.requests), len(mailer.recipients))
-	}
-}
-
 // A worker configured with no renderer is a deployment that runs none: the
 // handler delivers the text it composed and reports success, so the event ends
 // done rather than spending attempts until it dead-letters.
 func TestReaderEmailVerificationEmailDeliversWithoutARenderer(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB01", "reader@example.com", "Reader")
 	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
@@ -317,6 +291,8 @@ func TestReaderEmailVerificationEmailDeliversWithoutARenderer(t *testing.T) {
 // A tenant locale no catalog covers will not start rendering after a retry, so
 // the event fails permanently instead of looping.
 func TestReaderEmailVerificationEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	setTenantDefaultLocale(t, pg, tenant.ID, "fr")
 	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB03", "reader@example.com", "Reader")
@@ -348,6 +324,8 @@ func TestReaderEmailVerificationEmailFailsPermanentlyOnAnUnusableLocale(t *testi
 // restarting the process with the keys makes the event deliverable — rather than
 // as a panic from a nil manager reaching the decryption path.
 func TestReaderEmailVerificationEmailRetriesWithoutASecretManager(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, _ := newReaderEmailEnv(t)
 	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB04", "reader@example.com", "Reader")
 	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
@@ -376,6 +354,8 @@ func TestReaderEmailVerificationEmailRetriesWithoutASecretManager(t *testing.T) 
 // An SMTP outage is a condition that clears on its own, so a delivery failure
 // leaves the event pending rather than burning the reader's only link.
 func TestReaderEmailVerificationEmailRetriesWhenDeliveryFails(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB12", "reader@example.com", "Reader")
 	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
@@ -401,6 +381,8 @@ func TestReaderEmailVerificationEmailRetriesWhenDeliveryFails(t *testing.T) {
 // One tenant's event must never reach another tenant's rows, so a payload whose
 // tenant disagrees with the event's column is refused outright.
 func TestReaderEmailVerificationEmailRejectsAMismatchedTenant(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB05", "reader@example.com", "Reader")
 	tokenID := seedReaderVerificationToken(t, pg, tenant.ID, reader.ID, "verify-token", time.Now().Add(time.Hour))
@@ -433,6 +415,8 @@ func TestReaderEmailVerificationEmailRejectsAMismatchedTenant(t *testing.T) {
 // Both sides of a change confirm, and the token decides which side a given
 // event addresses.
 func TestReaderEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB06", "reader@example.com", "Reader")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, reader.ID,
@@ -487,6 +471,8 @@ func TestReaderEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo(t *
 // A second request deletes the pending rows, so the mail for the first one has
 // nothing left to invite anyone to confirm.
 func TestReaderEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB07", "reader@example.com", "Reader")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, reader.ID,
@@ -515,6 +501,8 @@ func TestReaderEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T)
 }
 
 func TestReaderEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB08", "reader@example.com", "Reader")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, reader.ID,
@@ -555,6 +543,8 @@ func TestReaderEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
 // The notice is written in the transaction that completes the change, so a row
 // that is not completed is not the request this event names.
 func TestReaderEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB09", "reader@example.com", "Reader")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, reader.ID,
@@ -586,6 +576,8 @@ func TestReaderEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *t
 // form is the only link it carries, because whoever made the change already
 // knows the new password.
 func TestReaderPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB14", "reader@example.com", "Reader")
 
@@ -623,6 +615,8 @@ func TestReaderPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
 // the readers of the event's tenant, and another tenant's is one it does not
 // have.
 func TestReaderPasswordChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	other := pg.SeedTenant(t, "READEROUT003", "other-password-outbox.example.com", "Other Password Outbox Tenant")
 	stranger := pg.SeedEndUser(t, other.ID, "READEROUTB15", "stranger@example.com", "Stranger")
@@ -649,6 +643,8 @@ func TestReaderPasswordChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *testin
 // goes with the account. That is ordinary operation, so each event is done with
 // one warning rather than dead.
 func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	ctx := context.Background()
 	deleteReader := func(t *testing.T, readerID uuid.UUID) {
@@ -728,6 +724,8 @@ func TestReaderNoticesSkipAnAccountThatIsGone(t *testing.T) {
 // with the storefront's security settings as the way to put it right, and a
 // provider by its own name.
 func TestReaderSignInMethodChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB40", "reader@example.com", "Reader")
 
@@ -775,6 +773,8 @@ func TestReaderSignInMethodChangedNoticeEmailGoesToTheAccountOwner(t *testing.T)
 }
 
 func TestReaderSignInMethodChangedNoticeEmailDefersUnknownValues(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB41", "reader@example.com", "Reader")
 
@@ -805,6 +805,8 @@ func TestReaderSignInMethodChangedNoticeEmailDefersUnknownValues(t *testing.T) {
 // The account a payload names is looked up among the readers of the event's
 // tenant, and another tenant's is one it does not have.
 func TestReaderSignInMethodChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	other := pg.SeedTenant(t, "READEROUT040", "other-sign-in-outbox.example.com", "Other Sign-in Outbox Tenant")
 	stranger := pg.SeedEndUser(t, other.ID, "READEROUTB42", "stranger@example.com", "Stranger")
@@ -829,6 +831,8 @@ func TestReaderSignInMethodChangedNoticeEmailDropsAnAccountOfAnotherTenant(t *te
 // free, so the mail is the only report of it, and the account's own inbox is
 // the only place it may go.
 func TestReaderSignupAttemptNoticeEmailGoesToTheAccountOwner(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB12", "reader@example.com", "Reader")
 
@@ -874,6 +878,8 @@ func TestReaderSignupAttemptNoticeEmailGoesToTheAccountOwner(t *testing.T) {
 // a mail domain that does not deliver tags to one inbox the recipient is
 // someone else, who must not learn the address the account was opened with.
 func TestReaderSignupAttemptNoticeEmailGoesToTheTaggedAddressTheSignupTyped(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB12", "reader@example.com", "Reader")
 
@@ -902,6 +908,8 @@ func TestReaderSignupAttemptNoticeEmailGoesToTheTaggedAddressTheSignupTyped(t *t
 // address the sign-up typed, so whoever holds that address now hears nothing
 // about where the account went.
 func TestReaderSignupAttemptNoticeEmailIsDroppedOnceTheAccountMovedInbox(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB12", "moved@example.com", "Reader")
 
@@ -927,6 +935,8 @@ func TestReaderSignupAttemptNoticeEmailIsDroppedOnceTheAccountMovedInbox(t *test
 // sign in with, so the notice its owner receives names the one page that does
 // help: the form that mails a fresh confirmation link.
 func TestReaderSignupAttemptNoticeEmailSendsAnUnconfirmedAccountToTheResendForm(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedUnverifiedEndUser(t, tenant.ID, "READEROUTB12", "reader@example.com", "Reader")
 
@@ -964,6 +974,8 @@ func TestReaderSignupAttemptNoticeEmailSendsAnUnconfirmedAccountToTheResendForm(
 // the readers of the event's tenant, and another tenant's is one it does not
 // have.
 func TestReaderSignupAttemptNoticeEmailDropsAnAccountOfAnotherTenant(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	other := pg.SeedTenant(t, "READEROUT002", "other-reader-outbox.example.com", "Other Reader Outbox Tenant")
 	stranger := pg.SeedEndUser(t, other.ID, "READEROUTB13", "stranger@example.com", "Stranger")
@@ -987,6 +999,8 @@ func TestReaderSignupAttemptNoticeEmailDropsAnAccountOfAnotherTenant(t *testing.
 }
 
 func TestReaderPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB10", "reader@example.com", "Reader")
 	tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, reader.ID, "reset-token", time.Now().Add(time.Hour))
@@ -1024,6 +1038,8 @@ func TestReaderPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
 // A second request deletes the pending rows, so the mail for the first one has
 // nothing left to announce and must not go out.
 func TestReaderPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newReaderEmailEnv(t)
 	reader := pg.SeedEndUser(t, tenant.ID, "READEROUTB11", "reader@example.com", "Reader")
 	tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, reader.ID, "stale-token", time.Now().Add(time.Hour))

@@ -20,6 +20,7 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 // failingStore answers every fetch with err.
@@ -202,7 +203,7 @@ func newTestServerWithProcessor(t *testing.T, resolver ResolverQuerier, factory 
 	t.Helper()
 	t.Setenv("PUBLIRA_REDIS_URL", "disabled")
 	site := SiteDB{Resolver: resolver, Tenants: factory, Objects: store}
-	srv, err := NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, processorURL)
+	srv, err := NewHandler(site, site, logger, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, processorURL, tenantorigin.HTTPS)
 	if err != nil {
 		t.Fatalf("NewHandler: %v", err)
 	}

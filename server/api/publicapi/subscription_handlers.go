@@ -147,7 +147,7 @@ func (s *apiServer) StartSubscriptionCheckout(
 	if err := s.chargeReaderAction(ctx, actionStartSubscriptionCheckout, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
-	origin, err := tenantorigin.Site(tenant)
+	origin, err := s.tenantURLScheme.Site(tenant)
 	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
 		s.logger.WarnContext(ctx, "subscription checkout refused because tenant domain is not configured", "tenant_id", tenant.ID)
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
@@ -529,7 +529,7 @@ func (s *apiServer) CreateBillingPortalSession(
 	if err != nil {
 		return nil, err
 	}
-	origin, err := tenantorigin.Site(tenant)
+	origin, err := s.tenantURLScheme.Site(tenant)
 	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
 		s.logger.WarnContext(ctx, "billing portal refused because tenant domain is not configured", "tenant_id", tenant.ID)
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)

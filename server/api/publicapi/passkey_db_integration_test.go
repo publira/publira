@@ -36,7 +36,6 @@ type passkeyDBEnv struct {
 
 func newPasskeyDBEnv(t *testing.T) *passkeyDBEnv {
 	t.Helper()
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	return seedPasskeyReader(t, newPublicDBEnv(t))
 }
 
@@ -135,6 +134,8 @@ func assertSignInRefused(t *testing.T, err error, what string) {
 // A reader registers a passkey while signed in, signs out, and signs back in
 // with the passkey alone.
 func TestDBPasskeySignsTheReaderInWithNoAddressTyped(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	authenticator, registered := env.register(t, env.session(t), passkeySiteOrigin, "Phone")
 	if registered.Name != "Phone" || registered.LastUsedAt != "" {
@@ -177,6 +178,8 @@ func TestDBPasskeySignsTheReaderInWithNoAddressTyped(t *testing.T) {
 // A challenge is good for one finish, whether the same assertion is sent
 // again or a new one is signed over it.
 func TestDBPasskeySignInRefusesAReusedChallenge(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 
@@ -197,6 +200,8 @@ func TestDBPasskeySignInRefusesAReusedChallenge(t *testing.T) {
 // even made on this storefront's origin for its RP ID: the credential is
 // looked up within the tenant alone.
 func TestDBPasskeySignInRefusesAnotherTenantsPasskey(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	other := env.seedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
 	otherReader := env.PG.SeedEndUser(t, other.ID, "PKREADER0002", "reader@example.com", "Reader")
@@ -228,6 +233,7 @@ func TestDBPasskeySignInRefusesAnotherTenantsPasskey(t *testing.T) {
 // counter the stored one has already passed, and its assertion is refused
 // however well it verifies otherwise.
 func TestDBPasskeySignInRefusesACounterThatWentBackwards(t *testing.T) {
+	// Not parallel: recordSignInAudit replaces the slog default.
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 	for range 2 {
@@ -305,6 +311,8 @@ func assertOneSignedIn(t *testing.T, errs []error) {
 // signs in once: only the finish whose delete returns the ceremony verifies
 // against it.
 func TestDBPasskeySignInSpendsAChallengeOnceWhenItIsFinishedTwiceAtOnce(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 	options := env.beginSignIn(t, env.tenant)
@@ -321,6 +329,7 @@ func TestDBPasskeySignInSpendsAChallengeOnceWhenItIsFinishedTwiceAtOnce(t *testi
 // over a challenge of its own, both verify against the counter they read; the
 // write that records the counter is what lets only the first of them sign in.
 func TestDBPasskeySignInAcceptsOneOfTwoAssertionsWithTheSameCounterAtOnce(t *testing.T) {
+	// Not parallel: recordSignInAudit replaces the slog default.
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 	first := authenticator.Assert(t, env.beginSignIn(t, env.tenant))
@@ -343,12 +352,14 @@ func TestDBPasskeySignInAcceptsOneOfTwoAssertionsWithTheSameCounterAtOnce(t *tes
 // host is refused, and so is one bound to a host the two share, as a console
 // served on the storefront's host under another port would.
 func TestDBPasskeySignInRefusesAConsolePasskey(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	tenant, err := dbmodels.New(env.PG.DB).GetTenantByID(context.Background(), env.tenant.ID)
 	if err != nil {
 		t.Fatalf("GetTenantByID: %v", err)
 	}
-	console, err := tenantwebauthn.AdminConsole(tenant)
+	console, err := tenantwebauthn.AdminConsole(tenantorigin.HTTPS, tenant)
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
 	}
@@ -394,6 +405,8 @@ func TestDBPasskeySignInRefusesAConsolePasskey(t *testing.T) {
 // An assertion made on the console's origin is refused, even for a storefront
 // passkey.
 func TestDBPasskeySignInRefusesAnotherOrigin(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 
@@ -418,6 +431,8 @@ func androidAppOrigin(t *testing.T, fingerprint string) string {
 // signed with another certificate is refused on each of those as a foreign
 // site is.
 func TestDBPasskeyIsUsedFromTheTenantsAndroidApp(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	seedMobileAppAssociation(t, env.publicDBEnv, env.tenant, "com.example.comics", []string{testFingerprintA, testFingerprintB}, "", "")
 	ctx := env.session(t)
@@ -466,6 +481,8 @@ func TestDBPasskeyIsUsedFromTheTenantsAndroidApp(t *testing.T) {
 // A tenant with no Android app accepts no app's assertion, whatever
 // certificate signed it.
 func TestDBPasskeySignInRefusesAnAppTheTenantHasNot(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 
@@ -478,6 +495,7 @@ func TestDBPasskeySignInRefusesAnAppTheTenantHasNot(t *testing.T) {
 // password sign-in refuses it once the password verifies, with the same
 // reasons and the same audit entries.
 func TestDBPasskeySignInRefusesWhatLoginRefuses(t *testing.T) {
+	// Not parallel: recordSignInAudit replaces the slog default.
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 	audit := recordSignInAudit(t)
@@ -507,7 +525,8 @@ func TestDBPasskeySignInRefusesWhatLoginRefuses(t *testing.T) {
 // allowance that bounds failed passwords from the origin, and failed
 // passwords still meet it.
 func TestDBPasskeySignInsLeftUnfinishedDoNotSpendTheOriginsSignInAllowance(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
+	t.Parallel()
+
 	env := seedPasskeyReader(t, newPublicDBEnvWithLoginGuard(t, loginGuardWith(
 		platformpolicy.MinuteDay{PerMinute: 1000, PerDay: 1000},
 		platformpolicy.HourDay{PerHour: 2, PerDay: 2},
@@ -534,6 +553,8 @@ func TestDBPasskeySignInsLeftUnfinishedDoNotSpendTheOriginsSignInAllowance(t *te
 // drops the oldest, whose passkey is then refused, while the newest still
 // signs the reader in and the origin's ceremony on another tenant stays.
 func TestDBPasskeySignInKeepsOnlyTheNewestOpenCeremoniesOfAnOrigin(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	authenticator, _ := env.register(t, env.session(t), passkeySiteOrigin, "")
 	other := env.seedTenant(t, "TENANTB", "tenant-b.example.com", "Tenant B")
@@ -559,6 +580,8 @@ func TestDBPasskeySignInKeepsOnlyTheNewestOpenCeremoniesOfAnOrigin(t *testing.T)
 }
 
 func TestDBPasskeyRegistrationRefusesWhatDoesNotVerify(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 
@@ -589,6 +612,8 @@ func TestDBPasskeyRegistrationRefusesWhatDoesNotVerify(t *testing.T) {
 // reader's finish over its challenge stores nothing for either and leaves the
 // ceremony to the reader it belongs to.
 func TestDBPasskeyRegistrationRefusesAnotherReadersCeremony(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	other := env.PG.SeedEndUser(t, env.tenant.ID, "PKREADER0004", "other@example.com", "Other")
@@ -625,6 +650,8 @@ func TestDBPasskeyRegistrationRefusesAnotherReadersCeremony(t *testing.T) {
 }
 
 func TestDBPasskeyRegistrationStopsAtTheAccountsLimit(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	for i := range maxPasskeysPerAccount {
 		if _, err := env.PG.DB.ExecContext(context.Background(), `
@@ -654,6 +681,8 @@ func publicIDOf(prefix string, i int) string {
 // A reader renames and removes their own passkeys, and another reader's are
 // not found.
 func TestDBPasskeyIsRenamedAndRemovedByItsOwnerAlone(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	_, first := env.register(t, ctx, passkeySiteOrigin, "Phone")
@@ -693,6 +722,8 @@ func TestDBPasskeyIsRenamedAndRemovedByItsOwnerAlone(t *testing.T) {
 // An account with a password may remove every passkey, and one without keeps
 // its last, as it keeps its last linked provider.
 func TestDBDeletePasskeyKeepsTheLastWayIn(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	_, first := env.register(t, ctx, passkeySiteOrigin, "")
@@ -733,6 +764,8 @@ func TestDBDeletePasskeyKeepsTheLastWayIn(t *testing.T) {
 // assertion, and one that does not verify is refused without ending the
 // session.
 func TestDBDeleteMeIsConfirmedByAPasskey(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	authenticator, _ := env.register(t, ctx, passkeySiteOrigin, "")
@@ -779,6 +812,8 @@ func TestDBDeleteMeIsConfirmedByAPasskey(t *testing.T) {
 
 // One assertion confirms one email change.
 func TestDBRequestEmailChangeIsConfirmedByAPasskey(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	authenticator, _ := env.register(t, ctx, passkeySiteOrigin, "")
@@ -808,6 +843,8 @@ func TestDBRequestEmailChangeIsConfirmedByAPasskey(t *testing.T) {
 }
 
 func TestDBBeginPasskeyConfirmationRefusesAReaderWithoutOne(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	_, err := env.authClient().BeginPasskeyConfirmation(env.session(t), &publirav1.BeginPasskeyConfirmationRequest{Tenant: tenantContext(env.tenant)})
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -819,6 +856,8 @@ func TestDBBeginPasskeyConfirmationRefusesAReaderWithoutOne(t *testing.T) {
 // account, and one with neither a password nor a linked provider confirms
 // that with a passkey, so beginning the assertion is allowed too.
 func TestDBDeleteMeIsConfirmedByAPasskeyWhileAnAgreementIsOwed(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	authenticator, _ := env.register(t, ctx, passkeySiteOrigin, "")
@@ -847,7 +886,8 @@ func TestDBDeleteMeIsConfirmedByAPasskeyWhileAnAgreementIsOwed(t *testing.T) {
 // Beginning a registration or a confirmation, renaming, and removing spend one
 // allowance, so alternating them is no way around it.
 func TestDBPasskeyChangesChargeThePasskeyLimit(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
+	t.Parallel()
+
 	env := seedPasskeyReader(t, newPublicDBEnvWithGuards(t, guardsWith(func(policy *platformpolicy.Policy) {
 		policy.Passkey = platformpolicy.MinuteDay{PerMinute: 3, PerDay: 3}
 	})))
@@ -892,6 +932,8 @@ func TestDBPasskeyChangesChargeThePasskeyLimit(t *testing.T) {
 // A sign-in ceremony keeps a digest of the origin that began it, which is what
 // its open ceremonies are counted by, and no address.
 func TestDBPasskeySignInCeremonyKeepsADigestOfItsOrigin(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	env.beginSignIn(t, env.tenant)
 	if got := env.countRows(t, "SELECT count(*) FROM user_webauthn_ceremonies WHERE user_id IS NULL AND octet_length(source_digest) = 32"); got != 1 {

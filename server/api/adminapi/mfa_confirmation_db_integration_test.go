@@ -47,7 +47,9 @@ func finishSecondPasskey(t *testing.T, env *adminDBEnv, tenant adminDBTenant, co
 // another nor removes one: each asks for proof of a factor it already holds,
 // and a refused proof changes nothing while counting toward the lock.
 func TestAdminFactorChangeAsksForAFactorTheAccountHolds(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, registered := registerPasskey(t, env, tenant, "")
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
@@ -121,7 +123,9 @@ func TestAdminFactorChangeAsksForAFactorTheAccountHolds(t *testing.T) {
 // Whichever factor the account holds proves it: a code from the authenticator,
 // a recovery code, which the change spends, or an assertion from a passkey.
 func TestAdminFactorChangeTakesEachFactorAsProof(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	secret, codes := enrollMfa(t, env, tenant)
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
@@ -159,7 +163,9 @@ func TestAdminFactorChangeTakesEachFactorAsProof(t *testing.T) {
 // confirmed once the account has a passkey: the passkey's registration drops
 // the unconfirmed secret, and the recovery codes stay the passkey's.
 func TestAdminMfaEnrollmentStartedBeforeAPasskeyIsNotConfirmedAfterIt(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
 
@@ -195,7 +201,9 @@ func TestAdminMfaEnrollmentStartedBeforeAPasskeyIsNotConfirmedAfterIt(t *testing
 // there, and the start is refused rather than left to be confirmed on the
 // session alone.
 func TestAdminMfaEnrollmentStartSeesAPasskeyRegisteredMeanwhile(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
 

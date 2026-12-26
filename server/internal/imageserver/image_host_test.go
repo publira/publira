@@ -21,7 +21,6 @@ import (
 // viewer reads cross-origin has to be allowed and exposed there, while the
 // tenant's own domain and console host keep answering as they did.
 func TestAnImageHostIsAnsweredAsTheStorefrontWithCORS(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("55555555-5555-5555-5555-555555555555")
 	tenant := dbmodels.Tenant{
@@ -96,10 +95,31 @@ func assertImageHostCORS(t *testing.T, rec *httptest.ResponseRecorder, want bool
 	}
 }
 
+func TestAnImageHostAllowsTheStorefrontOnTheGivenScheme(t *testing.T) {
+	t.Setenv("PUBLIRA_REDIS_URL", "disabled")
+	site := SiteDB{
+		Resolver: stubResolver{tenant: dbmodels.Tenant{ID: uuid.New(), Domain: "example.test:3180", Status: tenantstatus.Suspended}, images: true},
+		Tenants:  stubFactory{},
+		Objects:  &countingStore{},
+	}
+	srv, err := NewHandler(site, site, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, "http://127.0.0.1:1", tenantorigin.HTTP)
+	if err != nil {
+		t.Fatalf("NewHandler: %v", err)
+	}
+	t.Cleanup(func() { _ = srv.Close() })
+
+	req := httptest.NewRequest(http.MethodGet, "/images/creators/"+uuid.NewString(), nil)
+	req.Host = "images.example.test"
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, req)
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "http://example.test:3180" {
+		t.Errorf("Access-Control-Allow-Origin = %q, want http://example.test:3180", got)
+	}
+}
+
 // The image host is a storefront host: a free body leaves it encrypted, the
 // way it leaves the domain, and a staff preview token is not honoured on it.
 func TestAnImageHostServesEpisodeBodiesAsTheStorefront(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("55555555-5555-5555-5555-555555555555")
 	episodeID := uuid.MustParse("66666666-6666-6666-6666-666666666666")
@@ -164,7 +184,6 @@ func TestAnImageHostServesEpisodeBodiesAsTheStorefront(t *testing.T) {
 }
 
 func TestAnImageHostRefusesWhatTheStorefrontRefuses(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	tenantID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	mediaID := uuid.MustParse("55555555-5555-5555-5555-555555555555")
 

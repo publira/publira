@@ -15,8 +15,13 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/rpcerrors"
+	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/storage"
+	"github.com/publira/publira/server/internal/tenantorigin"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 // TestAdminHandlerExposesOnlyAdminRoutes asserts that the handler serves the
@@ -72,6 +77,23 @@ func newAdminRouteTestServer(t *testing.T) *httptest.Server {
 		t.Fatalf("new admin handler: %v", err)
 	}
 	return httptest.NewServer(handler)
+}
+
+func TestNewWithAsyncRecorderBuildsTenantOriginsOnTheGivenScheme(t *testing.T) {
+	t.Parallel()
+
+	tokens := testutil.TokenManager()
+	api, err := NewWithAsyncRecorder(nil, nil, nil, nil, nil, nil, tokens, nil, nil, nil, nil, loginguard.NewDefault(tokens), openMailGuard(), nil, signin.VerifierConfig{}, "", tenantorigin.HTTP)
+	if err != nil {
+		t.Fatalf("NewWithAsyncRecorder: %v", err)
+	}
+	rp, err := api.server.adminRelyingParty(t.Context(), dbmodels.Tenant{Domain: "comics.localhost:3180"})
+	if err != nil {
+		t.Fatalf("adminRelyingParty: %v", err)
+	}
+	if rp.Origin != "http://admin.comics.localhost:3180" {
+		t.Errorf("console origin = %q, want http://admin.comics.localhost:3180", rp.Origin)
+	}
 }
 
 func TestInternalDBErrorPreservesContextErrors(t *testing.T) {

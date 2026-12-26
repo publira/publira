@@ -34,7 +34,6 @@ func TestAdminConsoleRPID(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv(tenantorigin.SchemeEnv, "")
 			got, err := AdminConsoleRPID(dbmodels.Tenant{Domain: tt.domain, AdminDomain: tt.adminDomain})
 			if err != nil {
 				t.Fatalf("AdminConsoleRPID: %v", err)
@@ -51,14 +50,13 @@ func TestAdminConsoleRPID(t *testing.T) {
 // no way: not through the storefront's RP ID, and not from the console's
 // origin either.
 func TestRelyingPartiesShareNoCredentials(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	tenant := dbmodels.Tenant{Domain: "comics.example", Name: "Comics"}
 
-	console, err := AdminConsole(tenant)
+	console, err := AdminConsole(tenantorigin.HTTPS, tenant)
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
 	}
-	site, err := Site(tenant, nil)
+	site, err := Site(tenantorigin.HTTPS, tenant, nil)
 	if err != nil {
 		t.Fatalf("Site: %v", err)
 	}
@@ -100,8 +98,7 @@ func TestRelyingPartiesShareNoCredentials(t *testing.T) {
 }
 
 func TestRelyingPartiesAcceptTheirOwnOriginAlone(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
-	console, err := AdminConsole(dbmodels.Tenant{Domain: "comics.example", Name: "Comics"})
+	console, err := AdminConsole(tenantorigin.HTTPS, dbmodels.Tenant{Domain: "comics.example", Name: "Comics"})
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
 	}
@@ -168,9 +165,8 @@ func TestAndroidAppOrigin(t *testing.T) {
 // with any other certificate no more than from a foreign site. The console
 // accepts no app.
 func TestSiteAcceptsTheTenantsAndroidApp(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	tenant := dbmodels.Tenant{Domain: "comics.example", Name: "Comics"}
-	site, err := Site(tenant, []string{otherCertFingerprint, appCertFingerprint})
+	site, err := Site(tenantorigin.HTTPS, tenant, []string{otherCertFingerprint, appCertFingerprint})
 	if err != nil {
 		t.Fatalf("Site: %v", err)
 	}
@@ -219,12 +215,12 @@ func TestSiteAcceptsTheTenantsAndroidApp(t *testing.T) {
 	refusedFor(t, err, originMismatch)
 
 	// A storefront without an app accepts none, and the console never does.
-	appless, err := Site(tenant, nil)
+	appless, err := Site(tenantorigin.HTTPS, tenant, nil)
 	if err != nil {
 		t.Fatalf("Site: %v", err)
 	}
 	refusedFor(t, assert(appless, appOrigin), originMismatch)
-	console, err := AdminConsole(tenant)
+	console, err := AdminConsole(tenantorigin.HTTPS, tenant)
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
 	}
@@ -242,8 +238,7 @@ func TestSiteAcceptsTheTenantsAndroidApp(t *testing.T) {
 }
 
 func TestFinishAuthenticationRefusesACounterThatWentBackwards(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
-	console, err := AdminConsole(dbmodels.Tenant{Domain: "comics.example"})
+	console, err := AdminConsole(tenantorigin.HTTPS, dbmodels.Tenant{Domain: "comics.example"})
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
 	}
@@ -272,13 +267,12 @@ func TestFinishAuthenticationRefusesACounterThatWentBackwards(t *testing.T) {
 // and assertion below is one the relying party accepts with the ceremony as
 // begun, so the ceremony is all that refuses it.
 func TestFinishRefusesACeremonyOfAnotherRelyingPartyOrPastItsExpiry(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	tenant := dbmodels.Tenant{Domain: "comics.example", AdminDomain: sql.NullString{String: "console.publisher.example", Valid: true}}
-	console, err := AdminConsole(tenant)
+	console, err := AdminConsole(tenantorigin.HTTPS, tenant)
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
 	}
-	site, err := Site(tenant, nil)
+	site, err := Site(tenantorigin.HTTPS, tenant, nil)
 	if err != nil {
 		t.Fatalf("Site: %v", err)
 	}
@@ -368,8 +362,7 @@ func TestFinishRefusesACeremonyOfAnotherRelyingPartyOrPastItsExpiry(t *testing.T
 }
 
 func TestFinishRegistrationRequiresUserVerification(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
-	console, err := AdminConsole(dbmodels.Tenant{Domain: "comics.example"})
+	console, err := AdminConsole(tenantorigin.HTTPS, dbmodels.Tenant{Domain: "comics.example"})
 	if err != nil {
 		t.Fatalf("AdminConsole: %v", err)
 	}
@@ -393,12 +386,11 @@ func TestFinishRegistrationRequiresUserVerification(t *testing.T) {
 // console's second factor, so both refuse an assertion made without user
 // verification, even with a credential registered with it.
 func TestFinishAuthenticationRequiresUserVerification(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	tenant := dbmodels.Tenant{Domain: "comics.example"}
 	user := User{Handle: UserHandle("USER00000001"), Name: "staff@comics.example", DisplayName: "Staff"}
 
 	t.Run("console", func(t *testing.T) {
-		console, err := AdminConsole(tenant)
+		console, err := AdminConsole(tenantorigin.HTTPS, tenant)
 		if err != nil {
 			t.Fatalf("AdminConsole: %v", err)
 		}
@@ -420,7 +412,7 @@ func TestFinishAuthenticationRequiresUserVerification(t *testing.T) {
 	})
 
 	t.Run("storefront", func(t *testing.T) {
-		site, err := Site(tenant, nil)
+		site, err := Site(tenantorigin.HTTPS, tenant, nil)
 		if err != nil {
 			t.Fatalf("Site: %v", err)
 		}
@@ -448,7 +440,6 @@ func TestFinishAuthenticationRequiresUserVerification(t *testing.T) {
 // discoverable credential, where the console, asking for a second factor after
 // a password, only prefers one.
 func TestSiteRequiresAResidentKey(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	tenant := dbmodels.Tenant{Domain: "comics.example"}
 	user := User{Handle: UserHandle("USER00000001"), Name: "reader@comics.example", DisplayName: "Reader"}
 
@@ -458,8 +449,8 @@ func TestSiteRequiresAResidentKey(t *testing.T) {
 		residentKey string
 		require     bool
 	}{
-		{name: "storefront", rp: func(tenant dbmodels.Tenant) (*RelyingParty, error) { return Site(tenant, nil) }, residentKey: "required", require: true},
-		{name: "console", rp: AdminConsole, residentKey: "preferred", require: false},
+		{name: "storefront", rp: func(tenant dbmodels.Tenant) (*RelyingParty, error) { return Site(tenantorigin.HTTPS, tenant, nil) }, residentKey: "required", require: true},
+		{name: "console", rp: func(tenant dbmodels.Tenant) (*RelyingParty, error) { return AdminConsole(tenantorigin.HTTPS, tenant) }, residentKey: "preferred", require: false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rp, err := tt.rp(tenant)
@@ -492,8 +483,7 @@ func TestSiteRequiresAResidentKey(t *testing.T) {
 // account the authenticator's credential names is the one it signs in to, so
 // long as the user handle the authenticator returns is that account's.
 func TestFinishDiscoverableAuthenticationNamesTheAccountByItsCredential(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
-	site, err := Site(dbmodels.Tenant{Domain: "comics.example"}, nil)
+	site, err := Site(tenantorigin.HTTPS, dbmodels.Tenant{Domain: "comics.example"}, nil)
 	if err != nil {
 		t.Fatalf("Site: %v", err)
 	}

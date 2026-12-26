@@ -108,7 +108,7 @@ func (s *apiServer) siteRelyingParty(ctx context.Context, q dbmodels.Querier, te
 		return nil, s.internalDBError(ctx, "failed to get the tenant's Android app", err, "tenant_id", tenant.ID.String())
 	}
 	// A tenant with no config row has no Android app, and no fingerprints.
-	rp, err := tenantwebauthn.Site(tenant, config.AndroidSha256CertFingerprints)
+	rp, err := tenantwebauthn.Site(s.tenantURLScheme, tenant, config.AndroidSha256CertFingerprints)
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to build the storefront's relying party", err, "tenant_id", tenant.ID.String())
 	}

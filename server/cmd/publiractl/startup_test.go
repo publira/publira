@@ -6,12 +6,18 @@ import (
 	"testing"
 
 	"github.com/publira/publira/server/internal/storage"
+	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
 func TestMain(m *testing.M) {
 	if testutil.RunMainIfChild(main) {
 		return
+	}
+	// The URLs the setup tests assert are on the default scheme, whatever the
+	// shell running the tests exports.
+	if err := os.Unsetenv(tenantorigin.SchemeEnv); err != nil {
+		panic(err)
 	}
 	os.Exit(testutil.MainTrustingSMTPServers(m))
 }

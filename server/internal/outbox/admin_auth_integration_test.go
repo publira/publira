@@ -11,7 +11,6 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -21,12 +20,7 @@ import (
 // seeding helpers are shared with the reader tests.
 func newAdminEmailEnv(t *testing.T) (*testutil.PostgresEnv, testutil.Tenant, secretcrypto.SecretManager) {
 	t.Helper()
-	// The links asserted below are on the default origin, whatever the shell
-	// running the tests exports.
-	t.Setenv(tenantorigin.SchemeEnv, "")
-
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant, encryptor := adminEmailEnvOn(t, pg)
 	return pg, tenant, encryptor
 }
@@ -51,6 +45,8 @@ func adminEmailEnvOn(t *testing.T, pg *testutil.PostgresEnv) (testutil.Tenant, s
 }
 
 func TestAdminPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB001", "admin@example.com", "Admin")
 	tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, admin.ID, "reset-token", time.Now().Add(time.Hour))
@@ -97,6 +93,8 @@ func TestAdminPasswordResetEmailRendersTheStoredRequest(t *testing.T) {
 // A second request deletes the pending rows, so the mail for the first one has
 // nothing left to announce and must not go out.
 func TestAdminPasswordResetEmailSkipsASupersededRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB002", "admin@example.com", "Admin")
 	tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, admin.ID, "stale-token", time.Now().Add(time.Hour))
@@ -168,6 +166,8 @@ func TestAdminAuthEmailsDropAStaleRequest(t *testing.T) {
 // A tenant locale no catalog covers will not start rendering after a retry, so
 // the event fails permanently instead of looping.
 func TestAdminPasswordResetEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	setTenantDefaultLocale(t, pg, tenant.ID, "fr")
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB003", "admin@example.com", "Admin")
@@ -197,6 +197,8 @@ func TestAdminPasswordResetEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T)
 // An SMTP outage is a condition that clears on its own, so a delivery failure
 // leaves the event pending rather than burning the administrator's only link.
 func TestAdminPasswordResetEmailRetriesWhenDeliveryFails(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB004", "admin@example.com", "Admin")
 	tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, admin.ID, "reset-token", time.Now().Add(time.Hour))
@@ -222,6 +224,8 @@ func TestAdminPasswordResetEmailRetriesWhenDeliveryFails(t *testing.T) {
 // One tenant's event must never reach another tenant's rows, so a payload whose
 // tenant disagrees with the event's column is refused outright.
 func TestAdminPasswordResetEmailRejectsAMismatchedTenant(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB005", "admin@example.com", "Admin")
 	tokenID := seedReaderPasswordResetToken(t, pg, tenant.ID, admin.ID, "reset-token", time.Now().Add(time.Hour))
@@ -254,6 +258,8 @@ func TestAdminPasswordResetEmailRejectsAMismatchedTenant(t *testing.T) {
 // Both sides of a change confirm, and the token decides which side a given
 // event addresses.
 func TestAdminEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB006", "admin@example.com", "Admin")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, admin.ID,
@@ -311,6 +317,8 @@ func TestAdminEmailChangeConfirmationEmailAddressesTheSideItsTokenBelongsTo(t *t
 // A second request deletes the pending rows, so the mail for the first one has
 // nothing left to invite anyone to confirm.
 func TestAdminEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB007", "admin@example.com", "Admin")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, admin.ID,
@@ -341,6 +349,8 @@ func TestAdminEmailChangeConfirmationEmailSkipsASupersededRequest(t *testing.T) 
 }
 
 func TestAdminEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB008", "admin@example.com", "Admin")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, admin.ID,
@@ -385,6 +395,8 @@ func TestAdminEmailChangedNoticeEmailGoesToThePreviousAddress(t *testing.T) {
 // request with it, and there is nobody left to tell: the event is done with a
 // warning rather than dead.
 func TestAdminEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB010", "admin@example.com", "Admin")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, admin.ID,
@@ -420,6 +432,8 @@ func TestAdminEmailChangedNoticeEmailSkipsARequestThatIsGone(t *testing.T) {
 // The notice is written in the transaction that completes the change, so a row
 // that is not completed is not the request this event names.
 func TestAdminEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB009", "admin@example.com", "Admin")
 	tokenID := seedReaderEmailChangeToken(t, pg, tenant.ID, admin.ID,
@@ -450,6 +464,8 @@ func TestAdminEmailChangedNoticeEmailFailsPermanentlyOnAnIncompleteRequest(t *te
 // the notice carries is the console's reset form, which takes no token: the way
 // back in for the owner of the mailbox.
 func TestAdminPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB020", "admin@example.com", "Admin")
 
@@ -489,6 +505,8 @@ func TestAdminPasswordChangedNoticeEmailGoesToTheAccountOwner(t *testing.T) {
 // The member a payload names is looked up among the members of the event's
 // tenant, and one deleted since, or another tenant's, has nobody to tell.
 func TestAdminPasswordChangedNoticeEmailSkipsAnAccountItDoesNotHave(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	otherTenant := pg.SeedTenant(t, "ADMINOUT0003", "admin-outbox-password.example.com", "Other Password Tenant")
 	other := pg.SeedTenantAdmin(t, otherTenant.ID, "ADMINOUTB021", "other@example.com", "Other")
@@ -523,6 +541,8 @@ func TestAdminPasswordChangedNoticeEmailSkipsAnAccountItDoesNotHave(t *testing.T
 // address change confirmed in between has moved, and names what changed and
 // when.
 func TestAdminMfaChangedNoticeEmailGoesToTheCurrentAddress(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	admin := pg.SeedTenantAdmin(t, tenant.ID, "ADMINOUTB010", "admin@example.com", "Admin")
 	ctx := context.Background()
@@ -567,6 +587,8 @@ func TestAdminMfaChangedNoticeEmailGoesToTheCurrentAddress(t *testing.T) {
 
 // An account deleted since the change has nobody left to warn.
 func TestAdminMfaChangedNoticeEmailSkipsAnAccountThatIsGone(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	userID := uuid.Must(uuid.NewV7())
 
@@ -597,6 +619,8 @@ func TestAdminMfaChangedNoticeEmailSkipsAnAccountThatIsGone(t *testing.T) {
 // The member a payload names is looked up among the members of the event's
 // tenant, and another tenant's is one it does not have.
 func TestAdminMfaChangedNoticeEmailSkipsAnotherTenantsMember(t *testing.T) {
+	t.Parallel()
+
 	pg, tenant, encryptor := newAdminEmailEnv(t)
 	otherTenant := pg.SeedTenant(t, "ADMINOUT0002", "admin-outbox-other.example.com", "Other Tenant")
 	other := pg.SeedTenantAdmin(t, otherTenant.ID, "ADMINOUTB012", "other@example.com", "Other")
@@ -626,6 +650,8 @@ func TestAdminMfaChangedNoticeEmailSkipsAnotherTenantsMember(t *testing.T) {
 }
 
 func TestAdminMfaChangedNoticeEmailClassifiesPayloadErrors(t *testing.T) {
+	t.Parallel()
+
 	cases := map[string]struct {
 		edit      func(*outbox.AdminMfaChangedNoticeEmailPayload)
 		wantError func(error) bool

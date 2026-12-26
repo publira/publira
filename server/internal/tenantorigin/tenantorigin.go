@@ -1,5 +1,6 @@
 // Package tenantorigin turns a tenant's configured host into the origin a link
-// to it is built on. The scheme comes from the environment, `https` when unset.
+// to it is built on. The scheme is the install's, read from the environment
+// once when a process starts and handed to whatever builds an origin.
 package tenantorigin
 
 import (
@@ -12,11 +13,39 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
 
+// SchemeEnv names the scheme every tenant host is served on: `https` or
+// `http`.
+const SchemeEnv = "PUBLIRA_TENANT_URL_SCHEME"
+
+// Scheme is the scheme every tenant host of an install is served on. Its zero
+// value is [HTTPS], as an unset [SchemeEnv] is.
+type Scheme string
+
 const (
-	// SchemeEnv names the scheme every tenant host is served on: `https` or
-	// `http`.
-	SchemeEnv = "PUBLIRA_TENANT_URL_SCHEME"
+	HTTPS Scheme = "https"
+	HTTP  Scheme = "http"
 )
+
+// SchemeFromEnv reads [SchemeEnv], and refuses a value no origin can be built
+// on.
+func SchemeFromEnv() (Scheme, error) {
+	scheme, err := parseScheme(os.Getenv(SchemeEnv))
+	if err != nil {
+		return "", fmt.Errorf("%s %w", SchemeEnv, err)
+	}
+	return scheme, nil
+}
+
+func parseScheme(value string) (Scheme, error) {
+	switch scheme := Scheme(strings.ToLower(strings.TrimSpace(value))); scheme {
+	case "":
+		return HTTPS, nil
+	case HTTP, HTTPS:
+		return scheme, nil
+	default:
+		return "", fmt.Errorf("must be http or https, not %q", scheme)
+	}
+}
 
 var (
 	// ErrDomainNotConfigured reports a tenant with no storefront domain.
@@ -30,17 +59,17 @@ var (
 )
 
 // Site is the origin of the tenant's storefront.
-func Site(tenant dbmodels.Tenant) (*url.URL, error) {
+func (s Scheme) Site(tenant dbmodels.Tenant) (*url.URL, error) {
 	host := normalizeHost(tenant.Domain)
 	if host == "" {
 		return nil, ErrDomainNotConfigured
 	}
-	return origin(host)
+	return s.origin(host), nil
 }
 
 // AdminConsole is the origin of the tenant's admin console: its saved admin
 // domain, or the `admin.` host under its storefront domain when none is saved.
-func AdminConsole(tenant dbmodels.Tenant) (*url.URL, error) {
+func (s Scheme) AdminConsole(tenant dbmodels.Tenant) (*url.URL, error) {
 	host := ""
 	if tenant.AdminDomain.Valid {
 		host = normalizeHost(tenant.AdminDomain.String)
@@ -53,13 +82,13 @@ func AdminConsole(tenant dbmodels.Tenant) (*url.URL, error) {
 	if host == "" {
 		return nil, ErrAdminDomainNotConfigured
 	}
-	return origin(host)
+	return s.origin(host), nil
 }
 
 // Images is the origin the tenant's storefront images are served on: its saved
 // image domain. A tenant with none reports [ErrImageDomainNotConfigured], and
-// its images are served on [Site].
-func Images(tenant dbmodels.Tenant) (*url.URL, error) {
+// its images are served on [Scheme.Site].
+func (s Scheme) Images(tenant dbmodels.Tenant) (*url.URL, error) {
 	host := ""
 	if tenant.ImageDomain.Valid {
 		host = normalizeHost(tenant.ImageDomain.String)
@@ -67,7 +96,7 @@ func Images(tenant dbmodels.Tenant) (*url.URL, error) {
 	if host == "" {
 		return nil, ErrImageDomainNotConfigured
 	}
-	return origin(host)
+	return s.origin(host), nil
 }
 
 // normalizeHost drops a scheme or a trailing slash saved with a domain.
@@ -78,28 +107,9 @@ func normalizeHost(domain string) string {
 	return strings.TrimSuffix(domain, "/")
 }
 
-// CheckEnv reports a scheme no origin can be built on.
-func CheckEnv() error {
-	_, err := deploymentScheme()
-	return err
-}
-
-func origin(host string) (*url.URL, error) {
-	scheme, err := deploymentScheme()
-	if err != nil {
-		return nil, err
+func (s Scheme) origin(host string) *url.URL {
+	if s == "" {
+		s = HTTPS
 	}
-	return &url.URL{Scheme: scheme, Host: host}, nil
-}
-
-func deploymentScheme() (string, error) {
-	scheme := strings.ToLower(strings.TrimSpace(os.Getenv(SchemeEnv)))
-	switch scheme {
-	case "":
-		return "https", nil
-	case "http", "https":
-		return scheme, nil
-	default:
-		return "", fmt.Errorf("%s must be http or https, not %q", SchemeEnv, scheme)
-	}
+	return &url.URL{Scheme: string(s), Host: host}
 }
