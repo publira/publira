@@ -2,7 +2,11 @@ import { LOCALE_COOKIE_NAME } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { describe, expect, it } from "vitest";
 
-import { consoleLocalePathname, consoleRequestLocale } from "./console-locale";
+import {
+  consoleCookieLocale,
+  consoleLocalePathname,
+  consoleRequestLocale,
+} from "./console-locale";
 
 const request = (cookie?: string) => ({
   cookies: {
@@ -11,6 +15,18 @@ const request = (cookie?: string) => ({
         ? { value: cookie }
         : undefined,
   },
+});
+
+describe("consoleCookieLocale", () => {
+  it("returns the supported locale the cookie names", () => {
+    expect(consoleCookieLocale(request("en").cookies)).toBe("en");
+    expect(consoleCookieLocale(request("  en  ").cookies)).toBe("en");
+  });
+
+  it("returns undefined when the cookie is missing or not a locale", () => {
+    expect(consoleCookieLocale(request().cookies)).toBeUndefined();
+    expect(consoleCookieLocale(request("fr").cookies)).toBeUndefined();
+  });
 });
 
 describe("consoleRequestLocale", () => {

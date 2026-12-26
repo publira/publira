@@ -9,6 +9,18 @@ export interface LocaleCookieSource {
 }
 
 /**
+ * The locale the operator chose, read from the `publira_locale` cookie, or
+ * `undefined` when the cookie is unset or names no supported locale.
+ *
+ * `proxy.ts` and the Server Actions both read the cookie through here, so a
+ * page and the result of an Action posted from it are in the same language.
+ */
+export const consoleCookieLocale = (
+  cookies: LocaleCookieSource["cookies"]
+): Locale | undefined =>
+  parseLocaleCookie(cookies.get(LOCALE_COOKIE_NAME)?.value);
+
+/**
  * The locale a console page request is rendered in: a supported
  * `publira_locale` cookie, then `storedDefault`.
  *
@@ -28,10 +40,7 @@ export function consoleRequestLocale(
   request: LocaleCookieSource,
   storedDefault: Locale | null
 ): Locale | null {
-  return (
-    parseLocaleCookie(request.cookies.get(LOCALE_COOKIE_NAME)?.value) ??
-    storedDefault
-  );
+  return consoleCookieLocale(request.cookies) ?? storedDefault;
 }
 
 /**
