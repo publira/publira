@@ -2,7 +2,7 @@
 # The stack the live group of the integration tests reads: the E2E containers
 # it uses, the database and storage as e2e-db-setup.sh leaves them, and the
 # server and the worker from server/bin and the image processing service from
-# image-server/target, already built.
+# target, already built.
 set -euo pipefail
 
 MOBILE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

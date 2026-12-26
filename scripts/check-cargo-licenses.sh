@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# check-cargo-licenses.sh — Fail when image-server/Cargo.lock holds a crate that
+# check-cargo-licenses.sh — Fail when Cargo.lock holds a crate that
 # offers none of the licenses below, or whose license is not known.
 #
 #     pnpm scan:cargo-licenses
 #
 # A crate's license is what crates.io records, read through deps.dev by
 # osv-scanner. The native libraries the crates compile are not in the lock file:
-# image-server/README.md lists theirs. Add a license here only when it can be
+# crates/image-processor/README.md lists theirs. Add a license here only when it can be
 # distributed as part of an Apache-2.0 program. CI runs this script in
 # `Scan / Dependencies`.
 set -euo pipefail
@@ -35,7 +35,7 @@ osv-scanner scan source \
     IFS=,
     echo "${allowed[*]}"
   )" \
-  --lockfile image-server/Cargo.lock \
+  --lockfile Cargo.lock \
   --format json \
   --output-file "${scratch}/licenses.json" \
   --verbosity error || status=$?
@@ -53,4 +53,4 @@ if [[ -n "${violations}" ]]; then
   printf 'Crates without an allowed license:\n%s\n' "${violations}" >&2
   exit 1
 fi
-echo "Every crate in image-server/Cargo.lock has an allowed license."
+echo "Every crate in Cargo.lock has an allowed license."

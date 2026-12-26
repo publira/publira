@@ -40,7 +40,7 @@ docker exec "${container_name}" /app/publira-image-processor healthcheck ||
 # convert <WEBP|AVIF>: the first 12 bytes of the rendition, in hex.
 convert() {
   printf '{"original": "%s", "contentType": "image/jpeg", "format": "OUTPUT_FORMAT_%s", "width": 200}' \
-    "$(base64 -w 0 image-server/fixtures/originals/photo.jpg)" "$1" > "${scratch}/request.json"
+    "$(base64 -w 0 crates/image-codec/fixtures/originals/photo.jpg)" "$1" > "${scratch}/request.json"
   pnpm --silent buf curl --protocol connect --schema proto --data "@${scratch}/request.json" \
     "${address}/publira.image.v1.ImageConverterService/ConvertImage" |
     jq -r .image | base64 -d | head -c 12 | od -An -tx1 | tr -d ' \n'

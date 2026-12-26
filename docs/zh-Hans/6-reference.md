@@ -30,7 +30,7 @@ source_updated: 2026-12-25
 | `publira server`还可以设置什么？ | [`publira server`的变量](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#main-environment-variables) | 监听地址、与各服务的连接、受信任的代理和日志 |
 | `publira worker`还可以设置什么？ | [`publira worker`的变量](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#main-environment-variables-1) | 数据库连接、队列，以及定时任务的设置 |
 | Web应用或`email-renderer`还可以设置什么？ | [`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)、[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)和[`email-renderer`](https://github.com/publira/publira/blob/main/apps/email-renderer/README.md)的README | 各自读取的变量，以及变量所属的功能 |
-| `image-processor`还可以设置什么？ | [`image-processor`的变量](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables) | 它的地址、日志，以及它所接受工作量的上限 |
+| `image-processor`还可以设置什么？ | [`image-processor`的变量](https://github.com/publira/publira/blob/main/crates/image-processor/README.md#environment-variables) | 它的地址、日志，以及它所接受工作量的上限 |
 | 哪些变量用来启用追踪和指标？ | [监控](./3-operations/11-monitoring.md) | 需要设置的内容，以及启用后每个进程上报什么 |
 | 如何以文件形式向进程提供密钥？ | [以文件形式提供密钥](./3-operations/12-security/index.md#以文件形式提供密钥) | 变量的`_FILE`形式，以及为什么应优先使用它 |
 

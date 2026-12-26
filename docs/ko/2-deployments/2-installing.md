@@ -177,7 +177,7 @@ concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
 
 이때부터 설치 환경이 전달하는 이미지는 이 서비스가 변환하고 크기를 조정합니다. 아직 에피소드를 열 수 없는 독자에게 보여 주는, 앞쪽 페이지를 흐리게 처리한 이미지도 이 서비스가 만듭니다. 업로드된 이미지를 저장할 크기별로 만드는 일도 이 서비스가 합니다. 스태프가 업로드하는 에피소드 페이지, 커버 이미지, 배너, 로고, 아이콘과 독자가 업로드하는 자신의 아이콘이 모두 해당합니다. 브라우저와 앱이 받는 이미지의 형식과 크기는 이전과 같습니다. 누가 이미지를 볼 수 있고 누가 업로드할 수 있는지 판단하고, 변환된 이미지를 캐시에 보관하는 일은 계속 `publira server`가 합니다. 이제 이미지 전달과 업로드는 이 서비스에 의존합니다. 서비스가 응답하지 않는 동안 `publira server`는 캐시에 없는 이미지를 변환하거나 크기를 조정하지 않고 저장된 그대로 전달하며, 흐리게 처리한 이미지는 표시하지 않습니다. 이미지 업로드는 실패합니다. 교체하려던 이미지는 그대로 남고, 에피소드 페이지는 실패하기 전에 저장된 것까지 남습니다. 서비스가 다시 응답하면 둘 다 곧바로 정상으로 돌아옵니다. 실패의 종류별 응답은 [`publira server` 레퍼런스](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)에 정리되어 있습니다.
 
-같은 포트에서 `/livez`와 `/readyz`에 응답하고 트레이스도 내보내며, 이는 [모니터링](../3-operations/11-monitoring.md)에서 설명합니다. 포트 등 그 밖의 환경 변수는 [서비스 레퍼런스](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)에 있습니다.
+같은 포트에서 `/livez`와 `/readyz`에 응답하고 트레이스도 내보내며, 이는 [모니터링](../3-operations/11-monitoring.md)에서 설명합니다. 포트 등 그 밖의 환경 변수는 [서비스 레퍼런스](https://github.com/publira/publira/blob/main/crates/image-processor/README.md#environment-variables)에 있습니다.
 
 ## 다음 단계
 

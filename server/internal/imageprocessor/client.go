@@ -1,5 +1,5 @@
 // Package imageprocessor provides the Go client for the image processing
-// service, which image-server/ builds.
+// service, which crates/image-processor builds.
 package imageprocessor
 
 import (

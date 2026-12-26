@@ -28,14 +28,14 @@ start_image_processor() {
     return 0
   fi
 
-  local bin="${REPO_ROOT}/image-server/target/release/publira-image-processor"
+  local bin="${REPO_ROOT}/target/release/publira-image-processor"
   if [[ ! -x "${bin}" ]]; then
-    e2e_err "publira-image-processor binary not found at ${bin}; run: pnpm build:image-server"
+    e2e_err "publira-image-processor binary not found at ${bin}; run: pnpm build:image-processor"
     exit 1
   fi
 
   e2e_log "starting image-processor (:${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT})"
-  start_process_group "image-processor" "${REPO_ROOT}/image-server" "${LOG_DIR}/image-processor.log" \
+  start_process_group "image-processor" "${REPO_ROOT}" "${LOG_DIR}/image-processor.log" \
     env \
     PUBLIRA_IMAGE_PROCESSOR_ADDR="127.0.0.1:${PUBLIRA_E2E_IMAGE_PROCESSOR_PORT}" \
     "${bin}"

@@ -5,7 +5,7 @@
 **/dist
 **/tsconfig.tsbuildinfo
 **/build
-image-server/target
+target
 
 # VCS / editor / local env
 .git
@@ -34,6 +34,7 @@ image-server/target
 docs
 e2e
 mobile
+crates/image-codec/fixtures
 
 # Local noise
 pg.log

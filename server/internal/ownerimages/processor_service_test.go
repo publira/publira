@@ -18,7 +18,7 @@ import (
 
 func originalFixture(t *testing.T, name string) []byte {
 	t.Helper()
-	data, err := os.ReadFile("../../../image-server/fixtures/originals/" + name)
+	data, err := os.ReadFile("../../../crates/image-codec/fixtures/originals/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}

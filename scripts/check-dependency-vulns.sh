@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-dependency-vulns.sh — Fail when pnpm-lock.yaml, mobile/pubspec.lock,
-# image-server/Cargo.lock, or the native releases native.env pins hold a
+# Cargo.lock, or the native releases native.env pins hold a
 # version with a high or critical advisory that osv-scanner.toml does not
 # accept, or accepts past its date.
 #
@@ -25,8 +25,8 @@
 # The pnpm script uses the workspace's osv-scanner and TOML parser.
 set -euo pipefail
 
-lockfiles=(pnpm-lock.yaml mobile/pubspec.lock image-server/Cargo.lock)
-native_env=image-server/crates/native-sys/native.env
+lockfiles=(pnpm-lock.yaml mobile/pubspec.lock Cargo.lock)
+native_env=crates/image-native-sys/native.env
 
 judge=()
 if [[ "${1:-}" == "--native-libraries" ]]; then

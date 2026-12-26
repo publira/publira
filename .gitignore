@@ -13,6 +13,9 @@ dist/
 next-env.d.ts
 *.tsbuildinfo
 
+# Rust
+/target/
+
 # Go
 server/bin/
 *.test

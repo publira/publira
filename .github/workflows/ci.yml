@@ -143,7 +143,7 @@ jobs:
               # The generated code the job compares, where the paths above leave
               # it out, so a hand edit to it is caught.
               - 'mobile/lib/api/gen/**'
-              - 'image-server/crates/processor/src/gen/**'
+              - 'crates/image-processor/src/gen/**'
               - 'mobile/lib/l10n/gen/**'
               # The version of the plugin that generates mobile/lib/api/gen/, and
               # the SDK it runs on.
@@ -190,8 +190,12 @@ jobs:
             # paths. Clippy reads no fixture, and the tests read all of them.
             lint_rust:
               - *docs_excluded
-              - 'image-server/**'
-              - '!image-server/fixtures/**'
+              - &rust_workspace
+                - 'Cargo.toml'
+                - 'Cargo.lock'
+                - 'rust-toolchain.toml'
+                - 'crates/**'
+              - '!crates/image-codec/fixtures/**'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
@@ -200,7 +204,7 @@ jobs:
             # uploads of an image, so it watches both ends of the call.
             test_rust:
               - *docs_excluded
-              - 'image-server/**'
+              - *rust_workspace
               - 'server/internal/episodeimages/**'
               - 'server/internal/imageproc/**'
               - 'server/internal/imageprocessor/**'
@@ -237,8 +241,8 @@ jobs:
             scan_dependencies:
               - 'pnpm-lock.yaml'
               - 'mobile/pubspec.lock'
-              - 'image-server/Cargo.lock'
-              - 'image-server/crates/native-sys/native.env'
+              - 'Cargo.lock'
+              - 'crates/image-native-sys/native.env'
               - 'osv-scanner.toml'
               - 'scripts/check-cargo-licenses.sh'
               - 'scripts/check-dependency-vulns.sh'
@@ -267,7 +271,7 @@ jobs:
               - 'scripts/go-test-share.sh'
               # What image delivery makes of an original, which a server test
               # and the Rust tests both read.
-              - 'image-server/fixtures/**'
+              - 'crates/image-codec/fixtures/**'
               # The console's upload limit, held to the server's by a test.
               - 'apps/web-admin/lib/episode-pages-upload.ts'
               - '.github/workflows/ci.yml'
@@ -397,14 +401,14 @@ jobs:
               - 'proto/publira/v1/catalog.proto'
               - 'proto/publira/v1/domain.proto'
               - 'server/**'
-              - 'image-server/**'
+              - *rust_workspace
               - 'db/migrations/**'
               - 'db/seeds/**'
               - '.github/workflows/ci.yml'
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
-              - '.github/actions/image-server-setup/**'
+              - '.github/actions/image-processor-setup/**'
               - 'scripts/setup-flutter.sh'
               - '.github/actions/flutter-setup/**'
               - '.github/actions/mobile-android-setup/**'
@@ -434,7 +438,7 @@ jobs:
               # locates by name renders: @publira/i18n imports the catalogs.
               - 'locales/**'
               - 'server/**'
-              - 'image-server/**'
+              - *rust_workspace
               - 'db/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
@@ -446,7 +450,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
-              - '.github/actions/image-server-setup/**'
+              - '.github/actions/image-processor-setup/**'
               - '.github/actions/pnpm-setup/**'
               - '.github/actions/main-cache-save/**'
             # The OpenSearch backend and what it runs on, and nothing wider:
@@ -483,7 +487,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
-              - '.github/actions/image-server-setup/**'
+              - '.github/actions/image-processor-setup/**'
               - '.github/actions/pnpm-setup/**'
               - '.github/actions/main-cache-save/**'
               - 'package.json'
@@ -508,7 +512,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
-              - '.github/actions/image-server-setup/**'
+              - '.github/actions/image-processor-setup/**'
               - '.github/actions/pnpm-setup/**'
               - '.github/actions/main-cache-save/**'
               - 'package.json'
@@ -530,7 +534,7 @@ jobs:
               - 'apps/**'
               - 'packages/**'
               - 'server/**'
-              - 'image-server/**'
+              - *rust_workspace
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
@@ -541,7 +545,7 @@ jobs:
               - 'scripts/ci-plan-jobs.sh'
               - '.github/actions/apt-install/**'
               - '.github/actions/go-setup/**'
-              - '.github/actions/image-server-setup/**'
+              - '.github/actions/image-processor-setup/**'
               - '.github/actions/pnpm-setup/**'
               - '.github/actions/main-cache-save/**'
             test_routing:
@@ -668,7 +672,7 @@ jobs:
             # The smoke test sends its conversions with buf, from the schema.
             docker_image_processor:
               - *docs_excluded
-              - 'image-server/**'
+              - *rust_workspace
               - 'proto/publira/image/**'
               - 'LICENSE'
               - 'infra/docker/image-processor/**'
@@ -817,8 +821,8 @@ jobs:
         run: |
           pnpm buf generate
           pnpm buf generate --template packages/api-client/buf.gen.yaml
-          git add -A -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen image-server/crates/processor/src/gen
-          if ! git diff --cached --exit-code -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen image-server/crates/processor/src/gen; then
+          git add -A -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen crates/image-processor/src/gen
+          if ! git diff --cached --exit-code -- server/internal/proto/gen packages/api-client/src/gen mobile/lib/api/gen crates/image-processor/src/gen; then
             echo "::error::Generated protobuf code is out of date. Run \`pnpm generate\` and commit the result."
             exit 1
           fi
@@ -888,9 +892,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: image-server
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -902,8 +903,7 @@ jobs:
         with:
           packages: nasm
 
-      # rustup is on the runner, and reads the toolchain from
-      # image-server/rust-toolchain.toml.
+      # rustup is on the runner, and reads rust-toolchain.toml.
       - name: Setup / Rust
         run: rustup toolchain install
 
@@ -1045,9 +1045,6 @@ jobs:
             runner: ubuntu-26.04
           - arch: arm64
             runner: ubuntu-26.04-arm
-    defaults:
-      run:
-        working-directory: image-server
     steps:
       - name: Setup / Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1083,7 +1080,7 @@ jobs:
         if: matrix.arch == 'amd64'
         working-directory: server
         env:
-          PUBLIRA_TEST_IMAGE_PROCESSOR: ${{ github.workspace }}/image-server/target/debug/publira-image-processor
+          PUBLIRA_TEST_IMAGE_PROCESSOR: ${{ github.workspace }}/target/debug/publira-image-processor
         run: go test -count=1 -run '^TestImageProcessor' ./internal/imageserver ./internal/episodeimages ./internal/ownerimages
 
   test-db-migrations:
@@ -1417,8 +1414,8 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / Image server
-        uses: ./.github/actions/image-server-setup
+      - name: Setup / Image processor
+        uses: ./.github/actions/image-processor-setup
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
@@ -1426,8 +1423,8 @@ jobs:
       - name: Build / Server
         run: pnpm build:server
 
-      - name: Build / Image server
-        run: pnpm build:image-server
+      - name: Build / Image processor
+        run: pnpm build:image-processor
 
       # A tar rather than the files themselves: an artifact does not keep the
       # executable bit.
@@ -1435,7 +1432,7 @@ jobs:
         run: |
           tar -czf "${RUNNER_TEMP}/mobile-e2e-build.tgz" \
             server/bin \
-            image-server/target/release/publira-image-processor
+            target/release/publira-image-processor
 
       - name: Upload / Stack
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1621,9 +1618,9 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / Image server
-        id: image-server
-        uses: ./.github/actions/image-server-setup
+      - name: Setup / Image processor
+        id: image-processor
+        uses: ./.github/actions/image-processor-setup
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
@@ -1635,13 +1632,13 @@ jobs:
         run: pnpm build:e2e
 
       # The entry every job that builds the service restores: this one runs
-      # whenever image-server/ changes.
-      - name: Cache / Save image server build
-        if: github.ref == 'refs/heads/main' && steps.image-server.outputs.build-cache-hit != 'true'
+      # whenever the Rust workspace changes.
+      - name: Cache / Save image processor build
+        if: github.ref == 'refs/heads/main' && steps.image-processor.outputs.build-cache-hit != 'true'
         uses: ./.github/actions/main-cache-save
         with:
-          path: ${{ steps.image-server.outputs.build-cache-path }}
-          key: ${{ steps.image-server.outputs.build-cache-key }}
+          path: ${{ steps.image-processor.outputs.build-cache-path }}
+          key: ${{ steps.image-processor.outputs.build-cache-key }}
 
       # A tar rather than the directories themselves: the standalone output
       # of a pnpm workspace is full of symlinks, which an artifact does not
@@ -1653,7 +1650,7 @@ jobs:
           set -euo pipefail
           tar -czf "${RUNNER_TEMP}/e2e-build.tgz" \
             server/bin \
-            image-server/target/release/publira-image-processor \
+            target/release/publira-image-processor \
             apps/web-storefront/.next/standalone apps/web-storefront/.next/static \
             apps/web-admin/.next/standalone apps/web-admin/.next/static \
             apps/web-platform/.next/standalone apps/web-platform/.next/static \
@@ -1912,8 +1909,8 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / Image server
-        uses: ./.github/actions/image-server-setup
+      - name: Setup / Image processor
+        uses: ./.github/actions/image-processor-setup
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
@@ -2027,8 +2024,8 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / Image server
-        uses: ./.github/actions/image-server-setup
+      - name: Setup / Image processor
+        uses: ./.github/actions/image-processor-setup
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
@@ -2137,8 +2134,8 @@ jobs:
         with:
           packages: libvips-dev pkg-config
 
-      - name: Setup / Image server
-        uses: ./.github/actions/image-server-setup
+      - name: Setup / Image processor
+        uses: ./.github/actions/image-processor-setup
 
       - name: Setup / pnpm
         uses: ./.github/actions/pnpm-setup
@@ -2394,11 +2391,11 @@ jobs:
               xargs -r -n 1 gh cache delete
           done
 
-  # Every push to main that changes image-server/ saves one more build of the
-  # service, and only the newest is ever restored. A job of its own for the
+  # Every push to main that changes the Rust workspace saves one more build of
+  # the service, and only the newest is ever restored. A job of its own for the
   # reason `Cache / Prune Go build` is.
-  prune-image-server-cache:
-    name: Cache / Prune image server build
+  prune-image-processor-cache:
+    name: Cache / Prune image processor build
     needs: test-e2e-build
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' && needs.test-e2e-build.result == 'success'
@@ -2413,7 +2410,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh cache list --ref refs/heads/main --key image-server-build- \
+          gh cache list --ref refs/heads/main --key image-processor-build- \
             --sort created_at --order desc --limit 100 --json id --jq '.[1:][].id' |
             xargs -r -n 1 gh cache delete
 
@@ -2527,7 +2524,7 @@ jobs:
       - test-upgrade
       - build
       - prune-go-build-cache
-      - prune-image-server-cache
+      - prune-image-processor-cache
       - prune-playwright-cache
       - docker
     runs-on: ubuntu-26.04
@@ -2563,7 +2560,7 @@ jobs:
           TEST_UPGRADE: ${{ needs.test-upgrade.result }}
           BUILD: ${{ needs.build.result }}
           PRUNE_GO_BUILD_CACHE: ${{ needs.prune-go-build-cache.result }}
-          PRUNE_IMAGE_SERVER_CACHE: ${{ needs.prune-image-server-cache.result }}
+          PRUNE_IMAGE_PROCESSOR_CACHE: ${{ needs.prune-image-processor-cache.result }}
           PRUNE_PLAYWRIGHT_CACHE: ${{ needs.prune-playwright-cache.result }}
           DOCKER: ${{ needs.docker.result }}
         run: |
@@ -2598,7 +2595,7 @@ jobs:
             "Test / Upgrade=${TEST_UPGRADE}" \
             "Build=${BUILD}" \
             "Cache / Prune Go build=${PRUNE_GO_BUILD_CACHE}" \
-            "Cache / Prune image server build=${PRUNE_IMAGE_SERVER_CACHE}" \
+            "Cache / Prune image processor build=${PRUNE_IMAGE_PROCESSOR_CACHE}" \
             "Cache / Prune Playwright browsers=${PRUNE_PLAYWRIGHT_CACHE}" \
             "Docker=${DOCKER}"
           do

@@ -479,4 +479,4 @@ CI runs the suite as two jobs, `Test / Mobile E2E (device)` and `Test / Mobile E
 
 Each job uploads `mobile-e2e-artifacts-device` or `mobile-e2e-artifacts-live` on failure. The server's image routes matter to the live job because every seeded episode carries a body, so its reader fetches pages as soon as it opens one.
 
-`pnpm test:mobile:integration` passes its arguments on to `flutter test`, and `pnpm e2e:mobile` passes them on to it, so either can run one group: `pnpm e2e:mobile --plain-name 'live public API'`. `scripts/e2e-up.sh` starts the stack from the server and the image processing service that `pnpm build:server` and `pnpm build:image-server` built; `pnpm e2e:mobile` runs both first.
+`pnpm test:mobile:integration` passes its arguments on to `flutter test`, and `pnpm e2e:mobile` passes them on to it, so either can run one group: `pnpm e2e:mobile --plain-name 'live public API'`. `scripts/e2e-up.sh` starts the stack from the server and the image processing service that `pnpm build:server` and `pnpm build:image-processor` built; `pnpm e2e:mobile` runs both first.
