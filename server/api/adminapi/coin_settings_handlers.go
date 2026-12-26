@@ -8,12 +8,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/linkurl"
 	"github.com/publira/publira/server/internal/locale"
@@ -338,8 +338,8 @@ func coinSettingsToProto(config dbmodels.TenantCoinConfig, names []dbmodels.Tena
 		translations = append(translations, &publiraadminv1.CoinNameTranslation{
 			Locale:    row.Locale,
 			Name:      row.Name,
-			CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339),
-			UpdatedAt: row.UpdatedAt.UTC().Format(time.RFC3339),
+			CreatedAt: apitime.Format(row.CreatedAt),
+			UpdatedAt: apitime.Format(row.UpdatedAt),
 		})
 	}
 	return &publiraadminv1.TenantCoinSettings{

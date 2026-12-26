@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -31,25 +32,25 @@ func tenantMemberToProto(member tenantmembers.Member) *publiraadminv1.TenantMemb
 		Email:        member.Email,
 		Role:         member.Role,
 		Status:       member.Status,
-		CreatedAt:    member.CreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt:    apitime.Format(member.CreatedAt),
 	}
 }
 
 func tenantAdminInvitationToProto(invitation dbmodels.TenantAdminInvitation, now time.Time) *publiraadminv1.TenantAdminInvitation {
 	acceptedAt := ""
 	if invitation.AcceptedAt.Valid {
-		acceptedAt = invitation.AcceptedAt.Time.UTC().Format(time.RFC3339)
+		acceptedAt = apitime.Format(invitation.AcceptedAt.Time)
 	}
 	canceledAt := ""
 	if invitation.CanceledAt.Valid {
-		canceledAt = invitation.CanceledAt.Time.UTC().Format(time.RFC3339)
+		canceledAt = apitime.Format(invitation.CanceledAt.Time)
 	}
 	return &publiraadminv1.TenantAdminInvitation{
 		Id:         invitation.ID.String(),
 		Email:      invitation.Email,
 		Status:     tenantmembers.InvitationStatus(invitation, now),
-		CreatedAt:  invitation.CreatedAt.UTC().Format(time.RFC3339),
-		ExpiresAt:  invitation.ExpiresAt.UTC().Format(time.RFC3339),
+		CreatedAt:  apitime.Format(invitation.CreatedAt),
+		ExpiresAt:  apitime.Format(invitation.ExpiresAt),
 		AcceptedAt: acceptedAt,
 		CanceledAt: canceledAt,
 		Role:       invitation.Role,

@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -480,7 +481,7 @@ func (s *apiServer) ListMyFollows(
 			TargetType:     targetType,
 			TargetId:       row.targetID.String(),
 			TargetPublicId: publicID,
-			FollowedAt:     row.createdAt.UTC().Format(time.RFC3339),
+			FollowedAt:     apitime.Format(row.createdAt),
 		})
 	}
 

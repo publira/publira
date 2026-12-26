@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -227,7 +228,7 @@ func (s *adminServer) ListAuditLogs(
 			ActorRole:         row.actorRole,
 			Action:            row.action,
 			Outcome:           row.outcome,
-			CreatedAt:         row.createdAt.UTC().Format(time.RFC3339),
+			CreatedAt:         apitime.Format(row.createdAt),
 		}
 		if row.targetType.Valid {
 			item.TargetType = row.targetType.String

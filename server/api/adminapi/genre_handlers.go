@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/catalogslug"
 	"github.com/publira/publira/server/internal/clientip"
@@ -170,7 +170,7 @@ func (s *adminServer) genreMessages(ctx context.Context, tenantID uuid.UUID, row
 	for _, row := range rows {
 		genre := &publirattypesv1.Genre{Id: row.id.String(), PublicId: row.publicID, Name: row.name, Slug: row.slug}
 		if row.eyeCatchImageUpdatedAt.Valid {
-			genre.EyeCatchImageUpdatedAt = row.eyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+			genre.EyeCatchImageUpdatedAt = apitime.Format(row.eyeCatchImageUpdatedAt.Time)
 		}
 		genres = append(genres, genre)
 		genreIDs = append(genreIDs, row.id)
@@ -193,8 +193,8 @@ func (s *adminServer) genreMessages(ctx context.Context, tenantID uuid.UUID, row
 				genre.Translations = append(genre.Translations, &publirattypesv1.GenreTranslation{
 					Locale:    translation.Locale,
 					Name:      translation.Name,
-					CreatedAt: translation.CreatedAt.UTC().Format(time.RFC3339),
-					UpdatedAt: translation.UpdatedAt.UTC().Format(time.RFC3339),
+					CreatedAt: apitime.Format(translation.CreatedAt),
+					UpdatedAt: apitime.Format(translation.UpdatedAt),
 				})
 			}
 		}

@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
@@ -575,7 +576,7 @@ func (s *adminServer) GetMfaStatus(
 	}
 	if status.Factors.TotpEnabled() {
 		resp.Enabled = true
-		resp.EnabledAt = auth.FormatExpiresAt(status.Factors.Totp.EnabledAt.Time)
+		resp.EnabledAt = apitime.Format(status.Factors.Totp.EnabledAt.Time)
 	}
 	return resp, nil
 }

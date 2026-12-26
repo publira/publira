@@ -9,6 +9,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/publicid"
@@ -60,7 +61,7 @@ func waitFreeEpisodeOpenError() error {
 func waitFreeNotRechargedError(nextAvailableAt time.Time) error {
 	return rpcerrors.NewErrorInfoErrorWithMetadata(connect.CodeFailedPrecondition,
 		errors.New("the next wait-for-free ticket is not ready yet"), rpcerrors.ReasonWaitFreeNotRecharged,
-		map[string]string{rpcerrors.MetadataNextAvailableAt: nextAvailableAt.UTC().Format(time.RFC3339)})
+		map[string]string{rpcerrors.MetadataNextAvailableAt: apitime.Format(nextAvailableAt)})
 }
 
 func (s *apiServer) GetMyTicketState(
@@ -108,7 +109,7 @@ func (s *apiServer) GetMyTicketState(
 	case err != nil:
 		return nil, s.internalDBError(ctx, "failed to get the reader's wait-free ticket state", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 	case state.Charging:
-		res.NextAvailableAt = state.NextAvailableAt.UTC().Format(time.RFC3339)
+		res.NextAvailableAt = apitime.Format(state.NextAvailableAt)
 	}
 
 	open, err := s.queriesFor(ctx).ListOpenWaitFreeTicketsInSeries(ctx, dbmodels.ListOpenWaitFreeTicketsInSeriesParams{
@@ -124,7 +125,7 @@ func (s *apiServer) GetMyTicketState(
 	for _, ticket := range open {
 		res.OpenTickets = append(res.OpenTickets, &publirav1.WaitFreeTicket{
 			EpisodeId: ticket.EpisodeID.String(),
-			ExpiresAt: ticket.ExpiresAt.Time.UTC().Format(time.RFC3339),
+			ExpiresAt: apitime.Format(ticket.ExpiresAt.Time),
 		})
 	}
 	return noStorePrivateResponse(ctx, res), nil
@@ -242,9 +243,9 @@ func (s *apiServer) UseTicket(
 	return noStorePrivateResponse(ctx, &publirav1.UseTicketResponse{
 		Ticket: &publirav1.WaitFreeTicket{
 			EpisodeId: ticket.EpisodeID.String(),
-			ExpiresAt: ticket.ExpiresAt.Time.UTC().Format(time.RFC3339),
+			ExpiresAt: apitime.Format(ticket.ExpiresAt.Time),
 		},
-		NextAvailableAt: nextAvailableAt.UTC().Format(time.RFC3339),
+		NextAvailableAt: apitime.Format(nextAvailableAt),
 	}), nil
 }
 

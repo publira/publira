@@ -5,11 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/consolesignin"
@@ -398,7 +398,7 @@ func linkedIdentityToProto(identity dbmodels.UserIdentity) *publiraadminv1.Admin
 		Email:    identity.EmailAtLink,
 	}
 	if identity.ConsoleLinkedAt.Valid {
-		linked.ConsoleLinkedAt = identity.ConsoleLinkedAt.Time.UTC().Format(time.RFC3339)
+		linked.ConsoleLinkedAt = apitime.Format(identity.ConsoleLinkedAt.Time)
 	}
 	return linked
 }

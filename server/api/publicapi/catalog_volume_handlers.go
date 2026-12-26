@@ -2,11 +2,11 @@ package publicapi
 
 import (
 	"context"
-	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
@@ -91,7 +91,7 @@ func (s *apiServer) seriesVolumes(
 			BookstoreLinks: linksByVolume[row.ID],
 		}
 		if row.CoverImageID.Valid && row.CoverImageUpdatedAt.Valid {
-			volume.CoverImageUpdatedAt = row.CoverImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+			volume.CoverImageUpdatedAt = apitime.Format(row.CoverImageUpdatedAt.Time)
 			volume.CoverImageVariants = covers[row.CoverImageID.UUID]
 		}
 		volumes = append(volumes, volume)

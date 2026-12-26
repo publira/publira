@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -24,7 +24,7 @@ func publishedLabelFromRow(row dbmodels.GetPublishedLabelByPublicIDRow) *publira
 		PublishedSeriesCount: row.PublishedSeriesCount,
 	}
 	if row.EyeCatchImageUpdatedAt.Valid {
-		label.EyeCatchImageUpdatedAt = row.EyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		label.EyeCatchImageUpdatedAt = apitime.Format(row.EyeCatchImageUpdatedAt.Time)
 	}
 	return label
 }

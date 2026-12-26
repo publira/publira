@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/catalogindex"
 	"github.com/publira/publira/server/internal/clientip"
@@ -123,7 +124,7 @@ func parseScheduledPeriod(startsAt, endsAt string, now time.Time) (scheduledPeri
 	if err != nil {
 		return scheduledPeriod{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("ends_at must be RFC3339"), "ends_at")
 	}
-	// Both instants are reported back with time.RFC3339, which carries no
+	// Both instants are reported back with apitime.Format, which carries no
 	// fractional second. Storing what is reported is what lets a client use one
 	// window's ends_at as the next one's starts_at, as the RPC documents:
 	// a stored microsecond the response cannot show would make that follow-up
@@ -390,9 +391,9 @@ func (s *adminServer) CreateSeriesFreeWindows(
 			EpisodeTitle:    episode.Title,
 			SeriesId:        series.ID.String(),
 			SeriesPublicId:  series.PublicID,
-			StartsAt:        created.StartsAt.UTC().Format(time.RFC3339),
-			EndsAt:          created.EndsAt.UTC().Format(time.RFC3339),
-			CreatedAt:       created.CreatedAt.UTC().Format(time.RFC3339),
+			StartsAt:        apitime.Format(created.StartsAt),
+			EndsAt:          apitime.Format(created.EndsAt),
+			CreatedAt:       apitime.Format(created.CreatedAt),
 		})
 	}
 
@@ -687,9 +688,9 @@ func freeWindowFromGetRow(row dbmodels.GetEpisodeFreeWindowByIDForTenantRow) *pu
 		EpisodeTitle:    row.EpisodeTitle,
 		SeriesId:        row.SeriesID.String(),
 		SeriesPublicId:  row.SeriesPublicID,
-		StartsAt:        row.StartsAt.UTC().Format(time.RFC3339),
-		EndsAt:          row.EndsAt.UTC().Format(time.RFC3339),
-		CreatedAt:       row.CreatedAt.UTC().Format(time.RFC3339),
+		StartsAt:        apitime.Format(row.StartsAt),
+		EndsAt:          apitime.Format(row.EndsAt),
+		CreatedAt:       apitime.Format(row.CreatedAt),
 		RuleSeriesId:    ruleSeriesID(row.RuleSeriesID),
 	}
 }
@@ -703,9 +704,9 @@ func freeWindowFromListRow(row freeWindowListRow) *publiraadminv1.AdminEpisodeFr
 		EpisodeTitle:    row.EpisodeTitle,
 		SeriesId:        row.SeriesID.String(),
 		SeriesPublicId:  row.SeriesPublicID,
-		StartsAt:        row.StartsAt.UTC().Format(time.RFC3339),
-		EndsAt:          row.EndsAt.UTC().Format(time.RFC3339),
-		CreatedAt:       row.CreatedAt.UTC().Format(time.RFC3339),
+		StartsAt:        apitime.Format(row.StartsAt),
+		EndsAt:          apitime.Format(row.EndsAt),
+		CreatedAt:       apitime.Format(row.CreatedAt),
 		RuleSeriesId:    ruleSeriesID(row.RuleSeriesID),
 	}
 }

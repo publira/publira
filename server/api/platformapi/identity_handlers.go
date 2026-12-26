@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/credentialflow"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -209,7 +210,7 @@ func linkedIdentityToProto(identity dbmodels.PlatformUserIdentity) *publirasplat
 	return &publirasplatformv1.PlatformAuthServiceLinkedIdentity{
 		Provider: identityProviderToProto(identity.Provider),
 		Email:    identity.EmailAtLink,
-		LinkedAt: identity.CreatedAt.UTC().Format(time.RFC3339),
+		LinkedAt: apitime.Format(identity.CreatedAt),
 	}
 }
 

@@ -4,11 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/pageslug"
@@ -164,7 +164,7 @@ func (s *apiServer) ListSitemapEntries(
 			PublishedLocales: locale.InRegistryOrder(row.publishedLocales),
 		}
 		if row.lastModifiedAt.Valid {
-			entry.LastModifiedAt = row.lastModifiedAt.Time.UTC().Format(time.RFC3339)
+			entry.LastModifiedAt = apitime.Format(row.lastModifiedAt.Time)
 		}
 		entries = append(entries, entry)
 	}

@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/fielderr"
@@ -47,7 +48,7 @@ func tenantToProto(t dbmodels.Tenant, platformDefaultTimezone func() string) *pu
 		PublicId:    t.PublicID,
 		Name:        t.Name,
 		Status:      tenantstatus.Of(t),
-		CreatedAt:   t.CreatedAt.UTC().Format("2006-01-02T15:04:05Z"),
+		CreatedAt:   apitime.Format(t.CreatedAt),
 		Domain:      t.Domain,
 		AdminDomain: adminDomain,
 		ImageDomain: imageDomain,
@@ -367,7 +368,7 @@ func tenantMemberToProto(member tenantmembers.Member) *publirasplatformv1.Tenant
 		Email:        member.Email,
 		Role:         member.Role,
 		Status:       member.Status,
-		CreatedAt:    member.CreatedAt.UTC().Format("2006-01-02T15:04:05Z"),
+		CreatedAt:    apitime.Format(member.CreatedAt),
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
@@ -401,7 +402,7 @@ func myCreatorStatementOf(row dbmodels.ListMyCreatorStatementsDescRow) *publirav
 	return &publirav1.MyCreatorStatement{
 		Period:         royalties.FormatPeriod(row.Period),
 		TimeZone:       row.TimeZone,
-		ClosedAt:       row.ClosedAt.UTC().Format(time.RFC3339),
+		ClosedAt:       apitime.Format(row.ClosedAt),
 		Currency:       row.Currency,
 		SaleCount:      row.SaleCount,
 		GrossAmount:    row.GrossAmount,
@@ -734,7 +735,7 @@ func (s *apiServer) ListMyCreatorEpisodeComments(
 				Id:                      row.ID.String(),
 				PublicId:                row.PublicID,
 				Body:                    row.Body,
-				CreatedAt:               row.CreatedAt.UTC().Format(time.RFC3339),
+				CreatedAt:               apitime.Format(row.CreatedAt),
 				AuthorPublicId:          row.AuthorPublicID,
 				AuthorName:              row.AuthorName,
 				Creator:                 episodeCommentCreator(row.CreatorID, row.CreatorPublicID, row.CreatorName),

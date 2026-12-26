@@ -3,10 +3,10 @@ package platformapi
 import (
 	"context"
 	"errors"
-	"time"
 
 	"connectrpc.com/connect/v2"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/platformsearch"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
@@ -63,12 +63,12 @@ func platformSearchSettingsToProto(stored platformsearch.Stored) *publirasplatfo
 		})
 	}
 	if !stored.Serving.Since.IsZero() {
-		settings.Serving.Since = stored.Serving.Since.UTC().Format(time.RFC3339)
+		settings.Serving.Since = apitime.Format(stored.Serving.Since)
 	}
 	if stored.Failure != nil {
 		settings.BuildFailure = &publirasplatformv1.PlatformSearchBuildFailure{
 			Error:    stored.Failure.Error,
-			FailedAt: stored.Failure.FailedAt.UTC().Format(time.RFC3339),
+			FailedAt: apitime.Format(stored.Failure.FailedAt),
 		}
 	}
 	return settings

@@ -2,10 +2,10 @@ package protomapper
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 )
@@ -43,7 +43,7 @@ func SetEpisodeEyeCatches(origin ImageOrigin, episodes []*publirattypesv1.Episod
 		if !ok {
 			continue
 		}
-		episode.EyeCatchImageUpdatedAt = row.ImageUpdatedAt.UTC().Format(time.RFC3339)
+		episode.EyeCatchImageUpdatedAt = apitime.Format(row.ImageUpdatedAt)
 		episode.EyeCatchImageVariants = append(episode.EyeCatchImageVariants, &publirattypesv1.SeriesEyeCatchVariant{
 			Label:         row.Label,
 			VariantType:   row.VariantType,

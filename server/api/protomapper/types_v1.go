@@ -2,10 +2,10 @@ package protomapper
 
 import (
 	"database/sql"
-	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/ownerimages"
@@ -54,10 +54,10 @@ func SeriesFromGetSeriesByPublicIDForTenantRow(row dbmodels.GetSeriesByPublicIDF
 		series.AgeRating = ageRating
 	}
 	if row.EyeCatchImageUpdatedAt.Valid {
-		series.EyeCatchImageUpdatedAt = row.EyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		series.EyeCatchImageUpdatedAt = apitime.Format(row.EyeCatchImageUpdatedAt.Time)
 	}
 	if row.PublishedAt.Valid {
-		series.PublishedAt = row.PublishedAt.Time.UTC().Format(time.RFC3339)
+		series.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
 	availability, err := SurfaceAvailabilityFromStored(row.Availability)
 	if err != nil {
@@ -88,10 +88,10 @@ func EpisodeFromGetEpisodeByIDForTenantRow(row dbmodels.GetEpisodeByIDForTenantR
 	}
 	SetEpisodeRental(episode, row.RentalPrice, row.RentalPeriodHours)
 	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = row.ScheduledAt.Time.UTC().Format(time.RFC3339)
+		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
 	}
 	if row.PublishedAt.Valid {
-		episode.PublishedAt = row.PublishedAt.Time.UTC().Format(time.RFC3339)
+		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
 	return episode
 }
@@ -111,10 +111,10 @@ func EpisodeFromGetEpisodeByPublicIDForTenantAndSeriesRow(row dbmodels.GetEpisod
 	}
 	SetEpisodeRental(episode, row.RentalPrice, row.RentalPeriodHours)
 	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = row.ScheduledAt.Time.UTC().Format(time.RFC3339)
+		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
 	}
 	if row.PublishedAt.Valid {
-		episode.PublishedAt = row.PublishedAt.Time.UTC().Format(time.RFC3339)
+		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
 	return episode
 }
@@ -140,13 +140,13 @@ func EpisodeFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisode
 	}
 	SetEpisodeRental(episode, row.RentalPrice, row.RentalPeriodHours)
 	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = row.ScheduledAt.Time.UTC().Format(time.RFC3339)
+		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
 	}
 	if row.PublishedAt.Valid {
-		episode.PublishedAt = row.PublishedAt.Time.UTC().Format(time.RFC3339)
+		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
 	if row.FreeUntil.Valid {
-		episode.FreeUntil = row.FreeUntil.Time.UTC().Format(time.RFC3339)
+		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
 	}
 	SetEpisodeCampaign(episode, row.CampaignPrice, row.CampaignEndsAt)
 	return episode
@@ -167,10 +167,10 @@ func EpisodeFromListEpisodesBySeriesForTenantRow(row dbmodels.ListEpisodesBySeri
 	}
 	SetEpisodeRental(episode, row.RentalPrice, row.RentalPeriodHours)
 	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = row.ScheduledAt.Time.UTC().Format(time.RFC3339)
+		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
 	}
 	if row.PublishedAt.Valid {
-		episode.PublishedAt = row.PublishedAt.Time.UTC().Format(time.RFC3339)
+		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
 	return episode
 }
@@ -189,13 +189,13 @@ func EpisodeFromGetMySeriesReadingProgressRow(row dbmodels.GetMySeriesReadingPro
 		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
 	}
 	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = row.ScheduledAt.Time.UTC().Format(time.RFC3339)
+		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
 	}
 	if row.PublishedAt.Valid {
-		episode.PublishedAt = row.PublishedAt.Time.UTC().Format(time.RFC3339)
+		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
 	if row.FreeUntil.Valid {
-		episode.FreeUntil = row.FreeUntil.Time.UTC().Format(time.RFC3339)
+		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
 	}
 	return episode
 }
@@ -217,13 +217,13 @@ func EpisodeFromListMyRecentSeriesRow(row dbmodels.ListMyRecentSeriesDescRow) *p
 		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
 	}
 	if row.ScheduledAt.Valid {
-		episode.ScheduledAt = row.ScheduledAt.Time.UTC().Format(time.RFC3339)
+		episode.ScheduledAt = apitime.Format(row.ScheduledAt.Time)
 	}
 	if row.PublishedAt.Valid {
-		episode.PublishedAt = row.PublishedAt.Time.UTC().Format(time.RFC3339)
+		episode.PublishedAt = apitime.Format(row.PublishedAt.Time)
 	}
 	if row.FreeUntil.Valid {
-		episode.FreeUntil = row.FreeUntil.Time.UTC().Format(time.RFC3339)
+		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
 	}
 	return episode
 }
@@ -240,13 +240,13 @@ func EpisodeFromListPublishedEpisodesRow(row dbmodels.ListPublishedEpisodesDescR
 		OrderIndex:  row.EpisodeOrderIndex,
 		Price:       row.Price,
 		Status:      row.Status,
-		PublishedAt: row.PublishedAt.UTC().Format(time.RFC3339),
+		PublishedAt: apitime.Format(row.PublishedAt),
 	}
 	if row.ReadingPeriodHours.Valid {
 		episode.ReadingPeriodHours = row.ReadingPeriodHours.Int32
 	}
 	if row.FreeUntil.Valid {
-		episode.FreeUntil = row.FreeUntil.Time.UTC().Format(time.RFC3339)
+		episode.FreeUntil = apitime.Format(row.FreeUntil.Time)
 	}
 	return episode
 }
@@ -258,7 +258,7 @@ func SetEpisodeCampaign(episode *publirattypesv1.Episode, price sql.NullInt32, e
 		return
 	}
 	episode.CampaignPrice = price.Int32
-	episode.CampaignEndsAt = endsAt.Time.UTC().Format(time.RFC3339)
+	episode.CampaignEndsAt = apitime.Format(endsAt.Time)
 }
 
 // SetEpisodeRental puts the episode's rental onto it. The listing holds both
@@ -332,7 +332,7 @@ func SeriesFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisodeF
 		series.AgeRating = ageRating
 	}
 	if row.SeriesEyeCatchImageUpdatedAt.Valid {
-		series.EyeCatchImageUpdatedAt = row.SeriesEyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		series.EyeCatchImageUpdatedAt = apitime.Format(row.SeriesEyeCatchImageUpdatedAt.Time)
 	}
 	return series, nil
 }
@@ -355,7 +355,7 @@ func CreatorFromRow(
 		creator.IconImageFileSizeBytes = iconImageFileSizeBytes
 	}
 	if iconImageUpdatedAt.Valid {
-		creator.IconImageUpdatedAt = iconImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		creator.IconImageUpdatedAt = apitime.Format(iconImageUpdatedAt.Time)
 	}
 	if iconImageID.Valid {
 		creator.IconImageUrl = CreatorIconURL(origin, iconImageID.UUID)
@@ -412,7 +412,7 @@ func LabelWithImage(
 ) *publirattypesv1.Label {
 	label := Label(publicID, name)
 	if eyeCatchImageUpdatedAt.Valid {
-		label.EyeCatchImageUpdatedAt = eyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		label.EyeCatchImageUpdatedAt = apitime.Format(eyeCatchImageUpdatedAt.Time)
 	}
 	if len(eyeCatchImageVariants) > 0 {
 		label.EyeCatchImageVariants = eyeCatchImageVariants
@@ -462,19 +462,19 @@ func TenantThemeFromGetRow(
 		SansFontFamily:             row.SansFontFamily,
 	}
 	if row.IconImageUpdatedAt.Valid {
-		theme.IconImageUpdatedAt = row.IconImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		theme.IconImageUpdatedAt = apitime.Format(row.IconImageUpdatedAt.Time)
 	}
 	if len(iconVariants) > 0 {
 		theme.IconImageVariants = iconVariants
 	}
 	if row.LogoImageUpdatedAt.Valid {
-		theme.LogoImageUpdatedAt = row.LogoImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		theme.LogoImageUpdatedAt = apitime.Format(row.LogoImageUpdatedAt.Time)
 	}
 	if len(logoVariants) > 0 {
 		theme.LogoImageVariants = logoVariants
 	}
 	if row.SignInImageUpdatedAt.Valid {
-		theme.SignInImageUpdatedAt = row.SignInImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		theme.SignInImageUpdatedAt = apitime.Format(row.SignInImageUpdatedAt.Time)
 	}
 	if len(signInVariants) > 0 {
 		theme.SignInImageVariants = signInVariants
@@ -600,7 +600,7 @@ func UserIconsByUserID(origin ImageOrigin, rows []dbmodels.ListUserIconVariantsB
 	icons := make(map[uuid.UUID]UserIcon)
 	for _, row := range rows {
 		icon := icons[row.UserID]
-		icon.UpdatedAt = row.UpdatedAt.UTC().Format(time.RFC3339)
+		icon.UpdatedAt = apitime.Format(row.UpdatedAt)
 		url := origin.imageURL("/images/users/%s", row.IconID.String())
 		if row.Preset {
 			icon.PresetID = row.IconID.String()
@@ -629,7 +629,7 @@ func ReaderIconPresets(origin ImageOrigin, rows []dbmodels.ListReaderIconPresetV
 		if len(presets) == 0 || presets[len(presets)-1].Id != id {
 			presets = append(presets, &publirattypesv1.ReaderIconPreset{
 				Id:        id,
-				CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339),
+				CreatedAt: apitime.Format(row.CreatedAt),
 			})
 		}
 		preset := presets[len(presets)-1]

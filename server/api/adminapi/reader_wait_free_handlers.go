@@ -3,11 +3,11 @@ package adminapi
 import (
 	"context"
 	"database/sql"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -93,7 +93,7 @@ func (s *adminServer) readerWaitFreeStates(
 			OpenTickets:    open[row.SeriesID],
 		}
 		if row.Charging {
-			state.NextAvailableAt = row.NextAvailableAt.UTC().Format(time.RFC3339)
+			state.NextAvailableAt = apitime.Format(row.NextAvailableAt)
 		}
 		states = append(states, state)
 	}

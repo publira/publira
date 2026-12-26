@@ -7,12 +7,12 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -91,11 +91,11 @@ func passkeyProto(row dbmodels.UserWebauthnCredential) *publirav1.Passkey {
 	passkey := &publirav1.Passkey{
 		Id:        row.PublicID,
 		Name:      row.Name,
-		CreatedAt: row.CreatedAt.UTC().Format(time.RFC3339),
+		CreatedAt: apitime.Format(row.CreatedAt),
 		BackedUp:  row.BackedUp,
 	}
 	if row.LastUsedAt.Valid {
-		passkey.LastUsedAt = row.LastUsedAt.Time.UTC().Format(time.RFC3339)
+		passkey.LastUsedAt = apitime.Format(row.LastUsedAt.Time)
 	}
 	return passkey
 }

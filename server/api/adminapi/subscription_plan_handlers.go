@@ -9,13 +9,13 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -733,8 +733,8 @@ func (s *adminServer) subscriptionPlanMessages(ctx context.Context, tenantID uui
 			SeriesIds:       seriesIDs[row.ID],
 			Published:       row.IsPublished,
 			SubscriberCount: row.SubscriberCount,
-			CreatedAt:       row.CreatedAt.UTC().Format(time.RFC3339),
-			UpdatedAt:       row.UpdatedAt.UTC().Format(time.RFC3339),
+			CreatedAt:       apitime.Format(row.CreatedAt),
+			UpdatedAt:       apitime.Format(row.UpdatedAt),
 
 			AppStoreProductId:   row.AppStoreProductID.String,
 			GooglePlayProductId: row.GooglePlayProductID.String,

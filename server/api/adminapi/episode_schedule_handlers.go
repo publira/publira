@@ -8,6 +8,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/dayperiod"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
@@ -86,7 +87,7 @@ func (s *adminServer) ListEpisodesByPublicationDate(
 			EpisodePublicId: row.EpisodePublicID,
 			EpisodeTitle:    row.EpisodeTitle,
 			Status:          row.Status,
-			PublishedAt:     row.PublishedAt.UTC().Format(time.RFC3339),
+			PublishedAt:     apitime.Format(row.PublishedAt),
 		}
 		if row.ReviewState.Valid {
 			episode.ReviewState, err = episodeReviewStateFromStored(row.ReviewState.String)

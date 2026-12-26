@@ -14,6 +14,7 @@ import (
 
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/ageverification"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/contentranking"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -576,7 +577,7 @@ func (s *apiServer) ListRankedSeries(
 
 	res := &publirav1.ListRankedSeriesResponse{
 		RankedSeries: rankedSeries,
-		ComputedAt:   snapshots.current.ComputedAt.UTC().Format(time.RFC3339),
+		ComputedAt:   apitime.Format(snapshots.current.ComputedAt),
 		PeriodStart:  snapshots.current.PeriodStart.Format(time.DateOnly),
 		PeriodEnd:    snapshots.current.PeriodEnd.Format(time.DateOnly),
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/outbox"
@@ -570,16 +571,16 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 	// one the reader can still open, and neither does a tip.
 	isActive := !row.revokedAt.Valid && kind != publirattypesv1.PurchaseKind_PURCHASE_KIND_TIP
 	if row.expiresAt.Valid {
-		expiresAt = row.expiresAt.Time.UTC().Format(time.RFC3339)
+		expiresAt = apitime.Format(row.expiresAt.Time)
 		isActive = isActive && row.expiresAt.Time.After(now)
 	}
 	refundedAt := ""
 	if row.refundedAt.Valid {
-		refundedAt = row.refundedAt.Time.UTC().Format(time.RFC3339)
+		refundedAt = apitime.Format(row.refundedAt.Time)
 	}
 	revokedAt := ""
 	if row.revokedAt.Valid {
-		revokedAt = row.revokedAt.Time.UTC().Format(time.RFC3339)
+		revokedAt = apitime.Format(row.revokedAt.Time)
 	}
 
 	item := &publirav1.MyPurchase{
@@ -589,7 +590,7 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 		IsActive:              isActive,
 		Kind:                  kind,
 		PriceAtPurchase:       row.priceAtPurchase,
-		PurchasedAt:           row.purchasedAt.UTC().Format(time.RFC3339),
+		PurchasedAt:           apitime.Format(row.purchasedAt),
 		RefundedAmount:        row.refundedAmount.Int32,
 		RefundedAt:            refundedAt,
 		RevokedAt:             revokedAt,

@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
@@ -115,7 +116,7 @@ func (s *apiServer) notificationPage(
 func notificationItemFromRow(row notificationPageRow) *publirav1.NotificationItem {
 	readAt := ""
 	if row.readAt.Valid {
-		readAt = row.readAt.Time.UTC().Format(time.RFC3339)
+		readAt = apitime.Format(row.readAt.Time)
 	}
 	return &publirav1.NotificationItem{
 		Id:               row.id.String(),
@@ -123,7 +124,7 @@ func notificationItemFromRow(row notificationPageRow) *publirav1.NotificationIte
 		Payload:          notificationPayloadJSON(row.payload),
 		IsRead:           row.isRead,
 		ReadAt:           readAt,
-		CreatedAt:        row.createdAt.UTC().Format(time.RFC3339),
+		CreatedAt:        apitime.Format(row.createdAt),
 	}
 }
 

@@ -3,11 +3,11 @@ package publicapi
 import (
 	"context"
 	"database/sql"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
+	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -96,7 +96,7 @@ func (s *apiServer) ListMyFollowUpdates(
 			Title:       row.EpisodeTitle,
 			Locale:      row.EpisodeTitleLocale,
 			OrderIndex:  row.EpisodeOrderIndex,
-			PublishedAt: row.PublishedAt.Time.UTC().Format(time.RFC3339),
+			PublishedAt: apitime.Format(row.PublishedAt.Time),
 		}
 		items = append(items, &publirav1.FollowUpdate{Series: series, Episode: episode})
 		episodes = append(episodes, episode)

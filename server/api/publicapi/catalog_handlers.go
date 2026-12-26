@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
@@ -456,7 +457,7 @@ func publishedSeriesFromRow(images protomapper.ImageOrigin, row dbmodels.ListAct
 		item.AgeRating = ageRating
 	}
 	if row.EyeCatchImageUpdatedAt.Valid {
-		item.EyeCatchImageUpdatedAt = row.EyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		item.EyeCatchImageUpdatedAt = apitime.Format(row.EyeCatchImageUpdatedAt.Time)
 	}
 	creators := make([]creatorJSON, 0)
 	if len(row.Creators) > 0 {
@@ -618,7 +619,7 @@ func (s *apiServer) labelItems(ctx context.Context, tenantID uuid.UUID, images p
 			PublishedSeriesCount: row.publishedSeriesCount,
 		}
 		if row.eyeCatchImageUpdatedAt.Valid {
-			item.EyeCatchImageUpdatedAt = row.eyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+			item.EyeCatchImageUpdatedAt = apitime.Format(row.eyeCatchImageUpdatedAt.Time)
 		}
 		if row.eyeCatchImageID.Valid {
 			imageIDs = append(imageIDs, row.eyeCatchImageID.UUID)
@@ -967,7 +968,7 @@ func (s *apiServer) GetSeriesDetail(
 		res.Series.AgeRating = ageRating
 	}
 	if row.EyeCatchImageUpdatedAt.Valid {
-		res.Series.EyeCatchImageUpdatedAt = row.EyeCatchImageUpdatedAt.Time.UTC().Format(time.RFC3339)
+		res.Series.EyeCatchImageUpdatedAt = apitime.Format(row.EyeCatchImageUpdatedAt.Time)
 	}
 
 	if row.LabelPublicID.Valid && row.LabelName.Valid {
@@ -1019,11 +1020,11 @@ func (s *apiServer) GetSeriesDetail(
 		}
 		item.PurchaseAvailability = purchaseAvailability
 		if episode.FreeUntil != nil {
-			item.FreeUntil = episode.FreeUntil.UTC().Format(time.RFC3339)
+			item.FreeUntil = apitime.Format(*episode.FreeUntil)
 		}
 		if episode.CampaignPrice != nil && episode.CampaignEndsAt != nil {
 			item.CampaignPrice = *episode.CampaignPrice
-			item.CampaignEndsAt = episode.CampaignEndsAt.UTC().Format(time.RFC3339)
+			item.CampaignEndsAt = apitime.Format(*episode.CampaignEndsAt)
 		}
 		res.Episodes = append(res.Episodes, item)
 	}
@@ -1157,7 +1158,7 @@ func (s *apiServer) GetEpisodeDetail(
 		}
 		entitlementSource = source
 		if grant.endsAt.Valid {
-			entitlementEndsAt = grant.endsAt.Time.UTC().Format(time.RFC3339)
+			entitlementEndsAt = apitime.Format(grant.endsAt.Time)
 		}
 		includeImages = true
 		// The reader fetches these images from image-server with an <img>,
@@ -1459,7 +1460,7 @@ func episodeNeighborsFromRows(
 		}
 		if neighbor.CampaignPrice.Valid && neighbor.CampaignEndsAt.Valid {
 			mapped.CampaignPrice = neighbor.CampaignPrice.Int32
-			mapped.CampaignEndsAt = neighbor.CampaignEndsAt.Time.UTC().Format(time.RFC3339)
+			mapped.CampaignEndsAt = apitime.Format(neighbor.CampaignEndsAt.Time)
 		}
 		if neighbor.Direction < 0 {
 			previous = mapped

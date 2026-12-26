@@ -15,6 +15,7 @@ import (
 	_ "golang.org/x/image/webp"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/catalogindex"
 	"github.com/publira/publira/server/internal/clientip"
@@ -1397,10 +1398,10 @@ func (s *adminServer) ListSeries(
 			itemByImageID[row.eyeCatchImageID.UUID] = item
 		}
 		if row.eyeCatchImageUpdatedAt.Valid {
-			item.EyeCatchImageUpdatedAt = row.eyeCatchImageUpdatedAt.Time.UTC().Format("2006-01-02T15:04:05Z07:00")
+			item.EyeCatchImageUpdatedAt = apitime.Format(row.eyeCatchImageUpdatedAt.Time)
 		}
 		if row.publishedAt.Valid {
-			item.PublishedAt = row.publishedAt.Time.UTC().Format(time.RFC3339)
+			item.PublishedAt = apitime.Format(row.publishedAt.Time)
 		}
 		seriesIDs = append(seriesIDs, row.id)
 		itemByID[row.id] = item

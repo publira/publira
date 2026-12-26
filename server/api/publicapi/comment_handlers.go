@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
+	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/commentmode"
 	"github.com/publira/publira/server/internal/contentevents"
@@ -254,7 +255,7 @@ func (s *apiServer) ListEpisodeComments(
 			Id:                      row.id.String(),
 			PublicId:                row.publicID,
 			Body:                    row.body,
-			CreatedAt:               row.createdAt.UTC().Format(time.RFC3339),
+			CreatedAt:               apitime.Format(row.createdAt),
 			AuthorPublicId:          row.authorPublicID,
 			AuthorName:              row.authorName,
 			Creator:                 row.creator,
@@ -356,7 +357,7 @@ func myEpisodeComment(
 		Id:               id.String(),
 		PublicId:         publicID,
 		Body:             body,
-		CreatedAt:        createdAt.UTC().Format(time.RFC3339),
+		CreatedAt:        apitime.Format(createdAt),
 		AwaitingApproval: !publishedAt.Valid,
 		Creator:          creator,
 	}

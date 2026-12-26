@@ -120,11 +120,13 @@ func TestUpdateRoyaltyConfigRejectsOutOfRangeDay(t *testing.T) {
 func TestUpdateRoyaltyConfigReturnsAutomaticSince(t *testing.T) {
 	client, mock, token, tenantID := newRoyaltyConfigClient(t)
 	now := time.Now().UTC().Truncate(time.Second)
+	// pgx answers a timestamptz in the process's zone, which need not be UTC.
+	since := now.In(time.FixedZone("JST", 9*60*60))
 	expectRoyaltyConfigAdmin(mock, tenantID, token, now)
 	day := int32(5)
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertTenantRoyaltyConfig)).WithArgs(tenantID, royaltyCloseModeAuto, sql.NullInt32{Int32: day, Valid: true}).WillReturnRows(addRoyaltyConfigRow(
-		sqlmock.NewRows(royaltyConfigColumns()), tenantID, royaltyCloseModeAuto, sql.NullInt32{Int32: day, Valid: true}, sql.NullTime{Time: now, Valid: true}, now,
+		sqlmock.NewRows(royaltyConfigColumns()), tenantID, royaltyCloseModeAuto, sql.NullInt32{Int32: day, Valid: true}, sql.NullTime{Time: since, Valid: true}, now,
 	))
 	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
