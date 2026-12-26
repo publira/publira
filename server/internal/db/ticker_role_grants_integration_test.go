@@ -654,6 +654,7 @@ var tickerColumnGrants = map[string]map[string][]string{
 	"platform_users":           {"SELECT": {"id"}},
 	"series":                   {"UPDATE": {"publication_revalidated_at"}},
 	"tenant_webhook_endpoints": {"SELECT": {"created_at", "enabled", "event_types", "id", "tenant_id"}},
+	"users":                    {"SELECT": {"id", "status", "tenant_id"}},
 	"webhook_deliveries":       {"SELECT": {"endpoint_id", "event_id", "id", "tenant_id"}},
 }
 

@@ -2,8 +2,8 @@
 title: 监控
 description: 通过/livez和/readyz探测每个进程，值得告警的日志行和指标，以及开启OpenTelemetry指标和链路追踪。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-26
+source_updated: 2026-12-26
 ---
 
 安装实例通过四种方式告诉您它的运行状况：每个进程都会响应存活检查和就绪检查，`publira server`和`publira worker`会写入结构化日志，这两者在开启后还会导出OpenTelemetry指标，而除`email-renderer`之外的每个进程都可以导出OpenTelemetry链路追踪。本页说明每种方式报告什么、如何将其接入编排系统和告警系统，以及哪些情况值得告警。由哪个监控系统接收这些数据由您决定；本页只说明安装实例发送什么。
@@ -104,7 +104,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | --- | --- | --- |
 | `outbox event dead` | `publira worker` | 一封邮件、一条推送通知或一次缓存重新验证被放弃。`event_type`指明是哪一种；[发件箱](./10-scheduled-jobs.md#查看被放弃的内容)说明了其影响以及如何重新发送 |
 | `outbox event retry scheduled`，反复出现 | `publira worker` | 条目的发送目标——SMTP服务器、`email-renderer`、某个Web应用——出现故障。条目会被重试约四小时，然后变为dead |
-| `episode publish failed after all retries` | `publira worker` | 预约的章节仍为**已预约**。租户的管理员和每位运营人员也会收到通知，详见[定时发布](./10-scheduled-jobs.md#定时发布) |
+| `episode publish failed after all retries` | `publira worker` | 预约的章节仍为**已预约**。租户的所有工作人员和每位运营人员也会收到通知，详见[定时发布](./10-scheduled-jobs.md#定时发布) |
 | `auditlog: queue is full; dropping entry`、`auditlog: failed to persist; dropping entry` | `publira server` | 租户或平台的审计日志中丢失了一个条目 |
 | `readiness check failed` | `publira server`、`publira worker` | 其指明的检查失败；`error`字段说明原因 |
 | `opentelemetry error` | `publira server`、`publira worker` | 无法导出指标或链路追踪，通常是因为无法连接到收集器 |

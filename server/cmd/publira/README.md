@@ -205,7 +205,7 @@ It also handles these non-mail events:
 | --- | --- |
 | `member_push_notification` | The FCM or Web Push delivery that mirrors a member's `notifications` row, one message per registered device |
 | `announcement_push_notification` | The same delivery for an announcement, drained by the same handler. A reader's announcement push cells start off, and an announcement sent to everyone still answers to them |
-| `comment_awaiting_approval_notification` | A `notifications` row for every member of the tenant's staff, saying that one episode has comments waiting in the approval queue |
+| `comment_awaiting_approval_notification` | A `notifications` row for every active member of the tenant's staff, saying that one episode has comments waiting in the approval queue |
 | `comment_reported_notification` | The same, for an episode whose comments readers have reported |
 | `announcement_notification` | A `notifications` row for every user of the tenant, saying that one announcement was posted, and the `announcement_push_notification` that mirrors them |
 | `targeted_announcement_notification` | The same, for an announcement with an audience: a row for each user the audience selects when the event is handled, and the same push |

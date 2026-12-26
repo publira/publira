@@ -1,6 +1,6 @@
 // Package publishepisodes publishes scheduled episodes and writes follower
 // notifications and the tenant's episode.published webhook on success,
-// tenant-admin notifications for the result, and operator notifications when
+// tenant staff notifications for the result, and operator notifications when
 // the final attempt fails.
 //
 // A suspended tenant's episodes are published on schedule all the same, as the
@@ -180,7 +180,7 @@ func (r *Runner) publishEpisodeWithRetry(ctx context.Context, row dbmodels.ListE
 			"max_retries", r.maxRetries,
 			"error", err,
 		)
-		r.notifyTenantAdmins(ctx, row, outbox.NotificationTypeEpisodePublishFailed)
+		r.notifyTenantStaff(ctx, row, outbox.NotificationTypeEpisodePublishFailed)
 		r.notifyOperatorsOfPublishFailure(ctx, row)
 		return
 	}
@@ -189,7 +189,7 @@ func (r *Runner) publishEpisodeWithRetry(ctx context.Context, row dbmodels.ListE
 		"episode_id", row.EpisodeID,
 		"tenant_id", row.TenantID.String(),
 	)
-	r.notifyTenantAdmins(ctx, row, outbox.NotificationTypeEpisodePublished)
+	r.notifyTenantStaff(ctx, row, outbox.NotificationTypeEpisodePublished)
 }
 
 // newPublishBackOff builds the retry schedule: defaultRetryBaseDelay doubling on
@@ -230,10 +230,10 @@ func (r *Runner) notifyFollowersOfPublish(ctx context.Context, q *dbmodels.Queri
 	}, r.followerPageSize)
 }
 
-func (r *Runner) notifyTenantAdmins(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow, notificationType string) {
-	admins, err := r.queries.ListTenantAdminIDs(ctx, row.TenantID)
+func (r *Runner) notifyTenantStaff(ctx context.Context, row dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow, notificationType string) {
+	staff, err := r.queries.ListActiveTenantStaffIDs(ctx, row.TenantID)
 	if err != nil {
-		r.logger.ErrorContext(ctx, "failed to list tenant admins for publish notification",
+		r.logger.ErrorContext(ctx, "failed to list tenant staff for publish notification",
 			"episode_id", row.EpisodeID,
 			"tenant_id", row.TenantID.String(),
 			"notification_type", notificationType,
@@ -274,12 +274,12 @@ func (r *Runner) notifyTenantAdmins(ctx context.Context, row dbmodels.ListEpisod
 	// publication is told about to nobody, and one deleted meanwhile waits for
 	// these rows and takes them with it.
 	held, err := outbox.HoldEpisode(ctx, r.db, row.TenantID, row.EpisodePublicID, func(q *dbmodels.Queries) error {
-		for _, adminID := range admins {
+		for _, staffID := range staff {
 			notificationID, err := uuid.NewV7()
 			if err != nil {
 				r.logger.ErrorContext(ctx, "failed to allocate publish notification id",
 					"episode_id", row.EpisodeID,
-					"user_id", adminID,
+					"user_id", staffID,
 					"notification_type", notificationType,
 					"error", err,
 				)
@@ -290,13 +290,13 @@ func (r *Runner) notifyTenantAdmins(ctx context.Context, row dbmodels.ListEpisod
 			if err := q.CreateStaffNotification(ctx, dbmodels.CreateStaffNotificationParams{
 				ID:               notificationID,
 				TenantID:         row.TenantID,
-				UserID:           adminID,
+				UserID:           staffID,
 				NotificationType: notificationType,
 				SubjectKey:       subjectKey,
 				Payload:          payload,
 				Category:         category,
 			}); err != nil {
-				return fmt.Errorf("insert publish notification for %s: %w", adminID, err)
+				return fmt.Errorf("insert publish notification for %s: %w", staffID, err)
 			}
 		}
 		return nil

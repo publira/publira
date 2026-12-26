@@ -19,9 +19,9 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-func TestPublishSuccessNotifiesEachAdminOnce(t *testing.T) {
+func TestPublishSuccessNotifiesEachActiveStaffMemberOnce(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
-	editor := pg.SeedTenantUser(t, env.tenant.ID, "EDITORFAIL01", "editor@fail.example.com", "Editor", "tenant_editor")
+	editor, auditor := env.seedStaffOfEveryStatus(t)
 	r := env.runner()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -29,27 +29,30 @@ func TestPublishSuccessNotifiesEachAdminOnce(t *testing.T) {
 
 	r.RunOnce(ctx)
 	r.RunOnce(ctx)
-	r.notifyTenantAdmins(ctx, env.readyRow(), outbox.NotificationTypeEpisodePublished)
+	r.notifyTenantStaff(ctx, env.readyRow(), outbox.NotificationTypeEpisodePublished)
 
 	if got := listingStatus(t, pg, env.episode.ID); got != testutil.EpisodeStatusPublished {
 		t.Fatalf("listing status = %q, want %s", got, testutil.EpisodeStatusPublished)
 	}
 
 	rows := listTenantNotifications(t, pg)
-	gotAdmins := map[uuid.UUID]dbmodels.Notification{}
+	got := map[uuid.UUID]dbmodels.Notification{}
 	for _, row := range rows {
-		if _, exists := gotAdmins[row.UserID]; exists {
+		if _, exists := got[row.UserID]; exists {
 			t.Fatalf("duplicate notification for user %s", row.UserID)
 		}
-		gotAdmins[row.UserID] = row
+		got[row.UserID] = row
 	}
-	if _, ok := gotAdmins[env.admin.ID]; !ok {
+	if _, ok := got[env.admin.ID]; !ok {
 		t.Fatal("missing notification for tenant admin")
 	}
-	if _, ok := gotAdmins[editor.ID]; !ok {
+	if _, ok := got[editor.ID]; !ok {
 		t.Fatal("missing notification for tenant editor")
 	}
-	if _, ok := gotAdmins[env.follower.ID]; !ok {
+	if _, ok := got[auditor.ID]; !ok {
+		t.Fatal("missing notification for tenant auditor")
+	}
+	if _, ok := got[env.follower.ID]; !ok {
 		t.Fatal("missing notification for the series follower")
 	}
 
@@ -77,7 +80,7 @@ func TestPublishSuccessNotifiesEachAdminOnce(t *testing.T) {
 		}
 	}
 
-	assertNotificationCounts(t, pg, notificationCounts{tenant: 3})
+	assertNotificationCounts(t, pg, notificationCounts{tenant: 4})
 }
 
 func TestPublishSuccessNotifiesEachFollowerOnce(t *testing.T) {
@@ -184,7 +187,7 @@ func TestPublishSuccessSkipsFollowersOfACreatorNotCreditedOnTheEpisode(t *testin
 }
 
 // The job publishes an episode whether or not readers can open it yet, and the
-// tenant's admins hear that it ran. A follower is told only about an episode
+// tenant's staff hear that it ran. A follower is told only about an episode
 // the notification can lead to, so none of them is, through any of the three
 // follows, while the series is not public or the episode is shown nowhere.
 func TestPublishNotifiesNoFollowerOfAnEpisodeReadersCannotOpen(t *testing.T) {
@@ -488,9 +491,9 @@ func TestPublishFinalFailureNotifiesEachOperatorOnce(t *testing.T) {
 	}
 }
 
-func TestPublishFinalFailureNotifiesEachAdminOnce(t *testing.T) {
+func TestPublishFinalFailureNotifiesEachActiveStaffMemberOnce(t *testing.T) {
 	pg, env := newPublishTestEnv(t)
-	editor := pg.SeedTenantUser(t, env.tenant.ID, "EDITORFAIL01", "editor@fail.example.com", "Editor", "tenant_editor")
+	editor, auditor := env.seedStaffOfEveryStatus(t)
 	r := env.runner()
 	r.publish = func(context.Context, dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow) error {
 		return errors.New("publish boom")
@@ -503,16 +506,16 @@ func TestPublishFinalFailureNotifiesEachAdminOnce(t *testing.T) {
 	r.RunOnce(ctx)
 
 	rows := listTenantNotifications(t, pg)
-	if len(rows) != 2 {
-		t.Fatalf("notifications = %d, want 2", len(rows))
+	if len(rows) != 3 {
+		t.Fatalf("notifications = %d, want 3", len(rows))
 	}
 
-	gotAdmins := map[uuid.UUID]dbmodels.Notification{}
+	got := map[uuid.UUID]dbmodels.Notification{}
 	for _, row := range rows {
-		if _, exists := gotAdmins[row.UserID]; exists {
-			t.Fatalf("duplicate notification for admin %s", row.UserID)
+		if _, exists := got[row.UserID]; exists {
+			t.Fatalf("duplicate notification for staff member %s", row.UserID)
 		}
-		gotAdmins[row.UserID] = row
+		got[row.UserID] = row
 		if row.NotificationType != outbox.NotificationTypeEpisodePublishFailed {
 			t.Fatalf("type = %q, want %s", row.NotificationType, outbox.NotificationTypeEpisodePublishFailed)
 		}
@@ -532,14 +535,17 @@ func TestPublishFinalFailureNotifiesEachAdminOnce(t *testing.T) {
 			t.Fatalf("payload = %+v", payload)
 		}
 	}
-	if _, ok := gotAdmins[env.admin.ID]; !ok {
+	if _, ok := got[env.admin.ID]; !ok {
 		t.Fatal("missing notification for tenant admin")
 	}
-	if _, ok := gotAdmins[editor.ID]; !ok {
+	if _, ok := got[editor.ID]; !ok {
 		t.Fatal("missing notification for tenant editor")
 	}
+	if _, ok := got[auditor.ID]; !ok {
+		t.Fatal("missing notification for tenant auditor")
+	}
 
-	assertNotificationCounts(t, pg, notificationCounts{platform: 2, tenant: 2})
+	assertNotificationCounts(t, pg, notificationCounts{platform: 2, tenant: 3})
 }
 
 func TestPublishFinalFailureOnASecondPassLogsNoInsertError(t *testing.T) {
@@ -688,6 +694,20 @@ func (env publishTestEnv) followEpisode(t *testing.T, userID, episodeID uuid.UUI
 func (env publishTestEnv) seedReader(t *testing.T, publicID, email, name string) testutil.TenantUser {
 	t.Helper()
 	return env.pg.SeedEndUser(t, env.tenant.ID, publicID, email, name)
+}
+
+// seedStaffOfEveryStatus adds an editor and an auditor to the tenant's admin,
+// and beside them a suspended and an inactive member of staff, neither of whom
+// is notified. It returns the two who are.
+func (env publishTestEnv) seedStaffOfEveryStatus(t *testing.T) (editor, auditor testutil.TenantUser) {
+	t.Helper()
+	editor = env.pg.SeedTenantUser(t, env.tenant.ID, "EDITORFAIL01", "editor@fail.example.com", "Editor", "tenant_editor")
+	auditor = env.pg.SeedTenantUser(t, env.tenant.ID, "AUDITORFAIL1", "auditor@fail.example.com", "Auditor", "tenant_auditor")
+	suspended := env.pg.SeedTenantUser(t, env.tenant.ID, "SUSPENDFAIL1", "suspended@fail.example.com", "Suspended", "tenant_admin")
+	env.pg.SetUserStatus(t, suspended.ID, "suspended")
+	inactive := env.pg.SeedTenantUser(t, env.tenant.ID, "INACTIVFAIL1", "inactive@fail.example.com", "Inactive", "tenant_editor")
+	env.pg.SetUserStatus(t, inactive.ID, "inactive")
+	return editor, auditor
 }
 
 func (env publishTestEnv) readyRow() dbmodels.ListEpisodesReadyToPublishWithTenantInfoAcrossTenantsRow {

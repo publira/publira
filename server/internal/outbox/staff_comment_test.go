@@ -281,7 +281,7 @@ func (s *stubStaffNotificationQuerier) hold() episodeHold[staffNotificationQueri
 	return stubEpisodeHold[staffNotificationQuerier](s, s.episodeDeleted)
 }
 
-func (s *stubStaffNotificationQuerier) ListTenantAdminIDs(_ context.Context, tenantID uuid.UUID) ([]uuid.UUID, error) {
+func (s *stubStaffNotificationQuerier) ListActiveTenantStaffIDs(_ context.Context, tenantID uuid.UUID) ([]uuid.UUID, error) {
 	if s.listErr != nil {
 		return nil, s.listErr
 	}

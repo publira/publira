@@ -2,8 +2,8 @@
 title: 모니터링
 description: /livez와 /readyz로 모든 프로세스를 확인하는 방법, 알림을 걸 만한 로그 줄과 메트릭, OpenTelemetry 메트릭과 트레이스를 켜는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-26
+source_updated: 2026-12-26
 ---
 
 설치 환경은 네 가지 방법으로 상태를 알려 줍니다. 모든 프로세스가 활성 상태 확인과 준비 상태 확인에 응답하고, `publira server`와 `publira worker`는 구조화된 로그를 쓰며, 같은 두 프로세스는 켜면 OpenTelemetry 메트릭을 내보내고, `email-renderer`를 제외한 모든 프로세스는 OpenTelemetry 트레이스를 내보낼 수 있습니다. 이 페이지에서는 각각이 무엇을 보고하는지, 오케스트레이터와 알림 시스템에 어떻게 연결하는지, 무엇에 알림을 걸 만한지 설명합니다. 이를 받는 모니터링 시스템은 직접 선택하며, 이 페이지는 설치 환경이 보내는 것만 다룹니다.
@@ -104,7 +104,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | --- | --- | --- |
 | `outbox event dead` | `publira worker` | 메일, 푸시 알림, 캐시 재검증이 포기되었습니다. 어느 것인지는 `event_type`이 알려 주며, 그 영향과 다시 보내는 방법은 [아웃박스](./10-scheduled-jobs.md#포기된-항목-확인)에서 설명합니다 |
 | `outbox event retry scheduled`의 반복 | `publira worker` | 항목을 보내는 대상(SMTP 서버, `email-renderer`, 웹 앱)이 실패하고 있습니다. 항목은 dead가 되기 전까지 약 4시간 동안 다시 시도됩니다 |
-| `episode publish failed after all retries` | `publira worker` | 예약된 에피소드가 **예약됨** 상태로 남았습니다. [예약 공개](./10-scheduled-jobs.md#예약-공개)에서 설명하듯이 테넌트의 관리자와 모든 운영자에게도 알림이 갑니다 |
+| `episode publish failed after all retries` | `publira worker` | 예약된 에피소드가 **예약됨** 상태로 남았습니다. [예약 공개](./10-scheduled-jobs.md#예약-공개)에서 설명하듯이 테넌트의 모든 스태프와 모든 운영자에게도 알림이 갑니다 |
 | `auditlog: queue is full; dropping entry`, `auditlog: failed to persist; dropping entry` | `publira server` | 테넌트나 플랫폼의 감사 로그 항목을 잃었습니다 |
 | `readiness check failed` | `publira server`, `publira worker` | 이름이 표시된 확인 항목이 실패했습니다. 이유는 `error` 필드에 있습니다 |
 | `opentelemetry error` | `publira server`, `publira worker` | 메트릭이나 트레이스를 내보내지 못했습니다. 대개 수집기에 접근할 수 없기 때문입니다 |

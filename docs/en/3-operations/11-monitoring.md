@@ -2,7 +2,7 @@
 title: Monitoring
 description: Probing every process with /livez and /readyz, the log lines and metrics worth alerting on, and turning on OpenTelemetry metrics and traces.
 published: 2026-10-07
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 An install tells you how it is doing in four ways: every process answers a liveness and a readiness check, `publira server` and `publira worker` write a structured log, the same two export OpenTelemetry metrics once you turn them on, and every process but `email-renderer` can export OpenTelemetry traces. This page says what each of them reports, how to wire them into an orchestrator and an alerting system, and what is worth an alert. Which monitoring system receives them is your choice; the page names only what an install sends.
@@ -103,7 +103,7 @@ An alert on every `ERROR` record of `publira server` and `publira worker` is a r
 | --- | --- | --- |
 | `outbox event dead` | `publira worker` | A mail, a push notification, or a cache revalidation was given up. `event_type` says which; [The outbox](./10-scheduled-jobs.md#seeing-what-was-given-up) says what it costs and how to send it again |
 | `outbox event retry scheduled`, repeated | `publira worker` | Whatever the entries are sent to — the SMTP server, `email-renderer`, a web app — is failing. They are retried for about four hours before they become dead |
-| `episode publish failed after all retries` | `publira worker` | A scheduled episode stayed **Scheduled**. The tenant's administrators and every operator are also notified, as [Scheduled publication](./10-scheduled-jobs.md#scheduled-publication) describes |
+| `episode publish failed after all retries` | `publira worker` | A scheduled episode stayed **Scheduled**. Every member of the tenant's staff and every operator are also notified, as [Scheduled publication](./10-scheduled-jobs.md#scheduled-publication) describes |
 | `auditlog: queue is full; dropping entry`, `auditlog: failed to persist; dropping entry` | `publira server` | An entry of the tenant's or the platform's audit log was lost |
 | `readiness check failed` | `publira server`, `publira worker` | The check it names failed; the `error` field says why |
 | `opentelemetry error` | `publira server`, `publira worker` | Metrics or traces could not be exported, usually because the collector is unreachable |

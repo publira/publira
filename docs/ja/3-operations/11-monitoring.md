@@ -2,8 +2,8 @@
 title: 監視
 description: /livezと/readyzによる各プロセスの監視、アラートを設定すべきログとメトリクス、OpenTelemetryのメトリクスとトレースの有効化を説明します。
 published: 2026-10-29
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-26
+source_updated: 2026-12-26
 ---
 
 Publiraは、次の4つの方法で稼働状況を知らせます。
@@ -113,7 +113,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | --- | --- | --- |
 | `outbox event dead` | `publira worker` | メール、プッシュ通知、キャッシュの再検証のいずれかが断念されました。どれなのかは`event_type`でわかります。影響と送り直す方法は[断念されたエントリーの確認](./10-scheduled-jobs.md#断念されたエントリーの確認)を参照してください |
 | `outbox event retry scheduled`の繰り返し | `publira worker` | エントリーの送信先 (SMTPサーバー、`email-renderer`、Webアプリ) で障害が起きています。エントリーはおよそ4時間再試行されたあと、deadになります |
-| `episode publish failed after all retries` | `publira worker` | 予約したエピソードが**予約済み**のまま残りました。[予約公開](./10-scheduled-jobs.md#予約公開)で説明しているとおり、テナントの管理者とすべてのオペレーターにも通知されます |
+| `episode publish failed after all retries` | `publira worker` | 予約したエピソードが**予約済み**のまま残りました。[予約公開](./10-scheduled-jobs.md#予約公開)で説明しているとおり、テナントのスタッフ全員とすべてのオペレーターにも通知されます |
 | `auditlog: queue is full; dropping entry`、`auditlog: failed to persist; dropping entry` | `publira server` | テナントまたはプラットフォームの監査ログのエントリーが失われました |
 | `readiness check failed` | `publira server`、`publira worker` | 示されたチェックが失敗しました。理由は`error`フィールドでわかります |
 | `opentelemetry error` | `publira server`、`publira worker` | メトリクスまたはトレースをエクスポートできませんでした。多くの場合、コレクターに到達できないことが原因です |

@@ -2,8 +2,8 @@
 title: 監控
 description: 以/livez和/readyz探測每個處理程序、值得設定警示的日誌行與指標，以及開啟OpenTelemetry指標與追蹤。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-26
+source_updated: 2026-12-26
 ---
 
 安裝實例會以四種方式告訴您它的狀況：每個處理程序都會回應存活檢查和就緒檢查，`publira server`和`publira worker`會寫入結構化日誌，這兩者在您開啟後也會匯出OpenTelemetry指標，而除了`email-renderer`以外的每個處理程序都可以匯出OpenTelemetry追蹤。本頁說明它們各自回報什麼、如何將它們接到協調器和警示系統，以及什麼值得設定警示。由哪個監控系統接收它們由您決定；本頁只說明安裝實例會傳送什麼。
@@ -104,7 +104,7 @@ time=2026-10-07T09:41:03.402Z level=ERROR msg="outbox event dead" event_id=0199b
 | --- | --- | --- |
 | `outbox event dead` | `publira worker` | 郵件、推播通知或快取重新驗證已被放棄。`event_type`指出是哪一種；[outbox](./10-scheduled-jobs.md#查看被放棄的項目)說明其代價，以及如何再次傳送 |
 | `outbox event retry scheduled`，重複出現 | `publira worker` | 項目的傳送目的地——SMTP伺服器、`email-renderer`、Web應用程式——正在失敗。它們會在大約四小時內被重試，之後變成dead |
-| `episode publish failed after all retries` | `publira worker` | 預約的章節仍維持**已預約**。租戶的管理員和每位營運人員也會收到通知，如[預約發布](./10-scheduled-jobs.md#預約發布)所述 |
+| `episode publish failed after all retries` | `publira worker` | 預約的章節仍維持**已預約**。租戶的所有工作人員和每位營運人員也會收到通知，如[預約發布](./10-scheduled-jobs.md#預約發布)所述 |
 | `auditlog: queue is full; dropping entry`、`auditlog: failed to persist; dropping entry` | `publira server` | 租戶或平台稽核記錄中的一筆項目遺失了 |
 | `readiness check failed` | `publira server`、`publira worker` | 它所指出的檢查失敗了；`error`欄位說明原因 |
 | `opentelemetry error` | `publira server`、`publira worker` | 無法匯出指標或追蹤，通常是因為無法連線到收集器 |

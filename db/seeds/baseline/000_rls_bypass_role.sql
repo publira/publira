@@ -768,6 +768,9 @@ TO publira_ticker;
 REVOKE SELECT ON platform_users, platform_user_roles FROM publira_ticker;
 GRANT SELECT (id) ON platform_users TO publira_ticker;
 GRANT SELECT (platform_user_id) ON platform_user_roles TO publira_ticker;
+-- The same holds for the staff it reports a publication to: which accounts of a
+-- tenant are active, and nothing of the readers and staff they belong to.
+GRANT SELECT (id, tenant_id, status) ON users TO publira_ticker;
 
 -- Writes: the listing a publish promotes, a series publication dates, or the
 -- fan-out records an announcement on, the window boundary a drop answers for,
