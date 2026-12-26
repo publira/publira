@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -1123,7 +1122,7 @@ func (s *apiServer) GetEpisodeDetail(
 				return nil, authErr
 			}
 			// A gated body stays closed and the view stays anonymous; log for operational tracing.
-			slog.InfoContext(ctx, "episode detail: bearer session rejected, continuing without it",
+			s.logger.InfoContext(ctx, "episode detail: bearer session rejected, continuing without it",
 				"tenant_id", tenant.ID,
 				"episode_public_id", req.PublicId,
 				"code", connect.CodeOf(authErr).String(),

@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log/slog"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -59,7 +58,7 @@ func (s *apiServer) GetSeriesEpisodeAccess(
 			if connect.CodeOf(authErr) != connect.CodeUnauthenticated {
 				return nil, authErr
 			}
-			slog.InfoContext(ctx, "series episode access: bearer session rejected, continuing without it",
+			s.logger.InfoContext(ctx, "series episode access: bearer session rejected, continuing without it",
 				"tenant_id", tenant.ID,
 				"series_id", seriesID.String(),
 				"code", connect.CodeOf(authErr).String(),

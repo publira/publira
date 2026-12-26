@@ -9,9 +9,16 @@ import (
 	"testing"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/trace"
 
+	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/logging"
+	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/readguard"
+	"github.com/publira/publira/server/internal/signin"
+	"github.com/publira/publira/server/internal/storeclients"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 // TestPublicHandlerExposesOnlyPublicRoutes asserts that the handler serves the
@@ -118,6 +125,32 @@ func TestInternalDBErrorLogsTheTraceOfTheRequest(t *testing.T) {
 	})
 	if logged != traceID.String() {
 		t.Errorf("%s = %q, want %s", logging.TraceIDKey, logged, traceID)
+	}
+}
+
+// A bearer session that is refused is answered as a guest, so the log is the
+// only place it shows, and it has to be the log the process was built with.
+func TestNewLogsARejectedBearerSessionOnTheGivenLogger(t *testing.T) {
+	t.Parallel()
+
+	handler := &captureHandler{}
+	api, err := New(nil, nil, nil, nil, nil, slog.New(handler), nil, testutil.TokenManager(), nil, nil, signin.VerifierConfig{}, nil, storeclients.Config{}, nil, nil, readguard.NewDefault(), nil, "")
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	tenant := dbmodels.Tenant{ID: uuid.New()}
+	header := &connect.Header{}
+	header.Set("Authorization", "Bearer not-a-token")
+
+	_, reader, err := api.server.optionalReaderFromSession(withRequestTenant(t.Context(), tenant), &publirattypesv1.TenantContext{TenantId: tenant.ID.String()}, header)
+	if err != nil {
+		t.Fatalf("optionalReaderFromSession: %v", err)
+	}
+	if reader.Valid {
+		t.Errorf("reader = %v, want a guest", reader.UUID)
+	}
+	if len(handler.records) != 1 || handler.records[0].Message != "bearer session rejected, continuing as a guest" {
+		t.Fatalf("logged %v, want the rejected session alone", handler.records)
 	}
 }
 

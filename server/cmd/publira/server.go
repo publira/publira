@@ -327,7 +327,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		}, platformstorage.NewStorage)}
 		// The revalidate client is shared by the two namespaces whose writes
 		// leave a cache entry stale.
-		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, cfg.stores, login, mail, reads, cfg.disposableAllowed, cfg.imageProcessorURL)
+		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, logger, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, cfg.stores, login, mail, reads, cfg.disposableAllowed, cfg.imageProcessorURL)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize public api handler", err)
 		}
@@ -393,7 +393,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 	}
 
 	return assembledServer{
-		handler: serverHandler(cfg.clientIPs, served, pools),
+		handler: serverHandler(cfg.clientIPs, served, pools, logger),
 		drain:   drain,
 		close:   closeImages,
 	}, nil
@@ -413,9 +413,9 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 // of them stopped answering. The client address of every request is determined
 // before any handler runs, so the audit log and the per-client limits never
 // read a context without one.
-func serverHandler(clientIPs *clientip.Resolver, served servedAPIs, pools serverPools) http.Handler {
+func serverHandler(clientIPs *clientip.Resolver, served servedAPIs, pools serverPools, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
-	var checks []health.Option
+	checks := []health.Option{health.WithLogger(logger)}
 	for _, pool := range []struct {
 		name string
 		db   *sql.DB

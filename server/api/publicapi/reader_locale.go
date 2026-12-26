@@ -2,7 +2,6 @@ package publicapi
 
 import (
 	"context"
-	"log/slog"
 	"strings"
 
 	"connectrpc.com/connect/v2"
@@ -90,7 +89,7 @@ func (s *apiServer) recordLastLocale(ctx context.Context, raw string) {
 		CredentialsVersion: claims.CredentialsVersion,
 		SessionID:          uuid.NullUUID{UUID: sessionID, Valid: hasSession},
 	}); err != nil {
-		slog.WarnContext(ctx, "failed to record the reader's last locale",
+		s.logger.WarnContext(ctx, "failed to record the reader's last locale",
 			"tenant_id", tenant.TenantID.String(),
 			"locale", code,
 			"error", err,
