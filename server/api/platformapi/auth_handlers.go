@@ -3,9 +3,7 @@ package platformapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -19,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/loginguard"
 	"github.com/publira/publira/server/internal/mailguard"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
@@ -111,20 +110,9 @@ func (s *platformServer) verifyPlatformSession(
 // first password of an operator CreateOperator just added. The worker looks the
 // address up and issues the link either way.
 func queuePlatformPasswordResetRequest(ctx context.Context, queries dbmodels.Querier, request outbox.PlatformPasswordResetRequestPayload) error {
-	payload, err := json.Marshal(request)
-	if err != nil {
-		return fmt.Errorf("marshal platform password reset request event: %w", err)
-	}
-	requestID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate outbox event id: %w", err)
-	}
-	_, err = queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             requestID,
-		EventType:      outbox.EventTypePlatformPasswordResetRequest,
-		Payload:        payload,
-		IdempotencyKey: outbox.EventTypePlatformPasswordResetRequest + ":" + requestID.String(),
-		AvailableAt:    time.Now().UTC(),
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:    outbox.EventTypePlatformPasswordResetRequest,
+		Payload: request,
 	})
 	return err
 }
@@ -136,65 +124,43 @@ func enqueuePlatformEmailChangeConfirmationEmail(
 	recipientKind string,
 	token string,
 ) error {
-	payload, err := json.Marshal(outbox.PlatformEmailChangeConfirmationEmailPayload{
-		TokenID: tokenID.String(),
-		Token:   token,
-	})
-	if err != nil {
-		return fmt.Errorf("marshal platform email change confirmation email event: %w", err)
-	}
 	// One row per side, so a failure to deliver to one address is retried on its
 	// own rather than resending the other.
-	return insertPlatformOutboxEvent(ctx, queries, outbox.EventTypePlatformEmailChangeConfirmationEmail, payload,
-		"platform_email_change_confirmation_email:"+tokenID.String()+":"+recipientKind)
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type: outbox.EventTypePlatformEmailChangeConfirmationEmail,
+		Payload: outbox.PlatformEmailChangeConfirmationEmailPayload{
+			TokenID: tokenID.String(),
+			Token:   token,
+		},
+		IdempotencyKey: "platform_email_change_confirmation_email:" + tokenID.String() + ":" + recipientKind,
+	})
+	return err
 }
 
 func enqueuePlatformEmailChangedNoticeEmail(ctx context.Context, queries dbmodels.Querier, tokenID uuid.UUID) error {
-	payload, err := json.Marshal(outbox.PlatformEmailChangedNoticeEmailPayload{TokenID: tokenID.String()})
-	if err != nil {
-		return fmt.Errorf("marshal platform email changed notice email event: %w", err)
-	}
-	return insertPlatformOutboxEvent(ctx, queries, outbox.EventTypePlatformEmailChangedNoticeEmail, payload,
-		outbox.PlatformEmailChangedNoticeEmailIdempotencyKey(tokenID))
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:           outbox.EventTypePlatformEmailChangedNoticeEmail,
+		Payload:        outbox.PlatformEmailChangedNoticeEmailPayload{TokenID: tokenID.String()},
+		IdempotencyKey: outbox.PlatformEmailChangedNoticeEmailIdempotencyKey(tokenID),
+	})
+	return err
 }
 
 func enqueuePlatformPasswordChangedNoticeEmail(ctx context.Context, queries dbmodels.Querier, platformUserID uuid.UUID, credentialsVersion int32) error {
-	payload, err := json.Marshal(outbox.PlatformPasswordChangedNoticeEmailPayload{PlatformUserID: platformUserID.String()})
-	if err != nil {
-		return fmt.Errorf("marshal platform password changed notice email event: %w", err)
-	}
-	return insertPlatformOutboxEvent(ctx, queries, outbox.EventTypePlatformPasswordChangedNoticeEmail, payload,
-		outbox.PlatformPasswordChangedNoticeEmailIdempotencyKey(platformUserID, credentialsVersion))
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:           outbox.EventTypePlatformPasswordChangedNoticeEmail,
+		Payload:        outbox.PlatformPasswordChangedNoticeEmailPayload{PlatformUserID: platformUserID.String()},
+		IdempotencyKey: outbox.PlatformPasswordChangedNoticeEmailIdempotencyKey(platformUserID, credentialsVersion),
+	})
+	return err
 }
 
 func enqueuePlatformOperatorRoleGrantedEmail(ctx context.Context, queries *dbmodels.Queries, platformUserID, roleID uuid.UUID) error {
-	payload, err := json.Marshal(outbox.PlatformOperatorRoleGrantedEmailPayload{PlatformUserID: platformUserID.String()})
-	if err != nil {
-		return fmt.Errorf("marshal platform operator role granted email event: %w", err)
-	}
-	return insertPlatformOutboxEvent(ctx, queries, outbox.EventTypePlatformOperatorRoleGrantedEmail, payload,
-		outbox.EventTypePlatformOperatorRoleGrantedEmail+":"+roleID.String())
-}
-
-func insertPlatformOutboxEvent(
-	ctx context.Context,
-	queries dbmodels.Querier,
-	eventType string,
-	payload []byte,
-	idempotencyKey string,
-) error {
-	_, err := queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             uuid.Must(uuid.NewV7()),
-		EventType:      eventType,
-		Payload:        payload,
-		IdempotencyKey: idempotencyKey,
-		AvailableAt:    time.Now().UTC(),
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:           outbox.EventTypePlatformOperatorRoleGrantedEmail,
+		Payload:        outbox.PlatformOperatorRoleGrantedEmailPayload{PlatformUserID: platformUserID.String()},
+		IdempotencyKey: outbox.EventTypePlatformOperatorRoleGrantedEmail + ":" + roleID.String(),
 	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
 	return err
 }
 

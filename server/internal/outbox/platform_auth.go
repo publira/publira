@@ -116,23 +116,15 @@ type PlatformMfaChangedNoticeEmailPayload struct {
 	ChangedAt      string `json:"changed_at"`
 }
 
-// PlatformMfaChangedNoticeEmailEvent is the payload and the idempotency key of
-// the notice that change was made to platformUserID's second factor at
-// changedAt, keyed as AdminMfaChangedNoticeEmailEvent keys a tenant one.
-func PlatformMfaChangedNoticeEmailEvent(platformUserID uuid.UUID, change mfaflow.Change, changedAt time.Time) ([]byte, string, error) {
-	payload, err := json.Marshal(PlatformMfaChangedNoticeEmailPayload{
+// NewPlatformMfaChangedNoticeEmailPayload is the notice that change was made to
+// platformUserID's second factor at changedAt, queued as
+// [NewAdminMfaChangedNoticeEmailPayload]'s is.
+func NewPlatformMfaChangedNoticeEmailPayload(platformUserID uuid.UUID, change mfaflow.Change, changedAt time.Time) PlatformMfaChangedNoticeEmailPayload {
+	return PlatformMfaChangedNoticeEmailPayload{
 		PlatformUserID: platformUserID.String(),
 		Change:         string(change),
 		ChangedAt:      changedAt.UTC().Format(time.RFC3339Nano),
-	})
-	if err != nil {
-		return nil, "", fmt.Errorf("marshal %s payload: %w", EventTypePlatformMfaChangedNoticeEmail, err)
 	}
-	key, err := uuid.NewV7()
-	if err != nil {
-		return nil, "", fmt.Errorf("generate %s key: %w", EventTypePlatformMfaChangedNoticeEmail, err)
-	}
-	return payload, EventTypePlatformMfaChangedNoticeEmail + ":" + key.String(), nil
 }
 
 // NewPlatformPasswordResetEmailHandler sends the platform operator's password

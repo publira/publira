@@ -3,7 +3,6 @@ package adminapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/contactreference"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -699,15 +699,15 @@ func (s *adminServer) storeContactMessageReply(
 	}); err != nil {
 		return s.internalDBError(ctx, "failed to store the contact message answer", err, "tenant_id", tenant.ID.String(), "contact_message_id", messageID.String())
 	}
-	payload, err := json.Marshal(outbox.ContactMessageReplyEmailPayload{
-		TenantID: tenant.ID.String(),
-		EntryID:  entryID.String(),
-	})
-	if err != nil {
-		return s.internalError(ctx, "failed to marshal the contact message reply email event", err)
-	}
-	if err := insertAdminOutboxEvent(ctx, txq, tenant.ID, outbox.EventTypeContactMessageReplyEmail, payload,
-		outbox.ContactMessageReplyEmailIdempotencyKey(entryID)); err != nil {
+	if _, err := outboxevent.Queue(ctx, txq, outboxevent.Event{
+		Type:     outbox.EventTypeContactMessageReplyEmail,
+		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
+		Payload: outbox.ContactMessageReplyEmailPayload{
+			TenantID: tenant.ID.String(),
+			EntryID:  entryID.String(),
+		},
+		IdempotencyKey: outbox.ContactMessageReplyEmailIdempotencyKey(entryID),
+	}); err != nil {
 		return s.internalDBError(ctx, "failed to queue the contact message reply email", err, "tenant_id", tenant.ID.String(), "contact_message_id", messageID.String())
 	}
 	// The entry names the message and not what was said: the answer is kept

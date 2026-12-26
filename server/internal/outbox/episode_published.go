@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // EventTypeEpisodePublishedNotification tells the readers following an episode
@@ -86,7 +87,7 @@ type EpisodeFollowerQuerier interface {
 	ListEpisodeFollowerIDs(ctx context.Context, arg dbmodels.ListEpisodeFollowerIDsParams) ([]uuid.UUID, error)
 	ListEpisodeCreatorFollowerIDs(ctx context.Context, arg dbmodels.ListEpisodeCreatorFollowerIDsParams) ([]uuid.UUID, error)
 	CreateNotificationsForRecipients(ctx context.Context, arg dbmodels.CreateNotificationsForRecipientsParams) error
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
+	outboxevent.Inserter
 }
 
 // NotifyEpisodeFollowers writes one notification per reader who asked to hear
@@ -298,7 +299,7 @@ func (f episodeFollowerFiler) finish(ctx context.Context, q EpisodeFollowerQueri
 // [QueueSeriesPublicationAnnouncements] runs.
 type SeriesPublicationQuerier interface {
 	RedateEpisodesForSeriesPublication(ctx context.Context, arg dbmodels.RedateEpisodesForSeriesPublicationParams) ([]dbmodels.RedateEpisodesForSeriesPublicationRow, error)
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
+	outboxevent.Inserter
 	ClearEpisodeAnnouncementsOwed(ctx context.Context, arg dbmodels.ClearEpisodeAnnouncementsOwedParams) error
 }
 
@@ -325,26 +326,15 @@ func QueueSeriesPublicationAnnouncements(ctx context.Context, q SeriesPublicatio
 		return 0, fmt.Errorf("redate episodes for series publication: %w", err)
 	}
 	for _, episode := range episodes {
-		payload, err := json.Marshal(EpisodePublishedNotificationPayload{
-			TenantID:  tenantID.String(),
-			EpisodeID: episode.EpisodeID.String(),
-		})
-		if err != nil {
-			return 0, fmt.Errorf("encode episode published notification payload: %w", err)
-		}
-		eventID, err := uuid.NewV7()
-		if err != nil {
-			return 0, fmt.Errorf("allocate outbox event id: %w", err)
-		}
-		_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-			ID:             eventID,
-			TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-			EventType:      EventTypeEpisodePublishedNotification,
-			Payload:        payload,
+		if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+			Type:     EventTypeEpisodePublishedNotification,
+			TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+			Payload: EpisodePublishedNotificationPayload{
+				TenantID:  tenantID.String(),
+				EpisodeID: episode.EpisodeID.String(),
+			},
 			IdempotencyKey: SeriesPublicationIdempotencyKey(episode.EpisodeID, episode.SeriesPublishedAt),
-			AvailableAt:    time.Now().UTC(),
-		})
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		}); err != nil {
 			return 0, fmt.Errorf("queue announcement of episode %s: %w", episode.EpisodeID, err)
 		}
 	}
@@ -383,32 +373,20 @@ func notificationAvailability(surfaces []string) string {
 // key is the notification's own identity, so a re-run over the same episode
 // finds the row already there and pushes nothing a second time.
 func enqueueEpisodePublishedPush(ctx context.Context, q EpisodeFollowerQuerier, publication EpisodePublication, subjectKey string) error {
-	payload, err := json.Marshal(MemberPushNotificationPayload{
-		TenantID:         publication.TenantID.String(),
-		NotificationType: NotificationTypeEpisodePublished,
-		SubjectKey:       subjectKey,
-		SeriesID:         publication.SeriesPublicID,
-		SeriesTitle:      publication.SeriesTitle,
-		EpisodeID:        publication.EpisodePublicID,
-		EpisodeTitle:     publication.EpisodeTitle,
-	})
-	if err != nil {
-		return fmt.Errorf("encode member push payload: %w", err)
-	}
-
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("allocate outbox event id: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: publication.TenantID, Valid: true},
-		EventType:      EventTypeMemberPushNotification,
-		Payload:        payload,
+	if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:     EventTypeMemberPushNotification,
+		TenantID: uuid.NullUUID{UUID: publication.TenantID, Valid: true},
+		Payload: MemberPushNotificationPayload{
+			TenantID:         publication.TenantID.String(),
+			NotificationType: NotificationTypeEpisodePublished,
+			SubjectKey:       subjectKey,
+			SeriesID:         publication.SeriesPublicID,
+			SeriesTitle:      publication.SeriesTitle,
+			EpisodeID:        publication.EpisodePublicID,
+			EpisodeTitle:     publication.EpisodeTitle,
+		},
 		IdempotencyKey: fmt.Sprintf("push:%s:%s", NotificationTypeEpisodePublished, subjectKey),
-		AvailableAt:    time.Now().UTC(),
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	}); err != nil {
 		return fmt.Errorf("insert member push outbox event: %w", err)
 	}
 	return nil

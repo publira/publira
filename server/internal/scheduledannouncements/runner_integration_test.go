@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -25,7 +26,7 @@ type stubRecorder struct {
 	drops []recordedDrop
 }
 
-func (s *stubRecorder) Record(_ context.Context, _ revalidate.OutboxQuerier, tenantID uuid.UUID, tags []string) (revalidate.Owed, error) {
+func (s *stubRecorder) Record(_ context.Context, _ outboxevent.Inserter, tenantID uuid.UUID, tags []string) (revalidate.Owed, error) {
 	s.drops = append(s.drops, recordedDrop{tenantID: tenantID, tags: tags})
 	return revalidate.Owed{}, nil
 }

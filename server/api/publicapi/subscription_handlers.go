@@ -19,6 +19,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
@@ -881,17 +882,17 @@ func queueSubscriptionEndedEmail(ctx context.Context, queries *dbmodels.Queries,
 		endedAt = time.Now()
 	}
 	endedAt = endedAt.UTC()
-	payload, err := json.Marshal(outbox.SubscriptionEndedPayload{
-		TenantID:       tenantID.String(),
-		SubscriptionID: subscription.ID.String(),
-		PlanID:         subscription.PlanID.String(),
-		EndedAt:        endedAt,
-	})
-	if err != nil {
-		return fmt.Errorf("marshal %s event: %w", outbox.EventTypeSubscriptionEnded, err)
-	}
-	if err := insertPublicOutboxEvent(ctx, queries, tenantID, outbox.EventTypeSubscriptionEnded, payload,
-		outbox.SubscriptionEndedIdempotencyKey(subscription.ID, endedAt)); err != nil {
+	if _, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeSubscriptionEnded,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.SubscriptionEndedPayload{
+			TenantID:       tenantID.String(),
+			SubscriptionID: subscription.ID.String(),
+			PlanID:         subscription.PlanID.String(),
+			EndedAt:        endedAt,
+		},
+		IdempotencyKey: outbox.SubscriptionEndedIdempotencyKey(subscription.ID, endedAt),
+	}); err != nil {
 		return fmt.Errorf("enqueue %s: %w", outbox.EventTypeSubscriptionEnded, err)
 	}
 	return nil
@@ -1002,14 +1003,15 @@ func queueSubscriptionPaymentEmail(ctx context.Context, queries *dbmodels.Querie
 		eventType = outbox.EventTypeSubscriptionStarted
 		idempotencyKey = outbox.SubscriptionStartedIdempotencyKey(subscriptionID)
 	}
-	payload, err := json.Marshal(outbox.SubscriptionPaymentEmailPayload{
-		TenantID:              tenantID.String(),
-		SubscriptionPaymentID: paymentID.String(),
-	})
-	if err != nil {
-		return fmt.Errorf("marshal %s event: %w", eventType, err)
-	}
-	if err := insertPublicOutboxEvent(ctx, queries, tenantID, eventType, payload, idempotencyKey); err != nil {
+	if _, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     eventType,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.SubscriptionPaymentEmailPayload{
+			TenantID:              tenantID.String(),
+			SubscriptionPaymentID: paymentID.String(),
+		},
+		IdempotencyKey: idempotencyKey,
+	}); err != nil {
 		return fmt.Errorf("enqueue %s: %w", eventType, err)
 	}
 	return nil
@@ -1049,12 +1051,12 @@ func (s *apiServer) recordSubscriptionPaymentFailure(
 				nextAttempt := event.NextAttempt.UTC()
 				payload.NextAttempt = &nextAttempt
 			}
-			encoded, err := json.Marshal(payload)
-			if err != nil {
-				return s.internalError(ctx, "failed to encode the mail of a failed subscription payment", err, "tenant_id", tenantID.String(), "event_id", event.ID)
-			}
-			if err := insertPublicOutboxEvent(ctx, queries, tenantID, outbox.EventTypeSubscriptionPaymentFailed, encoded,
-				outbox.SubscriptionPaymentFailedIdempotencyKey(tenantID, event.ID)); err != nil {
+			if _, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+				Type:           outbox.EventTypeSubscriptionPaymentFailed,
+				TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
+				Payload:        payload,
+				IdempotencyKey: outbox.SubscriptionPaymentFailedIdempotencyKey(tenantID, event.ID),
+			}); err != nil {
 				return s.internalError(ctx, "failed to queue the mail of a failed subscription payment", err,
 					"tenant_id", tenantID.String(), "event_id", event.ID, "invoice_id", event.InvoiceID, "subscription_id", subscription.ID.String())
 			}

@@ -9,8 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // The admin and platform consoles' password reset forms, which answer a
@@ -134,14 +137,16 @@ func processPlatformPasswordReset(ctx context.Context, db *sql.DB, event dbmodel
 	}); err != nil {
 		return "", fmt.Errorf("create platform password reset token: %w", err)
 	}
-	queued, err := queueEvent(ctx, queries, event.TenantID, EventTypePlatformPasswordResetEmail,
-		PlatformPasswordResetEmailPayload{TokenID: event.ID.String(), Token: token, Purpose: purpose},
-		EventTypePlatformPasswordResetEmail+":"+event.ID.String(),
-	)
+	queued, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:           EventTypePlatformPasswordResetEmail,
+		TenantID:       event.TenantID,
+		Payload:        PlatformPasswordResetEmailPayload{TokenID: event.ID.String(), Token: token, Purpose: purpose},
+		IdempotencyKey: EventTypePlatformPasswordResetEmail + ":" + event.ID.String(),
+	})
 	if err != nil {
 		return "", err
 	}
-	if !queued {
+	if queued == uuid.Nil {
 		return "already_processed", nil
 	}
 	if err := tx.Commit(); err != nil {

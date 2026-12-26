@@ -3,7 +3,6 @@ package adminapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -23,6 +22,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/episodeimages"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -868,14 +868,15 @@ func recordEpisodePublication(txCtx context.Context, q Querier, tenantID, series
 	}); err != nil {
 		return fmt.Errorf("record the announcement the episode owes: %w", err)
 	}
-	payload, err := json.Marshal(outbox.EpisodePublishedNotificationPayload{
-		TenantID:  tenantID.String(),
-		EpisodeID: episodeID.String(),
-	})
-	if err != nil {
-		return fmt.Errorf("encode episode published notification payload: %w", err)
-	}
-	if err := insertAdminOutboxEvent(txCtx, q, tenantID, outbox.EventTypeEpisodePublishedNotification, payload, outbox.EpisodePublishedIdempotencyKey(episodeID)); err != nil {
+	if _, err := outboxevent.Queue(txCtx, q, outboxevent.Event{
+		Type:     outbox.EventTypeEpisodePublishedNotification,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.EpisodePublishedNotificationPayload{
+			TenantID:  tenantID.String(),
+			EpisodeID: episodeID.String(),
+		},
+		IdempotencyKey: outbox.EpisodePublishedIdempotencyKey(episodeID),
+	}); err != nil {
 		return fmt.Errorf("queue episode published notification: %w", err)
 	}
 	if err := catalogindex.Queue(txCtx, q, tenantID, catalogindex.SeriesRef(seriesID)); err != nil {

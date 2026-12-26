@@ -11,6 +11,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/googleplay"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/paymentsettings"
 )
 
@@ -35,12 +36,18 @@ type GooglePlaySubscriptionAcknowledgePayload struct {
 // keyed by the token as well as the row: a change of plan moves the row to a
 // purchase of its own, which needs an acknowledgement of its own.
 func QueueGooglePlaySubscriptionAcknowledgement(ctx context.Context, queries dbmodels.Querier, tenantID, subscriptionID uuid.UUID, productID, token string) error {
-	return insertTenantEvent(ctx, queries, tenantID, EventTypeGooglePlaySubscriptionAcknowledge, GooglePlaySubscriptionAcknowledgePayload{
-		TenantID:       tenantID.String(),
-		SubscriptionID: subscriptionID.String(),
-		ProductID:      productID,
-		PurchaseToken:  token,
-	}, EventTypeGooglePlaySubscriptionAcknowledge+":"+tenantID.String()+":"+subscriptionID.String()+":"+token)
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypeGooglePlaySubscriptionAcknowledge,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: GooglePlaySubscriptionAcknowledgePayload{
+			TenantID:       tenantID.String(),
+			SubscriptionID: subscriptionID.String(),
+			ProductID:      productID,
+			PurchaseToken:  token,
+		},
+		IdempotencyKey: EventTypeGooglePlaySubscriptionAcknowledge + ":" + tenantID.String() + ":" + subscriptionID.String() + ":" + token,
+	})
+	return err
 }
 
 // NewGooglePlaySubscriptionAcknowledgeHandler acknowledges the subscription an

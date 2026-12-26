@@ -17,6 +17,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/emailaddress"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/publicid"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
@@ -173,10 +174,12 @@ func processReaderSignup(ctx context.Context, db *sql.DB, event dbmodels.OutboxE
 		// months later has to hear about it too. It goes to the address the
 		// sign-up typed, which reaches the inbox the account already holds, so
 		// the answer to the sign-up stays the one a free address gets.
-		if _, err := queueTenantEvent(ctx, queries, signup.tenantID, EventTypeReaderSignupAttemptNoticeEmail,
-			ReaderSignupAttemptNoticeEmailPayload{TenantID: signup.tenantID.String(), UserID: existing.ID.String(), Email: signup.email},
-			EventTypeReaderSignupAttemptNoticeEmail+":"+event.ID.String(),
-		); err != nil {
+		if _, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+			Type:           EventTypeReaderSignupAttemptNoticeEmail,
+			TenantID:       uuid.NullUUID{UUID: signup.tenantID, Valid: true},
+			Payload:        ReaderSignupAttemptNoticeEmailPayload{TenantID: signup.tenantID.String(), UserID: existing.ID.String(), Email: signup.email},
+			IdempotencyKey: EventTypeReaderSignupAttemptNoticeEmail + ":" + event.ID.String(),
+		}); err != nil {
 			return "", err
 		}
 		if err := tx.Commit(); err != nil {
@@ -318,11 +321,16 @@ func processUserPasswordReset(
 	}); err != nil {
 		return "", fmt.Errorf("create password reset token: %w", err)
 	}
-	queued, err := queueTenantEvent(ctx, queries, tenantID, mailEventType, mailPayload(token), mailEventType+":"+event.ID.String())
+	queued, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:           mailEventType,
+		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload:        mailPayload(token),
+		IdempotencyKey: mailEventType + ":" + event.ID.String(),
+	})
 	if err != nil {
 		return "", err
 	}
-	if !queued {
+	if queued == uuid.Nil {
 		return "already_processed", nil
 	}
 	if err := tx.Commit(); err != nil {
@@ -453,10 +461,13 @@ func issueReaderEmailVerification(
 	}); err != nil {
 		return false, fmt.Errorf("create email verification token: %w", err)
 	}
-	return queueTenantEvent(ctx, queries, tenantID, EventTypeReaderEmailVerificationEmail,
-		ReaderEmailVerificationEmailPayload{TenantID: tenantID.String(), TokenID: tokenID.String(), Token: token},
-		EventTypeReaderEmailVerificationEmail+":"+tokenID.String(),
-	)
+	queued, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:           EventTypeReaderEmailVerificationEmail,
+		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload:        ReaderEmailVerificationEmailPayload{TenantID: tenantID.String(), TokenID: tokenID.String(), Token: token},
+		IdempotencyKey: EventTypeReaderEmailVerificationEmail + ":" + tokenID.String(),
+	})
+	return queued != uuid.Nil, err
 }
 
 func newAuthToken() (string, error) {
@@ -465,54 +476,6 @@ func newAuthToken() (string, error) {
 		return "", fmt.Errorf("generate reader auth token: %w", err)
 	}
 	return hex.EncodeToString(raw), nil
-}
-
-// queueTenantEvent inserts an outbox event for a tenant and reports whether it
-// was queued; an event with the same key already queued leaves it false.
-func queueTenantEvent(
-	ctx context.Context,
-	queries *dbmodels.Queries,
-	tenantID uuid.UUID,
-	eventType string,
-	payload any,
-	idempotencyKey string,
-) (bool, error) {
-	return queueEvent(ctx, queries, uuid.NullUUID{UUID: tenantID, Valid: true}, eventType, payload, idempotencyKey)
-}
-
-// queueEvent is queueTenantEvent for an event that may belong to no tenant, as
-// the platform console's own mail does.
-func queueEvent(
-	ctx context.Context,
-	queries *dbmodels.Queries,
-	tenantID uuid.NullUUID,
-	eventType string,
-	payload any,
-	idempotencyKey string,
-) (bool, error) {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return false, fmt.Errorf("marshal %s event: %w", eventType, err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return false, fmt.Errorf("generate outbox event id: %w", err)
-	}
-	_, err = queries.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       tenantID,
-		EventType:      eventType,
-		Payload:        body,
-		IdempotencyKey: idempotencyKey,
-		AvailableAt:    time.Now().UTC(),
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, fmt.Errorf("queue %s event: %w", eventType, err)
-	}
-	return true, nil
 }
 
 // logAuthRequest records which case a request turned out to be. The form

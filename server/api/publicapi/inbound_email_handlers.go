@@ -3,7 +3,6 @@ package publicapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -18,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/inboundemail"
 	"github.com/publira/publira/server/internal/inboundprovider"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/ratelimit"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
@@ -381,18 +381,16 @@ func (s *apiServer) storeReaderEntry(ctx context.Context, params dbmodels.Create
 		return false, fmt.Errorf("reopen contact message: %w", err)
 	}
 	if reopened {
-		payload, err := json.Marshal(outbox.ContactMessageStaffEmailPayload{
-			TenantID:  params.TenantID.String(),
-			MessageID: params.ContactMessageID.String(),
-			EntryID:   entry.ID.String(),
-		})
-		if err != nil {
-			return false, fmt.Errorf("marshal contact message staff email event: %w", err)
-		}
-		if err := insertPublicOutboxEvent(
-			ctx, txq, params.TenantID, outbox.EventTypeContactMessageStaffEmail, payload,
-			outbox.ContactMessageReplyStaffEmailIdempotencyKey(entry.ID),
-		); err != nil {
+		if _, err := outboxevent.Queue(ctx, txq, outboxevent.Event{
+			Type:     outbox.EventTypeContactMessageStaffEmail,
+			TenantID: uuid.NullUUID{UUID: params.TenantID, Valid: true},
+			Payload: outbox.ContactMessageStaffEmailPayload{
+				TenantID:  params.TenantID.String(),
+				MessageID: params.ContactMessageID.String(),
+				EntryID:   entry.ID.String(),
+			},
+			IdempotencyKey: outbox.ContactMessageReplyStaffEmailIdempotencyKey(entry.ID),
+		}); err != nil {
 			return false, err
 		}
 	}

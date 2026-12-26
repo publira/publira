@@ -5,7 +5,6 @@ import (
 	crand "crypto/rand"
 	"database/sql"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailaddress"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/pagination"
 )
 
@@ -363,27 +363,15 @@ func newToken() (string, error) {
 }
 
 func enqueueMail(ctx context.Context, q *dbmodels.Queries, tenantID uuid.UUID, invitation dbmodels.TenantAdminInvitation, token string) error {
-	payload, err := json.Marshal(outbox.TenantAdminInvitationPayload{
-		TenantID:     tenantID.String(),
-		InvitationID: invitation.ID.String(),
-		Token:        token,
-	})
-	if err != nil {
-		return fmt.Errorf("marshal tenant admin invitation email event: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             uuid.Must(uuid.NewV7()),
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      outbox.EventTypeTenantAdminInvitationEmail,
-		Payload:        payload,
+	_, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:     outbox.EventTypeTenantAdminInvitationEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.TenantAdminInvitationPayload{
+			TenantID:     tenantID.String(),
+			InvitationID: invitation.ID.String(),
+			Token:        token,
+		},
 		IdempotencyKey: fmt.Sprintf("tenant_admin_invitation_email:%s:%s", invitation.ID, auth.HashToken(token)),
-		AvailableAt:    time.Now().UTC(),
 	})
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("enqueue tenant admin invitation email: %w", err)
-	}
-	return nil
+	return err
 }

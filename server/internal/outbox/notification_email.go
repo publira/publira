@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/mailevent"
 	"github.com/publira/publira/server/internal/mailrelay"
+	"github.com/publira/publira/server/internal/outboxevent"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
 	"github.com/publira/publira/server/internal/tenantorigin"
 )
@@ -86,43 +87,25 @@ func notificationEmailIdempotencyKey(eventType string, tenantID uuid.UUID, notif
 	return eventType + ":" + tenantID.String() + ":" + notificationType + ":" + subjectKey
 }
 
-// notificationEmailQueuer is the insert [queueNotificationEmail] runs.
-type notificationEmailQueuer interface {
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
-}
-
 // queueNotificationEmail schedules the mail for the notification rows a
 // fan-out wrote, on the querier that wrote them.
-func queueNotificationEmail(ctx context.Context, q notificationEmailQueuer, tenantID uuid.UUID, notificationType, subjectKey string) error {
+func queueNotificationEmail(ctx context.Context, q outboxevent.Inserter, tenantID uuid.UUID, notificationType, subjectKey string) error {
 	return queueNotificationEmailAs(ctx, q, EventTypeNotificationEmail, tenantID, notificationType, subjectKey)
 }
 
 // queueNotificationEmailAs is queueNotificationEmail under eventType, one of
 // the event types the notification email handler drains.
-func queueNotificationEmailAs(ctx context.Context, q notificationEmailQueuer, eventType string, tenantID uuid.UUID, notificationType, subjectKey string) error {
-	payload, err := json.Marshal(NotificationEmailPayload{
-		TenantID:         tenantID.String(),
-		NotificationType: notificationType,
-		SubjectKey:       subjectKey,
-	})
-	if err != nil {
-		return fmt.Errorf("encode notification email payload: %w", err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("allocate outbox event id: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      eventType,
-		Payload:        payload,
+func queueNotificationEmailAs(ctx context.Context, q outboxevent.Inserter, eventType string, tenantID uuid.UUID, notificationType, subjectKey string) error {
+	if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:     eventType,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: NotificationEmailPayload{
+			TenantID:         tenantID.String(),
+			NotificationType: notificationType,
+			SubjectKey:       subjectKey,
+		},
 		IdempotencyKey: notificationEmailIdempotencyKey(eventType, tenantID, notificationType, subjectKey),
-		AvailableAt:    time.Now().UTC(),
-	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	}); err != nil {
 		return fmt.Errorf("queue notification email: %w", err)
 	}
 	return nil

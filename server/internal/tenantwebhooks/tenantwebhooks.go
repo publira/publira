@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // The events an endpoint can subscribe to, as the body's type names them and
@@ -69,7 +70,7 @@ func Subscribable(eventType string) bool {
 type Queries interface {
 	ListTenantWebhookEndpointsForEvent(ctx context.Context, arg dbmodels.ListTenantWebhookEndpointsForEventParams) ([]uuid.UUID, error)
 	InsertWebhookDelivery(ctx context.Context, arg dbmodels.InsertWebhookDeliveryParams) (uuid.UUID, error)
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
+	outboxevent.Inserter
 	GetTenantByID(ctx context.Context, id uuid.UUID) (dbmodels.Tenant, error)
 	GetWebhookPurchase(ctx context.Context, arg dbmodels.GetWebhookPurchaseParams) (dbmodels.GetWebhookPurchaseRow, error)
 	GetWebhookReader(ctx context.Context, arg dbmodels.GetWebhookReaderParams) (dbmodels.GetWebhookReaderRow, error)
@@ -774,24 +775,13 @@ func owe(ctx context.Context, q Queries, tenantID, endpointID uuid.UUID, envelop
 }
 
 func insertOutboxEvent(ctx context.Context, q Queries, tenantID, deliveryID uuid.UUID, idempotencyKey string) error {
-	payload, err := json.Marshal(OutboxPayload{TenantID: tenantID.String(), DeliveryID: deliveryID.String()})
-	if err != nil {
-		return fmt.Errorf("marshal a webhook delivery event: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             uuid.Must(uuid.NewV7()),
+	_, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:           OutboxEventType,
 		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      OutboxEventType,
-		Payload:        payload,
+		Payload:        OutboxPayload{TenantID: tenantID.String(), DeliveryID: deliveryID.String()},
 		IdempotencyKey: idempotencyKey,
-		AvailableAt:    time.Now().UTC(),
 	})
-	// The insert is a no-op for a key already queued, and :one then returns no
-	// rows.
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("queue a webhook delivery: %w", err)
-	}
-	return nil
+	return err
 }
 
 // purchaseData reads the data of a purchase's events and the buyer they name,

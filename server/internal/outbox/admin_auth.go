@@ -90,25 +90,16 @@ type AdminMfaChangedNoticeEmailPayload struct {
 	ChangedAt string `json:"changed_at"`
 }
 
-// AdminMfaChangedNoticeEmailEvent is the payload and the idempotency key of
-// the notice that change was made to userID's second factors at changedAt.
-// Every change is a notice of its own, so the key names the event rather than
-// anything the change is about.
-func AdminMfaChangedNoticeEmailEvent(tenantID, userID uuid.UUID, change mfaflow.Change, changedAt time.Time) ([]byte, string, error) {
-	payload, err := json.Marshal(AdminMfaChangedNoticeEmailPayload{
+// NewAdminMfaChangedNoticeEmailPayload is the notice that change was made to
+// userID's second factors at changedAt. Every change is a notice of its own, so
+// its event is queued without an idempotency key.
+func NewAdminMfaChangedNoticeEmailPayload(tenantID, userID uuid.UUID, change mfaflow.Change, changedAt time.Time) AdminMfaChangedNoticeEmailPayload {
+	return AdminMfaChangedNoticeEmailPayload{
 		TenantID:  tenantID.String(),
 		UserID:    userID.String(),
 		Change:    string(change),
 		ChangedAt: changedAt.UTC().Format(time.RFC3339Nano),
-	})
-	if err != nil {
-		return nil, "", fmt.Errorf("marshal %s payload: %w", EventTypeAdminMfaChangedNoticeEmail, err)
 	}
-	key, err := uuid.NewV7()
-	if err != nil {
-		return nil, "", fmt.Errorf("generate %s key: %w", EventTypeAdminMfaChangedNoticeEmail, err)
-	}
-	return payload, EventTypeAdminMfaChangedNoticeEmail + ":" + key.String(), nil
 }
 
 // NewAdminPasswordResetEmailHandler sends a tenant administrator the link that

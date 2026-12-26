@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/announcementaudience"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // EventTypeAnnouncementNotification puts an announcement the console posted in
@@ -88,12 +88,6 @@ type AnnouncementNotificationPayload struct {
 	AnnouncementID string `json:"announcement_id"`
 }
 
-// AnnouncementEventQuerier is what [QueueAnnouncementNotification] writes
-// through: the querier of the transaction that delivers the announcement.
-type AnnouncementEventQuerier interface {
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
-}
-
 // QueueAnnouncementNotification queues the bell delivery of one announcement,
 // on the querier of the write that delivers it: the console posting it for
 // now, or the deliver-announcements job once its scheduled time has passed.
@@ -106,36 +100,23 @@ type AnnouncementEventQuerier interface {
 // that a worker that would deliver it to everyone never claims it.
 func QueueAnnouncementNotification(
 	ctx context.Context,
-	q AnnouncementEventQuerier,
+	q outboxevent.Inserter,
 	tenantID, announcementID uuid.UUID,
 	targeted bool,
 ) error {
-	payload, err := json.Marshal(AnnouncementNotificationPayload{
-		TenantID:       tenantID.String(),
-		AnnouncementID: announcementID.String(),
-	})
-	if err != nil {
-		return fmt.Errorf("marshal announcement notification event: %w", err)
-	}
 	eventType, key := EventTypeAnnouncementNotification, AnnouncementIdempotencyKey(announcementID)
 	if targeted {
 		eventType, key = EventTypeTargetedAnnouncementNotification, TargetedAnnouncementIdempotencyKey(announcementID)
 	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("allocate outbox event id: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      eventType,
-		Payload:        payload,
+	if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:     eventType,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: AnnouncementNotificationPayload{
+			TenantID:       tenantID.String(),
+			AnnouncementID: announcementID.String(),
+		},
 		IdempotencyKey: key,
-		AvailableAt:    time.Now().UTC(),
-	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	}); err != nil {
 		return fmt.Errorf("queue announcement notification: %w", err)
 	}
 	return nil
@@ -165,7 +146,7 @@ type announcementNotificationQuerier interface {
 	ListAnnouncementRecipients(ctx context.Context, arg dbmodels.ListAnnouncementRecipientsParams) ([]dbmodels.ListAnnouncementRecipientsRow, error)
 	AnnouncementHasNotifications(ctx context.Context, arg dbmodels.AnnouncementHasNotificationsParams) (bool, error)
 	CreateNotificationsForRecipients(ctx context.Context, arg dbmodels.CreateNotificationsForRecipientsParams) error
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
+	outboxevent.Inserter
 	fanOutProgressRecorder
 }
 
@@ -347,28 +328,17 @@ func announcementNotificationHandler(
 // from their own row when it drains the event. The idempotency key is the
 // notification's own identity, so a re-run pushes nothing a second time.
 func enqueueAnnouncementPush(ctx context.Context, q announcementNotificationQuerier, tenantID, announcementID uuid.UUID) error {
-	payload, err := json.Marshal(MemberPushNotificationPayload{
-		TenantID:         tenantID.String(),
-		NotificationType: NotificationTypeAnnouncementPosted,
-		SubjectKey:       AnnouncementSubjectKey(announcementID),
-		AnnouncementID:   announcementID.String(),
-	})
-	if err != nil {
-		return fmt.Errorf("encode announcement push payload: %w", err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("allocate outbox event id: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
-		TenantID:       uuid.NullUUID{UUID: tenantID, Valid: true},
-		EventType:      EventTypeAnnouncementPushNotification,
-		Payload:        payload,
+	if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:     EventTypeAnnouncementPushNotification,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: MemberPushNotificationPayload{
+			TenantID:         tenantID.String(),
+			NotificationType: NotificationTypeAnnouncementPosted,
+			SubjectKey:       AnnouncementSubjectKey(announcementID),
+			AnnouncementID:   announcementID.String(),
+		},
 		IdempotencyKey: AnnouncementPushIdempotencyKey(announcementID),
-		AvailableAt:    time.Now().UTC(),
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	}); err != nil {
 		return fmt.Errorf("insert announcement push outbox event: %w", err)
 	}
 	return nil

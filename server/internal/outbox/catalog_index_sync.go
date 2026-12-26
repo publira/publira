@@ -29,12 +29,6 @@ type CatalogIndexSyncPayload struct {
 	ID   string `json:"id"`
 }
 
-// CatalogIndexSyncIdempotencyKey keys one event. Each write queues its own,
-// because an event already drained for the row says nothing about this write.
-func CatalogIndexSyncIdempotencyKey(eventID uuid.UUID) string {
-	return EventTypeCatalogIndexSync + ":" + eventID.String()
-}
-
 // CatalogIndexer rewrites the search document of one catalog row from the row.
 // platformsearch.Indexer satisfies it, and taking the interface is what lets
 // the packages that queue these events import this one.

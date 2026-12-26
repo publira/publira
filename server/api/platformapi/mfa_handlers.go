@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/mfa"
 	"github.com/publira/publira/server/internal/mfaflow"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirasplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -315,11 +316,11 @@ func (a operatorMfaAccount) LogVerification(ctx context.Context, outcome, reason
 }
 
 func (a operatorMfaAccount) NotifyChange(ctx context.Context, q dbmodels.Querier, change mfaflow.Change) error {
-	payload, key, err := outbox.PlatformMfaChangedNoticeEmailEvent(a.actor.User.ID, change, time.Now())
-	if err != nil {
-		return err
-	}
-	return insertPlatformOutboxEvent(ctx, q, outbox.EventTypePlatformMfaChangedNoticeEmail, payload, key)
+	_, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:    outbox.EventTypePlatformMfaChangedNoticeEmail,
+		Payload: outbox.NewPlatformMfaChangedNoticeEmailPayload(a.actor.User.ID, change, time.Now()),
+	})
+	return err
 }
 
 func (a operatorMfaAccount) InternalError(ctx context.Context, msg string, err error) error {

@@ -2,9 +2,7 @@ package publicapi
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 
 	"connectrpc.com/connect/v2"
@@ -13,6 +11,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 )
@@ -96,15 +95,16 @@ func enqueueReaderSignInMethodChangedNoticeEmail(
 	change, provider string,
 	subject uuid.UUID,
 ) error {
-	payload, err := json.Marshal(outbox.ReaderSignInMethodChangedNoticeEmailPayload{
-		TenantID: tenantID.String(),
-		UserID:   userID.String(),
-		Change:   change,
-		Provider: provider,
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     outbox.EventTypeReaderSignInMethodChangedNoticeEmail,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.ReaderSignInMethodChangedNoticeEmailPayload{
+			TenantID: tenantID.String(),
+			UserID:   userID.String(),
+			Change:   change,
+			Provider: provider,
+		},
+		IdempotencyKey: "reader_sign_in_method_changed_notice_email:" + change + ":" + subject.String(),
 	})
-	if err != nil {
-		return fmt.Errorf("marshal reader sign-in method changed notice email event: %w", err)
-	}
-	return insertPublicOutboxEvent(ctx, queries, tenantID, outbox.EventTypeReaderSignInMethodChangedNoticeEmail, payload,
-		"reader_sign_in_method_changed_notice_email:"+change+":"+subject.String())
+	return err
 }

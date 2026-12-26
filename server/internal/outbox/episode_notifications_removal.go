@@ -7,11 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 )
 
 // EventTypeEpisodeNotificationsRemoval removes the notifications about an
@@ -69,38 +69,19 @@ func EpisodeNotificationsRemovalIdempotencyKey(tenantID uuid.UUID, episodePublic
 	return EventTypeEpisodeNotificationsRemoval + ":" + tenantID.String() + ":" + episodePublicID
 }
 
-// episodeNotificationsRemovalQueuer is the insert
-// [QueueEpisodeNotificationsRemoval] runs.
-type episodeNotificationsRemovalQueuer interface {
-	InsertOutboxEvent(ctx context.Context, arg dbmodels.InsertOutboxEventParams) (dbmodels.OutboxEvent, error)
-}
-
 // QueueEpisodeNotificationsRemoval records, on the querier of the deletion,
 // the event that removes the episode's notifications, so a deletion that rolls
 // back removes nothing.
-func QueueEpisodeNotificationsRemoval(ctx context.Context, q episodeNotificationsRemovalQueuer, r EpisodeNotificationsRemoval) error {
+func QueueEpisodeNotificationsRemoval(ctx context.Context, q outboxevent.Inserter, r EpisodeNotificationsRemoval) error {
 	if err := r.validate(); err != nil {
 		return err
 	}
-	payload, err := json.Marshal(r)
-	if err != nil {
-		return fmt.Errorf("encode episode notifications removal payload: %w", err)
-	}
-	eventID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("allocate outbox event id: %w", err)
-	}
-	_, err = q.InsertOutboxEvent(ctx, dbmodels.InsertOutboxEventParams{
-		ID:             eventID,
+	if _, err := outboxevent.Queue(ctx, q, outboxevent.Event{
+		Type:           EventTypeEpisodeNotificationsRemoval,
 		TenantID:       uuid.NullUUID{UUID: r.TenantID, Valid: true},
-		EventType:      EventTypeEpisodeNotificationsRemoval,
-		Payload:        payload,
+		Payload:        r,
 		IdempotencyKey: EpisodeNotificationsRemovalIdempotencyKey(r.TenantID, r.EpisodePublicID),
-		AvailableAt:    time.Now().UTC(),
-	})
-	// The insert is a no-op when the same key is already queued, and :one then
-	// returns no rows.
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	}); err != nil {
 		return fmt.Errorf("queue episode notifications removal: %w", err)
 	}
 	return nil

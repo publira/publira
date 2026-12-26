@@ -13,6 +13,7 @@ import (
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrenderer"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/paymentprovider"
 )
 
@@ -40,10 +41,16 @@ func PurchaseReceiptIdempotencyKey(purchaseID uuid.UUID) string {
 
 // QueuePurchaseReceipt queues the receipt of the purchase purchaseID names.
 func QueuePurchaseReceipt(ctx context.Context, queries dbmodels.Querier, tenantID, purchaseID uuid.UUID) error {
-	return insertTenantEvent(ctx, queries, tenantID, EventTypePurchaseReceipt, PurchaseReceiptPayload{
-		TenantID:   tenantID.String(),
-		PurchaseID: purchaseID.String(),
-	}, PurchaseReceiptIdempotencyKey(purchaseID))
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypePurchaseReceipt,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: PurchaseReceiptPayload{
+			TenantID:   tenantID.String(),
+			PurchaseID: purchaseID.String(),
+		},
+		IdempotencyKey: PurchaseReceiptIdempotencyKey(purchaseID),
+	})
+	return err
 }
 
 // libraryPath is the storefront page that lists what the reader has bought.

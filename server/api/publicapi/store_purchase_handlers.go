@@ -3,7 +3,6 @@ package publicapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
@@ -759,16 +759,17 @@ func (s *apiServer) recordStorePurchase(ctx context.Context, tenantID, userID uu
 	}
 	// A purchase Google Play has already voided is not one to consume.
 	if transaction.store == storeGooglePlay && !refunded {
-		payload, err := json.Marshal(outbox.GooglePlayPurchaseConsumePayload{
-			TenantID:      tenantID.String(),
-			PurchaseID:    purchase.ID.String(),
-			ProductID:     transaction.productID,
-			PurchaseToken: transaction.transactionID,
-		})
-		if err != nil {
-			return nil, s.internalError(ctx, "failed to encode a google play consume event", err, "tenant_id", tenantID.String())
-		}
-		if err := insertPublicOutboxEvent(ctx, txq, tenantID, outbox.EventTypeGooglePlayPurchaseConsume, payload, fmt.Sprintf("google-play-consume:%s", purchase.ID)); err != nil {
+		if _, err := outboxevent.Queue(ctx, txq, outboxevent.Event{
+			Type:     outbox.EventTypeGooglePlayPurchaseConsume,
+			TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+			Payload: outbox.GooglePlayPurchaseConsumePayload{
+				TenantID:      tenantID.String(),
+				PurchaseID:    purchase.ID.String(),
+				ProductID:     transaction.productID,
+				PurchaseToken: transaction.transactionID,
+			},
+			IdempotencyKey: fmt.Sprintf("google-play-consume:%s", purchase.ID),
+		}); err != nil {
 			return nil, s.internalDBError(ctx, "failed to queue a google play consume event", err, "tenant_id", tenantID.String())
 		}
 	}

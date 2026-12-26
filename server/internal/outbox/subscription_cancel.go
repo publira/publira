@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/secretcrypto"
@@ -45,10 +46,16 @@ type SubscriptionCancelHandlerConfig struct {
 // the provider knows as subscriptionID. Queuing it again while it is queued, or
 // after it was sent, does nothing.
 func QueueSubscriptionCancellation(ctx context.Context, queries dbmodels.Querier, tenantID uuid.UUID, subscriptionID string) error {
-	return insertTenantEvent(ctx, queries, tenantID, EventTypeSubscriptionCancel, SubscriptionCancelPayload{
-		TenantID:       tenantID.String(),
-		SubscriptionID: subscriptionID,
-	}, EventTypeSubscriptionCancel+":"+tenantID.String()+":"+subscriptionID)
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     EventTypeSubscriptionCancel,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: SubscriptionCancelPayload{
+			TenantID:       tenantID.String(),
+			SubscriptionID: subscriptionID,
+		},
+		IdempotencyKey: EventTypeSubscriptionCancel + ":" + tenantID.String() + ":" + subscriptionID,
+	})
+	return err
 }
 
 // QueueSubscriptionCancellationsForUser queues the cancellation of every

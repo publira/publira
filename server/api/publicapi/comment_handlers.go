@@ -3,7 +3,6 @@ package publicapi
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -20,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/contentevents"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
+	"github.com/publira/publira/server/internal/outboxevent"
 	"github.com/publira/publira/server/internal/pagination"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/publicid"
@@ -447,19 +447,20 @@ func enqueueStaffCommentNotification(
 	now time.Time,
 ) error {
 	subjectKey := outbox.StaffCommentSubjectKey(subject.episodePublicID, now)
-	payload, err := json.Marshal(outbox.StaffCommentNotificationPayload{
-		TenantID:     tenantID.String(),
-		SubjectKey:   subjectKey,
-		EpisodeID:    subject.episodePublicID,
-		EpisodeTitle: subject.episodeTitle,
-		SeriesID:     subject.seriesPublicID,
-		SeriesTitle:  subject.seriesTitle,
+	_, err := outboxevent.Queue(ctx, queries, outboxevent.Event{
+		Type:     eventType,
+		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
+		Payload: outbox.StaffCommentNotificationPayload{
+			TenantID:     tenantID.String(),
+			SubjectKey:   subjectKey,
+			EpisodeID:    subject.episodePublicID,
+			EpisodeTitle: subject.episodeTitle,
+			SeriesID:     subject.seriesPublicID,
+			SeriesTitle:  subject.seriesTitle,
+		},
+		IdempotencyKey: outbox.StaffCommentIdempotencyKey(eventType, tenantID, subjectKey),
 	})
-	if err != nil {
-		return fmt.Errorf("marshal staff comment notification event: %w", err)
-	}
-	return insertPublicOutboxEvent(ctx, queries, tenantID, eventType, payload,
-		outbox.StaffCommentIdempotencyKey(eventType, tenantID, subjectKey))
+	return err
 }
 
 // storeComment writes the comment and, in the same transaction, whichever
