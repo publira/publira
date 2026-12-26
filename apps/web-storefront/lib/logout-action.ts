@@ -8,7 +8,7 @@ import { tenantIdSchema } from "./auth-input";
 import { clearPublicSessionCookie } from "./auth-session";
 import { assertSameOrigin } from "./csrf";
 import { localeFormSchema } from "./locale-form";
-import { resolveAccessToken as getSession } from "./session";
+import { resolveAccessToken } from "./session";
 import { tenantLocalePath } from "./tenant-locale-path";
 
 const logoutInputSchema = z.object({
@@ -40,7 +40,7 @@ export const logoutAction = async (
     return;
   }
 
-  const accessToken = await getSession();
+  const accessToken = await resolveAccessToken();
 
   try {
     await logoutPublic(accessToken, parsed.data.tenantId);

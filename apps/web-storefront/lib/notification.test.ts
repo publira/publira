@@ -26,8 +26,8 @@ vi.mock("./api-client", () => ({
       markNotificationAsRead: mockMarkNotificationAsReadApi,
     },
   },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 

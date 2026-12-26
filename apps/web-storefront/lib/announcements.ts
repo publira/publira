@@ -114,7 +114,7 @@ export interface ListMyAnnouncementsOptions {
 /** The list is read signed out as well: a session adds only the read state. */
 const listAnnouncementsRpc = async (
   tenantId: string,
-  sessionId: string,
+  accessToken: string,
   { limit = 20, locale, token = "" }: ListMyAnnouncementsOptions
 ): Promise<Awaited<ReturnType<typeof apiClient.auth.listAnnouncements>>> =>
   await apiClient.auth.listAnnouncements(
@@ -124,8 +124,8 @@ const listAnnouncementsRpc = async (
       token,
       tenant: { tenantId },
     },
-    sessionId
-      ? buildSessionHeaders(sessionId)
+    accessToken
+      ? buildSessionHeaders(accessToken)
       : await buildClientAddressHeaders()
   );
 
@@ -160,7 +160,7 @@ type CachedListMyAnnouncementsResult = ListMyAnnouncementsResult & {
 
 const readAnnouncementList = async (
   tenantId: string,
-  sid: string,
+  accessToken: string,
   options: ListMyAnnouncementsOptions
 ): Promise<CachedListMyAnnouncementsResult> => {
   "use cache: private";
@@ -168,7 +168,7 @@ const readAnnouncementList = async (
   applyOutsideChangeCacheLife();
 
   try {
-    const response = await listAnnouncementsRpc(tenantId, sid, options);
+    const response = await listAnnouncementsRpc(tenantId, accessToken, options);
 
     return {
       announcements: mapAnnouncementItems(response, options.locale),
@@ -191,12 +191,11 @@ const readAnnouncementList = async (
 
 export const listMyAnnouncements = async (
   tenantId: string,
-  sessionId: string | undefined,
   options: ListMyAnnouncementsOptions
 ): Promise<ListMyAnnouncementsResult> => {
   const { unexpected, ...result } = await readAnnouncementList(
     tenantId,
-    await resolveAccessToken(sessionId),
+    await resolveAccessToken(),
     options
   );
 
@@ -274,13 +273,13 @@ const readMyAnnouncement = async (
   tenantId: string,
   announcementId: string,
   locale: Locale,
-  sid: string
+  accessToken: string
 ): Promise<CachedGetMyAnnouncementResult> => {
   "use cache: private";
   cacheTag(announcementsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
-  if (!sid) {
+  if (!accessToken) {
     return { value: null };
   }
 
@@ -291,7 +290,7 @@ const readMyAnnouncement = async (
         locale,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     if (!response.announcement) {
@@ -340,7 +339,7 @@ const readMyAnnouncementFor = async (
   tenantId: string,
   announcementId: string,
   locale: Locale,
-  sessionId?: string
+  accessToken: string
 ): Promise<CachedGetMyAnnouncementResult> => {
   const parsed = announcementInputSchema.safeParse({
     announcementId,
@@ -352,11 +351,11 @@ const readMyAnnouncementFor = async (
     return { value: null };
   }
 
-  return readMyAnnouncement(
+  return await readMyAnnouncement(
     parsed.data.tenantId,
     parsed.data.announcementId,
     locale,
-    await resolveAccessToken(sessionId)
+    accessToken
   );
 };
 
@@ -389,13 +388,13 @@ export const getMyAnnouncement = async (
   tenantId: string,
   announcementId: string,
   locale: Locale,
-  sessionId?: string
+  accessToken: string
 ): Promise<CachedReadResult<MyAnnouncementDetail | null>> => {
   const result = await readMyAnnouncementFor(
     tenantId,
     announcementId,
     locale,
-    sessionId
+    accessToken
   );
 
   if ("value" in result) {
@@ -494,7 +493,12 @@ export const getAnnouncementForReader = async (
     return shared;
   }
 
-  const result = await readMyAnnouncementFor(tenantId, announcementId, locale);
+  const result = await readMyAnnouncementFor(
+    tenantId,
+    announcementId,
+    locale,
+    await resolveAccessToken()
+  );
 
   if ("value" in result) {
     return { ok: true, value: result.value };
@@ -516,14 +520,11 @@ export const markAnnouncementAsRead = async (
   tenantId: string,
   announcementId: string,
   locale: Locale,
-  sessionId?: string
+  accessToken: string
 ): Promise<MarkAnnouncementsResult> => {
-  const [t, sid] = await Promise.all([
-    getMessagesFor(locale),
-    resolveAccessToken(sessionId),
-  ]);
+  const t = await getMessagesFor(locale);
 
-  if (!sid) {
+  if (!accessToken) {
     return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
@@ -533,7 +534,7 @@ export const markAnnouncementAsRead = async (
         announcementId,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };
@@ -558,14 +559,11 @@ export const markAnnouncementAsRead = async (
 export const markAllAnnouncementsAsRead = async (
   tenantId: string,
   locale: Locale,
-  sessionId?: string
+  accessToken: string
 ): Promise<MarkAnnouncementsResult> => {
-  const [t, sid] = await Promise.all([
-    getMessagesFor(locale),
-    resolveAccessToken(sessionId),
-  ]);
+  const t = await getMessagesFor(locale);
 
-  if (!sid) {
+  if (!accessToken) {
     return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
@@ -574,7 +572,7 @@ export const markAllAnnouncementsAsRead = async (
       {
         tenant: { tenantId },
       },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };

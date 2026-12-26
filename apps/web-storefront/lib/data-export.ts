@@ -56,18 +56,17 @@ const toMyDataExport = (dataExport: RawDataExport): MyDataExport | null => {
  * expired, or `null` when there is none.
  */
 export const getMyDataExport = async (
-  tenantId: string,
-  accessToken?: string
+  tenantId: string
 ): Promise<MyDataExport | null> => {
-  const sid = await resolveAccessToken(accessToken);
+  const accessToken = await resolveAccessToken();
 
-  if (!sid) {
+  if (!accessToken) {
     return null;
   }
 
   const response = await apiClient.auth.getMyDataExport(
     { tenant: { tenantId } },
-    buildSessionHeaders(sid)
+    buildSessionHeaders(accessToken)
   );
 
   return response.dataExport ? toMyDataExport(response.dataExport) : null;
@@ -92,14 +91,12 @@ export type DataExportRequestOutcome =
  */
 export const requestMyDataExport = async (
   tenantId: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<DataExportRequestOutcome> => {
-  const sid = await resolveAccessToken(accessToken);
-
   try {
     await apiClient.auth.requestMyDataExport(
       { tenant: { tenantId } },
-      buildSessionHeaders(sid)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };
@@ -134,14 +131,13 @@ export const requestMyDataExport = async (
  */
 export const openMyDataExport = async (
   tenantId: string,
-  accessToken?: string
+  accessToken: string
 ): Promise<ReadableStream<Uint8Array> | null> => {
-  const sid = await resolveAccessToken(accessToken);
   const call = new AbortController();
 
   const response = apiClient.auth.downloadMyDataExport(
     { tenant: { tenantId } },
-    { ...buildSessionHeaders(sid), signal: call.signal }
+    { ...buildSessionHeaders(accessToken), signal: call.signal }
   );
 
   const pieces = response[Symbol.asyncIterator]();

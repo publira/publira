@@ -150,12 +150,12 @@ export const listMyEpisodeReads = async (
 ): Promise<ListEpisodeReadsResult> => {
   const { locale } = input;
 
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       ...emptyEpisodeReadPage,
       message: t("errors.rpc.unauthenticated"),
@@ -173,7 +173,7 @@ export const listMyEpisodeReads = async (
         tenant: { tenantId },
         token: input.token ?? "",
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -209,9 +209,9 @@ export const listMyEpisodesInProgress = async (
   input: Pick<ListEpisodeReadsInput, "locale">
 ): Promise<ListEpisodesInProgressResult> => {
   const { locale } = input;
-  const sessionId = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return { episodes: [], ok: true };
   }
 
@@ -224,7 +224,7 @@ export const listMyEpisodesInProgress = async (
         tenant: { tenantId },
         token: "",
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

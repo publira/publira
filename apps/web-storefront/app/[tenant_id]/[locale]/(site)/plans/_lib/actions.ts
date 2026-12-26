@@ -67,7 +67,7 @@ export const startSubscriptionCheckoutAction = async (
     sellsSubscriptions
   );
 
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   let checkoutURL = "";
   let outcome: "error" | "held" | "unavailable" | null = null;
@@ -75,7 +75,7 @@ export const startSubscriptionCheckoutAction = async (
   try {
     const response = await apiClient.subscription.startSubscriptionCheckout(
       { planId, tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     checkoutURL = response.checkoutUrl.trim();

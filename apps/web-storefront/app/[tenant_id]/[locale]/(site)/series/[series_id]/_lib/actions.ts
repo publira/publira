@@ -82,19 +82,19 @@ const startCheckout = async (
     seriesPublicId,
     tenantId,
   }: SeriesForm & { promotionCode?: string },
-  start: (sessionId: string) => Promise<{ checkoutUrl: string }>
+  start: (accessToken: string) => Promise<{ checkoutUrl: string }>
 ): Promise<never> => {
   // `returnTo` stays locale-less, the shape `sanitizeRedirectPath` stores;
   // only the `redirect()` targets below take a prefix.
   const returnTo = seriesPath(seriesPublicId);
   await requireCheckoutAvailable(locale, returnTo, tenantId);
 
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   let checkoutURL = "";
 
   try {
-    const response = await start(sessionId);
+    const response = await start(accessToken);
     checkoutURL = response.checkoutUrl.trim();
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
@@ -163,7 +163,7 @@ export const startVolumeCheckoutAction = async (
   }
 
   const { promotionCode, provider, tenantId, volumeId } = parsed.data;
-  await startCheckout(parsed.data, (sessionId) =>
+  await startCheckout(parsed.data, (accessToken) =>
     apiClient.purchase.startVolumeCheckout(
       {
         promotionCode,
@@ -173,7 +173,7 @@ export const startVolumeCheckoutAction = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     )
   );
 };
@@ -210,11 +210,11 @@ export const applyVolumePromotionCodeAction = async (
     parsed.data;
 
   const returnTo = seriesPath(seriesPublicId);
-  const sessionId = await requirePublicSession(locale, returnTo, tenantId);
+  const accessToken = await requirePublicSession(locale, returnTo, tenantId);
 
   try {
     return await quoteVolumePromotionCode({
-      sessionId,
+      accessToken,
       tenantId,
       code: promotionCode,
       volumeIds: [...new Set(volumeIds)],
@@ -252,7 +252,7 @@ export const startSeriesRemainderCheckoutAction = async (
   }
 
   const { locale, provider, seriesId, tenantId } = parsed.data;
-  await startCheckout(parsed.data, (sessionId) =>
+  await startCheckout(parsed.data, (accessToken) =>
     apiClient.purchase.startSeriesRemainderCheckout(
       {
         locale,
@@ -262,7 +262,7 @@ export const startSeriesRemainderCheckoutAction = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     )
   );
 };

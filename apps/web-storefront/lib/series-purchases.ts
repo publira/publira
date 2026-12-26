@@ -107,13 +107,13 @@ export const getMySeriesPurchaseState = cache(
     seriesId: string,
     locale: Locale
   ): Promise<SeriesPurchaseStateResult> => {
-    const sessionId = await resolveAccessToken();
+    const accessToken = await resolveAccessToken();
 
     try {
       const response = await apiClient.catalog.getSeriesEpisodeAccess(
         { seriesId, surface: ClientSurface.WEB, tenant: { tenantId } },
-        sessionId
-          ? buildSessionHeaders(sessionId)
+        accessToken
+          ? buildSessionHeaders(accessToken)
           : await buildClientAddressHeaders()
       );
 

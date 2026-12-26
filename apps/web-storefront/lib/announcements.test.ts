@@ -36,8 +36,8 @@ vi.mock("./api-client", () => ({
   },
   buildClientAddressHeaders: () =>
     Promise.resolve({ headers: { "X-Forwarded-For": "203.0.113.7" } }),
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { Authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { Authorization: `Bearer ${accessToken}` },
   }),
 }));
 
@@ -91,7 +91,7 @@ describe("web-storefront announcements", () => {
     });
 
     await expect(
-      listMyAnnouncements("TENANT001", undefined, { locale: "en" })
+      listMyAnnouncements("TENANT001", { locale: "en" })
     ).resolves.toEqual({
       announcements: [
         {
@@ -132,7 +132,7 @@ describe("web-storefront announcements", () => {
       })),
     });
 
-    const result = await listMyAnnouncements("TENANT001", undefined, {
+    const result = await listMyAnnouncements("TENANT001", {
       locale: "en",
     });
 
@@ -151,7 +151,7 @@ describe("web-storefront announcements", () => {
     const { listMyAnnouncements } = await importAnnouncements();
     mockListAnnouncements.mockResolvedValueOnce({ announcements: [] });
 
-    await listMyAnnouncements("TENANT001", undefined, { locale: "en" });
+    await listMyAnnouncements("TENANT001", { locale: "en" });
 
     expect(mockListAnnouncements).toHaveBeenCalledWith(
       { limit: 20, locale: "en", tenant: { tenantId: "TENANT001" }, token: "" },
@@ -165,7 +165,7 @@ describe("web-storefront announcements", () => {
     mockListAnnouncements.mockResolvedValueOnce({ announcements: [rawItem] });
 
     await expect(
-      listMyAnnouncements("TENANT001", undefined, { locale: "en" })
+      listMyAnnouncements("TENANT001", { locale: "en" })
     ).resolves.toMatchObject({ announcements: [{ id: rawItem.id }], ok: true });
     expect(mockListAnnouncements).toHaveBeenCalledWith(expect.anything(), {
       headers: { "X-Forwarded-For": "203.0.113.7" },
@@ -176,7 +176,7 @@ describe("web-storefront announcements", () => {
     const { listMyAnnouncements } = await importAnnouncements();
     mockListAnnouncements.mockResolvedValueOnce({ announcements: [] });
 
-    await listMyAnnouncements("TENANT001", "sid_001", {
+    await listMyAnnouncements("TENANT001", {
       limit: 5,
       locale: "en",
       token: "djF8Zg",
@@ -203,7 +203,7 @@ describe("web-storefront announcements", () => {
       ],
     });
 
-    const result = await listMyAnnouncements("TENANT001", undefined, {
+    const result = await listMyAnnouncements("TENANT001", {
       locale: "en",
     });
 
@@ -228,7 +228,7 @@ describe("web-storefront announcements", () => {
     );
 
     await expect(
-      listMyAnnouncements("TENANT001", undefined, { locale: "en" })
+      listMyAnnouncements("TENANT001", { locale: "en" })
     ).resolves.toEqual({
       announcements: [],
       message: "Could not connect to the server. Please try again later.",
@@ -245,7 +245,7 @@ describe("web-storefront announcements", () => {
     );
 
     await expect(
-      listMyAnnouncements("TENANT001", undefined, { locale: "en" })
+      listMyAnnouncements("TENANT001", { locale: "en" })
     ).resolves.toMatchObject({
       message: "Your session is no longer valid. Please sign in again.",
       ok: false,
@@ -261,7 +261,7 @@ describe("web-storefront announcements", () => {
     // built outside from the scope's verdict alone — the same thing a
     // production build sees once the boundary has stripped the `Code`.
     await expect(
-      listMyAnnouncements("TENANT001", undefined, { locale: "en" })
+      listMyAnnouncements("TENANT001", { locale: "en" })
     ).rejects.toSatisfy(
       (cause: unknown) =>
         cause !== error &&
@@ -288,7 +288,7 @@ describe("web-storefront announcements", () => {
     });
 
     await expect(
-      getMyAnnouncement(tenantId, announcementId, "en")
+      getMyAnnouncement(tenantId, announcementId, "en", "sid_001")
     ).resolves.toEqual({
       ok: true,
       value: {
@@ -326,7 +326,12 @@ describe("web-storefront announcements", () => {
     });
 
     await expect(
-      getMyAnnouncement(`  ${tenantId}  `, `  ${announcementId}  `, "en")
+      getMyAnnouncement(
+        `  ${tenantId}  `,
+        `  ${announcementId}  `,
+        "en",
+        "sid_001"
+      )
     ).resolves.toMatchObject({
       ok: true,
       value: { id: announcementId },
@@ -341,26 +346,28 @@ describe("web-storefront announcements", () => {
     const { getMyAnnouncement } = await importAnnouncements();
 
     await expect(
-      getMyAnnouncement("TENANT001", announcementId, "en")
+      getMyAnnouncement("TENANT001", announcementId, "en", "sid_001")
     ).resolves.toEqual({ ok: true, value: null });
-    await expect(getMyAnnouncement(tenantId, "N001", "en")).resolves.toEqual({
+    await expect(
+      getMyAnnouncement(tenantId, "N001", "en", "sid_001")
+    ).resolves.toEqual({
       ok: true,
       value: null,
     });
-    await expect(getMyAnnouncement(tenantId, "   ", "en")).resolves.toEqual({
+    await expect(
+      getMyAnnouncement(tenantId, "   ", "en", "sid_001")
+    ).resolves.toEqual({
       ok: true,
       value: null,
     });
     expect(mockGetAnnouncement).not.toHaveBeenCalled();
-    expect(mockResolveAccessToken).not.toHaveBeenCalled();
   });
 
   it("getMyAnnouncement: null if no session", async () => {
     const { getMyAnnouncement } = await importAnnouncements();
-    mockResolveAccessToken.mockResolvedValueOnce("");
 
     await expect(
-      getMyAnnouncement(tenantId, announcementId, "en")
+      getMyAnnouncement(tenantId, announcementId, "en", "")
     ).resolves.toEqual({ ok: true, value: null });
     expect(mockGetAnnouncement).not.toHaveBeenCalled();
   });
@@ -372,7 +379,12 @@ describe("web-storefront announcements", () => {
     );
 
     await expect(
-      getMyAnnouncement(tenantId, "33333333-3333-4333-8333-333333333333", "en")
+      getMyAnnouncement(
+        tenantId,
+        "33333333-3333-4333-8333-333333333333",
+        "en",
+        "sid_001"
+      )
     ).resolves.toEqual({ ok: true, value: null });
     expect(mockListAnnouncements).not.toHaveBeenCalled();
   });
@@ -382,7 +394,7 @@ describe("web-storefront announcements", () => {
     mockGetAnnouncement.mockResolvedValueOnce({});
 
     await expect(
-      getMyAnnouncement(tenantId, announcementId, "en")
+      getMyAnnouncement(tenantId, announcementId, "en", "sid_001")
     ).resolves.toEqual({ ok: true, value: null });
   });
 
@@ -393,7 +405,7 @@ describe("web-storefront announcements", () => {
     );
 
     await expect(
-      getMyAnnouncement(tenantId, announcementId, "en")
+      getMyAnnouncement(tenantId, announcementId, "en", "sid_001")
     ).resolves.toEqual({
       message: "Could not connect to the server. Please try again later.",
       ok: false,
@@ -408,7 +420,7 @@ describe("web-storefront announcements", () => {
     // Rebuilt outside the cache scope from its verdict, so the `Code` that
     // sends the reader back through sign-in survives a production build.
     await expect(
-      getMyAnnouncement(tenantId, announcementId, "en")
+      getMyAnnouncement(tenantId, announcementId, "en", "sid_001")
     ).rejects.toSatisfy(
       (cause: unknown) => cause !== error && isUnauthenticatedRpcError(cause)
     );
@@ -420,7 +432,7 @@ describe("web-storefront announcements", () => {
     mockGetAnnouncement.mockRejectedValueOnce(error);
 
     await expect(
-      getMyAnnouncement(tenantId, announcementId, "en")
+      getMyAnnouncement(tenantId, announcementId, "en", "sid_001")
     ).rejects.toSatisfy(
       (cause: unknown) =>
         cause instanceof Error && !(cause instanceof ConnectError)
@@ -431,12 +443,11 @@ describe("web-storefront announcements", () => {
     "%s: asks a reader with no session to sign in again without calling the API",
     async (name) => {
       const lib = await importAnnouncements();
-      mockResolveAccessToken.mockResolvedValueOnce("");
 
       await expect(
         name === "markAnnouncementAsRead"
-          ? lib.markAnnouncementAsRead(tenantId, announcementId, "en")
-          : lib.markAllAnnouncementsAsRead(tenantId, "en")
+          ? lib.markAnnouncementAsRead(tenantId, announcementId, "en", "")
+          : lib.markAllAnnouncementsAsRead(tenantId, "en", "")
       ).resolves.toEqual({
         message: "Your session is no longer valid. Please sign in again.",
         ok: false,
@@ -451,7 +462,7 @@ describe("web-storefront announcements", () => {
     mockMarkAnnouncementAsRead.mockResolvedValueOnce({ marked: true });
 
     await expect(
-      markAnnouncementAsRead(tenantId, announcementId, "en")
+      markAnnouncementAsRead(tenantId, announcementId, "en", "sid_001")
     ).resolves.toEqual({ ok: true });
     expect(mockMarkAnnouncementAsRead).toHaveBeenCalledWith(
       { announcementId, tenant: { tenantId } },
@@ -463,7 +474,9 @@ describe("web-storefront announcements", () => {
     const { markAllAnnouncementsAsRead } = await importAnnouncements();
     mockMarkAllAnnouncementsAsRead.mockResolvedValueOnce({ markedCount: 0 });
 
-    await expect(markAllAnnouncementsAsRead(tenantId, "en")).resolves.toEqual({
+    await expect(
+      markAllAnnouncementsAsRead(tenantId, "en", "sid_001")
+    ).resolves.toEqual({
       ok: true,
     });
   });
@@ -483,11 +496,11 @@ describe("web-storefront announcements", () => {
     };
 
     await expect(
-      markAnnouncementAsRead(tenantId, announcementId, "en")
+      markAnnouncementAsRead(tenantId, announcementId, "en", "sid_001")
     ).resolves.toEqual(refused);
-    await expect(markAllAnnouncementsAsRead(tenantId, "en")).resolves.toEqual(
-      refused
-    );
+    await expect(
+      markAllAnnouncementsAsRead(tenantId, "en", "sid_001")
+    ).resolves.toEqual(refused);
   });
 
   it.each([
@@ -502,11 +515,11 @@ describe("web-storefront announcements", () => {
     mockMarkAllAnnouncementsAsRead.mockRejectedValueOnce(error);
 
     await expect(
-      markAnnouncementAsRead(tenantId, announcementId, "en")
+      markAnnouncementAsRead(tenantId, announcementId, "en", "sid_001")
     ).rejects.toBe(error);
-    await expect(markAllAnnouncementsAsRead(tenantId, "en")).rejects.toBe(
-      error
-    );
+    await expect(
+      markAllAnnouncementsAsRead(tenantId, "en", "sid_001")
+    ).rejects.toBe(error);
   });
 });
 

@@ -149,9 +149,9 @@ export const listMyRecentSeries = async (
   tenantId: string,
   input: ListMyRecentSeriesInput
 ): Promise<ListMyRecentSeriesResult> => {
-  const sessionId = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return { ok: true, series: [] };
   }
 
@@ -164,7 +164,7 @@ export const listMyRecentSeries = async (
         tenant: { tenantId },
         token: "",
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -215,9 +215,9 @@ export const getMySeriesProgress = cache(
     seriesId: string,
     locale: Locale
   ): Promise<SeriesProgressResult> => {
-    const sessionId = await resolveAccessToken();
+    const accessToken = await resolveAccessToken();
 
-    if (!sessionId) {
+    if (!accessToken) {
       return {
         finishedEpisodePublicIds: [],
         ok: true,
@@ -229,7 +229,7 @@ export const getMySeriesProgress = cache(
     try {
       const response = await apiClient.episodeRead.getMySeriesProgress(
         { locale, seriesId, surface: ClientSurface.WEB, tenant: { tenantId } },
-        buildSessionHeaders(sessionId)
+        buildSessionHeaders(accessToken)
       );
 
       return {

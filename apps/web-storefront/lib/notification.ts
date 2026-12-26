@@ -103,7 +103,7 @@ const emptyListPage: Pick<
 const readNotificationList = async (
   tenantId: string,
   input: ListNotificationsInput,
-  sessionId: string
+  accessToken: string
 ): Promise<CachedRead<ListNotificationsResult>> => {
   "use cache: private";
   cacheTag(notificationsCacheTag(tenantId));
@@ -112,7 +112,7 @@ const readNotificationList = async (
   const { locale } = input;
   const t = await getMessagesFor(locale);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       ...emptyListPage,
       message: t("errors.rpc.unauthenticated"),
@@ -128,7 +128,7 @@ const readNotificationList = async (
         tenant: { tenantId },
         token: input.token ?? "",
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     const timeZone = await getTenantDisplayTimeZone(tenantId);
@@ -165,7 +165,7 @@ const readNotificationList = async (
 const readUnreadNotificationCount = async (
   tenantId: string,
   locale: Locale,
-  sessionId: string
+  accessToken: string
 ): Promise<CachedRead<CountUnreadNotificationsResult>> => {
   "use cache: private";
   cacheTag(notificationsCacheTag(tenantId));
@@ -173,7 +173,7 @@ const readUnreadNotificationCount = async (
 
   const t = await getMessagesFor(locale);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -184,7 +184,7 @@ const readUnreadNotificationCount = async (
   try {
     const response = await apiClient.notification.countUnreadNotifications(
       { tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -245,12 +245,12 @@ export const markNotificationAsRead = async (input: {
   notificationId: string;
   tenantId: string;
 }): Promise<{ message: string; ok: false } | { ok: true }> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -263,7 +263,7 @@ export const markNotificationAsRead = async (input: {
         notificationId: input.notificationId,
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };
@@ -291,12 +291,12 @@ export const markAllNotificationsAsRead = async (
 ): Promise<
   { message: string; ok: false } | { markedCount: number; ok: true }
 > => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -306,7 +306,7 @@ export const markAllNotificationsAsRead = async (
   try {
     const response = await apiClient.notification.markAllNotificationsAsRead(
       { tenant: { tenantId } },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {

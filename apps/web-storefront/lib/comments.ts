@@ -239,12 +239,12 @@ export const listMyEpisodeComments = async (
   tenantId: string,
   input: ListMyEpisodeCommentsInput
 ): Promise<CachedReadResult<EpisodeCommentItem[]>> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     // Not a failure: a reader without a session has no comments of their own,
     // and the section renders the sign-in prompt rather than a message.
     return { ok: true, value: [] };
@@ -259,7 +259,7 @@ export const listMyEpisodeComments = async (
         tenant: { tenantId },
         token: "",
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -434,12 +434,12 @@ export type PostEpisodeCommentResult =
 export const postEpisodeComment = async (
   input: PostEpisodeCommentInput
 ): Promise<PostEpisodeCommentResult> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     // The Action resolves the session before calling this, so an empty token
     // here means it expired in between; the caller sends the reader to sign in.
     return {
@@ -456,7 +456,7 @@ export const postEpisodeComment = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -507,12 +507,12 @@ export type WithdrawEpisodeCommentResult =
 export const withdrawEpisodeComment = async (
   input: WithdrawEpisodeCommentInput
 ): Promise<WithdrawEpisodeCommentResult> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("storefront.episode.comments.delete_failed"),
       ok: false,
@@ -525,7 +525,7 @@ export const withdrawEpisodeComment = async (
         commentId: input.commentId,
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };
@@ -604,12 +604,12 @@ export type ReportEpisodeCommentResult =
 export const reportEpisodeComment = async (
   input: ReportEpisodeCommentInput
 ): Promise<ReportEpisodeCommentResult> => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("storefront.episode.comments.report_failed"),
       ok: false,
@@ -625,7 +625,7 @@ export const reportEpisodeComment = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return { ok: true };

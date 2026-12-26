@@ -73,13 +73,13 @@ const readFollowStatus = async (
   targetKind: FollowTargetKind,
   targetId: string,
   locale: Locale,
-  sessionId: string
+  accessToken: string
 ): Promise<CachedRead<FollowStatusResult>> => {
   "use cache: private";
   cacheTag(followsCacheTag(tenantId));
   applyOutsideChangeCacheLife();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       isFollowing: false,
       ok: true,
@@ -96,7 +96,7 @@ const readFollowStatus = async (
         target: followTargetMessage(targetKind, targetId),
         tenant: { tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return {
@@ -153,12 +153,12 @@ export const followTarget = async (input: {
 }): Promise<
   { isFollowing: boolean; ok: true } | { message: string; ok: false }
 > => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -172,7 +172,7 @@ export const followTarget = async (input: {
         target: followTargetMessage(input.targetKind, input.targetId),
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return { isFollowing: true, ok: true };
@@ -200,12 +200,12 @@ export const unfollowTarget = async (input: {
 }): Promise<
   { isFollowing: boolean; ok: true } | { message: string; ok: false }
 > => {
-  const [t, sessionId] = await Promise.all([
+  const [t, accessToken] = await Promise.all([
     getMessagesFor(input.locale),
     resolveAccessToken(),
   ]);
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       message: t("errors.rpc.unauthenticated"),
       ok: false,
@@ -219,7 +219,7 @@ export const unfollowTarget = async (input: {
         target: followTargetMessage(input.targetKind, input.targetId),
         tenant: { tenantId: input.tenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
 
     return { isFollowing: false, ok: true };

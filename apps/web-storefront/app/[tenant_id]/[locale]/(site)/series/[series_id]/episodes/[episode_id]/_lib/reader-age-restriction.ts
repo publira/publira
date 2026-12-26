@@ -30,9 +30,9 @@ export const getReaderAgeRestriction = async ({
   seriesPublicId: string;
   tenantId: string;
 }): Promise<ReaderAgeRestriction | undefined> => {
-  const sessionId = await resolveAccessToken();
+  const accessToken = await resolveAccessToken();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return { hasBirthDate: false, signedIn: false };
   }
 
@@ -40,7 +40,7 @@ export const getReaderAgeRestriction = async ({
     tenantId,
     seriesPublicId,
     episodePublicId,
-    sessionId,
+    accessToken,
     locale,
     checkoutSessionId
   );

@@ -1417,9 +1417,7 @@ export const listMyRecommendedSeries = async (
   cacheTag(seriesListCacheTag(normalizedTenantId));
   cacheTag(creatorsCacheTag(normalizedTenantId));
 
-  const sessionId = accessToken.trim();
-
-  if (!sessionId) {
+  if (!accessToken) {
     return { ok: true, value: { access: "signed_out" } };
   }
 
@@ -1434,7 +1432,7 @@ export const listMyRecommendedSeries = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId: normalizedTenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     if (isUnauthenticatedRpcError(error)) {
@@ -1726,9 +1724,7 @@ export const listReaderRankedSeries = async (
   cacheTag(seriesListCacheTag(normalizedTenantId));
   cacheTag(creatorsCacheTag(normalizedTenantId));
 
-  const sessionId = accessToken.trim();
-
-  if (!sessionId) {
+  if (!accessToken) {
     return { ok: true, value: { access: "age_restricted" } };
   }
 
@@ -1745,7 +1741,7 @@ export const listReaderRankedSeries = async (
         locale,
         token,
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     if (isRpcError(error, Code.PermissionDenied)) {
@@ -2266,13 +2262,12 @@ export const getEpisodeViewer = async (
   cacheTag(seriesCacheTag(normalizedTenantId, normalizedSeriesPublicId));
   cacheTag(readerAccessCacheTag(normalizedTenantId));
 
-  const sessionId = accessToken.trim();
   // The return URL carries an opaque value naming the provider's checkout.
   // Including it in this private cache key makes the first post-payment reader
   // check fresh rather than reusing the locked body cached before Checkout.
   void checkoutSessionId.trim();
 
-  if (!sessionId) {
+  if (!accessToken) {
     return {
       ok: true,
       value: {
@@ -2294,7 +2289,7 @@ export const getEpisodeViewer = async (
         surface: ClientSurface.WEB,
         tenant: { tenantId: normalizedTenantId },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     // The public read already established this episode exists. A
@@ -2368,9 +2363,7 @@ export const renewEpisodeImageUrls = async ({
   seriesPublicId: string;
   tenantId: string;
 }): Promise<Record<string, string>> => {
-  const sessionId = accessToken.trim();
-
-  if (!sessionId) {
+  if (!accessToken) {
     return {};
   }
 
@@ -2384,7 +2377,7 @@ export const renewEpisodeImageUrls = async ({
         surface: ClientSurface.WEB,
         tenant: { tenantId: tenantId.trim() },
       },
-      buildSessionHeaders(sessionId)
+      buildSessionHeaders(accessToken)
     );
   } catch (error) {
     rethrowUnclassifiedRpcError(error);

@@ -245,7 +245,7 @@ const VolumePromotionCodeScope = async ({
   tenantId: string;
   volumes: VolumeItem[];
 }) => {
-  const [sessionId, state, query] = await Promise.all([
+  const [accessToken, state, query] = await Promise.all([
     resolveAccessToken(),
     getMySeriesPurchaseState(tenantId, seriesId, locale),
     searchParams,
@@ -255,7 +255,7 @@ const VolumePromotionCodeScope = async ({
     ? quotableVolumeIds(volumes, state.ownedEpisodeIds)
     : [];
 
-  if (!sessionId || volumeIds.length === 0) {
+  if (!accessToken || volumeIds.length === 0) {
     return children;
   }
 
@@ -263,7 +263,7 @@ const VolumePromotionCodeScope = async ({
 
   const offer = await toVolumePromotionCodeOffer({
     code,
-    sessionId,
+    accessToken,
     tenantId,
     volumeIds,
   });

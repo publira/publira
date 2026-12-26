@@ -34,13 +34,13 @@ export const quotableVolumeIds = (
  */
 export const toVolumePromotionCodeOffer = async ({
   code,
-  sessionId,
+  accessToken,
   tenantId,
   volumeIds,
 }: {
   /** The `promotion_code` search parameter, empty where the URL has none. */
   code: string;
-  sessionId: string;
+  accessToken: string;
   tenantId: string;
   volumeIds: readonly string[];
 }): Promise<PromotionCodeState<string>> => {
@@ -51,7 +51,7 @@ export const toVolumePromotionCodeOffer = async ({
   try {
     return await quoteVolumePromotionCode({
       code,
-      sessionId,
+      accessToken,
       tenantId,
       volumeIds,
     });

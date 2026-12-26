@@ -45,8 +45,8 @@ vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 
 vi.mock("./api-client", () => ({
   apiClient: { catalog },
-  buildSessionHeaders: (sessionId: string) => ({
-    headers: { authorization: `Bearer ${sessionId}` },
+  buildSessionHeaders: (accessToken: string) => ({
+    headers: { authorization: `Bearer ${accessToken}` },
   }),
 }));
 
