@@ -30,6 +30,21 @@ describe("tagDetailParamsSchema", () => {
     ).toEqual({ tag_slug: "恋愛" });
   });
 
+  it("The length bound counts the decoded slug", () => {
+    const longest = "恋".repeat(255);
+
+    expect(
+      parseRouteParams(tagDetailParamsSchema, {
+        tag_slug: encodeURIComponent(longest),
+      })
+    ).toEqual({ tag_slug: longest });
+    expect(
+      parseRouteParams(tagDetailParamsSchema, {
+        tag_slug: encodeURIComponent(`${longest}愛`),
+      })
+    ).toBeNull();
+  });
+
   it("Set a malformed escape sequence, or one that decodes to no slug, to null", () => {
     expect(
       parseRouteParams(tagDetailParamsSchema, { tag_slug: "%E6%81" })
