@@ -16,7 +16,7 @@ The `[locale]` root segment shared by `web-storefront`, `web-admin`, and `web-pl
 | `@publira/locale/document-locale` | `<DocumentLocale>`, which a console's `[locale]` layout renders to put `<html lang>` back from the locale cookies when a change of language remounts it. A Client Component |
 | `@publira/locale/locale-field` | `LOCALE_FIELD_NAME`, the console switcher's form field. Client-safe |
 | `@publira/locale/locale-cookie` | `localeCookieOptions` and `persistLocaleChoice`. The app's `"use server"` file checks the origin, then calls it |
-| `@publira/locale/console-locale` | `consoleRequestLocale` and `consoleLocalePathname`, for a console `proxy.ts`. The caller builds the `NextResponse` |
+| `@publira/locale/console-locale` | `consoleRequestLocale` and `consoleLocalePathname`, for a console `proxy.ts`, whose caller builds the `NextResponse`, and `consoleCookieLocale`, the cookie alone, for a console's `getAdminLocale` or `getPlatformLocale` |
 | `@publira/locale/static-params` | `generateLocaleStaticParams`, one `generateStaticParams` entry per registry locale |
 
 ## What stays in the app

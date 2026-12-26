@@ -1,9 +1,6 @@
-import {
-  isLocale,
-  LOCALE_COOKIE_NAME,
-  negotiateInitialLocale,
-} from "@publira/i18n";
+import { negotiateInitialLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
+import { consoleCookieLocale } from "@publira/locale/console-locale";
 import { cookies, headers } from "next/headers";
 
 import { readSetupDefaultLocale } from "./setup-status";
@@ -79,18 +76,5 @@ const getPlatformDisplayLocale = async (): Promise<Locale> => {
  * the resolved locale in as an argument instead, so it becomes part of the
  * cache key.
  */
-export const getPlatformLocale = async (): Promise<Locale> => {
-  const cookieStore = await cookies();
-
-  const raw = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
-
-  if (raw !== undefined) {
-    const trimmed = raw.trim();
-
-    if (isLocale(trimmed)) {
-      return trimmed;
-    }
-  }
-
-  return getPlatformDisplayLocale();
-};
+export const getPlatformLocale = async (): Promise<Locale> =>
+  consoleCookieLocale(await cookies()) ?? getPlatformDisplayLocale();

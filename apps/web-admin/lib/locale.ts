@@ -19,8 +19,8 @@
  * `app/[tenant_id]/[locale]/layout.tsx` (see `LOCALE_LANG_SCRIPT`).
  */
 
-import { isLocale, LOCALE_COOKIE_NAME } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
+import { consoleCookieLocale } from "@publira/locale/console-locale";
 import { cookies } from "next/headers";
 
 import { getTenantDisplayLocale } from "./public-api";
@@ -58,15 +58,10 @@ export {
  * part of the cache key.
  */
 export const getAdminLocale = async (tenantId: string): Promise<Locale> => {
-  const cookieStore = await cookies();
-  const raw = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+  const chosen = consoleCookieLocale(await cookies());
 
-  if (raw !== undefined) {
-    const trimmed = raw.trim();
-
-    if (isLocale(trimmed)) {
-      return trimmed;
-    }
+  if (chosen) {
+    return chosen;
   }
 
   const normalizedTenantId = tenantId.trim();
