@@ -414,9 +414,6 @@ importers:
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
-      '@publira/tsdown-config':
-        specifier: workspace:*
-        version: link:../../packages/tsdown-config
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
