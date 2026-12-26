@@ -20,7 +20,7 @@ This page answers three questions for a first-time contributor: what to install,
 │   └── internal/
 │       ├── db/gen/     # sqlc generated code (DB/Go)
 │       └── proto/gen/  # buf generated code (Go)
-├── image-server/       # [Rust] Image conversion through native codecs, and the service that answers it over ConnectRPC
+├── crates/             # [Rust] Image conversion through native codecs, and the service that answers it over ConnectRPC
 ├── infra/
 │   ├── deploy/         # What an install is made of, and the Compose file that runs one on a single host
 │   ├── docker/         # Production Dockerfiles (per role, built from the repository root)
@@ -119,8 +119,8 @@ Outside the Dev Container you install the toolchain yourself. Install the versio
 | Node.js | `devEngines.runtime` in [`package.json`](package.json) | Downloaded by pnpm on demand (`onFail: download`); nothing to install by hand |
 | Go | `go-version` in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`server/go.mod`](server/go.mod) states the minimum the module accepts | The Go backend |
 | libvips (`libvips-dev` and `pkg-config`) | Not pinned; installed by the Go jobs in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Building and testing the Go backend, whose image delivery in `publira server` links libvips through Manael |
-| Rust | [`image-server/rust-toolchain.toml`](image-server/rust-toolchain.toml), which rustup reads | `image-server/`, whose service `pnpm dev:all`, `pnpm start:dev-env`, and the E2E stacks build and start |
-| `cmake`, `curl`, libclang, and, on x86-64, `nasm` | Not pinned | Building the native codecs of `image-server/`, whose releases are pinned in [its README](image-server/README.md#native-libraries) |
+| Rust | [`rust-toolchain.toml`](rust-toolchain.toml), which rustup reads | `crates/`, whose image processing service `pnpm dev:all`, `pnpm start:dev-env`, and the E2E stacks build and start |
+| `cmake`, `curl`, libclang, and, on x86-64, `nasm` | Not pinned | Building the native codecs of `crates/`, whose releases are pinned in [its README](crates/image-processor/README.md#native-libraries) |
 | PostgreSQL client (`psql`) | Not pinned | `pnpm setup:db` (the seeds) and `pnpm console:db` |
 | AWS CLI | Not pinned | `pnpm init:storage`, `pnpm seed:storage` |
 | [Flutter](https://docs.flutter.dev/get-started/install) | `FLUTTER_VERSION`, and `FLUTTER_COMMIT` beside it, in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); [`mobile/pubspec.yaml`](mobile/pubspec.yaml) states the Dart SDK constraint | The mobile app, and `pnpm generate`, which writes the app's API code with a Dart plugin; [`scripts/setup-flutter.sh`](scripts/setup-flutter.sh) installs the pinned SDK on a workstation as it does in CI |
@@ -132,7 +132,7 @@ With the SDKs and system dependencies installed:
 1. Start the dependency services with `docker compose up -d` from the repository root.
 2. Export the variables under [Environment variables on the host](#environment-variables-on-the-host). The defaults name the Compose services, which resolve only inside the Dev Container.
 3. Run `pnpm install --frozen-lockfile`, then `pnpm run setup`. Setup installs the Go dependencies, runs `flutter pub get`, applies the migrations and the seed, and fills the storage bucket with the images that seed's rows name. Without Flutter, run the pieces you need instead: `pnpm install:server`, `pnpm setup:db`, and `pnpm seed:storage`.
-4. Run `pnpm dev:all` to start every server and web app (the first run compiles the native codecs of `image-server/`, which takes a few minutes), or choose a script from `pnpm run`, and open them through the edge on `localhost:3080`. The server it starts converts the images it delivers through the [image processing service](image-server/README.md#the-service) started beside it; `pnpm dev:api` starts the server alone, which converts them itself unless `PUBLIRA_IMAGE_PROCESSOR_URL` names a service.
+4. Run `pnpm dev:all` to start every server and web app (the first run compiles the native codecs of `crates/`, which takes a few minutes), or choose a script from `pnpm run`, and open them through the edge on `localhost:3080`. The server it starts converts the images it delivers through the [image processing service](crates/image-processor/README.md#the-service) started beside it; `pnpm dev:api` starts the server alone, which converts them itself unless `PUBLIRA_IMAGE_PROCESSOR_URL` names a service.
 
 The local checks use `pnpm install --frozen-lockfile` and `pnpm install:server`, followed by the commands in [Verifying a change](#verifying-a-change).
 
@@ -232,7 +232,7 @@ Run the commands that match the area you changed, from the repository root. They
 | --- | --- |
 | `apps/`, `packages/`, `locales/`, the packages under `scripts/` | `pnpm preflight` (locale catalog, `proto:lint`, `docs:check`, `typecheck`, `check`, `reader-parity:check`, `test`), and `pnpm build --filter <app>` for every Next.js app the change reaches before you open the pull request for review: `pnpm preflight` never runs `next build` |
 | `server/` | `pnpm lint:server`, `pnpm test:server:short`, and `go test` in `server/` on the packages that can see the change (database tests need Docker for Testcontainers), with the full `pnpm test:server` when the change crosses packages widely; `pnpm build:server` when `cmd/` changes |
-| `image-server/` | `pnpm lint:image-server` and `pnpm test:image-server`; the first run compiles the native codecs, which takes a few minutes. A change to `image-server/fixtures/` also reaches `go test ./internal/imageserver/` in `server/`, and one to `Cargo.lock` `pnpm scan:cargo-licenses` |
+| `crates/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | `pnpm lint:image-processor` and `pnpm test:image-processor`; the first run compiles the native codecs, which takes a few minutes. A change to `crates/image-codec/fixtures/` also reaches `go test ./internal/imageserver/` in `server/`, and one to `Cargo.lock` `pnpm scan:cargo-licenses` |
 | `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `pnpm proto:lint` for `proto/`, `pnpm generate`, then `pnpm sqlc diff` must be clean, then the `server/` commands again; commit the regenerated output |
 | `db/migrations/` | `pnpm reset:db`; the history is append-only once merged, so fix a mistake in a migration already on `main` with a new migration rather than by editing it |
 | `mobile/` | `pnpm check:mobile` |

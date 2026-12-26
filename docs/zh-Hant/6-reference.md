@@ -30,7 +30,7 @@ source_updated: 2026-12-25
 | `publira server`還可以設定什麼？ | [`publira server`的變數](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#main-environment-variables) | 接聽位址、與各服務的連線、信任的代理伺服器與記錄 |
 | `publira worker`還可以設定什麼？ | [`publira worker`的變數](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#main-environment-variables-1) | 資料庫連線、佇列，以及排程工作的設定 |
 | Web應用程式或`email-renderer`還可以設定什麼？ | [`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md)、[`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md)、[`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md)與[`email-renderer`](https://github.com/publira/publira/blob/main/apps/email-renderer/README.md)的README | 各自讀取的變數，以及變數所屬的功能 |
-| `image-processor`還可以設定什麼？ | [`image-processor`的變數](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables) | 它的位址、日誌，以及它所接受工作量的上限 |
+| `image-processor`還可以設定什麼？ | [`image-processor`的變數](https://github.com/publira/publira/blob/main/crates/image-processor/README.md#environment-variables) | 它的位址、日誌，以及它所接受工作量的上限 |
 | 哪些變數用來啟用追蹤與指標？ | [監控](./3-operations/11-monitoring.md) | 需要設定的內容，以及啟用後每個處理程序回報什麼 |
 | 如何以檔案提供密鑰給處理程序？ | [以檔案提供密鑰](./3-operations/12-security/index.md#以檔案提供密鑰) | 變數的`_FILE`形式，以及為什麼應優先使用它 |
 

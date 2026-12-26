@@ -13,7 +13,7 @@ import (
 )
 
 // BinaryEnv names the service [Start] runs, which `cargo build` leaves in
-// image-server/target.
+// target.
 const BinaryEnv = "PUBLIRA_TEST_IMAGE_PROCESSOR"
 
 // Start runs the service until the test ends and answers its address. It skips

@@ -11,7 +11,7 @@ clean: true
 # packages/api-client/package.json, and protoc_plugin in mobile/pubspec.yaml. A
 # pin must not be newer than the runtime library the generated code is compiled
 # against, which server/go.mod holds for Go, the Cargo.toml of
-# image-server/crates/processor for Rust, and the same manifest for the others.
+# crates/image-processor for Rust, and the same manifest for the others.
 #
 # Run buf through pnpm, which puts the Go and Rust plugins on PATH.
 plugins:
@@ -40,12 +40,12 @@ plugins:
   # The image processing service answers `publira.image.v1` alone. The two
   # plugins name their files alike, so each writes to a directory of its own.
   - local: protoc-gen-buffa
-    out: image-server/crates/processor/src/gen/messages
+    out: crates/image-processor/src/gen/messages
     opt: [views=true, file_per_package=true]
     types:
       - publira.image.v1
   - local: protoc-gen-connect-rust
-    out: image-server/crates/processor/src/gen/connect
+    out: crates/image-processor/src/gen/connect
     opt: [buffa_module=crate::proto, file_per_package]
     types:
       - publira.image.v1

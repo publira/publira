@@ -86,7 +86,7 @@ for (const scenario of [
       const services = [
         { cwd: "server", name: "server" },
         { cwd: "server", name: "worker" },
-        { cwd: "image-server", name: "image-processor" },
+        { cwd: ".", name: "image-processor" },
       ].map((service) => ({
         cwd: path.join(repository, service.cwd),
         file: path.join(directory, service.name),

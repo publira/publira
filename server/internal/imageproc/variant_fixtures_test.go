@@ -15,12 +15,12 @@ import (
 var updateVariantFixtures = flag.Bool("update", false, "rewrite the variants under "+variantFixturesDir+" from what this package makes")
 
 // variantFixturesDir holds uploads and the variants made of them, which the
-// tests of image-server/ compare its own to.
-const variantFixturesDir = "../../../image-server/fixtures"
+// tests of crates/image-codec compare its own to.
+const variantFixturesDir = "../../../crates/image-codec/fixtures"
 
 // variantFixture is one row of variants.json: an upload, the function of this
-// package that stores it, and what that makes. The tests of image-server/ ask
-// for the same with Shapes in place of Build and Aspect.
+// package that stores it, and what that makes. The tests of
+// crates/image-codec ask for the same with Shapes in place of Build and Aspect.
 type variantFixture struct {
 	Name        string           `json:"name"`
 	Original    string           `json:"original"`
@@ -100,8 +100,8 @@ func meanChannelDifference(a, b image.Image) float64 {
 	return total / float64(bounds.Dx()*bounds.Dy()*4)
 }
 
-// The variants image-server/ is held to are what this package makes. After a
-// row is added, or what this package makes has changed, rewrite them with
+// The variants crates/image-codec is held to are what this package makes. After
+// a row is added, or what this package makes has changed, rewrite them with
 //
 //	go test ./internal/imageproc -run TestVariantFixturesAreWhatThisPackageMakes -update
 func TestVariantFixturesAreWhatThisPackageMakes(t *testing.T) {

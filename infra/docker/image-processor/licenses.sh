@@ -75,7 +75,7 @@ done
 # lgpl_source <name> <pin>: where the source of a library under the LGPL is.
 lgpl_source() {
   local name="$1" pin tag
-  pin="$(sed -n "s/^$2=//p" crates/native-sys/native.env)"
+  pin="$(sed -n "s/^$2=//p" crates/image-native-sys/native.env)"
   tag="${pin%%@*}"
   cat << EOF
   ${name} ${tag}
@@ -105,10 +105,10 @@ $(lgpl_source libheif LIBHEIF)
 $(lgpl_source libde265 LIBDE265)
 
 To run the program with a changed libheif or libde265, build it again from its
-own source: image-server/ and infra/docker/image-processor/Dockerfile in
+own source: Cargo.toml, crates/, and infra/docker/image-processor/Dockerfile in
 https://github.com/publira/publira, at the commit in the image's
 org.opencontainers.image.revision label. The releases both are built from are
-named in image-server/crates/native-sys/native.env.
+named in crates/image-native-sys/native.env.
 EOF
 
 echo "$(wc -l < /tmp/crates) crates, $(find "${out}" -type f | wc -l) files"

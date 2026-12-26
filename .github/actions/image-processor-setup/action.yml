@@ -1,11 +1,11 @@
 name: Set up the image processing service's build
-description: Install the Rust toolchain and the assembler image-server/ is built with, and restore the release build of the image processing service, for a job that runs `pnpm build:image-server` or a command that builds the same.
+description: Install the Rust toolchain and the assembler the workspace is built with, and restore the release build of the image processing service, for a job that runs `pnpm build:image-processor` or a command that builds the same.
 
 outputs:
   build-cache-path:
     description: The directories the build is saved from.
     value: |
-      image-server/target/release
+      target/release
       ~/.cargo/registry/index
       ~/.cargo/registry/cache
   build-cache-key:
@@ -24,12 +24,10 @@ runs:
       with:
         packages: nasm
 
-    # rustup is on the runner, and reads the toolchain from
-    # image-server/rust-toolchain.toml.
+    # rustup is on the runner, and reads rust-toolchain.toml.
     - name: Setup / Rust
       id: rust
       shell: bash
-      working-directory: image-server
       run: |
         rustup toolchain install
         echo "image=${ImageOS}" >> "${GITHUB_OUTPUT}"
@@ -44,18 +42,18 @@ runs:
     #
     # Only `main` saves one (`Test / E2E Build`, through `main-cache-save`),
     # because only its entries are readable from a pull request or a merge
-    # group, and `Cache / Prune image server build` keeps the newest there.
-    - name: Cache / Image server build
+    # group, and `Cache / Prune image processor build` keeps the newest there.
+    - name: Cache / Image processor build
       id: build
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
-          image-server/target/release
+          target/release
           ~/.cargo/registry/index
           ~/.cargo/registry/cache
-        key: image-server-build-${{ steps.rust.outputs.image }}-${{ runner.arch }}-${{ hashFiles('image-server/Cargo.lock', 'image-server/rust-toolchain.toml') }}-${{ hashFiles('image-server/**', '!image-server/fixtures/**', '!image-server/**/*.md') }}
+        key: image-processor-build-${{ steps.rust.outputs.image }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ hashFiles('Cargo.toml', 'crates/**', '!crates/image-codec/fixtures/**', '!crates/**/*.md') }}
         restore-keys: |
-          image-server-build-${{ steps.rust.outputs.image }}-${{ runner.arch }}-${{ hashFiles('image-server/Cargo.lock', 'image-server/rust-toolchain.toml') }}-
+          image-processor-build-${{ steps.rust.outputs.image }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
 
     # Cargo goes by modification time, and a checkout makes every file newer
     # than the build it restored. The exact key says that no file differs, so
@@ -65,4 +63,4 @@ runs:
     - name: Cache / Date the sources before the build
       if: steps.build.outputs.cache-hit == 'true'
       shell: bash
-      run: git ls-files -z -- image-server | xargs -0 touch --date=2000-01-01
+      run: git ls-files -z -- Cargo.toml Cargo.lock crates | xargs -0 touch --date=2000-01-01

@@ -20,7 +20,7 @@ sudo chown vscode:vscode \
 
 mkdir -p "${GOTMPDIR}"
 
-# The assembler the native codecs of image-server/ are built with.
+# The assembler the native codecs of crates/ are built with.
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends nasm
 

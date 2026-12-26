@@ -8,7 +8,11 @@ import { expect, test } from "@playwright/test";
 import { IMAGE_PROCESSOR_BASE_URL } from "../src/urls";
 
 const repositoryRoot = path.join(import.meta.dirname, "../..");
-const originals = path.join(repositoryRoot, "image-server/fixtures/originals");
+
+const originals = path.join(
+  repositoryRoot,
+  "crates/image-codec/fixtures/originals"
+);
 
 const convert = (
   original: string,

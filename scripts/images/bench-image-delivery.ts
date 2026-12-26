@@ -41,7 +41,7 @@ import { downscale, meanSsim, psnr } from "./image-quality.ts";
 import type { Raster } from "./image-quality.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const BUILD = `${ROOT}image-server/target/benchmark`;
+const BUILD = `${ROOT}target/benchmark`;
 const ORIGINALS = `${BUILD}/originals`;
 
 // Tags of their own, so that a benchmark does not replace the images another

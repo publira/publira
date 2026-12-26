@@ -120,7 +120,7 @@ Run the checks for what changed, from the repository root, and do not push on a 
 | --- | --- |
 | `apps/`, `packages/`, other TypeScript | `pnpm preflight` (repository checks / typecheck / check / test), and before a pull request is opened as ready, `pnpm build --filter <app>` for every Next.js app the change reaches: `pnpm preflight` never runs `next build`, so a broken server and client graph fails only the `Build` job |
 | `server/` | `pnpm lint:server`, `pnpm test:server:short`, and `go test` on the packages that can see the change, with the full `pnpm test:server` when it crosses packages widely; the checklist is in `server/AGENTS.md` |
-| `image-server/` | `pnpm lint:image-server`, `pnpm test:image-server` |
+| `crates/`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | `pnpm lint:image-processor`, `pnpm test:image-processor` |
 | `proto/`, `db/migrations/`, `db/query/`, `sqlc.yaml`, `buf.gen.yaml` | `pnpm proto:lint` for `proto/`, `pnpm generate`, then `pnpm sqlc diff` (must be clean), then the server tests again |
 | `mobile/` | `pnpm check:mobile` (integration tests need `pnpm e2e:mobile`, Docker, and an Android emulator) |
 | `e2e/`, or app behaviour the suite covers | `pnpm preflight`, plus the affected specs and projects through `pnpm e2e <spec>` |

@@ -138,7 +138,7 @@
       managerFilePatterns: [
         "infra/docker/*/Dockerfile",
         "e2e/browser/Dockerfile",
-        "image-server/crates/native-sys/native.env",
+        "crates/image-native-sys/native.env",
         ".github/workflows/*.yml",
       ],
       matchStrings: [

@@ -53,7 +53,7 @@ What is being containerized?
 │    → --build-arg APP_NAME=<name>   # package name is @publira/<name>
 │    → Set PORT when needed (default: 8080)
 │
-├─ The image processing service (`image-server/`, Rust with native codecs linked in)
+├─ The image processing service (`crates/image-processor/`, Rust with native codecs linked in)
 │    → infra/docker/image-processor/Dockerfile (no build ARG)
 │    → A codec is added in the Cargo workspace, never as a package here
 │
@@ -89,7 +89,7 @@ A new **maintenance job** is not a new target: it is a `publiractl job` subcomma
      | `valkey/valkey:9.1.2-alpine3.24` | `valkey/valkey:9.1.2-alpine` | A bare `-alpine` follows whichever Alpine release the publisher builds on, so a digest-only update could move musl and every package |
 
    - The `node` tag names the version in `devEngines.runtime.version` of the root `package.json`, the runtime contributors run. Renovate raises both, and the `node` images in the compose files, on one branch.
-   - The `rust` tag names the channel in `image-server/rust-toolchain.toml`, the toolchain contributors and CI build with. Renovate raises both on one branch, but Docker publishes the image some days after a Rust release, and until then the image stays on the release before.
+   - The `rust` tag names the channel in `rust-toolchain.toml`, the toolchain contributors and CI build with. Renovate raises both on one branch, but Docker publishes the image some days after a Rust release, and until then the image stays on the release before.
    - The `ghcr.io/pnpm/pnpm` tag names the version in `devEngines.packageManager.version` of the root `package.json`, and Renovate raises both on one branch.
    - Exceptions, for publishers that offer nothing more to name: distroless publishes no versioned tags, so its image name carries the Debian release (`nodejs<major>-debian13`, `static-debian13`, never the unsuffixed `static` alias) and the digest is the only further identifier; caddy publishes no Alpine-versioned tags, so `caddy:<version>-alpine` keeps a bare `-alpine`; OpenSearch (`opensearchproject/opensearch:<version>`), Elasticsearch (`elasticsearch:<version>`), and pnpm (`ghcr.io/pnpm/pnpm:<version>`) tag their images with the version alone, naming no OS.
    - The last `FROM` of a Dockerfile `release-images.yml` builds names that image itself, never an earlier stage: the build annotates the image with it as its base, and the release scan reads the annotation to tell the base image's layers from the ones the Dockerfile adds. A critical finding in the latter holds the release; how to handle one, and when `trivy-ignore.json` accepts it, is under **Image scan** in [`.github/workflows/README.md`](../../.github/workflows/README.md#image-scan).
@@ -118,7 +118,7 @@ A new **maintenance job** is not a new target: it is a `publiractl job` subcomma
 7. **publiractl**: `CGO_ENABLED=0`. Redeclare `ARG TARGETOS` / `ARG TARGETARCH` **without defaults** so BuildKit’s automatic platform values apply (defaults would pin amd64 even under `--platform linux/arm64`).
 8. **server**: `CGO_ENABLED=1` and do **not** set `GOOS`/`GOARCH`. CGO cannot be cross-compiled here; Buildx `--platform` must match the builder. The runner is debian-slim with the libvips the builder compiled because Manael links libvips, and `publira worker` runs on the same image because it is the same binary.
 9. **image-processor**: no cross-compiling either, for the C and C++ of the codecs, so Buildx `--platform` must match the builder. Two things the binary cannot show by itself are added in the build stage:
-   - `cargo auditable` records its crates in it, which is how the image scan and the SBOM see them. A native release that is in no crate is pinned in [`native.env`](../../image-server/crates/native-sys/native.env), which `pnpm scan:native-libraries` scans.
+   - `cargo auditable` records its crates in it, which is how the image scan and the SBOM see them. A native release that is in no crate is pinned in [`native.env`](../../crates/image-native-sys/native.env), which `pnpm scan:native-libraries` scans.
    - [`licenses.sh`](./image-processor/licenses.sh) writes the notices of everything linked in to `/app/licenses`, from the sources Cargo built. It fails on a crate with neither a license file nor a license it has the text of. A native release added to `native.env` is added there too.
 10. Keep root [`.dockerignore`](../../.dockerignore) in mind; do not rely on shipping `node_modules` / `.next` from the host.
 11. **Do not** use Alpine for the Next.js **build** when the runner is Debian-based distroless (glibc / any native addon in the copied `node_modules`).

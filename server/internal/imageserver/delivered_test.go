@@ -19,8 +19,8 @@ import (
 )
 
 // fixturesDir holds originals and the renditions made of them, which the tests
-// of image-server/ compare its own conversions to.
-const fixturesDir = "../../../image-server/fixtures"
+// of crates/image-codec compare its own conversions to.
+const fixturesDir = "../../../crates/image-codec/fixtures"
 
 // delivery is one row of conversions.json.
 type delivery struct {
@@ -119,9 +119,9 @@ func meanDifference(a, b image.Image) float64 {
 	return total / float64(bounds.Dx()*bounds.Dy()*3)
 }
 
-// The renditions image-server/ is held to are what this server delivers. AVIF
-// is left to them: libheif encodes it only where its AV1 plugin is installed,
-// and nothing here decodes it.
+// The renditions crates/image-codec is held to are what this server delivers.
+// AVIF is left to them: libheif encodes it only where its AV1 plugin is
+// installed, and nothing here decodes it.
 func TestDeliveredFixturesAreWhatImageDeliveryMakes(t *testing.T) {
 	for _, d := range readDeliveries(t) {
 		if d.Format != formatWebP {

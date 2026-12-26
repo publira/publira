@@ -20,7 +20,7 @@ kamadak-exif = "=0.6.2"
 lcms2 = { version = "=6.3.0", default-features = false, features = ["static"] }
 libwebp-sys = "=0.14.5"
 png = "=0.18.1"
-publira-image-native-sys = { path = "../native-sys" }
+publira-image-native-sys = { path = "../image-native-sys" }
 roxmltree = { version = "=0.21.3", default-features = false, features = [
   "std",
 ] }

@@ -210,7 +210,7 @@ concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
 
 これ以降、インストールが配信する画像の変換とサイズの変更は、このサービスが行います。まだ読めないエピソードの代わりに見せる、最初の数ページをぼかした画像も、このサービスが作ります。アップロードされた画像から、保存する各サイズの画像を作るのもこのサービスです。スタッフがアップロードするエピソードのページ、アイキャッチ、バナー、ロゴ、アイコンも、読者がアップロードする自分のアイコンも、ここで処理します。ブラウザーやアプリに届く画像の形式とサイズは、これまでと変わりません。だれが画像を見られるか、だれがアップロードできるかの判断と、変換した画像のキャッシュは、引き続き`publira server`が行います。画像の配信とアップロードは、このサービスに依存するようになります。サービスが応答しない間、`publira server`はキャッシュにない画像を変換も縮小もせず、保存されているまま配信し、ぼかした画像は表示しません。画像のアップロードは失敗します。差し替えるはずだった画像はそのまま残り、エピソードのページは、失敗する前に保存した分が残ります。サービスが応答するようになれば、どちらもすぐに元に戻ります。失敗の種類ごとの応答は、[`publira server`のリファレンス](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)にまとめてあります。
 
-`/livez`と`/readyz`には同じポートで応答し、トレースもエクスポートします。どちらも[監視](../3-operations/11-monitoring.md)で説明しています。ポートなどそのほかの環境変数は、[サービスのリファレンス](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)にあります。
+`/livez`と`/readyz`には同じポートで応答し、トレースもエクスポートします。どちらも[監視](../3-operations/11-monitoring.md)で説明しています。ポートなどそのほかの環境変数は、[サービスのリファレンス](https://github.com/publira/publira/blob/main/crates/image-processor/README.md#environment-variables)にあります。
 
 ## 次のステップ
 
