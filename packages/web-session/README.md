@@ -31,7 +31,7 @@ The session itself is issued by the Go API. Nothing here signs a token or decide
 | `encryptSessionPayload(session, secret, audience)` | Seals `accessToken` and `expiresAt`, with the audience's tenant, under the audience's purpose |
 | `decryptSessionPayload(token, secret, audience)` | Opens it, or `null` when the cookie is unreadable, is not JSON, lacks `accessToken` / `expiresAt`, was sealed for another app, or was issued on a tenant other than the audience's |
 | `hasActiveSessionCookie(value, audience)` | Whether a cookie value holds a session sealed for `audience` that has not expired, for a `proxy.ts` that decides between a page and the login page |
-| `isSessionExpired(expiresAt, now?)` | Whether the stored expiry has passed. An unparseable value counts as expired |
+| `isSessionExpired(expiresAt, now?)` | Whether the stored expiry has passed, at `now` as a `Temporal.Instant` or at the current time. A value that is not an RFC 3339 instant, such as a date-time without an offset, counts as expired |
 | `proveSessionRejection(cookieValue, secret)` | The proof, an HMAC-SHA-256 of the session cookie value under a key of its own, that the API rejected the session that cookie carries. A page that cannot delete the cookie while it renders puts it on its redirect to the login page, where the proxy deletes the cookie |
 | `verifySessionRejection(proof, cookieValue, secret)` | Whether `proof` is that HMAC of `cookieValue`. An empty cookie value or a malformed proof never matches |
 | `resolveAuthSecret()` | Reads `PUBLIRA_AUTH_SECRET`, or the file `PUBLIRA_AUTH_SECRET_FILE` names, and rejects one shorter than 32 bytes |

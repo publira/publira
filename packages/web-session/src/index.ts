@@ -285,17 +285,20 @@ export const verifySessionRejection = async (
   );
 };
 
+/**
+ * Whether `expiresAt`, an RFC 3339 instant, has been reached. A value that is
+ * not one counts as expired, a date-time without an offset included: it would
+ * end the session at a different moment in each host's time zone.
+ */
 export const isSessionExpired = (
   expiresAt: string,
-  now: number = Date.now()
+  now: Temporal.Instant = Temporal.Now.instant()
 ): boolean => {
-  const exp = Date.parse(expiresAt);
-
-  if (Number.isNaN(exp)) {
+  try {
+    return Temporal.Instant.compare(Temporal.Instant.from(expiresAt), now) <= 0;
+  } catch {
     return true;
   }
-
-  return exp <= now;
 };
 
 /**
