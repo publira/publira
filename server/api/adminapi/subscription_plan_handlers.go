@@ -213,9 +213,8 @@ func readSubscriptionPlanTargetIDs(raw []string, field string) ([]uuid.UUID, err
 	return ids, nil
 }
 
-// describeSubscriptionPrice asks the account of the provider the tenant's
-// plans are sold through, its Stripe account, for the Price a plan is saved
-// with, which has to be an active one billed every period.
+// describeSubscriptionPrice asks the tenant's Stripe account for the Price a
+// plan is saved with, which has to be an active one billed every period.
 func (s *adminServer) describeSubscriptionPrice(ctx context.Context, tenantID uuid.UUID, priceID string) (paymentprovider.Price, error) {
 	store := s.paymentStore(ctx)
 	held, err := store.Held(ctx, tenantID)

@@ -1440,12 +1440,11 @@ type Querier interface {
 	// the period, so the planner can walk it backwards and stop at the newest
 	// period.
 	GetLatestContentRankingSnapshot(ctx context.Context, arg GetLatestContentRankingSnapshotParams) (ContentRankingSnapshot, error)
-	// The Stripe customer the reader last subscribed as, and the provider that
-	// bills it, which a later checkout and the billing portal name, so the
-	// reader's invoices stay on one customer.
-	// A subscription billed by another provider names no Stripe customer, so it is
-	// passed over rather than answered as the latest.
-	GetLatestStripeCustomerIDForUser(ctx context.Context, arg GetLatestStripeCustomerIDForUserParams) (GetLatestStripeCustomerIDForUserRow, error)
+	// The Stripe customer the reader last subscribed as, which a later checkout
+	// and the billing portal name, so the reader's invoices stay on one customer.
+	// A subscription a store bills names no Stripe customer, so it is passed over
+	// rather than answered as the latest.
+	GetLatestStripeCustomerIDForUser(ctx context.Context, arg GetLatestStripeCustomerIDForUserParams) (string, error)
 	// The reader's latest request that has not expired, which is the one their
 	// account shows.
 	GetLatestUserDataExport(ctx context.Context, arg GetLatestUserDataExportParams) (UserDataExport, error)
@@ -1873,8 +1872,9 @@ type Querier interface {
 	// row.
 	GetSubscriptionMailForTenant(ctx context.Context, arg GetSubscriptionMailForTenantParams) (GetSubscriptionMailForTenantRow, error)
 	// The subscription payment paid through a PaymentIntent. No row is a
-	// PaymentIntent no payment here was paid through, which is an open dispute
-	// the caller holds until the payment is recorded.
+	// PaymentIntent no payment of a subscription the provider sold was paid
+	// through, which is an open dispute the caller holds until the payment is
+	// recorded.
 	GetSubscriptionPaymentIDByPaymentIntent(ctx context.Context, arg GetSubscriptionPaymentIDByPaymentIntentParams) (uuid.UUID, error)
 	// What the mail of a paid invoice of a subscription, the one that started it
 	// or one that renewed it, says about the payment it was recorded as, read by
@@ -5418,7 +5418,8 @@ type Querier interface {
 	// still recorded as an amount, so that royalty_uncarried_subscription_refunds
 	// finds the payment and the next close puts back what a closed statement took
 	// off for the refund. Nothing matches a PaymentIntent no payment here was paid
-	// through, or a total in a currency other than the payment's.
+	// through, a payment of a subscription another provider sold, or a total in a
+	// currency other than the payment's.
 	RecordFailedRefundOnSubscriptionPayment(ctx context.Context, arg RecordFailedRefundOnSubscriptionPaymentParams) (SubscriptionPayment, error)
 	// Records that the dispute of the payment was lost: the reader's bank has
 	// returned the money to them for good, so royalty statements no longer count
@@ -5432,7 +5433,8 @@ type Querier interface {
 	// bank has returned the money, so the payment counts as refunded in full and
 	// is no longer a sale on a royalty statement. A repeated delivery leaves the
 	// instant already stored. Nothing matches a PaymentIntent no payment here was
-	// paid through. The subscription itself is left as Stripe holds it.
+	// paid through, or a payment of a subscription another provider sold. The
+	// subscription itself is left as Stripe holds it.
 	RecordLostDisputeOnSubscriptionPayment(ctx context.Context, arg RecordLostDisputeOnSubscriptionPaymentParams) (SubscriptionPayment, error)
 	// A paged handler records how far it has got after each page, so a run
 	// that ends before the event is finished leaves the next one a place to
@@ -5481,7 +5483,7 @@ type Querier interface {
 	// RecordRefundOnPurchase applies to a purchase: the total only grows, and one
 	// reported with no amount or in another currency than the payment's is a
 	// refund of all of it. Nothing matches a PaymentIntent no payment here was
-	// paid through.
+	// paid through, or a payment of a subscription another provider sold.
 	RecordRefundOnSubscriptionPayment(ctx context.Context, arg RecordRefundOnSubscriptionPaymentParams) (SubscriptionPayment, error)
 	// Adds attempt to the attempts whose refund the audit log holds, for the
 	// request that writes that refund's entry in the same transaction. It answers

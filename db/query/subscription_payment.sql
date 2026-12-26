@@ -51,7 +51,7 @@ RETURNING *;
 -- RecordRefundOnPurchase applies to a purchase: the total only grows, and one
 -- reported with no amount or in another currency than the payment's is a
 -- refund of all of it. Nothing matches a PaymentIntent no payment here was
--- paid through.
+-- paid through, or a payment of a subscription another provider sold.
 UPDATE subscription_payments sp
 SET refunded_amount = LEAST(
         sp.amount,
@@ -65,8 +65,12 @@ SET refunded_amount = LEAST(
             )
         )
     )
+FROM subscriptions s
 WHERE sp.tenant_id = sqlc.arg('tenant_id')
     AND sp.stripe_payment_intent_id = sqlc.arg('stripe_payment_intent_id')::text
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = sqlc.arg('provider')::text
 RETURNING sp.*;
 
 -- name: RecordFailedRefundOnSubscriptionPayment :one
@@ -76,12 +80,17 @@ RETURNING sp.*;
 -- still recorded as an amount, so that royalty_uncarried_subscription_refunds
 -- finds the payment and the next close puts back what a closed statement took
 -- off for the refund. Nothing matches a PaymentIntent no payment here was paid
--- through, or a total in a currency other than the payment's.
+-- through, a payment of a subscription another provider sold, or a total in a
+-- currency other than the payment's.
 UPDATE subscription_payments sp
 SET refunded_amount = LEAST(sp.amount, sqlc.arg('refunded_amount')::integer)
+FROM subscriptions s
 WHERE sp.tenant_id = sqlc.arg('tenant_id')
     AND sp.stripe_payment_intent_id = sqlc.arg('stripe_payment_intent_id')::text
     AND sp.currency = sqlc.arg('currency')::text
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = sqlc.arg('provider')::text
 RETURNING sp.*;
 
 -- name: ApplyUnappliedRefundToSubscriptionPayment :one
@@ -91,7 +100,8 @@ RETURNING sp.*;
 -- case. The held row is left for the caller to release once this has
 -- committed, as ApplyUnappliedRefundToPurchase leaves it.
 WITH held AS (
-    SELECT r.refunded_amount,
+    SELECT r.provider,
+        r.refunded_amount,
         r.currency
     FROM unapplied_refunds r
     WHERE r.tenant_id = sqlc.arg('tenant_id')
@@ -111,31 +121,45 @@ SET refunded_amount = LEAST(
             )
         )
     )
-FROM held
+FROM held,
+    subscriptions s
 WHERE sp.tenant_id = sqlc.arg('tenant_id')
     AND sp.stripe_payment_intent_id = sqlc.arg('stripe_payment_intent_id')::text
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = held.provider
 RETURNING sp.*;
 
 -- name: GetSubscriptionPaymentIDByPaymentIntent :one
 -- The subscription payment paid through a PaymentIntent. No row is a
--- PaymentIntent no payment here was paid through, which is an open dispute
--- the caller holds until the payment is recorded.
-SELECT id
-FROM subscription_payments
-WHERE tenant_id = sqlc.arg('tenant_id')
-    AND stripe_payment_intent_id = sqlc.arg('stripe_payment_intent_id')::text;
+-- PaymentIntent no payment of a subscription the provider sold was paid
+-- through, which is an open dispute the caller holds until the payment is
+-- recorded.
+SELECT sp.id
+FROM subscription_payments sp
+JOIN subscriptions s
+    ON s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+WHERE sp.tenant_id = sqlc.arg('tenant_id')
+    AND sp.stripe_payment_intent_id = sqlc.arg('stripe_payment_intent_id')::text
+    AND s.provider = sqlc.arg('provider')::text;
 
 -- name: RecordLostDisputeOnSubscriptionPayment :one
 -- Records that the dispute of the subscription payment was lost: the reader's
 -- bank has returned the money, so the payment counts as refunded in full and
 -- is no longer a sale on a royalty statement. A repeated delivery leaves the
 -- instant already stored. Nothing matches a PaymentIntent no payment here was
--- paid through. The subscription itself is left as Stripe holds it.
-UPDATE subscription_payments
-SET dispute_lost_at = COALESCE(dispute_lost_at, NOW())
-WHERE tenant_id = sqlc.arg('tenant_id')
-    AND stripe_payment_intent_id = sqlc.arg('stripe_payment_intent_id')::text
-RETURNING *;
+-- paid through, or a payment of a subscription another provider sold. The
+-- subscription itself is left as Stripe holds it.
+UPDATE subscription_payments sp
+SET dispute_lost_at = COALESCE(sp.dispute_lost_at, NOW())
+FROM subscriptions s
+WHERE sp.tenant_id = sqlc.arg('tenant_id')
+    AND sp.stripe_payment_intent_id = sqlc.arg('stripe_payment_intent_id')::text
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = sqlc.arg('provider')::text
+RETURNING sp.*;
 
 -- name: ApplyUnappliedDisputeToSubscriptionPayment :one
 -- Writes a dispute held because its notification overtook the payment's onto
@@ -146,10 +170,14 @@ RETURNING *;
 -- transaction.
 UPDATE subscription_payments sp
 SET dispute_lost_at = COALESCE(sp.dispute_lost_at, d.lost_at)
-FROM unapplied_disputes d
+FROM unapplied_disputes d,
+    subscriptions s
 WHERE d.tenant_id = sp.tenant_id
     AND d.provider = sqlc.arg('provider')::text
     AND d.provider_payment_id = sp.stripe_payment_intent_id
+    AND s.tenant_id = sp.tenant_id
+    AND s.id = sp.subscription_id
+    AND s.provider = d.provider
     AND sp.tenant_id = sqlc.arg('tenant_id')
     AND sp.stripe_payment_intent_id = sqlc.arg('stripe_payment_intent_id')::text
 RETURNING sp.*;

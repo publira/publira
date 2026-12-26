@@ -27,11 +27,10 @@ const MetadataPlanID = "subscription_plan_id"
 // Price then, which staff may since have handed to another plan.
 const MetadataPriceID = "subscription_price_id"
 
-var _ paymentprovider.Subscriptions = (*Provider)(nil)
-
 // DescribePrice reads a Price. Only a Price that bills one fixed amount every
 // period describes a plan, so one that bills once, by tiers, by usage, or at an
-// amount the customer chooses is answered as not found.
+// amount the customer chooses is answered as
+// [paymentprovider.ErrPriceNotFound], as one the account does not hold is.
 func (p *Provider) DescribePrice(ctx context.Context, credentials paymentprovider.Credentials, priceID string) (paymentprovider.Price, error) {
 	client, err := p.client(credentials)
 	if err != nil {
@@ -69,7 +68,8 @@ func (p *Provider) DescribePrice(ctx context.Context, credentials paymentprovide
 
 // StartSubscriptionCheckout starts a Checkout Session in subscription mode.
 // The reader may enter one of the tenant's promotion codes, as on a checkout
-// of an episode.
+// of an episode. A [paymentprovider.SubscriptionCheckoutRequest.CustomerID] the
+// account does not hold is answered as [paymentprovider.ErrCustomerNotFound].
 func (p *Provider) StartSubscriptionCheckout(ctx context.Context, credentials paymentprovider.Credentials, req paymentprovider.SubscriptionCheckoutRequest) (paymentprovider.SubscriptionCheckout, error) {
 	client, err := p.client(credentials)
 	if err != nil {
@@ -118,7 +118,7 @@ func (p *Provider) StartSubscriptionCheckout(ctx context.Context, credentials pa
 
 // GetSubscriptionCheckout reads a Checkout Session. Stripe answers one of
 // another account, or of the other mode, as missing, as it answers an id it
-// never issued.
+// never issued, and each is answered as [paymentprovider.ErrCheckoutNotFound].
 func (p *Provider) GetSubscriptionCheckout(ctx context.Context, credentials paymentprovider.Credentials, checkoutID string) (paymentprovider.SubscriptionCheckout, error) {
 	client, err := p.client(credentials)
 	if err != nil {
@@ -381,8 +381,10 @@ func (p *Provider) invoicePaymentIntent(ctx context.Context, credentials payment
 	return "", nil
 }
 
-// PaidInvoice looks the payment intent up among the invoice payments Stripe
-// recorded as paid.
+// PaidInvoice reports whether paymentID paid a subscription's invoice rather
+// than a purchase. It looks the payment intent up among the invoice payments
+// Stripe recorded as paid, so that a payment whose notification never arrived
+// is still told apart.
 func (p *Provider) PaidInvoice(ctx context.Context, credentials paymentprovider.Credentials, paymentID string) (bool, error) {
 	client, err := p.client(credentials)
 	if err != nil {
@@ -427,7 +429,9 @@ const PastDueGrace = 14 * 24 * time.Hour
 // the oldest of its open invoices was created. The invoice is what dates the
 // grace, rather than the period: a proration invoiced in the middle of a
 // period can fail as a renewal does, and a renewal paid late and followed by
-// another that fails leaves only the later one open.
+// another that fails leaves only the later one open. A subscription the
+// account does not hold is answered as
+// [paymentprovider.ErrSubscriptionNotFound].
 func (p *Provider) RetrieveSubscription(ctx context.Context, credentials paymentprovider.Credentials, subscriptionID string) (paymentprovider.Subscription, error) {
 	client, err := p.client(credentials)
 	if err != nil {
@@ -479,7 +483,8 @@ func oldestOpenInvoice(ctx context.Context, client *stripego.Client, subscriptio
 
 // CancelSubscription cancels a subscription at once. Stripe neither prorates
 // the period paid for nor invoices it again, so the reader is charged nothing
-// further and refunded nothing.
+// further and refunded nothing. A subscription the account does not hold is
+// answered as [paymentprovider.ErrSubscriptionNotFound].
 func (p *Provider) CancelSubscription(ctx context.Context, credentials paymentprovider.Credentials, subscriptionID string) error {
 	client, err := p.client(credentials)
 	if err != nil {

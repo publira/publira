@@ -1,7 +1,6 @@
 package paymentprovider
 
 import (
-	"context"
 	"errors"
 	"time"
 
@@ -34,42 +33,6 @@ var ErrCheckoutNotFound = errors.New("the payment provider holds no such checkou
 // ErrCustomerNotFound reports a customer id the tenant's account holds no
 // customer under, for the same reasons as [ErrCheckoutNotFound].
 var ErrCustomerNotFound = errors.New("the payment provider holds no such customer")
-
-// Subscriptions is what a provider that sells subscription plans implements
-// beside [Provider]. A provider that does not is one a tenant cannot sell a
-// plan through.
-type Subscriptions interface {
-	// DescribePrice answers the recurring price priceID names on the tenant's
-	// account, or [ErrPriceNotFound] when there is none.
-	DescribePrice(ctx context.Context, credentials Credentials, priceID string) (Price, error)
-	// StartSubscriptionCheckout starts the checkout the reader is sent to in
-	// order to subscribe, or answers [ErrCustomerNotFound] for a
-	// [SubscriptionCheckoutRequest.CustomerID] the account does not hold.
-	StartSubscriptionCheckout(ctx context.Context, credentials Credentials, req SubscriptionCheckoutRequest) (SubscriptionCheckout, error)
-	// GetSubscriptionCheckout answers a checkout StartSubscriptionCheckout
-	// started, as it stands now, or [ErrCheckoutNotFound] for one the account
-	// does not hold.
-	GetSubscriptionCheckout(ctx context.Context, credentials Credentials, checkoutID string) (SubscriptionCheckout, error)
-	// ExpireSubscriptionCheckout closes an open checkout, so the reader can no
-	// longer pay it. A checkout that has already completed or expired answers
-	// [ErrCheckoutNotOpen].
-	ExpireSubscriptionCheckout(ctx context.Context, credentials Credentials, checkoutID string) error
-	// RetrieveSubscription answers a subscription as the provider holds it now,
-	// or [ErrSubscriptionNotFound].
-	RetrieveSubscription(ctx context.Context, credentials Credentials, subscriptionID string) (Subscription, error)
-	// StartBillingPortal answers the URL of the provider's own page where the
-	// reader manages the subscriptions of one customer.
-	StartBillingPortal(ctx context.Context, credentials Credentials, req BillingPortalRequest) (string, error)
-	// CancelSubscription ends a subscription now rather than at the end of the
-	// period paid for, and refunds nothing of that period. A subscription the
-	// account does not hold answers [ErrSubscriptionNotFound].
-	CancelSubscription(ctx context.Context, credentials Credentials, subscriptionID string) error
-	// PaidInvoice reports whether the payment paymentID, as
-	// [Transaction.PaymentID] names it, paid a subscription's invoice rather
-	// than a purchase, read from the provider's records, so that a payment
-	// whose notification never arrived is still told apart.
-	PaidInvoice(ctx context.Context, credentials Credentials, paymentID string) (bool, error)
-}
 
 // Interval is the unit a recurring price is billed every so many of, spelled
 // as subscription_plans.recurring_interval stores it.
@@ -231,8 +194,8 @@ type Subscription struct {
 // has changed, whichever change the notification was about. It names the
 // subscription rather than carrying it: the copy in a notification can be older
 // than one already recorded, since a provider orders neither its notifications
-// nor their retries, so the purchase flow reads the subscription with
-// [Subscriptions.RetrieveSubscription] while it holds the subscription's lock.
+// nor their retries, so the purchase flow reads the subscription from the
+// provider while it holds the subscription's lock.
 type SubscriptionChanged struct {
 	ID             string
 	SubscriptionID string
@@ -280,9 +243,8 @@ func (SubscriptionPaid) isEvent() {}
 
 // SubscriptionPaymentFailed reports an attempt to collect an invoice of a
 // subscription a plan's checkout started that did not go through. Like
-// [SubscriptionChanged] it leaves reading the subscription to
-// [Subscriptions.RetrieveSubscription]; what it carries is the invoice, which
-// nothing else records.
+// [SubscriptionChanged] it leaves reading the subscription to the purchase
+// flow; what it carries is the invoice, which nothing else records.
 type SubscriptionPaymentFailed struct {
 	// ID is the provider's id of the notification, which is one attempt: a
 	// later attempt at the same invoice is another notification.

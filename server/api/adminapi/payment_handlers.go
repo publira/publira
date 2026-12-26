@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -42,14 +43,13 @@ func paymentProviderToProto(provider paymentprovider.Provider) *publiraadminv1.P
 			Required: field.Required,
 		})
 	}
-	_, subscriptions := provider.(paymentprovider.Subscriptions)
 	return &publiraadminv1.PaymentProvider{
 		Id:            declaration.ID,
 		DisplayName:   declaration.DisplayName,
 		Fields:        fields,
 		WebhookPath:   paymentprovider.WebhookPath(declaration.ID),
 		Currencies:    declaration.Currencies,
-		Subscriptions: subscriptions,
+		Subscriptions: declaration.ID == stripe.ID,
 	}
 }
 

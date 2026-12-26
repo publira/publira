@@ -20,6 +20,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -29,10 +30,6 @@ import (
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
-
-// subscriptionProviderStripe is the subscriptions.provider of a subscription
-// Stripe bills.
-const subscriptionProviderStripe = "stripe"
 
 // subscriptionPlanFields are the columns of a plan the public answer carries,
 // read by more than one query.
@@ -158,7 +155,7 @@ func (s *apiServer) StartSubscriptionCheckout(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
 	}
-	subscriptions, providerID, credentials, err := s.loadSubscriptionProvider(ctx, tenant.ID, req.Provider)
+	subscriptions, credentials, err := s.loadSubscriptionProvider(ctx, tenant.ID, req.Provider)
 	if err != nil {
 		return nil, err
 	}
@@ -211,15 +208,9 @@ func (s *apiServer) StartSubscriptionCheckout(
 			return &publirav1.StartSubscriptionCheckoutResponse{CheckoutUrl: reused}, nil
 		}
 	}
-	customer, err := queries.GetLatestStripeCustomerIDForUser(ctx, dbmodels.GetLatestStripeCustomerIDForUserParams{TenantID: tenant.ID, UserID: reader})
+	customerID, err := queries.GetLatestStripeCustomerIDForUser(ctx, dbmodels.GetLatestStripeCustomerIDForUserParams{TenantID: tenant.ID, UserID: reader})
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, s.internalDBError(ctx, "failed to read the reader's Stripe customer", err, "tenant_id", tenant.ID.String())
-	}
-	// A customer is an account's own, so one of another provider's is not
-	// named to this one.
-	var customerID string
-	if customer.Provider == providerID {
-		customerID = customer.StripeCustomerID
 	}
 
 	request := paymentprovider.SubscriptionCheckoutRequest{
@@ -320,12 +311,12 @@ func (s *apiServer) refreshLapsedSubscriptions(ctx context.Context, tenantID, re
 
 func (s *apiServer) refreshLapsedSubscription(ctx context.Context, tenantID uuid.UUID, row dbmodels.ListLapsedBilledSubscriptionsForUserRow) error {
 	switch row.Provider {
-	case subscriptionProviderStripe:
-		provider, _, credentials, err := s.loadBillingProvider(ctx, tenantID)
+	case stripe.ID:
+		subscriptions, credentials, err := s.loadBillingProvider(ctx, tenantID)
 		if err != nil {
 			return err
 		}
-		return s.recordSubscription(ctx, tenantID, provider, credentials, paymentprovider.SubscriptionChanged{SubscriptionID: row.StripeSubscriptionID.String}, nil)
+		return s.recordSubscription(ctx, tenantID, subscriptions, credentials, paymentprovider.SubscriptionChanged{SubscriptionID: row.StripeSubscriptionID.String}, nil)
 	case storesubscription.ProviderAppStore:
 		_, err := s.recordStoreSubscription(ctx, tenantID, uuid.NullUUID{}, row.Provider, row.StoreSubscriptionID.String, func() (storeSubscription, error) {
 			return s.recordedAppStoreSubscription(ctx, tenantID, row.StoreSubscriptionID.String, row.IsTest)
@@ -354,7 +345,7 @@ func (s *apiServer) refreshLapsedSubscription(ctx context.Context, tenantID uuid
 func (s *apiServer) settlePreviousSubscriptionCheckout(
 	ctx context.Context,
 	queries *dbmodels.Queries,
-	subscriptions paymentprovider.Subscriptions,
+	subscriptions *stripe.Provider,
 	credentials paymentprovider.Credentials,
 	tenantID uuid.UUID,
 	reuseFor uuid.NullUUID,
@@ -519,7 +510,7 @@ func (s *apiServer) mySubscription(ctx context.Context, queries Querier, tenantI
 // names, and none for Stripe.
 func subscriptionStoreFromProvider(provider string) (publirav1.InAppPurchaseStore, error) {
 	switch provider {
-	case subscriptionProviderStripe:
+	case stripe.ID:
 		return publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_UNSPECIFIED, nil
 	case storesubscription.ProviderAppStore:
 		return publirav1.InAppPurchaseStore_IN_APP_PURCHASE_STORE_APP_STORE, nil
@@ -546,7 +537,7 @@ func (s *apiServer) CreateBillingPortalSession(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
 	}
-	customer, err := s.queriesFor(ctx).GetLatestStripeCustomerIDForUser(ctx, dbmodels.GetLatestStripeCustomerIDForUserParams{
+	customerID, err := s.queriesFor(ctx).GetLatestStripeCustomerIDForUser(ctx, dbmodels.GetLatestStripeCustomerIDForUserParams{
 		TenantID: tenant.ID,
 		UserID:   uuid.NullUUID{UUID: user.ID, Valid: true},
 	})
@@ -562,20 +553,14 @@ func (s *apiServer) CreateBillingPortalSession(
 	if err := s.chargeReaderAction(ctx, actionStartSubscriptionCheckout, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
-	// The portal is the provider's that bills the customer, which the tenant
-	// may have retired since and which still bills what it sold.
-	provider, credentials, err := s.loadPaymentProvider(ctx, tenant.ID, customer.Provider)
+	subscriptions, credentials, err := s.loadBillingProvider(ctx, tenant.ID)
 	if err != nil {
 		return nil, err
-	}
-	subscriptions, ok := provider.(paymentprovider.Subscriptions)
-	if !ok {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "the tenant's payment provider sells no subscriptions")
 	}
 	returnURL := *origin
 	returnURL.Path = "/my"
 	portalURL, err := subscriptions.StartBillingPortal(ctx, credentials, paymentprovider.BillingPortalRequest{
-		CustomerID: customer.StripeCustomerID,
+		CustomerID: customerID,
 		ReturnURL:  returnURL.String(),
 	})
 	if err != nil {
@@ -585,56 +570,63 @@ func (s *apiServer) CreateBillingPortalSession(
 	return &publirav1.CreateBillingPortalSessionResponse{Url: portalURL}, nil
 }
 
-// loadSubscriptionProvider answers the provider the tenant's plans are sold
-// through, with its id and credentials. A request naming another provider is
-// invalid_argument, and a tenant that sells through no provider taking
-// recurring payments is failed_precondition.
-func (s *apiServer) loadSubscriptionProvider(ctx context.Context, tenantID uuid.UUID, requested string) (paymentprovider.Subscriptions, string, paymentprovider.Credentials, error) {
+// loadSubscriptionProvider answers Stripe, which the tenant's plans are sold
+// through, with its credentials. A request naming another provider is
+// invalid_argument, and a tenant that does not sell through Stripe is
+// failed_precondition.
+func (s *apiServer) loadSubscriptionProvider(ctx context.Context, tenantID uuid.UUID, requested string) (*stripe.Provider, paymentprovider.Credentials, error) {
 	store := s.paymentStore(ctx)
 	held, err := store.Held(ctx, tenantID)
 	if err != nil {
-		return nil, "", nil, s.internalDBError(ctx, "failed to list the tenant payment providers", err, "tenant_id", tenantID.String())
+		return nil, nil, s.internalDBError(ctx, "failed to list the tenant payment providers", err, "tenant_id", tenantID.String())
 	}
-	plans, _, ok := store.PlanProvider(held, false)
+	plans, subscriptions, ok := store.PlanProvider(held, false)
 	if !ok {
 		if slices.ContainsFunc(held, paymentsettings.ProviderConfig.Sells) {
-			return nil, "", nil, connect.NewError(connect.CodeFailedPrecondition, "the tenant's payment providers sell no subscriptions")
+			return nil, nil, connect.NewError(connect.CodeFailedPrecondition, "the tenant's payment providers sell no subscriptions")
 		}
-		return nil, "", nil, paymentsNotConfiguredError()
+		return nil, nil, paymentsNotConfiguredError()
 	}
 	if requested = strings.TrimSpace(requested); requested != "" && requested != plans.Provider {
-		return nil, "", nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the tenant sells its plans through another provider"), "provider")
+		return nil, nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the tenant sells its plans through another provider"), "provider")
 	}
-	provider, credentials, err := s.loadPaymentProvider(ctx, tenantID, plans.Provider)
+	_, credentials, err := s.loadPaymentProvider(ctx, tenantID, plans.Provider)
 	if err != nil {
-		return nil, "", nil, err
+		return nil, nil, err
 	}
-	subscriptions, ok := provider.(paymentprovider.Subscriptions)
-	if !ok {
-		return nil, "", nil, connect.NewError(connect.CodeFailedPrecondition, "the tenant's payment provider sells no subscriptions")
-	}
-	return subscriptions, plans.Provider, credentials, nil
+	return subscriptions, credentials, nil
 }
 
-// loadBillingProvider answers the provider that bills the subscriptions the
-// tenant's plans sold, and its subscriptions: the one they are sold through,
-// or the one they were sold through until the tenant retired it. A tenant that
-// holds none is failed_precondition.
-func (s *apiServer) loadBillingProvider(ctx context.Context, tenantID uuid.UUID) (paymentprovider.Provider, paymentprovider.Subscriptions, paymentprovider.Credentials, error) {
+// loadBillingProvider answers Stripe, which bills the subscriptions the
+// tenant's plans sold, with its credentials, whether or not the tenant has
+// retired it since. A tenant that holds it no more, or not ready, is
+// failed_precondition.
+func (s *apiServer) loadBillingProvider(ctx context.Context, tenantID uuid.UUID) (*stripe.Provider, paymentprovider.Credentials, error) {
 	store := s.paymentStore(ctx)
 	held, err := store.Held(ctx, tenantID)
 	if err != nil {
-		return nil, nil, nil, s.internalDBError(ctx, "failed to list the tenant payment providers", err, "tenant_id", tenantID.String())
+		return nil, nil, s.internalDBError(ctx, "failed to list the tenant payment providers", err, "tenant_id", tenantID.String())
 	}
 	plans, subscriptions, ok := store.PlanProvider(held, true)
 	if !ok {
-		return nil, nil, nil, paymentsNotConfiguredError()
+		return nil, nil, paymentsNotConfiguredError()
 	}
-	provider, credentials, err := s.loadPaymentProvider(ctx, tenantID, plans.Provider)
+	_, credentials, err := s.loadPaymentProvider(ctx, tenantID, plans.Provider)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
-	return provider, subscriptions, credentials, nil
+	return subscriptions, credentials, nil
+}
+
+// subscriptionReporter answers provider, which reported event about a
+// subscription, as Stripe. A subscription is recorded under Stripe's ids, so
+// one any other provider reports is an error rather than a row naming Stripe.
+func (s *apiServer) subscriptionReporter(ctx context.Context, tenantID uuid.UUID, provider paymentprovider.Provider, event paymentprovider.Event) (*stripe.Provider, error) {
+	subscriptions, ok := provider.(*stripe.Provider)
+	if !ok {
+		return nil, s.internalError(ctx, "a payment provider that sells no subscriptions reported one", fmt.Errorf("provider %q is not Stripe", provider.Declaration().ID), "tenant_id", tenantID.String(), "event_id", event.NotificationID())
+	}
+	return subscriptions, nil
 }
 
 // subscriptionPlanTargets reads the labels and series the plans open.
@@ -769,15 +761,11 @@ func subscriptionPlanMessage(plan subscriptionPlanFields, targets subscriptionPl
 func (s *apiServer) recordSubscription(
 	ctx context.Context,
 	tenantID uuid.UUID,
-	provider paymentprovider.Provider,
+	subscriptions *stripe.Provider,
 	credentials paymentprovider.Credentials,
 	event paymentprovider.SubscriptionChanged,
 	record func(ctx context.Context, queries *dbmodels.Queries, subscription dbmodels.RecordSubscriptionFromStripeRow) error,
 ) error {
-	subscriptions, ok := provider.(paymentprovider.Subscriptions)
-	if !ok {
-		return s.internalError(ctx, "a payment provider that sells no subscriptions reported one", errors.New("provider does not implement paymentprovider.Subscriptions"), "tenant_id", tenantID.String(), "event_id", event.ID)
-	}
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
 		return s.internalDBError(ctx, "failed to begin the subscription transaction", err, "event_id", event.ID)
@@ -933,7 +921,7 @@ func recordIDStrings(ids []uuid.UUID) []string {
 func (s *apiServer) recordSubscriptionPayment(
 	ctx context.Context,
 	tenantID uuid.UUID,
-	provider paymentprovider.Provider,
+	subscriptions *stripe.Provider,
 	credentials paymentprovider.Credentials,
 	event paymentprovider.SubscriptionPaid,
 ) error {
@@ -946,12 +934,12 @@ func (s *apiServer) recordSubscriptionPayment(
 	if event.PaymentID != "" {
 		paymentID = sql.NullString{String: event.PaymentID, Valid: true}
 	}
-	return s.recordSubscription(ctx, tenantID, provider, credentials, paymentprovider.SubscriptionChanged{ID: event.ID, SubscriptionID: event.SubscriptionID},
+	return s.recordSubscription(ctx, tenantID, subscriptions, credentials, paymentprovider.SubscriptionChanged{ID: event.ID, SubscriptionID: event.SubscriptionID},
 		func(ctx context.Context, queries *dbmodels.Queries, subscription dbmodels.RecordSubscriptionFromStripeRow) error {
 			if paymentID.Valid {
 				if err := queries.LockProviderPayment(ctx, dbmodels.LockProviderPaymentParams{
 					TenantID:          tenantID,
-					Provider:          provider.Declaration().ID,
+					Provider:          stripe.ID,
 					ProviderPaymentID: paymentID.String,
 				}); err != nil {
 					return s.internalDBError(ctx, "failed to lock a payment", err, logAttrs...)
@@ -987,10 +975,10 @@ func (s *apiServer) recordSubscriptionPayment(
 				}
 			}
 			if paymentID.Valid {
-				if err := s.applyHeldRefundToSubscriptionPayment(ctx, queries, tenantID, provider.Declaration().ID, event.PaymentID); err != nil {
+				if err := s.applyHeldRefundToSubscriptionPayment(ctx, queries, tenantID, stripe.ID, event.PaymentID); err != nil {
 					return s.internalDBError(ctx, "failed to apply a held refund to a subscription payment", err, logAttrs...)
 				}
-				if _, err := s.applyHeldDisputeToSubscriptionPayment(ctx, queries, tenantID, provider.Declaration().ID, event.PaymentID); err != nil {
+				if _, err := s.applyHeldDisputeToSubscriptionPayment(ctx, queries, tenantID, stripe.ID, event.PaymentID); err != nil {
 					return s.internalDBError(ctx, "failed to apply a held dispute to a subscription payment", err, logAttrs...)
 				}
 			}
@@ -1038,11 +1026,11 @@ func queueSubscriptionPaymentEmail(ctx context.Context, queries *dbmodels.Querie
 func (s *apiServer) recordSubscriptionPaymentFailure(
 	ctx context.Context,
 	tenantID uuid.UUID,
-	provider paymentprovider.Provider,
+	subscriptions *stripe.Provider,
 	credentials paymentprovider.Credentials,
 	event paymentprovider.SubscriptionPaymentFailed,
 ) error {
-	return s.recordSubscription(ctx, tenantID, provider, credentials, paymentprovider.SubscriptionChanged{ID: event.ID, SubscriptionID: event.SubscriptionID},
+	return s.recordSubscription(ctx, tenantID, subscriptions, credentials, paymentprovider.SubscriptionChanged{ID: event.ID, SubscriptionID: event.SubscriptionID},
 		func(ctx context.Context, queries *dbmodels.Queries, subscription dbmodels.RecordSubscriptionFromStripeRow) error {
 			if !subscription.UserID.Valid || !paymentprovider.SubscriptionStatus(subscription.Status).Opens() ||
 				!subscription.CurrentPeriodEnd.Valid || !subscription.CurrentPeriodEnd.Time.After(time.Now()) {

@@ -205,7 +205,7 @@ The steps are written for that fork as much as for this repository. A fork regis
 internal/paymentprovider/
 ├── provider.go           # Provider, Declaration, Field, Credentials, and the events
 ├── registry.go           # Registry, and the rules a declaration is checked against
-├── subscription.go       # Subscriptions, which a provider that sells plans implements too, and SubscriptionChanged
+├── subscription.go       # Subscription, its statuses, and the events a provider that sells plans reports
 ├── paymentprovidertest/  # The contract suite: Fixture, RunParse, Harness, Run
 ├── providers/            # providers.Registry(), the providers this build ships
 │   └── providerstest/    # The contract fixture of every registered provider
@@ -234,7 +234,7 @@ The settings store, the admin RPCs, the webhook route, and the proxy routes are 
 
 ## Subscription plans
 
-A tenant sells a subscription plan through a provider that implements `paymentprovider.Subscriptions` beside `paymentprovider.Provider`, which in this build is Stripe alone. A plan (`subscription_plans`) names a recurring Stripe Price, keeps the amount and interval that Price bills, which never change in Stripe, and opens the whole catalog, the series of some labels, or some series (`subscription_plan_targets`). `AdminSubscriptionPlanService` manages them, reading the Price from the tenant's Stripe account whenever a plan is saved with a new one, and `SubscriptionService` in `publira.v1` lists the published ones, starts a checkout, and answers the reader's subscription.
+A tenant sells a subscription plan through Stripe alone: `subscriptions` and `subscription_payments` record what it sold under Stripe's ids, so the server takes `*stripe.Provider` rather than any `paymentprovider.Provider` wherever a plan is sold or its subscription is read, recorded, or canceled. A plan (`subscription_plans`) names a recurring Stripe Price, keeps the amount and interval that Price bills, which never change in Stripe, and opens the whole catalog, the series of some labels, or some series (`subscription_plan_targets`). `AdminSubscriptionPlanService` manages them, reading the Price from the tenant's Stripe account whenever a plan is saved with a new one, and `SubscriptionService` in `publira.v1` lists the published ones, starts a checkout, and answers the reader's subscription.
 
 A plan may also name the auto-renewable subscription it is sold as in the tenant's iOS app (`app_store_product_id`) and in its Android app (`google_play_product_id`), each unique within the tenant and entered rather than derived from the Price. A subscription the app buys there is a `subscriptions` row too, with `provider` `app_store` or `google_play` in place of `stripe`, the store's own ID of it in `store_subscription_id` (the App Store's `originalTransactionId`, or the Play purchase token), the product in `store_product_id`, `is_test` for the App Store sandbox and Play license testers, and none of Stripe's columns. Everything that reads `subscriptions` for access, `episode_grants` and the subscriber count among them, reads it whoever bills it, and so does `billed_subscriptions`, the ones someone goes on billing; the reads of Stripe's ids from it pass over a row that names none.
 
