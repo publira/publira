@@ -242,6 +242,46 @@ func TestDBAdminExportPurchasesWritesEachPurchaseAndRefund(t *testing.T) {
 	}
 }
 
+func TestDBAdminPaymentReconciliationFindingsPageAndBindTheirTokens(t *testing.T) {
+	t.Parallel()
+	f := newReconciliationFixture(t)
+	runs := f.startReconciliation(t, "2026-03-01", "2026-03-31")
+	for _, paymentID := range []string{"pi_first", "pi_second"} {
+		if _, err := f.env.PG.DB.ExecContext(context.Background(), `
+			INSERT INTO payment_reconciliation_findings (id, tenant_id, reconciliation_id, kind, is_test, provider_payment_id, record_amount, record_refunded_amount, record_currency, occurred_at)
+			VALUES ($1, $2, $3, 'record_unmatched', false, $4, 300, 0, 'JPY', '2026-03-10T00:00:00Z')
+		`, uuid.Must(uuid.NewV7()), f.admin.Tenant.ID, runs[0].Id, paymentID); err != nil {
+			t.Fatalf("insert a finding: %v", err)
+		}
+	}
+	list := func(mode publiraadminv1.PaymentReconciliationMode, token string) (*publiraadminv1.ListPaymentReconciliationFindingsResponse, error) {
+		return f.env.reconciliationClient().ListPaymentReconciliationFindings(f.ctx(), &publiraadminv1.ListPaymentReconciliationFindingsRequest{
+			Tenant: f.admin.tenantContext(), ReconciliationId: runs[0].Id, Mode: mode, Limit: 1, Token: token,
+		})
+	}
+	live := publiraadminv1.PaymentReconciliationMode_PAYMENT_RECONCILIATION_MODE_LIVE
+
+	first, err := list(live, "")
+	if err != nil {
+		t.Fatalf("first page: %v", err)
+	}
+	if len(first.Findings) != 1 || first.Findings[0].ProviderPaymentId != "pi_first" || first.PreviousToken != "" || first.NextToken == "" {
+		t.Fatalf("first page = %+v, want the first finding and only a next token", first)
+	}
+	second, err := list(live, first.NextToken)
+	if err != nil {
+		t.Fatalf("second page: %v", err)
+	}
+	if len(second.Findings) != 1 || second.Findings[0].ProviderPaymentId != "pi_second" || second.PreviousToken == "" || second.NextToken != "" {
+		t.Fatalf("second page = %+v, want the second finding and only a previous token", second)
+	}
+
+	_, err = list(publiraadminv1.PaymentReconciliationMode_PAYMENT_RECONCILIATION_MODE_TEST, first.NextToken)
+	if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+		t.Fatalf("token of another mode error = %v, want it refused as another filter's", err)
+	}
+}
+
 // Another tenant's admin cannot read the findings of this tenant's run by its
 // ID, and exporting the same period answers that tenant's purchases alone.
 // Neither leaves anything in this tenant's audit log.

@@ -317,40 +317,6 @@ func (s *adminServer) CreateSeriesCampaignPrices(
 	return &publiraadminv1.CreateSeriesCampaignPricesResponse{CampaignPrices: campaigns}, nil
 }
 
-// campaignPriceListScope is the one episode or series ListEpisodeCampaignPrices
-// lists, and the key its tokens are bound to. Exactly one of the two ids is set.
-type campaignPriceListScope struct {
-	episodeID uuid.NullUUID
-	seriesID  uuid.NullUUID
-	listKey   pagination.ListKey
-}
-
-func parseCampaignPriceListScope(req *publiraadminv1.ListEpisodeCampaignPricesRequest) (campaignPriceListScope, error) {
-	listKey := pagination.NewListKey("starts_at_desc")
-	switch scope := req.Scope.(type) {
-	case *publiraadminv1.ListEpisodeCampaignPricesRequest_EpisodeId:
-		id, err := parseRecordID(scope.EpisodeId, "episode_id")
-		if err != nil {
-			return campaignPriceListScope{}, err
-		}
-		return campaignPriceListScope{
-			episodeID: uuid.NullUUID{UUID: id, Valid: true},
-			listKey:   listKey.Value("episode_id", id.String()),
-		}, nil
-	case *publiraadminv1.ListEpisodeCampaignPricesRequest_SeriesId:
-		id, err := parseRecordID(scope.SeriesId, "series_id")
-		if err != nil {
-			return campaignPriceListScope{}, err
-		}
-		return campaignPriceListScope{
-			seriesID: uuid.NullUUID{UUID: id, Valid: true},
-			listKey:  listKey.Value("series_id", id.String()),
-		}, nil
-	default:
-		return campaignPriceListScope{}, connect.NewError(connect.CodeInvalidArgument, "episode_id or series_id is required")
-	}
-}
-
 // campaignPriceListRow is a row of any of the ListEpisodeCampaignPrices*
 // queries, and of GetEpisodeCampaignPriceByIDForTenant, which all select the
 // same columns.
@@ -360,80 +326,34 @@ func campaignPriceRow(row dbmodels.GetEpisodeCampaignPriceByIDForTenantRow) camp
 	return campaignPriceListRow(row)
 }
 
-func campaignPriceListRows[T any](rows []T, convert func(T) campaignPriceListRow) []campaignPriceListRow {
-	mapped := make([]campaignPriceListRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, convert(row))
-	}
-	return mapped
-}
-
-// campaignPricePage runs the keyset query for one page, as freeWindowPage does
-// for the free windows.
-func (s *adminServer) campaignPricePage(
-	ctx context.Context,
-	tenantID uuid.UUID,
-	scope campaignPriceListScope,
-	keys pagination.TimeUUIDKeys,
-	direction pagination.Direction,
-	limit int32,
-) ([]campaignPriceListRow, error) {
-	queries := s.queriesFor(ctx)
-	cursorID := uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid}
-	cursorStartsAt := sql.NullTime{Time: keys.Time, Valid: keys.Valid}
-	backward := direction == pagination.Backward
-
-	if scope.episodeID.Valid {
-		if backward {
-			rows, err := queries.ListEpisodeCampaignPricesByEpisodeForTenantAsc(ctx, dbmodels.ListEpisodeCampaignPricesByEpisodeForTenantAscParams{
-				TenantID:        tenantID,
-				EpisodeID:       scope.episodeID.UUID,
-				CursorID:        cursorID,
-				CursorInclusive: keys.Inclusive,
-				CursorStartsAt:  cursorStartsAt,
-				Limit:           limit,
-			})
-			return campaignPriceListRows(rows, func(row dbmodels.ListEpisodeCampaignPricesByEpisodeForTenantAscRow) campaignPriceListRow {
+// campaignPriceQueries are the queries behind ListEpisodeCampaignPrices.
+func campaignPriceQueries(queries Querier) episodePeriodQueries[campaignPriceListRow] {
+	return episodePeriodQueries[campaignPriceListRow]{
+		byEpisodeAsc: func(ctx context.Context, params periodsByEpisodeParams) ([]campaignPriceListRow, error) {
+			rows, err := queries.ListEpisodeCampaignPricesByEpisodeForTenantAsc(ctx, dbmodels.ListEpisodeCampaignPricesByEpisodeForTenantAscParams(params))
+			return mapRows(rows, func(row dbmodels.ListEpisodeCampaignPricesByEpisodeForTenantAscRow) campaignPriceListRow {
 				return campaignPriceListRow(row)
 			}), err
-		}
-		rows, err := queries.ListEpisodeCampaignPricesByEpisodeForTenantDesc(ctx, dbmodels.ListEpisodeCampaignPricesByEpisodeForTenantDescParams{
-			TenantID:        tenantID,
-			EpisodeID:       scope.episodeID.UUID,
-			CursorID:        cursorID,
-			CursorInclusive: keys.Inclusive,
-			CursorStartsAt:  cursorStartsAt,
-			Limit:           limit,
-		})
-		return campaignPriceListRows(rows, func(row dbmodels.ListEpisodeCampaignPricesByEpisodeForTenantDescRow) campaignPriceListRow {
-			return campaignPriceListRow(row)
-		}), err
+		},
+		byEpisodeDesc: func(ctx context.Context, params periodsByEpisodeParams) ([]campaignPriceListRow, error) {
+			rows, err := queries.ListEpisodeCampaignPricesByEpisodeForTenantDesc(ctx, dbmodels.ListEpisodeCampaignPricesByEpisodeForTenantDescParams(params))
+			return mapRows(rows, func(row dbmodels.ListEpisodeCampaignPricesByEpisodeForTenantDescRow) campaignPriceListRow {
+				return campaignPriceListRow(row)
+			}), err
+		},
+		bySeriesAsc: func(ctx context.Context, params periodsBySeriesParams) ([]campaignPriceListRow, error) {
+			rows, err := queries.ListEpisodeCampaignPricesBySeriesForTenantAsc(ctx, dbmodels.ListEpisodeCampaignPricesBySeriesForTenantAscParams(params))
+			return mapRows(rows, func(row dbmodels.ListEpisodeCampaignPricesBySeriesForTenantAscRow) campaignPriceListRow {
+				return campaignPriceListRow(row)
+			}), err
+		},
+		bySeriesDesc: func(ctx context.Context, params periodsBySeriesParams) ([]campaignPriceListRow, error) {
+			rows, err := queries.ListEpisodeCampaignPricesBySeriesForTenantDesc(ctx, dbmodels.ListEpisodeCampaignPricesBySeriesForTenantDescParams(params))
+			return mapRows(rows, func(row dbmodels.ListEpisodeCampaignPricesBySeriesForTenantDescRow) campaignPriceListRow {
+				return campaignPriceListRow(row)
+			}), err
+		},
 	}
-
-	if backward {
-		rows, err := queries.ListEpisodeCampaignPricesBySeriesForTenantAsc(ctx, dbmodels.ListEpisodeCampaignPricesBySeriesForTenantAscParams{
-			TenantID:        tenantID,
-			SeriesID:        scope.seriesID.UUID,
-			CursorID:        cursorID,
-			CursorInclusive: keys.Inclusive,
-			CursorStartsAt:  cursorStartsAt,
-			Limit:           limit,
-		})
-		return campaignPriceListRows(rows, func(row dbmodels.ListEpisodeCampaignPricesBySeriesForTenantAscRow) campaignPriceListRow {
-			return campaignPriceListRow(row)
-		}), err
-	}
-	rows, err := queries.ListEpisodeCampaignPricesBySeriesForTenantDesc(ctx, dbmodels.ListEpisodeCampaignPricesBySeriesForTenantDescParams{
-		TenantID:        tenantID,
-		SeriesID:        scope.seriesID.UUID,
-		CursorID:        cursorID,
-		CursorInclusive: keys.Inclusive,
-		CursorStartsAt:  cursorStartsAt,
-		Limit:           limit,
-	})
-	return campaignPriceListRows(rows, func(row dbmodels.ListEpisodeCampaignPricesBySeriesForTenantDescRow) campaignPriceListRow {
-		return campaignPriceListRow(row)
-	}), err
 }
 
 func (s *adminServer) ListEpisodeCampaignPrices(
@@ -447,26 +367,26 @@ func (s *adminServer) ListEpisodeCampaignPrices(
 	if err != nil {
 		return nil, err
 	}
-	scope, err := parseCampaignPriceListScope(req)
+	var scopeField, scopeID string
+	switch scope := req.Scope.(type) {
+	case *publiraadminv1.ListEpisodeCampaignPricesRequest_EpisodeId:
+		scopeField, scopeID = "episode_id", scope.EpisodeId
+	case *publiraadminv1.ListEpisodeCampaignPricesRequest_SeriesId:
+		scopeField, scopeID = "series_id", scope.SeriesId
+	}
+	scope, err := parseEpisodePeriodScope(scopeField, scopeID)
 	if err != nil {
 		return nil, err
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultCampaignPriceListLimit, maxCampaignPriceListLimit)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, scope.listKey.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = scope.listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
-	rows, err := s.campaignPricePage(ctx, tenant.ID, scope, keys, cursor.Direction, limit+1)
+	rows, err := campaignPriceQueries(s.queriesFor(ctx)).page(ctx, tenant.ID, scope, keys, cursor.Direction, limit+1)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to list episode campaign prices", err, "tenant_id", tenant.ID.String())
 	}
@@ -478,23 +398,9 @@ func (s *adminServer) ListEpisodeCampaignPrices(
 	}
 
 	res := &publiraadminv1.ListEpisodeCampaignPricesResponse{CampaignPrices: campaigns}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = scope.listKey.EncodeTimeUUID(pagination.Backward, rows[0].StartsAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = scope.listKey.EncodeTimeUUID(pagination.Forward, last.StartsAt, last.ID)
-		}
-	// An empty page past a boundary row removed since: recover once, as
-	// ListEpisodeFreeWindows does.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = scope.listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = scope.listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(scope.listKey, cursor, keys, rows, hasMore, func(row campaignPriceListRow) (time.Time, uuid.UUID) {
+		return row.StartsAt, row.ID
+	})
 
 	return res, nil
 }

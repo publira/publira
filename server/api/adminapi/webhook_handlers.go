@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"slices"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -433,16 +434,10 @@ func (s *adminServer) ListWebhookDeliveries(
 		status = sql.NullString{String: name, Valid: true}
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultWebhookDeliveryPageSize, maxWebhookDeliveryPageSize)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	listKey := pagination.NewListKey("created_at_desc").Value("status", status.String)
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		if keys, err = listKey.DecodeTimeUUID(cursor); err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	queries := s.queriesFor(ctx)
@@ -473,24 +468,9 @@ func (s *adminServer) ListWebhookDeliveries(
 		deliveries = append(deliveries, webhookDeliveryToProto(row))
 	}
 	res := &publiraadminv1.ListWebhookDeliveriesResponse{Deliveries: deliveries}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	// An empty page means the boundary row was removed after the token was
-	// issued — deleting an endpoint takes its deliveries with it. Hand back a
-	// token to where the client came from, and only once.
-	case cursor.Direction == pagination.Forward && keys.Valid && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && keys.Valid && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row dbmodels.ListWebhookDeliveriesDescRow) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 	return res, nil
 }
 

@@ -15,6 +15,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantconn"
 )
@@ -154,16 +155,9 @@ func (s *adminServer) ListNotifications(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultNotificationListLimit, maxNotificationListLimit)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	rows, err := s.notificationPage(ctx, tenant.ID, sessionCtx.User.ID, keys, cursor.Direction, limit+1)
@@ -178,21 +172,9 @@ func (s *adminServer) ListNotifications(
 	}
 
 	res := &publiraadminv1.ListNotificationsResponse{Notifications: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].createdAt, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row notificationPageRow) (time.Time, uuid.UUID) {
+		return row.createdAt, row.id
+	})
 
 	return res, nil
 }

@@ -452,6 +452,25 @@ func NewPageTokenError(err error) *connect.Error {
 	return connect.NewError(connect.CodeInvalidArgument, "token is invalid")
 }
 
+// DecodePageToken decodes the token of a list request and, unless it is empty,
+// the boundary keys decode reads from it: a decoder of the pagination package, or
+// a list's own when it sorts by other columns. Any error is NewPageTokenError's.
+func DecodePageToken[K any](token string, decode func(pagination.Cursor) (K, error)) (pagination.Cursor, K, error) {
+	var none K
+	cursor, err := pagination.Decode(token)
+	if err != nil {
+		return pagination.Cursor{}, none, NewPageTokenError(err)
+	}
+	if cursor.IsZero() {
+		return cursor, none, nil
+	}
+	keys, err := decode(cursor)
+	if err != nil {
+		return pagination.Cursor{}, none, NewPageTokenError(err)
+	}
+	return cursor, keys, nil
+}
+
 // NewRateLimitedError is the one answer every exhausted allowance gives. It
 // says how long the wait is and nothing about which rule ran out or what the
 // caller asked for, so a caller cannot map the limits themselves from it, and

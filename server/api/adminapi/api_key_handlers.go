@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect/v2"
@@ -61,16 +62,9 @@ func (s *adminServer) ListApiKeys(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultAPIKeyListLimit, maxAPIKeyListLimit)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, cursorKeys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var cursorKeys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		cursorKeys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -85,23 +79,9 @@ func (s *adminServer) ListApiKeys(
 		keys = append(keys, apiKeyToProto(row))
 	}
 	res := &publiraadminv1.ListApiKeysResponse{ApiKeys: keys}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !cursorKeys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, cursorKeys.Time, cursorKeys.ID)
-	case cursor.Direction == pagination.Backward && !cursorKeys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, cursorKeys.Time, cursorKeys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, cursorKeys, rows, hasMore, func(row dbmodels.TenantApiKey) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 	return res, nil
 }
 

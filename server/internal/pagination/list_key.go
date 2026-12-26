@@ -146,3 +146,13 @@ func (k ListKey) DecodeCountUUID(cursor Cursor) (CountUUIDKeys, error) {
 	}
 	return DecodeCountUUID(inner)
 }
+
+// DecodeInt32CountUUID is DecodeCountUUID for a count held in an int4 column,
+// refusing a count outside its range as the function of the same name does.
+func (k ListKey) DecodeInt32CountUUID(cursor Cursor) (CountUUIDKeys, error) {
+	inner, err := k.Decode(cursor)
+	if err != nil {
+		return CountUUIDKeys{}, err
+	}
+	return DecodeInt32CountUUID(inner)
+}

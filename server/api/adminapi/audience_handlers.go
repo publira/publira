@@ -227,15 +227,9 @@ func (s *adminServer) GetAudienceStats(
 	var cursor pagination.Cursor
 	var keys pagination.CountUUIDKeys
 	if ranked {
-		cursor, err = pagination.Decode(req.Token)
+		cursor, keys, err = rpcerrors.DecodePageToken(req.Token, listKey.DecodeCountUUID)
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
-		if !cursor.IsZero() {
-			keys, err = listKey.DecodeCountUUID(cursor)
-			if err != nil {
-				return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-			}
+			return nil, err
 		}
 	}
 
@@ -283,25 +277,9 @@ func (s *adminServer) GetAudienceStats(
 	for _, row := range rows {
 		res.Rows = append(res.Rows, row.row)
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeCountUUID(pagination.Backward, rows[0].row.FollowerCount, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeCountUUID(pagination.Forward, last.row.FollowerCount, last.id)
-		}
-	// An empty page means the boundary row left the report: a follow ending
-	// lowers a series' count and moves it down the order, and a deleted series
-	// leaves it. Hand back a token to where the client came from, and recover
-	// only once, as GetRevenueStats does.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.CountUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row audienceRankedRow) (int64, uuid.UUID) {
+		return row.row.FollowerCount, row.id
+	})
 
 	return res, nil
 }

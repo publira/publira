@@ -2,6 +2,7 @@ package pagination_test
 
 import (
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -170,5 +171,32 @@ func TestListKeyDecodeRejectsBrokenKeys(t *testing.T) {
 	}
 	if _, err := key.DecodeTimeUUID(cursor); !errors.Is(err, pagination.ErrInvalidToken) {
 		t.Fatalf("DecodeTimeUUID() error = %v, want ErrInvalidToken", err)
+	}
+}
+
+func TestListKeyDecodeInt32CountUUID(t *testing.T) {
+	id := uuid.MustParse("019d008d-184d-7d31-a78a-89728a746e38")
+	key := pagination.NewListKey("order_index_asc").Value("series_id", "a")
+	other := pagination.NewListKey("order_index_asc").Value("series_id", "b")
+
+	for name, tc := range map[string]struct {
+		token string
+		want  pagination.CountUUIDKeys
+		err   error
+	}{
+		"largest int32":  {token: key.EncodeCountUUID(pagination.Forward, math.MaxInt32, id), want: pagination.CountUUIDKeys{Count: math.MaxInt32, ID: id, Valid: true}},
+		"past int32":     {token: key.EncodeCountUUID(pagination.Forward, math.MaxInt32+1, id), err: pagination.ErrInvalidToken},
+		"another filter": {token: other.EncodeCountUUID(pagination.Forward, 1, id), err: pagination.ErrListMismatch},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cursor, err := pagination.Decode(tc.token)
+			if err != nil {
+				t.Fatalf("Decode: %v", err)
+			}
+			keys, err := key.DecodeInt32CountUUID(cursor)
+			if !errors.Is(err, tc.err) || keys != tc.want {
+				t.Fatalf("DecodeInt32CountUUID() = %+v, %v; want %+v, %v", keys, err, tc.want, tc.err)
+			}
+		})
 	}
 }

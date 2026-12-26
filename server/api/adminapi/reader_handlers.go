@@ -203,17 +203,10 @@ func (s *adminServer) ListReaders(
 		status: status,
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultReaderListLimit, maxReaderListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	listKey := filters.key()
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -237,23 +230,9 @@ func (s *adminServer) ListReaders(
 	}
 
 	res := &publiraadminv1.ListReadersResponse{Readers: readers}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row readerRow) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 
 	return res, nil
 }

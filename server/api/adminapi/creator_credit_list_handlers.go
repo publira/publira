@@ -158,17 +158,12 @@ func (s *adminServer) ListCreatorCredits(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorCreditPageSize, maxCreatorCreditPageSize)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, rpcerrors.NewPageTokenError(err)
-	}
 	listKey := creatorCreditListKey(creatorID)
-	var keys creatorCreditKeys
-	if !cursor.IsZero() {
-		keys, err = decodeCreatorCreditKeys(listKey, cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (creatorCreditKeys, error) {
+		return decodeCreatorCreditKeys(listKey, cursor)
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	// A creator with no credit and one that does not exist would both be an
@@ -195,24 +190,19 @@ func (s *adminServer) ListCreatorCredits(
 	}
 
 	res := &publiraadminv1.ListCreatorCreditsResponse{Credits: credits}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = encodeCreatorCreditKeys(listKey, pagination.Backward, creatorCreditKeysOf(rows[0]))
-		}
-		if hasNext {
-			res.NextToken = encodeCreatorCreditKeys(listKey, pagination.Forward, creatorCreditKeysOf(rows[len(rows)-1]))
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		keys.inclusive = true
-		res.PreviousToken = encodeCreatorCreditKeys(listKey, pagination.Backward, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		keys.inclusive = true
-		res.NextToken = encodeCreatorCreditKeys(listKey, pagination.Forward, keys)
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListCreatorCreditsAscRow) string {
+			return encodeCreatorCreditKeys(listKey, direction, creatorCreditKeysOf(row))
+		},
+		func(direction pagination.Direction) string {
+			if keys.inclusive {
+				return ""
+			}
+			boundary := keys
+			boundary.inclusive = true
+			return encodeCreatorCreditKeys(listKey, direction, boundary)
+		},
+	)
 	return res, nil
 }
 

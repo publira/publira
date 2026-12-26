@@ -228,12 +228,12 @@ var tenantBrandingImages = ownerimages.Owner[Querier]{
 	},
 }
 
-func mapRows[Row any](rows []Row, variant func(Row) ownerimages.Variant) []ownerimages.Variant {
-	variants := make([]ownerimages.Variant, 0, len(rows))
+func mapRows[Row, Out any](rows []Row, convert func(Row) Out) []Out {
+	mapped := make([]Out, 0, len(rows))
 	for _, row := range rows {
-		variants = append(variants, variant(row))
+		mapped = append(mapped, convert(row))
 	}
-	return variants
+	return mapped
 }
 
 // ownerImageRef names the owner row an image is stored for, under the tenant

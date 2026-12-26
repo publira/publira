@@ -263,15 +263,9 @@ func (s *adminServer) GetRevenueStats(
 	var cursor pagination.Cursor
 	var keys pagination.CountUUIDKeys
 	if ranked {
-		cursor, err = pagination.Decode(req.Token)
+		cursor, keys, err = rpcerrors.DecodePageToken(req.Token, listKey.DecodeCountUUID)
 		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
-		if !cursor.IsZero() {
-			keys, err = listKey.DecodeCountUUID(cursor)
-			if err != nil {
-				return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-			}
+			return nil, err
 		}
 	}
 
@@ -334,24 +328,9 @@ func (s *adminServer) GetRevenueStats(
 	for _, row := range rows {
 		res.Rows = append(res.Rows, row.row)
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeCountUUID(pagination.Backward, rows[0].row.NetAmount, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeCountUUID(pagination.Forward, last.row.NetAmount, last.id)
-		}
-	// An empty page means the boundary row left the report: a refund lowers a
-	// row's net and moves it down the order. Hand back a token to where the
-	// client came from, and recover only once, as ListEpisodeReadThrough does.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.CountUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row revenueRankedRow) (int64, uuid.UUID) {
+		return row.row.NetAmount, row.id
+	})
 
 	return res, nil
 }
