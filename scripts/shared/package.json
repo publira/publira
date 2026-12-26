@@ -1,6 +1,6 @@
 {
   "name": "@publira/scripts-shared",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "description": "The modules several groups of scripts import",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@publira/scripts-dev",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "description": "Runs the development servers together",
   "type": "module",
