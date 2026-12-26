@@ -728,9 +728,6 @@ importers:
       '@simplewebauthn/browser':
         specifier: 'catalog:'
         version: 14.2.0
-      lru-cache:
-        specifier: 'catalog:'
-        version: 11.6.6
       next:
         specifier: 'catalog:'
         version: 16.5.3(patch_hash=c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1346,6 +1343,9 @@ importers:
       cn:
         specifier: 0.5.2
         version: 0.5.2
+      lru-cache:
+        specifier: 'catalog:'
+        version: 11.6.6
       zod:
         specifier: 'catalog:'
         version: 4.6.7

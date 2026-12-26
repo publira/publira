@@ -35,6 +35,7 @@ The package that provides the shared frontend utilities.
 | `@publira/utils/content-security-policy` | Builds the web apps’ Content Security Policy from their inline scripts and additional script sources |
 | `@publira/utils/strict-transport-security` | `applyStrictTransportSecurity`, which a `proxy.ts` hands each response to: it sets `Strict-Transport-Security` when `getRequestScheme` reads `https`. Reads the environment, so it is outside the barrel |
 | `@publira/utils/revalidate` | `handleRevalidateRequest`, the `POST /api/v1/revalidate` Route Handler the Go servers send stale cache tags to: it checks the `X-Revalidate-Token` header against `PUBLIRA_REVALIDATE_TOKEN`, or the file `PUBLIRA_REVALIDATE_TOKEN_FILE` names, and calls `revalidateTag(tag, "max")` for each tag in a `{ "tags": [...] }` body. Reads the environment and `node:crypto`, so it is outside the barrel |
+| `@publira/utils/revalidated-cache` | `createRevalidatedCache`, values a `proxy.ts` holds in its own process: each is read again once its cache tag is revalidated or its TTL runs out, concurrent requests for a key share one read, and the caller says what a failed read answers. It brings `lru-cache` along, so it is outside the barrel |
 | `@publira/utils/tenant-origin` | `tenantOrigin`, the absolute origin of a tenant host: the scheme from `PUBLIRA_TENANT_URL_SCHEME`, and the host in the form `getTenantDomainCandidates` matches, in lower case with no scheme or path, keeping any saved port |
 
 ## Usage

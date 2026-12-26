@@ -53,7 +53,6 @@
     "@publira/utils": "workspace:*",
     "@publira/web-session": "workspace:*",
     "@simplewebauthn/browser": "catalog:",
-    "lru-cache": "catalog:",
     "next": "catalog:",
     "p-retry": "9.0.0",
     "react": "catalog:",

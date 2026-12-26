@@ -5,7 +5,8 @@ import {
 import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
-import { LRUCache } from "lru-cache";
+import { createRevalidatedCache } from "@publira/utils/revalidated-cache";
+import type { RevalidatedCache } from "@publira/utils/revalidated-cache";
 
 import { apiClient } from "./api-client";
 import { tenantSiteCacheTag } from "./public-api";
@@ -37,11 +38,10 @@ export const SUSPENDED_TENANT = "suspended";
 
 const tenantRoutingCacheKey = Symbol.for("publira.web-admin.tenant-routing");
 
-interface TenantRoutingEntry {
-  /** When the lookup that produced `routing` started (ms since the epoch). */
-  readAt: number;
-  routing: TenantRouting;
-}
+type TenantRoutingCache = RevalidatedCache<
+  TenantRouting,
+  TenantRouting | typeof SUSPENDED_TENANT
+>;
 
 /**
  * The Host resolutions `proxy.ts` rewrites from.
@@ -50,10 +50,10 @@ interface TenantRoutingEntry {
  * separate bundles of one process. The cache lives on `globalThis`, so the
  * save drops the entries the proxy reads.
  */
-const tenantRoutingCache = (): LRUCache<string, TenantRoutingEntry> => {
+const tenantRoutingCache = (): TenantRoutingCache => {
   // SAFETY: the property is this module's own cache, created below when absent.
   const host = globalThis as typeof globalThis &
-    Record<symbol, LRUCache<string, TenantRoutingEntry> | undefined>;
+    Record<symbol, TenantRoutingCache | undefined>;
 
   const existing = host[tenantRoutingCacheKey];
 
@@ -61,8 +61,11 @@ const tenantRoutingCache = (): LRUCache<string, TenantRoutingEntry> => {
     return existing;
   }
 
-  const created = new LRUCache<string, TenantRoutingEntry>({
+  const created: TenantRoutingCache = createRevalidatedCache({
     max: 500,
+    readRevalidatedAt: readTagRevalidatedAt,
+    tagOf: (_key, { tenantId }) =>
+      tenantId ? tenantSiteCacheTag(tenantId) : undefined,
     ttl: 300_000,
   });
 
@@ -74,6 +77,29 @@ const tenantRoutingCache = (): LRUCache<string, TenantRoutingEntry> => {
 /** Drops every cached Host resolution. */
 export const clearTenantRoutingCache = (): void => {
   tenantRoutingCache().clear();
+};
+
+const readTenantRouting = async (
+  domainCandidates: readonly string[]
+): Promise<TenantRouting> => {
+  try {
+    const response = await apiClient.auth.getTenantByDomain({
+      domains: [...domainCandidates],
+    });
+
+    return {
+      defaultLocale: parseLocale(response.defaultLocale?.trim()) ?? null,
+      tenantId: response.tenantId?.trim() || null,
+    };
+  } catch (error) {
+    // Only an unknown domain is held as "no tenant"; a transient failure
+    // must not pin every request on this host to 404 for the whole TTL.
+    if (isMissingResourceRpcError(error)) {
+      return { defaultLocale: null, tenantId: null };
+    }
+
+    throw error;
+  }
 };
 
 /**
@@ -99,70 +125,22 @@ export const resolveTenantRouting = async (
     return { defaultLocale: null, tenantId: null };
   }
 
-  const cache = tenantRoutingCache();
-  const cacheKey = domainCandidates.join("\0");
-  const cached = cache.get(cacheKey);
+  return await tenantRoutingCache().get(domainCandidates.join("\0"), {
+    onFailure: (error, held) => {
+      if (isTenantSuspendedRpcError(error)) {
+        return SUSPENDED_TENANT;
+      }
 
-  if (cached !== undefined && (await isCurrentRouting(cached))) {
-    return cached.routing;
-  }
+      // A held tenant whose tag moved keeps serving what was read rather than
+      // taking the host down until the API answers again.
+      if (held?.tenantId) {
+        return held;
+      }
 
-  const readAt = Temporal.Now.instant().epochMilliseconds;
-
-  try {
-    const response = await apiClient.auth.getTenantByDomain({
-      domains: [...domainCandidates],
-    });
-
-    const routing: TenantRouting = {
-      defaultLocale: parseLocale(response.defaultLocale?.trim()) ?? null,
-      tenantId: response.tenantId?.trim() || null,
-    };
-
-    cache.set(cacheKey, { readAt, routing });
-
-    return routing;
-  } catch (error) {
-    // Only an unknown domain is cached as "no tenant"; a transient failure
-    // must not pin every request on this host to 404 for the whole TTL.
-    if (isMissingResourceRpcError(error)) {
-      const missing: TenantRouting = { defaultLocale: null, tenantId: null };
-      cache.set(cacheKey, { readAt, routing: missing });
-
-      return missing;
-    }
-
-    if (isTenantSuspendedRpcError(error)) {
-      return SUSPENDED_TENANT;
-    }
-
-    // A held tenant whose tag moved keeps serving what was read rather than
-    // taking the host down until the API answers again.
-    if (cached?.routing.tenantId) {
-      return cached.routing;
-    }
-
-    throw error;
-  }
-};
-
-/**
- * A held routing is current until `tenant:<id>:site` is revalidated after the
- * lookup that produced it. `undefined` is a Redis that cannot be read.
- */
-const isCurrentRouting = async ({
-  readAt,
-  routing,
-}: TenantRoutingEntry): Promise<boolean> => {
-  if (!routing.tenantId) {
-    return true;
-  }
-
-  const revalidatedAt = await readTagRevalidatedAt(
-    tenantSiteCacheTag(routing.tenantId)
-  );
-
-  return revalidatedAt === undefined || readAt > revalidatedAt;
+      throw error;
+    },
+    read: () => readTenantRouting(domainCandidates),
+  });
 };
 
 /**
@@ -179,11 +157,5 @@ export const forgetTenantRouting = (tenantId: string): void => {
     return;
   }
 
-  const cache = tenantRoutingCache();
-
-  for (const [key, entry] of cache.entries()) {
-    if (entry.routing.tenantId === normalized) {
-      cache.delete(key);
-    }
-  }
+  tenantRoutingCache().deleteWhere(({ tenantId: held }) => held === normalized);
 };

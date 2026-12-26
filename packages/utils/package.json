@@ -55,6 +55,10 @@
       "types": "./dist/revalidate.d.mts",
       "default": "./dist/revalidate.mjs"
     },
+    "./revalidated-cache": {
+      "types": "./dist/revalidated-cache.d.mts",
+      "default": "./dist/revalidated-cache.mjs"
+    },
     "./request-host": {
       "types": "./dist/request-host.d.mts",
       "default": "./dist/request-host.mjs"
@@ -130,6 +134,7 @@
     "@publira/secret-env": "workspace:*",
     "@publira/web-session": "workspace:*",
     "cn": "0.5.2",
+    "lru-cache": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

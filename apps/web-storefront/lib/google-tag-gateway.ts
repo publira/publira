@@ -5,7 +5,7 @@ import {
 } from "@publira/api-client/public/types";
 import type { TenantGoogleTag } from "@publira/api-client/public/types";
 import { readTagRevalidatedAt } from "@publira/next-cache-handlers/tags";
-import { LRUCache } from "lru-cache";
+import { createRevalidatedCache } from "@publira/utils/revalidated-cache";
 
 /**
  * A gateway path as `publira server` generates it (`NewGatewayPath` in
@@ -94,12 +94,6 @@ interface GoogleTagRouting {
   serverContainerOrigin: string | undefined;
 }
 
-interface RoutingEntry {
-  routing: GoogleTagRouting;
-  /** When the settings read started (ms since the epoch). */
-  readAt: number;
-}
-
 /** The one call the resolver makes to the public API, and what it reads back. */
 interface AnalyticsSettingsClient {
   tenant: {
@@ -162,98 +156,42 @@ export const createGoogleTagRoutingResolver = (
     ttl?: number;
   }
 ) => {
-  const now = options?.now ?? (() => Temporal.Now.instant().epochMilliseconds);
-  const readRevalidatedAt = options?.readRevalidatedAt ?? readTagRevalidatedAt;
-
-  const cache = new LRUCache<string, RoutingEntry>({
+  const cache = createRevalidatedCache<GoogleTagRouting, GoogleTagRouting>({
     max: options?.max ?? 500,
+    now: options?.now,
+    readRevalidatedAt: options?.readRevalidatedAt ?? readTagRevalidatedAt,
+    tagOf: tenantAnalyticsSettingsCacheTag,
     ttl: options?.ttl ?? 60_000,
   });
 
-  const inFlight = new Map<string, Promise<RoutingEntry | null>>();
+  const resolveRouting = (tenantId: string): Promise<GoogleTagRouting> =>
+    cache.get(tenantId, {
+      onFailure: (error, held) => {
+        // A failure the client cannot classify is reported rather than taken
+        // for a tenant with no gateway, which would send its path to the 404.
+        rethrowUnclassifiedRpcError(error);
 
-  const read = async (tenantId: string): Promise<RoutingEntry | null> => {
-    const readAt = now();
+        // Keep the gateway reachable during a transient failure. Only current
+        // settings may loosen or extend the document's script policy.
+        return {
+          enforceScriptCsp: true,
+          gateway: held?.gateway ?? null,
+          serverContainerOrigin: undefined,
+        };
+      },
+      read: async () => {
+        const { enforceScriptCsp, googleTag } =
+          await publicApiClient.tenant.getTenantAnalyticsSettings({
+            tenant: { tenantId },
+          });
 
-    try {
-      const response = await publicApiClient.tenant.getTenantAnalyticsSettings({
-        tenant: { tenantId },
-      });
-
-      const { googleTag } = response;
-      const gateway = toGoogleTagGateway(googleTag);
-      const scriptOrigin = readServerContainerOrigin(googleTag);
-
-      const entry = {
-        readAt,
-        routing: {
-          gateway,
-          enforceScriptCsp: response.enforceScriptCsp ?? false,
-          serverContainerOrigin: scriptOrigin,
-        },
-      };
-
-      cache.set(tenantId, entry);
-
-      return entry;
-    } catch (error) {
-      // A failure the client cannot classify is reported rather than taken for
-      // a tenant with no gateway, which would send its path to the 404.
-      rethrowUnclassifiedRpcError(error);
-
-      return null;
-    }
-  };
-
-  const readOnce = (tenantId: string) => {
-    const pending = inFlight.get(tenantId);
-
-    if (pending) {
-      return pending;
-    }
-
-    const started = (async () => {
-      try {
-        return await read(tenantId);
-      } finally {
-        inFlight.delete(tenantId);
-      }
-    })();
-
-    inFlight.set(tenantId, started);
-
-    return started;
-  };
-
-  const resolveRouting = async (
-    tenantId: string
-  ): Promise<GoogleTagRouting> => {
-    const cached = cache.get(tenantId);
-
-    const revalidatedAt = await readRevalidatedAt(
-      tenantAnalyticsSettingsCacheTag(tenantId)
-    );
-
-    // `undefined` is a Redis that cannot be read; the entry's TTL covers it.
-    if (
-      cached &&
-      (revalidatedAt === undefined || cached.readAt > revalidatedAt)
-    ) {
-      return cached.routing;
-    }
-
-    const entry = await readOnce(tenantId);
-
-    // Keep the gateway reachable during a transient failure. Only current
-    // settings may loosen or extend the document's script policy.
-    return (
-      entry?.routing ?? {
-        enforceScriptCsp: true,
-        gateway: cached?.routing.gateway ?? null,
-        serverContainerOrigin: undefined,
-      }
-    );
-  };
+        return {
+          enforceScriptCsp: enforceScriptCsp ?? false,
+          gateway: toGoogleTagGateway(googleTag),
+          serverContainerOrigin: readServerContainerOrigin(googleTag),
+        };
+      },
+    });
 
   return {
     resolveGateway: async (tenantId: string) => {
