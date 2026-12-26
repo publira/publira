@@ -12,24 +12,24 @@
 -- deletion, which takes its audit entries with it.
 -- Password hashes match the dev seed (`platformpass`, `adminpass`).
 -- public_id values are hard-coded in e2e/src/scenarios/tenant-deletion.ts.
---   tenant        DeltTNNTAAA1 (delete.localhost / admin.delete.localhost)
---   tenant admin  DeltADMNAAA1 (delete-admin@example.com)
---   platform user DeltPFUSAAA1 (deletion-operator@example.com)
---   platform user DeltPFUSAAA2 (deletion-auditor@example.com)
+--   tenant        DetnTNNTAAA1 (delete.localhost / admin.delete.localhost)
+--   tenant admin  DetnADMNAAA1 (delete-admin@example.com)
+--   platform user DetnPFUSAAA1 (deletion-operator@example.com)
+--   platform user DetnPFUSAAA2 (deletion-auditor@example.com)
 
 -- The worker files one notification per operator for each tenant it erases,
 -- and never a second, so a run's notifications go too: the next run's erasure
 -- files its own, and the seeded Super admin's inbox, which another suite
 -- expects to be empty, is left as it was.
 DELETE FROM platform_notifications
-WHERE subject_key = 'tenant:DeltTNNTAAA1';
+WHERE subject_key = 'tenant:DetnTNNTAAA1';
 
 -- A tenant's audit entries hold its deletion back, so they go first.
 DELETE FROM audit_logs
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'DeltTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'DetnTNNTAAA1');
 
 DELETE FROM tenants
-WHERE public_id = 'DeltTNNTAAA1';
+WHERE public_id = 'DetnTNNTAAA1';
 
 WITH tenant_seed AS (
     SELECT '018f1840-0001-7000-8000-000000000001'::uuid AS id
@@ -46,7 +46,7 @@ INSERT INTO tenants (
 )
 SELECT
     ts.id,
-    'DeltTNNTAAA1',
+    'DetnTNNTAAA1',
     'delete.localhost:' || :'tenant_port',
     'admin.delete.localhost:' || :'tenant_port',
     'Deletion Tenant',
@@ -55,7 +55,7 @@ SELECT
     ARRAY['en']
 FROM tenant_seed ts;
 
-\set seed_tenant DeltTNNTAAA1
+\set seed_tenant DetnTNNTAAA1
 \ir ../creator_roles.sql
 
 -- A row of its own in a table the worker erases, so the suite can tell the
@@ -73,14 +73,14 @@ INSERT INTO users (
 SELECT
     '018f1840-0002-7000-8000-000000000001'::uuid,
     t.id,
-    'DeltADMNAAA1',
+    'DetnADMNAAA1',
     'delete-admin@example.com',
     '$2a$10$IWG04mPtZmFUnCi7UTCT6uMdMwgBorh/EYQDZdmReiMcqdSpcNT9.',
     'Deletion E2E Admin',
     'active',
     NOW()
 FROM tenants t
-WHERE t.public_id = 'DeltTNNTAAA1';
+WHERE t.public_id = 'DetnTNNTAAA1';
 
 INSERT INTO tenant_user_roles (id, user_id, role, tenant_id)
 SELECT
@@ -89,13 +89,13 @@ SELECT
     'tenant_admin',
     u.tenant_id
 FROM users u
-WHERE u.public_id = 'DeltADMNAAA1';
+WHERE u.public_id = 'DetnADMNAAA1';
 
 INSERT INTO platform_users (id, public_id, email, password_hash, name, status)
 VALUES
     (
         '018f1840-0004-7000-8000-000000000001'::uuid,
-        'DeltPFUSAAA1',
+        'DetnPFUSAAA1',
         'deletion-operator@example.com',
         '$2a$10$iDBugdGIlP5aTi9E4HjDQeea05pSALsDUkIPq1D2ku/2AWUT40r6i',
         'Deletion E2E Operator',
@@ -103,7 +103,7 @@ VALUES
     ),
     (
         '018f1840-0004-7000-8000-000000000002'::uuid,
-        'DeltPFUSAAA2',
+        'DetnPFUSAAA2',
         'deletion-auditor@example.com',
         '$2a$10$iDBugdGIlP5aTi9E4HjDQeea05pSALsDUkIPq1D2ku/2AWUT40r6i',
         'Deletion E2E Auditor',
@@ -122,8 +122,8 @@ SELECT
     seed.role
 FROM (
     VALUES
-        ('018f1840-0005-7000-8000-000000000001'::uuid, 'DeltPFUSAAA1', 'platform_operator'),
-        ('018f1840-0005-7000-8000-000000000002'::uuid, 'DeltPFUSAAA2', 'platform_auditor')
+        ('018f1840-0005-7000-8000-000000000001'::uuid, 'DetnPFUSAAA1', 'platform_operator'),
+        ('018f1840-0005-7000-8000-000000000002'::uuid, 'DetnPFUSAAA2', 'platform_auditor')
 ) AS seed (id, public_id, role)
 JOIN platform_users pu ON pu.public_id = seed.public_id
 ON CONFLICT (platform_user_id, role) DO NOTHING;

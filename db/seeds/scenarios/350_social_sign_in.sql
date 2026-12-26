@@ -15,17 +15,17 @@
 -- written again, which takes the accounts and the links the suite created.
 -- public_id values and client IDs are hard-coded in
 -- e2e/src/scenarios/social-sign-in.ts.
---   tenant SoclTNNTAAA1 (social.localhost / admin.social.localhost)
---   member SoclMMBRAAA1 (social-member@example.com, memberpass)
---   tenant SoclTNNTAAA2 (social-consent.localhost /
+--   tenant SosnTNNTAAA1 (social.localhost / admin.social.localhost)
+--   member SosnMMBRAAA1 (social-member@example.com, memberpass)
+--   tenant SosnTNNTAAA2 (social-consent.localhost /
 --     admin.social-consent.localhost)
 
 -- A tenant's audit entries hold its deletion back, so they go first.
 DELETE FROM audit_logs
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id IN ('SoclTNNTAAA1', 'SoclTNNTAAA2'));
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id IN ('SosnTNNTAAA1', 'SosnTNNTAAA2'));
 
 DELETE FROM tenants
-WHERE public_id IN ('SoclTNNTAAA1', 'SoclTNNTAAA2');
+WHERE public_id IN ('SosnTNNTAAA1', 'SosnTNNTAAA2');
 
 INSERT INTO tenants (
     id,
@@ -40,7 +40,7 @@ INSERT INTO tenants (
 VALUES
     (
         '018f1050-0001-7000-8000-000000000001'::uuid,
-        'SoclTNNTAAA1',
+        'SosnTNNTAAA1',
         'social.localhost:' || :'tenant_port',
         'admin.social.localhost:' || :'tenant_port',
         'Social Sign-in Tenant',
@@ -50,7 +50,7 @@ VALUES
     ),
     (
         '018f1050-0001-7000-8000-000000000002'::uuid,
-        'SoclTNNTAAA2',
+        'SosnTNNTAAA2',
         'social-consent.localhost:' || :'tenant_port',
         'admin.social-consent.localhost:' || :'tenant_port',
         'Social Consent Tenant',
@@ -62,12 +62,12 @@ VALUES
 INSERT INTO tenant_google_sign_in_config (tenant_id, enabled, web_client_id)
 SELECT t.id, TRUE, '123456789012-e2esocial.apps.googleusercontent.com'
 FROM tenants t
-WHERE t.public_id IN ('SoclTNNTAAA1', 'SoclTNNTAAA2');
+WHERE t.public_id IN ('SosnTNNTAAA1', 'SosnTNNTAAA2');
 
 INSERT INTO tenant_microsoft_sign_in_config (tenant_id, enabled, client_id)
 SELECT t.id, TRUE, '5f3c1a52-7d0e-4b7a-9c55-2e8f6d1b0a94'
 FROM tenants t
-WHERE t.public_id = 'SoclTNNTAAA1';
+WHERE t.public_id = 'SosnTNNTAAA1';
 
 INSERT INTO tenant_apple_sign_in_config (
     tenant_id,
@@ -87,7 +87,7 @@ SELECT
     'enc:unused-in-e2e',
     '••••'
 FROM tenants t
-WHERE t.public_id = 'SoclTNNTAAA1';
+WHERE t.public_id = 'SosnTNNTAAA1';
 
 -- Password hash matches the dev seed (`memberpass`).
 INSERT INTO users (
@@ -103,19 +103,19 @@ INSERT INTO users (
 SELECT
     '018f1050-0002-7000-8000-000000000001'::uuid,
     t.id,
-    'SoclMMBRAAA1',
+    'SosnMMBRAAA1',
     'social-member@example.com',
     '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
     'Social Sign-in E2E Member',
     'active',
     NOW()
 FROM tenants t
-WHERE t.public_id = 'SoclTNNTAAA1';
+WHERE t.public_id = 'SosnTNNTAAA1';
 
 INSERT INTO pages (id, tenant_id, slug)
 SELECT '018f1050-0003-7000-8000-000000000001'::uuid, t.id, '/terms'
 FROM tenants t
-WHERE t.public_id = 'SoclTNNTAAA2';
+WHERE t.public_id = 'SosnTNNTAAA2';
 
 INSERT INTO page_translations (id, page_id, tenant_id, locale, title)
 SELECT
@@ -125,7 +125,7 @@ SELECT
     t.default_locale,
     'Terms of service'
 FROM tenants t
-WHERE t.public_id = 'SoclTNNTAAA2';
+WHERE t.public_id = 'SosnTNNTAAA2';
 
 INSERT INTO page_versions (
     id,
@@ -156,4 +156,4 @@ WHERE id = '018f1050-0004-7000-8000-000000000001'::uuid;
 INSERT INTO tenant_config (tenant_id, terms_page_id)
 SELECT t.id, '018f1050-0003-7000-8000-000000000001'::uuid
 FROM tenants t
-WHERE t.public_id = 'SoclTNNTAAA2';
+WHERE t.public_id = 'SosnTNNTAAA2';

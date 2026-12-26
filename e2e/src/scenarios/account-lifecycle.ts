@@ -18,7 +18,7 @@ export const ACCOUNT_LIFECYCLE_MEMBER = {
   email: "account-lifecycle-member@example.com",
   name: "Account Lifecycle E2E Member",
   password: "memberpass",
-  publicId: "AlifMMBRAAA1",
+  publicId: "AcntMMBRAAA1",
 } as const;
 
 /** The password the reset round trip moves that member to. */

@@ -38,13 +38,13 @@ export const SUBSCRIPTION_LIFECYCLE_READERS = {
 
 /** 300 yen, in the series under the label the plan opens. */
 export const SUBSCRIPTION_LIFECYCLE_EPISODE = {
-  publicId: "SblcEPSDAAA1",
-  seriesPublicId: "SblcSERSAAA1",
+  publicId: "SbcyEPSDAAA1",
+  seriesPublicId: "SbcySERSAAA1",
   title: "Dawn Episode 001-01",
 } as const;
 
 /** The plan of the label, 980 yen a month. */
 export const SUBSCRIPTION_LIFECYCLE_PLAN = {
   name: "Dawn pass",
-  publicId: "SblcPLANAAA1",
+  publicId: "SbcyPLANAAA1",
 } as const;

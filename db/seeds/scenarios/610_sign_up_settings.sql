@@ -12,16 +12,16 @@
 -- with it.
 -- Password hashes match the dev seed (`adminpass`).
 -- public_id values are hard-coded in e2e/src/scenarios/sign-up-settings.ts.
---   tenant ClsdTNNTAAA1 (closed.localhost / admin.closed.localhost)
---   admin  ClsdADMNAAA1 (sign-up-admin@example.com)
---   editor ClsdEDTRAAA1 (sign-up-editor@example.com)
+--   tenant SgupTNNTAAA1 (closed.localhost / admin.closed.localhost)
+--   admin  SgupADMNAAA1 (sign-up-admin@example.com)
+--   editor SgupEDTRAAA1 (sign-up-editor@example.com)
 
 -- A tenant's audit entries hold its deletion back, so they go first.
 DELETE FROM audit_logs
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'ClsdTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SgupTNNTAAA1');
 
 DELETE FROM tenants
-WHERE public_id = 'ClsdTNNTAAA1';
+WHERE public_id = 'SgupTNNTAAA1';
 
 INSERT INTO tenants (
     id,
@@ -35,7 +35,7 @@ INSERT INTO tenants (
 )
 VALUES (
     '018f1150-0001-7000-8000-000000000001'::uuid,
-    'ClsdTNNTAAA1',
+    'SgupTNNTAAA1',
     'closed.localhost:' || :'tenant_port',
     'admin.closed.localhost:' || :'tenant_port',
     'Sign-up Settings Tenant',
@@ -44,7 +44,7 @@ VALUES (
     ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
 );
 
-\set seed_tenant ClsdTNNTAAA1
+\set seed_tenant SgupTNNTAAA1
 \ir ../creator_roles.sql
 
 INSERT INTO users (
@@ -70,18 +70,18 @@ FROM (
     VALUES
         (
             '018f1150-0002-7000-8000-000000000001'::uuid,
-            'ClsdADMNAAA1',
+            'SgupADMNAAA1',
             'sign-up-admin@example.com',
             'Sign-up Settings E2E Admin'
         ),
         (
             '018f1150-0002-7000-8000-000000000002'::uuid,
-            'ClsdEDTRAAA1',
+            'SgupEDTRAAA1',
             'sign-up-editor@example.com',
             'Sign-up Settings E2E Editor'
         )
 ) AS seed (id, public_id, email, name)
-JOIN tenants t ON t.public_id = 'ClsdTNNTAAA1';
+JOIN tenants t ON t.public_id = 'SgupTNNTAAA1';
 
 INSERT INTO tenant_user_roles (id, user_id, role, tenant_id)
 SELECT seed.id, u.id, seed.role, u.tenant_id
@@ -89,12 +89,12 @@ FROM (
     VALUES
         (
             '018f1150-0003-7000-8000-000000000001'::uuid,
-            'ClsdADMNAAA1',
+            'SgupADMNAAA1',
             'tenant_admin'
         ),
         (
             '018f1150-0003-7000-8000-000000000002'::uuid,
-            'ClsdEDTRAAA1',
+            'SgupEDTRAAA1',
             'tenant_editor'
         )
 ) AS seed (id, public_id, role)

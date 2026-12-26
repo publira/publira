@@ -28,72 +28,72 @@
 -- the readers' reading recorded, the volumes, and the catalog restrict the
 -- deletes that would reach them from the tenant, so they go first.
 -- public_id values are hard-coded in e2e/src/scenarios/episode-rentals.ts.
---   tenant   RntlTNNTAAA1 (rentals.localhost / admin.rentals.localhost)
---   admin    RntlADMNAAA1 (rentals-admin@example.com)
---   readers  RntlMMBRAAA1 (Rental Renter), RntlMMBRAAA2 (Rental Buyer),
---            RntlMMBRAAA3 (Volume Buyer), RntlMMBRAAA4 (Remainder Buyer),
---            RntlMMBRAAA5 (Campaign Buyer), RntlMMBRAAA6 (Code Buyer),
---            RntlMMBRAAA7 (Code Mistyper),
---            RntlMMBRAAA8 (Volume Code Buyer),
---            RntlMMBRAAA9 (Rental Tipper), who holds episode 1 and gave a tip
---            of 300 yen on it, RntlMMBRAABA (Provider Chooser),
---            RntlMMBRAABB (Refused Buyer), RntlMMBRAABC (Checkout Leaver)
---   creator  RntlCRTRAAA1 (Mina Ito), credited on episode 1
---   label    RntlLABLAAA1, which the series form needs to save the series
---   series   RntlSERSAAA1, 10% off the rest of it in one checkout
---   episodes RntlEPSDAAA1 (300 yen, or 100 for 48 hours),
---            RntlEPSDAAA2 to RntlEPSDAAA4 (200 yen each), RntlEPSDAAA4 at
---            150 until 2036-03-30T15:00:00Z (campaign RntlCMPNAAA1)
---   volume   RntlVOLMAAA1, episodes 2 and 3 for 350 yen
+--   tenant   RentTNNTAAA1 (rentals.localhost / admin.rentals.localhost)
+--   admin    RentADMNAAA1 (rentals-admin@example.com)
+--   readers  RentMMBRAAA1 (Rental Renter), RentMMBRAAA2 (Rental Buyer),
+--            RentMMBRAAA3 (Volume Buyer), RentMMBRAAA4 (Remainder Buyer),
+--            RentMMBRAAA5 (Campaign Buyer), RentMMBRAAA6 (Code Buyer),
+--            RentMMBRAAA7 (Code Mistyper),
+--            RentMMBRAAA8 (Volume Code Buyer),
+--            RentMMBRAAA9 (Rental Tipper), who holds episode 1 and gave a tip
+--            of 300 yen on it, RentMMBRAABA (Provider Chooser),
+--            RentMMBRAABB (Refused Buyer), RentMMBRAABC (Checkout Leaver)
+--   creator  RentCRTRAAA1 (Mina Ito), credited on episode 1
+--   label    RentLABLAAA1, which the series form needs to save the series
+--   series   RentSERSAAA1, 10% off the rest of it in one checkout
+--   episodes RentEPSDAAA1 (300 yen, or 100 for 48 hours),
+--            RentEPSDAAA2 to RentEPSDAAA4 (200 yen each), RentEPSDAAA4 at
+--            150 until 2036-03-30T15:00:00Z (campaign RentCMPNAAA1)
+--   volume   RentVLMEAAA1, episodes 2 and 3 for 350 yen
 --   tips     on, in amounts of 100, 300, and 1,000 yen
---   neighbour RntlTNNTAAA2 (Rentals Neighbour Tenant), which holds the code
+--   neighbour RentTNNTAAA2 (Rentals Neighbour Tenant), which holds the code
 --            NEIGHBOUR50, 50% off its whole catalog, and nothing else
 
 DELETE FROM promotion_code_redemptions
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM promotion_code_holds
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id IN ('RntlTNNTAAA1', 'RntlTNNTAAA2'));
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id IN ('RentTNNTAAA1', 'RentTNNTAAA2'));
 
 DELETE FROM promotion_codes
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA2');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA2');
 
 DELETE FROM tenants
-WHERE public_id = 'RntlTNNTAAA2';
+WHERE public_id = 'RentTNNTAAA2';
 
 DELETE FROM purchases
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM promotion_codes
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM series_bundles
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM volumes
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM content_events
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM episode_image_variants
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM episode_images
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM episodes
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM series
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 -- A tenant's audit entries hold its deletion back, so they go first.
 DELETE FROM audit_logs
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RntlTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'RentTNNTAAA1');
 
 DELETE FROM tenants
-WHERE public_id = 'RntlTNNTAAA1';
+WHERE public_id = 'RentTNNTAAA1';
 
 INSERT INTO tenants (
     id,
@@ -107,7 +107,7 @@ INSERT INTO tenants (
 )
 VALUES (
     '018f1100-0001-7000-8000-000000000001'::uuid,
-    'RntlTNNTAAA1',
+    'RentTNNTAAA1',
     'rentals.localhost:' || :'tenant_port',
     'admin.rentals.localhost:' || :'tenant_port',
     'Rentals Tenant',
@@ -116,7 +116,7 @@ VALUES (
     ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
 );
 
-\set seed_tenant RntlTNNTAAA1
+\set seed_tenant RentTNNTAAA1
 \ir ../creator_roles.sql
 
 -- What a tip is offered in, once the payments the suite takes let the site
@@ -124,7 +124,7 @@ VALUES (
 INSERT INTO tenant_config (tenant_id, tips_enabled, tip_amounts)
 SELECT t.id, true, ARRAY[100, 300, 1000]
 FROM tenants t
-WHERE t.public_id = 'RntlTNNTAAA1';
+WHERE t.public_id = 'RentTNNTAAA1';
 
 -- The admin and the nine readers. The password hash is the same as
 -- `adminpass` for the admin and `memberpass` for the readers.
@@ -152,97 +152,97 @@ CROSS JOIN (
     VALUES
         (
             '018f1100-0002-7000-8000-000000000001'::uuid,
-            'RntlADMNAAA1',
+            'RentADMNAAA1',
             'rentals-admin@example.com',
             '$2a$10$IWG04mPtZmFUnCi7UTCT6uMdMwgBorh/EYQDZdmReiMcqdSpcNT9.',
             'Rentals E2E Admin'
         ),
         (
             '018f1100-0002-7000-8000-000000000002'::uuid,
-            'RntlMMBRAAA1',
+            'RentMMBRAAA1',
             'rental-renter@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Rental Renter'
         ),
         (
             '018f1100-0002-7000-8000-000000000003'::uuid,
-            'RntlMMBRAAA2',
+            'RentMMBRAAA2',
             'rental-buyer@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Rental Buyer'
         ),
         (
             '018f1100-0002-7000-8000-000000000004'::uuid,
-            'RntlMMBRAAA3',
+            'RentMMBRAAA3',
             'volume-buyer@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Volume Buyer'
         ),
         (
             '018f1100-0002-7000-8000-000000000005'::uuid,
-            'RntlMMBRAAA4',
+            'RentMMBRAAA4',
             'remainder-buyer@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Remainder Buyer'
         ),
         (
             '018f1100-0002-7000-8000-000000000006'::uuid,
-            'RntlMMBRAAA5',
+            'RentMMBRAAA5',
             'campaign-buyer@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Campaign Buyer'
         ),
         (
             '018f1100-0002-7000-8000-000000000007'::uuid,
-            'RntlMMBRAAA6',
+            'RentMMBRAAA6',
             'code-buyer@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Code Buyer'
         ),
         (
             '018f1100-0002-7000-8000-000000000008'::uuid,
-            'RntlMMBRAAA7',
+            'RentMMBRAAA7',
             'code-mistyper@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Code Mistyper'
         ),
         (
             '018f1100-0002-7000-8000-000000000009'::uuid,
-            'RntlMMBRAAA8',
+            'RentMMBRAAA8',
             'volume-code-buyer@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Volume Code Buyer'
         ),
         (
             '018f1100-0002-7000-8000-00000000000a'::uuid,
-            'RntlMMBRAAA9',
+            'RentMMBRAAA9',
             'rental-tipper@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Rental Tipper'
         ),
         (
             '018f1100-0002-7000-8000-00000000000b'::uuid,
-            'RntlMMBRAABA',
+            'RentMMBRAABA',
             'provider-chooser@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Provider Chooser'
         ),
         (
             '018f1100-0002-7000-8000-00000000000c'::uuid,
-            'RntlMMBRAABB',
+            'RentMMBRAABB',
             'refused-buyer@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Refused Buyer'
         ),
         (
             '018f1100-0002-7000-8000-00000000000d'::uuid,
-            'RntlMMBRAABC',
+            'RentMMBRAABC',
             'checkout-leaver@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Checkout Leaver'
         )
 ) AS u(id, public_id, email, password_hash, name)
-WHERE t.public_id = 'RntlTNNTAAA1';
+WHERE t.public_id = 'RentTNNTAAA1';
 
 INSERT INTO tenant_user_roles (id, user_id, role, tenant_id)
 SELECT
@@ -251,27 +251,27 @@ SELECT
     'tenant_admin',
     u.tenant_id
 FROM users u
-WHERE u.public_id = 'RntlADMNAAA1';
+WHERE u.public_id = 'RentADMNAAA1';
 
 INSERT INTO labels (id, tenant_id, public_id, name)
 SELECT
     '018f1100-000b-7000-8000-000000000001'::uuid,
     t.id,
-    'RntlLABLAAA1',
+    'RentLABLAAA1',
     'Rental Label'
 FROM tenants t
-WHERE t.public_id = 'RntlTNNTAAA1';
+WHERE t.public_id = 'RentTNNTAAA1';
 
 INSERT INTO series (id, tenant_id, label_id, public_id, is_published, published_at)
 SELECT
     '018f1100-0004-7000-8000-000000000001'::uuid,
     t.id,
     '018f1100-000b-7000-8000-000000000001'::uuid,
-    'RntlSERSAAA1',
+    'RentSERSAAA1',
     true,
     '2026-01-01T00:00:00Z'::timestamptz
 FROM tenants t
-WHERE t.public_id = 'RntlTNNTAAA1';
+WHERE t.public_id = 'RentTNNTAAA1';
 
 INSERT INTO series_translations (id, series_id, tenant_id, locale, title, synopsis)
 SELECT
@@ -283,25 +283,25 @@ SELECT
     'A series sold by the episode, by the volume, and as a whole.'
 FROM series s
 JOIN tenants t ON t.id = s.tenant_id
-WHERE s.public_id = 'RntlSERSAAA1';
+WHERE s.public_id = 'RentSERSAAA1';
 
 -- What a checkout of the rest of the series takes off the sum of its
 -- episodes' prices.
 INSERT INTO series_listings (series_id, bundle_discount_percent, tenant_id)
 SELECT s.id, 10, s.tenant_id
 FROM series s
-WHERE s.public_id = 'RntlSERSAAA1';
+WHERE s.public_id = 'RentSERSAAA1';
 
 INSERT INTO episodes (id, series_id, public_id, order_index, tenant_id)
 SELECT
     ('018f1100-0006-7000-8000-' || lpad(episode_number::text, 12, '0'))::uuid,
     s.id,
-    'RntlEPSDAAA' || episode_number,
+    'RentEPSDAAA' || episode_number,
     episode_number,
     s.tenant_id
 FROM series s
 CROSS JOIN generate_series(1, 4) AS episode_number
-WHERE s.public_id = 'RntlSERSAAA1';
+WHERE s.public_id = 'RentSERSAAA1';
 
 INSERT INTO episode_translations (id, episode_id, tenant_id, locale, title)
 SELECT
@@ -312,7 +312,7 @@ SELECT
     'Rental Episode 001-' || lpad(e.order_index::text, 2, '0')
 FROM episodes e
 JOIN tenants t ON t.id = e.tenant_id
-WHERE t.public_id = 'RntlTNNTAAA1';
+WHERE t.public_id = 'RentTNNTAAA1';
 
 -- The permanent copy for 300 yen, which opens the episode for good, and the
 -- rental for 100, which opens it for 48 hours.
@@ -334,7 +334,7 @@ SELECT
     '2026-01-01T00:00:00Z'::timestamptz,
     e.tenant_id
 FROM episodes e
-WHERE e.public_id = 'RntlEPSDAAA1';
+WHERE e.public_id = 'RentEPSDAAA1';
 
 -- Episode 1 credits an Author with half of each sale, so the open month's
 -- royalties have a line for it.
@@ -342,11 +342,11 @@ INSERT INTO creators (id, tenant_id, public_id, name, profile_text)
 SELECT
     '018f1100-000c-7000-8000-000000000001'::uuid,
     t.id,
-    'RntlCRTRAAA1',
+    'RentCRTRAAA1',
     'Mina Ito',
     ''
 FROM tenants t
-WHERE t.public_id = 'RntlTNNTAAA1';
+WHERE t.public_id = 'RentTNNTAAA1';
 
 INSERT INTO episode_creators (
     tenant_id,
@@ -367,7 +367,7 @@ SELECT
     5000
 FROM episodes e
 JOIN creator_roles r ON r.tenant_id = e.tenant_id AND r.name = 'Artist'
-WHERE e.public_id = 'RntlEPSDAAA1';
+WHERE e.public_id = 'RentEPSDAAA1';
 
 -- The later episodes are sold only to keep, for 200 yen each.
 INSERT INTO episode_listings (
@@ -384,7 +384,7 @@ SELECT
     '2026-01-01T00:00:00Z'::timestamptz,
     e.tenant_id
 FROM episodes e
-WHERE e.public_id IN ('RntlEPSDAAA2', 'RntlEPSDAAA3', 'RntlEPSDAAA4');
+WHERE e.public_id IN ('RentEPSDAAA2', 'RentEPSDAAA3', 'RentEPSDAAA4');
 
 -- Episode 4 sells for 150 yen instead of its 200 under a campaign that began
 -- with the series and ends at a fixed instant, so the end the storefront
@@ -401,13 +401,13 @@ INSERT INTO episode_campaign_prices (
 SELECT
     '018f1100-000b-7000-8000-000000000001'::uuid,
     e.tenant_id,
-    'RntlCMPNAAA1',
+    'RentCMPNAAA1',
     e.id,
     150,
     '2026-01-01T00:00:00Z'::timestamptz,
     '2036-03-30T15:00:00Z'::timestamptz
 FROM episodes e
-WHERE e.public_id = 'RntlEPSDAAA4';
+WHERE e.public_id = 'RentEPSDAAA4';
 
 -- Episodes 2 and 3 together for 350 yen, 50 less than buying them one by one.
 INSERT INTO volumes (
@@ -424,7 +424,7 @@ INSERT INTO volumes (
 SELECT
     '018f1100-000a-7000-8000-000000000001'::uuid,
     s.tenant_id,
-    'RntlVOLMAAA1',
+    'RentVLMEAAA1',
     s.id,
     'Rental Volume 1',
     1,
@@ -432,7 +432,7 @@ SELECT
     true,
     '2026-01-01T00:00:00Z'::timestamptz
 FROM series s
-WHERE s.public_id = 'RntlSERSAAA1';
+WHERE s.public_id = 'RentSERSAAA1';
 
 INSERT INTO volume_episodes (tenant_id, volume_id, episode_id, "position")
 SELECT
@@ -441,7 +441,7 @@ SELECT
     e.id,
     e.order_index - 2
 FROM episodes e
-WHERE e.public_id IN ('RntlEPSDAAA2', 'RntlEPSDAAA3');
+WHERE e.public_id IN ('RentEPSDAAA2', 'RentEPSDAAA3');
 
 -- Three pages of each episode, so the viewer has something to draw for a
 -- reader the checkout opened it to. The objects are uploaded by
@@ -456,7 +456,7 @@ SELECT
 FROM episodes e
 JOIN tenants t ON t.id = e.tenant_id
 CROSS JOIN generate_series(1, 3) AS page_number
-WHERE t.public_id = 'RntlTNNTAAA1';
+WHERE t.public_id = 'RentTNNTAAA1';
 
 INSERT INTO episode_image_variants (
     id,
@@ -476,7 +476,7 @@ SELECT
     ('018f1100-0008-7000-8000-' || lpad((e.order_index * 100 + page_number)::text, 12, '0'))::uuid,
     'original',
     's3',
-    'tenants/RntlTNNTAAA1/episodes/'
+    'tenants/RentTNNTAAA1/episodes/'
         || e.public_id
         || '/page-'
         || lpad(page_number::text, 2, '0')
@@ -489,7 +489,7 @@ SELECT
 FROM episodes e
 JOIN tenants t ON t.id = e.tenant_id
 CROSS JOIN generate_series(1, 3) AS page_number
-WHERE t.public_id = 'RntlTNNTAAA1';
+WHERE t.public_id = 'RentTNNTAAA1';
 
 \ir ../episode_creators.sql
 
@@ -523,7 +523,7 @@ SELECT
     p.checkout_id,
     p.payment_id
 FROM episodes e
-JOIN users u ON u.tenant_id = e.tenant_id AND u.public_id = 'RntlMMBRAAA9'
+JOIN users u ON u.tenant_id = e.tenant_id AND u.public_id = 'RentMMBRAAA9'
 CROSS JOIN (
     VALUES
         (
@@ -543,7 +543,7 @@ CROSS JOIN (
             'pi_rentals_e2e_2'
         )
 ) AS p(id, kind, price, purchased_at, checkout_id, payment_id)
-WHERE e.public_id = 'RntlEPSDAAA1';
+WHERE e.public_id = 'RentEPSDAAA1';
 
 -- A neighbouring tenant that holds a code of its own, which a reader of this
 -- one enters at its gate: a code is the tenant's that issued it, so the gate
@@ -561,7 +561,7 @@ INSERT INTO tenants (
 )
 VALUES (
     '018f1100-0001-7000-8000-000000000002'::uuid,
-    'RntlTNNTAAA2',
+    'RentTNNTAAA2',
     'neighbour.rentals.localhost:' || :'tenant_port',
     'admin.neighbour.rentals.localhost:' || :'tenant_port',
     'Rentals Neighbour Tenant',

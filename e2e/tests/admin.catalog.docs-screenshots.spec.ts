@@ -498,7 +498,7 @@ for (const locale of DOCS_LOCALES) {
             page,
             consoleSessions,
             locale,
-            `${volumesPath}/DocsVOLMAAA1`
+            `${volumesPath}/DocsVLMEAAA1`
           );
 
           await expectDocsScreenshot(page, {
@@ -520,7 +520,7 @@ for (const locale of DOCS_LOCALES) {
             page,
             consoleSessions,
             locale,
-            `${volumesPath}/DocsVOLMAAA1`
+            `${volumesPath}/DocsVLMEAAA1`
           );
 
           await expectDocsScreenshot(page, {
@@ -539,7 +539,7 @@ for (const locale of DOCS_LOCALES) {
             page,
             consoleSessions,
             locale,
-            `${volumesPath}/DocsVOLMAAA1`
+            `${volumesPath}/DocsVLMEAAA1`
           );
 
           await expectDocsScreenshot(page, {

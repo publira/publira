@@ -78,21 +78,21 @@ export const BILINGUAL_TENANT = {
     siteDescription: "The Japanese description of Bilingual Tenant.",
   },
   name: "Bilingual Tenant",
-  publicId: "BlngTNNTAAA1",
+  publicId: "BnguTNNTAAA1",
   translated: {
     englishSynopsis: "The English synopsis of Night Train.",
     englishTitle: "Night Train",
     episode: {
       englishTitle: "Departure",
       japaneseTitle: "Departure (Japanese edition)",
-      publicId: "BlngEPSDAAA1",
+      publicId: "BnguEPSDAAA1",
     },
     japaneseSynopsis: "The Japanese synopsis of Night Train.",
     japaneseTitle: "Night Train (Japanese edition)",
-    publicId: "BlngSERSAAA1",
+    publicId: "BnguSERSAAA1",
   },
   untranslated: {
     japaneseTitle: "Harbor Lights (Japanese edition)",
-    publicId: "BlngSERSAAA2",
+    publicId: "BnguSERSAAA2",
   },
 } as const;

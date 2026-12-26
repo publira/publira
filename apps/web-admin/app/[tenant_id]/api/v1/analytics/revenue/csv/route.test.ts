@@ -80,7 +80,7 @@ describe("GET /api/v1/analytics/revenue/csv", () => {
     vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockApi.auth.getTenant.mockResolvedValue({
-      tenant: { name: "Analytics Press", publicId: "AnlyTNNTAAA1" },
+      tenant: { name: "Analytics Press", publicId: "AnysTNNTAAA1" },
     });
     mockApi.engagement.exportStats.mockResolvedValue({ csv: CSV });
   });
@@ -101,7 +101,7 @@ describe("GET /api/v1/analytics/revenue/csv", () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.get("content-disposition")).toBe(
-      'attachment; filename="revenue-by-series-AnlyTNNTAAA1-2025-03-03--2025-03-09.csv"'
+      'attachment; filename="revenue-by-series-AnysTNNTAAA1-2025-03-03--2025-03-09.csv"'
     );
     expect(response.headers.get("content-type")).toBe(
       "text/csv; charset=utf-8"
@@ -118,7 +118,7 @@ describe("GET /api/v1/analytics/revenue/csv", () => {
       SESSION
     );
     expect(response.headers.get("content-disposition")).toBe(
-      'attachment; filename="revenue-by-day-AnlyTNNTAAA1-2025-03-03--2025-03-09.csv"'
+      'attachment; filename="revenue-by-day-AnysTNNTAAA1-2025-03-03--2025-03-09.csv"'
     );
   });
 

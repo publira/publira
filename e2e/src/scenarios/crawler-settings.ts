@@ -6,7 +6,7 @@
 
 export const CRAWLER_SETTINGS_SCENARIO = "590_crawler_settings";
 
-export const CRAWLER_SETTINGS_TENANT = "CrwlTNNTAAA1";
+export const CRAWLER_SETTINGS_TENANT = "CrwrTNNTAAA1";
 
 /**
  * Tenant admin, who edits the setting. Password hash is the same as
@@ -16,7 +16,7 @@ export const CRAWLER_SETTINGS_ADMIN = {
   email: "crawlers-admin@example.com",
   name: "Crawler Settings E2E Admin",
   password: "adminpass",
-  publicId: "CrwlADMNAAA1",
+  publicId: "CrwrADMNAAA1",
 } as const;
 
 /**
@@ -27,5 +27,5 @@ export const CRAWLER_SETTINGS_EDITOR = {
   email: "crawlers-editor@example.com",
   name: "Crawler Settings E2E Editor",
   password: "adminpass",
-  publicId: "CrwlEDTRAAA1",
+  publicId: "CrwrEDTRAAA1",
 } as const;

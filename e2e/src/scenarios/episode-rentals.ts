@@ -12,7 +12,7 @@ export const EPISODE_RENTALS_SCENARIO = "550_episode_rentals";
 /** The tenant, whose internal ID names its storefront cache tags. */
 export const EPISODE_RENTALS_TENANT = {
   id: "018f1100-0001-7000-8000-000000000001",
-  publicId: "RntlTNNTAAA1",
+  publicId: "RentTNNTAAA1",
 } as const;
 
 /**
@@ -26,23 +26,23 @@ export const EPISODE_RENTALS_ADMIN = {
   email: "rentals-admin@example.com",
   name: "Rentals E2E Admin",
   password: "adminpass",
-  publicId: "RntlADMNAAA1",
+  publicId: "RentADMNAAA1",
 } as const;
 
 export const EPISODE_RENTALS_SERIES = {
-  publicId: "RntlSERSAAA1",
+  publicId: "RentSERSAAA1",
   title: "Rental Series 001",
 } as const;
 
 /** The Author episode 1 credits, with half of each sale. */
 export const EPISODE_RENTALS_CREATOR = {
   name: "Mina Ito",
-  publicId: "RntlCRTRAAA1",
+  publicId: "RentCRTRAAA1",
 } as const;
 
 /** 300 yen to keep, or 100 yen for 48 hours. */
 export const EPISODE_RENTALS_EPISODE = {
-  publicId: "RntlEPSDAAA1",
+  publicId: "RentEPSDAAA1",
   title: "Rental Episode 001-01",
 } as const;
 
@@ -58,9 +58,9 @@ export const EPISODE_RENTALS_TIP = {
  * sells for 150 under {@link EPISODE_RENTALS_CAMPAIGN}.
  */
 export const EPISODE_RENTALS_LATER_EPISODES = [
-  { publicId: "RntlEPSDAAA2", title: "Rental Episode 001-02" },
-  { publicId: "RntlEPSDAAA3", title: "Rental Episode 001-03" },
-  { publicId: "RntlEPSDAAA4", title: "Rental Episode 001-04" },
+  { publicId: "RentEPSDAAA2", title: "Rental Episode 001-02" },
+  { publicId: "RentEPSDAAA3", title: "Rental Episode 001-03" },
+  { publicId: "RentEPSDAAA4", title: "Rental Episode 001-04" },
 ] as const;
 
 /**
@@ -74,7 +74,7 @@ export const EPISODE_RENTALS_CAMPAIGN = {
 
 /** Episodes 2 and 3 together for 350 yen. */
 export const EPISODE_RENTALS_VOLUME = {
-  publicId: "RntlVOLMAAA1",
+  publicId: "RentVLMEAAA1",
   title: "Rental Volume 1",
 } as const;
 
@@ -84,13 +84,13 @@ export const EPISODE_RENTALS_READERS = {
   buyer: {
     email: "rental-buyer@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA2",
+    publicId: "RentMMBRAAA2",
   },
   /** Buys episode 4 at its campaign price. */
   campaignBuyer: {
     email: "campaign-buyer@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA5",
+    publicId: "RentMMBRAAA5",
   },
   /**
    * Starts buying episode 1 at its gate and leaves the checkout page with
@@ -99,13 +99,13 @@ export const EPISODE_RENTALS_READERS = {
   checkoutLeaver: {
     email: "checkout-leaver@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAABC",
+    publicId: "RentMMBRAABC",
   },
   /** Applies the admin's promotion code at episode 1's gate and buys it. */
   codeBuyer: {
     email: "code-buyer@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA6",
+    publicId: "RentMMBRAAA6",
   },
   /**
    * Enters a promotion code nobody issued, then the one a neighbouring tenant
@@ -114,7 +114,7 @@ export const EPISODE_RENTALS_READERS = {
   codeMistyper: {
     email: "code-mistyper@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA7",
+    publicId: "RentMMBRAAA7",
   },
   /**
    * Chooses Stripe at episode 2's gate once the tenant takes payments through
@@ -123,7 +123,7 @@ export const EPISODE_RENTALS_READERS = {
   providerChooser: {
     email: "provider-chooser@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAABA",
+    publicId: "RentMMBRAABA",
   },
   /**
    * Buys episode 3 once the tenant's Stripe endpoint is one of an API version
@@ -132,37 +132,37 @@ export const EPISODE_RENTALS_READERS = {
   refusedBuyer: {
     email: "refused-buyer@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAABB",
+    publicId: "RentMMBRAABB",
   },
   /** Buys every episode in one checkout, at the series' discount. */
   remainderBuyer: {
     email: "remainder-buyer@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA4",
+    publicId: "RentMMBRAAA4",
   },
   /** Rents the episode for its 48 hours. */
   renter: {
     email: "rental-renter@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA1",
+    publicId: "RentMMBRAAA1",
   },
   /** Holds episode 1 and gave a tip of 300 yen on it, and tips again. */
   tipper: {
     email: "rental-tipper@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA9",
+    publicId: "RentMMBRAAA9",
   },
   /** Buys the volume from the series page. */
   volumeBuyer: {
     email: "volume-buyer@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA3",
+    publicId: "RentMMBRAAA3",
   },
   /** Applies the admin's promotion code to the volumes and buys one. */
   volumeCodeBuyer: {
     email: "volume-code-buyer@example.com",
     password: "memberpass",
-    publicId: "RntlMMBRAAA8",
+    publicId: "RentMMBRAAA8",
   },
 } as const;
 

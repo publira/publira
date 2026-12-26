@@ -11,7 +11,7 @@ export const TENANT_ROLES_EDITOR = {
   email: "roles-editor@example.com",
   name: "Roles E2E Editor",
   password: "adminpass",
-  publicId: "RoleEDTRAAA1",
+  publicId: "TnroEDTRAAA1",
 } as const;
 
 /** A tenant auditor, on the same password. */
@@ -19,5 +19,5 @@ export const TENANT_ROLES_AUDITOR = {
   email: "roles-auditor@example.com",
   name: "Roles E2E Auditor",
   password: "adminpass",
-  publicId: "RoleADTRAAA1",
+  publicId: "TnroADTRAAA1",
 } as const;

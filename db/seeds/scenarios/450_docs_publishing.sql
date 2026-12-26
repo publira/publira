@@ -154,7 +154,7 @@ FROM (
     VALUES
         (
             '018f1090-0005-7000-8000-000000000005'::uuid,
-            'DocsVOLMAAA1',
+            'DocsVLMEAAA1',
             'Moderation Volume 1',
             0,
             300,
@@ -163,7 +163,7 @@ FROM (
         ),
         (
             '018f1090-0005-7000-8000-000000000006'::uuid,
-            'DocsVOLMAAA2',
+            'DocsVLMEAAA2',
             'Moderation Volume 2',
             1,
             500,

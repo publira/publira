@@ -10,7 +10,7 @@ export const TENANT_POLICY_TENANT = {
   adminDomain: "admin.policy.localhost",
   domain: "policy.localhost",
   name: "Policy Tenant",
-  publicId: "PlcyTNNTAAA1",
+  publicId: "PocyTNNTAAA1",
 } as const;
 
 /** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
@@ -18,5 +18,5 @@ export const TENANT_POLICY_ADMIN = {
   email: "policy-admin@example.com",
   name: "Policy Settings E2E Admin",
   password: "adminpass",
-  publicId: "PlcyADMNAAA1",
+  publicId: "PocyADMNAAA1",
 } as const;

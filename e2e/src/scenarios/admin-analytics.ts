@@ -5,14 +5,14 @@
  */
 export const ADMIN_ANALYTICS_SCENARIO = "690_admin_analytics";
 
-export const ANALYTICS_TENANT = { publicId: "AnlyTNNTAAA1" } as const;
+export const ANALYTICS_TENANT = { publicId: "AnysTNNTAAA1" } as const;
 
 /** Tenant admin of the tenant. Password hash is the same as `adminpass`. */
 export const ANALYTICS_ADMIN = {
   email: "analytics-admin@example.com",
   name: "Analytics Admin",
   password: "adminpass",
-  publicId: "AnlyADMNAAA1",
+  publicId: "AnysADMNAAA1",
 } as const;
 
 /** The week every figure below is counted over, in the tenant's UTC days. */
@@ -25,16 +25,16 @@ export const ANALYTICS_WEEK = {
 export const ANALYTICS_SERIES = {
   first: {
     id: "018f11c0-0005-7000-8000-000000000001",
-    publicId: "AnlySERSAAA1",
+    publicId: "AnysSERSAAA1",
     title: "Analytics Series 01",
   },
-  second: { publicId: "AnlySERSAAA2", title: "Analytics Series 02" },
+  second: { publicId: "AnysSERSAAA2", title: "Analytics Series 02" },
 } as const;
 
 export const ANALYTICS_EPISODES = {
-  first: { publicId: "AnlyEPSDAAA1", title: "Analytics Episode 01-01" },
-  second: { publicId: "AnlyEPSDAAA2", title: "Analytics Episode 01-02" },
-  third: { publicId: "AnlyEPSDAAA3", title: "Analytics Episode 02-01" },
+  first: { publicId: "AnysEPSDAAA1", title: "Analytics Episode 01-01" },
+  second: { publicId: "AnysEPSDAAA2", title: "Analytics Episode 01-02" },
+  third: { publicId: "AnysEPSDAAA3", title: "Analytics Episode 02-01" },
 } as const;
 
 /** Revenue over the week, in yen. A sale the day after it is left out. */
@@ -48,14 +48,14 @@ export const ANALYTICS_REVENUE = {
     {
       net: "¥1,100",
       netAmount: "1100",
-      publicId: "AnlySERSAAA1",
+      publicId: "AnysSERSAAA1",
       purchases: "4",
       title: "Analytics Series 01",
     },
     {
       net: "¥750",
       netAmount: "750",
-      publicId: "AnlySERSAAA2",
+      publicId: "AnysSERSAAA2",
       purchases: "3",
       title: "Analytics Series 02",
     },

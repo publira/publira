@@ -6,7 +6,7 @@
 
 export const SIGN_UP_SETTINGS_SCENARIO = "610_sign_up_settings";
 
-export const SIGN_UP_SETTINGS_TENANT = "ClsdTNNTAAA1";
+export const SIGN_UP_SETTINGS_TENANT = "SgupTNNTAAA1";
 
 /**
  * Tenant admin, who edits the setting. Password hash is the same as
@@ -16,7 +16,7 @@ export const SIGN_UP_SETTINGS_ADMIN = {
   email: "sign-up-admin@example.com",
   name: "Sign-up Settings E2E Admin",
   password: "adminpass",
-  publicId: "ClsdADMNAAA1",
+  publicId: "SgupADMNAAA1",
 } as const;
 
 /**
@@ -27,5 +27,5 @@ export const SIGN_UP_SETTINGS_EDITOR = {
   email: "sign-up-editor@example.com",
   name: "Sign-up Settings E2E Editor",
   password: "adminpass",
-  publicId: "ClsdEDTRAAA1",
+  publicId: "SgupEDTRAAA1",
 } as const;

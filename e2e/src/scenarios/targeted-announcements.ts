@@ -21,7 +21,7 @@ export const TARGETED_ANNOUNCEMENTS_OTHER_READER = {
   email: "targeted-other@example.com",
   name: "Targeted E2E Other",
   password: "memberpass",
-  publicId: "TrgtOTHRAAA1",
+  publicId: "TrgtNTHRAAA1",
 } as const;
 
 /** The announcements of the tenant, listed newest first. */

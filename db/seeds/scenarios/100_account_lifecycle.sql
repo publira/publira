@@ -11,7 +11,7 @@
 -- and reset tokens cascade from their user.
 -- Password hash matches the dev seed (`memberpass`).
 -- public_id values are hard-coded in e2e/src/scenarios/account-lifecycle.ts.
---   member AlifMMBRAAA1 (account-lifecycle-member@example.com)
+--   member AcntMMBRAAA1 (account-lifecycle-member@example.com)
 
 WITH member_user_seed AS (
     SELECT '018f0f30-0003-7000-8000-000000000001'::uuid AS id
@@ -29,7 +29,7 @@ INSERT INTO users (
 SELECT
     mus.id,
     t.id,
-    'AlifMMBRAAA1',
+    'AcntMMBRAAA1',
     'account-lifecycle-member@example.com',
     '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
     'Account Lifecycle E2E Member',
@@ -48,7 +48,7 @@ SET tenant_id = EXCLUDED.tenant_id,
 -- A reset the suite left behind stays confirmable until it expires, so the link
 -- from one run could change the password during the next one.
 DELETE FROM user_password_reset_tokens
-WHERE user_id IN (SELECT id FROM users WHERE public_id = 'AlifMMBRAAA1');
+WHERE user_id IN (SELECT id FROM users WHERE public_id = 'AcntMMBRAAA1');
 
 -- The accounts the suite creates through `/signup`. They are created by the
 -- flow under test rather than by this file, and that flow creates nothing when
