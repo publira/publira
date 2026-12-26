@@ -25,53 +25,6 @@ const (
 	genreFeaturedSeriesLimit = int32(4)
 )
 
-// publishedGenreRow is one row of a genre page, shared by the ascending and
-// descending keyset queries so the handler reads a single shape.
-type publishedGenreRow struct {
-	id                   uuid.UUID
-	publicID             string
-	name                 string
-	nameLocale           string
-	slug                 string
-	displayOrder         int32
-	eyeCatchImageID      uuid.NullUUID
-	publishedSeriesCount int32
-}
-
-func mapPublishedGenreAscRows(rows []dbmodels.ListPublishedGenresByTenantAscRow) []publishedGenreRow {
-	mapped := make([]publishedGenreRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, publishedGenreRow{
-			id:                   row.ID,
-			publicID:             row.PublicID,
-			name:                 row.Name,
-			nameLocale:           row.NameLocale,
-			slug:                 row.Slug,
-			displayOrder:         row.DisplayOrder,
-			eyeCatchImageID:      row.EyeCatchImageID,
-			publishedSeriesCount: row.PublishedSeriesCount,
-		})
-	}
-	return mapped
-}
-
-func mapPublishedGenreDescRows(rows []dbmodels.ListPublishedGenresByTenantDescRow) []publishedGenreRow {
-	mapped := make([]publishedGenreRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, publishedGenreRow{
-			id:                   row.ID,
-			publicID:             row.PublicID,
-			name:                 row.Name,
-			nameLocale:           row.NameLocale,
-			slug:                 row.Slug,
-			displayOrder:         row.DisplayOrder,
-			eyeCatchImageID:      row.EyeCatchImageID,
-			publishedSeriesCount: row.PublishedSeriesCount,
-		})
-	}
-	return mapped
-}
-
 // publishedGenrePage runs the keyset query for one page, naming each genre in
 // readerLocale. The list reads in the tenant's own order, so a backward page is
 // scanned by the descending query and put back into display order by
@@ -84,25 +37,9 @@ func (s *apiServer) publishedGenrePage(
 	keys pagination.CountUUIDKeys,
 	direction pagination.Direction,
 	limit int32,
-) ([]publishedGenreRow, error) {
+) ([]dbmodels.ListPublishedGenresByTenantAscRow, error) {
 	queries := s.queriesFor(ctx)
-	if direction == pagination.Backward {
-		rows, err := queries.ListPublishedGenresByTenantDesc(ctx, dbmodels.ListPublishedGenresByTenantDescParams{
-			TenantID:           tenantID,
-			Surface:            surface,
-			Locale:             readerLocale,
-			CursorID:           uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
-			CursorInclusive:    keys.Inclusive,
-			CursorDisplayOrder: sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid},
-			Limit:              limit,
-		})
-		if err != nil {
-			return nil, err
-		}
-		return mapPublishedGenreDescRows(rows), nil
-	}
-
-	rows, err := queries.ListPublishedGenresByTenantAsc(ctx, dbmodels.ListPublishedGenresByTenantAscParams{
+	params := dbmodels.ListPublishedGenresByTenantAscParams{
 		TenantID:           tenantID,
 		Surface:            surface,
 		Locale:             readerLocale,
@@ -110,11 +47,20 @@ func (s *apiServer) publishedGenrePage(
 		CursorInclusive:    keys.Inclusive,
 		CursorDisplayOrder: sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid},
 		Limit:              limit,
-	})
-	if err != nil {
-		return nil, err
 	}
-	return mapPublishedGenreAscRows(rows), nil
+	if direction == pagination.Backward {
+		descending, err := queries.ListPublishedGenresByTenantDesc(ctx, dbmodels.ListPublishedGenresByTenantDescParams(params))
+		if err != nil {
+			return nil, err
+		}
+		rows := make([]dbmodels.ListPublishedGenresByTenantAscRow, 0, len(descending))
+		for _, row := range descending {
+			rows = append(rows, dbmodels.ListPublishedGenresByTenantAscRow(row))
+		}
+		return rows, nil
+	}
+
+	return queries.ListPublishedGenresByTenantAsc(ctx, params)
 }
 
 // genreFeaturedSeries reads the covers of a whole page of genres in one query,
@@ -127,7 +73,7 @@ func (s *apiServer) genreFeaturedSeries(
 	tenantID uuid.UUID,
 	surface string,
 	locale string,
-	genres []publishedGenreRow,
+	genres []dbmodels.ListPublishedGenresByTenantAscRow,
 	includeAgeRated bool,
 ) (map[uuid.UUID][]*publirav1.PublishedGenreFeaturedSeries, error) {
 	if len(genres) == 0 {
@@ -135,7 +81,7 @@ func (s *apiServer) genreFeaturedSeries(
 	}
 	genreIDs := make([]uuid.UUID, 0, len(genres))
 	for _, genre := range genres {
-		genreIDs = append(genreIDs, genre.id)
+		genreIDs = append(genreIDs, genre.ID)
 	}
 
 	rows, err := s.queriesFor(ctx).ListGenreFeaturedSeries(ctx, dbmodels.ListGenreFeaturedSeriesParams{
@@ -231,8 +177,8 @@ func (s *apiServer) ListPublishedGenres(
 	}
 	imageIDs := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
-		if row.eyeCatchImageID.Valid {
-			imageIDs = append(imageIDs, row.eyeCatchImageID.UUID)
+		if row.EyeCatchImageID.Valid {
+			imageIDs = append(imageIDs, row.EyeCatchImageID.UUID)
 		}
 	}
 	eyeCatches, err := s.ownerImageVariants(ctx, genreImages, images, tenant.ID, imageIDs)
@@ -243,15 +189,15 @@ func (s *apiServer) ListPublishedGenres(
 	genres := make([]*publirav1.PublishedGenre, 0, len(rows))
 	for _, row := range rows {
 		genre := &publirav1.PublishedGenre{
-			PublicId:             row.publicID,
-			Name:                 row.name,
-			Slug:                 row.slug,
-			PublishedSeriesCount: row.publishedSeriesCount,
-			FeaturedSeries:       featured[row.id],
-			Locale:               row.nameLocale,
+			PublicId:             row.PublicID,
+			Name:                 row.Name,
+			Slug:                 row.Slug,
+			PublishedSeriesCount: row.PublishedSeriesCount,
+			FeaturedSeries:       featured[row.ID],
+			Locale:               row.NameLocale,
 		}
-		if row.eyeCatchImageID.Valid {
-			genre.EyeCatchImageVariants = eyeCatches[row.eyeCatchImageID.UUID]
+		if row.EyeCatchImageID.Valid {
+			genre.EyeCatchImageVariants = eyeCatches[row.EyeCatchImageID.UUID]
 		}
 		genres = append(genres, genre)
 	}
@@ -261,11 +207,11 @@ func (s *apiServer) ListPublishedGenres(
 	case len(rows) > 0:
 		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
 		if hasPrevious {
-			res.PreviousToken = pagination.EncodeCountUUID(pagination.Backward, int64(rows[0].displayOrder), rows[0].id)
+			res.PreviousToken = pagination.EncodeCountUUID(pagination.Backward, int64(rows[0].DisplayOrder), rows[0].ID)
 		}
 		if hasNext {
 			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeCountUUID(pagination.Forward, int64(last.displayOrder), last.id)
+			res.NextToken = pagination.EncodeCountUUID(pagination.Forward, int64(last.DisplayOrder), last.ID)
 		}
 	// An empty page means the boundary genre was deleted, or moved by a
 	// reorder, after the token was issued. Hand back a token to where the
@@ -327,13 +273,6 @@ func decodeTagCursorKeys(cursor pagination.Cursor) (tagCursorKeys, error) {
 	}, nil
 }
 
-// publishedTagRow is one row of a tag page, shared by the two keyset queries.
-type publishedTagRow struct {
-	name                 string
-	slug                 string
-	publishedSeriesCount int32
-}
-
 // publishedTagPage runs the keyset query for one page. The list is ordered by
 // how many published series carry each tag, so a backward page is scanned by
 // the ascending query and put back into that order by pagination.Page.
@@ -344,43 +283,29 @@ func (s *apiServer) publishedTagPage(
 	keys tagCursorKeys,
 	direction pagination.Direction,
 	limit int32,
-) ([]publishedTagRow, error) {
+) ([]dbmodels.ListPublishedTagsByTenantDescRow, error) {
 	queries := s.queriesFor(ctx)
-	if direction == pagination.Backward {
-		rows, err := queries.ListPublishedTagsByTenantAsc(ctx, dbmodels.ListPublishedTagsByTenantAscParams{
-			TenantID:                   tenantID,
-			Surface:                    surface,
-			CursorSlug:                 keys.slug,
-			CursorPublishedSeriesCount: keys.publishedSeriesCount,
-			CursorInclusive:            keys.inclusive,
-			Limit:                      limit,
-		})
-		if err != nil {
-			return nil, err
-		}
-		page := make([]publishedTagRow, 0, len(rows))
-		for _, row := range rows {
-			page = append(page, publishedTagRow{name: row.Name, slug: row.Slug, publishedSeriesCount: row.PublishedSeriesCount})
-		}
-		return page, nil
-	}
-
-	rows, err := queries.ListPublishedTagsByTenantDesc(ctx, dbmodels.ListPublishedTagsByTenantDescParams{
+	params := dbmodels.ListPublishedTagsByTenantDescParams{
 		TenantID:                   tenantID,
 		Surface:                    surface,
 		CursorSlug:                 keys.slug,
 		CursorPublishedSeriesCount: keys.publishedSeriesCount,
 		CursorInclusive:            keys.inclusive,
 		Limit:                      limit,
-	})
-	if err != nil {
-		return nil, err
 	}
-	page := make([]publishedTagRow, 0, len(rows))
-	for _, row := range rows {
-		page = append(page, publishedTagRow{name: row.Name, slug: row.Slug, publishedSeriesCount: row.PublishedSeriesCount})
+	if direction == pagination.Backward {
+		ascending, err := queries.ListPublishedTagsByTenantAsc(ctx, dbmodels.ListPublishedTagsByTenantAscParams(params))
+		if err != nil {
+			return nil, err
+		}
+		rows := make([]dbmodels.ListPublishedTagsByTenantDescRow, 0, len(ascending))
+		for _, row := range ascending {
+			rows = append(rows, dbmodels.ListPublishedTagsByTenantDescRow(row))
+		}
+		return rows, nil
 	}
-	return page, nil
+
+	return queries.ListPublishedTagsByTenantDesc(ctx, params)
 }
 
 // ListPublishedTags hands the storefront the tags at least one published series
@@ -422,9 +347,9 @@ func (s *apiServer) ListPublishedTags(
 	tags := make([]*publirav1.PublishedTag, 0, len(rows))
 	for _, row := range rows {
 		tags = append(tags, &publirav1.PublishedTag{
-			Name:                 row.name,
-			Slug:                 row.slug,
-			PublishedSeriesCount: row.publishedSeriesCount,
+			Name:                 row.Name,
+			Slug:                 row.Slug,
+			PublishedSeriesCount: row.PublishedSeriesCount,
 		})
 	}
 
@@ -433,11 +358,11 @@ func (s *apiServer) ListPublishedTags(
 	case len(rows) > 0:
 		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
 		if hasPrevious {
-			res.PreviousToken = encodeTagCursor(pagination.Backward, rows[0].publishedSeriesCount, rows[0].slug)
+			res.PreviousToken = encodeTagCursor(pagination.Backward, rows[0].PublishedSeriesCount, rows[0].Slug)
 		}
 		if hasNext {
 			last := rows[len(rows)-1]
-			res.NextToken = encodeTagCursor(pagination.Forward, last.publishedSeriesCount, last.slug)
+			res.NextToken = encodeTagCursor(pagination.Forward, last.PublishedSeriesCount, last.Slug)
 		}
 	// An empty page means the boundary tag was let go of, or moved by a series
 	// taking it up, after the token was issued. Recover once, the way the genre

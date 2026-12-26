@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -27,50 +26,11 @@ const (
 	maxNotificationPageSize     = int32(100)
 )
 
-type notificationPageRow struct {
-	id               uuid.UUID
-	notificationType string
-	payload          json.RawMessage
-	isRead           bool
-	readAt           sql.NullTime
-	createdAt        time.Time
-}
-
 func notificationPayloadJSON(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return "{}"
 	}
 	return string(raw)
-}
-
-func mapNotificationDescRows(rows []dbmodels.ListNotificationsForUserDescRow) []notificationPageRow {
-	mapped := make([]notificationPageRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, notificationPageRow{
-			id:               row.ID,
-			notificationType: row.NotificationType,
-			payload:          row.Payload,
-			isRead:           row.IsRead,
-			readAt:           row.ReadAt,
-			createdAt:        row.CreatedAt,
-		})
-	}
-	return mapped
-}
-
-func mapNotificationAscRows(rows []dbmodels.ListNotificationsForUserAscRow) []notificationPageRow {
-	mapped := make([]notificationPageRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, notificationPageRow{
-			id:               row.ID,
-			notificationType: row.NotificationType,
-			payload:          row.Payload,
-			isRead:           row.IsRead,
-			readAt:           row.ReadAt,
-			createdAt:        row.CreatedAt,
-		})
-	}
-	return mapped
 }
 
 func (s *apiServer) notificationPage(
@@ -80,25 +40,9 @@ func (s *apiServer) notificationPage(
 	keys pagination.TimeUUIDKeys,
 	direction pagination.Direction,
 	limit int32,
-) ([]notificationPageRow, error) {
+) ([]dbmodels.ListNotificationsForUserDescRow, error) {
 	queries := s.queriesFor(ctx)
-	if direction == pagination.Backward {
-		rows, err := queries.ListNotificationsForUserAsc(ctx, dbmodels.ListNotificationsForUserAscParams{
-			TenantID:        tenantID,
-			UserID:          userID,
-			Surface:         sql.NullString{String: surface, Valid: true},
-			CursorID:        uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
-			CursorCreatedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
-			CursorInclusive: keys.Inclusive,
-			Limit:           limit,
-		})
-		if err != nil {
-			return nil, err
-		}
-		return mapNotificationAscRows(rows), nil
-	}
-
-	rows, err := queries.ListNotificationsForUserDesc(ctx, dbmodels.ListNotificationsForUserDescParams{
+	params := dbmodels.ListNotificationsForUserDescParams{
 		TenantID:        tenantID,
 		UserID:          userID,
 		Surface:         sql.NullString{String: surface, Valid: true},
@@ -106,25 +50,34 @@ func (s *apiServer) notificationPage(
 		CursorCreatedAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
 		CursorInclusive: keys.Inclusive,
 		Limit:           limit,
-	})
-	if err != nil {
-		return nil, err
 	}
-	return mapNotificationDescRows(rows), nil
+	if direction == pagination.Backward {
+		ascending, err := queries.ListNotificationsForUserAsc(ctx, dbmodels.ListNotificationsForUserAscParams(params))
+		if err != nil {
+			return nil, err
+		}
+		rows := make([]dbmodels.ListNotificationsForUserDescRow, 0, len(ascending))
+		for _, row := range ascending {
+			rows = append(rows, dbmodels.ListNotificationsForUserDescRow(row))
+		}
+		return rows, nil
+	}
+
+	return queries.ListNotificationsForUserDesc(ctx, params)
 }
 
-func notificationItemFromRow(row notificationPageRow) *publirav1.NotificationItem {
+func notificationItemFromRow(row dbmodels.ListNotificationsForUserDescRow) *publirav1.NotificationItem {
 	readAt := ""
-	if row.readAt.Valid {
-		readAt = apitime.Format(row.readAt.Time)
+	if row.ReadAt.Valid {
+		readAt = apitime.Format(row.ReadAt.Time)
 	}
 	return &publirav1.NotificationItem{
-		Id:               row.id.String(),
-		NotificationType: row.notificationType,
-		Payload:          notificationPayloadJSON(row.payload),
-		IsRead:           row.isRead,
+		Id:               row.ID.String(),
+		NotificationType: row.NotificationType,
+		Payload:          notificationPayloadJSON(row.Payload),
+		IsRead:           row.IsRead,
 		ReadAt:           readAt,
-		CreatedAt:        apitime.Format(row.createdAt),
+		CreatedAt:        apitime.Format(row.CreatedAt),
 	}
 }
 
@@ -173,11 +126,11 @@ func (s *apiServer) ListNotifications(
 	case len(rows) > 0:
 		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
 		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].createdAt, rows[0].id)
+			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
 		}
 		if hasNext {
 			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
+			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
 		}
 	case cursor.Direction == pagination.Forward && !keys.Inclusive:
 		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)

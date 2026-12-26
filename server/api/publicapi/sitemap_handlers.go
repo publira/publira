@@ -31,18 +31,6 @@ const (
 	maxSitemapFiles          = 50_000
 )
 
-// sitemapEntryRow is one row of a sitemap page, shared by the ascending and
-// descending keyset queries so the handler reads a single shape.
-type sitemapEntryRow struct {
-	kind             int32
-	id               uuid.UUID
-	publicID         string
-	seriesPublicID   string
-	slug             string
-	lastModifiedAt   sql.NullTime
-	publishedLocales []string
-}
-
 // sitemapEntryPage runs the keyset query for one page. The cursor's count is
 // the SitemapEntryKind number of its boundary row, which is the first sort key.
 func (s *apiServer) sitemapEntryPage(
@@ -52,65 +40,31 @@ func (s *apiServer) sitemapEntryPage(
 	keys pagination.CountUUIDKeys,
 	direction pagination.Direction,
 	limit int32,
-) ([]sitemapEntryRow, error) {
+) ([]dbmodels.ListSitemapEntriesAscRow, error) {
 	queries := s.queriesFor(ctx)
-	cursorID := uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid}
-	cursorKind := sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid}
-	if direction == pagination.Backward {
-		rows, err := queries.ListSitemapEntriesDesc(ctx, dbmodels.ListSitemapEntriesDescParams{
-			TenantID:            tenant.ID,
-			Surface:             surface,
-			SupportedLocales:    tenant.SupportedLocales,
-			RefusedPageSegments: pageslug.RefusedFirstSegments(),
-			CursorID:            cursorID,
-			CursorInclusive:     keys.Inclusive,
-			CursorKind:          cursorKind,
-			Limit:               limit,
-		})
-		if err != nil {
-			return nil, err
-		}
-		page := make([]sitemapEntryRow, 0, len(rows))
-		for _, row := range rows {
-			page = append(page, sitemapEntryRow{
-				kind:             row.Kind,
-				id:               row.ID,
-				publicID:         row.PublicID,
-				seriesPublicID:   row.SeriesPublicID,
-				slug:             row.Slug,
-				lastModifiedAt:   row.LastModifiedAt,
-				publishedLocales: row.PublishedLocales,
-			})
-		}
-		return page, nil
-	}
-
-	rows, err := queries.ListSitemapEntriesAsc(ctx, dbmodels.ListSitemapEntriesAscParams{
+	params := dbmodels.ListSitemapEntriesAscParams{
 		TenantID:            tenant.ID,
 		Surface:             surface,
 		SupportedLocales:    tenant.SupportedLocales,
 		RefusedPageSegments: pageslug.RefusedFirstSegments(),
-		CursorID:            cursorID,
+		CursorID:            uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
 		CursorInclusive:     keys.Inclusive,
-		CursorKind:          cursorKind,
+		CursorKind:          sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid},
 		Limit:               limit,
-	})
-	if err != nil {
-		return nil, err
 	}
-	page := make([]sitemapEntryRow, 0, len(rows))
-	for _, row := range rows {
-		page = append(page, sitemapEntryRow{
-			kind:             row.Kind,
-			id:               row.ID,
-			publicID:         row.PublicID,
-			seriesPublicID:   row.SeriesPublicID,
-			slug:             row.Slug,
-			lastModifiedAt:   row.LastModifiedAt,
-			publishedLocales: row.PublishedLocales,
-		})
+	if direction == pagination.Backward {
+		descending, err := queries.ListSitemapEntriesDesc(ctx, dbmodels.ListSitemapEntriesDescParams(params))
+		if err != nil {
+			return nil, err
+		}
+		rows := make([]dbmodels.ListSitemapEntriesAscRow, 0, len(descending))
+		for _, row := range descending {
+			rows = append(rows, dbmodels.ListSitemapEntriesAscRow(row))
+		}
+		return rows, nil
 	}
-	return page, nil
+
+	return queries.ListSitemapEntriesAsc(ctx, params)
 }
 
 // ListSitemapEntries hands the storefront every page it publishes for the
@@ -157,14 +111,14 @@ func (s *apiServer) ListSitemapEntries(
 	entries := make([]*publirav1.SitemapEntry, 0, len(rows))
 	for _, row := range rows {
 		entry := &publirav1.SitemapEntry{
-			Kind:             publirav1.SitemapEntryKind(row.kind),
-			PublicId:         row.publicID,
-			SeriesPublicId:   row.seriesPublicID,
-			Slug:             row.slug,
-			PublishedLocales: locale.InRegistryOrder(row.publishedLocales),
+			Kind:             publirav1.SitemapEntryKind(row.Kind),
+			PublicId:         row.PublicID,
+			SeriesPublicId:   row.SeriesPublicID,
+			Slug:             row.Slug,
+			PublishedLocales: locale.InRegistryOrder(row.PublishedLocales),
 		}
-		if row.lastModifiedAt.Valid {
-			entry.LastModifiedAt = apitime.Format(row.lastModifiedAt.Time)
+		if row.LastModifiedAt.Valid {
+			entry.LastModifiedAt = apitime.Format(row.LastModifiedAt.Time)
 		}
 		entries = append(entries, entry)
 	}
@@ -174,11 +128,11 @@ func (s *apiServer) ListSitemapEntries(
 	case len(rows) > 0:
 		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
 		if hasPrevious {
-			res.PreviousToken = pagination.EncodeCountUUID(pagination.Backward, int64(rows[0].kind), rows[0].id)
+			res.PreviousToken = pagination.EncodeCountUUID(pagination.Backward, int64(rows[0].Kind), rows[0].ID)
 		}
 		if hasNext {
 			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeCountUUID(pagination.Forward, int64(last.kind), last.id)
+			res.NextToken = pagination.EncodeCountUUID(pagination.Forward, int64(last.Kind), last.ID)
 		}
 	// An empty page means the boundary entry was unpublished or deleted after
 	// the token was issued. Recover once, the way the genre list does.

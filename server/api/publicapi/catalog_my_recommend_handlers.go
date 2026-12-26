@@ -152,12 +152,6 @@ func decodeReaderRecommendedCursorKeys(cursor pagination.Cursor) (readerRecommen
 	}, nil
 }
 
-// readerRecommendedPageRow is one row of the keyset scan.
-type readerRecommendedPageRow struct {
-	id       uuid.UUID
-	sortKeys readerRecommendedSortKeys
-}
-
 func (s *apiServer) readerRecommendedPageRows(
 	ctx context.Context,
 	tenantID, userID uuid.UUID,
@@ -165,7 +159,8 @@ func (s *apiServer) readerRecommendedPageRows(
 	reversed bool,
 	keys readerRecommendedCursorKeys,
 	limit int32,
-) ([]readerRecommendedPageRow, error) {
+) ([]dbmodels.ListMyRecommendedSeriesIDsRow, error) {
+	queries := s.queriesFor(ctx)
 	params := dbmodels.ListMyRecommendedSeriesIDsParams{
 		CursorEngaged:     keys.engaged,
 		CursorID:          keys.id,
@@ -180,35 +175,19 @@ func (s *apiServer) readerRecommendedPageRows(
 		TimeZone:          timeZone,
 		UserID:            userID,
 	}
-	queries := s.queriesFor(ctx)
-
 	if reversed {
-		rows, err := queries.ListMyRecommendedSeriesIDsReversed(ctx, dbmodels.ListMyRecommendedSeriesIDsReversedParams(params))
+		backward, err := queries.ListMyRecommendedSeriesIDsReversed(ctx, dbmodels.ListMyRecommendedSeriesIDsReversedParams(params))
 		if err != nil {
 			return nil, err
 		}
-		page := make([]readerRecommendedPageRow, 0, len(rows))
-		for _, row := range rows {
-			page = append(page, readerRecommendedPageRow{
-				id:       row.ID,
-				sortKeys: readerRecommendedSortKeys{engaged: row.Engaged, score: row.Score, popularity: row.Popularity},
-			})
+		rows := make([]dbmodels.ListMyRecommendedSeriesIDsRow, 0, len(backward))
+		for _, row := range backward {
+			rows = append(rows, dbmodels.ListMyRecommendedSeriesIDsRow(row))
 		}
-		return page, nil
+		return rows, nil
 	}
 
-	rows, err := queries.ListMyRecommendedSeriesIDs(ctx, params)
-	if err != nil {
-		return nil, err
-	}
-	page := make([]readerRecommendedPageRow, 0, len(rows))
-	for _, row := range rows {
-		page = append(page, readerRecommendedPageRow{
-			id:       row.ID,
-			sortKeys: readerRecommendedSortKeys{engaged: row.Engaged, score: row.Score, popularity: row.Popularity},
-		})
-	}
-	return page, nil
+	return queries.ListMyRecommendedSeriesIDs(ctx, params)
 }
 
 // readerRecommendedSeriesPage answers one page of the reader's own order. Like
@@ -254,8 +233,8 @@ func (s *apiServer) readerRecommendedSeriesPage(
 	ids := make([]uuid.UUID, 0, len(pageRows))
 	sortKeysByID := make(map[uuid.UUID]readerRecommendedSortKeys, len(pageRows))
 	for _, pageRow := range pageRows {
-		ids = append(ids, pageRow.id)
-		sortKeysByID[pageRow.id] = pageRow.sortKeys
+		ids = append(ids, pageRow.ID)
+		sortKeysByID[pageRow.ID] = readerRecommendedSortKeys{engaged: pageRow.Engaged, score: pageRow.Score, popularity: pageRow.Popularity}
 	}
 
 	rows, err := s.activeSeriesRowsInOrder(ctx, tenantID, surface, locale, ids)

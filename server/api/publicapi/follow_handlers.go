@@ -269,28 +269,6 @@ func decodeFollowCursorKeys(cursor pagination.Cursor) (followCursorKeys, error) 
 	}, nil
 }
 
-type followPageRow struct {
-	targetType string
-	targetID   uuid.UUID
-	createdAt  time.Time
-}
-
-func mapFollowDescRows(rows []dbmodels.ListUserFollowsByCreatedAtDescRow) []followPageRow {
-	mapped := make([]followPageRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, followPageRow{targetType: row.TargetType, targetID: row.TargetID, createdAt: row.CreatedAt})
-	}
-	return mapped
-}
-
-func mapFollowAscRows(rows []dbmodels.ListUserFollowsByCreatedAtAscRow) []followPageRow {
-	mapped := make([]followPageRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, followPageRow{targetType: row.TargetType, targetID: row.TargetID, createdAt: row.CreatedAt})
-	}
-	return mapped
-}
-
 type followTargetPublicIDs struct {
 	episodes map[uuid.UUID]string
 	creators map[uuid.UUID]string
@@ -303,7 +281,7 @@ func (s *apiServer) followTargetPublicIDs(
 	ctx context.Context,
 	tenantID uuid.UUID,
 	surface string,
-	follows []followPageRow,
+	follows []dbmodels.ListUserFollowsByCreatedAtDescRow,
 ) (followTargetPublicIDs, error) {
 	ids := followTargetPublicIDs{
 		creators: make(map[uuid.UUID]string),
@@ -314,13 +292,13 @@ func (s *apiServer) followTargetPublicIDs(
 	creatorIDs := make([]uuid.UUID, 0, len(follows))
 	seriesIDs := make([]uuid.UUID, 0, len(follows))
 	for _, follow := range follows {
-		switch follow.targetType {
+		switch follow.TargetType {
 		case followTargetEpisode:
-			episodeIDs = append(episodeIDs, follow.targetID)
+			episodeIDs = append(episodeIDs, follow.TargetID)
 		case followTargetCreator:
-			creatorIDs = append(creatorIDs, follow.targetID)
+			creatorIDs = append(creatorIDs, follow.TargetID)
 		case followTargetSeries:
-			seriesIDs = append(seriesIDs, follow.targetID)
+			seriesIDs = append(seriesIDs, follow.TargetID)
 		}
 	}
 
@@ -374,7 +352,8 @@ func (s *apiServer) followPage(
 	keys followCursorKeys,
 	direction pagination.Direction,
 	limit int32,
-) ([]followPageRow, error) {
+) ([]dbmodels.ListUserFollowsByCreatedAtDescRow, error) {
+	queries := s.queriesFor(ctx)
 	params := dbmodels.ListUserFollowsByCreatedAtDescParams{
 		TenantID:         tenantID,
 		UserID:           userID,
@@ -386,17 +365,18 @@ func (s *apiServer) followPage(
 		Limit:            limit,
 	}
 	if direction == pagination.Backward {
-		rows, err := s.queriesFor(ctx).ListUserFollowsByCreatedAtAsc(ctx, dbmodels.ListUserFollowsByCreatedAtAscParams(params))
+		ascending, err := queries.ListUserFollowsByCreatedAtAsc(ctx, dbmodels.ListUserFollowsByCreatedAtAscParams(params))
 		if err != nil {
 			return nil, err
 		}
-		return mapFollowAscRows(rows), nil
+		rows := make([]dbmodels.ListUserFollowsByCreatedAtDescRow, 0, len(ascending))
+		for _, row := range ascending {
+			rows = append(rows, dbmodels.ListUserFollowsByCreatedAtDescRow(row))
+		}
+		return rows, nil
 	}
-	rows, err := s.queriesFor(ctx).ListUserFollowsByCreatedAtDesc(ctx, params)
-	if err != nil {
-		return nil, err
-	}
-	return mapFollowDescRows(rows), nil
+
+	return queries.ListUserFollowsByCreatedAtDesc(ctx, params)
 }
 
 func followTargetTypeFromRow(typeName string) (publirav1.FollowTargetType, bool) {
@@ -412,8 +392,8 @@ func followTargetTypeFromRow(typeName string) (publirav1.FollowTargetType, bool)
 	}
 }
 
-func encodeFollowCursor(direction pagination.Direction, row followPageRow) string {
-	return pagination.Encode(direction, row.createdAt.UTC().Format(time.RFC3339Nano), row.targetType, row.targetID.String())
+func encodeFollowCursor(direction pagination.Direction, row dbmodels.ListUserFollowsByCreatedAtDescRow) string {
+	return pagination.Encode(direction, row.CreatedAt.UTC().Format(time.RFC3339Nano), row.TargetType, row.TargetID.String())
 }
 
 func encodeFollowRecoveryToken(direction pagination.Direction, keys followCursorKeys) string {
@@ -459,18 +439,18 @@ func (s *apiServer) ListMyFollows(
 	}
 	items := make([]*publirav1.MyFollow, 0, len(rows))
 	for _, row := range rows {
-		targetType, ok := followTargetTypeFromRow(row.targetType)
+		targetType, ok := followTargetTypeFromRow(row.TargetType)
 		if !ok {
 			return nil, s.internalDBError(ctx, "invalid follow target type from database", errors.New("unknown follow target type"), "tenant_id", tenant.ID.String())
 		}
 		var publicID string
-		switch row.targetType {
+		switch row.TargetType {
 		case followTargetEpisode:
-			publicID = publicIDs.episodes[row.targetID]
+			publicID = publicIDs.episodes[row.TargetID]
 		case followTargetCreator:
-			publicID = publicIDs.creators[row.targetID]
+			publicID = publicIDs.creators[row.TargetID]
 		case followTargetSeries:
-			publicID = publicIDs.series[row.targetID]
+			publicID = publicIDs.series[row.TargetID]
 		}
 		// A target can lose publication between the cursor query and this public
 		// projection. Omit it rather than reveal its identifier.
@@ -479,9 +459,9 @@ func (s *apiServer) ListMyFollows(
 		}
 		items = append(items, &publirav1.MyFollow{
 			TargetType:     targetType,
-			TargetId:       row.targetID.String(),
+			TargetId:       row.TargetID.String(),
 			TargetPublicId: publicID,
-			FollowedAt:     apitime.Format(row.createdAt),
+			FollowedAt:     apitime.Format(row.CreatedAt),
 		})
 	}
 

@@ -146,6 +146,19 @@ func episodeCommentCreator(id uuid.NullUUID, publicID, name sql.NullString) *pub
 	}
 }
 
+func publicCommentPageRowOf(row dbmodels.ListPublishedEpisodeCommentsByCreatedAtDescRow) publicCommentPageRow {
+	return publicCommentPageRow{
+		id:             row.ID,
+		publicID:       row.PublicID,
+		body:           row.Body,
+		createdAt:      row.CreatedAt,
+		authorPublicID: row.AuthorPublicID,
+		authorName:     row.AuthorName,
+		authorID:       row.UserID,
+		creator:        episodeCommentCreator(row.CreatorID, row.CreatorPublicID, row.CreatorName),
+	}
+}
+
 func (s *apiServer) publicCommentPage(
 	ctx context.Context,
 	tenantID, episodeID uuid.UUID,
@@ -168,16 +181,7 @@ func (s *apiServer) publicCommentPage(
 			return nil, err
 		}
 		for _, row := range rows {
-			mapped = append(mapped, publicCommentPageRow{
-				id:             row.ID,
-				publicID:       row.PublicID,
-				body:           row.Body,
-				createdAt:      row.CreatedAt,
-				authorPublicID: row.AuthorPublicID,
-				authorName:     row.AuthorName,
-				authorID:       row.UserID,
-				creator:        episodeCommentCreator(row.CreatorID, row.CreatorPublicID, row.CreatorName),
-			})
+			mapped = append(mapped, publicCommentPageRowOf(dbmodels.ListPublishedEpisodeCommentsByCreatedAtDescRow(row)))
 		}
 		return mapped, nil
 	}
@@ -186,16 +190,7 @@ func (s *apiServer) publicCommentPage(
 		return nil, err
 	}
 	for _, row := range rows {
-		mapped = append(mapped, publicCommentPageRow{
-			id:             row.ID,
-			publicID:       row.PublicID,
-			body:           row.Body,
-			createdAt:      row.CreatedAt,
-			authorPublicID: row.AuthorPublicID,
-			authorName:     row.AuthorName,
-			authorID:       row.UserID,
-			creator:        episodeCommentCreator(row.CreatorID, row.CreatorPublicID, row.CreatorName),
-		})
+		mapped = append(mapped, publicCommentPageRowOf(row))
 	}
 	return mapped, nil
 }
@@ -292,6 +287,17 @@ type myCommentPageRow struct {
 	creator     *publirav1.EpisodeCommentCreator
 }
 
+func myCommentPageRowOf(row dbmodels.ListUserPendingOrHiddenEpisodeCommentsByCreatedAtDescRow) myCommentPageRow {
+	return myCommentPageRow{
+		id:          row.ID,
+		publicID:    row.PublicID,
+		body:        row.Body,
+		createdAt:   row.CreatedAt,
+		publishedAt: row.PublishedAt,
+		creator:     episodeCommentCreator(row.CreatorID, row.CreatorPublicID, row.CreatorName),
+	}
+}
+
 func (s *apiServer) myCommentPage(
 	ctx context.Context,
 	tenantID, userID, episodeID uuid.UUID,
@@ -315,14 +321,7 @@ func (s *apiServer) myCommentPage(
 			return nil, err
 		}
 		for _, row := range rows {
-			mapped = append(mapped, myCommentPageRow{
-				id:          row.ID,
-				publicID:    row.PublicID,
-				body:        row.Body,
-				createdAt:   row.CreatedAt,
-				publishedAt: row.PublishedAt,
-				creator:     episodeCommentCreator(row.CreatorID, row.CreatorPublicID, row.CreatorName),
-			})
+			mapped = append(mapped, myCommentPageRowOf(dbmodels.ListUserPendingOrHiddenEpisodeCommentsByCreatedAtDescRow(row)))
 		}
 		return mapped, nil
 	}
@@ -331,14 +330,7 @@ func (s *apiServer) myCommentPage(
 		return nil, err
 	}
 	for _, row := range rows {
-		mapped = append(mapped, myCommentPageRow{
-			id:          row.ID,
-			publicID:    row.PublicID,
-			body:        row.Body,
-			createdAt:   row.CreatedAt,
-			publishedAt: row.PublishedAt,
-			creator:     episodeCommentCreator(row.CreatorID, row.CreatorPublicID, row.CreatorName),
-		})
+		mapped = append(mapped, myCommentPageRowOf(row))
 	}
 	return mapped, nil
 }

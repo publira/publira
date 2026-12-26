@@ -1407,44 +1407,20 @@ func announcementIsRead(value any) bool {
 	return ok && read
 }
 
-func mapAnnouncementDescRows(rows []dbmodels.ListAnnouncementsForUserDescRow) []announcementPageRow {
-	mapped := make([]announcementPageRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, announcementPageRow{
-			id:               row.ID,
-			announcementType: row.AnnouncementType,
-			locale:           row.Locale,
-			title:            row.Title,
-			body:             row.Body,
-			linkURL:          row.LinkUrl,
-			isRead:           announcementIsRead(row.IsRead),
-			readAt:           row.ReadAt,
-			deliveredAt:      row.DeliveredAt.Time,
-			pinned:           row.Pinned,
-			pinnedUntil:      row.PinnedUntil,
-		})
+func announcementPageRowOf(row dbmodels.ListAnnouncementsForUserDescRow) announcementPageRow {
+	return announcementPageRow{
+		id:               row.ID,
+		announcementType: row.AnnouncementType,
+		locale:           row.Locale,
+		title:            row.Title,
+		body:             row.Body,
+		linkURL:          row.LinkUrl,
+		isRead:           announcementIsRead(row.IsRead),
+		readAt:           row.ReadAt,
+		deliveredAt:      row.DeliveredAt.Time,
+		pinned:           row.Pinned,
+		pinnedUntil:      row.PinnedUntil,
 	}
-	return mapped
-}
-
-func mapAnnouncementAscRows(rows []dbmodels.ListAnnouncementsForUserAscRow) []announcementPageRow {
-	mapped := make([]announcementPageRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, announcementPageRow{
-			id:               row.ID,
-			announcementType: row.AnnouncementType,
-			locale:           row.Locale,
-			title:            row.Title,
-			body:             row.Body,
-			linkURL:          row.LinkUrl,
-			isRead:           announcementIsRead(row.IsRead),
-			readAt:           row.ReadAt,
-			deliveredAt:      row.DeliveredAt.Time,
-			pinned:           row.Pinned,
-			pinnedUntil:      row.PinnedUntil,
-		})
-	}
-	return mapped
 }
 
 func toAnnouncementItem(row announcementPageRow) *publirav1.AnnouncementItem {
@@ -1481,23 +1457,7 @@ func (s *apiServer) announcementPage(
 	limit int32,
 ) ([]announcementPageRow, error) {
 	queries := s.queriesFor(ctx)
-	if direction == pagination.Backward {
-		rows, err := queries.ListAnnouncementsForUserAsc(ctx, dbmodels.ListAnnouncementsForUserAscParams{
-			TenantID:          tenantID,
-			UserID:            userID,
-			Locale:            locale,
-			CursorID:          uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
-			CursorDeliveredAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
-			CursorInclusive:   keys.Inclusive,
-			Limit:             limit,
-		})
-		if err != nil {
-			return nil, err
-		}
-		return mapAnnouncementAscRows(rows), nil
-	}
-
-	rows, err := queries.ListAnnouncementsForUserDesc(ctx, dbmodels.ListAnnouncementsForUserDescParams{
+	params := dbmodels.ListAnnouncementsForUserDescParams{
 		TenantID:          tenantID,
 		UserID:            userID,
 		Locale:            locale,
@@ -1505,11 +1465,28 @@ func (s *apiServer) announcementPage(
 		CursorDeliveredAt: sql.NullTime{Time: keys.Time, Valid: keys.Valid},
 		CursorInclusive:   keys.Inclusive,
 		Limit:             limit,
-	})
+	}
+	if direction == pagination.Backward {
+		rows, err := queries.ListAnnouncementsForUserAsc(ctx, dbmodels.ListAnnouncementsForUserAscParams(params))
+		if err != nil {
+			return nil, err
+		}
+		page := make([]announcementPageRow, 0, len(rows))
+		for _, row := range rows {
+			page = append(page, announcementPageRowOf(dbmodels.ListAnnouncementsForUserDescRow(row)))
+		}
+		return page, nil
+	}
+
+	rows, err := queries.ListAnnouncementsForUserDesc(ctx, params)
 	if err != nil {
 		return nil, err
 	}
-	return mapAnnouncementDescRows(rows), nil
+	page := make([]announcementPageRow, 0, len(rows))
+	for _, row := range rows {
+		page = append(page, announcementPageRowOf(row))
+	}
+	return page, nil
 }
 
 func (s *apiServer) ListAnnouncements(
