@@ -97,10 +97,8 @@ const renderGrid = (
         canEdit={canEdit}
         deleteAction={vi.fn()}
         episodeId="EPISODE001-ID"
-        episodePublicId="EPISODE001"
         images={images}
         reorderAction={reorder}
-        seriesPublicId="SERIES001"
       />
     </AdminLocaleTestProvider>
   );

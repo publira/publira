@@ -731,8 +731,6 @@ describe("episode actions", () => {
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SeedSERSAAA1");
-    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set(
       "ordered_image_ids",
@@ -750,8 +748,6 @@ describe("episode actions", () => {
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SeedSERSAAA1");
-    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("ordered_image_ids", "not-json");
 
@@ -770,8 +766,6 @@ describe("episode actions", () => {
     const { reorderEpisodeImagesAction } = await import("./actions");
     const formData = new FormData();
     formData.set("tenant_id", "TENANT001");
-    formData.set("series_public_id", "SeedSERSAAA1");
-    formData.set("episode_public_id", "SeedEPSDAAA1");
     formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
     formData.set("ordered_image_ids", JSON.stringify(imageIds));
 
@@ -808,8 +802,6 @@ describe("episode actions", () => {
       const { reorderEpisodeImagesAction } = await import("./actions");
       const formData = new FormData();
       formData.set("tenant_id", "TENANT001");
-      formData.set("series_public_id", "SeedSERSAAA1");
-      formData.set("episode_public_id", "SeedEPSDAAA1");
       formData.set("episode_id", "018f0e6a-4000-7000-8000-000000000001");
       formData.set("ordered_image_ids", JSON.stringify(imageIds));
 

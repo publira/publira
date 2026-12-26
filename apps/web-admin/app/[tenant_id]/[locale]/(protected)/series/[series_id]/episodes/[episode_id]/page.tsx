@@ -1141,10 +1141,8 @@ const EpisodeImageList = async ({ params }: EditEpisodeSectionProps) => {
       canEdit={canEdit}
       deleteAction={deleteEpisodeImageAction}
       episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
       images={imagesResult.images}
       reorderAction={reorderEpisodeImagesAction}
-      seriesPublicId={context.seriesId}
     />
   );
 };
