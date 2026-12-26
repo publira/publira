@@ -6,7 +6,6 @@ import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/links/follow_tenant_link.dart';
 import 'package:publira/links/tenant_link.dart';
@@ -155,8 +154,8 @@ class _CampaignBannerBandState extends State<CampaignBannerBand> {
                     // banner without words of its own would otherwise be read
                     // out as the same one.
                     fallbackLabel: messages.catalogCampaignBannerPosition(
-                      position: messages.formatInteger(index + 1),
-                      count: messages.formatInteger(banners.length),
+                      position: index + 1,
+                      count: banners.length,
                     ),
                   ),
                 ),

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/published_creator.dart';
 import 'package:publira/navigation/app_tabs.dart';
@@ -20,9 +19,7 @@ class CreatorTile extends StatelessWidget {
       leading: CreatorPortrait(creator: creator, radius: 20),
       title: AutospacedText(creator.name),
       subtitle: AutospacedText(
-        messages.commonSeriesCount(
-          count: messages.formatInteger(creator.seriesCount),
-        ),
+        messages.commonSeriesCount(count: creator.seriesCount),
       ),
       onTap: () => context.pushInTab(AppRoutes.creatorDetailPath(creator.id)),
     );

@@ -483,7 +483,6 @@ class _RankBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
     final theme = Theme.of(context);
-    final position = messages.formatInteger(rank);
     return Positioned(
       top: 4,
       left: 4,
@@ -495,10 +494,10 @@ class _RankBadge extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           child: AutospacedText(
-            position,
+            messages.formatInteger(rank),
             // The figure alone is what fits the badge, and a screen reader is
             // told what it counts.
-            semanticsLabel: messages.rankingRankPosition(rank: position),
+            semanticsLabel: messages.rankingRankPosition(rank: rank),
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onPrimary,
               fontWeight: FontWeight.bold,

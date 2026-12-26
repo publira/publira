@@ -136,8 +136,11 @@ void main() {
   test('a formatted value reaches the message as its placeholder', () {
     final messages = AppMessages.forLocale(const Locale('en'))!;
     expect(
-      messages.commonSeriesCount(count: messages.formatInteger(1200)),
-      '1,200 published series',
+      messages.downloadsUsage(
+        used: messages.formatByteSize(1536),
+        capacity: messages.formatByteSize(512 * 1024 * 1024),
+      ),
+      '2 KB of 512 MB used',
     );
   });
 

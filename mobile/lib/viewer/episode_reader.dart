@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/api/episode_image_client.dart';
 import 'package:publira/api/episode_page_store.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/typography/autospaced_text.dart';
@@ -719,15 +718,14 @@ class _ReaderControls extends StatelessWidget {
   final VoidCallback? onPreviousEpisode;
 
   String _status(AppMessages messages, List<int> pages) {
-    final total = messages.formatInteger(pageCount);
-    final first = messages.formatInteger(pages.first + 1);
+    final first = pages.first + 1;
     if (pages.length == 1) {
-      return messages.viewerPageStatus(page: first, total: total);
+      return messages.viewerPageStatus(page: first, total: pageCount);
     }
     return messages.viewerPageStatusRange(
       first: first,
-      last: messages.formatInteger(pages.last + 1),
-      total: total,
+      last: pages.last + 1,
+      total: pageCount,
     );
   }
 

@@ -282,7 +282,9 @@ class _PurchaseRow extends StatelessWidget {
       if (!purchase.chargedByStore) ...[
         if (legalName.isNotEmpty) messages.purchasesIssuer(name: legalName),
         if (registrationNumber.isNotEmpty)
-          messages.purchasesRegistrationNumber(number: registrationNumber),
+          messages.purchasesRegistrationNumber(
+            registrationNumber: registrationNumber,
+          ),
       ],
     ]);
   }

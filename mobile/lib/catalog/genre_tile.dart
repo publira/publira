@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/series_classification.dart';
 import 'package:publira/navigation/app_tabs.dart';
@@ -42,9 +41,7 @@ class GenreTile extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               AutospacedText(
-                messages.commonSeriesCount(
-                  count: messages.formatInteger(genre.seriesCount),
-                ),
+                messages.commonSeriesCount(count: genre.seriesCount),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

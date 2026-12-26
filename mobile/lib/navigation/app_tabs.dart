@@ -1,7 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
-import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/navigation/autospaced_navigation_destination.dart';
@@ -259,9 +258,7 @@ List<_TabDestination> _destinations(BuildContext context) {
       selectedIcon: notificationsIcon(Icons.notifications),
       label: messages.navigationNotifications,
       tooltipMessage: unread > 0
-          ? messages.navigationNotificationsUnread(
-              count: messages.formatInteger(unread),
-            )
+          ? messages.navigationNotificationsUnread(count: unread)
           : null,
     ),
     (
