@@ -6,11 +6,11 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as Identifier from "@publira/ui-components/identifier";
 import { Input } from "@publira/ui-components/input";
+import * as ProviderEnabled from "@publira/ui-components/provider-enabled";
 import { RadioGroup } from "@publira/ui-components/radio-group";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
-import * as CredentialsEnabled from "#components/credentials-enabled";
 import { Message } from "#components/message";
 import * as Reauthentication from "#components/reauthentication";
 import * as SecretKey from "#components/secret-key";
@@ -241,7 +241,7 @@ export const TenantStorePaymentSettingsForm = ({
               </Field.Root>
             </ActionForm.Fieldset>
 
-            <CredentialsEnabled.Root initialEnabled={settings.appStore.enabled}>
+            <ProviderEnabled.Root initialEnabled={settings.appStore.enabled}>
               <fieldset className="grid gap-5">
                 <legend className="mb-3 text-base font-semibold text-foreground">
                   <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
@@ -256,19 +256,19 @@ export const TenantStorePaymentSettingsForm = ({
                   })}
                 />
                 <ActionForm.Fieldset className="grid gap-5">
-                  <CredentialsEnabled.Checkbox name="app_store_enabled">
+                  <ProviderEnabled.Checkbox name="app_store_enabled">
                     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
                       <Message message="admin.settings.store_payment.app_store.enabled" />
                     </Suspense>
-                  </CredentialsEnabled.Checkbox>
+                  </ProviderEnabled.Checkbox>
                   <Field.Root>
-                    <CredentialsEnabled.Label>
+                    <ProviderEnabled.RequiredLabel>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-20" />}
                       >
                         <Message message="admin.settings.store_payment.app_store.issuer_id" />
                       </Suspense>
-                    </CredentialsEnabled.Label>
+                    </ProviderEnabled.RequiredLabel>
                     <Field.Content>
                       <Input
                         autoComplete="off"
@@ -289,13 +289,13 @@ export const TenantStorePaymentSettingsForm = ({
                     </Field.Content>
                   </Field.Root>
                   <Field.Root>
-                    <CredentialsEnabled.Label>
+                    <ProviderEnabled.RequiredLabel>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-16" />}
                       >
                         <Message message="admin.settings.store_payment.app_store.key_id" />
                       </Suspense>
-                    </CredentialsEnabled.Label>
+                    </ProviderEnabled.RequiredLabel>
                     <Field.Content>
                       <Input
                         autoComplete="off"
@@ -358,13 +358,13 @@ export const TenantStorePaymentSettingsForm = ({
                     </SecretKey.While>
                     <SecretKey.While mode="replace">
                       <Field.Root>
-                        <CredentialsEnabled.Label>
+                        <ProviderEnabled.RequiredLabel>
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-28" />}
                           >
                             <Message message="admin.settings.store_payment.app_store.private_key" />
                           </Suspense>
-                        </CredentialsEnabled.Label>
+                        </ProviderEnabled.RequiredLabel>
                         <Field.Content>
                           <SecretKey.File />
                           <Field.Description>
@@ -475,11 +475,9 @@ export const TenantStorePaymentSettingsForm = ({
                   </Field.Root>
                 ) : null}
               </fieldset>
-            </CredentialsEnabled.Root>
+            </ProviderEnabled.Root>
 
-            <CredentialsEnabled.Root
-              initialEnabled={settings.googlePlay.enabled}
-            >
+            <ProviderEnabled.Root initialEnabled={settings.googlePlay.enabled}>
               <fieldset className="grid gap-5">
                 <legend className="mb-3 text-base font-semibold text-foreground">
                   <Suspense fallback={<SkeletonLine className="h-5 w-24" />}>
@@ -495,11 +493,11 @@ export const TenantStorePaymentSettingsForm = ({
                   })}
                 />
                 <ActionForm.Fieldset className="grid gap-5">
-                  <CredentialsEnabled.Checkbox name="google_play_enabled">
+                  <ProviderEnabled.Checkbox name="google_play_enabled">
                     <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
                       <Message message="admin.settings.store_payment.google_play.enabled" />
                     </Suspense>
-                  </CredentialsEnabled.Checkbox>
+                  </ProviderEnabled.Checkbox>
                   <SecretKey.Root
                     accept=".json,application/json"
                     configured={settings.googlePlay.serviceAccountKeyConfigured}
@@ -550,13 +548,13 @@ export const TenantStorePaymentSettingsForm = ({
                     </SecretKey.While>
                     <SecretKey.While mode="replace">
                       <Field.Root>
-                        <CredentialsEnabled.Label>
+                        <ProviderEnabled.RequiredLabel>
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-40" />}
                           >
                             <Message message="admin.settings.store_payment.google_play.service_account_key" />
                           </Suspense>
-                        </CredentialsEnabled.Label>
+                        </ProviderEnabled.RequiredLabel>
                         <Field.Content>
                           <SecretKey.File />
                           <Field.Description>
@@ -699,7 +697,7 @@ export const TenantStorePaymentSettingsForm = ({
                   </Field.Root>
                 ) : null}
               </fieldset>
-            </CredentialsEnabled.Root>
+            </ProviderEnabled.Root>
           </div>
         )}
 

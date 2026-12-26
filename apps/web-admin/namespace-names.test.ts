@@ -28,7 +28,6 @@ import * as MfaEnrollSteps from "./app/[tenant_id]/[locale]/mfa/_components/mfa-
 import * as MfaVerifyMethods from "./app/[tenant_id]/[locale]/mfa/_components/mfa-verify-methods";
 import * as MfaVerifySteps from "./app/[tenant_id]/[locale]/mfa/_components/mfa-verify-steps";
 import * as TicketTarget from "./components/access-ticket-target";
-import * as CredentialsEnabled from "./components/credentials-enabled";
 import * as EntryList from "./components/entry-list";
 import * as ErrorScreen from "./components/error-screen";
 import * as EyeCatchAspect from "./components/eye-catch/aspect-slot";
@@ -51,7 +50,6 @@ const namespaces = {
   AnnouncementPinned,
   AppLinksPlatform,
   CreatorIcon,
-  CredentialsEnabled,
   EntryList,
   EpisodePages,
   ErrorScreen,
