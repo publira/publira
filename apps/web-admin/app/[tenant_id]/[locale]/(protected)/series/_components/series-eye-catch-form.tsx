@@ -6,13 +6,13 @@ import { EyeCatchFormField } from "#components/eye-catch/form-field";
 import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
 
-import type { SeriesActionState, SeriesListItem } from "../series-types";
+import type { SeriesListItem } from "../series-types";
 
 interface SeriesEyeCatchFormProps {
   action: (
-    prevState: SeriesActionState,
+    prevState: ActionForm.State,
     formData: FormData
-  ) => Promise<SeriesActionState>;
+  ) => Promise<ActionForm.State>;
   series: Pick<
     SeriesListItem,
     "eyeCatchImageUpdatedAt" | "eyeCatchImageVariants" | "id" | "publicId"

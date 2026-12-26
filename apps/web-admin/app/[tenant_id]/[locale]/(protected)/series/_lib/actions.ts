@@ -80,11 +80,7 @@ import { SURFACE_AVAILABILITIES } from "#lib/surface-availability";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 import { translationEditPath } from "#lib/translation-locales";
 
-import type {
-  SeriesActionState,
-  SeriesDeleteActionState,
-  SeriesMutationMode,
-} from "../series-types";
+import type { SeriesDeleteActionState } from "../series-types";
 
 /**
  * A weekday as the form posts it: one decimal digit, 0 (Sunday) to 6. Anything
@@ -140,8 +136,9 @@ const seriesCommonSchema = async (locale: Locale) => {
     ),
     eyeCatchImage: imageFile.optional(),
     genreIds: recordIdListFormSchema,
-    isPublished: checkboxOnFormSchema,
     labelId: requiredRecordId(t("admin.series.validation.label_required")),
+    // A series is published when its publication time is set, so the form posts
+    // no flag of its own.
     publishedAt: optionalTrimmedString(),
     // The empty value follows the tenant's default.
     purchaseAvailability: z.enum(PURCHASE_AVAILABILITY_OVERRIDES, {
@@ -251,7 +248,6 @@ const seriesFormFields = {
   creatorCredits: { kind: "value", name: "creator_credits" },
   eyeCatchImage: { kind: "file", name: "eye_catch_image" },
   genreIds: { kind: "values", name: "genre_ids" },
-  isPublished: { kind: "value", name: "is_published" },
   labelId: { kind: "value", name: "label_id" },
   publishedAt: { kind: "value", name: "published_at" },
   purchaseAvailability: { kind: "value", name: "purchase_availability" },
@@ -270,16 +266,11 @@ const seriesFormFields = {
 /** A step of an Action that stops it with a form message. */
 interface SeriesMutationFailure {
   message: string;
-  mode: SeriesMutationMode;
   ok: false;
 }
 
-const toFailure = (
-  message: string,
-  mode: SeriesMutationMode
-): SeriesMutationFailure => ({
+const toFailure = (message: string): SeriesMutationFailure => ({
   message,
-  mode,
   ok: false,
 });
 
@@ -300,7 +291,6 @@ const toEyeCatchImage = async (file: File | undefined) => {
 const resolvePublishedAt = async (
   publishedAtRaw: string,
   tenantId: string,
-  mode: SeriesMutationMode,
   locale: Locale
 ): Promise<
   { ok: true; publishedAt: string } | ReturnType<typeof toFailure>
@@ -315,35 +305,34 @@ const resolvePublishedAt = async (
   ]);
 
   if (!timeZone) {
-    return toFailure(t("admin.common.time_zone_unavailable.save"), mode);
+    return toFailure(t("admin.common.time_zone_unavailable.save"));
   }
 
   const publishedAt = toInstantIsoString(publishedAtRaw, timeZone);
 
   if (publishedAtRaw.length > 0 && publishedAt.length === 0) {
-    return toFailure(t("admin.series.validation.published_at_invalid"), mode);
+    return toFailure(t("admin.series.validation.published_at_invalid"));
   }
 
   return { ok: true, publishedAt };
 };
 
 export const createSeriesAction = async (
-  _prevState: SeriesActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<SeriesActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
   const schema = await seriesCommonSchema(locale);
   const parsed = schema.safeParse(toFormDataInput(formData, seriesFormFields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }), "create");
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
   const schedule = await resolvePublishedAt(
     parsed.data.publishedAt,
     parsed.data.tenantId,
-    "create",
     locale
   );
 
@@ -361,7 +350,7 @@ export const createSeriesAction = async (
         commentMode: parsed.data.commentMode,
         creatorCredits: parsed.data.creatorCredits,
         genreIds: parsed.data.genreIds,
-        isPublished: parsed.data.isPublished || schedule.publishedAt.length > 0,
+        isPublished: schedule.publishedAt.length > 0,
         labelId: parsed.data.labelId,
         publishedAt: schedule.publishedAt,
         purchaseAvailability: parsed.data.purchaseAvailability,
@@ -381,7 +370,7 @@ export const createSeriesAction = async (
   );
 
   if (!result.ok) {
-    return toFailure(result.message, "create");
+    return toFailure(result.message);
   }
 
   updateTag(seriesListCacheTag(parsed.data.tenantId));
@@ -391,9 +380,9 @@ export const createSeriesAction = async (
 };
 
 export const updateSeriesAction = async (
-  _prevState: SeriesActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<SeriesActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
   const schema = await seriesUpdateSchema(locale);
@@ -408,13 +397,12 @@ export const updateSeriesAction = async (
   );
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }), "update");
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
   const schedule = await resolvePublishedAt(
     parsed.data.publishedAt,
     parsed.data.tenantId,
-    "update",
     locale
   );
 
@@ -434,7 +422,7 @@ export const updateSeriesAction = async (
         expectedRevision: parsed.data.expectedRevision,
         genreIds: parsed.data.genreIds,
         id: parsed.data.id,
-        isPublished: parsed.data.isPublished || schedule.publishedAt.length > 0,
+        isPublished: schedule.publishedAt.length > 0,
         labelId: parsed.data.labelId,
         publishedAt: schedule.publishedAt,
         purchaseAvailability: parsed.data.purchaseAvailability,
@@ -466,7 +454,7 @@ export const updateSeriesAction = async (
       updateTag(seriesListCacheTag(parsed.data.tenantId));
     }
 
-    return toFailure(result.message, "update");
+    return toFailure(result.message);
   }
 
   updateTag(seriesCacheTag(parsed.data.tenantId, result.series.publicId));
@@ -488,9 +476,9 @@ export const updateSeriesAction = async (
 };
 
 export const updateSeriesEyeCatchAction = async (
-  _prevState: SeriesActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<SeriesActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
@@ -514,7 +502,7 @@ export const updateSeriesEyeCatchAction = async (
   );
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }), "update");
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
   const {
@@ -527,7 +515,7 @@ export const updateSeriesEyeCatchAction = async (
   } = parsed.data;
 
   if (!(clearEyeCatchImage || eyeCatchImage)) {
-    return toFailure(t("admin.series.eye_catch_choice_required"), "update");
+    return toFailure(t("admin.series.eye_catch_choice_required"));
   }
 
   const upload = clearEyeCatchImage ? undefined : eyeCatchImage;
@@ -550,7 +538,7 @@ export const updateSeriesEyeCatchAction = async (
   );
 
   if (!result.ok) {
-    return toFailure(result.message, "update");
+    return toFailure(result.message);
   }
 
   // The series is saved whatever the checks below say about its image, so its
@@ -559,7 +547,7 @@ export const updateSeriesEyeCatchAction = async (
   updateTag(seriesListCacheTag(tenantId));
 
   if (upload && (result.series.eyeCatchImageVariants?.length ?? 0) === 0) {
-    return toFailure(t("admin.series.eye_catch_variants_missing"), "update");
+    return toFailure(t("admin.series.eye_catch_variants_missing"));
   }
 
   if (
@@ -567,15 +555,11 @@ export const updateSeriesEyeCatchAction = async (
     currentEyeCatchImageUpdatedAt.length > 0 &&
     result.series.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
   ) {
-    return toFailure(
-      t("admin.series.eye_catch_upload_not_reflected"),
-      "update"
-    );
+    return toFailure(t("admin.series.eye_catch_upload_not_reflected"));
   }
 
   return {
     message: t("admin.series.eye_catch_updated"),
-    mode: "update",
     ok: true,
   };
 };

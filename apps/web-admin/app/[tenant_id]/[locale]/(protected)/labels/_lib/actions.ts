@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { encodePath } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -39,11 +40,7 @@ import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { seriesListCacheTag } from "#lib/series";
 
 import { LABEL_NAME_MAX_LENGTH } from "../label-types";
-import type {
-  LabelActionState,
-  LabelDeleteActionState,
-  LabelMutationMode,
-} from "../label-types";
+import type { LabelDeleteActionState } from "../label-types";
 
 const labelCommonSchema = async (locale: Locale) => {
   const [t, imageFile] = await Promise.all([
@@ -105,14 +102,8 @@ const labelFormFields = {
   tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
-type LabelActionFailure = Extract<LabelActionState, { ok: false }>;
-
-const toFailure = (
-  message: string,
-  mode: LabelMutationMode
-): LabelActionFailure => ({
+const toFailure = (message: string): ActionForm.State => ({
   message,
-  mode,
   ok: false,
 });
 
@@ -131,16 +122,16 @@ const toEyeCatchImage = async (file: File | undefined) => {
 };
 
 export const createLabelAction = async (
-  _prevState: LabelActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<LabelActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
   const schema = await labelCommonSchema(locale);
   const parsed = schema.safeParse(toFormDataInput(formData, labelFormFields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }), "create");
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
   const { eyeCatchImage, name, tenantId } = parsed.data;
@@ -157,7 +148,7 @@ export const createLabelAction = async (
   );
 
   if (!result.ok) {
-    return toFailure(result.message, "create");
+    return toFailure(result.message);
   }
 
   updateTag(labelsCacheTag(tenantId));
@@ -174,9 +165,9 @@ const updateLabelTags = (tenantId: string, publicId: string) => {
 };
 
 export const updateLabelAction = async (
-  _prevState: LabelActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<LabelActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
@@ -194,7 +185,7 @@ export const updateLabelAction = async (
   );
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }), "update");
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
   const { id, name, tenantId } = parsed.data;
@@ -204,22 +195,21 @@ export const updateLabelAction = async (
   );
 
   if (!result.ok) {
-    return toFailure(result.message, "update");
+    return toFailure(result.message);
   }
 
   updateLabelTags(tenantId, result.label.publicId);
 
   return {
     message: t("admin.labels.updated"),
-    mode: "update",
     ok: true,
   };
 };
 
 export const updateLabelEyeCatchAction = async (
-  _prevState: LabelActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<LabelActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
@@ -243,7 +233,7 @@ export const updateLabelEyeCatchAction = async (
   );
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }), "update");
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
   const {
@@ -256,7 +246,7 @@ export const updateLabelEyeCatchAction = async (
   } = parsed.data;
 
   if (!(eyeCatchImage || clearEyeCatchImage)) {
-    return toFailure(t("admin.labels.eye_catch_choice_required"), "update");
+    return toFailure(t("admin.labels.eye_catch_choice_required"));
   }
 
   const upload = clearEyeCatchImage ? undefined : eyeCatchImage;
@@ -279,7 +269,7 @@ export const updateLabelEyeCatchAction = async (
   );
 
   if (!result.ok) {
-    return toFailure(result.message, "update");
+    return toFailure(result.message);
   }
 
   // The label is saved whatever the checks below say about its image, so every
@@ -287,7 +277,7 @@ export const updateLabelEyeCatchAction = async (
   updateLabelTags(tenantId, result.label.publicId);
 
   if (upload && (result.label.eyeCatchImageVariants?.length ?? 0) === 0) {
-    return toFailure(t("admin.labels.eye_catch_variants_missing"), "update");
+    return toFailure(t("admin.labels.eye_catch_variants_missing"));
   }
 
   if (
@@ -295,15 +285,11 @@ export const updateLabelEyeCatchAction = async (
     currentEyeCatchImageUpdatedAt.length > 0 &&
     result.label.eyeCatchImageUpdatedAt === currentEyeCatchImageUpdatedAt
   ) {
-    return toFailure(
-      t("admin.labels.eye_catch_upload_not_reflected"),
-      "update"
-    );
+    return toFailure(t("admin.labels.eye_catch_upload_not_reflected"));
   }
 
   return {
     message: t("admin.labels.eye_catch_updated"),
-    mode: "update",
     ok: true,
   };
 };

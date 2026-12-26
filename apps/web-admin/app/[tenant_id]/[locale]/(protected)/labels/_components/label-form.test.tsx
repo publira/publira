@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -13,7 +14,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import type { LabelActionState, LabelListItem } from "../label-types";
+import type { LabelListItem } from "../label-types";
 import { LabelForm } from "./label-form";
 
 vi.mock("#components/message", () => ({
@@ -93,10 +94,10 @@ it("points each label at its own input when it is mounted twice", async () => {
 // that gets created.
 it("closes the fields while the save is in flight", async () => {
   // Never resolved: the assertions are about the window the save is open in.
-  const save = Promise.withResolvers<LabelActionState>();
+  const save = Promise.withResolvers<ActionForm.State>();
 
   const pendingAction = vi.fn<
-    (state: LabelActionState, formData: FormData) => Promise<LabelActionState>
+    (state: ActionForm.State, formData: FormData) => Promise<ActionForm.State>
   >(() => save.promise);
 
   render(

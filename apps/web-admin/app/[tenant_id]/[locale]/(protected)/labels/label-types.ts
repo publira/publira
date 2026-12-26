@@ -16,21 +16,6 @@ export interface LabelListItem {
 
 export type LabelEyeCatchVariantItem = EyeCatchVariantItem;
 
-export type LabelMutationMode = "create" | "update";
-
-export type LabelActionState =
-  | {
-      ok: false;
-      message: string;
-      mode: LabelMutationMode;
-    }
-  | {
-      ok: true;
-      message: string;
-      mode: LabelMutationMode;
-    }
-  | null;
-
 /**
  * A deletion the API refused, with the screen that holds what refers to the
  * label. A deletion that goes through leaves the screen instead of answering.

@@ -36,11 +36,7 @@ import { imageUploadFileSchema } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 
 import { CREATOR_NAME_MAX_LENGTH } from "../creator-types";
-import type {
-  CreatorActionState,
-  CreatorDeleteActionState,
-  CreatorMutationMode,
-} from "../creator-types";
+import type { CreatorDeleteActionState } from "../creator-types";
 
 const creatorCommonSchema = async (locale: Locale) => {
   const [t, imageFile] = await Promise.all([
@@ -86,12 +82,8 @@ const creatorFormFields = {
   tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
-const toFailure = (
-  message: string,
-  mode: CreatorMutationMode
-): CreatorActionState => ({
+const toFailure = (message: string): ActionForm.State => ({
   message,
-  mode,
   ok: false,
 });
 
@@ -107,16 +99,16 @@ const toIconImage = async (file: File | undefined) => {
 };
 
 export const createCreatorAction = async (
-  _prevState: CreatorActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<CreatorActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
   const schema = await creatorCommonSchema(locale);
   const parsed = schema.safeParse(toFormDataInput(formData, creatorFormFields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }), "create");
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
   const { iconImage, iconImageCrop, name, profileText, tenantId } = parsed.data;
@@ -135,7 +127,7 @@ export const createCreatorAction = async (
   );
 
   if (!result.ok) {
-    return toFailure(result.message, "create");
+    return toFailure(result.message);
   }
 
   updateTag(creatorsCacheTag(tenantId));
@@ -144,9 +136,9 @@ export const createCreatorAction = async (
 };
 
 export const updateCreatorAction = async (
-  _prevState: CreatorActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<CreatorActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const locale = await getActionLocale(formData);
 
@@ -163,7 +155,7 @@ export const updateCreatorAction = async (
   );
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }), "update");
+    return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
   const {
@@ -192,16 +184,14 @@ export const updateCreatorAction = async (
   );
 
   if (!result.ok) {
-    return toFailure(result.message, "update");
+    return toFailure(result.message);
   }
 
   updateTag(creatorsCacheTag(tenantId));
   updateTag(creatorCacheTag(tenantId, result.creator.publicId));
 
   return {
-    creator: result.creator,
     message: t("admin.creators.updated"),
-    mode: "update",
     ok: true,
   };
 };

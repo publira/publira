@@ -87,7 +87,6 @@ const renameFormData = (): FormData => {
   formData.set("tenant_id", "TENANT001");
   formData.set("label_id", "018f0e6a-5000-7000-8000-000000000001");
   formData.set("name", "Renamed label");
-  formData.set("clear_eye_catch_image", "0");
 
   return formData;
 };
@@ -307,7 +306,6 @@ describe("label actions", () => {
     expect(result).toEqual({
       message:
         "The upload was accepted, but generated images could not be confirmed. Please try again.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
@@ -343,7 +341,6 @@ describe("label actions", () => {
     expect(result).toEqual({
       message:
         "The upload has not been applied. Select the image again and try again.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateTag).toHaveBeenCalledWith(
@@ -364,7 +361,6 @@ describe("label actions", () => {
 
     expect(result).toEqual({
       message: "Label name must be 255 characters or fewer.",
-      mode: "update",
       ok: false,
     });
     expect(mockUpdateLabel).not.toHaveBeenCalled();

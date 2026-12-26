@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import * as Toast from "@publira/ui-components/toast";
 import {
   act,
@@ -18,7 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
-import type { SeriesActionState, SeriesListItem } from "../series-types";
+import type { SeriesListItem } from "../series-types";
 import { SeriesEyeCatchForm } from "./series-eye-catch-form";
 
 vi.mock("#components/message", () => ({
@@ -97,7 +98,7 @@ describe("SeriesEyeCatchForm", () => {
   // submitted, so a change made while it is in flight would not be saved.
   it("closes the image controls while the save is in flight", async () => {
     // Never resolved: the assertions are about the window the save is open in.
-    const save = Promise.withResolvers<SeriesActionState>();
+    const save = Promise.withResolvers<ActionForm.State>();
 
     await act(() => {
       render(
@@ -131,7 +132,7 @@ describe("SeriesEyeCatchForm", () => {
     await act(() => {
       render(
         <SeriesEyeCatchForm
-          action={() => Promise.resolve({ message, mode: "update", ok: true })}
+          action={() => Promise.resolve({ message, ok: true })}
           series={series}
           tenantId="TENANT001"
         />,

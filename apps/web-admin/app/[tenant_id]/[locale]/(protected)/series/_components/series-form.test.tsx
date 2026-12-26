@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { Locale, MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -16,7 +17,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
-import type { SeriesActionState, SeriesListItem } from "../series-types";
+import type { SeriesListItem } from "../series-types";
 import { SeriesForm } from "./series-form";
 
 /** The language the mocked catalog answers in, which a test switches. */
@@ -795,7 +796,7 @@ const submittedControls = async () => [
 // unsaved.
 it("closes every field while the save is in flight", async () => {
   // Never resolved: the assertions are about the window the save is open in.
-  const save = Promise.withResolvers<SeriesActionState>();
+  const save = Promise.withResolvers<ActionForm.State>();
   const pendingAction = vi.fn(() => save.promise);
 
   render(

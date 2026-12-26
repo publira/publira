@@ -8,14 +8,14 @@ import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
 
 import { LABEL_NAME_MAX_LENGTH } from "../label-types";
-import type { LabelActionState, LabelListItem } from "../label-types";
+import type { LabelListItem } from "../label-types";
 
 interface LabelFormProps {
   mode: "create" | "update";
   action: (
-    prevState: LabelActionState,
+    prevState: ActionForm.State,
     formData: FormData
-  ) => Promise<LabelActionState>;
+  ) => Promise<ActionForm.State>;
   initialLabel?: LabelListItem;
   tenantId: string;
 }

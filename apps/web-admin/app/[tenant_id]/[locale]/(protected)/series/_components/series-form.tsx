@@ -32,7 +32,7 @@ import { DEFAULT_SURFACE_AVAILABILITY } from "#lib/surface-availability";
 import type { SurfaceAvailabilityValue } from "#lib/surface-availability";
 import type { TenantCommentMode } from "#lib/tenant-comment-settings-shared";
 
-import type { SeriesActionState, SeriesListItem } from "../series-types";
+import type { SeriesListItem } from "../series-types";
 import { SeriesAvailabilitySelect } from "./series-availability-field";
 import {
   SeriesAgeRatingSelect,
@@ -64,9 +64,9 @@ interface SeriesFormProps {
    */
   creditSharesLocked?: boolean;
   action: (
-    prevState: SeriesActionState,
+    prevState: ActionForm.State,
     formData: FormData
-  ) => Promise<SeriesActionState>;
+  ) => Promise<ActionForm.State>;
   creators: SeriesCreatorCredits.CreatorOption[];
   /** The tenant's roles, in the priority order the credit list is shown in. */
   creatorRoles: SeriesCreatorCredits.CreatorRoleOption[];
@@ -804,7 +804,6 @@ export const SeriesForm = ({
                       </SeriesEyeCatch.PreviewEmpty>
                     </SeriesEyeCatch.Preview>
                   </SeriesEyeCatch.Root>
-                  <input name="clear_eye_catch_image" type="hidden" value="0" />
                   <Field.Description>
                     <Suspense
                       fallback={<SkeletonLine className="h-4 w-full" />}
