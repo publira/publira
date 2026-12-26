@@ -24,7 +24,6 @@ import {
 } from "./api-client";
 import { verifyPlatformSession } from "./auth-session";
 import { getLocale } from "./locale";
-import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { resolveAccessToken } from "./session";
@@ -277,13 +276,12 @@ const toCheckResults = async (
 const writeFailure = async (
   cause: unknown,
   locale: Locale,
-  fallbackKey: PlatformMessageKey
+  fallback: string
 ): Promise<{ message: string; ok: false }> => {
   rethrowReauthenticationRequiredRpcError(cause);
   rethrowUnauthenticatedRpcError(cause);
   rethrowUnclassifiedRpcError(cause);
   const t = await getMessagesFor(locale);
-  const fallback = t(fallbackKey);
 
   return {
     message: await platformSettingsFailureMessage(cause, locale, fallback, {
@@ -369,7 +367,9 @@ export const updatePlatformStorageSettings = async (
 
     return { ok: true, settings: toPlatformStorageSettings(response.settings) };
   } catch (error) {
-    return writeFailure(error, locale, "platform.storage.save_failed");
+    const t = await getMessagesFor(locale);
+
+    return writeFailure(error, locale, t("platform.storage.save_failed"));
   }
 };
 
@@ -400,6 +400,8 @@ export const testPlatformStorageConnection = async (
         response.checks.every((check) => check.succeeded),
     };
   } catch (error) {
-    return writeFailure(error, locale, "platform.storage.test.failed");
+    const t = await getMessagesFor(locale);
+
+    return writeFailure(error, locale, t("platform.storage.test.failed"));
   }
 };

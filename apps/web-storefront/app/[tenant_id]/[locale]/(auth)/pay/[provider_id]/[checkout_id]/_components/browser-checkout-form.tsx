@@ -31,19 +31,15 @@ interface BrowserCheckoutState extends ActionForm.Result {
 /** `1234567`, `123-4567`, and their full-width forms, as `123-4567`. */
 const POSTAL_CODE = /^(?<head>\d{3})-?(?<tail>\d{4})$/u;
 
-const buyerSchema = (t: StorefrontClientMessageAccessor) => {
-  const required = (key: Parameters<StorefrontClientMessageAccessor>[0]) =>
-    z
-      .string()
-      .trim()
-      .min(1, { error: t(key) });
+const requiredText = (error: string) => z.string().trim().min(1, { error });
 
-  return z.object({
-    addressLine: required("storefront.pay.errors.address_line_required"),
+const buyerSchema = (t: StorefrontClientMessageAccessor) =>
+  z.object({
+    addressLine: requiredText(t("storefront.pay.errors.address_line_required")),
     building: z.string().trim(),
-    city: required("storefront.pay.errors.city_required"),
-    familyName: required("storefront.pay.errors.family_name_required"),
-    givenName: required("storefront.pay.errors.given_name_required"),
+    city: requiredText(t("storefront.pay.errors.city_required")),
+    familyName: requiredText(t("storefront.pay.errors.family_name_required")),
+    givenName: requiredText(t("storefront.pay.errors.given_name_required")),
     postalCode: z
       .string()
       .transform((value) => value.normalize("NFKC").trim())
@@ -61,9 +57,8 @@ const buyerSchema = (t: StorefrontClientMessageAccessor) => {
 
         return `${groups.head}-${groups.tail}`;
       }),
-    prefecture: required("storefront.pay.errors.prefecture_required"),
+    prefecture: requiredText(t("storefront.pay.errors.prefecture_required")),
   }) satisfies z.ZodType<CheckoutBuyer, unknown>;
-};
 
 const BUYER_FIELDS = [
   "addressLine",

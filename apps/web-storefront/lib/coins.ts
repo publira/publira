@@ -294,7 +294,9 @@ export const getCoinSettings = async (
       return { ok: true, value: null };
     }
 
-    return localizedReadFailure(error, locale, "storefront.coins.failed");
+    const t = await getMessagesFor(locale);
+
+    return localizedReadFailure(error, locale, t("storefront.coins.failed"));
   }
 
   return {
@@ -308,21 +310,19 @@ export const getCoinSettings = async (
  * with it. A session the API rejects is reported as `requiresSignIn`, so a
  * reader is never told they hold nothing.
  */
-const myCoinsFailure = async (
+const myCoinsFailure = (
   cause: unknown,
   locale: Locale,
-  key: "storefront.coins.balance_failed" | "storefront.coins.history_failed"
-): Promise<MyCoinsResult<never>> => {
+  fallback: string
+): MyCoinsResult<never> => {
   rethrowUnclassifiedRpcError(cause);
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.coinsUnavailable)) {
     return { ok: true, value: null };
   }
 
-  const t = await getMessagesFor(locale);
-
   return {
-    message: rpcErrorMessage(cause, t(key), { locale }),
+    message: rpcErrorMessage(cause, fallback, { locale }),
     ok: false,
     requiresSignIn: isRpcError(cause, Code.Unauthenticated),
   };
@@ -369,7 +369,9 @@ export const getMyCoinBalance = async (
       value: response.balance ? toCoinBalanceItem(response.balance) : null,
     };
   } catch (error) {
-    return myCoinsFailure(error, locale, "storefront.coins.balance_failed");
+    const t = await getMessagesFor(locale);
+
+    return myCoinsFailure(error, locale, t("storefront.coins.balance_failed"));
   }
 };
 
@@ -415,7 +417,9 @@ export const listMyCoinTransactions = async (
       },
     };
   } catch (error) {
-    return myCoinsFailure(error, locale, "storefront.coins.history_failed");
+    const t = await getMessagesFor(locale);
+
+    return myCoinsFailure(error, locale, t("storefront.coins.history_failed"));
   }
 };
 

@@ -66,6 +66,14 @@ export default defineConfig({
       },
     },
     {
+      // `t` of a spec looks up the label of a screen to find it by, and that
+      // screen already spells the key out.
+      files: ["e2e/**"],
+      rules: {
+        "publira/literal-message-key": "off",
+      },
+    },
+    {
       // opentype.js names its ES module build in the `module` field alone,
       // which Node.js does not read, so the script imports it by path.
       files: ["scripts/images/generate-logo-mark.ts"],

@@ -226,7 +226,7 @@ const toDiscountValue = async (
     input.discountCurrency,
     input.tenantId,
     locale,
-    "admin.promotion_codes.validation.amount_invalid"
+    t("admin.promotion_codes.validation.amount_invalid")
   );
 
   if (!price.ok) {

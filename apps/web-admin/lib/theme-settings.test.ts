@@ -6,6 +6,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import {
   settingsFieldViolation,
   unstructuredSettingsError,
@@ -259,41 +260,46 @@ describe("theme-settings", () => {
     [
       "invalid hex color",
       settingsFieldViolation("theme.primary_color", "THEME_HEX_COLOR_INVALID"),
-      "admin.settings.theme.validation.hex_color",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.theme.validation.hex_color"),
     ],
     [
       "insufficient contrast",
       settingsFieldViolation("theme.background_color", "THEME_COLOR_CONTRAST"),
-      "admin.settings.theme.validation.contrast_summary",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.theme.validation.contrast_summary"),
     ],
     [
       "invalid serif font",
       settingsFieldViolation("theme.serif_font_family"),
-      "admin.settings.theme.validation.font_family",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.theme.validation.font_family"),
     ],
     [
       "invalid sans font",
       settingsFieldViolation("theme.sans_font_family"),
-      "admin.settings.theme.validation.font_family",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.theme.validation.font_family"),
     ],
     [
       "missing palette",
       settingsFieldViolation("theme"),
-      "admin.settings.theme.validation.palette_required",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.theme.validation.palette_required"),
     ],
     [
       "legacy color field violation",
       settingsFieldViolation("theme.background_color"),
-      "errors.rpc.invalid-argument",
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
     ],
     [
       "unstructured validation",
       unstructuredSettingsError(Code.InvalidArgument),
-      "errors.rpc.invalid-argument",
+      (t: AdminMessageAccessor) => t("errors.rpc.invalid-argument"),
     ],
   ] as const)(
     "localizes a refused light theme save for %s",
-    async (_name, error, key) => {
+    async (_name, error, message) => {
       mockUpsertTenantThemeApi.mockRejectedValueOnce(error);
 
       const { updateTenantThemeSettings } = await import("./theme-settings");
@@ -302,7 +308,7 @@ describe("theme-settings", () => {
 
       await expect(
         updateTenantThemeSettings({ ...fullTheme, tenantId: "TENANT001" }, "ja")
-      ).resolves.toEqual({ message: t(key), ok: false });
+      ).resolves.toEqual({ message: message(t), ok: false });
     }
   );
 
@@ -804,7 +810,8 @@ describe("theme-settings", () => {
         "dark_theme.primary_color",
         "THEME_HEX_COLOR_INVALID"
       ),
-      "admin.settings.theme.validation.hex_color",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.theme.validation.hex_color"),
     ],
     [
       "insufficient contrast",
@@ -812,16 +819,18 @@ describe("theme-settings", () => {
         "dark_theme.background_color",
         "THEME_COLOR_CONTRAST"
       ),
-      "admin.settings.theme.validation.contrast_summary",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.theme.validation.contrast_summary"),
     ],
     [
       "missing palette",
       settingsFieldViolation("dark_theme"),
-      "admin.settings.theme.validation.palette_required",
+      (t: AdminMessageAccessor) =>
+        t("admin.settings.theme.validation.palette_required"),
     ],
   ] as const)(
     "localizes a refused dark palette save for %s",
-    async (_name, error, key) => {
+    async (_name, error, message) => {
       mockUpsertTenantDarkThemeApi.mockRejectedValueOnce(error);
 
       const { updateTenantDarkThemeSettings } =
@@ -834,7 +843,7 @@ describe("theme-settings", () => {
           { ...darkColors, tenantId: "TENANT001" },
           "ja"
         )
-      ).resolves.toEqual({ message: t(key), ok: false });
+      ).resolves.toEqual({ message: message(t), ok: false });
     }
   );
 

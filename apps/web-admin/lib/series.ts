@@ -56,7 +56,7 @@ import {
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageKey } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import type { PurchaseAvailabilityOverride } from "./purchase-availability";
 import {
   READING_DIRECTION_ENUM,
@@ -1267,28 +1267,30 @@ export const deleteSeriesTranslation = async (
  * What `DeleteSeries` refuses a series for, in the order the API checks them,
  * with the sentence each is worded in and the screen that holds it.
  */
-const SERIES_DELETION_REFUSALS: readonly {
-  message: AdminMessageKey;
+const seriesDeletionRefusals = (
+  t: AdminMessageAccessor
+): readonly {
+  message: string;
   reason: RpcErrorReason;
   reference: SeriesDeletionReference;
-}[] = [
+}[] => [
   {
-    message: "admin.series.delete.refused.has_episodes",
+    message: t("admin.series.delete.refused.has_episodes"),
     reason: RPC_ERROR_REASON.seriesHasEpisodes,
     reference: "episodes",
   },
   {
-    message: "admin.series.delete.refused.has_volumes",
+    message: t("admin.series.delete.refused.has_volumes"),
     reason: RPC_ERROR_REASON.seriesHasVolumes,
     reference: "volumes",
   },
   {
-    message: "admin.series.delete.refused.in_subscription_plan",
+    message: t("admin.series.delete.refused.in_subscription_plan"),
     reason: RPC_ERROR_REASON.seriesInSubscriptionPlan,
     reference: "subscription_plans",
   },
   {
-    message: "admin.series.delete.refused.in_promotion_code",
+    message: t("admin.series.delete.refused.in_promotion_code"),
     reason: RPC_ERROR_REASON.seriesInPromotionCode,
     reference: "promotion_codes",
   },
@@ -1324,13 +1326,13 @@ export const deleteSeries = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = SERIES_DELETION_REFUSALS.find(({ reason }) =>
+    const refusal = seriesDeletionRefusals(t).find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 
     if (refusal) {
       return {
-        message: t(refusal.message),
+        message: refusal.message,
         ok: false,
         reference: refusal.reference,
       };

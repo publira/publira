@@ -62,7 +62,7 @@ const GuestReaction = ({
         <EpisodeReaction.NameIdle>
           Sign in to react to this episode
         </EpisodeReaction.NameIdle>
-        <EpisodeReaction.NameReaders message="storefront.episode.reaction.count_aria" />
+        <EpisodeReaction.NameReaders />
       </EpisodeReaction.Name>
       <EpisodeReaction.Heart />
       <EpisodeReaction.Count />
@@ -86,11 +86,11 @@ const SignedInReaction = ({
           <EpisodeReaction.NameIdle>
             React to this episode
           </EpisodeReaction.NameIdle>
-          <EpisodeReaction.NameProgress message="storefront.episode.reaction.press_progress_aria" />
+          <EpisodeReaction.NameProgress />
           <EpisodeReaction.NameDone>
             You have reacted to this episode
           </EpisodeReaction.NameDone>
-          <EpisodeReaction.NameReaders message="storefront.episode.reaction.count_aria" />
+          <EpisodeReaction.NameReaders />
         </EpisodeReaction.Name>
         <EpisodeReaction.Heart />
         <EpisodeReaction.Count />

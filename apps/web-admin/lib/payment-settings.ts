@@ -23,6 +23,7 @@ import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import type {
   PaymentProvider,
   TenantPaymentProviders,
@@ -98,38 +99,40 @@ export type PaymentProviderResult =
 export const tenantPaymentSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "payment-settings");
 
-const paymentSaveRefusals = [
-  secretEncryptionUnavailableCopy,
-  {
-    key: "admin.settings.payment.currency_locked",
-    reason: RPC_ERROR_REASON.tenantCurrencyLocked,
-  },
-  {
-    field: "provider",
-    key: "admin.settings.payment.validation.provider_invalid",
-  },
-  {
-    field: "currency",
-    key: "admin.settings.payment.validation.currency_invalid",
-  },
-  {
-    field: "fields",
-    fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
-    key: "admin.settings.payment.validation.credentials_required",
-  },
-  {
-    field: "fields",
-    key: "admin.settings.payment.validation.credentials_invalid",
-  },
-] satisfies readonly SettingsRefusalCopy[];
+const paymentSaveRefusals = (t: AdminMessageAccessor) =>
+  [
+    secretEncryptionUnavailableCopy(t),
+    {
+      message: t("admin.settings.payment.currency_locked"),
+      reason: RPC_ERROR_REASON.tenantCurrencyLocked,
+    },
+    {
+      field: "provider",
+      message: t("admin.settings.payment.validation.provider_invalid"),
+    },
+    {
+      field: "currency",
+      message: t("admin.settings.payment.validation.currency_invalid"),
+    },
+    {
+      field: "fields",
+      fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
+      message: t("admin.settings.payment.validation.credentials_required"),
+    },
+    {
+      field: "fields",
+      message: t("admin.settings.payment.validation.credentials_invalid"),
+    },
+  ] satisfies readonly SettingsRefusalCopy[];
 
-const paymentRemoveRefusals = [
-  {
-    disposition: "not-found",
-    field: "provider",
-    key: "admin.settings.payment.validation.provider_not_held",
-  },
-] satisfies readonly SettingsRefusalCopy[];
+const paymentRemoveRefusals = (t: AdminMessageAccessor) =>
+  [
+    {
+      disposition: "not-found",
+      field: "provider",
+      message: t("admin.settings.payment.validation.provider_not_held"),
+    },
+  ] satisfies readonly SettingsRefusalCopy[];
 
 type RawFieldState = Pick<
   RpcTenantPaymentProviderSettings["fields"][number],
@@ -253,8 +256,7 @@ const listTenantPaymentProvidersForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.payment.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -310,8 +312,7 @@ const listPaymentProvidersForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.payment.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -377,8 +378,7 @@ export const getPaymentProvider = async (
         error,
         t("admin.settings.payment.save_failed"),
         locale,
-        t,
-        paymentSaveRefusals
+        paymentSaveRefusals(t)
       ),
       ok: false,
     };
@@ -425,8 +425,7 @@ export const upsertTenantPaymentProvider = async (
         error,
         t("admin.settings.payment.save_failed"),
         locale,
-        t,
-        paymentSaveRefusals
+        paymentSaveRefusals(t)
       ),
       ok: false,
     };
@@ -474,8 +473,7 @@ export const removeTenantPaymentProvider = async (
         error,
         t("admin.settings.payment.remove_failed"),
         locale,
-        t,
-        paymentRemoveRefusals
+        paymentRemoveRefusals(t)
       ),
       ok: false,
     };

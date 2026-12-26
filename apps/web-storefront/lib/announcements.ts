@@ -461,10 +461,12 @@ export const getAnnouncement = async (
       return { ok: true, value: null };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.announcements.read_failed"
+      t("storefront.announcements.read_failed")
     );
   }
 };

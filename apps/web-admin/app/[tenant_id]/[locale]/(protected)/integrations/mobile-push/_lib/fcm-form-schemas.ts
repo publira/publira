@@ -3,10 +3,7 @@ import { z } from "zod";
 
 import { requiredTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import {
-  MAX_SERVICE_ACCOUNT_KEY_BYTES,
-  SERVICE_ACCOUNT_KEY_TOO_LARGE,
-} from "#lib/service-account-key";
+import { MAX_SERVICE_ACCOUNT_KEY_BYTES } from "#lib/service-account-key";
 
 export const fcmCredentialsFormFields = {
   projectId: { kind: "value", name: "project_id" },
@@ -27,7 +24,7 @@ export const fcmCredentialsFormSchema = async (locale: Locale) => {
       })
       .refine(
         (file) => file.size <= MAX_SERVICE_ACCOUNT_KEY_BYTES,
-        t(SERVICE_ACCOUNT_KEY_TOO_LARGE)
+        t("admin.settings.service_account_key.too_large")
       ),
     tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
   });

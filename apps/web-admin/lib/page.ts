@@ -37,7 +37,7 @@ import {
   emptyCursorPageTokens,
 } from "./cursor-page";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageKey } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
 
 export interface PageItem {
@@ -1422,23 +1422,25 @@ export const deletePageTranslation = async (
  * reader's agreement to a version is the record of what they agreed to, so
  * nothing clears it.
  */
-const PAGE_DELETION_REFUSALS: readonly {
-  message: AdminMessageKey;
+const pageDeletionRefusals = (
+  t: AdminMessageAccessor
+): readonly {
+  message: string;
   reason: RpcErrorReason;
   reference?: PageDeletionReference;
-}[] = [
+}[] => [
   {
-    message: "admin.pages.delete.refused.published",
+    message: t("admin.pages.delete.refused.published"),
     reason: RPC_ERROR_REASON.pagePublished,
     reference: "unpublish",
   },
   {
-    message: "admin.pages.delete.refused.legal_page",
+    message: t("admin.pages.delete.refused.legal_page"),
     reason: RPC_ERROR_REASON.pageIsLegalPage,
     reference: "legal_pages",
   },
   {
-    message: "admin.pages.delete.refused.agreed_to",
+    message: t("admin.pages.delete.refused.agreed_to"),
     reason: RPC_ERROR_REASON.pageAgreedTo,
   },
 ];
@@ -1473,13 +1475,13 @@ export const deletePage = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = PAGE_DELETION_REFUSALS.find(({ reason }) =>
+    const refusal = pageDeletionRefusals(t).find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 
     if (refusal) {
       return {
-        message: t(refusal.message),
+        message: refusal.message,
         ok: false,
         reference: refusal.reference,
       };

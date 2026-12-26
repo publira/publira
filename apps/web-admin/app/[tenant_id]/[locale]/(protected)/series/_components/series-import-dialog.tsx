@@ -153,11 +153,10 @@ const SeriesImportForm = ({
       // body, so one cut off before them is a connection lost mid-import.
       return {
         kind: "failed",
-        message: t(
+        message:
           response.ok || response.status >= 500
-            ? "admin.series.import.interrupted"
-            : "admin.series.import.failed"
-        ),
+            ? t("admin.series.import.interrupted")
+            : t("admin.series.import.failed"),
       };
     }
 

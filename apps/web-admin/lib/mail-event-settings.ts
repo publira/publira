@@ -26,6 +26,7 @@ import type {
   TenantMailEventSettings,
 } from "./mail-event-settings-shared";
 import { getMessagesFor } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
@@ -77,32 +78,33 @@ export type MailEventProviderResult =
 export const tenantMailEventSettingsCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "mail-event-settings");
 
-const mailEventSaveRefusals = [
-  secretEncryptionUnavailableCopy,
-  {
-    key: "admin.settings.mail_events.save_conflict",
-    reason: RPC_ERROR_REASON.tenantSettingsChanged,
-  },
-  {
-    field: "provider",
-    key: "admin.settings.mail_events.validation.provider_invalid",
-  },
-  {
-    field: "fields",
-    fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
-    key: "admin.settings.mail_events.validation.credentials_required",
-  },
-  {
-    field: "fields",
-    fieldReason: RPC_FIELD_VIOLATION_REASON.credentialTooShort,
-    key: "admin.settings.mail_events.validation.credentials_too_short",
-  },
-  {
-    field: "fields",
-    key: "admin.settings.mail_events.validation.credentials_invalid",
-  },
-  { field: "expected_revision", key: "errors.validation" },
-] satisfies readonly SettingsRefusalCopy[];
+const mailEventSaveRefusals = (t: AdminMessageAccessor) =>
+  [
+    secretEncryptionUnavailableCopy(t),
+    {
+      message: t("admin.settings.mail_events.save_conflict"),
+      reason: RPC_ERROR_REASON.tenantSettingsChanged,
+    },
+    {
+      field: "provider",
+      message: t("admin.settings.mail_events.validation.provider_invalid"),
+    },
+    {
+      field: "fields",
+      fieldReason: RPC_FIELD_VIOLATION_REASON.credentialRequired,
+      message: t("admin.settings.mail_events.validation.credentials_required"),
+    },
+    {
+      field: "fields",
+      fieldReason: RPC_FIELD_VIOLATION_REASON.credentialTooShort,
+      message: t("admin.settings.mail_events.validation.credentials_too_short"),
+    },
+    {
+      field: "fields",
+      message: t("admin.settings.mail_events.validation.credentials_invalid"),
+    },
+    { field: "expected_revision", message: t("errors.validation") },
+  ] satisfies readonly SettingsRefusalCopy[];
 
 /**
  * The generated `MailEventSettings` fields {@link toTenantMailEventSettings}
@@ -210,8 +212,7 @@ const getTenantMailEventSettingsForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.mail_events.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -266,8 +267,7 @@ const listMailEventProvidersForSession = async (
       message: settingsFailureMessage(
         error,
         t("admin.settings.mail_events.load_failed"),
-        locale,
-        t
+        locale
       ),
       ok: false,
       requiresSignIn: isUnauthenticatedRpcError(error),
@@ -333,8 +333,7 @@ export const getMailEventProvider = async (
         error,
         t("admin.settings.mail_events.save_failed"),
         locale,
-        t,
-        mailEventSaveRefusals
+        mailEventSaveRefusals(t)
       ),
       ok: false,
     };
@@ -383,8 +382,7 @@ export const updateTenantMailEventSettings = async (
         error,
         t("admin.settings.mail_events.save_failed"),
         locale,
-        t,
-        mailEventSaveRefusals
+        mailEventSaveRefusals(t)
       ),
       ok: false,
     };

@@ -200,7 +200,7 @@ export const updateCoinSettingsAction = async (
     input.currency,
     input.tenantId,
     locale,
-    "admin.coins.settings.validation.unit_amount_invalid"
+    t("admin.coins.settings.validation.unit_amount_invalid")
   );
 
   if (!coinUnitAmount.ok) {
@@ -214,38 +214,38 @@ export const updateCoinSettingsAction = async (
       [
         coinUnitAmount.ok && coinUnitAmount.value === 0,
         "coinUnitAmount",
-        "admin.coins.settings.validation.unit_amount_required",
+        t("admin.coins.settings.validation.unit_amount_required"),
       ],
       [
         input.expiryDays === 0,
         "expiryDays",
-        "admin.coins.settings.validation.expiry_days_required",
+        t("admin.coins.settings.validation.expiry_days_required"),
       ],
       [
         input.issuerName === "",
         "issuerName",
-        "admin.coins.settings.validation.issuer_name_required",
+        t("admin.coins.settings.validation.issuer_name_required"),
       ],
       [
         input.termsUrl === "",
         "termsUrl",
-        "admin.coins.settings.validation.terms_url_required",
+        t("admin.coins.settings.validation.terms_url_required"),
       ],
       [
         input.contact === "",
         "contact",
-        "admin.coins.settings.validation.contact_required",
+        t("admin.coins.settings.validation.contact_required"),
       ],
       [
         input.notice === "",
         "notice",
-        "admin.coins.settings.validation.notice_required",
+        t("admin.coins.settings.validation.notice_required"),
       ],
     ] as const;
 
     for (const [missing, field, message] of required) {
       if (missing && !fieldErrors[field]) {
-        fieldErrors[field] = t(message);
+        fieldErrors[field] = message;
       }
     }
   }
@@ -393,7 +393,7 @@ const parsePackFields = async (
     parsed.data.priceCurrency,
     tenantId,
     locale,
-    "admin.coins.packs.validation.price_invalid"
+    t("admin.coins.packs.validation.price_invalid")
   );
 
   if (!price.ok) {

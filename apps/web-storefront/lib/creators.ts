@@ -8,6 +8,7 @@ import { cacheTag } from "next/cache";
 import { apiClient } from "./api-client";
 import { creatorsCacheTag, toSeriesListItem } from "./catalog";
 import type { SeriesListItem } from "./catalog";
+import { getMessagesFor } from "./messages";
 import { seriesListCacheTag } from "./published-tag-table";
 import { localizedReadFailure } from "./read-failure";
 
@@ -95,10 +96,12 @@ export const listPublishedCreators = async (
       tenant: { tenantId: normalizedTenantId },
     });
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.creators.list_failed"
+      t("storefront.creators.list_failed")
     );
   }
 
@@ -160,10 +163,12 @@ export const searchPublishedCreators = async (
       tenant: { tenantId: normalizedTenantId },
     });
   } catch (error) {
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.search.creators_failed"
+      t("storefront.search.creators_failed")
     );
   }
 
@@ -230,10 +235,12 @@ export const getPublishedCreatorDetail = async (
       return { ok: true, value: null };
     }
 
+    const t = await getMessagesFor(locale);
+
     return localizedReadFailure(
       error,
       locale,
-      "storefront.creators.detail_failed"
+      t("storefront.creators.detail_failed")
     );
   }
 

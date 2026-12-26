@@ -114,11 +114,10 @@ export const updateTenantTimezone = async (
         error,
         t("admin.settings.timezone.save_failed"),
         locale,
-        t,
         [
           {
             field: "timezone",
-            key: "admin.settings.timezone.validation.invalid",
+            message: t("admin.settings.timezone.validation.invalid"),
           },
         ]
       ),

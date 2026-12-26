@@ -55,7 +55,7 @@ import {
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageKey } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import type { PurchaseAvailabilityOverride } from "./purchase-availability";
 import {
   READING_DIRECTION_ENUM,
@@ -1924,45 +1924,47 @@ export const deleteEpisodeImage = async (
  * purchase made in a store or paid with coins is a purchase as well, and
  * **Purchases** lists it.
  */
-const EPISODE_DELETION_REFUSALS: readonly {
-  message: AdminMessageKey;
+const episodeDeletionRefusals = (
+  t: AdminMessageAccessor
+): readonly {
+  message: string;
   reason: RpcErrorReason;
   reference?: EpisodeDeletionReference;
-}[] = [
+}[] => [
   {
-    message: "admin.series.episodes.delete.refused.purchased",
+    message: t("admin.series.episodes.delete.refused.purchased"),
     reason: RPC_ERROR_REASON.episodePurchased,
     reference: "purchases",
   },
   {
-    message: "admin.series.episodes.delete.refused.store_purchased",
+    message: t("admin.series.episodes.delete.refused.store_purchased"),
     reason: RPC_ERROR_REASON.episodeStorePurchased,
     reference: "purchases",
   },
   {
-    message: "admin.series.episodes.delete.refused.payment_pending",
+    message: t("admin.series.episodes.delete.refused.payment_pending"),
     reason: RPC_ERROR_REASON.episodePaymentPending,
   },
   {
-    message: "admin.series.episodes.delete.refused.access_ticket_issued",
+    message: t("admin.series.episodes.delete.refused.access_ticket_issued"),
     reason: RPC_ERROR_REASON.episodeAccessTicketIssued,
     reference: "access_tickets",
   },
   {
-    message: "admin.series.episodes.delete.refused.on_royalty_statement",
+    message: t("admin.series.episodes.delete.refused.on_royalty_statement"),
     reason: RPC_ERROR_REASON.episodeOnRoyaltyStatement,
   },
   {
-    message: "admin.series.episodes.delete.refused.paid_with_coins",
+    message: t("admin.series.episodes.delete.refused.paid_with_coins"),
     reason: RPC_ERROR_REASON.episodePaidWithCoins,
     reference: "purchases",
   },
   {
-    message: "admin.series.episodes.delete.refused.promotion_code_redeemed",
+    message: t("admin.series.episodes.delete.refused.promotion_code_redeemed"),
     reason: RPC_ERROR_REASON.episodePromotionCodeRedeemed,
   },
   {
-    message: "admin.series.episodes.delete.refused.in_published_volume",
+    message: t("admin.series.episodes.delete.refused.in_published_volume"),
     reason: RPC_ERROR_REASON.episodeInPublishedVolume,
   },
 ];
@@ -2000,13 +2002,13 @@ export const deleteEpisode = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = EPISODE_DELETION_REFUSALS.find(({ reason }) =>
+    const refusal = episodeDeletionRefusals(t).find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 
     if (refusal) {
       return {
-        message: t(refusal.message),
+        message: refusal.message,
         ok: false,
         reference: refusal.reference,
       };

@@ -14,6 +14,7 @@ vi.mock("#components/message", async () => {
   const t = await getMessagesFor("en");
 
   return {
+    // oxlint-disable-next-line publira/literal-message-key -- Stands in for `<Message>`, which resolves whatever key it is given.
     Message: ({ message, values }: MessageProps) => t(message, values),
   };
 });

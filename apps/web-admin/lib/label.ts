@@ -45,7 +45,7 @@ import {
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem } from "./image-variant";
 import { getMessagesFor } from "./messages";
-import type { AdminMessageKey } from "./messages";
+import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
 
 export interface LabelItem {
@@ -750,23 +750,25 @@ export const uploadLabelEyeCatchAspectImage = async (
  * What `DeleteLabel` refuses a label for, in the order the API checks them,
  * with the sentence each is worded in and the screen that holds it.
  */
-const LABEL_DELETION_REFUSALS: readonly {
-  message: AdminMessageKey;
+const labelDeletionRefusals = (
+  t: AdminMessageAccessor
+): readonly {
+  message: string;
   reason: RpcErrorReason;
   reference: LabelDeletionReference;
-}[] = [
+}[] => [
   {
-    message: "admin.labels.delete.refused.has_series",
+    message: t("admin.labels.delete.refused.has_series"),
     reason: RPC_ERROR_REASON.labelHasSeries,
     reference: "series",
   },
   {
-    message: "admin.labels.delete.refused.in_subscription_plan",
+    message: t("admin.labels.delete.refused.in_subscription_plan"),
     reason: RPC_ERROR_REASON.labelInSubscriptionPlan,
     reference: "subscription_plans",
   },
   {
-    message: "admin.labels.delete.refused.in_promotion_code",
+    message: t("admin.labels.delete.refused.in_promotion_code"),
     reason: RPC_ERROR_REASON.labelInPromotionCode,
     reference: "promotion_codes",
   },
@@ -802,13 +804,13 @@ export const deleteLabel = async (
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
 
-    const refusal = LABEL_DELETION_REFUSALS.find(({ reason }) =>
+    const refusal = labelDeletionRefusals(t).find(({ reason }) =>
       rpcErrorHasReason(error, reason)
     );
 
     if (refusal) {
       return {
-        message: t(refusal.message),
+        message: refusal.message,
         ok: false,
         reference: refusal.reference,
       };

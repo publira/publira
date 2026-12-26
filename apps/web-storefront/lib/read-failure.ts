@@ -3,41 +3,16 @@ import type { Locale } from "@publira/i18n";
 import { cachedReadFailure } from "@publira/utils/cached-read";
 import type { CachedReadResult } from "@publira/utils/cached-read";
 
-import { getMessagesFor } from "./messages";
-import type { StorefrontMessageKey } from "./messages";
-
 /**
  * The failure half of a cached read, worded in the reader's language.
  *
- * `key` names the operation-specific sentence — the fallback for the categories
- * `rpcErrorMessage` has no shared copy for — and `locale` is what the reader is
+ * `fallback` is the operation's own sentence, for the categories
+ * `rpcErrorMessage` has no shared copy for, and `locale` is what the reader is
  * on.
  */
-export const localizedReadFailure = async <TValue = never>(
+export const localizedReadFailure = <TValue = never>(
   cause: unknown,
   locale: Locale,
-  key: StorefrontMessageKey
-): Promise<CachedReadResult<TValue>> => {
-  const t = await getMessagesFor(locale);
-
-  return cachedReadFailure<TValue>(rpcErrorMessage(cause, t(key), { locale }));
-};
-
-/**
- * The same failure, for a read that has no error to classify.
- *
- * A cursor walk that runs out of its page or row budget answers with every row
- * it managed to read and no exception, and a caller that took that for the
- * whole list would show a truncated one — or, worse, conclude that the record
- * it was looking for does not exist. Such a read reports the operation's own
- * sentence, the one {@link localizedReadFailure} falls back to, because what
- * the reader can do about it is the same either way.
- */
-export const localizedReadUnavailable = async <TValue = never>(
-  locale: Locale,
-  key: StorefrontMessageKey
-): Promise<CachedReadResult<TValue>> => {
-  const t = await getMessagesFor(locale);
-
-  return cachedReadFailure<TValue>(t(key));
-};
+  fallback: string
+): CachedReadResult<TValue> =>
+  cachedReadFailure<TValue>(rpcErrorMessage(cause, fallback, { locale }));
