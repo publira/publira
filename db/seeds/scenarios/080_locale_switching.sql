@@ -20,7 +20,9 @@
 -- which is all the suite needs to tell the two translations apart. The
 -- tenants' site copy follows the same pattern, and so do the bilingual
 -- tenant's two genres, the first of which the first series carries, and its
--- two announcements, at the end of this file.
+-- two announcements, at the end of this file. The first series also carries a
+-- tag named in Japanese script, because a tag's page is addressed by its slug
+-- and the suite opens one whose slug is not ASCII.
 --
 -- The bilingual tenant also excludes one crawler and one path, so robots.txt
 -- shows the crawler's group of its own and the path under the prefixes of its
@@ -36,6 +38,7 @@
 --   series   BnguSERSAAA1 (Japanese and English) / BnguSERSAAA2 (Japanese)
 --   episode  BnguEPSDAAA1 (of BnguSERSAAA1, Japanese and English)
 --   genre    BLNGGENRAAA1 (Japanese and English, on BnguSERSAAA1) / BLNGGENRAAA2 (Japanese)
+--   tag      恋愛 (on BnguSERSAAA1)
 --   announcement 018f0f46-0001-… (Japanese and English) / 018f0f46-0002-… (Japanese)
 --   crawler exclusions GPTBot / /drafts (of BnguTNNTAAA1)
 
@@ -314,6 +317,31 @@ SELECT
 FROM series s
 WHERE s.id = '018f0f42-0001-7000-8000-000000000001'::uuid
 ON CONFLICT (series_id, genre_id) DO NOTHING;
+
+-- The tag of the first series, whose slug keeps its letters.
+WITH tenant_scope AS (
+    SELECT t.id
+    FROM tenants t
+    WHERE t.public_id = 'BnguTNNTAAA1'
+)
+INSERT INTO tags (id, tenant_id, name, slug)
+SELECT
+    '018f0f49-0001-7000-8000-000000000001'::uuid,
+    ts.id,
+    '恋愛',
+    '恋愛'
+FROM tenant_scope ts
+ON CONFLICT (tenant_id, slug) DO UPDATE
+SET name = EXCLUDED.name;
+
+INSERT INTO series_tags (tenant_id, series_id, tag_id)
+SELECT
+    s.tenant_id,
+    s.id,
+    '018f0f49-0001-7000-8000-000000000001'::uuid
+FROM series s
+WHERE s.id = '018f0f42-0001-7000-8000-000000000001'::uuid
+ON CONFLICT (series_id, tag_id) DO NOTHING;
 
 -- The site copy, written per locale. The bilingual tenant writes it in
 -- Japanese and English, so its footer and description change with the URL's

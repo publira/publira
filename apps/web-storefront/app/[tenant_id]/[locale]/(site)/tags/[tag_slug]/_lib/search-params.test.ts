@@ -22,6 +22,29 @@ describe("tagDetailParamsSchema", () => {
     ).toEqual({ tag_slug: "恋愛" });
   });
 
+  it("A percent-encoded slug reads as the slug it encodes", () => {
+    expect(
+      parseRouteParams(tagDetailParamsSchema, {
+        tag_slug: "%E6%81%8B%E6%84%9B",
+      })
+    ).toEqual({ tag_slug: "恋愛" });
+  });
+
+  it("Set a malformed escape sequence, or one that decodes to no slug, to null", () => {
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "%E6%81" })
+    ).toBeNull();
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "%" })
+    ).toBeNull();
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "%25" })
+    ).toBeNull();
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "time%2Ftravel" })
+    ).toBeNull();
+  });
+
   it("Set a slug of a shape catalogslug never produces to null", () => {
     expect(
       parseRouteParams(tagDetailParamsSchema, { tag_slug: "-time-travel" })

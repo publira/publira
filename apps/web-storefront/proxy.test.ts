@@ -636,6 +636,26 @@ describe("web-storefront proxy locale routing", () => {
     expect(response.headers.get("x-middleware-rewrite")).toBeNull();
   });
 
+  it("Hand a route a malformed escape sequence as text it can decode", async () => {
+    const response = await storefrontProxy(
+      request("https://shop.example.com/en/tags/%E6%81")
+    );
+
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      `https://shop.example.com/${TENANT_ID}/en/tags/%25E6%2581`
+    );
+  });
+
+  it("Leave a well-formed escape sequence as it is", async () => {
+    const response = await storefrontProxy(
+      request("https://shop.example.com/en/tags/%E6%81%8B%E6%84%9B")
+    );
+
+    expect(response.headers.get("x-middleware-rewrite")).toBe(
+      `https://shop.example.com/${TENANT_ID}/en/tags/%E6%81%8B%E6%84%9B`
+    );
+  });
+
   it("theme.css and normal Route Handler do not include locale", async () => {
     const { proxy } = await import("./proxy");
 

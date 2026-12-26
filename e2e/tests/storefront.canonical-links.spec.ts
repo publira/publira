@@ -303,6 +303,65 @@ test.describe("web-storefront language alternates of a genre", () => {
 });
 
 /**
+ * A tag's page is addressed by its slug, which keeps the letters of the name,
+ * so the slug of a tag named in Japanese is percent-encoded in every URL.
+ */
+test.describe("web-storefront page of a tag with a non-ASCII slug", () => {
+  const { tag, translated } = BILINGUAL_TENANT;
+  const tagPath = `/tags/${tag.encodedSlug}`;
+
+  const seriesPath = localeStorefrontPath(
+    "en",
+    `/series/${translated.publicId}`
+  );
+
+  test.beforeAll(() => {
+    applyScenarioSql(LOCALE_SWITCHING_SCENARIO);
+  });
+
+  test("the encoded URL opens the tag, and is its canonical address", async ({
+    page,
+  }) => {
+    const response = await page.goto(
+      `${WEB_STOREFRONT_BILINGUAL_BASE_URL}${localeStorefrontPath("en", tagPath)}`
+    );
+
+    expect(response?.status(), await page.content()).toBe(200);
+    await expect(
+      page.getByRole("heading", { level: 1, name: tag.name })
+    ).toBeVisible();
+    await expect(page.locator(`a[href="${seriesPath}"]`)).toBeVisible();
+
+    await expectCanonical(page, `${BILINGUAL_ORIGIN}/en${tagPath}`);
+    await expectLanguageAlternates(page, {
+      en: `${BILINGUAL_ORIGIN}/en${tagPath}`,
+      ja: `${BILINGUAL_ORIGIN}${tagPath}`,
+      "x-default": `${BILINGUAL_ORIGIN}${tagPath}`,
+    });
+  });
+
+  test("a series leads to its tag, and sorting stays on the tag", async ({
+    page,
+  }) => {
+    await page.goto(`${WEB_STOREFRONT_BILINGUAL_BASE_URL}${seriesPath}`);
+    await page.getByRole("link", { name: tag.name }).click();
+
+    const tagUrl = `${WEB_STOREFRONT_BILINGUAL_BASE_URL}${localeStorefrontPath("en", tagPath)}`;
+    await expect(page).toHaveURL(tagUrl);
+    await expect(
+      page.getByRole("heading", { level: 1, name: tag.name })
+    ).toBeVisible();
+
+    await page.getByLabel("Sort").selectOption("title");
+    await page.getByRole("button", { name: "Apply" }).click();
+
+    await expect(page).toHaveURL((url) => url.href.startsWith(`${tagUrl}?`));
+    expect(new URL(page.url()).searchParams.get("order")).toBe("title");
+    await expect(page.locator(`a[href="${seriesPath}"]`)).toBeVisible();
+  });
+});
+
+/**
  * An announcement names as its languages the ones it was written in, among the
  * ones the tenant offers, as a series does.
  */

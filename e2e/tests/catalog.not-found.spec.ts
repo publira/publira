@@ -110,6 +110,18 @@ test.describe("web-storefront catalog not found", () => {
     ).toBeVisible();
   });
 
+  test("a tag slug with a malformed escape sequence shows the not-found page", async ({
+    page,
+  }) => {
+    // The first two bytes of a three-byte letter.
+    const response = await page.goto(storefrontPath("/tags/%E6%81"));
+
+    expect(response?.status(), await page.content()).toBe(404);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Page not found" })
+    ).toBeVisible();
+  });
+
   test("a missing creator shows the not-found page", async ({ page }) => {
     const response = await page.goto(
       storefrontPath(`/creators/${MISSING_PUBLIC_ID}`)

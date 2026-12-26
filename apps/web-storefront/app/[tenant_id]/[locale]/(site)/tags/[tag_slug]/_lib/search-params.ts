@@ -12,15 +12,33 @@ import {
 import type { SeriesListQuery } from "#lib/series-filters";
 
 /**
+ * A path segment, percent-decoded. Next.js hands the segment to a page still
+ * encoded, and to `generateMetadata` and a Route Handler already decoded. A
+ * tag slug holds no `%`, so decoding a decoded one changes nothing.
+ */
+const decodedSegmentSchema = z.string().transform((value, context) => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    context.addIssue({
+      code: "custom",
+      message: "malformed percent-encoding",
+    });
+
+    return z.NEVER;
+  }
+});
+
+/**
  * The shape `catalogslug.FromName` produces: runs of letters, digits, and
  * combining marks joined by single hyphens, with no hyphen at either end.
  * Letters of every script survive there — a genre named "恋愛" keeps an
  * identity of its own — so this is not the ASCII path slug of a published
  * page, and a URL carrying one percent-encodes it like any other segment.
  */
-const tagSlugSchema = routeParamString().pipe(
-  z.string().regex(/^[\p{L}\p{N}\p{M}]+(?:-[\p{L}\p{N}\p{M}]+)*$/u)
-);
+const tagSlugSchema = decodedSegmentSchema
+  .pipe(routeParamString())
+  .pipe(z.string().regex(/^[\p{L}\p{N}\p{M}]+(?:-[\p{L}\p{N}\p{M}]+)*$/u));
 
 export const tagDetailParamsSchema = z.object({
   tag_slug: tagSlugSchema,
