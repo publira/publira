@@ -5,7 +5,6 @@ import { encodePath } from "@publira/utils";
 
 import { ClientMessage } from "#components/client-message";
 import * as DeleteDialog from "#components/delete-dialog";
-import type { AdminClientMessageKey } from "#lib/messages";
 import type { SeriesDeletionReference } from "#lib/series";
 
 import type { SeriesDeleteActionState } from "../../series-types";
@@ -22,31 +21,6 @@ interface SeriesDeleteDialogProps {
   title: string;
 }
 
-const REFERENCE_LINKS: Record<
-  SeriesDeletionReference,
-  {
-    href: (seriesPublicId: string) => string;
-    message: AdminClientMessageKey;
-  }
-> = {
-  episodes: {
-    href: (seriesPublicId) => encodePath("series", seriesPublicId, "episodes"),
-    message: "admin.series.delete.view_episodes",
-  },
-  promotion_codes: {
-    href: () => "/promotion-codes",
-    message: "admin.series.delete.view_promotion_codes",
-  },
-  subscription_plans: {
-    href: () => "/subscription-plans",
-    message: "admin.series.delete.view_subscription_plans",
-  },
-  volumes: {
-    href: (seriesPublicId) => encodePath("series", seriesPublicId, "volumes"),
-    message: "admin.series.delete.view_volumes",
-  },
-};
-
 /** The screen a refusal points to, where what refers to the series is. */
 const ReferenceLink = ({
   reference,
@@ -55,13 +29,47 @@ const ReferenceLink = ({
   reference: SeriesDeletionReference;
   seriesPublicId: string;
 }) => {
-  const { href, message } = REFERENCE_LINKS[reference];
+  switch (reference) {
+    case "episodes": {
+      return (
+        <DeleteDialog.ReferenceLink
+          href={encodePath("series", seriesPublicId, "episodes")}
+        >
+          <ClientMessage message="admin.series.delete.view_episodes" />
+        </DeleteDialog.ReferenceLink>
+      );
+    }
 
-  return (
-    <DeleteDialog.ReferenceLink href={href(seriesPublicId)}>
-      <ClientMessage message={message} />
-    </DeleteDialog.ReferenceLink>
-  );
+    case "promotion_codes": {
+      return (
+        <DeleteDialog.ReferenceLink href="/promotion-codes">
+          <ClientMessage message="admin.series.delete.view_promotion_codes" />
+        </DeleteDialog.ReferenceLink>
+      );
+    }
+
+    case "subscription_plans": {
+      return (
+        <DeleteDialog.ReferenceLink href="/subscription-plans">
+          <ClientMessage message="admin.series.delete.view_subscription_plans" />
+        </DeleteDialog.ReferenceLink>
+      );
+    }
+
+    case "volumes": {
+      return (
+        <DeleteDialog.ReferenceLink
+          href={encodePath("series", seriesPublicId, "volumes")}
+        >
+          <ClientMessage message="admin.series.delete.view_volumes" />
+        </DeleteDialog.ReferenceLink>
+      );
+    }
+
+    default: {
+      return reference satisfies never;
+    }
+  }
 };
 
 /**

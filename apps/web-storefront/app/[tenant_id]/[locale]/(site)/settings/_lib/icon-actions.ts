@@ -23,7 +23,7 @@ import {
 import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
-import type { StorefrontMessageKey } from "#lib/messages";
+import type { StorefrontMessageAccessor } from "#lib/messages";
 import type { SettingsScreen } from "#lib/settings-notice";
 
 const SETTINGS_RETURN_TO = "/settings" satisfies SettingsScreen;
@@ -34,13 +34,27 @@ export interface IconActionResult {
   ok: boolean;
 }
 
-const FILE_PROBLEM_MESSAGES: Record<
-  AccountIconFileProblem,
-  StorefrontMessageKey
-> = {
-  "too-large": "storefront.settings.icon_too_large",
-  "too-small": "storefront.settings.icon_too_small",
-  unsupported: "storefront.settings.icon_unsupported",
+const fileProblemMessage = (
+  problem: AccountIconFileProblem,
+  t: StorefrontMessageAccessor
+): string => {
+  switch (problem) {
+    case "too-large": {
+      return t("storefront.settings.icon_too_large");
+    }
+
+    case "too-small": {
+      return t("storefront.settings.icon_too_small");
+    }
+
+    case "unsupported": {
+      return t("storefront.settings.icon_unsupported");
+    }
+
+    default: {
+      return problem satisfies never;
+    }
+  }
 };
 
 const iconFormSchema = async (locale: Locale) =>
@@ -57,14 +71,14 @@ const iconFormSchema = async (locale: Locale) =>
 const settle = async (
   outcome: IconChangeOutcome,
   { locale, tenantId }: { locale: Locale; tenantId: string },
-  messages: { done: StorefrontMessageKey; failed: StorefrontMessageKey }
+  messages: { done: string; failed: string }
 ): Promise<IconActionResult> => {
   const t = await getMessagesFor(locale);
 
   if (outcome.ok) {
     updateTag(accountCacheTag(tenantId));
 
-    return { message: t(messages.done), ok: true };
+    return { message: messages.done, ok: true };
   }
 
   switch (outcome.refusal) {
@@ -86,7 +100,7 @@ const settle = async (
     default: {
       return {
         message:
-          sharedRpcErrorMessage(outcome.refusal, locale) ?? t(messages.failed),
+          sharedRpcErrorMessage(outcome.refusal, locale) ?? messages.failed,
         ok: false,
       };
     }
@@ -130,7 +144,7 @@ export const uploadIconAction = async (
   const problem = checkAccountIconFile(icon);
 
   if (problem) {
-    return { message: t(FILE_PROBLEM_MESSAGES[problem]), ok: false };
+    return { message: fileProblemMessage(problem, t), ok: false };
   }
 
   const upload = {
@@ -149,8 +163,8 @@ export const uploadIconAction = async (
     outcome,
     { locale, tenantId },
     {
-      done: "storefront.settings.icon_uploaded",
-      failed: "storefront.settings.icon_upload_failed",
+      done: t("storefront.settings.icon_uploaded"),
+      failed: t("storefront.settings.icon_upload_failed"),
     }
   );
 };
@@ -208,8 +222,8 @@ export const selectIconAction = async (
     outcome,
     { locale, tenantId },
     {
-      done: "storefront.settings.icon_selected",
-      failed: "storefront.settings.icon_select_failed",
+      done: t("storefront.settings.icon_selected"),
+      failed: t("storefront.settings.icon_select_failed"),
     }
   );
 };
@@ -253,8 +267,8 @@ export const removeIconAction = async (
     outcome,
     { locale, tenantId },
     {
-      done: "storefront.settings.icon_removed",
-      failed: "storefront.settings.icon_remove_failed",
+      done: t("storefront.settings.icon_removed"),
+      failed: t("storefront.settings.icon_remove_failed"),
     }
   );
 };

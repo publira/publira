@@ -14,6 +14,7 @@ import { dynamicSegmentName } from "./dynamic-segment-name.ts";
 import { englishTestLabel } from "./english-test-label.ts";
 import { envName } from "./env-name.ts";
 import { layoutName } from "./layout-name.ts";
+import { literalMessageKey } from "./literal-message-key.ts";
 import { noDerivedRpcMessage } from "./no-derived-rpc-message.ts";
 import { noInstantFalse } from "./no-instant-false.ts";
 import { noJsxSvg } from "./no-jsx-svg.ts";
@@ -32,6 +33,7 @@ export default definePlugin({
     "english-test-label": englishTestLabel,
     "env-name": envName,
     "layout-name": layoutName,
+    "literal-message-key": literalMessageKey,
     "no-derived-rpc-message": noDerivedRpcMessage,
     "no-instant-false": noInstantFalse,
     "no-jsx-svg": noJsxSvg,
