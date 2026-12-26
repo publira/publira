@@ -117,8 +117,9 @@ func TestEpisodeSurfacesAreBoundedByTheSeries(t *testing.T) {
 // open it: one that is hidden, scheduled, or without a publication time has no
 // row on any surface, and a published one has a row per surface it is shown on.
 func TestPublishedSeriesSurfacesHoldOnlyPublishedSeries(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
