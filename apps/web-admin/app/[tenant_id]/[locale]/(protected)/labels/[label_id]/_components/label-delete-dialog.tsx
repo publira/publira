@@ -1,15 +1,9 @@
 "use client";
 
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
-import * as Dialog from "@publira/ui-components/dialog";
-import * as Field from "@publira/ui-components/field";
-import { FormMessageRegion } from "@publira/ui-components/form-message";
-import { Input } from "@publira/ui-components/input";
-import Link from "next/link";
-import { useState } from "react";
 
 import { ClientMessage } from "#components/client-message";
+import * as DeleteDialog from "#components/delete-dialog";
 import type { LabelDeletionReference } from "#lib/label";
 
 import type { LabelDeleteActionState } from "../../label-types";
@@ -44,10 +38,7 @@ const ReferenceLink = ({
   labelId: string;
   reference: LabelDeletionReference;
 }) => (
-  <Link
-    className="font-medium underline underline-offset-4"
-    href={REFERENCE_HREFS[reference](labelId)}
-  >
+  <DeleteDialog.ReferenceLink href={REFERENCE_HREFS[reference](labelId)}>
     {reference === "promotion_codes" ? (
       <ClientMessage message="admin.labels.delete.view_promotion_codes" />
     ) : null}
@@ -57,14 +48,13 @@ const ReferenceLink = ({
     {reference === "subscription_plans" ? (
       <ClientMessage message="admin.labels.delete.view_subscription_plans" />
     ) : null}
-  </Link>
+  </DeleteDialog.ReferenceLink>
 );
 
 /**
  * Deletes the label from a dialog that asks for its name. A refusal stays in
  * the dialog, naming what refers to the label; a deletion leaves for the label
- * list, which the Action redirects to. Every opening starts over, with an
- * empty field and no refusal left from the last one.
+ * list, which the Action redirects to.
  */
 export const LabelDeleteDialog = ({
   action,
@@ -72,121 +62,57 @@ export const LabelDeleteDialog = ({
   labelPublicId,
   name,
   tenantId,
-}: LabelDeleteDialogProps) => {
-  const [open, setOpen] = useState(false);
-  const [opening, setOpening] = useState(0);
-  const [typed, setTyped] = useState("");
+}: LabelDeleteDialogProps) => (
+  <DeleteDialog.Root isConfirmed={(typed) => typed === name}>
+    <DeleteDialog.Trigger>
+      <ClientMessage message="admin.labels.delete.action" />
+    </DeleteDialog.Trigger>
+    <DeleteDialog.Form action={action}>
+      {({ state }) => (
+        <>
+          <input name="tenant_id" type="hidden" value={tenantId} />
+          <input name="label_id" type="hidden" value={labelId} />
+          <input name="label_public_id" type="hidden" value={labelPublicId} />
 
-  const handleOpenChange = (next: boolean) => {
-    setOpen(next);
+          <DeleteDialog.Header>
+            <DeleteDialog.Title>
+              <ClientMessage
+                message="admin.labels.delete.confirm_title"
+                values={{ name }}
+              />
+            </DeleteDialog.Title>
+            <DeleteDialog.Description>
+              <span>
+                <ClientMessage message="admin.labels.delete.confirm_description" />
+              </span>
+              <span>
+                <ClientMessage message="admin.labels.delete.confirm_kept" />
+              </span>
+            </DeleteDialog.Description>
+          </DeleteDialog.Header>
 
-    if (next) {
-      setOpening((current) => current + 1);
-      setTyped("");
-    }
-  };
+          <DeleteDialog.Confirmation name="name_confirmation">
+            <ClientMessage message="admin.labels.delete.name_label" />
+          </DeleteDialog.Confirmation>
 
-  return (
-    <Dialog.Root onOpenChange={handleOpenChange} open={open}>
-      <Dialog.Trigger render={<Button type="button" variant="destructive" />}>
-        <ClientMessage message="admin.labels.delete.action" />
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Backdrop />
-        <Dialog.Viewport>
-          <Dialog.Popup>
-            <ActionForm.Root
-              action={action}
-              className="grid gap-4"
-              key={opening}
-            >
-              {({ state }) => (
-                <>
-                  <input name="tenant_id" type="hidden" value={tenantId} />
-                  <input name="label_id" type="hidden" value={labelId} />
-                  <input
-                    name="label_public_id"
-                    type="hidden"
-                    value={labelPublicId}
-                  />
+          <DeleteDialog.Refusal>
+            {state?.reference ? (
+              <ReferenceLink labelId={labelId} reference={state.reference} />
+            ) : null}
+          </DeleteDialog.Refusal>
 
-                  <Dialog.Header>
-                    <Dialog.Title className="text-lg font-semibold">
-                      <ClientMessage
-                        message="admin.labels.delete.confirm_title"
-                        values={{ name }}
-                      />
-                    </Dialog.Title>
-                    <Dialog.Description className="grid gap-2 text-sm text-muted-foreground">
-                      <span>
-                        <ClientMessage message="admin.labels.delete.confirm_description" />
-                      </span>
-                      <span>
-                        <ClientMessage message="admin.labels.delete.confirm_kept" />
-                      </span>
-                    </Dialog.Description>
-                  </Dialog.Header>
-
-                  <Field.Root>
-                    <Field.Label required>
-                      <ClientMessage message="admin.labels.delete.name_label" />
-                    </Field.Label>
-                    <Field.Content>
-                      <Input
-                        autoComplete="off"
-                        name="name_confirmation"
-                        onValueChange={setTyped}
-                        required
-                        spellCheck={false}
-                        type="text"
-                        value={typed}
-                      />
-                    </Field.Content>
-                  </Field.Root>
-
-                  <FormMessageRegion variant="destructive">
-                    {state ? (
-                      <>
-                        {state.message}
-                        {state.reference ? (
-                          <>
-                            {" "}
-                            <ReferenceLink
-                              labelId={labelId}
-                              reference={state.reference}
-                            />
-                          </>
-                        ) : null}
-                      </>
-                    ) : null}
-                  </FormMessageRegion>
-
-                  <Dialog.Footer>
-                    <Dialog.Close
-                      render={<Button type="button" variant="outline" />}
-                    >
-                      <ClientMessage message="admin.common.cancel" />
-                    </Dialog.Close>
-                    {/* The Action compares the name again, so this only
-                        saves a request it would refuse. */}
-                    <ActionForm.Submit
-                      disabled={typed !== name}
-                      variant="destructiveFilled"
-                    >
-                      <ActionForm.Idle>
-                        <ClientMessage message="admin.labels.delete.confirm_action" />
-                      </ActionForm.Idle>
-                      <ActionForm.Pending>
-                        <ClientMessage message="admin.labels.delete.pending" />
-                      </ActionForm.Pending>
-                    </ActionForm.Submit>
-                  </Dialog.Footer>
-                </>
-              )}
-            </ActionForm.Root>
-          </Dialog.Popup>
-        </Dialog.Viewport>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-};
+          <DeleteDialog.Footer>
+            <DeleteDialog.Submit>
+              <ActionForm.Idle>
+                <ClientMessage message="admin.labels.delete.confirm_action" />
+              </ActionForm.Idle>
+              <ActionForm.Pending>
+                <ClientMessage message="admin.labels.delete.pending" />
+              </ActionForm.Pending>
+            </DeleteDialog.Submit>
+          </DeleteDialog.Footer>
+        </>
+      )}
+    </DeleteDialog.Form>
+  </DeleteDialog.Root>
+);

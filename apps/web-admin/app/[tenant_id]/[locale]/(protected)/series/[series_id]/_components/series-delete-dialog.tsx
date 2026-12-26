@@ -1,16 +1,10 @@
 "use client";
 
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
-import * as Dialog from "@publira/ui-components/dialog";
-import * as Field from "@publira/ui-components/field";
-import { FormMessageRegion } from "@publira/ui-components/form-message";
-import { Input } from "@publira/ui-components/input";
 import { encodePath } from "@publira/utils";
-import Link from "next/link";
-import { useState } from "react";
 
 import { ClientMessage } from "#components/client-message";
+import * as DeleteDialog from "#components/delete-dialog";
 import type { AdminClientMessageKey } from "#lib/messages";
 import type { SeriesDeletionReference } from "#lib/series";
 
@@ -64,20 +58,16 @@ const ReferenceLink = ({
   const { href, message } = REFERENCE_LINKS[reference];
 
   return (
-    <Link
-      className="font-medium underline underline-offset-4"
-      href={href(seriesPublicId)}
-    >
+    <DeleteDialog.ReferenceLink href={href(seriesPublicId)}>
       <ClientMessage message={message} />
-    </Link>
+    </DeleteDialog.ReferenceLink>
   );
 };
 
 /**
  * Deletes the series from a dialog that asks for its title. A refusal stays in
  * the dialog, naming what refers to the series; a deletion leaves for the
- * series list, which the Action redirects to. Every opening starts over, with
- * an empty field and no refusal left from the last one.
+ * series list, which the Action redirects to.
  */
 export const SeriesDeleteDialog = ({
   action,
@@ -85,121 +75,60 @@ export const SeriesDeleteDialog = ({
   seriesPublicId,
   tenantId,
   title,
-}: SeriesDeleteDialogProps) => {
-  const [open, setOpen] = useState(false);
-  const [opening, setOpening] = useState(0);
-  const [typed, setTyped] = useState("");
+}: SeriesDeleteDialogProps) => (
+  <DeleteDialog.Root isConfirmed={(typed) => typed === title}>
+    <DeleteDialog.Trigger>
+      <ClientMessage message="admin.series.delete.action" />
+    </DeleteDialog.Trigger>
+    <DeleteDialog.Form action={action}>
+      {({ state }) => (
+        <>
+          <input name="tenant_id" type="hidden" value={tenantId} />
+          <input name="series_id" type="hidden" value={seriesId} />
+          <input name="series_public_id" type="hidden" value={seriesPublicId} />
 
-  const handleOpenChange = (next: boolean) => {
-    setOpen(next);
+          <DeleteDialog.Header>
+            <DeleteDialog.Title>
+              <ClientMessage
+                message="admin.series.delete.confirm_title"
+                values={{ title }}
+              />
+            </DeleteDialog.Title>
+            <DeleteDialog.Description>
+              <span>
+                <ClientMessage message="admin.series.delete.confirm_description" />
+              </span>
+              <span>
+                <ClientMessage message="admin.series.delete.confirm_kept" />
+              </span>
+            </DeleteDialog.Description>
+          </DeleteDialog.Header>
 
-    if (next) {
-      setOpening((current) => current + 1);
-      setTyped("");
-    }
-  };
+          <DeleteDialog.Confirmation name="title_confirmation">
+            <ClientMessage message="admin.series.delete.title_label" />
+          </DeleteDialog.Confirmation>
 
-  return (
-    <Dialog.Root onOpenChange={handleOpenChange} open={open}>
-      <Dialog.Trigger render={<Button type="button" variant="destructive" />}>
-        <ClientMessage message="admin.series.delete.action" />
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Backdrop />
-        <Dialog.Viewport>
-          <Dialog.Popup>
-            <ActionForm.Root
-              action={action}
-              className="grid gap-4"
-              key={opening}
-            >
-              {({ state }) => (
-                <>
-                  <input name="tenant_id" type="hidden" value={tenantId} />
-                  <input name="series_id" type="hidden" value={seriesId} />
-                  <input
-                    name="series_public_id"
-                    type="hidden"
-                    value={seriesPublicId}
-                  />
+          <DeleteDialog.Refusal>
+            {state?.reference ? (
+              <ReferenceLink
+                reference={state.reference}
+                seriesPublicId={seriesPublicId}
+              />
+            ) : null}
+          </DeleteDialog.Refusal>
 
-                  <Dialog.Header>
-                    <Dialog.Title className="text-lg font-semibold">
-                      <ClientMessage
-                        message="admin.series.delete.confirm_title"
-                        values={{ title }}
-                      />
-                    </Dialog.Title>
-                    <Dialog.Description className="grid gap-2 text-sm text-muted-foreground">
-                      <span>
-                        <ClientMessage message="admin.series.delete.confirm_description" />
-                      </span>
-                      <span>
-                        <ClientMessage message="admin.series.delete.confirm_kept" />
-                      </span>
-                    </Dialog.Description>
-                  </Dialog.Header>
-
-                  <Field.Root>
-                    <Field.Label required>
-                      <ClientMessage message="admin.series.delete.title_label" />
-                    </Field.Label>
-                    <Field.Content>
-                      <Input
-                        autoComplete="off"
-                        name="title_confirmation"
-                        onValueChange={setTyped}
-                        required
-                        spellCheck={false}
-                        type="text"
-                        value={typed}
-                      />
-                    </Field.Content>
-                  </Field.Root>
-
-                  <FormMessageRegion variant="destructive">
-                    {state ? (
-                      <>
-                        {state.message}
-                        {state.reference ? (
-                          <>
-                            {" "}
-                            <ReferenceLink
-                              reference={state.reference}
-                              seriesPublicId={seriesPublicId}
-                            />
-                          </>
-                        ) : null}
-                      </>
-                    ) : null}
-                  </FormMessageRegion>
-
-                  <Dialog.Footer>
-                    <Dialog.Close
-                      render={<Button type="button" variant="outline" />}
-                    >
-                      <ClientMessage message="admin.common.cancel" />
-                    </Dialog.Close>
-                    {/* The Action compares the title again, so this only
-                        saves a request it would refuse. */}
-                    <ActionForm.Submit
-                      disabled={typed !== title}
-                      variant="destructiveFilled"
-                    >
-                      <ActionForm.Idle>
-                        <ClientMessage message="admin.series.delete.confirm_action" />
-                      </ActionForm.Idle>
-                      <ActionForm.Pending>
-                        <ClientMessage message="admin.series.delete.pending" />
-                      </ActionForm.Pending>
-                    </ActionForm.Submit>
-                  </Dialog.Footer>
-                </>
-              )}
-            </ActionForm.Root>
-          </Dialog.Popup>
-        </Dialog.Viewport>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-};
+          <DeleteDialog.Footer>
+            <DeleteDialog.Submit>
+              <ActionForm.Idle>
+                <ClientMessage message="admin.series.delete.confirm_action" />
+              </ActionForm.Idle>
+              <ActionForm.Pending>
+                <ClientMessage message="admin.series.delete.pending" />
+              </ActionForm.Pending>
+            </DeleteDialog.Submit>
+          </DeleteDialog.Footer>
+        </>
+      )}
+    </DeleteDialog.Form>
+  </DeleteDialog.Root>
+);

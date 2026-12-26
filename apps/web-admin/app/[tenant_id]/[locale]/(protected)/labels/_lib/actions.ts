@@ -12,6 +12,7 @@ import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
 import { getActionLocale } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
+import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -323,8 +324,7 @@ const deleteLabelSchema = async (locale: Locale) => {
 
 /**
  * Deletes the label once the name typed into the dialog is the one it has,
- * then leaves for the label list. The list names the label in its toast from
- * the query string, since no label is left to read it from.
+ * then leaves for the label list.
  */
 export const deleteLabelAction = async (
   _prevState: LabelDeleteActionState,
@@ -350,36 +350,35 @@ export const deleteLabelAction = async (
   const { id, nameConfirmation, publicId, tenantId } = parsed.data;
   await verifyAdminSession(tenantId);
 
-  const [t, target] = await Promise.all([
-    getMessagesFor(locale),
-    getLabelForTenant({ publicId, tenantId }, locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
-  if (!target.ok) {
-    return {
-      message: target.notFound
-        ? t("admin.labels.delete.not_found")
-        : target.message,
-      ok: false,
-    };
-  }
+  const refusal = await deleteConfirmedRecord({
+    id,
+    nameConfirmation,
+    idMismatchMessage: t("admin.labels.validation.id_missing"),
+    nameMismatchMessage: t("admin.labels.delete.name_mismatch"),
+    read: async () => {
+      const result = await getLabelForTenant({ publicId, tenantId }, locale);
 
-  if (target.label.id !== id) {
-    return { message: t("admin.labels.validation.id_missing"), ok: false };
-  }
+      if (!result.ok) {
+        return {
+          message: result.notFound
+            ? t("admin.labels.delete.not_found")
+            : result.message,
+          ok: false,
+        };
+      }
 
-  const { name } = target.label;
+      return {
+        ok: true,
+        target: { id: result.label.id, name: result.label.name },
+      };
+    },
+    remove: () => deleteLabel({ id, tenantId }, locale),
+  });
 
-  if (nameConfirmation !== name) {
-    return { message: t("admin.labels.delete.name_mismatch"), ok: false };
-  }
-
-  const result = await withAdminSessionReauth(() =>
-    deleteLabel({ id, tenantId }, locale)
-  );
-
-  if (!result.ok) {
-    return { message: result.message, ok: false, reference: result.reference };
+  if (refusal) {
+    return refusal;
   }
 
   updateTag(labelsCacheTag(tenantId));

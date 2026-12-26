@@ -15,6 +15,7 @@ import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
 import { accessTicketsCacheTag } from "#lib/access-ticket";
 import { getActionLocale } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
+import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import { assertSameOrigin } from "#lib/csrf";
 import { tenantDashboardCacheTag } from "#lib/dashboard";
@@ -680,8 +681,7 @@ const deleteSeriesSchema = async (locale: Locale) => {
 
 /**
  * Deletes the series once the title typed into the dialog is the one it has,
- * then leaves for the series list. The list names the title in its toast from
- * the query string, since no series is left to read it from.
+ * then leaves for the series list.
  */
 export const deleteSeriesAction = async (
   _prevState: SeriesDeleteActionState,
@@ -707,36 +707,35 @@ export const deleteSeriesAction = async (
   const { id, publicId, tenantId, titleConfirmation } = parsed.data;
   await verifyAdminSession(tenantId);
 
-  const [t, target] = await Promise.all([
-    getMessagesFor(locale),
-    getSeriesForTenant({ publicId, tenantId }, locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
-  if (!target.ok) {
-    return {
-      message: target.notFound
-        ? t("admin.series.delete.not_found")
-        : target.message,
-      ok: false,
-    };
-  }
+  const refusal = await deleteConfirmedRecord({
+    id,
+    idMismatchMessage: t("admin.series.delete.screen_mismatch"),
+    nameConfirmation: titleConfirmation,
+    nameMismatchMessage: t("admin.series.delete.title_mismatch"),
+    read: async () => {
+      const result = await getSeriesForTenant({ publicId, tenantId }, locale);
 
-  if (target.series.id !== id) {
-    return { message: t("admin.series.delete.screen_mismatch"), ok: false };
-  }
+      if (!result.ok) {
+        return {
+          message: result.notFound
+            ? t("admin.series.delete.not_found")
+            : result.message,
+          ok: false,
+        };
+      }
 
-  const { title } = target.series;
+      return {
+        ok: true,
+        target: { id: result.series.id, name: result.series.title },
+      };
+    },
+    remove: () => deleteSeries({ id, tenantId }, locale),
+  });
 
-  if (titleConfirmation !== title) {
-    return { message: t("admin.series.delete.title_mismatch"), ok: false };
-  }
-
-  const result = await withAdminSessionReauth(() =>
-    deleteSeries({ id, tenantId }, locale)
-  );
-
-  if (!result.ok) {
-    return { message: result.message, ok: false, reference: result.reference };
+  if (refusal) {
+    return refusal;
   }
 
   updateTag(seriesCacheTag(tenantId, publicId));

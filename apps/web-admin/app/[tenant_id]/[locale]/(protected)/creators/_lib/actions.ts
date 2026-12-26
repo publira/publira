@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { getActionLocale } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
+import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
 import {
   createCreator,
   creatorCacheTag,
@@ -221,8 +222,7 @@ const deleteCreatorSchema = async (locale: Locale) => {
 
 /**
  * Deletes the Author once the name typed into the dialog is the one they
- * have, then leaves for the Author list. The list names them in its toast from
- * the query string, since no Author is left to read it from.
+ * have, then leaves for the Author list.
  */
 export const deleteCreatorAction = async (
   _prevState: CreatorDeleteActionState,
@@ -248,36 +248,35 @@ export const deleteCreatorAction = async (
   const { id, nameConfirmation, publicId, tenantId } = parsed.data;
   await verifyAdminSession(tenantId);
 
-  const [t, target] = await Promise.all([
-    getMessagesFor(locale),
-    getCreator({ publicId, tenantId }, locale),
-  ]);
+  const t = await getMessagesFor(locale);
 
-  if (!target.ok) {
-    return {
-      message: target.notFound
-        ? t("admin.creators.delete.not_found")
-        : target.message,
-      ok: false,
-    };
-  }
+  const refusal = await deleteConfirmedRecord({
+    id,
+    nameConfirmation,
+    idMismatchMessage: t("admin.creators.validation.id_missing"),
+    nameMismatchMessage: t("admin.creators.delete.name_mismatch"),
+    read: async () => {
+      const result = await getCreator({ publicId, tenantId }, locale);
 
-  if (target.creator.id !== id) {
-    return { message: t("admin.creators.validation.id_missing"), ok: false };
-  }
+      if (!result.ok) {
+        return {
+          message: result.notFound
+            ? t("admin.creators.delete.not_found")
+            : result.message,
+          ok: false,
+        };
+      }
 
-  const { name } = target.creator;
+      return {
+        ok: true,
+        target: { id: result.creator.id, name: result.creator.name },
+      };
+    },
+    remove: () => deleteCreator({ id, tenantId }, locale),
+  });
 
-  if (nameConfirmation !== name) {
-    return { message: t("admin.creators.delete.name_mismatch"), ok: false };
-  }
-
-  const result = await withAdminSessionReauth(() =>
-    deleteCreator({ id, tenantId }, locale)
-  );
-
-  if (!result.ok) {
-    return { message: result.message, ok: false, reference: result.reference };
+  if (refusal) {
+    return refusal;
   }
 
   updateTag(creatorsCacheTag(tenantId));
