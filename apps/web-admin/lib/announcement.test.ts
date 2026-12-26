@@ -9,6 +9,7 @@ const {
   mockCacheLife,
   mockCountAnnouncementAudienceApi,
   mockDeleteAnnouncementApi,
+  mockGetAnnouncementApi,
   mockGetSessionId,
   mockListAnnouncementsApi,
   mockCreateAnnouncementsApi,
@@ -18,6 +19,7 @@ const {
   mockCountAnnouncementAudienceApi: vi.fn(),
   mockCreateAnnouncementsApi: vi.fn(),
   mockDeleteAnnouncementApi: vi.fn(),
+  mockGetAnnouncementApi: vi.fn(),
   mockGetSessionId: vi.fn(),
   mockListAnnouncementsApi: vi.fn(),
   mockUpdateAnnouncementApi: vi.fn(),
@@ -33,6 +35,7 @@ vi.mock("./api-client", () => ({
       countAnnouncementAudience: mockCountAnnouncementAudienceApi,
       createAnnouncement: mockCreateAnnouncementsApi,
       deleteAnnouncement: mockDeleteAnnouncementApi,
+      getAnnouncement: mockGetAnnouncementApi,
       listAnnouncements: mockListAnnouncementsApi,
       updateAnnouncement: mockUpdateAnnouncementApi,
     },
@@ -445,43 +448,48 @@ describe("announcement lib", () => {
     });
   });
 
-  it("finds one announcement on a later page of the list for its edit screen", async () => {
-    mockListAnnouncementsApi
-      .mockResolvedValueOnce({
-        announcements: [announcement("n3", "2026-06-01T00:00:00Z")],
-        nextToken: "page-2",
-      })
-      .mockResolvedValueOnce({
-        announcements: [announcement("n2", "2026-05-01T00:00:00Z")],
-        nextToken: "page-3",
-      });
+  it("reads the announcement of the edit screen in one request", async () => {
+    mockGetAnnouncementApi.mockResolvedValue({
+      announcement: announcement("n2", "2026-05-01T00:00:00Z"),
+    });
 
     const { getAnnouncement } = await import("./announcement");
 
-    const result = await getAnnouncement(
-      { announcementId: "n2", tenantId: "TENANT001" },
-      "en"
-    );
-
-    expect(result).toMatchObject({ announcement: { id: "n2" }, ok: true });
-    // The walk stops at the page that holds it.
-    expect(mockListAnnouncementsApi).toHaveBeenCalledTimes(2);
-    expect(mockListAnnouncementsApi).toHaveBeenLastCalledWith(
-      expect.objectContaining({ token: "page-2" }),
+    await expect(
+      getAnnouncement({ announcementId: "n2", tenantId: "TENANT001" }, "en")
+    ).resolves.toMatchObject({ announcement: { id: "n2" }, ok: true });
+    expect(mockGetAnnouncementApi).toHaveBeenCalledExactlyOnceWith(
+      { announcementId: "n2", tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer session-token" } }
     );
+    expect(mockListAnnouncementsApi).not.toHaveBeenCalled();
   });
 
-  it("answers no announcement when the list ends without it", async () => {
-    mockListAnnouncementsApi.mockResolvedValue({
-      announcements: [announcement("n1", "2026-06-01T00:00:00Z")],
-    });
+  it.each([
+    ["the tenant has none by that id", Code.NotFound],
+    ["the caller may not see it", Code.PermissionDenied],
+  ])("answers no announcement when %s", async (_reason, code) => {
+    mockGetAnnouncementApi.mockRejectedValue(new ConnectError("refused", code));
 
     const { getAnnouncement } = await import("./announcement");
 
     await expect(
       getAnnouncement({ announcementId: "n9", tenantId: "TENANT001" }, "en")
     ).resolves.toEqual({ announcement: null, ok: true });
+    expect(mockGetAnnouncementApi).toHaveBeenCalledOnce();
+    expect(mockListAnnouncementsApi).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed read as a failure, not as a missing announcement", async () => {
+    mockGetAnnouncementApi.mockRejectedValue(
+      new ConnectError("down", Code.Unavailable)
+    );
+
+    const { getAnnouncement } = await import("./announcement");
+
+    await expect(
+      getAnnouncement({ announcementId: "n2", tenantId: "TENANT001" }, "en")
+    ).resolves.toMatchObject({ ok: false, requiresSignIn: false });
   });
 
   it("says a save came too late once the announcement has gone out", async () => {
