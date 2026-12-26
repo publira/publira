@@ -1,10 +1,10 @@
+import {
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as LocaleModule from "#lib/locale";
-import {
-  SEARCH_PASSWORD_CLEAR,
-  SEARCH_PASSWORD_UNCHANGED,
-} from "#lib/search-settings-shared";
 import type * as StepUpModule from "#lib/step-up";
 
 const {
@@ -75,7 +75,7 @@ const searchFormData = (fields: Record<string, string>): FormData => {
 const openSearchForm = searchFormData({
   credential_mode: "basic",
   engine: "opensearch",
-  password_update_mode: String(SEARCH_PASSWORD_UNCHANGED),
+  password_update_mode: String(SECRET_UPDATE_MODE_UNCHANGED),
   url: "https://search.example.com",
   username: "publira",
 });
@@ -109,7 +109,7 @@ describe("updatePlatformSearchSettingsAction", () => {
         engine: "sql",
         index: "",
         password: "",
-        passwordUpdateMode: SEARCH_PASSWORD_CLEAR,
+        passwordUpdateMode: SECRET_UPDATE_MODE_CLEAR,
         url: "",
         username: "",
       },
@@ -218,7 +218,7 @@ describe("updatePlatformSearchAnalysisAction", () => {
         engine: "opensearch",
         index: "publira-catalog",
         password: "",
-        passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+        passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
         url: "https://search.example.com",
         username: "publira",
       },
@@ -300,7 +300,7 @@ describe("updatePlatformSearchAnalysisAction", () => {
           { definition: NORI_DEFINITION, locale: "en", mode: "replace" },
         ],
         password: "",
-        passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+        passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
         url: "https://search.example.com",
         username: "publira",
       },
@@ -456,7 +456,7 @@ describe("testPlatformSearchConnectionAction", () => {
         engine: "opensearch",
         index: "",
         password: "",
-        passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+        passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
         url: "https://search.example.com",
         username: "publira",
       },

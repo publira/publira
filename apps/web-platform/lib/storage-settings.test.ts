@@ -4,6 +4,11 @@ import {
   ErrorInfoSchema,
   RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
+import {
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,11 +19,6 @@ import {
   updatePlatformStorageSettings,
 } from "./storage-settings";
 import type { PlatformStorageInput } from "./storage-settings";
-import {
-  STORAGE_SECRET_CLEAR,
-  STORAGE_SECRET_REPLACE,
-  STORAGE_SECRET_UNCHANGED,
-} from "./storage-settings-shared";
 
 // The RPCs that ask for a re-authentication carry the session alone here: the
 // step-up token beside it is read from a cookie these tests do not set.
@@ -101,9 +101,9 @@ const input: PlatformStorageInput = {
   publicBaseUrl: "",
   region: "us-east-1",
   secretAccessKey: "",
-  secretAccessKeyUpdateMode: STORAGE_SECRET_UNCHANGED,
+  secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
   serviceAccountKey: "",
-  serviceAccountKeyUpdateMode: STORAGE_SECRET_CLEAR,
+  serviceAccountKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
 };
 
 const gcsInput: PlatformStorageInput = {
@@ -115,9 +115,9 @@ const gcsInput: PlatformStorageInput = {
   publicBaseUrl: "",
   region: "",
   secretAccessKey: "",
-  secretAccessKeyUpdateMode: STORAGE_SECRET_CLEAR,
+  secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
   serviceAccountKey: '{"type":"service_account"}',
-  serviceAccountKeyUpdateMode: STORAGE_SECRET_REPLACE,
+  serviceAccountKeyUpdateMode: SECRET_UPDATE_MODE_REPLACE,
 };
 
 beforeEach(() => {
@@ -300,7 +300,7 @@ describe("updatePlatformStorageSettings", () => {
         {
           ...input,
           secretAccessKey: "new-secret",
-          secretAccessKeyUpdateMode: STORAGE_SECRET_REPLACE,
+          secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_REPLACE,
         },
         3n,
         "ja"

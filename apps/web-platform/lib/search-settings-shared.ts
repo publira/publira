@@ -1,13 +1,5 @@
 import type { Locale } from "@publira/i18n";
 
-/**
- * How the stored password is treated by a save or a test, matching
- * `publira.platform.v1.SecretUpdateMode`.
- */
-export const SEARCH_PASSWORD_UNCHANGED = 1;
-export const SEARCH_PASSWORD_REPLACE = 2;
-export const SEARCH_PASSWORD_CLEAR = 3;
-
 /** The engines a save accepts, in the order the form offers them. */
 export const searchEngines = ["sql", "opensearch", "elasticsearch"] as const;
 

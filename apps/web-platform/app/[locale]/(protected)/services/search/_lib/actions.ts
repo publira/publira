@@ -3,6 +3,7 @@
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
+import { SECRET_UPDATE_MODE_UNCHANGED } from "@publira/utils/secret-update";
 import { updateTag } from "next/cache";
 
 import { platformAuditLogsCacheTag } from "#lib/audit-logs";
@@ -24,7 +25,6 @@ import type {
   PlatformSearchInput,
   PlatformSearchTestResult,
 } from "#lib/search-settings";
-import { SEARCH_PASSWORD_UNCHANGED } from "#lib/search-settings-shared";
 
 import {
   searchAnalysisFormFields,
@@ -190,7 +190,7 @@ export const updatePlatformSearchAnalysisAction = async (
           engine: settings.engine,
           index: settings.index,
           password: "",
-          passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+          passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
           url: settings.url,
           username: settings.username,
         },

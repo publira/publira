@@ -1,11 +1,10 @@
 import { toFormDataInput } from "@publira/utils/form-data";
-import { describe, expect, it } from "vitest";
-
 import {
-  SEARCH_PASSWORD_CLEAR,
-  SEARCH_PASSWORD_REPLACE,
-  SEARCH_PASSWORD_UNCHANGED,
-} from "#lib/search-settings-shared";
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
+import { describe, expect, it } from "vitest";
 
 import {
   searchAnalysisFormFields,
@@ -48,7 +47,7 @@ describe("searchFormSchema", () => {
       engine: "sql",
       index: "publira-catalog",
       password: "left-in-the-field",
-      password_update_mode: String(SEARCH_PASSWORD_REPLACE),
+      password_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
       url: "https://search.example.com",
       username: "publira",
     });
@@ -57,7 +56,7 @@ describe("searchFormSchema", () => {
       engine: "sql",
       index: "",
       password: "",
-      passwordUpdateMode: SEARCH_PASSWORD_CLEAR,
+      passwordUpdateMode: SECRET_UPDATE_MODE_CLEAR,
       revision: 3n,
       url: "",
       username: "",
@@ -74,7 +73,7 @@ describe("searchFormSchema", () => {
     expect(result.data).toMatchObject({
       engine: "opensearch",
       password: "",
-      passwordUpdateMode: SEARCH_PASSWORD_CLEAR,
+      passwordUpdateMode: SECRET_UPDATE_MODE_CLEAR,
       url: "https://search.example.com",
       username: "",
     });
@@ -83,13 +82,13 @@ describe("searchFormSchema", () => {
   it("keeps the stored password without sending one", async () => {
     const result = await parse({
       credential_mode: "basic",
-      password_update_mode: String(SEARCH_PASSWORD_UNCHANGED),
+      password_update_mode: String(SECRET_UPDATE_MODE_UNCHANGED),
       username: "publira",
     });
 
     expect(result.data).toMatchObject({
       password: "",
-      passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+      passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
       username: "publira",
     });
   });
@@ -98,13 +97,13 @@ describe("searchFormSchema", () => {
     const result = await parse({
       credential_mode: "basic",
       password: " s3cret ",
-      password_update_mode: String(SEARCH_PASSWORD_REPLACE),
+      password_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
       username: "publira",
     });
 
     expect(result.data).toMatchObject({
       password: "s3cret",
-      passwordUpdateMode: SEARCH_PASSWORD_REPLACE,
+      passwordUpdateMode: SECRET_UPDATE_MODE_REPLACE,
     });
   });
 
@@ -151,7 +150,7 @@ describe("searchFormSchema", () => {
       issueMessages({
         credential_mode: "basic",
         password: "s3cret",
-        password_update_mode: String(SEARCH_PASSWORD_REPLACE),
+        password_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
         url: "http://search.example.com",
         username: "publira",
       })
@@ -164,7 +163,7 @@ describe("searchFormSchema", () => {
     await expect(
       issueMessages({
         credential_mode: "basic",
-        password_update_mode: String(SEARCH_PASSWORD_REPLACE),
+        password_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
         username: "publira",
       })
     ).resolves.toContain("Enter the password.");
@@ -175,7 +174,7 @@ describe("searchFormSchema", () => {
       issueMessages({
         credential_mode: "basic",
         password: "s3cret",
-        password_update_mode: String(SEARCH_PASSWORD_REPLACE),
+        password_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
       })
     ).resolves.toContain("Enter the username.");
   });

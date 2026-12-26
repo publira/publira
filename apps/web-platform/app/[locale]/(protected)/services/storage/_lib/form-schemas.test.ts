@@ -1,11 +1,10 @@
 import { toFormDataInput } from "@publira/utils/form-data";
-import { describe, expect, it } from "vitest";
-
 import {
-  STORAGE_SECRET_CLEAR,
-  STORAGE_SECRET_REPLACE,
-  STORAGE_SECRET_UNCHANGED,
-} from "#lib/storage-settings-shared";
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
+import { describe, expect, it } from "vitest";
 
 import {
   MAX_SERVICE_ACCOUNT_KEY_BYTES,
@@ -55,7 +54,7 @@ describe("storageFormSchema", () => {
     expect(result.data).toMatchObject({
       accessKeyId: "",
       secretAccessKey: "",
-      secretAccessKeyUpdateMode: STORAGE_SECRET_CLEAR,
+      secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
     });
   });
 
@@ -63,14 +62,14 @@ describe("storageFormSchema", () => {
     const result = await parse({
       access_key_id: "AKIAEXAMPLE",
       credential_mode: "access_key",
-      secret_access_key_update_mode: String(STORAGE_SECRET_UNCHANGED),
+      secret_access_key_update_mode: String(SECRET_UPDATE_MODE_UNCHANGED),
     });
 
     expect(result.data).toMatchObject({
       accessKeyId: "AKIAEXAMPLE",
       revision: 3n,
       secretAccessKey: "",
-      secretAccessKeyUpdateMode: STORAGE_SECRET_UNCHANGED,
+      secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
     });
   });
 
@@ -79,13 +78,13 @@ describe("storageFormSchema", () => {
       access_key_id: "AKIANEW",
       credential_mode: "access_key",
       secret_access_key: "new-secret",
-      secret_access_key_update_mode: String(STORAGE_SECRET_REPLACE),
+      secret_access_key_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
     });
 
     expect(result.data).toMatchObject({
       accessKeyId: "AKIANEW",
       secretAccessKey: "new-secret",
-      secretAccessKeyUpdateMode: STORAGE_SECRET_REPLACE,
+      secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_REPLACE,
     });
   });
 
@@ -93,7 +92,7 @@ describe("storageFormSchema", () => {
     const result = await parse({
       access_key_id: "AKIANEW",
       credential_mode: "access_key",
-      secret_access_key_update_mode: String(STORAGE_SECRET_REPLACE),
+      secret_access_key_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
     });
 
     expect(result.error?.issues.map((issue) => issue.message)).toEqual([
@@ -105,7 +104,7 @@ describe("storageFormSchema", () => {
     const result = await parse({
       credential_mode: "access_key",
       secret_access_key: "new-secret",
-      secret_access_key_update_mode: String(STORAGE_SECRET_REPLACE),
+      secret_access_key_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
     });
 
     expect(result.error?.issues.map((issue) => issue.message)).toEqual([
@@ -169,7 +168,7 @@ describe("storageFormSchema", () => {
     expect(result.data).toMatchObject({
       backend: "s3",
       serviceAccountKeyFile: undefined,
-      serviceAccountKeyUpdateMode: STORAGE_SECRET_CLEAR,
+      serviceAccountKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
     });
   });
 
@@ -195,7 +194,7 @@ describe("storageFormSchema on Cloud Storage", () => {
       endpoint: "https://s3.example.com",
       force_path_style: "on",
       secret_access_key: "left-in-the-field",
-      secret_access_key_update_mode: String(STORAGE_SECRET_REPLACE),
+      secret_access_key_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
     });
 
     expect(result.data).toMatchObject({
@@ -206,9 +205,9 @@ describe("storageFormSchema on Cloud Storage", () => {
       forcePathStyle: false,
       region: "",
       secretAccessKey: "",
-      secretAccessKeyUpdateMode: STORAGE_SECRET_CLEAR,
+      secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
       serviceAccountKeyFile: undefined,
-      serviceAccountKeyUpdateMode: STORAGE_SECRET_CLEAR,
+      serviceAccountKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
     });
   });
 
@@ -226,12 +225,12 @@ describe("storageFormSchema on Cloud Storage", () => {
     const result = await parse({
       backend: "gcs",
       credential_mode: "service_account_key",
-      service_account_key_update_mode: String(STORAGE_SECRET_UNCHANGED),
+      service_account_key_update_mode: String(SECRET_UPDATE_MODE_UNCHANGED),
     });
 
     expect(result.data).toMatchObject({
       serviceAccountKeyFile: undefined,
-      serviceAccountKeyUpdateMode: STORAGE_SECRET_UNCHANGED,
+      serviceAccountKeyUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
     });
   });
 
@@ -242,12 +241,12 @@ describe("storageFormSchema on Cloud Storage", () => {
       backend: "gcs",
       credential_mode: "service_account_key",
       service_account_key: file,
-      service_account_key_update_mode: String(STORAGE_SECRET_REPLACE),
+      service_account_key_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
     });
 
     expect(result.data).toMatchObject({
       serviceAccountKeyFile: file,
-      serviceAccountKeyUpdateMode: STORAGE_SECRET_REPLACE,
+      serviceAccountKeyUpdateMode: SECRET_UPDATE_MODE_REPLACE,
     });
   });
 
@@ -255,7 +254,7 @@ describe("storageFormSchema on Cloud Storage", () => {
     const result = await parse({
       backend: "gcs",
       credential_mode: "service_account_key",
-      service_account_key_update_mode: String(STORAGE_SECRET_REPLACE),
+      service_account_key_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
     });
 
     expect(result.error?.issues.map((issue) => issue.message)).toEqual([
@@ -270,7 +269,7 @@ describe("storageFormSchema on Cloud Storage", () => {
       service_account_key: keyFile(
         "x".repeat(MAX_SERVICE_ACCOUNT_KEY_BYTES + 1)
       ),
-      service_account_key_update_mode: String(STORAGE_SECRET_REPLACE),
+      service_account_key_update_mode: String(SECRET_UPDATE_MODE_REPLACE),
     });
 
     expect(result.success).toBe(false);
