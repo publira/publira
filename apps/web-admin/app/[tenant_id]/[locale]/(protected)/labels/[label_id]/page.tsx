@@ -18,6 +18,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
@@ -305,7 +306,9 @@ const EditLabelPage = ({ params, searchParams }: EditLabelPageProps) => (
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast message="admin.labels.created" />
+      <FlashToast>
+        <ClientMessage message="admin.labels.created" />
+      </FlashToast>
       <div className="grid gap-6">
         <Suspense fallback={<SkeletonLine className="h-9 w-56" />}>
           <EditLabelTabNav params={params} searchParams={searchParams} />

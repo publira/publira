@@ -19,6 +19,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -339,7 +340,9 @@ const EditCreatorPage = ({ params, searchParams }: EditCreatorPageProps) => (
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast message="admin.creators.created" />
+      <FlashToast>
+        <ClientMessage message="admin.creators.created" />
+      </FlashToast>
       <ConsoleSection.Stack>
         <SectionErrorBoundary
           title={

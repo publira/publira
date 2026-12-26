@@ -24,6 +24,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -428,24 +429,30 @@ const EditPagePage = ({ params, searchParams }: EditPagePageProps) => (
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast message="admin.pages.created" />
-      <FlashToast
-        keyName="created_content_unsaved"
-        message="admin.pages.created_content_unsaved"
-        type="destructive"
-      />
-      <FlashToast keyName="saved" message="admin.pages.saved" />
-      <FlashToast keyName="published" message="admin.pages.published_success" />
-      <FlashToast keyName="unpublished" message="admin.pages.unpublished" />
-      <FlashToast keyName="rolled_back" message="admin.pages.rolled_back" />
-      <FlashToast
-        keyName="translation_added"
-        message="admin.pages.translations.added"
-      />
-      <FlashToast
-        keyName="translation_deleted"
-        message="admin.pages.translations.deleted"
-      />
+      <FlashToast>
+        <ClientMessage message="admin.pages.created" />
+      </FlashToast>
+      <FlashToast keyName="created_content_unsaved" type="destructive">
+        <ClientMessage message="admin.pages.created_content_unsaved" />
+      </FlashToast>
+      <FlashToast keyName="saved">
+        <ClientMessage message="admin.pages.saved" />
+      </FlashToast>
+      <FlashToast keyName="published">
+        <ClientMessage message="admin.pages.published_success" />
+      </FlashToast>
+      <FlashToast keyName="unpublished">
+        <ClientMessage message="admin.pages.unpublished" />
+      </FlashToast>
+      <FlashToast keyName="rolled_back">
+        <ClientMessage message="admin.pages.rolled_back" />
+      </FlashToast>
+      <FlashToast keyName="translation_added">
+        <ClientMessage message="admin.pages.translations.added" />
+      </FlashToast>
+      <FlashToast keyName="translation_deleted">
+        <ClientMessage message="admin.pages.translations.deleted" />
+      </FlashToast>
 
       <SectionErrorBoundary
         title={

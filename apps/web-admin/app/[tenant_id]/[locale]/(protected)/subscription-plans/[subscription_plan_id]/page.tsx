@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -205,7 +206,9 @@ const EditSubscriptionPlanPage = ({
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <FlashToast message="admin.subscription_plans.created" />
+          <FlashToast>
+            <ClientMessage message="admin.subscription_plans.created" />
+          </FlashToast>
           <SectionErrorBoundary
             title={
               <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

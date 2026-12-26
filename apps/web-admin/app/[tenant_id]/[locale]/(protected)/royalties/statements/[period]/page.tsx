@@ -22,6 +22,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { FlashToast } from "#components/flash-toast";
@@ -328,7 +329,9 @@ const RoyaltyStatementPage = ({
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <FlashToast keyName="closed" message="admin.royalties.close.done" />
+          <FlashToast keyName="closed">
+            <ClientMessage message="admin.royalties.close.done" />
+          </FlashToast>
           <SectionErrorBoundary
             title={
               <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
