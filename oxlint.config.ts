@@ -39,7 +39,7 @@ export default defineConfig({
     },
     {
       // The rule's own advice names the classes it refuses.
-      files: ["packages/oxlint-plugin/src/index.ts"],
+      files: ["packages/oxlint-plugin/src/design-tokens.ts"],
       rules: {
         "publira/design-tokens": "off",
       },
@@ -379,9 +379,15 @@ export default defineConfig({
         ],
       },
     ],
+    // The conventions of apps/AGENTS.md that one file is enough to decide.
+    "publira/dynamic-segment-name": "error",
+    "publira/layout-name": "error",
+    "publira/no-instant-false": "error",
     // Icons come from `@publira/icons`, so JSX draws no `<svg>` of its own.
     // See apps/AGENTS.md "Icons".
     "publira/no-jsx-svg": "error",
+    "publira/no-private-cache-profile": "error",
+    "publira/no-throw-in-use-cache": "error",
     // Fires on non-route modules whose path/name contains "page".
     "react-doctor/nextjs-missing-metadata": "off",
     // Large form/workspace components are known debt.
