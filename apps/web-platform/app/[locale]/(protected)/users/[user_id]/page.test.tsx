@@ -61,9 +61,8 @@ const READER = {
   name: "Riley Morgan",
   publicId: "user_0000001",
   status: "active",
+  tenant: { name: "Northwind Comics", publicId: "tenant_00001" },
   tenantMember: false,
-  tenantName: "Northwind Comics",
-  tenantPublicId: "tenant_00001",
 } satisfies PlatformEndUserSummary;
 
 const renderPage = async (user: PlatformEndUserSummary) => {
@@ -91,7 +90,7 @@ describe("UserDetailPage", () => {
     expect(screen.getByRole("button", { name: "Delete" })).toBeDefined();
     expect(
       screen.getByText(
-        "Review this user's profile and tenants, and manage account status."
+        "Review this user's profile and tenant, and manage account status."
       )
     ).toBeDefined();
   });
@@ -104,6 +103,28 @@ describe("UserDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Suspend" })).toBeNull();
   });
 
+  it("links the reader's tenant by name", async () => {
+    await renderPage(READER);
+
+    expect(
+      screen
+        .getByRole("link", { name: "Northwind Comics" })
+        .getAttribute("href")
+    ).toBe("/tenants/tenant_00001");
+    expect(
+      screen.queryByText("This user does not belong to any tenant.")
+    ).toBeNull();
+  });
+
+  it("says so when the user belongs to no tenant", async () => {
+    await renderPage({ ...READER, tenant: undefined });
+
+    expect(
+      screen.getByText("This user does not belong to any tenant.")
+    ).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Northwind Comics" })).toBeNull();
+  });
+
   it.each(["active", "suspended"])(
     "offers no moderation action on a %s tenant member's page and says where it is managed",
     async (status) => {
@@ -112,7 +133,7 @@ describe("UserDetailPage", () => {
       expect(moderationButtons()).toEqual([]);
       expect(
         screen.getByText(
-          "Review this user's profile and tenants. This account is a tenant member, so it is managed from its tenant's console and cannot be suspended or deleted here."
+          "Review this user's profile and tenant. This account is a tenant member, so it is managed from its tenant's console and cannot be suspended or deleted here."
         )
       ).toBeDefined();
     }

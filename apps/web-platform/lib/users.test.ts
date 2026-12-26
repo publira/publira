@@ -124,8 +124,7 @@ describe("listPlatformEndUsers", () => {
           name: "End User",
           publicId: "ENDUSER001",
           status: "active",
-          tenantName: "Tenant A",
-          tenantPublicId: "tenant_a",
+          tenant: { name: "Tenant A", publicId: "tenant_a" },
         },
       ],
     });
@@ -164,8 +163,7 @@ describe("listPlatformEndUsers", () => {
 
     const result = await listPlatformEndUsers({ limit: 20 });
 
-    expect(result.users[0]?.tenantPublicId).toBeUndefined();
-    expect(result.users[0]?.tenantName).toBeUndefined();
+    expect(result.users[0]?.tenant).toBeUndefined();
   });
 
   it("passes the tenant filter by primary key", async () => {
@@ -199,8 +197,7 @@ describe("listPlatformEndUsers", () => {
           name: "Alice",
           publicId: "USER000001",
           status: "active",
-          tenantName: "Tenant A",
-          tenantPublicId: "tenant_a",
+          tenant: { name: "Tenant A", publicId: "tenant_a" },
         },
       ],
     });

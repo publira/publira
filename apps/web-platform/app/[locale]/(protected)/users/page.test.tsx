@@ -54,9 +54,8 @@ const READER = {
   name: "Riley Morgan",
   publicId: "user_0000001",
   status: "active",
+  tenant: { name: "Northwind Comics", publicId: "tenant_00001" },
   tenantMember: false,
-  tenantName: "Northwind Comics",
-  tenantPublicId: "tenant_00001",
 } satisfies PlatformEndUserSummary;
 
 const renderPage = (searchParams: Record<string, string> = {}) =>
