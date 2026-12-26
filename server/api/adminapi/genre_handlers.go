@@ -223,7 +223,7 @@ func (s *adminServer) genreMessage(ctx context.Context, tenantID uuid.UUID, row 
 // caller opens its transaction, so a refused image costs no database work and
 // the cut does not run while the row is held. Nil means no upload.
 func (s *adminServer) eyeCatchVariants(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string) ([]imageproc.Variant, error) {
-	image, err := normalizeEyeCatchImage(data, contentType, "eye_catch_image_data", "eye_catch_image_content_type")
+	image, err := normalizeUploadedImage(data, contentType, "eye_catch_image_data", "eye_catch_image_content_type")
 	if err != nil || image == nil {
 		return nil, err
 	}

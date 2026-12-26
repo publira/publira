@@ -129,9 +129,16 @@ func (s *adminServer) lockSeriesEyeCatch(ctx context.Context, tenantID, seriesID
 		}
 		return dbmodels.GetSeriesByIDForTenantRow{}, s.internalDBError(ctx, "failed to lock series for its eye catch image", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 	}
+	return s.seriesByID(ctx, tenantID, seriesID)
+}
+
+func (s *adminServer) seriesByID(ctx context.Context, tenantID, seriesID uuid.UUID) (dbmodels.GetSeriesByIDForTenantRow, error) {
 	row, err := s.queriesFor(ctx).GetSeriesByIDForTenant(ctx, dbmodels.GetSeriesByIDForTenantParams{TenantID: tenantID, ID: seriesID})
 	if err != nil {
-		return dbmodels.GetSeriesByIDForTenantRow{}, s.internalDBError(ctx, "failed to read series for its eye catch image", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
+		if errors.Is(err, sql.ErrNoRows) {
+			return dbmodels.GetSeriesByIDForTenantRow{}, connect.NewError(connect.CodeNotFound, "series not found")
+		}
+		return dbmodels.GetSeriesByIDForTenantRow{}, s.internalDBError(ctx, "failed to get series", err, "tenant_id", tenantID.String(), "series_id", seriesID.String())
 	}
 	return row, nil
 }
@@ -169,7 +176,7 @@ func (s *adminServer) writeSeriesUpdated(txCtx context.Context, tenantID uuid.UU
 // upload, before any transaction, so a refused image costs no database work
 // and the cut does not run while the owner's row is held.
 func (s *adminServer) wholeEyeCatchVariants(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string) ([]imageproc.Variant, error) {
-	image, err := normalizeEyeCatchImage(data, contentType, "image_data", "image_content_type")
+	image, err := normalizeUploadedImage(data, contentType, "image_data", "image_content_type")
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,9 @@ package adminapi
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"strings"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -290,6 +293,37 @@ func (s *adminServer) ownerImageError(ctx context.Context, msg string, err error
 		return s.storageUploadError(ctx, msg, uploadErr.Unwrap(), keyvals...)
 	}
 	return s.internalDBError(ctx, msg, err, keyvals...)
+}
+
+type normalizedImage struct {
+	ContentType string
+	Data        []byte
+}
+
+// normalizeUploadedImage accepts an uploaded image and reports the content
+// type to store it under, or nil when the request carried no image. A refusal
+// names the field at fault, and the fields are arguments because each request
+// names its own.
+func normalizeUploadedImage(data []byte, contentType, dataField, contentTypeField string) (*normalizedImage, error) {
+	if len(data) == 0 {
+		return nil, nil
+	}
+	if len(data) > maxUploadedImageBytes {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s exceeds 10MB", dataField), dataField)
+	}
+
+	normalizedContentType := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
+	if normalizedContentType == "" {
+		normalizedContentType = strings.ToLower(strings.TrimSpace(http.DetectContentType(data)))
+	}
+	if normalizedContentType != "image/jpeg" && normalizedContentType != "image/png" && normalizedContentType != "image/webp" {
+		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s must be image/jpeg, image/png, or image/webp", contentTypeField), contentTypeField)
+	}
+
+	return &normalizedImage{
+		ContentType: normalizedContentType,
+		Data:        data,
+	}, nil
 }
 
 // uploadedImageError reports an upload no variants were made of against field,

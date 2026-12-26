@@ -35,7 +35,7 @@ func (s *adminServer) UploadEpisodeEyeCatchImage(
 	if err != nil {
 		return nil, err
 	}
-	image, err := normalizeEyeCatchImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
+	image, err := normalizeUploadedImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
 	if err != nil {
 		return nil, err
 	}
@@ -97,71 +97,39 @@ func (s *adminServer) UploadEpisodeEyeCatchAspectImage(
 	if err != nil {
 		return nil, err
 	}
-	aspect, err := resolveEyeCatchAspect(req.VariantType)
+	id, err := parseRecordID(req.EpisodeId, "episode_id")
 	if err != nil {
 		return nil, err
 	}
-	image, err := normalizeEyeCatchImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
-	if err != nil {
-		return nil, err
-	}
-	if image == nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("image_data is required"), "image_data")
-	}
-	if s.storage == nil {
-		return nil, connect.NewError(connect.CodeInternal, "storage provider is not configured")
-	}
-	episodeID, err := parseRecordID(req.EpisodeId, "episode_id")
-	if err != nil {
-		return nil, err
-	}
-
-	current, err := s.episodeEyeCatch(ctx, tenant.ID, episodeID)
-	if err != nil {
-		return nil, err
-	}
-	// A ratio replaces one slot of an eye-catch the episode already has, as it
-	// does for a series: the other three would otherwise hold nothing.
-	if !current.EyeCatchImageID.Valid {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "episode has no eye catch image yet")
-	}
-
-	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
-	if err != nil {
-		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
-	}
-
-	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
-		// Serialized and re-read behind the lock, like the series upload: a
-		// whole eye-catch upload may have repointed the episode while this one
-		// waited.
-		locked, err := s.lockEpisodeEyeCatch(txCtx, tenant.ID, episodeID)
-		if err != nil {
-			return nil, err
-		}
-		if !locked.EyeCatchImageID.Valid {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "episode has no eye catch image yet")
-		}
-
-		if err := s.replaceOwnerImageType(txCtx, episodeEyeCatchImages, ownerImageRef(tenant, locked.ID, locked.PublicID), locked.EyeCatchImageID.UUID, aspect.VariantType, variants); err != nil {
-			return nil, err
-		}
-		if err := s.reopenEpisodeReview(txCtx, tenant.ID, episodeID); err != nil {
-			return nil, err
-		}
-		if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "episode", locked.PublicID, "episode_eye_catch_aspect_image_uploaded", aspect.VariantType); err != nil {
-			return nil, err
-		}
-		return episodeRevalidateTags(tenant.ID.String()), nil
+	if err := s.uploadAspectImage(ctx, tenant, req, aspectImageOwner{
+		images:      episodeEyeCatchImages,
+		auditTarget: "episode",
+		auditAction: "episode_eye_catch_aspect_image_uploaded",
+		noImage:     "episode has no eye catch image yet",
+		read: func(ctx context.Context) (aspectImageHolder, error) {
+			row, err := s.episodeEyeCatch(ctx, tenant.ID, id)
+			return episodeAspectImageHolder(tenant.ID, row), err
+		},
+		readLocked: func(txCtx context.Context) (aspectImageHolder, error) {
+			row, err := s.lockEpisodeEyeCatch(txCtx, tenant.ID, id)
+			return episodeAspectImageHolder(tenant.ID, row), err
+		},
+		afterReplace: func(txCtx context.Context) error {
+			return s.reopenEpisodeReview(txCtx, tenant.ID, id)
+		},
 	}); err != nil {
 		return nil, err
 	}
 
-	episode, err := s.episodeAfterEyeCatchWrite(ctx, tenant.ID, episodeID)
+	episode, err := s.episodeAfterEyeCatchWrite(ctx, tenant.ID, id)
 	if err != nil {
 		return nil, err
 	}
 	return &publiraadminv1.UploadEpisodeEyeCatchAspectImageResponse{Episode: episode}, nil
+}
+
+func episodeAspectImageHolder(tenantID uuid.UUID, row dbmodels.GetEpisodeEyeCatchImageIDForTenantRow) aspectImageHolder {
+	return aspectImageHolder{id: row.ID, publicID: row.PublicID, imageID: row.EyeCatchImageID, tags: episodeRevalidateTags(tenantID.String())}
 }
 
 func (s *adminServer) DeleteEpisodeEyeCatchImage(

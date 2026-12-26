@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -20,7 +19,6 @@ import (
 	"github.com/publira/publira/server/internal/catalogindex"
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
@@ -42,37 +40,6 @@ func parsePublishedAtOrZero(value string) (sql.NullTime, error) {
 		return sql.NullTime{}, connect.NewError(connect.CodeInvalidArgument, "published_at must be RFC3339")
 	}
 	return sql.NullTime{Time: t.UTC(), Valid: true}, nil
-}
-
-type normalizedEyeCatchImage struct {
-	ContentType string
-	Data        []byte
-}
-
-// normalizeEyeCatchImage accepts an eye-catch upload and reports the content
-// type to store it under, or nil when the request carried no image. The field
-// names are arguments because the same checks guard both the whole-eye-catch
-// image on the create/update requests and the per-ratio image on its own RPC.
-func normalizeEyeCatchImage(data []byte, contentType, dataField, contentTypeField string) (*normalizedEyeCatchImage, error) {
-	if len(data) == 0 {
-		return nil, nil
-	}
-	if len(data) > imageproc.EyeCatchMaxBytes {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s exceeds 10MB", dataField), dataField)
-	}
-
-	normalizedContentType := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
-	if normalizedContentType == "" {
-		normalizedContentType = strings.ToLower(strings.TrimSpace(http.DetectContentType(data)))
-	}
-	if normalizedContentType != "image/jpeg" && normalizedContentType != "image/png" && normalizedContentType != "image/webp" {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, fmt.Errorf("%s must be image/jpeg, image/png, or image/webp", contentTypeField), contentTypeField)
-	}
-
-	return &normalizedEyeCatchImage{
-		ContentType: normalizedContentType,
-		Data:        data,
-	}, nil
 }
 
 // syncSeriesCredits writes the whole credit list of a series. replace is false

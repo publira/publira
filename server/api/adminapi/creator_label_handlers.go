@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
@@ -124,22 +123,12 @@ func mapLabelAscRows(rows []dbmodels.ListLabelsByTenantAscRow) []labelPageRow {
 // from the named rectangle instead, and the square is then fitted inside that
 // rectangle so a selection a few pixels off square still delivers a square.
 func (s *adminServer) normalizeCreatorIconImage(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string, crop *imageproc.CropRect) ([]imageproc.Variant, error) {
-	if len(data) == 0 {
-		return nil, nil
-	}
-	if len(data) > imageproc.CreatorIconMaxBytes {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "icon_image_data exceeds 10MB")
+	image, err := normalizeUploadedImage(data, contentType, "icon_image_data", "icon_image_content_type")
+	if err != nil || image == nil {
+		return nil, err
 	}
 
-	normalizedContentType := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
-	if normalizedContentType == "" {
-		normalizedContentType = strings.ToLower(strings.TrimSpace(http.DetectContentType(data)))
-	}
-	if normalizedContentType != "image/jpeg" && normalizedContentType != "image/png" && normalizedContentType != "image/webp" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "icon_image_content_type must be image/jpeg, image/png, or image/webp")
-	}
-
-	variant, err := s.imageProcessor.CreatorIcon(ctx, data, normalizedContentType, crop)
+	variant, err := s.imageProcessor.CreatorIcon(ctx, image.Data, image.ContentType, crop)
 	if errors.Is(err, imageprocessor.ErrNoRenditions) {
 		return nil, s.internalError(ctx, "failed to make the icon of a creator", err, "tenant_id", tenantID.String())
 	}
