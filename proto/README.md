@@ -62,6 +62,8 @@ The bounds live in `server/api/*/server.go`, in the `readLimits` table beside ea
 
 A `locale` field on a public request is the language the reader reads in. When a request that carries one is made with a reader's session, the server records it as that reader's last locale, whichever RPC it is, and the notifications written for the reader afterwards are in that language; the tenant's default locale stands in until one is recorded. An empty `locale` names no language and records nothing, so a client sends the locale it renders in, the tenant's default included, on its signed-in requests.
 
+What a read answers is the translation in that locale, else the one in the tenant's default locale, else the oldest: of a series, an episode, a genre, an announcement, a page, the site's copy, and the name of the tenant's coin alike. A translation in a locale the tenant offers (`Tenant.supported_locales`) always comes before one in a locale it has switched off, so asking for a switched-off locale answers as if nothing were written in it. What is translated into switched-off locales alone is still answered, in one of those, except a page, which is not served then. The comments on the fields shorten this to "in this locale, else the tenant's default locale's, else the oldest one".
+
 ## Cursor pagination for list RPCs
 
 Use cursor pagination consistently for list RPCs. `offset` skips the requested number of rows, so later pages become slower. Inserts and deletes while paginating can also duplicate or omit records at the page boundary.
