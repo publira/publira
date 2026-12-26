@@ -21,7 +21,6 @@ import (
 	"github.com/publira/publira/server/internal/linkurl"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	"github.com/publira/publira/server/internal/publicid"
-	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -124,7 +123,7 @@ func requireFutureCampaignBannerEnd(window campaignBannerWindow, now time.Time) 
 // database work and the cut does not run while the row is held. Nil means no
 // upload.
 func (s *adminServer) campaignBannerImageVariants(ctx context.Context, tenantID uuid.UUID, data []byte, contentType string) ([]imageproc.Variant, error) {
-	image, err := normalizeEyeCatchImage(data, contentType, "image_data", "image_content_type")
+	image, err := normalizeUploadedImage(data, contentType, "image_data", "image_content_type")
 	if err != nil || image == nil {
 		return nil, err
 	}
@@ -262,15 +261,14 @@ func (s *adminServer) campaignBannerMessageByID(ctx context.Context, tenantID, i
 	return banners[0], nil
 }
 
-// recordCampaignBannerRevalidation records the drop of the band a site
-// cached, on the write's own transaction. A banner that was not published
-// before the write and is not after it is in no cached answer, so its write
-// owes nothing.
-func (s *adminServer) recordCampaignBannerRevalidation(ctx context.Context, tenantID uuid.UUID, wasPublished, isPublished bool) (revalidate.Owed, error) {
+// campaignBannerRevalidateTags is what a write on a banner owes the band a
+// site cached. A banner that was not published before the write and is not
+// after it is in no cached answer, so its write owes nothing.
+func campaignBannerRevalidateTags(tenantID uuid.UUID, wasPublished, isPublished bool) []string {
 	if !wasPublished && !isPublished {
-		return revalidate.Owed{}, nil
+		return nil
 	}
-	return s.recordRevalidation(ctx, tenantID, campaignbanners.RevalidateTags(tenantID))
+	return campaignbanners.RevalidateTags(tenantID)
 }
 
 // writeCampaignBannerChange writes the audit entry for one banner write on the
@@ -435,7 +433,7 @@ func (s *adminServer) CreateCampaignBanner(
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to point the campaign banner at its image", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", created.ID.String())
 	}
-	owed, err := s.recordCampaignBannerRevalidation(txCtx, tenant.ID, false, req.Published)
+	owed, err := s.recordRevalidation(txCtx, tenant.ID, campaignBannerRevalidateTags(tenant.ID, false, req.Published))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the created campaign banner", err, "tenant_id", tenant.ID.String())
 	}
@@ -531,7 +529,7 @@ func (s *adminServer) UpdateCampaignBanner(
 	}); err != nil {
 		return nil, s.internalDBError(ctx, "failed to update campaign banner", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", current.ID.String())
 	}
-	owed, err := s.recordCampaignBannerRevalidation(txCtx, tenant.ID, current.IsPublished, req.Published)
+	owed, err := s.recordRevalidation(txCtx, tenant.ID, campaignBannerRevalidateTags(tenant.ID, current.IsPublished, req.Published))
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the updated campaign banner", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", current.ID.String())
 	}
@@ -668,72 +666,37 @@ func (s *adminServer) UploadCampaignBannerAspectImage(
 	if err != nil {
 		return nil, err
 	}
-	aspect, err := resolveEyeCatchAspect(req.VariantType)
-	if err != nil {
-		return nil, err
-	}
-	image, err := normalizeEyeCatchImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
-	if err != nil {
-		return nil, err
-	}
-	if image == nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("image_data is required"), "image_data")
-	}
-	if s.storage == nil {
-		return nil, connect.NewError(connect.CodeInternal, "storage provider is not configured")
-	}
 	id, err := parseRecordID(req.CampaignBannerId, "campaign_banner_id")
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.campaignBannerByID(ctx, tenant.ID, id); err != nil {
+	if err := s.uploadAspectImage(ctx, tenant, req, aspectImageOwner{
+		images:      campaignBannerImages,
+		auditTarget: "campaign_banner",
+		auditAction: "campaign_banner_aspect_image_uploaded",
+		noImage:     "campaign banner has no image yet",
+		read: func(ctx context.Context) (aspectImageHolder, error) {
+			row, err := s.campaignBannerByID(ctx, tenant.ID, id)
+			return campaignBannerAspectImageHolder(tenant.ID, row), err
+		},
+		readLocked: func(txCtx context.Context) (aspectImageHolder, error) {
+			if err := s.lockCampaignBannerByID(txCtx, tenant.ID, id); err != nil {
+				return aspectImageHolder{}, err
+			}
+			row, err := s.campaignBannerByID(txCtx, tenant.ID, id)
+			return campaignBannerAspectImageHolder(tenant.ID, row), err
+		},
+	}); err != nil {
 		return nil, err
 	}
 
-	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
-	if err != nil {
-		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
-	}
-
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to begin campaign banner aspect upload transaction", err, "tenant_id", tenant.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
-
-	// Serialized and re-read behind the lock, like the series upload: two
-	// uploads racing on one ratio would otherwise both clear it and then both
-	// insert the same (image, ratio, width).
-	if err := s.lockCampaignBannerByID(txCtx, tenant.ID, id); err != nil {
-		return nil, err
-	}
-	locked, err := s.campaignBannerByID(txCtx, tenant.ID, id)
-	if err != nil {
-		return nil, err
-	}
-	if !locked.ImageID.Valid {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "campaign banner has no image yet")
-	}
-
-	if err := s.replaceOwnerImageType(txCtx, campaignBannerImages, ownerImageRef(tenant, locked.ID, locked.PublicID), locked.ImageID.UUID, aspect.VariantType, variants); err != nil {
-		return nil, err
-	}
-	owed, err := s.recordCampaignBannerRevalidation(txCtx, tenant.ID, locked.IsPublished, locked.IsPublished)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the campaign banner aspect upload", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", locked.ID.String())
-	}
-	if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "campaign_banner", locked.PublicID, "campaign_banner_aspect_image_uploaded", aspect.VariantType); err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit campaign banner aspect upload", err, "tenant_id", tenant.ID.String(), "campaign_banner_id", locked.ID.String())
-	}
-	s.reval.Send(ctx, owed)
-
-	banner, err := s.campaignBannerMessageByID(ctx, tenant.ID, locked.ID)
+	banner, err := s.campaignBannerMessageByID(ctx, tenant.ID, id)
 	if err != nil {
 		return nil, err
 	}
 	return &publiraadminv1.UploadCampaignBannerAspectImageResponse{Banner: banner}, nil
+}
+
+func campaignBannerAspectImageHolder(tenantID uuid.UUID, row dbmodels.GetCampaignBannerByIDForTenantRow) aspectImageHolder {
+	return aspectImageHolder{id: row.ID, publicID: row.PublicID, imageID: row.ImageID, tags: campaignBannerRevalidateTags(tenantID, row.IsPublished, row.IsPublished)}
 }

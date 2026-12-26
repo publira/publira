@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/imageproc"
 	"github.com/publira/publira/server/internal/pagination"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
@@ -566,6 +567,59 @@ func TestUpdateCreatorRejectsACropTheUploadCannotHold(t *testing.T) {
 		t.Fatalf("UpdateCreator code = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
 	}
 	assertExpectations(t, mock)
+}
+
+func TestCreatorIconRefusalNamesTheField(t *testing.T) {
+	tenantID := uuid.Must(uuid.NewV7())
+	userID := uuid.Must(uuid.NewV7())
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	sessionToken := issueTestAdminToken(tenantID.String(), testUserPublicID, auth.RoleTenantEditor)
+	tenant := &publirattypesv1.TenantContext{TenantId: tenantID.String()}
+
+	icons := []struct {
+		name        string
+		data        []byte
+		contentType string
+		wantField   string
+	}{
+		{"wrong content type", []byte("GIF89a"), "image/gif", "icon_image_content_type"},
+		{"undeclared wrong content type", []byte("GIF89a"), "", "icon_image_content_type"},
+		{"oversize image", make([]byte, imageproc.CreatorIconMaxBytes+1), "image/png", "icon_image_data"},
+	}
+	for _, icon := range icons {
+		uploads := map[string]func(context.Context, publiraadminv1connect.AdminCreatorServiceClient) error{
+			"CreateCreator": func(ctx context.Context, client publiraadminv1connect.AdminCreatorServiceClient) error {
+				_, err := client.CreateCreator(ctx, &publiraadminv1.CreateCreatorRequest{
+					Tenant: tenant, Name: "Author", IconImageData: icon.data, IconImageContentType: icon.contentType,
+				})
+				return err
+			},
+			"UpdateCreator": func(ctx context.Context, client publiraadminv1connect.AdminCreatorServiceClient) error {
+				_, err := client.UpdateCreator(ctx, &publiraadminv1.UpdateCreatorRequest{
+					Tenant: tenant, CreatorId: uuid.Must(uuid.NewV7()).String(), Name: "Author", IconImageData: icon.data, IconImageContentType: icon.contentType,
+				})
+				return err
+			},
+		}
+		for rpc, upload := range uploads {
+			t.Run(rpc+" "+icon.name, func(t *testing.T) {
+				testServer, mock := newTestAdminServer(t)
+				expectTenantScope(mock, tenantID, now)
+				expectTenantLookup(mock, tenantID, "TENANT", now)
+				expectActiveSessionLookup(mock, tenantID, userID, sessionToken, now)
+
+				client := publiraadminv1connect.NewAdminCreatorServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
+				err := upload(testutil.WithBearer(context.Background(), sessionToken), client)
+				if connect.CodeOf(err) != connect.CodeInvalidArgument {
+					t.Fatalf("error code = %v, want invalid_argument (err: %v)", connect.CodeOf(err), err)
+				}
+				if field, _ := fieldViolation(t, err); field != icon.wantField {
+					t.Fatalf("field violation = %s, want %s", field, icon.wantField)
+				}
+				assertExpectations(t, mock)
+			})
+		}
+	}
 }
 
 func TestGetCreatorSuccessAndNotFound(t *testing.T) {

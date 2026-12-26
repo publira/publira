@@ -2,7 +2,6 @@ package adminapi
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -15,9 +14,9 @@ import (
 	"github.com/publira/publira/server/internal/clientip"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/imageproc"
+	"github.com/publira/publira/server/internal/ownerimages"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
-	"github.com/publira/publira/server/internal/revalidate"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
@@ -75,6 +74,106 @@ func (s *adminServer) eyeCatchAspectBuildError(ctx context.Context, err error, t
 	return s.uploadedImageError(ctx, err, tenantID, field)
 }
 
+// aspectImageUpload is the part of a ratio upload's request that is the same
+// whichever record it is for.
+type aspectImageUpload interface {
+	GetVariantType() string
+	GetImageData() []byte
+	GetImageContentType() string
+	GetCrop() *publirattypesv1.ImageCropRect
+}
+
+// aspectImageHolder is the record a ratio upload is for, as one read of it
+// found it: the image whose ratio is replaced, and the tags of the cached
+// answers that show it.
+type aspectImageHolder struct {
+	id       uuid.UUID
+	publicID string
+	imageID  uuid.NullUUID
+	tags     []string
+}
+
+// aspectImageOwner is what uploadAspectImage has to be told of the kind of
+// record it replaces a ratio of.
+type aspectImageOwner struct {
+	images      ownerimages.Owner[Querier]
+	auditTarget string
+	auditAction string
+	// noImage is the refusal of a record that has no image to replace a ratio
+	// of.
+	noImage string
+	read    func(ctx context.Context) (aspectImageHolder, error)
+	// readLocked takes the lock every image write on the record serializes
+	// behind, and then reads the record as a separate statement.
+	readLocked func(txCtx context.Context) (aspectImageHolder, error)
+	// afterReplace is whatever else the upload changes, in its transaction.
+	// Nil means nothing.
+	afterReplace func(txCtx context.Context) error
+}
+
+// uploadAspectImage replaces one ratio of the image a record already has. The
+// ratio is cut before the transaction, so a refused image costs no write and
+// the cut does not run while the record's row is held.
+func (s *adminServer) uploadAspectImage(ctx context.Context, tenant dbmodels.Tenant, upload aspectImageUpload, owner aspectImageOwner) error {
+	aspect, err := resolveEyeCatchAspect(upload.GetVariantType())
+	if err != nil {
+		return err
+	}
+	image, err := normalizeUploadedImage(upload.GetImageData(), upload.GetImageContentType(), "image_data", "image_content_type")
+	if err != nil {
+		return err
+	}
+	if image == nil {
+		return rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("image_data is required"), "image_data")
+	}
+	if s.storage == nil {
+		return connect.NewError(connect.CodeInternal, "storage provider is not configured")
+	}
+
+	current, err := owner.read(ctx)
+	if err != nil {
+		return err
+	}
+	// A ratio image replaces one slot of an existing image. Creating the image
+	// from a single ratio would leave the other three with nothing at all, so
+	// the image has to be there first.
+	if !current.imageID.Valid {
+		return connect.NewError(connect.CodeFailedPrecondition, owner.noImage)
+	}
+	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(upload.GetCrop()))
+	if err != nil {
+		return s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
+	}
+
+	return s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {
+		// Two uploads racing on the same ratio would both clear it and then
+		// both insert the same (image, ratio, width), and the loser fails its
+		// unique index after it has already written its objects. The lock
+		// serializes them; the record is re-read behind it, because a
+		// replacement of the whole image may have repointed it since the read
+		// above.
+		locked, err := owner.readLocked(txCtx)
+		if err != nil {
+			return nil, err
+		}
+		if !locked.imageID.Valid {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, owner.noImage)
+		}
+		if err := s.replaceOwnerImageType(txCtx, owner.images, ownerImageRef(tenant, locked.id, locked.publicID), locked.imageID.UUID, aspect.VariantType, variants); err != nil {
+			return nil, err
+		}
+		if owner.afterReplace != nil {
+			if err := owner.afterReplace(txCtx); err != nil {
+				return nil, err
+			}
+		}
+		if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, owner.auditTarget, locked.publicID, owner.auditAction, aspect.VariantType); err != nil {
+			return nil, err
+		}
+		return locked.tags, nil
+	})
+}
+
 func (s *adminServer) UploadSeriesEyeCatchAspectImage(
 	ctx context.Context,
 	req *publiraadminv1.UploadSeriesEyeCatchAspectImageRequest,
@@ -86,94 +185,36 @@ func (s *adminServer) UploadSeriesEyeCatchAspectImage(
 	if err != nil {
 		return nil, err
 	}
-	aspect, err := resolveEyeCatchAspect(req.VariantType)
+	id, err := parseRecordID(req.SeriesId, "series_id")
 	if err != nil {
 		return nil, err
 	}
-	image, err := normalizeEyeCatchImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
-	if err != nil {
-		return nil, err
-	}
-	if image == nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("image_data is required"), "image_data")
-	}
-	if s.storage == nil {
-		return nil, connect.NewError(connect.CodeInternal, "storage provider is not configured")
-	}
-
-	seriesID, err := parseRecordID(req.SeriesId, "series_id")
-	if err != nil {
-		return nil, err
-	}
-	current, err := s.queriesFor(ctx).GetSeriesByIDForTenant(ctx, dbmodels.GetSeriesByIDForTenantParams{TenantID: tenant.ID, ID: seriesID})
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "series not found")
-		}
-		return nil, s.internalDBError(ctx, "failed to get series for eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "series_id", seriesID.String())
-	}
-	// A ratio image replaces one slot of an existing eye-catch. Creating the
-	// eye-catch from a single ratio would leave the other three with no image
-	// at all, so the eye-catch has to be there first.
-	if !current.EyeCatchImageID.Valid {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "series has no eye catch image yet")
-	}
-
-	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
-	if err != nil {
-		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
-	}
-
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to begin series eye catch aspect upload transaction", err, "tenant_id", tenant.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
-
-	// Two uploads racing on the same ratio would both clear it and then both
-	// insert the same (image, ratio, width), and the loser fails its unique
-	// index after it has already written its objects. The lock serializes
-	// them; the eye-catch is re-read behind it as a separate statement,
-	// because READ COMMITTED froze the read above before the wait and a whole
-	// eye-catch replacement may have repointed it since.
-	if _, err := s.queriesFor(txCtx).LockSeriesByIDForTenant(txCtx, dbmodels.LockSeriesByIDForTenantParams{
-		TenantID: tenant.ID,
-		ID:       current.ID,
+	if err := s.uploadAspectImage(ctx, tenant, req, aspectImageOwner{
+		images:      seriesImages,
+		auditTarget: "series",
+		auditAction: "series_eye_catch_aspect_image_uploaded",
+		noImage:     "series has no eye catch image yet",
+		read: func(ctx context.Context) (aspectImageHolder, error) {
+			row, err := s.seriesByID(ctx, tenant.ID, id)
+			return seriesAspectImageHolder(tenant.ID, row), err
+		},
+		readLocked: func(txCtx context.Context) (aspectImageHolder, error) {
+			row, err := s.lockSeriesEyeCatch(txCtx, tenant.ID, id)
+			return seriesAspectImageHolder(tenant.ID, row), err
+		},
 	}); err != nil {
-		return nil, s.internalDBError(ctx, "failed to lock series for eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
-	}
-	locked, err := s.queriesFor(txCtx).GetSeriesByIDForTenant(txCtx, dbmodels.GetSeriesByIDForTenantParams{TenantID: tenant.ID, ID: current.ID})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to re-read series for eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
-	}
-	if !locked.EyeCatchImageID.Valid {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "series has no eye catch image yet")
-	}
-
-	if err := s.replaceOwnerImageType(txCtx, seriesImages, ownerImageRef(tenant, current.ID, current.PublicID), locked.EyeCatchImageID.UUID, aspect.VariantType, variants); err != nil {
 		return nil, err
 	}
-	var owed revalidate.Owed
-	if current.IsPublished {
-		owed, err = s.recordRevalidation(txCtx, tenant.ID, seriesRevalidateTags(tenant.ID.String(), current.PublicID))
-		if err != nil {
-			return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the series eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
-		}
-	}
-	if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "series", current.PublicID, "series_eye_catch_aspect_image_uploaded", aspect.VariantType); err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit series eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "series_id", current.ID.String())
-	}
-	s.reval.Send(ctx, owed)
 
-	series, err := s.seriesWithEyeCatchVariants(ctx, tenant.ID, current.ID)
+	series, err := s.seriesWithEyeCatchVariants(ctx, tenant.ID, id)
 	if err != nil {
 		return nil, err
 	}
 	return &publiraadminv1.UploadSeriesEyeCatchAspectImageResponse{Series: series}, nil
+}
+
+func seriesAspectImageHolder(tenantID uuid.UUID, row dbmodels.GetSeriesByIDForTenantRow) aspectImageHolder {
+	return aspectImageHolder{id: row.ID, publicID: row.PublicID, imageID: row.EyeCatchImageID, tags: seriesEyeCatchRevalidateTags(tenantID, row)}
 }
 
 // seriesWithEyeCatchVariants re-reads the series so the response carries the
@@ -213,77 +254,39 @@ func (s *adminServer) UploadLabelEyeCatchAspectImage(
 	if err != nil {
 		return nil, err
 	}
-	aspect, err := resolveEyeCatchAspect(req.VariantType)
-	if err != nil {
-		return nil, err
-	}
-	image, err := normalizeEyeCatchImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
-	if err != nil {
-		return nil, err
-	}
-	if image == nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("image_data is required"), "image_data")
-	}
-	if s.storage == nil {
-		return nil, connect.NewError(connect.CodeInternal, "storage provider is not configured")
-	}
-
 	id, err := parseRecordID(req.LabelId, "label_id")
 	if err != nil {
 		return nil, err
 	}
-	current, err := s.labelByID(ctx, tenant.ID, id)
-	if err != nil {
+	if err := s.uploadAspectImage(ctx, tenant, req, aspectImageOwner{
+		images:      labelImages,
+		auditTarget: "label",
+		auditAction: "label_eye_catch_aspect_image_uploaded",
+		noImage:     "label has no eye catch image yet",
+		read: func(ctx context.Context) (aspectImageHolder, error) {
+			row, err := s.labelByID(ctx, tenant.ID, id)
+			return labelAspectImageHolder(tenant.ID, row), err
+		},
+		readLocked: func(txCtx context.Context) (aspectImageHolder, error) {
+			if err := s.lockLabelByID(txCtx, tenant.ID, id); err != nil {
+				return aspectImageHolder{}, err
+			}
+			row, err := s.labelByID(txCtx, tenant.ID, id)
+			return labelAspectImageHolder(tenant.ID, row), err
+		},
+	}); err != nil {
 		return nil, err
 	}
-	if !current.EyeCatchImageID.Valid {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "label has no eye catch image yet")
-	}
-
-	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
-	if err != nil {
-		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
-	}
-
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to begin label eye catch aspect upload transaction", err, "tenant_id", tenant.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
-
-	// Serialized and re-read behind the lock, like the series upload above.
-	if err := s.lockLabelByID(txCtx, tenant.ID, id); err != nil {
-		return nil, err
-	}
-	locked, err := s.labelByID(txCtx, tenant.ID, id)
-	if err != nil {
-		return nil, err
-	}
-	if !locked.EyeCatchImageID.Valid {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "label has no eye catch image yet")
-	}
-
-	if err := s.replaceOwnerImageType(txCtx, labelImages, ownerImageRef(tenant, current.ID, current.PublicID), locked.EyeCatchImageID.UUID, aspect.VariantType, variants); err != nil {
-		return nil, err
-	}
-	owed, err := s.recordRevalidation(txCtx, tenant.ID, labelRevalidateTags(tenant.ID.String()))
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the label eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
-	}
-	if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "label", current.PublicID, "label_eye_catch_aspect_image_uploaded", aspect.VariantType); err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit label eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "label_id", current.ID.String())
-	}
-	s.reval.Send(ctx, owed)
 
 	label, err := s.labelWithEyeCatchVariants(ctx, tenant.ID, id)
 	if err != nil {
 		return nil, err
 	}
 	return &publiraadminv1.UploadLabelEyeCatchAspectImageResponse{Label: label}, nil
+}
+
+func labelAspectImageHolder(tenantID uuid.UUID, row dbmodels.GetLabelByIDForTenantRow) aspectImageHolder {
+	return aspectImageHolder{id: row.ID, publicID: row.PublicID, imageID: row.EyeCatchImageID, tags: labelRevalidateTags(tenantID.String())}
 }
 
 func (s *adminServer) labelWithEyeCatchVariants(ctx context.Context, tenantID, id uuid.UUID) (*publirattypesv1.Label, error) {
@@ -334,75 +337,37 @@ func (s *adminServer) UploadGenreEyeCatchAspectImage(
 	if err != nil {
 		return nil, err
 	}
-	aspect, err := resolveEyeCatchAspect(req.VariantType)
-	if err != nil {
-		return nil, err
-	}
-	image, err := normalizeEyeCatchImage(req.ImageData, req.ImageContentType, "image_data", "image_content_type")
-	if err != nil {
-		return nil, err
-	}
-	if image == nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("image_data is required"), "image_data")
-	}
-	if s.storage == nil {
-		return nil, connect.NewError(connect.CodeInternal, "storage provider is not configured")
-	}
-
 	id, err := parseRecordID(req.GenreId, "genre_id")
 	if err != nil {
 		return nil, err
 	}
-	current, err := s.genreByID(ctx, tenant.ID, id)
-	if err != nil {
+	if err := s.uploadAspectImage(ctx, tenant, req, aspectImageOwner{
+		images:      genreImages,
+		auditTarget: "genre",
+		auditAction: "genre_eye_catch_aspect_image_uploaded",
+		noImage:     "genre has no eye catch image yet",
+		read: func(ctx context.Context) (aspectImageHolder, error) {
+			row, err := s.genreByID(ctx, tenant.ID, id)
+			return genreAspectImageHolder(tenant.ID, row), err
+		},
+		readLocked: func(txCtx context.Context) (aspectImageHolder, error) {
+			if err := s.lockGenreByID(txCtx, tenant.ID, id); err != nil {
+				return aspectImageHolder{}, err
+			}
+			row, err := s.genreByID(txCtx, tenant.ID, id)
+			return genreAspectImageHolder(tenant.ID, row), err
+		},
+	}); err != nil {
 		return nil, err
 	}
-	if !current.EyeCatchImageID.Valid {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "genre has no eye catch image yet")
-	}
-
-	variants, err := s.imageProcessor.EyeCatchAspect(ctx, image.Data, image.ContentType, aspect.VariantType, imageCropRect(req.Crop))
-	if err != nil {
-		return nil, s.eyeCatchAspectBuildError(ctx, err, tenant.ID)
-	}
-
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to begin genre eye catch aspect upload transaction", err, "tenant_id", tenant.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	txCtx := rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(tx))
-
-	// Serialized and re-read behind the lock, like the series upload above.
-	if err := s.lockGenreByID(txCtx, tenant.ID, id); err != nil {
-		return nil, err
-	}
-	locked, err := s.genreByID(txCtx, tenant.ID, id)
-	if err != nil {
-		return nil, err
-	}
-	if !locked.EyeCatchImageID.Valid {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "genre has no eye catch image yet")
-	}
-
-	if err := s.replaceOwnerImageType(txCtx, genreImages, ownerImageRef(tenant, current.ID, current.PublicID), locked.EyeCatchImageID.UUID, aspect.VariantType, variants); err != nil {
-		return nil, err
-	}
-	owed, err := s.recordRevalidation(txCtx, tenant.ID, genreRevalidateTags(tenant.ID.String()))
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to record the cache invalidation for the genre eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "genre_id", current.ID.String())
-	}
-	if err := s.writeEyeCatchAspectAudit(txCtx, tenant.ID, "genre", current.PublicID, "genre_eye_catch_aspect_image_uploaded", aspect.VariantType); err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, s.internalDBError(ctx, "failed to commit genre eye catch aspect upload", err, "tenant_id", tenant.ID.String(), "genre_id", current.ID.String())
-	}
-	s.reval.Send(ctx, owed)
 
 	genre, err := s.genreWithEyeCatch(ctx, tenant.ID, id)
 	if err != nil {
 		return nil, err
 	}
 	return &publiraadminv1.UploadGenreEyeCatchAspectImageResponse{Genre: genre}, nil
+}
+
+func genreAspectImageHolder(tenantID uuid.UUID, row dbmodels.GetGenreByIDForTenantRow) aspectImageHolder {
+	return aspectImageHolder{id: row.ID, publicID: row.PublicID, imageID: row.EyeCatchImageID, tags: genreRevalidateTags(tenantID.String())}
 }
