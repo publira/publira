@@ -29,7 +29,6 @@ import 'package:publira/links/tenant_link.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/follow.dart';
 import 'package:publira/models/series_item.dart';
-import 'package:publira/models/tenant_invoice.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/offline/episode_downloader.dart';
 import 'package:publira/offline/offline_library.dart';
@@ -40,6 +39,7 @@ import 'package:publira/purchase/payment_lock.dart';
 import 'package:publira/purchase/promotion_code.dart';
 import 'package:publira/purchase/purchase_failure.dart';
 import 'package:publira/purchase/purchase_repository.dart';
+import 'package:publira/purchase/selling_terms.dart';
 import 'package:publira/purchase/store_purchaser.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
@@ -300,25 +300,10 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
       _holdings?.entitlementSources[episode.id] ==
       EpisodeEntitlementSource.subscription;
 
-  /// Whether the tenant takes payments, which it has to before any row offers
-  /// one.
-  var _acceptsPayments = false;
-
-  /// The tenant's currency, `null` until it is read or when it cannot be.
-  String? _currency;
-
-  /// Whether the tenant states a tax rate, which the prices here then say
-  /// they include. False while it could not be read.
-  var _taxIncluded = false;
-
-  AppPurchaseRoute? _purchaseRoute;
-  bool get _sellsOnWeb => _purchaseRoute == AppPurchaseRoute.externalCheckout;
-  bool get _sellsInStore => _purchaseRoute == AppPurchaseRoute.store;
+  /// The tenant's selling terms, which the rows and the volumes offer a
+  /// purchase by.
+  var _terms = SellingTerms.none;
   Future<Map<String, String>>? _storePrices;
-
-  /// Whether the tenant holds a promotion code, so the volumes offer a field
-  /// for one. False while it could not be read.
-  var _acceptsPromotionCodes = false;
 
   /// What the code the reader entered makes of the volumes, which the field
   /// reports and the volumes' buttons read their price from.
@@ -479,7 +464,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
         if (!mounted) {
           return;
         }
-        if (_sellsInStore &&
+        if (_terms.sellsInStore &&
             widget.detail.episodes.any(
               (episode) =>
                   episode.storeProductId.isNotEmpty &&
@@ -580,38 +565,18 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     String readerId,
   ) async {
     final read = ++_purchaseReads;
-    // Either read failing offers no purchase, not a failed screen.
-    final (
-      holdings,
-      acceptsPayments,
-      currency,
-      route,
-      invoice,
-      promotionCodes,
-    ) = await (
+    final (holdings, terms) = await (
       purchase
           .seriesEpisodeAccess(widget.detail.series.internalId)
           .then<SeriesPurchaseState?>((holdings) => holdings)
           .onError<PurchaseFailure>((_, _) => null),
-      purchase.acceptsPayments().onError<PurchaseFailure>((_, _) => false),
-      purchase
-          .currency()
-          .then<String?>((currency) => currency)
-          .onError<PurchaseFailure>((_, _) => null),
-      purchase
-          .appPurchaseRoute()
-          .then<AppPurchaseRoute?>((route) => route)
-          .onError<PurchaseFailure>((_, _) => null),
-      purchase.invoice().onError<PurchaseFailure>((_, _) => TenantInvoice.none),
-      purchase.acceptsPromotionCodes().onError<PurchaseFailure>(
-        (_, _) => false,
-      ),
+      readSellingTerms(purchase),
     ).wait;
     if (!mounted || read != _purchaseReads || readerId != _readerId) {
       return;
     }
     final now = DateTime.now();
-    final storePrices = acceptsPayments && route == AppPurchaseRoute.store
+    final storePrices = terms.acceptsPayments && terms.sellsInStore
         ? PurchaseScope.maybeOf(context)?.storePurchaser?.prices({
             for (final episode in widget.detail.episodes)
               if (holdings?.access[episode.id] == EpisodeAccess.locked &&
@@ -623,15 +588,8 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     setState(() {
       _holdings = holdings;
       _holdingsFailed = holdings == null;
-      _acceptsPayments =
-          acceptsPayments &&
-          (route == AppPurchaseRoute.store ||
-              route == AppPurchaseRoute.externalCheckout && currency != null);
-      _currency = currency;
-      _taxIncluded = invoice.taxIncluded;
-      _purchaseRoute = route;
+      _terms = terms;
       _storePrices = storePrices;
-      _acceptsPromotionCodes = promotionCodes;
     });
   }
 
@@ -658,7 +616,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// Whether this reader would buy [episode], since the API has answered that
   /// they cannot open it and the tenant sells it in the app.
   bool _buyable(EpisodeItem episode) =>
-      _acceptsPayments &&
+      _terms.acceptsPayments &&
       episode.price > 0 &&
       episode.purchaseSurface != EpisodePurchaseSurface.web &&
       _access[episode.id] == EpisodeAccess.locked;
@@ -677,8 +635,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   EpisodeCampaign? _quotedCampaign(EpisodeItem episode, DateTime now) {
     if (episode.isFreeAt(now) ||
         _includedInPlan(episode) ||
-        _currency == null && !(_sellsInStore && _buyable(episode)) ||
-        _acceptsPayments &&
+        _terms.currency == null &&
+            !(_terms.sellsInStore && _buyable(episode)) ||
+        _terms.acceptsPayments &&
             episode.purchaseSurface == EpisodePurchaseSurface.web) {
       return null;
     }
@@ -695,7 +654,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     DateTime now,
   ) {
     if (episode.isFreeAt(now) ||
-        !_sellsOnWeb ||
+        !_terms.sellsOnWeb ||
         !episode.isRented ||
         !_buyable(episode)) {
       return null;
@@ -703,8 +662,8 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     final period = messages.purchaseRentalPeriod(
       hours: episode.rentalPeriodHours,
     );
-    final price = messages.formatPrice(episode.rentalPrice, _currency!);
-    return _taxIncluded
+    final price = messages.formatPrice(episode.rentalPrice, _terms.currency!);
+    return _terms.taxIncluded
         ? messages.purchaseRentForTaxIncluded(period: period, price: price)
         : messages.purchaseRentFor(period: period, price: price);
   }
@@ -912,10 +871,10 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
         messages.seriesVolumeOwned,
       );
     }
-    if (!_acceptsPayments) {
+    if (!_terms.acceptsPayments) {
       return null;
     }
-    if (!_sellsOnWeb) {
+    if (!_terms.sellsOnWeb) {
       return AutospacedText(
         key: ValueKey('volume-sold-on-web-${volume.publicId}'),
         messages.purchaseSoldOnWeb,
@@ -923,7 +882,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
     }
     final sale = PromotionCodeSale.volume(volume.id);
     final quote = _promotion.quoteOf(sale);
-    final currency = _currency;
+    final currency = _terms.currency;
     final code = _promotion.codeFor(sale);
     // Without a code the card's own line names the price, so the button need
     // not. With one the button says what the checkout will charge.
@@ -932,7 +891,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
       key: ValueKey('volume-buy-${volume.publicId}'),
       label: !discounted
           ? messages.seriesVolumeBuy
-          : _taxIncluded
+          : _terms.taxIncluded
           ? messages.purchaseBuyTaxIncluded(
               price: messages.formatPrice(quote.price, currency),
             )
@@ -971,9 +930,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   Widget? _volumePromotionCodeField() {
     final holdings = _holdings;
     if (holdings == null ||
-        !_acceptsPayments ||
-        !_acceptsPromotionCodes ||
-        !_sellsOnWeb ||
+        !_terms.acceptsPayments ||
+        !_terms.acceptsPromotionCodes ||
+        !_terms.sellsOnWeb ||
         !AuthScope.of(context).isSignedIn) {
       return null;
     }
@@ -1003,8 +962,8 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
   /// how many, at what price, and what the series takes off buying them one
   /// by one. A quote that could not be read says so in its place.
   Widget? _remainderOffer(AppMessages messages) {
-    final currency = _currency;
-    if (!_acceptsPayments || !_sellsOnWeb || currency == null) {
+    final currency = _terms.currency;
+    if (!_terms.acceptsPayments || !_terms.sellsOnWeb || currency == null) {
       return null;
     }
     if (_holdingsFailed) {
@@ -1026,7 +985,7 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
         children: [
           BuyBundleButton(
             key: const ValueKey('series-remainder-buy'),
-            label: _taxIncluded
+            label: _terms.taxIncluded
                 ? messages.seriesRemainderBuyTaxIncluded(
                     count: remainder.episodeCount,
                     price: price,
@@ -1311,8 +1270,8 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                   _VolumeTile(
                     volume: volume,
                     series: series,
-                    currency: _currency,
-                    taxIncluded: _taxIncluded,
+                    currency: _terms.currency,
+                    taxIncluded: _terms.taxIncluded,
                     control: _volumeControl(messages, volume),
                   ),
               ],
@@ -1374,9 +1333,10 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                                       'episode-campaign-${episode.id}',
                                     ),
                                     price: episode.price,
-                                    currency: _sellsInStore && _buyable(episode)
+                                    currency:
+                                        _terms.sellsInStore && _buyable(episode)
                                         ? null
-                                        : _currency,
+                                        : _terms.currency,
                                     endsAt: campaign.endsAt,
                                   ),
                             rental: rental,
@@ -1388,10 +1348,10 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                       price: freeUntil == null
                           ? campaign?.price ?? episode.price
                           : 0,
-                      currency: _currency,
-                      taxIncluded: _taxIncluded,
+                      currency: _terms.currency,
+                      taxIncluded: _terms.taxIncluded,
                       soldOnWeb:
-                          _acceptsPayments &&
+                          _terms.acceptsPayments &&
                           episode.purchaseSurface == EpisodePurchaseSurface.web,
                       includedInPlan: _includedInPlan(episode),
                       saved: _saved.contains(episode.id),
@@ -1413,9 +1373,9 @@ class _SeriesDetailBodyState extends State<_SeriesDetailBody> {
                               episodeId: episode.id,
                               episodeInternalId: episode.internalId,
                               price: campaign?.price ?? episode.price,
-                              currency: _currency,
-                              taxIncluded: _taxIncluded,
-                              storeProductId: _sellsInStore
+                              currency: _terms.currency,
+                              taxIncluded: _terms.taxIncluded,
+                              storeProductId: _terms.sellsInStore
                                   ? _storeProductFor(episode, now)
                                   : null,
                               storePrices: _storePrices,
