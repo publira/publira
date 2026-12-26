@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/error_details.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/catalog.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/subscription.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/tenant.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
+import 'package:publira/links/browser_url.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/my_purchase.dart';
 import 'package:publira/models/tenant_invoice.dart';
@@ -134,12 +136,6 @@ class HttpPurchaseRepository implements PurchaseRepository {
           ),
       ];
     } on ConnectException catch (error) {
-      if (error.code == 'resource_exhausted') {
-        throw PurchaseFailure(
-          PurchaseFailureKind.promotionCodeRateLimited,
-          message: error.message,
-        );
-      }
       throw _toFailure(error);
     }
   }
@@ -564,8 +560,8 @@ class HttpPurchaseRepository implements PurchaseRepository {
   /// The page a checkout or the billing portal answered, which the system
   /// browser is handed, so nothing but an https URL is.
   static Uri _checkoutUrl(String raw) {
-    final url = Uri.tryParse(raw.trim());
-    if (url == null || url.scheme != 'https') {
+    final url = browserUrlOf(raw);
+    if (url == null) {
       throw const PurchaseFailure(
         PurchaseFailureKind.unexpected,
         message: 'checkoutUrl is not an https URL',
@@ -931,43 +927,20 @@ class HttpPurchaseRepository implements PurchaseRepository {
   DateTime? _readInstant(String value) =>
       DateTime.tryParse(value.trim())?.toLocal();
 
-  PurchaseFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return PurchaseFailure(
-        PurchaseFailureKind.network,
-        message: error.message,
-      );
-    }
-    if (error.code == 'resource_exhausted') {
-      return PurchaseFailure(
-        PurchaseFailureKind.rateLimited,
-        message: error.message,
-        retryAfter: error.retryAfter,
-      );
-    }
-    return switch (error.code) {
-      'unauthenticated' => PurchaseFailure(
-        PurchaseFailureKind.sessionExpired,
-        message: error.message,
-      ),
-      'already_exists' => PurchaseFailure(
-        PurchaseFailureKind.alreadyPurchased,
-        message: error.message,
-      ),
-      'not_found' || 'permission_denied' => PurchaseFailure(
-        PurchaseFailureKind.gone,
-        message: error.message,
-      ),
-      'failed_precondition' => PurchaseFailure(
-        _preconditionKind(error.reasons),
-        message: error.message,
-      ),
-      _ => PurchaseFailure(
-        PurchaseFailureKind.unexpected,
-        message: error.message,
-      ),
-    };
-  }
+  PurchaseFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    PurchaseFailure.new,
+    network: PurchaseFailureKind.network,
+    rateLimited: PurchaseFailureKind.rateLimited,
+    sessionExpired: PurchaseFailureKind.sessionExpired,
+    unexpected: PurchaseFailureKind.unexpected,
+    gone: PurchaseFailureKind.gone,
+    other: (error) => switch (error.code) {
+      'already_exists' => PurchaseFailureKind.alreadyPurchased,
+      'failed_precondition' => _preconditionKind(error.reasons),
+      _ => null,
+    },
+  );
 
   /// What a confirmation refuses with besides its own codes. It is sent after
   /// the store has charged the reader, so a refusal another attempt gets past

@@ -1,12 +1,14 @@
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/error_details.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/coin.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
 import 'package:publira/coins/coin_failure.dart';
 import 'package:publira/coins/coin_repository.dart';
+import 'package:publira/links/browser_url.dart';
 import 'package:publira/models/my_purchase.dart';
 
 /// [CoinRepository] backed by `publira.v1.CoinService`.
@@ -46,7 +48,7 @@ class HttpCoinRepository implements CoinRepository {
         ]),
         disclosures: CoinDisclosures(
           issuerName: disclosures.issuerName.trim(),
-          termsUrl: _webUrl(disclosures.termsUrl),
+          termsUrl: browserUrlOf(disclosures.termsUrl, allowHttp: true),
           contact: disclosures.contact.trim(),
           notice: disclosures.notice.trim(),
         ),
@@ -217,33 +219,23 @@ class HttpCoinRepository implements CoinRepository {
     return name;
   }
 
-  /// The terms the system browser is handed, so nothing but an http or https
-  /// URL is.
-  static Uri? _webUrl(String raw) {
-    final url = Uri.tryParse(raw.trim());
-    if (url == null || !(url.isScheme('https') || url.isScheme('http'))) {
-      return null;
-    }
-    return url;
-  }
-
   DateTime? _readInstant(String value) =>
       DateTime.tryParse(value.trim())?.toLocal();
 
-  CoinFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return CoinFailure(CoinFailureKind.network, message: error.message);
-    }
-    final kind = switch (error.code) {
-      'unauthenticated' => CoinFailureKind.sessionExpired,
+  CoinFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    CoinFailure.new,
+    network: CoinFailureKind.network,
+    rateLimited: CoinFailureKind.rateLimited,
+    sessionExpired: CoinFailureKind.sessionExpired,
+    unexpected: CoinFailureKind.unexpected,
+    gone: CoinFailureKind.gone,
+    other: (error) => switch (error.code) {
       'already_exists' => CoinFailureKind.alreadyOpen,
-      'not_found' || 'permission_denied' => CoinFailureKind.gone,
-      'resource_exhausted' => CoinFailureKind.tooManyRequests,
       'failed_precondition' => _preconditionKind(error.reasons),
-      _ => CoinFailureKind.unexpected,
-    };
-    return CoinFailure(kind, message: error.message);
-  }
+      _ => null,
+    },
+  );
 
   /// Which refusal a `failed_precondition` is, by the reason the API names in
   /// its ErrorInfo. One naming none is an episode not sold as asked.

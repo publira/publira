@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
+import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/comments/comment_failure.dart';
 import 'package:publira/comments/comment_repository.dart';
 import 'package:publira/comments/comment_view.dart';
@@ -173,13 +174,18 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
         locale: locale,
       );
     } on CatalogFailure catch (failure) {
-      throw CommentFailure(switch (failure.kind) {
-        CatalogFailureKind.network ||
-        CatalogFailureKind.notSaved => CommentFailureKind.network,
-        CatalogFailureKind.sessionExpired => CommentFailureKind.sessionExpired,
-        CatalogFailureKind.rateLimited => CommentFailureKind.rateLimited,
-        _ => CommentFailureKind.unexpected,
-      }, message: failure.message);
+      throw CommentFailure(
+        switch (failure.kind) {
+          CatalogFailureKind.network ||
+          CatalogFailureKind.notSaved => CommentFailureKind.network,
+          CatalogFailureKind.sessionExpired =>
+            CommentFailureKind.sessionExpired,
+          CatalogFailureKind.rateLimited => CommentFailureKind.rateLimited,
+          _ => CommentFailureKind.unexpected,
+        },
+        message: failure.message,
+        retryAfter: failure.retryAfter,
+      );
     }
     if (detail == null) {
       throw const CommentFailure(CommentFailureKind.gone);
@@ -266,7 +272,7 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
             );
           }
           if (snapshot.error case final error?) {
-            return _CommentsMessage(
+            return CatalogMessage(
               key: const ValueKey('episode-comments-error'),
               message: _failureCopy(
                 messages,
@@ -276,6 +282,7 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
               actionKey: const ValueKey('episode-comments-error-retry'),
               actionLabel: messages.commonRetry,
               onAction: _reload,
+              failure: error,
             );
           }
           return _body(messages, snapshot.data!);
@@ -291,7 +298,7 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
     // is normally offered no way here at all, so this is what a link kept from
     // before the setting changed lands on.
     if (!section.mode.takesComments) {
-      return _CommentsMessage(
+      return CatalogMessage(
         key: const ValueKey('episode-comments-disabled'),
         message: messages.commentsDisabled,
       );
@@ -878,48 +885,6 @@ class _ErrorText extends StatelessWidget {
       message,
       style: theme.textTheme.bodyMedium?.copyWith(
         color: theme.colorScheme.error,
-      ),
-    );
-  }
-}
-
-/// The whole screen saying one thing, with the way out of it where there is
-/// one.
-class _CommentsMessage extends StatelessWidget {
-  const _CommentsMessage({
-    super.key,
-    required this.message,
-    this.actionKey,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final String message;
-  final Key? actionKey;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = actionLabel;
-    final onAction = this.onAction;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AutospacedText(message, textAlign: TextAlign.center),
-            if (label != null && onAction != null) ...[
-              const SizedBox(height: 16),
-              FilledButton(
-                key: actionKey,
-                onPressed: onAction,
-                child: AutospacedText(label),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

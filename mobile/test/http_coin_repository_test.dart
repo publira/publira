@@ -11,6 +11,7 @@ import 'package:publira/coins/http_coin_repository.dart';
 import 'package:publira/models/my_purchase.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   final episodeInternalId = ConnectFixtureServer.internalIdOf(
@@ -232,6 +233,22 @@ void main() {
         locale: 'en',
       ),
       failsWith(CoinFailureKind.insufficient),
+    );
+  });
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpCoinRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+
+    await expectLater(
+      limited.balance(locale: 'en'),
+      failsRateLimited<CoinFailure>(
+        CoinFailureKind.rateLimited,
+        (failure) => failure.kind,
+      ),
     );
   });
 }

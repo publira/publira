@@ -1,3 +1,5 @@
+import 'package:publira/api/retry_after.dart';
+
 /// Why a call about the tenant's coins did not go through.
 enum CoinFailureKind {
   /// DNS, refused connection, timeout, or Connect `unavailable`.
@@ -29,7 +31,7 @@ enum CoinFailureKind {
   notSold,
 
   /// The reader asked more often than the platform allows.
-  tooManyRequests,
+  rateLimited,
 
   /// Anything else.
   unexpected,
@@ -37,11 +39,16 @@ enum CoinFailureKind {
 
 /// A failed call about the tenant's coins. [kind] is what the UI switches on;
 /// [message] is diagnostic only and must not be shown as user-facing copy.
-class CoinFailure implements Exception {
-  const CoinFailure(this.kind, {this.message = ''});
+class CoinFailure implements RetryAfterFailure {
+  const CoinFailure(this.kind, {this.message = '', this.retryAfter});
 
   final CoinFailureKind kind;
   final String message;
+
+  /// How long a [CoinFailureKind.rateLimited] refusal asked the app to wait
+  /// before asking again, or `null` when it named no wait.
+  @override
+  final Duration? retryAfter;
 
   @override
   String toString() => 'CoinFailure($kind, $message)';

@@ -1263,7 +1263,6 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
               PurchaseFailureKind.promotionCodeAlreadyRedeemed ||
               PurchaseFailureKind.promotionCodeNotApplicable ||
               PurchaseFailureKind.promotionCodeNotInApp ||
-              PurchaseFailureKind.promotionCodeRateLimited ||
               PurchaseFailureKind.serverFault ||
               PurchaseFailureKind.unexpected:
             report(messages.purchaseSubscriptionFailed);

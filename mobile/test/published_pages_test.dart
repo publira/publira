@@ -165,6 +165,19 @@ void main() {
     );
   });
 
+  testWidgets('says the session ended when the list is refused for it', (
+    tester,
+  ) async {
+    pages.listPagesFailure = const PageFailure(PageFailureKind.sessionExpired);
+    await pumpApp(tester, initialLocation: AppRoutes.accountPages);
+    await pumpUntilFound(tester, find.byKey(const ValueKey('pages-retry')));
+
+    expect(
+      find.text('Your session is no longer valid. Please sign in again.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('offers a retry when the list could not be read', (tester) async {
     pages.listPagesFailure = const PageFailure(PageFailureKind.unexpected);
     await pumpApp(tester, initialLocation: AppRoutes.accountPages);

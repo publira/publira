@@ -9,6 +9,7 @@ import 'package:publira/contact/contact_failure.dart';
 import 'package:publira/contact/http_contact_repository.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   late ConnectFixtureServer server;
@@ -113,4 +114,24 @@ void main() {
       );
     });
   }
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpContactRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+
+    await expectLater(
+      limited.submit(
+        replyToEmail: 'reader@example.com',
+        subject: '',
+        body: 'Hello.',
+      ),
+      failsRateLimited<ContactFailure>(
+        ContactFailureKind.rateLimited,
+        (failure) => failure.kind,
+      ),
+    );
+  });
 }

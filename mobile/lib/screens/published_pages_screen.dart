@@ -87,6 +87,7 @@ class _PublishedPagesScreenState extends State<PublishedPagesScreen> {
         message: switch (failure.kind) {
           PageFailureKind.network => messages.errorsRpcUnavailable,
           PageFailureKind.rateLimited => messages.errorsRpcRateLimited,
+          PageFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
           PageFailureKind.notFound ||
           PageFailureKind.unexpected => messages.pagesListLoadFailed,
         },

@@ -14,6 +14,7 @@ import 'support/fake_auth.dart';
 import 'support/fake_catalog_repository.dart';
 import 'support/fake_comment_repository.dart';
 import 'support/pump_until.dart';
+import 'support/rate_limit.dart';
 import 'support/session_refusal.dart';
 
 void main() {
@@ -508,6 +509,19 @@ void main() {
       };
     await tester.tap(find.text('Retry'));
     await pumpUntilFound(tester, find.text('A stranger read this too.'));
+  });
+
+  testWidgets('holds the retry of a rate-limited list back', (tester) async {
+    comments.listFailure = const CommentFailure(
+      CommentFailureKind.rateLimited,
+      retryAfter: rateLimitWait,
+    );
+    await pumpComments(tester);
+    final retry = find.byKey(const ValueKey('episode-comments-error-retry'));
+    await pumpUntilFound(tester, retry);
+
+    expect(find.text(rateLimitCopy), findsOneWidget);
+    await expectHeldForRateLimit(tester, retry);
   });
 
   testWidgets('a tenant that approves comments says so, and marks the wait', (

@@ -259,7 +259,7 @@ void main() {
         'You have already used this code.',
       ),
       (
-        PurchaseFailureKind.promotionCodeRateLimited,
+        PurchaseFailureKind.rateLimited,
         'Too many codes entered. Wait a moment and try again.',
       ),
       (

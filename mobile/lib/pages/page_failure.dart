@@ -5,6 +5,10 @@ enum PageFailureKind {
   /// DNS, refused connection, timeout, or Connect `unavailable`.
   network,
 
+  /// Connect `unauthenticated`: the API refused the session the read was sent
+  /// with, which a guest reads the same page without.
+  sessionExpired,
+
   /// No page is published at the slug asked for.
   notFound,
 

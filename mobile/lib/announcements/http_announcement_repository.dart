@@ -2,6 +2,7 @@ import 'package:publira/announcements/announcement_failure.dart';
 import 'package:publira/announcements/announcement_repository.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/auth.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
@@ -172,27 +173,19 @@ class HttpAnnouncementRepository implements AnnouncementRepository {
     );
   }
 
-  AnnouncementFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return AnnouncementFailure(
-        AnnouncementFailureKind.network,
-        message: error.message,
-      );
-    }
-    if (error.code == 'resource_exhausted') {
-      return AnnouncementFailure(
-        AnnouncementFailureKind.rateLimited,
-        message: error.message,
-        retryAfter: error.retryAfter,
-      );
-    }
-    return AnnouncementFailure(switch (error.code) {
-      'unauthenticated' => AnnouncementFailureKind.sessionExpired,
+  AnnouncementFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    AnnouncementFailure.new,
+    network: AnnouncementFailureKind.network,
+    rateLimited: AnnouncementFailureKind.rateLimited,
+    sessionExpired: AnnouncementFailureKind.sessionExpired,
+    unexpected: AnnouncementFailureKind.unexpected,
+    other: (error) => switch (error.code) {
       // A malformed id names no announcement either.
       'not_found' || 'invalid_argument' => AnnouncementFailureKind.notFound,
-      _ => AnnouncementFailureKind.unexpected,
-    }, message: error.message);
-  }
+      _ => null,
+    },
+  );
 
   DateTime? _readInstant(String value) =>
       DateTime.tryParse(value.trim())?.toLocal();

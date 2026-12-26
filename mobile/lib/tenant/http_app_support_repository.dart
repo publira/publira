@@ -2,6 +2,7 @@ import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/tenant.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
+import 'package:publira/links/browser_url.dart';
 import 'package:publira/purchase/purchase_repository.dart';
 import 'package:publira/tenant/app_support.dart';
 
@@ -54,7 +55,7 @@ class HttpAppSupportRepository implements AppSupportRepository {
       ConnectCallContext(tenantId: tenantId),
       pb.GetTenantRequest(tenant: pb.TenantContext(tenantId: tenantId)),
     );
-    final saved = _https(switch (store) {
+    final saved = browserUrlOf(switch (store) {
       InAppPurchaseStore.appStore => tenant.appStoreUrl,
       InAppPurchaseStore.googlePlay => tenant.googlePlayUrl,
     });
@@ -65,12 +66,5 @@ class HttpAppSupportRepository implements AppSupportRepository {
     return id.isEmpty
         ? null
         : Uri.https('play.google.com', '/store/apps/details', {'id': id});
-  }
-
-  static Uri? _https(String value) {
-    final uri = Uri.tryParse(value.trim());
-    return uri != null && uri.isScheme('https') && uri.host.isNotEmpty
-        ? uri
-        : null;
   }
 }

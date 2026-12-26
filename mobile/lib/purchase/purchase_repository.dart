@@ -432,7 +432,7 @@ abstract class PurchaseRepository {
   /// the store sells the discounted price.
   ///
   /// Throws [PurchaseFailure]; a `promotionCode` kind when the code itself is
-  /// refused, and [PurchaseFailureKind.promotionCodeRateLimited] for a reader
+  /// refused, and [PurchaseFailureKind.rateLimited] for a reader
   /// past their allowance. A refusal of one sale is on its quote instead.
   Future<List<PromotionCodeQuote>> previewPromotionCode(
     String code,

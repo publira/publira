@@ -1,3 +1,5 @@
+import 'package:publira/api/retry_after.dart';
+
 /// Why a comment read or a comment the reader submitted did not go through.
 enum CommentFailureKind {
   /// DNS, refused connection, timeout, or Connect `unavailable`. Comments are
@@ -35,11 +37,16 @@ enum CommentFailureKind {
 
 /// A failed comment call. [kind] is what the UI switches on; [message] is
 /// diagnostic only and must not be shown as user-facing copy.
-class CommentFailure implements Exception {
-  const CommentFailure(this.kind, {this.message = ''});
+class CommentFailure implements RetryAfterFailure {
+  const CommentFailure(this.kind, {this.message = '', this.retryAfter});
 
   final CommentFailureKind kind;
   final String message;
+
+  /// How long a [CommentFailureKind.rateLimited] refusal asked the app to wait
+  /// before asking again, or `null` when it named no wait.
+  @override
+  final Duration? retryAfter;
 
   @override
   String toString() => 'CommentFailure($kind, $message)';

@@ -113,7 +113,6 @@ class _BuyCoinPackButtonState extends State<BuyCoinPackButton> {
             PurchaseFailureKind.promotionCodeAlreadyRedeemed ||
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
-            PurchaseFailureKind.promotionCodeRateLimited ||
             PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           say(messages.purchaseStartFailed);

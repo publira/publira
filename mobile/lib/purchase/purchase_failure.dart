@@ -60,9 +60,6 @@ enum PurchaseFailureKind {
   /// leaves, so the app cannot charge it.
   promotionCodeNotInApp,
 
-  /// The reader has entered promotion codes too many times in a short while.
-  promotionCodeRateLimited,
-
   /// Connect `resource_exhausted`: the API, or an edge in front of it, has
   /// answered as many calls as it allows for now, and one sent again before
   /// [PurchaseFailure.retryAfter] has passed is refused the same way. A

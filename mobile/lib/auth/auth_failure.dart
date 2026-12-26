@@ -1,3 +1,5 @@
+import 'package:publira/api/retry_after.dart';
+
 /// Why a sign-in, a sign-up, a password reset, or a session check did not
 /// produce what the screen asked for.
 enum AuthFailureKind {
@@ -151,11 +153,16 @@ enum AuthFailureKind {
 
 /// A failed sign-in or session check. [kind] is what the UI switches on;
 /// [message] is diagnostic only and must not be shown as user-facing copy.
-class AuthFailure implements Exception {
-  const AuthFailure(this.kind, {this.message = ''});
+class AuthFailure implements RetryAfterFailure {
+  const AuthFailure(this.kind, {this.message = '', this.retryAfter});
 
   final AuthFailureKind kind;
   final String message;
+
+  /// How long a [AuthFailureKind.rateLimited] refusal asked the app to wait
+  /// before asking again, or `null` when it named no wait.
+  @override
+  final Duration? retryAfter;
 
   @override
   String toString() => 'AuthFailure($kind, $message)';

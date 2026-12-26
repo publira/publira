@@ -19,7 +19,19 @@ const rateLimitWait = Duration(seconds: 30);
 
 /// A client of an API that finds the tenant and answers every other call
 /// `resource_exhausted`, naming [rateLimitWait].
-ConnectClient rateLimitedClient() => ConnectClient(
+ConnectClient rateLimitedClient() => refusingClient(
+  'resource_exhausted',
+  HttpStatus.tooManyRequests,
+  headers: {'retry-after': '${rateLimitWait.inSeconds}'},
+);
+
+/// A client of an API that finds the tenant and refuses every other call with
+/// [code] under [status].
+ConnectClient refusingClient(
+  String code,
+  int status, {
+  Map<String, String> headers = const {},
+}) => ConnectClient(
   baseUrl: 'https://example.test',
   accessToken: () => 'access-token',
   httpClient: MockClient((request) async {
@@ -29,9 +41,9 @@ ConnectClient rateLimitedClient() => ConnectClient(
       );
     }
     return http.Response(
-      '{"code":"resource_exhausted","message":"too many requests"}',
-      HttpStatus.tooManyRequests,
-      headers: {'retry-after': '${rateLimitWait.inSeconds}'},
+      '{"code":"$code","message":"refused"}',
+      status,
+      headers: headers,
     );
   }),
 );

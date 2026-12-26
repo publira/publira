@@ -209,7 +209,7 @@ class _PromotionCodeFieldState extends State<PromotionCodeField> {
             : messages.purchasePromotionCodeNotApplicableEpisode,
       PurchaseFailureKind.promotionCodeNotInApp =>
         messages.purchasePromotionCodeNotInApp,
-      PurchaseFailureKind.promotionCodeRateLimited =>
+      PurchaseFailureKind.rateLimited =>
         messages.purchasePromotionCodeRateLimited,
       _ => messages.purchasePromotionCodeError,
     };

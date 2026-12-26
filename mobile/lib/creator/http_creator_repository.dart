@@ -1,6 +1,7 @@
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/creator.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/tenant.pb.dart' as pb;
@@ -285,30 +286,18 @@ class HttpCreatorRepository implements CreatorRepository {
     return DateTime(date.year, date.month, date.day);
   }
 
-  CreatorFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return CreatorFailure(CreatorFailureKind.network, message: error.message);
-    }
-    if (error.code == 'resource_exhausted') {
-      return CreatorFailure(
-        CreatorFailureKind.rateLimited,
-        message: error.message,
-        retryAfter: error.retryAfter,
-      );
-    }
-    return switch (error.code) {
-      'unauthenticated' => CreatorFailure(
-        CreatorFailureKind.sessionExpired,
-        message: error.message,
-      ),
-      // The pages turned off, sales hidden, an Author the account is not
-      // linked to, and a month that is not closed all leave nothing to show.
-      'failed_precondition' || 'not_found' || 'permission_denied' =>
-        CreatorFailure(CreatorFailureKind.unavailable, message: error.message),
-      _ => CreatorFailure(
-        CreatorFailureKind.unexpected,
-        message: error.message,
-      ),
-    };
-  }
+  CreatorFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    CreatorFailure.new,
+    network: CreatorFailureKind.network,
+    rateLimited: CreatorFailureKind.rateLimited,
+    sessionExpired: CreatorFailureKind.sessionExpired,
+    unexpected: CreatorFailureKind.unexpected,
+    // The pages turned off, sales hidden, an Author the account is not linked
+    // to, and a month that is not closed all leave nothing to show.
+    gone: CreatorFailureKind.unavailable,
+    other: (error) => error.code == 'failed_precondition'
+        ? CreatorFailureKind.unavailable
+        : null,
+  );
 }

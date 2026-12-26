@@ -248,7 +248,7 @@ void main() {
       await pumpUntilFound(tester, use);
 
       waitFree.useFailure = const WaitFreeFailure(
-        WaitFreeFailureKind.tooManyRequests,
+        WaitFreeFailureKind.rateLimited,
       );
       await tester.tap(use);
       await pumpUntilFound(

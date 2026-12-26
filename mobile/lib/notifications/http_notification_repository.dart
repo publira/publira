@@ -1,6 +1,7 @@
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/notification.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
@@ -151,25 +152,12 @@ class HttpNotificationRepository implements NotificationRepository {
     );
   }
 
-  NotificationFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return NotificationFailure(
-        NotificationFailureKind.network,
-        message: error.message,
-      );
-    }
-    if (error.code == 'resource_exhausted') {
-      return NotificationFailure(
-        NotificationFailureKind.rateLimited,
-        message: error.message,
-        retryAfter: error.retryAfter,
-      );
-    }
-    return NotificationFailure(
-      error.code == 'unauthenticated'
-          ? NotificationFailureKind.sessionExpired
-          : NotificationFailureKind.unexpected,
-      message: error.message,
-    );
-  }
+  NotificationFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    NotificationFailure.new,
+    network: NotificationFailureKind.network,
+    rateLimited: NotificationFailureKind.rateLimited,
+    sessionExpired: NotificationFailureKind.sessionExpired,
+    unexpected: NotificationFailureKind.unexpected,
+  );
 }

@@ -7,6 +7,7 @@ import 'package:publira/wait_free/http_wait_free_repository.dart';
 import 'package:publira/wait_free/wait_free_failure.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   const paidEpisodeId = ConnectFixtureServer.paidEpisodeId;
@@ -130,6 +131,22 @@ void main() {
     await expectLater(
       repository().ticketState(seriesInternalId),
       failsWith(WaitFreeFailureKind.sessionExpired),
+    );
+  });
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpWaitFreeRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+
+    await expectLater(
+      limited.useTicket('episode'),
+      failsRateLimited<WaitFreeFailure>(
+        WaitFreeFailureKind.rateLimited,
+        (failure) => failure.kind,
+      ),
     );
   });
 }

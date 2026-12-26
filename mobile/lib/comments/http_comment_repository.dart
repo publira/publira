@@ -1,6 +1,7 @@
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/comment.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/tenant.pb.dart' as pb;
@@ -223,44 +224,25 @@ class HttpCommentRepository implements CommentRepository {
     );
   }
 
-  CommentFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return CommentFailure(CommentFailureKind.network, message: error.message);
-    }
-    return switch (error.code) {
-      'unauthenticated' => CommentFailure(
-        CommentFailureKind.sessionExpired,
-        message: error.message,
-      ),
-      'resource_exhausted' => CommentFailure(
-        CommentFailureKind.rateLimited,
-        message: error.message,
-      ),
-      'already_exists' => CommentFailure(
-        CommentFailureKind.duplicate,
-        message: error.message,
-      ),
-      'invalid_argument' => CommentFailure(
-        CommentFailureKind.rejected,
-        message: error.message,
-      ),
+  CommentFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    CommentFailure.new,
+    network: CommentFailureKind.network,
+    rateLimited: CommentFailureKind.rateLimited,
+    sessionExpired: CommentFailureKind.sessionExpired,
+    unexpected: CommentFailureKind.unexpected,
+    gone: CommentFailureKind.gone,
+    other: (error) => switch (error.code) {
+      'already_exists' => CommentFailureKind.duplicate,
+      'invalid_argument' => CommentFailureKind.rejected,
       // Commenting turned off, a body the reader may not read, and their own
       // comment reported: all three are the same answer to the reader, who is
       // looking at a control the API will not act on.
-      'failed_precondition' || 'permission_denied' => CommentFailure(
-        CommentFailureKind.notAllowed,
-        message: error.message,
-      ),
-      'not_found' => CommentFailure(
-        CommentFailureKind.gone,
-        message: error.message,
-      ),
-      _ => CommentFailure(
-        CommentFailureKind.unexpected,
-        message: error.message,
-      ),
-    };
-  }
+      'failed_precondition' ||
+      'permission_denied' => CommentFailureKind.notAllowed,
+      _ => null,
+    },
+  );
 }
 
 /// One published comment, as every visitor of the episode sees it, wherever
