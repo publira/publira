@@ -37,7 +37,6 @@ import { readTenantTitleName } from "../_lib/tenant-title-name";
 import { TenantMembersManager } from "./_components/tenant-members-manager";
 import { tenantConsoleOrigin } from "./_lib/console-origin";
 import {
-  buildMemberInvitationsPath,
   buildMembersPath,
   parseMemberInvitationFilters,
 } from "./_lib/search-params";
@@ -95,7 +94,7 @@ const TenantMembersLoadError = ({ message }: { message: string }) => (
   <SectionError.Root>
     <SectionError.Heading>
       <SectionError.Title>
-        <Suspense fallback="…">
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
           <Message message="platform.tenants.members_load_failed" />
         </Suspense>
       </SectionError.Title>
@@ -157,14 +156,14 @@ const TenantMembersContent = async ({
   ]);
 
   const previousHref = invitationsResult.previousToken
-    ? buildMemberInvitationsPath(tenant.publicId, {
+    ? buildMembersPath(tenant.publicId, {
         membersToken: pageFilters.membersToken,
         token: invitationsResult.previousToken,
       })
     : undefined;
 
   const nextHref = invitationsResult.nextToken
-    ? buildMemberInvitationsPath(tenant.publicId, {
+    ? buildMembersPath(tenant.publicId, {
         membersToken: pageFilters.membersToken,
         token: invitationsResult.nextToken,
       })

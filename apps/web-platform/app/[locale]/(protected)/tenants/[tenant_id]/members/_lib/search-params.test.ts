@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildMemberInvitationsPath,
   buildMembersPath,
   parseMemberInvitationFilters,
 } from "./search-params";
@@ -42,10 +41,10 @@ describe("parseMemberInvitationFilters", () => {
   });
 });
 
-describe("buildMemberInvitationsPath", () => {
+describe("buildMembersPath", () => {
   it("keeps invitation and member tokens in the URL", () => {
     expect(
-      buildMemberInvitationsPath("tenant_seifuu", {
+      buildMembersPath("tenant_seifuu", {
         membersToken: "members/page",
         token: "next/page",
       })
@@ -56,7 +55,7 @@ describe("buildMemberInvitationsPath", () => {
 
   it("returns the members root when there is no token", () => {
     expect(
-      buildMemberInvitationsPath("tenant_seifuu", {
+      buildMembersPath("tenant_seifuu", {
         membersToken: "",
         token: "",
       })
@@ -65,23 +64,10 @@ describe("buildMemberInvitationsPath", () => {
 
   it("URL-encodes the tenant ID", () => {
     expect(
-      buildMemberInvitationsPath("tenant/with space", {
+      buildMembersPath("tenant/with space", {
         membersToken: "",
         token: "",
       })
     ).toBe("/tenants/tenant%2Fwith%20space/members");
-  });
-});
-
-describe("buildMembersPath", () => {
-  it("keeps the member list token in the URL", () => {
-    expect(
-      buildMembersPath("tenant_seifuu", {
-        membersToken: "members-next",
-        token: "invites",
-      })
-    ).toBe(
-      "/tenants/tenant_seifuu/members?token=invites&members_token=members-next"
-    );
   });
 });
