@@ -24,6 +24,7 @@ import (
 	publirasplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publirasplatformv1connect"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/signin"
+	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -55,7 +56,7 @@ func startConsolesWith(t *testing.T, env *publicDBEnv, login *loginguard.Guard, 
 	adminDB := env.PG.OpenAdminDB(t)
 	adminRecorder := auditlog.NewAsync(dbmodels.New(adminDB), adminDB, slog.Default())
 	t.Cleanup(adminRecorder.Close)
-	adminAPI, err := adminapi.NewWithAsyncRecorder(adminDB, dbmodels.New(adminDB), &testStorageProvider{}, slog.Default(), nil, nil, testutil.TokenManager(), nil, adminRecorder, nil, nil, login, mail, nil, signin.VerifierConfig{}, "")
+	adminAPI, err := adminapi.NewWithAsyncRecorder(adminDB, dbmodels.New(adminDB), &testStorageProvider{}, slog.Default(), nil, nil, testutil.TokenManager(), nil, adminRecorder, nil, nil, login, mail, nil, signin.VerifierConfig{}, "", tenantorigin.HTTPS)
 	if err != nil {
 		t.Fatalf("new admin handler: %v", err)
 	}

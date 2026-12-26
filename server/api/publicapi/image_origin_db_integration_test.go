@@ -9,7 +9,6 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -73,7 +72,8 @@ func seedImageHostCatalog(t *testing.T, env *publicDBEnv, tenant testutil.Tenant
 // A tenant with an image host is answered image URLs on it, so the storefront
 // loads them from there; a tenant without one keeps paths on its own domain.
 func TestDBImageURLsAreAbsoluteOnTheTenantsImageHost(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
+	t.Parallel()
+
 	env := newPublicDBEnv(t)
 	withHost, withoutHost := env.seedTwoTenants(t)
 	if _, err := env.PG.DB.ExecContext(context.Background(), `UPDATE tenants SET image_domain = 'images.tenant-a.example.com' WHERE id = $1`, withHost.ID); err != nil {

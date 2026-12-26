@@ -89,7 +89,7 @@ func NewSubscriptionEndedEmailHandler(cfg EmailHandlerConfig) Handler {
 			logDroppedEvent(ctx, cfg.Logger, event, subscriptionID.String(), "reader_not_found")
 			return nil
 		}
-		plansURL, err := tenantSiteURL(delivery.tenant, plansPath)
+		plansURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, plansPath)
 		if err != nil {
 			return fmt.Errorf("build plans url: %w", err)
 		}

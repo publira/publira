@@ -43,6 +43,7 @@ import (
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/storeclients"
 	"github.com/publira/publira/server/internal/tenantconn"
+	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantstatus"
 	"github.com/publira/publira/server/internal/tracing"
 	"github.com/publira/publira/server/internal/webpushsettings"
@@ -97,6 +98,8 @@ type apiServer struct {
 	// objects reads the readers' archives back out of the same bucket. A nil
 	// one refuses every download as an object store not yet configured.
 	objects storage.Opener
+	// tenantURLScheme is the scheme the tenants' origins are built on.
+	tenantURLScheme tenantorigin.Scheme
 	// now is the clock that dates the window a staff comment alert falls in,
 	// the tenant's calendar day the age rule counts a reader's age on, and the
 	// instant a free body's media token is issued at. It is time.Now outside
@@ -270,8 +273,9 @@ type API struct {
 // disposableAllowed is where the disposable-domain list may be read from
 // besides a public address. imageProcessorURL is the address of the image
 // processing service, as imageprocessor.URLFromEnv reads it; an empty one leaves
-// the icons to this process.
-func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, logger *slog.Logger, encryptor secretcrypto.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, stores storeclients.Config, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix, imageProcessorURL string) (*API, error) {
+// the icons to this process. tenantURLScheme is the scheme the tenants' hosts
+// are served on, as tenantorigin.SchemeFromEnv reads it.
+func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider, objects storage.Opener, logger *slog.Logger, encryptor secretcrypto.SecretManager, tokens *auth.TokenManager, reval *revalidate.Client, search catalogsearch.Backend, idTokens signin.VerifierConfig, payments *paymentprovider.Registry, stores storeclients.Config, login *loginguard.Guard, mail *mailguard.Guard, reads *readguard.Guard, disposableAllowed []netip.Prefix, imageProcessorURL string, tenantURLScheme tenantorigin.Scheme) (*API, error) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -298,6 +302,7 @@ func New(db, replica *sql.DB, queries Querier, storageProvider storage.Provider,
 	server.storage = storageProvider
 	server.imageProcessor = ownerimages.NewProcessor(imageProcessorURL)
 	server.objects = objects
+	server.tenantURLScheme = tenantURLScheme
 	server.reads.Replica = replica
 	return &API{server: server}, nil
 }

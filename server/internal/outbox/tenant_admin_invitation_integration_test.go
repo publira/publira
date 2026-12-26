@@ -313,9 +313,9 @@ func TestTenantAdminInvitationEmailUsesTheTenantDefaultLocale(t *testing.T) {
 
 // The invitation link uses the configured scheme and the console host.
 func TestTenantAdminInvitationEmailLinksTheDeploymentOrigin(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "http")
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 	tenant := pg.SeedTenant(t, "OUTBOXINV006", "outbox-origin.example.com:3180", "Outbox Origin Tenant")
 	encryptor := newInvitationEncryptor(t)
 	seedPlatformSMTPConfig(t, pg, encryptor)
@@ -324,6 +324,7 @@ func TestTenantAdminInvitationEmailLinksTheDeploymentOrigin(t *testing.T) {
 	renderer := &recordingInvitationRenderer{}
 	handler := outbox.NewTenantAdminInvitationHandler(outbox.EmailHandlerConfig{
 		DB: pg.DB, Encryptor: encryptor, Mailer: &recordingInvitationMailer{}, Renderer: renderer,
+		TenantURLScheme: tenantorigin.HTTP,
 	})
 	if err := handler(context.Background(), event); err != nil {
 		t.Fatalf("handler: %v", err)

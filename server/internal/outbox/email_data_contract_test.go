@@ -44,8 +44,6 @@ type emailDataContractCase struct {
 // the console takes.
 func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	t.Helper()
-	t.Setenv(tenantorigin.SchemeEnv, "https")
-
 	at := time.Date(2030, time.January, 15, 12, 0, 0, 0, time.UTC)
 	tenant := dbmodels.Tenant{Domain: "aoto.example.test", Name: "  Aoto Press  ", Timezone: "Asia/Tokyo"}
 	delivery := tenantDelivery{mailTenant: mailTenant{locale: "en", tenant: tenant, tenantName: tenantDisplayName(tenant.Name), timeZone: tenant.Timezone}}
@@ -91,7 +89,7 @@ func emailDataContractRequests(t *testing.T) map[string]emailrenderer.Request {
 	}
 
 	for _, role := range []string{"tenant_admin", "tenant_editor", "tenant_auditor"} {
-		request, err := tenantAdminInvitationRequest(delivery, dbmodels.TenantAdminInvitation{ExpiresAt: at, Role: role}, "t")
+		request, err := tenantAdminInvitationRequest(tenantorigin.HTTPS, delivery, dbmodels.TenantAdminInvitation{ExpiresAt: at, Role: role}, "t")
 		if err != nil {
 			t.Fatalf("tenantAdminInvitationRequest: %v", err)
 		}

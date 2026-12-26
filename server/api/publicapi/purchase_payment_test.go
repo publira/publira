@@ -33,7 +33,6 @@ import (
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/secretupdate"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -203,9 +202,6 @@ type publicPaymentServer struct {
 
 func newPublicPaymentServer(t *testing.T, encryptor *secretcrypto.Manager) publicPaymentServer {
 	t.Helper()
-	// The links asserted below are on the default origin, whatever the shell
-	// running the tests exports.
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	if encryptor == nil {
 		encryptor = newPublicTestEncryptor(t)
 	}

@@ -158,11 +158,13 @@ type assembledServer struct {
 // serverConfig is what the server reads from the environment before it opens
 // a pool, so a misconfiguration is refused without reaching the database.
 type serverConfig struct {
-	idTokens  signin.VerifierConfig
-	payments  *paymentprovider.Registry
-	stores    storeclients.Config
-	clientIPs *clientip.Resolver
-	tokens    *auth.TokenManager
+	// tenantURLScheme is the scheme the tenants' hosts are served on.
+	tenantURLScheme tenantorigin.Scheme
+	idTokens        signin.VerifierConfig
+	payments        *paymentprovider.Registry
+	stores          storeclients.Config
+	clientIPs       *clientip.Resolver
+	tokens          *auth.TokenManager
 	// smtpAllowed is where a tenant's SMTP server may be reached besides a
 	// public address, read where the tenant console's connection test is
 	// served.
@@ -193,10 +195,11 @@ func loadServerConfig(roles serverRoles) (serverConfig, error) {
 	// A payment's return URL and a passkey's relying party are built on the
 	// tenant's origin, so a scheme no origin can be built on is refused here
 	// rather than by the first checkout or sign-in that needs one.
-	if err := tenantorigin.CheckEnv(); err != nil {
+	tenantURLScheme, err := tenantorigin.SchemeFromEnv()
+	if err != nil {
 		return serverConfig{}, failed("failed to load config", err)
 	}
-	var cfg serverConfig
+	cfg := serverConfig{tenantURLScheme: tenantURLScheme}
 	idTokens, err := signin.VerifierConfigFromEnv()
 	if err != nil {
 		return serverConfig{}, failed("failed to load config", err)
@@ -328,7 +331,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		}, platformstorage.NewStorage)}
 		// The revalidate client is shared by the two namespaces whose writes
 		// leave a cache entry stale.
-		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, logger, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, cfg.stores, login, mail, reads, cfg.disposableAllowed, cfg.imageProcessorURL)
+		publicAPI, err := publicapi.New(pools.public, pools.publicReplica, dbmodels.New(pools.public), storageProvider, storageProvider, logger, encryptor, tokens, deps.revalidate, searcher, cfg.idTokens, cfg.payments, cfg.stores, login, mail, reads, cfg.disposableAllowed, cfg.imageProcessorURL, cfg.tenantURLScheme)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize public api handler", err)
 		}
@@ -355,7 +358,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 			Logger:  logger,
 		}, platformstorage.NewStorage)}
 		adminRecorder := auditlog.NewAsync(dbmodels.New(pools.admin), pools.admin, logger)
-		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail, cfg.disposableAllowed, cfg.idTokens, cfg.imageProcessorURL)
+		adminAPI, err := adminapi.NewWithAsyncRecorder(pools.admin, dbmodels.New(pools.admin), storageProvider, logger, encryptor, smtpTester, tokens, deps.revalidate, adminRecorder, serviceTokens.web, cfg.payments, login, mail, cfg.disposableAllowed, cfg.idTokens, cfg.imageProcessorURL, cfg.tenantURLScheme)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize admin api handler", err)
 		}
@@ -385,7 +388,7 @@ func assembleServer(deps shared, cfg serverConfig, pools serverPools) (assembled
 		if pools.admin != nil {
 			console = newImageSite(pools.admin, nil, encryptor, logger)
 		}
-		imageHandler, err := imageserver.NewHandler(storefront, console, logger, tokens, reads, cfg.imageCacheTTL, cfg.imageProcessorURL)
+		imageHandler, err := imageserver.NewHandler(storefront, console, logger, tokens, reads, cfg.imageCacheTTL, cfg.imageProcessorURL, cfg.tenantURLScheme)
 		if err != nil {
 			return assembledServer{}, failed("failed to initialize image handler", err)
 		}

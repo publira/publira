@@ -31,12 +31,6 @@ const (
 	passkeyConsoleRPID      = "admin-tenant.example.com"
 )
 
-func newPasskeyDBEnv(t *testing.T) *adminDBEnv {
-	t.Helper()
-	t.Setenv(tenantorigin.SchemeEnv, "")
-	return newAdminDBEnv(t)
-}
-
 // registerPasskey takes a signed-in account that holds no second factor yet
 // through a whole registration on the console's origin and returns the
 // authenticator now holding the credential, together with what the finish
@@ -127,7 +121,9 @@ func assertPasskeyRefused(t *testing.T, err error, what string) {
 // An account whose only second factor is a passkey gets no session for its
 // password alone, and gets one for an assertion made on the console.
 func TestAdminPasskeySettlesTheSecondFactorOfALogin(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, registered := registerPasskey(t, env, tenant, "Laptop")
 	if len(registered.RecoveryCodes) != mfa.RecoveryCodeCount {
@@ -178,7 +174,9 @@ func TestAdminPasskeySettlesTheSecondFactorOfALogin(t *testing.T) {
 }
 
 func TestAdminPasskeyVerificationRefusesAnAssertionFromTheStorefront(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, _ := registerPasskey(t, env, tenant, "")
 
@@ -195,7 +193,9 @@ func TestAdminPasskeyVerificationRefusesAnAssertionFromTheStorefront(t *testing.
 // an assertion made with it is refused, whether a browser makes it on the
 // storefront or on the console naming the storefront's host.
 func TestAdminPasskeyVerificationRefusesAStorefrontPasskeyUnderTheStorefrontDomain(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	const consoleOrigin = "https://admin.tenant.example.com"
 	if _, err := env.PG.DB.ExecContext(context.Background(),
@@ -207,7 +207,7 @@ func TestAdminPasskeyVerificationRefusesAStorefrontPasskeyUnderTheStorefrontDoma
 		t.Fatalf("passkeys bound to the console's host = %d, want 1", got)
 	}
 
-	site, err := tenantwebauthn.Site(dbmodels.Tenant{Domain: tenant.Tenant.Domain, Name: tenant.Tenant.Name}, nil)
+	site, err := tenantwebauthn.Site(tenantorigin.HTTPS, dbmodels.Tenant{Domain: tenant.Tenant.Domain, Name: tenant.Tenant.Name}, nil)
 	if err != nil {
 		t.Fatalf("Site: %v", err)
 	}
@@ -252,7 +252,9 @@ func TestAdminPasskeyVerificationRefusesAStorefrontPasskeyUnderTheStorefrontDoma
 }
 
 func TestAdminPasskeyVerificationRefusesAnUnknownCredential(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	registerPasskey(t, env, tenant, "")
 
@@ -269,7 +271,9 @@ func TestAdminPasskeyVerificationRefusesAnUnknownCredential(t *testing.T) {
 // finds nothing to verify against, and so does an assertion over a challenge
 // the server never issued.
 func TestAdminPasskeyVerificationRefusesAReusedChallenge(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, _ := registerPasskey(t, env, tenant, "")
 
@@ -292,7 +296,9 @@ func TestAdminPasskeyVerificationRefusesAReusedChallenge(t *testing.T) {
 // does for a code: a second ceremony begun under the same token verifies and
 // is still refused the session.
 func TestAdminPasskeyVerificationRefusesAReusedLoginChallenge(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, _ := registerPasskey(t, env, tenant, "")
 
@@ -310,7 +316,9 @@ func TestAdminPasskeyVerificationRefusesAReusedLoginChallenge(t *testing.T) {
 }
 
 func TestAdminPasskeyVerificationRefusesACounterThatWentBackwards(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, _ := registerPasskey(t, env, tenant, "")
 
@@ -332,7 +340,9 @@ func TestAdminPasskeyVerificationRefusesACounterThatWentBackwards(t *testing.T) 
 // A refused assertion and a refused code count toward the one lock, so a
 // guesser gains nothing by alternating between the two factors.
 func TestAdminPasskeyFailuresCountTowardTheLockCodesDo(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	secret, _ := enrollMfa(t, env, tenant)
 	authenticator, _ := addPasskey(t, env, tenant, "", codeConfirmation(mfaNextCode(t, secret)))
@@ -376,7 +386,9 @@ func TestAdminPasskeyFailuresCountTowardTheLockCodesDo(t *testing.T) {
 // login stopped at, and finishing it finishes the login with the recovery
 // codes beside the session.
 func TestAdminPasskeyRegistrationFinishesALoginStoppedAtEnrollment(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	requireTenantAdminMFA(t, env)
 	tenant := seedMfaTenant(t, env)
 
@@ -428,7 +440,9 @@ func TestAdminPasskeyRegistrationFinishesALoginStoppedAtEnrollment(t *testing.T)
 }
 
 func TestAdminPasskeyRegistrationRefusesAnotherOrigin(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
@@ -453,7 +467,9 @@ func TestAdminPasskeyRegistrationRefusesAnotherOrigin(t *testing.T) {
 // batch, and turning the authenticator off keeps the codes the passkey still
 // needs.
 func TestAdminPasskeyShareTheRecoveryCodesOfTheAccount(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, registered := registerPasskey(t, env, tenant, "")
 	codes := registered.RecoveryCodes
@@ -503,7 +519,9 @@ func TestAdminPasskeyShareTheRecoveryCodesOfTheAccount(t *testing.T) {
 }
 
 func TestAdminPasskeyListRenameAndDelete(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	laptop, first := registerPasskey(t, env, tenant, "Laptop")
 	phone, second := addPasskey(t, env, tenant, "Phone", passkeyConfirmation(t, env, tenant, laptop))
@@ -579,7 +597,9 @@ func TestAdminPasskeyListRenameAndDelete(t *testing.T) {
 }
 
 func TestAdminPasskeyDeleteRefusesTheLastFactorTheTenantRequires(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, registered := registerPasskey(t, env, tenant, "")
 	requireTenantAdminMFA(t, env)
@@ -612,7 +632,9 @@ func TestAdminPasskeyDeleteRefusesTheLastFactorTheTenantRequires(t *testing.T) {
 // requires a second factor, it is not taken off while it is the last one,
 // and the refusal spends none of the codes it was sent.
 func TestAdminMfaDisableRefusesTheLastFactorTheTenantRequires(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	secret, codes := enrollMfa(t, env, tenant)
 	requireTenantAdminMFA(t, env)
@@ -659,7 +681,9 @@ func TestAdminMfaDisableRefusesTheLastFactorTheTenantRequires(t *testing.T) {
 // A passkey is its owner's: another member of staff cannot name it, and the
 // list holds only one's own.
 func TestAdminPasskeyBelongsToItsOwner(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	_, registered := registerPasskey(t, env, tenant, "")
 	other := tenant.as(env.PG.SeedTenantAdmin(t, tenant.Tenant.ID, "TENANTUSER02", "other@example.com", "Other"))
@@ -692,7 +716,9 @@ func TestAdminPasskeyBelongsToItsOwner(t *testing.T) {
 // issues a batch of its own, rather than counting codes that are about to
 // disappear and being left with none.
 func TestAdminPasskeyRegistrationWaitsForARemovalOfTheLastFactor(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, _ := registerPasskey(t, env, tenant, "")
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
@@ -759,7 +785,9 @@ func TestAdminPasskeyRegistrationWaitsForARemovalOfTheLastFactor(t *testing.T) {
 // while one is stored: removing the last current passkey, or turning the
 // authenticator off, leaves them in place.
 func TestAdminPasskeyKeepsTheRecoveryCodesOfADormantPasskey(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, registered := registerPasskey(t, env, tenant, "")
 	secret, _ := enrollMfaConfirmed(t, env, tenant, passkeyConfirmation(t, env, tenant, authenticator))
@@ -802,7 +830,9 @@ func TestAdminPasskeyKeepsTheRecoveryCodesOfADormantPasskey(t *testing.T) {
 // ceremony that is no longer open is refused without counting toward the
 // lock, since it could never have signed anyone in.
 func TestAdminPasskeyCeremoniesRunSideBySide(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, _ := registerPasskey(t, env, tenant, "")
 
@@ -834,7 +864,9 @@ func TestAdminPasskeyCeremoniesRunSideBySide(t *testing.T) {
 
 // Calling a begin over and over keeps no more than a handful of ceremonies.
 func TestAdminPasskeyBeginBoundsTheOpenCeremonies(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	registerPasskey(t, env, tenant, "")
 
@@ -851,7 +883,9 @@ func TestAdminPasskeyBeginBoundsTheOpenCeremonies(t *testing.T) {
 // ceremonies only once no other begin of the account is between its count and
 // its insert, so it waits while one holds the account's ceremony lock.
 func TestAdminPasskeyBeginWaitsForAConcurrentBegin(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	registerPasskey(t, env, tenant, "")
 	challenge := verifyChallenge(t, env, tenant)
@@ -892,7 +926,9 @@ func TestAdminPasskeyBeginWaitsForAConcurrentBegin(t *testing.T) {
 // authenticator, so whoever holds it cannot enroll a factor of their own and
 // sign in past the owner's.
 func TestAdminMfaEnrollChallengeGoesStaleOnceAFactorIsEnrolled(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	requireTenantAdminMFA(t, env)
 	tenant := seedMfaTenant(t, env)
 
@@ -971,7 +1007,9 @@ func regenerateWithPasskey(env *adminDBEnv, tenant adminDBTenant, credential str
 // codes with an assertion made on the console, as one with an authenticator
 // does with a code from it.
 func TestAdminPasskeyRegeneratesTheRecoveryCodes(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, registered := registerPasskey(t, env, tenant, "")
 	old := registered.RecoveryCodes
@@ -1017,7 +1055,9 @@ func TestAdminPasskeyRegeneratesTheRecoveryCodes(t *testing.T) {
 // A recovery code mints no batch on a passkey-only account either, and an
 // assertion that does not verify mints none while counting toward the lock.
 func TestAdminPasskeyRegenerationRefusesARecoveryCodeAndARefusedAssertion(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, registered := registerPasskey(t, env, tenant, "")
 	unusedBatch := func(what string) {
@@ -1072,7 +1112,9 @@ func TestAdminPasskeyRegenerationRefusesARecoveryCodeAndARefusedAssertion(t *tes
 // The lock refused assertions and codes share holds for the regeneration too,
 // even for an assertion that would otherwise be accepted.
 func TestAdminPasskeyRegenerationIsHeldByTheLock(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	authenticator, _ := registerPasskey(t, env, tenant, "")
 
@@ -1098,7 +1140,9 @@ func TestAdminPasskeyRegenerationIsHeldByTheLock(t *testing.T) {
 
 // Without a passkey for the console there is nothing to confirm with.
 func TestAdminPasskeyConfirmationNeedsAPasskey(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	enrollMfa(t, env, tenant)
 

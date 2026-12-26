@@ -53,7 +53,9 @@ func assertMfaChangeNotices(t *testing.T, env *adminDBEnv, tenant adminDBTenant,
 // Every change a signed-in account makes to its second factors queues one
 // notice of it, in the order they were made.
 func TestAdminMfaChangesEachQueueOneNotice(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
 	want := []mfaflow.Change{}
@@ -105,7 +107,9 @@ func TestAdminMfaChangesEachQueueOneNotice(t *testing.T) {
 
 // A change the server refuses leaves nothing to announce.
 func TestAdminMfaRefusedChangesQueueNoNotice(t *testing.T) {
-	env := newPasskeyDBEnv(t)
+	t.Parallel()
+
+	env := newAdminDBEnv(t)
 	tenant := seedMfaTenant(t, env)
 	ctx := testutil.WithBearer(context.Background(), tenant.token())
 
@@ -201,8 +205,10 @@ func TestAdminMfaRefusedChangesQueueNoNotice(t *testing.T) {
 // the owner's own doing, so neither an authenticator nor a passkey added that
 // way queues a notice.
 func TestAdminMfaEnrollChallengeQueuesNoNotice(t *testing.T) {
+	t.Parallel()
+
 	t.Run("authenticator app", func(t *testing.T) {
-		env := newPasskeyDBEnv(t)
+		env := newAdminDBEnv(t)
 		requireTenantAdminMFA(t, env)
 		tenant := seedMfaTenant(t, env)
 
@@ -225,7 +231,7 @@ func TestAdminMfaEnrollChallengeQueuesNoNotice(t *testing.T) {
 	})
 
 	t.Run("passkey", func(t *testing.T) {
-		env := newPasskeyDBEnv(t)
+		env := newAdminDBEnv(t)
 		requireTenantAdminMFA(t, env)
 		tenant := seedMfaTenant(t, env)
 

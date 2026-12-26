@@ -8,7 +8,6 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -28,6 +27,8 @@ func signInMethodNotices(t *testing.T, env *publicDBEnv, userID, change string) 
 }
 
 func TestDBBeginPasskeyRegistrationChecksTheConfirmationItIsSent(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	begin := func(req *publirav1.BeginPasskeyRegistrationRequest) error {
@@ -66,6 +67,8 @@ func TestDBBeginPasskeyRegistrationChecksTheConfirmationItIsSent(t *testing.T) {
 }
 
 func TestDBFinishPasskeyRegistrationTellsTheAccountsAddress(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	env.register(t, env.session(t), passkeySiteOrigin, "Phone")
 	env.register(t, env.session(t), passkeySiteOrigin, "Laptop")
@@ -76,6 +79,8 @@ func TestDBFinishPasskeyRegistrationTellsTheAccountsAddress(t *testing.T) {
 }
 
 func TestDBDeletePasskeyChecksTheConfirmationItIsSent(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	authenticator, passkey := env.register(t, ctx, passkeySiteOrigin, "Phone")
@@ -122,7 +127,8 @@ func TestDBDeletePasskeyChecksTheConfirmationItIsSent(t *testing.T) {
 // A password guessed through the new confirmations is charged against the
 // allowance the other step-up checks spend, so they add no guesses of their own.
 func TestDBPasskeyConfirmationsShareTheStepUpPasswordLimit(t *testing.T) {
-	t.Setenv(tenantorigin.SchemeEnv, "")
+	t.Parallel()
+
 	env := seedPasskeyReader(t, newStepUpLimitedEnv(t, 2))
 	ctx := env.session(t)
 	_, passkey := env.register(t, ctx, passkeySiteOrigin, "Phone")
@@ -207,6 +213,8 @@ func TestDBUnlinkIdentityChecksTheConfirmationItIsSent(t *testing.T) {
 // None of the three steps is taken on the session alone, which may be one left
 // signed in on a device somebody else now holds.
 func TestDBSignInMethodStepsRefuseTheSessionAlone(t *testing.T) {
+	t.Parallel()
+
 	env := newPasskeyDBEnv(t)
 	ctx := env.session(t)
 	_, passkey := env.register(t, ctx, passkeySiteOrigin, "Phone")

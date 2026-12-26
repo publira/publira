@@ -181,7 +181,7 @@ func NewReaderEmailVerificationEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
 		}
-		verifyURL, err := tenantSiteTokenURL(delivery.tenant, "/verify", payload.Token)
+		verifyURL, err := tenantSiteTokenURL(cfg.TenantURLScheme, delivery.tenant, "/verify", payload.Token)
 		if err != nil {
 			return fmt.Errorf("build reader email verification url: %w", err)
 		}
@@ -256,7 +256,7 @@ func NewReaderEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handle
 		if err != nil {
 			return err
 		}
-		confirmURL, err := tenantSiteTokenURL(delivery.tenant, "/confirm-email", payload.Token)
+		confirmURL, err := tenantSiteTokenURL(cfg.TenantURLScheme, delivery.tenant, "/confirm-email", payload.Token)
 		if err != nil {
 			return fmt.Errorf("build reader email change confirmation url: %w", err)
 		}
@@ -395,7 +395,7 @@ func NewReaderPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
 		}
-		resetURL, err := tenantSiteTokenURL(delivery.tenant, "/confirm-password", payload.Token)
+		resetURL, err := tenantSiteTokenURL(cfg.TenantURLScheme, delivery.tenant, "/confirm-password", payload.Token)
 		if err != nil {
 			return fmt.Errorf("build reader password reset url: %w", err)
 		}
@@ -453,7 +453,7 @@ func NewReaderPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler 
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
 		}
-		resetURL, err := tenantSiteURL(delivery.tenant, "/reset-password")
+		resetURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, "/reset-password")
 		if err != nil {
 			return fmt.Errorf("build reader password reset url: %w", err)
 		}
@@ -524,7 +524,7 @@ func NewReaderSignInMethodChangedNoticeEmailHandler(cfg EmailHandlerConfig) Hand
 		if err != nil {
 			return fmt.Errorf("load reader: %w", err)
 		}
-		settingsURL, err := tenantSiteURL(delivery.tenant, securitySettingsPath)
+		settingsURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, securitySettingsPath)
 		if err != nil {
 			return fmt.Errorf("build reader security settings url: %w", err)
 		}
@@ -615,7 +615,7 @@ func NewReaderSignupAttemptNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		if !reader.EmailVerifiedAt.Valid {
 			accountState, actionPath = "unconfirmed", "/resend-verification"
 		}
-		actionURL, err := tenantSiteURL(delivery.tenant, actionPath)
+		actionURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, actionPath)
 		if err != nil {
 			return fmt.Errorf("build reader signup attempt notice url: %w", err)
 		}
@@ -749,23 +749,19 @@ func tenantDisplayName(name string) string {
 // tenantSiteURL builds a link into the tenant's own storefront. The worker runs
 // outside the request that produced the event, so the origin comes from the
 // tenant's configured domain rather than from an incoming Host header. A
-// tenant without one fails the mail for good, while a malformed deployment
-// setting is [Blocked] until an operator fixes it.
-func tenantSiteURL(tenant dbmodels.Tenant, path string) (string, error) {
-	origin, err := tenantorigin.Site(tenant)
-	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		return "", Permanent(err)
-	}
+// tenant without one fails the mail for good.
+func tenantSiteURL(scheme tenantorigin.Scheme, tenant dbmodels.Tenant, path string) (string, error) {
+	origin, err := scheme.Site(tenant)
 	if err != nil {
-		return "", Blocked(err)
+		return "", Permanent(err)
 	}
 	return origin.JoinPath(path).String(), nil
 }
 
 // tenantSiteTokenURL is the same link carrying the secret the mail exists to
 // deliver, which the database stores only as a hash.
-func tenantSiteTokenURL(tenant dbmodels.Tenant, path, token string) (string, error) {
-	base, err := tenantSiteURL(tenant, path)
+func tenantSiteTokenURL(scheme tenantorigin.Scheme, tenant dbmodels.Tenant, path, token string) (string, error) {
+	base, err := tenantSiteURL(scheme, tenant, path)
 	if err != nil {
 		return "", err
 	}

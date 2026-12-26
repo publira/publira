@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/publira/publira/server/internal/dbroles"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -28,7 +27,6 @@ type bareSetup struct {
 
 func startBareSetup(t *testing.T) *bareSetup {
 	t.Helper()
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	superuser := testutil.StartBarePostgres(t)
 	setEncryptionKeys(t)
 	passwords := map[string]string{}

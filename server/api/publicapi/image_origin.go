@@ -14,7 +14,7 @@ import (
 // from there, and nothing when it has none, which leaves them paths on the
 // tenant's domain.
 func (s *apiServer) imageOrigin(ctx context.Context, tenant dbmodels.Tenant) (protomapper.ImageOrigin, error) {
-	origin, err := tenantorigin.Images(tenant)
+	origin, err := s.tenantURLScheme.Images(tenant)
 	if errors.Is(err, tenantorigin.ErrImageDomainNotConfigured) {
 		return protomapper.HostRelative, nil
 	}

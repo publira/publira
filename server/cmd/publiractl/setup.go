@@ -168,6 +168,8 @@ type setupRun struct {
 
 	db      *sql.DB
 	secrets *secretcrypto.Manager
+	// tenantURLScheme is the scheme the summary prints the tenant's URLs on.
+	tenantURLScheme tenantorigin.Scheme
 
 	steps             strings.Builder
 	platformLocale    string
@@ -202,9 +204,11 @@ func (r *setupRun) run(ctx context.Context) error {
 	}
 	// The summary prints the tenant's URLs once every step has committed, so a
 	// run that could not build them stops here with nothing written.
-	if err := tenantorigin.CheckEnv(); err != nil {
+	scheme, err := tenantorigin.SchemeFromEnv()
+	if err != nil {
 		return err
 	}
+	r.tenantURLScheme = scheme
 	// A credential any step takes is encrypted before it is saved, so a run
 	// that could not encrypt one stops here, before an earlier step commits.
 	secrets, err := r.env.secretManager()
@@ -1101,11 +1105,11 @@ func (r *setupRun) adminPassword(ctx context.Context) (string, error) {
 func (r *setupRun) printSummary() error {
 	var b strings.Builder
 	b.WriteString(r.steps.String())
-	site, err := tenantorigin.Site(r.tenant)
+	site, err := r.tenantURLScheme.Site(r.tenant)
 	if err != nil {
 		return err
 	}
-	console, err := tenantorigin.AdminConsole(r.tenant)
+	console, err := r.tenantURLScheme.AdminConsole(r.tenant)
 	if err != nil {
 		return err
 	}

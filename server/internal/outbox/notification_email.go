@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/mailevent"
 	"github.com/publira/publira/server/internal/mailrelay"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
+	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 // EventTypeNotificationEmail mails one reader notification to each of its
@@ -131,6 +132,7 @@ func queueNotificationEmailAs(ctx context.Context, q notificationEmailQueuer, ev
 // carries: the one its button opens, the reader's notification settings, and
 // the URL that turns the mail off.
 type notificationEmailLinks struct {
+	scheme   tenantorigin.Scheme
 	tenant   dbmodels.Tenant
 	settings string
 	signer   EmailUnsubscribeSigner
@@ -149,7 +151,7 @@ func (l notificationEmailLinks) unsubscribe(row dbmodels.ListNotificationEmailRe
 	if err != nil {
 		return "", Permanent(fmt.Errorf("sign unsubscribe token: %w", err))
 	}
-	link, err := tenantSiteTokenURL(l.tenant, unsubscribePath, token)
+	link, err := tenantSiteTokenURL(l.scheme, l.tenant, unsubscribePath, token)
 	if err != nil {
 		return "", fmt.Errorf("build unsubscribe url: %w", err)
 	}
@@ -157,7 +159,7 @@ func (l notificationEmailLinks) unsubscribe(row dbmodels.ListNotificationEmailRe
 }
 
 func (l notificationEmailLinks) site(path string) (string, error) {
-	link, err := tenantSiteURL(l.tenant, path)
+	link, err := tenantSiteURL(l.scheme, l.tenant, path)
 	if err != nil {
 		return "", fmt.Errorf("build %s url: %w", path, err)
 	}
@@ -381,11 +383,11 @@ func newNotificationEmailHandler(
 		if err != nil {
 			return err
 		}
-		settingsURL, err := tenantSiteURL(delivery.tenant, notificationSettingsPath)
+		settingsURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, notificationSettingsPath)
 		if err != nil {
 			return fmt.Errorf("build notification settings url: %w", err)
 		}
-		links := notificationEmailLinks{tenant: delivery.tenant, settings: settingsURL, signer: cfg.Unsubscribe, now: time.Now()}
+		links := notificationEmailLinks{scheme: cfg.TenantURLScheme, tenant: delivery.tenant, settings: settingsURL, signer: cfg.Unsubscribe, now: time.Now()}
 		references, err := mailReferences(ctx, queries, cfg.MailEvents, tenantID, delivery.settings.Platform)
 		if err != nil {
 			return err

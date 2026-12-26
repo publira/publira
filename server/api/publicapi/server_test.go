@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/readguard"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/storeclients"
+	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -134,7 +135,7 @@ func TestNewLogsARejectedBearerSessionOnTheGivenLogger(t *testing.T) {
 	t.Parallel()
 
 	handler := &captureHandler{}
-	api, err := New(nil, nil, nil, nil, nil, slog.New(handler), nil, testutil.TokenManager(), nil, nil, signin.VerifierConfig{}, nil, storeclients.Config{}, nil, nil, readguard.NewDefault(), nil, "")
+	api, err := New(nil, nil, nil, nil, nil, slog.New(handler), nil, testutil.TokenManager(), nil, nil, signin.VerifierConfig{}, nil, storeclients.Config{}, nil, nil, readguard.NewDefault(), nil, "", tenantorigin.HTTPS)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -151,6 +152,22 @@ func TestNewLogsARejectedBearerSessionOnTheGivenLogger(t *testing.T) {
 	}
 	if len(handler.records) != 1 || handler.records[0].Message != "bearer session rejected, continuing as a guest" {
 		t.Fatalf("logged %v, want the rejected session alone", handler.records)
+	}
+}
+
+func TestNewBuildsTenantOriginsOnTheGivenScheme(t *testing.T) {
+	t.Parallel()
+
+	api, err := New(nil, nil, nil, nil, nil, nil, nil, testutil.TokenManager(), nil, nil, signin.VerifierConfig{}, nil, storeclients.Config{}, nil, nil, readguard.NewDefault(), nil, "", tenantorigin.HTTP)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	site, err := api.server.tenantURLScheme.Site(dbmodels.Tenant{Domain: "comics.localhost:3180"})
+	if err != nil {
+		t.Fatalf("Site: %v", err)
+	}
+	if site.String() != "http://comics.localhost:3180" {
+		t.Errorf("site origin = %q, want http://comics.localhost:3180", site)
 	}
 }
 

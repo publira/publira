@@ -14,7 +14,6 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/locale"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -28,9 +27,6 @@ type setupEnv struct {
 
 func startSetupEnv(t *testing.T) *setupEnv {
 	t.Helper()
-	// The links asserted below are on the default origin, whatever the shell
-	// running the tests exports.
-	t.Setenv(tenantorigin.SchemeEnv, "")
 	// The shared database is migrated already, and the database steps would
 	// run against whatever the shell running the tests exports.
 	t.Setenv("PUBLIRA_DB_URL", "")
@@ -312,12 +308,13 @@ func TestSetupRefusesS3FlagsOnACloudStorageBucket(t *testing.T) {
 
 func TestSetupRefusesAMalformedTenantURLSchemeBeforeWriting(t *testing.T) {
 	env := startSetupEnv(t)
-	t.Setenv(tenantorigin.SchemeEnv, "ftp")
-	var stderr bytes.Buffer
 	everyFlag := append(env.everyFlag(t), "--non-interactive", "--generate-admin-password")
-	code, _ := runSetup(t, pipedConsole("", &stderr), everyFlag...)
-	if code != 1 || !strings.Contains(stderr.String(), tenantorigin.SchemeEnv) {
-		t.Fatalf("exit code = %d, stderr = %q", code, stderr.String())
+	code, output := testutil.RunMain(t, testutil.Env(testutil.DeploymentSecrets(), map[string]string{
+		"PUBLIRA_PLATFORM_DB_URL":   env.pg.PlatformURL,
+		"PUBLIRA_TENANT_URL_SCHEME": "ftp",
+	}), append([]string{"setup"}, everyFlag...)...)
+	if code != 1 || !strings.Contains(output, "PUBLIRA_TENANT_URL_SCHEME") {
+		t.Fatalf("exit code = %d, output = %q", code, output)
 	}
 	if got := installState(t, env.pg); got != "0,0,0,0,0,0,0,0" {
 		t.Fatalf("state = %s, want nothing written", got)

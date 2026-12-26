@@ -102,9 +102,10 @@ type RelyingParty struct {
 	webAuthn *webauthn.WebAuthn
 }
 
-// AdminConsole is the relying party of the tenant's console.
-func AdminConsole(tenant dbmodels.Tenant) (*RelyingParty, error) {
-	console, err := tenantorigin.AdminConsole(tenant)
+// AdminConsole is the relying party of the tenant's console, on the scheme the
+// install serves its tenants on.
+func AdminConsole(scheme tenantorigin.Scheme, tenant dbmodels.Tenant) (*RelyingParty, error) {
+	console, err := scheme.AdminConsole(tenant)
 	if err != nil {
 		return nil, err
 	}
@@ -115,8 +116,8 @@ func AdminConsole(tenant dbmodels.Tenant) (*RelyingParty, error) {
 // are the SHA-256 fingerprints of the signing certificates of the tenant's
 // Android app, as tenant_config.android_sha256_cert_fingerprints keeps them,
 // and are empty where the tenant has no Android app.
-func Site(tenant dbmodels.Tenant, androidCertFingerprints []string) (*RelyingParty, error) {
-	site, err := tenantorigin.Site(tenant)
+func Site(scheme tenantorigin.Scheme, tenant dbmodels.Tenant, androidCertFingerprints []string) (*RelyingParty, error) {
+	site, err := scheme.Site(tenant)
 	if err != nil {
 		return nil, err
 	}
@@ -144,9 +145,9 @@ func AndroidAppOrigin(fingerprint string) (string, error) {
 }
 
 // SiteRPID is the RP ID the storefront's passkeys are bound to: the
-// storefront's own host.
+// storefront's own host, the same on either scheme.
 func SiteRPID(tenant dbmodels.Tenant) (string, error) {
-	site, err := tenantorigin.Site(tenant)
+	site, err := tenantorigin.HTTPS.Site(tenant)
 	if err != nil {
 		return "", err
 	}
@@ -154,9 +155,9 @@ func SiteRPID(tenant dbmodels.Tenant) (string, error) {
 }
 
 // AdminConsoleRPID is the RP ID the console's passkeys are bound to: the
-// console's own host, wherever it is served.
+// console's own host, wherever it is served and on either scheme.
 func AdminConsoleRPID(tenant dbmodels.Tenant) (string, error) {
-	console, err := tenantorigin.AdminConsole(tenant)
+	console, err := tenantorigin.HTTPS.AdminConsole(tenant)
 	if err != nil {
 		return "", err
 	}

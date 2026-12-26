@@ -169,7 +169,7 @@ func NewAdminPasswordResetEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return fmt.Errorf("load admin user: %w", err)
 		}
-		resetURL, err := tenantAdminConsoleURL(delivery.tenant, "/confirm-password", payload.Token)
+		resetURL, err := tenantAdminConsoleURL(cfg.TenantURLScheme, delivery.tenant, "/confirm-password", payload.Token)
 		if err != nil {
 			return fmt.Errorf("build admin password reset url: %w", err)
 		}
@@ -244,7 +244,7 @@ func NewAdminEmailChangeConfirmationEmailHandler(cfg EmailHandlerConfig) Handler
 		if err != nil {
 			return err
 		}
-		confirmURL, err := tenantAdminConsoleURL(delivery.tenant, "/confirm-email", payload.Token)
+		confirmURL, err := tenantAdminConsoleURL(cfg.TenantURLScheme, delivery.tenant, "/confirm-email", payload.Token)
 		if err != nil {
 			return fmt.Errorf("build admin email change confirmation url: %w", err)
 		}
@@ -385,7 +385,7 @@ func NewAdminPasswordChangedNoticeEmailHandler(cfg EmailHandlerConfig) Handler {
 		if err != nil {
 			return err
 		}
-		resetURL, err := tenantAdminConsolePageURL(delivery.tenant, "/forgot-password")
+		resetURL, err := tenantAdminConsolePageURL(cfg.TenantURLScheme, delivery.tenant, "/forgot-password")
 		if err != nil {
 			return fmt.Errorf("build admin password reset url: %w", err)
 		}

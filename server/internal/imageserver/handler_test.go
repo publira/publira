@@ -24,6 +24,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/storage"
+	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantstatus"
 )
 
@@ -382,7 +383,7 @@ func newTestServerWithSites(t *testing.T, resolver ResolverQuerier, public, admi
 			site.Objects = store
 		}
 	}
-	srv, err := NewHandler(public, admin, nil, tokens, nil, 0, "")
+	srv, err := NewHandler(public, admin, nil, tokens, nil, 0, "", tenantorigin.HTTPS)
 	if err != nil {
 		t.Fatalf("NewHandler: %v", err)
 	}
@@ -1460,7 +1461,7 @@ func TestAHostOfASiteTheServerIsNotGivenIsNotFound(t *testing.T) {
 			} else {
 				admin = site
 			}
-			srv, err := NewHandler(public, admin, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, "")
+			srv, err := NewHandler(public, admin, nil, auth.NewTokenManager([]byte(testMediaJWTSecret)), nil, 0, "", tenantorigin.HTTPS)
 			if err != nil {
 				t.Fatalf("NewHandler: %v", err)
 			}

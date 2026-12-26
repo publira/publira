@@ -114,7 +114,7 @@ func newSubscriptionPaymentEmailHandler(cfg EmailHandlerConfig, template string)
 			logDroppedEvent(ctx, cfg.Logger, event, paymentID.String(), "reader_not_found")
 			return nil
 		}
-		myPageURL, err := tenantSiteURL(delivery.tenant, myPagePath)
+		myPageURL, err := tenantSiteURL(cfg.TenantURLScheme, delivery.tenant, myPagePath)
 		if err != nil {
 			return fmt.Errorf("build my page url: %w", err)
 		}

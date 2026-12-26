@@ -20,7 +20,6 @@ import (
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretupdate"
-	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -31,15 +30,8 @@ const (
 )
 
 // storeTestPushAudience is the URL the test tenant's push subscription pushes
-// to, on the scheme the environment serves tenants on.
-func storeTestPushAudience(t *testing.T) string {
-	t.Helper()
-	site, err := tenantorigin.Site(dbmodels.Tenant{Domain: "store-tenant.example.com"})
-	if err != nil {
-		t.Fatalf("build the tenant's site origin: %v", err)
-	}
-	return site.String() + "/api/v1/webhook/payment/google-play"
-}
+// to.
+const storeTestPushAudience = "https://store-tenant.example.com/api/v1/webhook/payment/google-play"
 
 // Real-time developer notification types of a subscription.
 const (
@@ -126,7 +118,7 @@ func (e *storeSubscriptionEnv) notifyGooglePlay(t *testing.T, authorization stri
 
 func (e *storeSubscriptionEnv) pushAuthorization(t *testing.T) string {
 	t.Helper()
-	return e.playIssuer.Authorization(t, storeTestPushAudience(t), storeTestServiceAccount)
+	return e.playIssuer.Authorization(t, storeTestPushAudience, storeTestServiceAccount)
 }
 
 func playSubscriptionNotification(notificationType int, purchaseToken string) map[string]any {
@@ -429,8 +421,8 @@ func TestDBGooglePlayNotificationRefusesAPushNotMeantForTheTenant(t *testing.T) 
 	}{
 		"no token":                   {"", playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
 		"another audience":           {env.playIssuer.Authorization(t, "https://other.example.com/api/v1/webhook/payment/google-play", storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
-		"another service account":    {env.playIssuer.Authorization(t, storeTestPushAudience(t), "attacker@other-project.iam.gserviceaccount.com"), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
-		"a key Google does not hold": {googleplaytest.NewIssuer(t).Authorization(t, storeTestPushAudience(t), storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
+		"another service account":    {env.playIssuer.Authorization(t, storeTestPushAudience, "attacker@other-project.iam.gserviceaccount.com"), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
+		"a key Google does not hold": {googleplaytest.NewIssuer(t).Authorization(t, storeTestPushAudience, storeTestServiceAccount), playSubscriptionNotification(playExpired, purchaseToken), connect.CodeUnauthenticated, rpcerrors.ReasonGooglePlayNotificationInvalidPush},
 		"another app":                {env.pushAuthorization(t), otherApp, connect.CodeInvalidArgument, rpcerrors.ReasonGooglePlayNotificationOtherApp},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -46,6 +46,7 @@ import (
 	"github.com/publira/publira/server/internal/storage"
 	"github.com/publira/publira/server/internal/tenantconn"
 	"github.com/publira/publira/server/internal/tenantmembers"
+	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantstatus"
 	"github.com/publira/publira/server/internal/tracing"
 )
@@ -106,6 +107,8 @@ type adminServer struct {
 	// smtpTests are the SMTP test sends each tenant has under way in this
 	// process.
 	smtpTests inFlightSends
+	// tenantURLScheme is the scheme the tenants' origins are built on.
+	tenantURLScheme tenantorigin.Scheme
 	// acquireTenantConn binds a connection of db to one tenant for the whole
 	// of a request. It is [tenantconn.Acquire] but in the sqlmock tests,
 	// which hand over a connection of their mock instead, so a request there
@@ -353,8 +356,9 @@ func New(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *
 // besides a public address, and idTokens is where the keys of the providers
 // staff sign in with are read from. imageProcessorURL is the address of the image
 // processing service, as imageprocessor.URLFromEnv reads it; an empty one leaves
-// the renditions of an upload to this process.
-func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix, idTokens signin.VerifierConfig, imageProcessorURL string) (*API, error) {
+// the renditions of an upload to this process. tenantURLScheme is the scheme
+// the tenants' hosts are served on, as tenantorigin.SchemeFromEnv reads it.
+func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.Provider, logger *slog.Logger, encryptor secretcrypto.SecretManager, tester internalsmtp.Tester, tokens *auth.TokenManager, reval *revalidate.Client, recorder *auditlog.AsyncRecorder, serviceToken *auth.ServiceToken, payments *paymentprovider.Registry, login *loginguard.Guard, mail *mailguard.Guard, disposableAllowed []netip.Prefix, idTokens signin.VerifierConfig, imageProcessorURL string, tenantURLScheme tenantorigin.Scheme) (*API, error) {
 	api, err := newAPI(db, queries, storageProvider, logger, encryptor, tester, tokens, reval, recorder, mail)
 	if err != nil {
 		return nil, err
@@ -364,6 +368,7 @@ func NewWithAsyncRecorder(db *sql.DB, queries Querier, storageProvider storage.P
 	api.server.pageProcessor = episodeimages.NewProcessor(imageProcessorURL)
 	api.server.imageProcessor = ownerimages.NewProcessor(imageProcessorURL)
 	api.server.idTokens = signin.NewVerifier(idTokens)
+	api.server.tenantURLScheme = tenantURLScheme
 	api.server.apiKeyLimiter = ratelimit.NewFromEnv(api.server.logger)
 	if payments != nil {
 		api.server.paymentProviders = payments
