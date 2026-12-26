@@ -31,6 +31,9 @@ func TestNewAppliesSharedPolicy(t *testing.T) {
 	if srv.IdleTimeout != IdleTimeout {
 		t.Fatalf("IdleTimeout = %s, want %s", srv.IdleTimeout, IdleTimeout)
 	}
+	if edgeIdle := 120 * time.Second; srv.IdleTimeout <= edgeIdle {
+		t.Fatalf("IdleTimeout = %s, want more than the %s an edge keeps an idle connection for", srv.IdleTimeout, edgeIdle)
+	}
 	if srv.ReadTimeout != 0 {
 		t.Fatalf("ReadTimeout = %s, want 0 (unlimited; see package comment)", srv.ReadTimeout)
 	}

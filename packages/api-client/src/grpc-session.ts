@@ -7,11 +7,11 @@ import type { GrpcTransportOptions } from "@connectrpc/connect-node";
  * How long the session may sit without a call before the client closes it.
  *
  * The API closes an idle connection itself after `IdleTimeout` in
- * `server/internal/httpserver`, 120 seconds, by sending a GOAWAY. A call that
+ * `server/internal/httpserver`, 125 seconds, by sending a GOAWAY. A call that
  * starts on the session while that GOAWAY is still on the wire is one the API
- * never reads, and it fails as a refused stream. Closing the session at half
- * that leaves the client as the side that ends an idle connection, which it
- * does knowing that no call is starting on it.
+ * never reads, and it fails as a refused stream. Closing the session well
+ * before that leaves the client as the side that ends an idle connection,
+ * which it does knowing that no call is starting on it.
  */
 export const GRPC_IDLE_CONNECTION_TIMEOUT_MS = 60_000;
 
