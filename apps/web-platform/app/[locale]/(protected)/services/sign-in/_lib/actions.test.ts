@@ -4,6 +4,7 @@ import {
   ConnectError,
   ErrorInfoSchema,
 } from "@publira/api-client/errors";
+import { SECRET_UPDATE_MODE_CLEAR } from "@publira/utils/secret-update";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as LocaleModule from "#lib/locale";
@@ -73,9 +74,6 @@ const GOOGLE_CLIENT_ID = "1-a.apps.googleusercontent.com";
 const MICROSOFT_CLIENT_ID = "11111111-2222-3333-4444-555555555555";
 const DIRECTORY_ID = "66666666-7777-8888-9999-000000000000";
 
-/** `SecretUpdateMode.CLEAR`: the console stores no client secret. */
-const CLEAR = 3;
-
 const formWith = (fields: Record<string, string>): FormData => {
   const formData = new FormData();
 
@@ -111,7 +109,10 @@ describe("the sign-in client Actions", () => {
     expect(mockUpdatePlatformSignInSettings).toHaveBeenCalledWith(
       {
         expectedRevision: 4n,
-        google: { clientId: GOOGLE_CLIENT_ID, clientSecretUpdateMode: CLEAR },
+        google: {
+          clientId: GOOGLE_CLIENT_ID,
+          clientSecretUpdateMode: SECRET_UPDATE_MODE_CLEAR,
+        },
       },
       STEP_UP_OPTIONS
     );
@@ -137,7 +138,7 @@ describe("the sign-in client Actions", () => {
         expectedRevision: 0n,
         microsoft: {
           clientId: MICROSOFT_CLIENT_ID,
-          clientSecretUpdateMode: CLEAR,
+          clientSecretUpdateMode: SECRET_UPDATE_MODE_CLEAR,
           directoryId: DIRECTORY_ID,
         },
       },
@@ -176,7 +177,7 @@ describe("the sign-in client Actions", () => {
         expectedRevision: 2n,
         microsoft: {
           clientId: "",
-          clientSecretUpdateMode: CLEAR,
+          clientSecretUpdateMode: SECRET_UPDATE_MODE_CLEAR,
           directoryId: "",
         },
       },

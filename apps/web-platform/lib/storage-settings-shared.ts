@@ -1,12 +1,4 @@
 /**
- * How the stored secret access key, or the stored service account key, is
- * treated by a save or a test, matching `publira.platform.v1.SecretUpdateMode`.
- */
-export const STORAGE_SECRET_UNCHANGED = 1;
-export const STORAGE_SECRET_REPLACE = 2;
-export const STORAGE_SECRET_CLEAR = 3;
-
-/**
  * The API the bucket is reached through: an S3-compatible store, or Google
  * Cloud Storage through its own JSON API. Listed in the order the form offers
  * them.

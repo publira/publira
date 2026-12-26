@@ -30,11 +30,6 @@ import { resolveAccessToken } from "./session";
 import { platformSettingsFailureMessage } from "./settings-error";
 import { stepUpCallOptions } from "./step-up";
 
-export {
-  TEST_EMAIL_RECIPIENT_TYPE_CUSTOM,
-  TEST_EMAIL_RECIPIENT_TYPE_SELF,
-} from "./email-settings-shared";
-
 export type { PlatformSmtpSettings } from "./email-settings-shared";
 
 const settingsFields = [

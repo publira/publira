@@ -4,14 +4,14 @@ import { Button } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { RadioGroup } from "@publira/ui-components/radio-group";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { useCallback, useState } from "react";
 
 import { ClientMessage } from "#components/client-message";
-import {
-  STORAGE_SECRET_REPLACE,
-  STORAGE_SECRET_UNCHANGED,
-  gcsCredentialMode,
-} from "#lib/storage-settings-shared";
+import { gcsCredentialMode } from "#lib/storage-settings-shared";
 import type {
   GcsCredentialMode,
   PlatformStorageSettings,
@@ -151,7 +151,9 @@ export const StorageGcsCredentialFields = ({
             name="service_account_key_update_mode"
             type="hidden"
             value={String(
-              keepsStoredKey ? STORAGE_SECRET_UNCHANGED : STORAGE_SECRET_REPLACE
+              keepsStoredKey
+                ? SECRET_UPDATE_MODE_UNCHANGED
+                : SECRET_UPDATE_MODE_REPLACE
             )}
           />
         </>

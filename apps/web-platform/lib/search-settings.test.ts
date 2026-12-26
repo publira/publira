@@ -5,6 +5,10 @@ import {
   ErrorInfoSchema,
   RPC_ERROR_REASON,
 } from "@publira/api-client/errors";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -16,10 +20,6 @@ import {
   updatePlatformSearchSettings,
 } from "./search-settings";
 import type { PlatformSearchInput } from "./search-settings";
-import {
-  SEARCH_PASSWORD_REPLACE,
-  SEARCH_PASSWORD_UNCHANGED,
-} from "./search-settings-shared";
 
 // The RPCs that ask for a re-authentication carry the session alone here: the
 // step-up token beside it is read from a cookie these tests do not set.
@@ -110,7 +110,7 @@ const input: PlatformSearchInput = {
   engine: "opensearch",
   index: "publira-catalog",
   password: "",
-  passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+  passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
   url: "https://search.example.com",
   username: "publira",
 };
@@ -349,7 +349,7 @@ describe("updatePlatformSearchSettings", () => {
         index: "publira-catalog",
         localeAnalyses: [],
         password: "",
-        passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+        passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
         url: "https://search.example.com",
         username: "publira",
       },
@@ -418,7 +418,7 @@ describe("updatePlatformSearchSettings", () => {
         {
           ...input,
           password: "s3cret",
-          passwordUpdateMode: SEARCH_PASSWORD_REPLACE,
+          passwordUpdateMode: SECRET_UPDATE_MODE_REPLACE,
         },
         3n,
         "ja"
@@ -646,7 +646,7 @@ describe("testPlatformSearchConnection", () => {
       {
         engine: 2,
         password: "",
-        passwordUpdateMode: SEARCH_PASSWORD_UNCHANGED,
+        passwordUpdateMode: SECRET_UPDATE_MODE_UNCHANGED,
         url: "https://search.example.com",
         username: "publira",
       },

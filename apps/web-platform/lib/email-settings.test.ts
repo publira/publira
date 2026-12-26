@@ -12,12 +12,12 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  TEST_EMAIL_RECIPIENT_TYPE_SELF,
   getPlatformEmailSettings,
   platformEmailSettingsCacheTag,
   sendPlatformSmtpTestEmail,
   updatePlatformEmailSettings,
 } from "./email-settings";
+import { TEST_EMAIL_RECIPIENT_TYPE_SELF } from "./email-settings-shared";
 
 // The RPCs that ask for a re-authentication carry the session alone here: the
 // step-up token beside it is read from a cookie these tests do not set.

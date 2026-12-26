@@ -1,11 +1,11 @@
+import {
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+} from "@publira/utils/secret-update";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as LocaleModule from "#lib/locale";
 import type * as StepUpModule from "#lib/step-up";
-import {
-  STORAGE_SECRET_CLEAR,
-  STORAGE_SECRET_REPLACE,
-} from "#lib/storage-settings-shared";
 
 const {
   mockAssertSameOrigin,
@@ -77,7 +77,7 @@ const gcsFormData = (key: string): FormData => {
   );
   formData.set(
     "service_account_key_update_mode",
-    String(STORAGE_SECRET_REPLACE)
+    String(SECRET_UPDATE_MODE_REPLACE)
   );
 
   return formData;
@@ -93,8 +93,8 @@ const gcsInput = {
   publicBaseUrl: "",
   region: "",
   secretAccessKey: "",
-  secretAccessKeyUpdateMode: STORAGE_SECRET_CLEAR,
-  serviceAccountKeyUpdateMode: STORAGE_SECRET_REPLACE,
+  secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
+  serviceAccountKeyUpdateMode: SECRET_UPDATE_MODE_REPLACE,
 };
 
 beforeEach(() => {

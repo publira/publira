@@ -1,5 +1,10 @@
 import { parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
+import {
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { z } from "zod";
 
 import {
@@ -10,9 +15,6 @@ import {
 import { getMessagesFor } from "#lib/messages";
 import {
   SEARCH_ANALYSIS_MAX_BYTES,
-  SEARCH_PASSWORD_CLEAR,
-  SEARCH_PASSWORD_REPLACE,
-  SEARCH_PASSWORD_UNCHANGED,
   searchEngines,
 } from "#lib/search-settings-shared";
 
@@ -82,9 +84,9 @@ export const searchFormSchema = async (locale: Locale) => {
       ),
       passwordUpdateMode: z.preprocess(
         (value) =>
-          value === String(SEARCH_PASSWORD_REPLACE)
-            ? SEARCH_PASSWORD_REPLACE
-            : SEARCH_PASSWORD_UNCHANGED,
+          value === String(SECRET_UPDATE_MODE_REPLACE)
+            ? SECRET_UPDATE_MODE_REPLACE
+            : SECRET_UPDATE_MODE_UNCHANGED,
         z.number()
       ),
       revision: revisionFormSchema(t("platform.policy.revision_invalid")),
@@ -131,7 +133,7 @@ export const searchFormSchema = async (locale: Locale) => {
       }
 
       if (
-        value.passwordUpdateMode === SEARCH_PASSWORD_REPLACE &&
+        value.passwordUpdateMode === SECRET_UPDATE_MODE_REPLACE &&
         !value.password
       ) {
         ctx.addIssue({
@@ -155,7 +157,7 @@ export const searchFormSchema = async (locale: Locale) => {
           ...value,
           index: "",
           password: "",
-          passwordUpdateMode: SEARCH_PASSWORD_CLEAR,
+          passwordUpdateMode: SECRET_UPDATE_MODE_CLEAR,
           url: "",
           username: "",
         };
@@ -165,7 +167,7 @@ export const searchFormSchema = async (locale: Locale) => {
         return {
           ...value,
           password: "",
-          passwordUpdateMode: SEARCH_PASSWORD_CLEAR,
+          passwordUpdateMode: SECRET_UPDATE_MODE_CLEAR,
           username: "",
         };
       }
@@ -173,7 +175,7 @@ export const searchFormSchema = async (locale: Locale) => {
       return {
         ...value,
         password:
-          value.passwordUpdateMode === SEARCH_PASSWORD_REPLACE
+          value.passwordUpdateMode === SECRET_UPDATE_MODE_REPLACE
             ? value.password
             : "",
       };

@@ -1,4 +1,9 @@
 import type { Locale } from "@publira/i18n";
+import {
+  SECRET_UPDATE_MODE_CLEAR,
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { z } from "zod";
 
 import {
@@ -7,12 +12,7 @@ import {
   revisionFormSchema,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-import {
-  STORAGE_SECRET_CLEAR,
-  STORAGE_SECRET_REPLACE,
-  STORAGE_SECRET_UNCHANGED,
-  isStorageBackend,
-} from "#lib/storage-settings-shared";
+import { isStorageBackend } from "#lib/storage-settings-shared";
 
 /** Mirrors `storagesettings.validateBucketName`, which holds S3's own rules. */
 const BUCKET_NAME_RE = /^[a-z0-9](?:[a-z0-9.-]{1,61})[a-z0-9]$/u;
@@ -110,9 +110,9 @@ export const storageFormFields = {
 /** A stored secret is replaced only when the form says so, and kept otherwise. */
 const updateModeSchema = z.preprocess(
   (value) =>
-    value === String(STORAGE_SECRET_REPLACE)
-      ? STORAGE_SECRET_REPLACE
-      : STORAGE_SECRET_UNCHANGED,
+    value === String(SECRET_UPDATE_MODE_REPLACE)
+      ? SECRET_UPDATE_MODE_REPLACE
+      : SECRET_UPDATE_MODE_UNCHANGED,
   z.number()
 );
 
@@ -191,7 +191,7 @@ export const storageFormSchema = async (locale: Locale) => {
       if (gcs) {
         if (
           value.credentialMode === "service_account_key" &&
-          value.serviceAccountKeyUpdateMode === STORAGE_SECRET_REPLACE &&
+          value.serviceAccountKeyUpdateMode === SECRET_UPDATE_MODE_REPLACE &&
           !value.serviceAccountKeyFile
         ) {
           ctx.addIssue({
@@ -231,7 +231,7 @@ export const storageFormSchema = async (locale: Locale) => {
       }
 
       if (
-        value.secretAccessKeyUpdateMode === STORAGE_SECRET_REPLACE &&
+        value.secretAccessKeyUpdateMode === SECRET_UPDATE_MODE_REPLACE &&
         !value.secretAccessKey
       ) {
         ctx.addIssue({
@@ -247,7 +247,7 @@ export const storageFormSchema = async (locale: Locale) => {
 
         const replacesKey =
           keepsOrReplacesKey &&
-          value.serviceAccountKeyUpdateMode === STORAGE_SECRET_REPLACE;
+          value.serviceAccountKeyUpdateMode === SECRET_UPDATE_MODE_REPLACE;
 
         return {
           ...value,
@@ -256,27 +256,27 @@ export const storageFormSchema = async (locale: Locale) => {
           forcePathStyle: false,
           region: "",
           secretAccessKey: "",
-          secretAccessKeyUpdateMode: STORAGE_SECRET_CLEAR,
+          secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
           serviceAccountKeyFile: replacesKey
             ? serviceAccountKeyFile
             : undefined,
           serviceAccountKeyUpdateMode: keepsOrReplacesKey
             ? value.serviceAccountKeyUpdateMode
-            : STORAGE_SECRET_CLEAR,
+            : SECRET_UPDATE_MODE_CLEAR,
         };
       }
 
       const withoutKey = {
         ...value,
         serviceAccountKeyFile: undefined,
-        serviceAccountKeyUpdateMode: STORAGE_SECRET_CLEAR,
+        serviceAccountKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
       };
 
       return credentialMode === "access_key"
         ? {
             ...withoutKey,
             secretAccessKey:
-              value.secretAccessKeyUpdateMode === STORAGE_SECRET_REPLACE
+              value.secretAccessKeyUpdateMode === SECRET_UPDATE_MODE_REPLACE
                 ? value.secretAccessKey
                 : "",
           }
@@ -284,7 +284,7 @@ export const storageFormSchema = async (locale: Locale) => {
             ...withoutKey,
             accessKeyId: "",
             secretAccessKey: "",
-            secretAccessKeyUpdateMode: STORAGE_SECRET_CLEAR,
+            secretAccessKeyUpdateMode: SECRET_UPDATE_MODE_CLEAR,
           };
     });
 };

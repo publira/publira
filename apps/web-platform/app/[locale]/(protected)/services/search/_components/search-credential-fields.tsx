@@ -5,14 +5,14 @@ import { Button } from "@publira/ui-components/button";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { RadioGroup } from "@publira/ui-components/radio-group";
+import {
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
 import { useCallback, useState } from "react";
 
 import { ClientMessage } from "#components/client-message";
-import {
-  SEARCH_PASSWORD_REPLACE,
-  SEARCH_PASSWORD_UNCHANGED,
-  searchCredentialMode,
-} from "#lib/search-settings-shared";
+import { searchCredentialMode } from "#lib/search-settings-shared";
 import type {
   PlatformSearchSettings,
   SearchCredentialMode,
@@ -195,8 +195,8 @@ export const SearchCredentialFields = ({
             type="hidden"
             value={String(
               keepsStoredCredential
-                ? SEARCH_PASSWORD_UNCHANGED
-                : SEARCH_PASSWORD_REPLACE
+                ? SECRET_UPDATE_MODE_UNCHANGED
+                : SECRET_UPDATE_MODE_REPLACE
             )}
           />
         </>

@@ -19,6 +19,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { SECRET_UPDATE_MODE_UNCHANGED } from "@publira/utils/secret-update";
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
@@ -32,7 +33,6 @@ import { getLocale, getPlatformLocale } from "./locale";
 import type { PlatformMessageKey } from "./locale";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
-import { SEARCH_PASSWORD_UNCHANGED } from "./search-settings-shared";
 import type {
   PlatformSearchBuildState,
   PlatformSearchEngine,
@@ -597,7 +597,7 @@ export const updatePlatformSearchSettings = async (
     // server keeps the password only for the URL it was saved for, so a kept
     // password refused is one saved for another URL.
     if (
-      input.passwordUpdateMode === SEARCH_PASSWORD_UNCHANGED &&
+      input.passwordUpdateMode === SECRET_UPDATE_MODE_UNCHANGED &&
       rpcErrorHasFieldViolation(error, "password")
     ) {
       const t = await getMessagesFor(locale);

@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
 import {
+  SECRET_UPDATE_MODE_REPLACE,
+  SECRET_UPDATE_MODE_UNCHANGED,
+} from "@publira/utils/secret-update";
+import {
   act,
   cleanup,
   fireEvent,
@@ -16,10 +20,6 @@ import type { MessageProps } from "#components/message";
 import { PlatformCatalogProvider } from "#components/platform-messages-context";
 import { getMessagesFor, loadPlatformClientMessages } from "#lib/messages";
 import type { PlatformMessageAccessor } from "#lib/messages";
-import {
-  SEARCH_PASSWORD_REPLACE,
-  SEARCH_PASSWORD_UNCHANGED,
-} from "#lib/search-settings-shared";
 import type { PlatformSearchSettings } from "#lib/search-settings-shared";
 
 import { SearchSettingsForm } from "./search-settings-form";
@@ -135,7 +135,7 @@ describe("SearchSettingsForm", () => {
     expect(formData.get("engine")).toBe("opensearch");
     expect(formData.get("credential_mode")).toBe("basic");
     expect(formData.get("password_update_mode")).toBe(
-      String(SEARCH_PASSWORD_UNCHANGED)
+      String(SECRET_UPDATE_MODE_UNCHANGED)
     );
     expect(formData.get("password")).toBeNull();
   });
@@ -162,7 +162,7 @@ describe("SearchSettingsForm", () => {
     const formData = submitted(actions.updatePlatformSearchSettingsAction);
     expect(formData.get("url")).toBe("https://search.elsewhere.example");
     expect(formData.get("password_update_mode")).toBe(
-      String(SEARCH_PASSWORD_UNCHANGED)
+      String(SECRET_UPDATE_MODE_UNCHANGED)
     );
     const replace = screen.getByRole("button", { name: "Replace credentials" });
     expect(replace.parentElement?.parentElement?.contains(message)).toBe(true);
@@ -184,7 +184,7 @@ describe("SearchSettingsForm", () => {
 
     const formData = submitted(actions.updatePlatformSearchSettingsAction);
     expect(formData.get("password_update_mode")).toBe(
-      String(SEARCH_PASSWORD_REPLACE)
+      String(SECRET_UPDATE_MODE_REPLACE)
     );
     expect(formData.get("password")).toBe("n3w-s3cret");
   });
