@@ -390,7 +390,11 @@ describe("check-migration-locks", () => {
     try {
       await run(process.execPath, [script], {
         cwd: repository,
-        env: { ...process.env, BASE_REF: "main", GITHUB_ACTIONS: "" },
+        env: {
+          ...process.env,
+          PUBLIRA_MIGRATION_BASE_REF: "main",
+          GITHUB_ACTIONS: "",
+        },
       });
 
       return { code: 0, stderr: "" };

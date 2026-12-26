@@ -3,12 +3,11 @@
 # Invoked from .github/workflows/ci.yml (Detect changes / Plan jobs).
 #
 # Inputs (env):
-#   EVENT_NAME, DOCKER_MODE_INPUT
-#   FILTER_FORMAT, FILTER_CHECK, FILTER_CHECK_DOCS, FILTER_LINT_GO, FILTER_LINT_RUST, FILTER_SCAN_GO, FILTER_SCAN_DEPENDENCIES, FILTER_TEST_GO, FILTER_TEST_GO_DOCS, FILTER_TEST_RUST, FILTER_TEST_TS, FILTER_TEST_BASH, FILTER_TEST_DB_MIGRATIONS, FILTER_TEST_MOBILE, FILTER_TEST_MOBILE_E2E, FILTER_TEST_MOBILE_IOS, FILTER_TEST_E2E,
-#   FILTER_TEST_E2E_SEARCH, FILTER_TEST_RESTORE, FILTER_TEST_RESTORE_DOCS, FILTER_TEST_BOOTSTRAP, FILTER_TEST_ROUTING, FILTER_TEST_DEPLOY, FILTER_TEST_UPGRADE,
-#   FILTER_TEST_UPGRADE_DOCS, FILTER_BUILD
-#   FILTER_DOCKER_WEB, FILTER_DOCKER_SERVER, FILTER_DOCKER_PUBLIRACTL, FILTER_DOCKER_NODE, FILTER_DOCKER_IMAGE_PROCESSOR, FILTER_DOCKER_CORE
-#   GITHUB_OUTPUT (required)
+#   PUBLIRA_CI_EVENT_NAME     Event that started the workflow
+#   PUBLIRA_CI_DOCKER_MODE    `verify` (default) or `full`: the Docker targets a
+#                             manual run builds
+#   PUBLIRA_CI_FILTER_<NAME>  `true` when the path filter <name> in ci.yml matched
+#   GITHUB_OUTPUT             File the plan is appended to (required)
 set -euo pipefail
 
 if [[ -z "${GITHUB_OUTPUT:-}" ]]; then
@@ -16,8 +15,8 @@ if [[ -z "${GITHUB_OUTPUT:-}" ]]; then
   exit 1
 fi
 
-event="${EVENT_NAME:-}"
-docker_mode_input="${DOCKER_MODE_INPUT:-verify}"
+event="${PUBLIRA_CI_EVENT_NAME:-}"
+docker_mode_input="${PUBLIRA_CI_DOCKER_MODE:-verify}"
 if [[ -z "${docker_mode_input}" ]]; then
   docker_mode_input="verify"
 fi
@@ -145,29 +144,29 @@ case "${event}" in
     ;;
   *)
     # pull_request / merge_group / push: path-filter driven.
-    if flag FILTER_FORMAT; then format=true; fi
-    if flag FILTER_CHECK || flag FILTER_CHECK_DOCS; then check=true; fi
-    if flag FILTER_LINT_GO; then lint_go=true; fi
-    if flag FILTER_LINT_RUST; then lint_rust=true; fi
-    if flag FILTER_SCAN_GO; then scan_go=true; fi
-    if flag FILTER_SCAN_DEPENDENCIES; then scan_dependencies=true; fi
-    if flag FILTER_TEST_GO || flag FILTER_TEST_GO_DOCS; then test_go=true; fi
-    if flag FILTER_TEST_RUST; then test_rust=true; fi
-    if flag FILTER_TEST_TS || flag FILTER_TEST_TS_DOCS; then test_ts=true; fi
-    if flag FILTER_TEST_BASH; then test_bash=true; fi
-    if flag FILTER_TEST_DB_MIGRATIONS; then test_db_migrations=true; fi
-    if flag FILTER_TEST_MOBILE; then test_mobile=true; fi
-    if flag FILTER_TEST_MOBILE_E2E; then test_mobile_e2e=true; fi
-    if flag FILTER_TEST_MOBILE_IOS; then test_mobile_ios=true; fi
-    if flag FILTER_TEST_E2E; then test_e2e=true; fi
-    if flag FILTER_TEST_E2E_SEARCH; then test_e2e_search=true; fi
-    if flag FILTER_TEST_RESTORE || flag FILTER_TEST_RESTORE_DOCS; then test_restore=true; fi
-    if flag FILTER_TEST_BOOTSTRAP; then test_bootstrap=true; fi
-    if flag FILTER_TEST_ROUTING; then test_routing=true; fi
-    if flag FILTER_TEST_DEPLOY; then test_deploy=true; fi
-    if flag FILTER_TEST_UPGRADE || flag FILTER_TEST_UPGRADE_DOCS; then test_upgrade=true; fi
-    if flag FILTER_BUILD; then build=true; fi
-    if flag FILTER_DOCKER_CORE; then
+    if flag PUBLIRA_CI_FILTER_FORMAT; then format=true; fi
+    if flag PUBLIRA_CI_FILTER_CHECK || flag PUBLIRA_CI_FILTER_CHECK_DOCS; then check=true; fi
+    if flag PUBLIRA_CI_FILTER_LINT_GO; then lint_go=true; fi
+    if flag PUBLIRA_CI_FILTER_LINT_RUST; then lint_rust=true; fi
+    if flag PUBLIRA_CI_FILTER_SCAN_GO; then scan_go=true; fi
+    if flag PUBLIRA_CI_FILTER_SCAN_DEPENDENCIES; then scan_dependencies=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_GO || flag PUBLIRA_CI_FILTER_TEST_GO_DOCS; then test_go=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_RUST; then test_rust=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_TS || flag PUBLIRA_CI_FILTER_TEST_TS_DOCS; then test_ts=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_BASH; then test_bash=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_DB_MIGRATIONS; then test_db_migrations=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_MOBILE; then test_mobile=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_MOBILE_E2E; then test_mobile_e2e=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_MOBILE_IOS; then test_mobile_ios=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_E2E; then test_e2e=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_E2E_SEARCH; then test_e2e_search=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_RESTORE || flag PUBLIRA_CI_FILTER_TEST_RESTORE_DOCS; then test_restore=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_BOOTSTRAP; then test_bootstrap=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_ROUTING; then test_routing=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_DEPLOY; then test_deploy=true; fi
+    if flag PUBLIRA_CI_FILTER_TEST_UPGRADE || flag PUBLIRA_CI_FILTER_TEST_UPGRADE_DOCS; then test_upgrade=true; fi
+    if flag PUBLIRA_CI_FILTER_BUILD; then build=true; fi
+    if flag PUBLIRA_CI_FILTER_DOCKER_CORE; then
       matrix_items=(
         "${full_web_storefront}"
         "${full_web_admin}"
@@ -179,11 +178,11 @@ case "${event}" in
         "${image_processor_arm64}"
       )
     else
-      if flag FILTER_DOCKER_WEB; then matrix_items+=("${rep_web}"); fi
-      if flag FILTER_DOCKER_SERVER; then matrix_items+=("${rep_server}"); fi
-      if flag FILTER_DOCKER_PUBLIRACTL; then matrix_items+=("${rep_publiractl}"); fi
-      if flag FILTER_DOCKER_NODE; then matrix_items+=("${rep_node}"); fi
-      if flag FILTER_DOCKER_IMAGE_PROCESSOR; then matrix_items+=("${image_processor_amd64}" "${image_processor_arm64}"); fi
+      if flag PUBLIRA_CI_FILTER_DOCKER_WEB; then matrix_items+=("${rep_web}"); fi
+      if flag PUBLIRA_CI_FILTER_DOCKER_SERVER; then matrix_items+=("${rep_server}"); fi
+      if flag PUBLIRA_CI_FILTER_DOCKER_PUBLIRACTL; then matrix_items+=("${rep_publiractl}"); fi
+      if flag PUBLIRA_CI_FILTER_DOCKER_NODE; then matrix_items+=("${rep_node}"); fi
+      if flag PUBLIRA_CI_FILTER_DOCKER_IMAGE_PROCESSOR; then matrix_items+=("${image_processor_amd64}" "${image_processor_arm64}"); fi
     fi
     ;;
 esac

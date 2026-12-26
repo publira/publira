@@ -19,9 +19,9 @@
  * holds a single row, says why in a `-- migration-lock: <reason>` comment
  * directly above it or inside it.
  *
- * Only the migrations added since `BASE_REF` (`origin/main` when unset) are
- * read: the ones already applied are append-only and stay as they are. CI runs
- * this in `Test / DB Migrations`.
+ * Only the migrations added since `PUBLIRA_MIGRATION_BASE_REF` (`origin/main`
+ * when unset) are read: the ones already applied are append-only and stay as
+ * they are. CI runs this in `Test / DB Migrations`.
  */
 
 import { execFile } from "node:child_process";
@@ -485,7 +485,7 @@ export const findLockingStatements = (sql: string): Finding[] => {
 };
 
 const main = async () => {
-  const base = process.env.BASE_REF || "origin/main";
+  const base = process.env.PUBLIRA_MIGRATION_BASE_REF || "origin/main";
   const toplevel = await run("git", ["rev-parse", "--show-toplevel"]);
   const root = toplevel.stdout.trim();
 
@@ -495,7 +495,7 @@ const main = async () => {
     });
   } catch {
     console.error(
-      `${base} is not in this repository. Run 'git fetch origin main' first, or set BASE_REF.`
+      `${base} is not in this repository. Run 'git fetch origin main' first, or set PUBLIRA_MIGRATION_BASE_REF.`
     );
     process.exitCode = 1;
 

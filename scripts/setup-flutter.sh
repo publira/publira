@@ -10,16 +10,16 @@
 # the commit FLUTTER_COMMIT records for the tag.
 #
 # Inputs (env):
-#   FLUTTER_VERSION           Tag to check out (required)
-#   FLUTTER_COMMIT            `<tag>@<commit>`: the commit the tag names
-#                             (required)
-#   FLUTTER_ROOT              Destination directory
-#                             (default: ${RUNNER_TEMP:-${TMPDIR:-/tmp}}/flutter)
-#   PUBLIRA_FLUTTER_PRECACHE  Platforms whose engine artifacts to download too,
-#                             space-separated `flutter precache` flag names
-#                             (e.g. `android`)
-#   GITHUB_TOKEN              Authenticates the clone when set
-#   GITHUB_PATH               Appended with the SDK's bin directory when set
+#   FLUTTER_VERSION               Tag to check out (required)
+#   FLUTTER_COMMIT                `<tag>@<commit>`: the commit the tag names
+#                                 (required)
+#   FLUTTER_ROOT                  Destination directory
+#                                 (default: ${RUNNER_TEMP:-${TMPDIR:-/tmp}}/flutter)
+#   PUBLIRA_FLUTTER_PRECACHE      Platforms whose engine artifacts to download
+#                                 too, space-separated `flutter precache` flag
+#                                 names (e.g. `android`)
+#   PUBLIRA_FLUTTER_GITHUB_TOKEN  Authenticates the clone when set
+#   GITHUB_PATH                   Appended with the SDK's bin directory when set
 set -euo pipefail
 
 flutter_version="${FLUTTER_VERSION:?FLUTTER_VERSION is required}"
@@ -57,9 +57,9 @@ retry() {
 # repository's own config, where every later `git` call flutter makes would
 # read it.
 git_options=()
-if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+if [[ -n "${PUBLIRA_FLUTTER_GITHUB_TOKEN:-}" ]]; then
   # `base64 -w0` is GNU-only; macOS wraps unless the output is stripped here.
-  credential="$(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 | tr -d '\n')"
+  credential="$(printf 'x-access-token:%s' "${PUBLIRA_FLUTTER_GITHUB_TOKEN}" | base64 | tr -d '\n')"
   if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
     echo "::add-mask::${credential}"
   fi

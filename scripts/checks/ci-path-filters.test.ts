@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 import { isJsonString } from "../shared/json-value.ts";
-import type { JsonValue } from "../shared/json-value.ts";
+import type { JsonObject, JsonValue } from "../shared/json-value.ts";
 import {
   arrayAt,
   objectAt,
@@ -36,8 +36,8 @@ const patternsOf = (value: JsonValue): string[] => {
   );
 };
 
-/** The filters `Detect changes` hands to dorny/paths-filter, by name. */
-const readFilters = (): Map<string, string[]> => {
+/** The step of `Detect changes` whose id is `id`. */
+const readStep = (id: string): JsonObject => {
   const { jobs } = objectAt(
     readYaml(read(".github/workflows/ci.yml")),
     "ci.yml"
@@ -47,11 +47,19 @@ const readFilters = (): Map<string, string[]> => {
 
   const step = arrayAt(steps, "jobs.changes.steps")
     .map((entry) => objectAt(entry, "a step"))
-    .find(({ id }) => id === "filter");
+    .find((entry) => entry.id === id);
 
-  assert.ok(step, "the changes job has no step with id `filter`");
+  assert.ok(step, `the changes job has no step with id \`${id}\``);
 
-  const { filters } = objectAt(step.with, "the filter step's `with`");
+  return step;
+};
+
+/** The filters `Detect changes` hands to dorny/paths-filter, by name. */
+const readFilters = (): Map<string, string[]> => {
+  const { filters } = objectAt(
+    readStep("filter").with,
+    "the filter step's `with`"
+  );
 
   const parsed = objectAt(
     readYaml(stringAt(filters, "`filters`")),
@@ -105,6 +113,10 @@ const localImports = (entry: string): string[] => {
 
   return [...seen].toSorted();
 };
+
+/** The variable `Plan jobs` hands the output of the filter `name` in. */
+const variableOf = (name: string): string =>
+  `PUBLIRA_CI_FILTER_${name.toUpperCase()}`;
 
 describe("CI path filters", () => {
   const filters = readFilters();
@@ -162,6 +174,39 @@ describe("CI path filters", () => {
         "scripts/dev-env/compose.yaml",
       ].filter((file) => !covers(filter, file)),
       []
+    );
+  });
+
+  // The script takes a variable that is unset for a filter that did not match,
+  // so a name the two spell differently would skip its job without a failure.
+  it("hands ci-plan-jobs.sh the output of every filter under the name it reads", () => {
+    const names = [...filters.keys()].filter(
+      (name) => name !== "docs_excluded"
+    );
+
+    const env = Object.entries(
+      objectAt(readStep("plan").env, "the plan step's `env`")
+    ).filter(([name]) => name.startsWith("PUBLIRA_CI_FILTER_"));
+
+    assert.deepEqual(
+      Object.fromEntries(env),
+      Object.fromEntries(
+        names.map((name) => [
+          variableOf(name),
+          `\${{ steps.filter.outputs.${name} }}`,
+        ])
+      )
+    );
+
+    const flags = read("scripts/ci-plan-jobs.sh").matchAll(
+      /\bflag (?<variable>[A-Z]\w*)/gu
+    );
+
+    assert.deepEqual(
+      [
+        ...new Set([...flags].map((match) => match.groups?.variable)),
+      ].toSorted(),
+      names.map(variableOf).toSorted()
     );
   });
 
