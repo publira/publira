@@ -30,7 +30,7 @@ source_updated: 2026-12-25
 | `publira server`에는 그 밖에 무엇을 설정할 수 있나요? | [`publira server`의 변수](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#main-environment-variables) | 수신 주소, 각 서비스로의 연결, 신뢰하는 프록시, 로그 |
 | `publira worker`에는 그 밖에 무엇을 설정할 수 있나요? | [`publira worker`의 변수](https://github.com/publira/publira/blob/main/server/cmd/publira/README.md#main-environment-variables-1) | 데이터베이스 연결, 큐, 예약 작업의 설정 |
 | 웹 앱이나 `email-renderer`에는 그 밖에 무엇을 설정할 수 있나요? | [`web-storefront`](https://github.com/publira/publira/blob/main/apps/web-storefront/README.md), [`web-admin`](https://github.com/publira/publira/blob/main/apps/web-admin/README.md), [`web-platform`](https://github.com/publira/publira/blob/main/apps/web-platform/README.md), [`email-renderer`](https://github.com/publira/publira/blob/main/apps/email-renderer/README.md)의 README | 각각이 읽는 변수와 그 변수가 속한 기능 |
-| `image-processor`에는 그 밖에 무엇을 설정할 수 있나요? | [`image-processor` 변수](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables) | 주소, 로그, 그리고 받아들이는 작업의 상한 |
+| `image-processor`에는 그 밖에 무엇을 설정할 수 있나요? | [`image-processor` 변수](https://github.com/publira/publira/blob/main/crates/image-processor/README.md#environment-variables) | 주소, 로그, 그리고 받아들이는 작업의 상한 |
 | 트레이스와 메트릭을 켜는 변수는 무엇인가요? | [모니터링](./3-operations/11-monitoring.md) | 설정할 내용과 켰을 때 각 프로세스가 보고하는 것 |
 | 프로세스에 시크릿을 파일로 넘기려면 어떻게 하나요? | [파일로 시크릿 넘기기](./3-operations/12-security/index.md#파일로-시크릿-넘기기) | 변수의 `_FILE` 형식과 이 방식을 권하는 이유 |
 

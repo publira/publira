@@ -104,7 +104,7 @@ start_profile() {
   dev_env_start_edge "${name}"
   init_profile "${name}"
   pnpm --dir "${REPO_ROOT}" build:server
-  pnpm --dir "${REPO_ROOT}" build:image-server
+  pnpm --dir "${REPO_ROOT}" build:image-processor
 
   # Each service is started with nothing but its own line and the base
   # variables, so the two settings a profile does not hold are taken from this
@@ -147,7 +147,7 @@ start_profile() {
     "${REPO_ROOT}/server/bin/publira" server
   dev_env_start_background "${run_dir}" image-processor "${tracing[@]}" \
     PUBLIRA_IMAGE_PROCESSOR_ADDR="127.0.0.1:${PUBLIRA_IMAGE_PROCESSOR_PORT}" \
-    "${REPO_ROOT}/image-server/target/release/publira-image-processor"
+    "${REPO_ROOT}/target/release/publira-image-processor"
   # The worker also runs the periodic jobs that promote due episodes, apply
   # free window boundaries, turn over each tenant's calendar day, and rebuild
   # and purge statistics, so it carries the ticker and content stats roles'

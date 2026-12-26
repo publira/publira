@@ -11,7 +11,7 @@ This check therefore starts the repository-root **`compose.yaml` itself** — th
 ## Prerequisites
 
 - Docker with Compose v2 that supports `!override`
-- Node.js, pnpm, Go, what [building `image-server/`](../../image-server/README.md#building-and-testing) needs, `psql`, and the AWS CLI for the S3 bucket. Run `pnpm install --frozen-lockfile` from the repository root to install migrate and wait4x before starting the check.
+- Node.js, pnpm, Go, what [building the image processing service](../../crates/image-processor/README.md#building-and-testing) needs, `psql`, and the AWS CLI for the S3 bucket. Run `pnpm install --frozen-lockfile` from the repository root to install migrate and wait4x before starting the check.
 - The following ports must be free:
 
 | Use | Port | Notes |
@@ -89,7 +89,7 @@ Teardown leaves `.run/logs/dev-all.log` whenever phase 4 ran, and writes `compos
 
 Job: **Test / Bootstrap** (`.github/workflows/ci.yml`), run once on each PostgreSQL major as `Test / Bootstrap (PostgreSQL 18)` and `Test / Bootstrap (PostgreSQL 19)`
 
-- Path filter: `compose.yaml`, `db/**`, `e2e/bootstrap/**`, `apps/**`, `packages/**`, `server/**`, `image-server/**`, `package.json`, lockfiles, and related paths. Because `pnpm dev:all` starts every application and server, any of these sources can break it. `.devcontainer/**` is not among them: the check reads the root `compose.yaml`, and CI runs `pnpm run setup` / `pnpm dev:all` on the runner rather than inside the Dev Container.
+- Path filter: `compose.yaml`, `db/**`, `e2e/bootstrap/**`, `apps/**`, `packages/**`, `server/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `crates/**`, `package.json`, lockfiles, and related paths. Because `pnpm dev:all` starts every application and server, any of these sources can break it. `.devcontainer/**` is not among them: the check reads the root `compose.yaml`, and CI runs `pnpm run setup` / `pnpm dev:all` on the runner rather than inside the Dev Container.
 - It also runs nightly (`schedule`) because `compose.yaml` changes are rare in ordinary PRs.
 - Failure artifact: `bootstrap-artifacts-postgres-<major>` (`.run/logs/`).
 

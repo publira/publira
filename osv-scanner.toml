@@ -1,6 +1,6 @@
 # The advisories `Scan / Dependencies` accepts in pnpm-lock.yaml,
-# mobile/pubspec.lock, image-server/Cargo.lock, and the native releases of
-# image-server/crates/native-sys/native.env, each until a date.
+# mobile/pubspec.lock, Cargo.lock, and the native releases of
+# crates/image-native-sys/native.env, each until a date.
 # scripts/check-dependency-vulns.sh reads this file;
 # .github/workflows/README.md says when to add an entry and what to do when
 # one expires. Each entry takes these three keys and no other:

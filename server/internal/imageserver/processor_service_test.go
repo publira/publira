@@ -18,7 +18,7 @@ func TestImageProcessorDeliversWhatImageDeliveryMakes(t *testing.T) {
 		t.Run(d.Delivered, func(t *testing.T) {
 			body := deliver(t, d, url).Body.Bytes()
 			if d.Format == formatAVIF {
-				// Nothing here decodes an AVIF; the tests of image-server/ do.
+				// Nothing here decodes an AVIF; the tests of crates/image-codec do.
 				if len(body) < 12 || string(body[4:12]) != "ftypavif" {
 					t.Fatalf("%d bytes that are not an AVIF", len(body))
 				}
@@ -28,8 +28,8 @@ func TestImageProcessorDeliversWhatImageDeliveryMakes(t *testing.T) {
 			if size := got.Bounds().Size(); size != image.Pt(d.Size[0], d.Size[1]) {
 				t.Fatalf("size = %v, want %v", size, d.Size)
 			}
-			// The two resize by different arithmetic; image-server/ holds its
-			// conversions to the same bound.
+			// The two resize by different arithmetic; crates/image-codec holds
+			// its conversions to the same bound.
 			want := decodeWebP(t, readFixture(t, "delivered/"+d.Delivered))
 			if difference := meanDifference(got, want); difference > 2.5 {
 				t.Fatalf("mean difference from the fixture = %.2f, want at most 2.5", difference)

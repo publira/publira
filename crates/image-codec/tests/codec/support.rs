@@ -59,7 +59,7 @@ impl Pixels {
 
 pub fn fixture(path: &str) -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures")
+        .join("fixtures")
         .join(path);
     fs::read(&path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
 }

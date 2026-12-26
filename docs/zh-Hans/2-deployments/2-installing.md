@@ -177,7 +177,7 @@ concurrency × 1.5 GiB + (concurrency + queue depth) × 128 MiB
 
 从此，安装实例分发的图片由该服务转换和调整大小；读者尚不能打开某个章节时看到的、经过模糊处理的开头几页，也由它生成。上传的图片要存储的各种尺寸同样由它生成：工作人员上传的章节页面、封面图、横幅、徽标和图标，以及读者上传的自己的头像。浏览器和应用收到的图片格式和尺寸与之前相同。判断谁可以查看图片、谁可以上传图片，以及缓存转换后的图片，仍由`publira server`完成。图片的分发和上传从此依赖该服务：在它没有响应期间，对于缓存中没有的图片，`publira server`会按存储的原样分发，既不转换也不调整大小，也不会显示经过模糊处理的页面。上传图片会失败：原本要替换的图片保持不变，章节页面则保留失败之前已存储的部分。该服务恢复响应后，两者都会立即恢复。每种失败对应的响应见[`publira server`参考](https://github.com/publira/publira/blob/main/server/README.md#converting-through-the-image-processing-service)。
 
-它在同一端口上响应`/livez`和`/readyz`，并导出链路追踪，详见[监控](../3-operations/11-monitoring.md)。端口等其他变量见[该服务的参考](https://github.com/publira/publira/blob/main/image-server/README.md#environment-variables)。
+它在同一端口上响应`/livez`和`/readyz`，并导出链路追踪，详见[监控](../3-operations/11-monitoring.md)。端口等其他变量见[该服务的参考](https://github.com/publira/publira/blob/main/crates/image-processor/README.md#environment-variables)。
 
 ## 后续步骤
 

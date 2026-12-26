@@ -2,8 +2,8 @@
  * The findings of `osv-scanner --format json` over the lock files, held to a
  * severity and to the findings a maintainer has accepted.
  * `scripts/check-dependency-vulns.sh` runs osv-scanner over `pnpm-lock.yaml`,
- * `mobile/pubspec.lock`, `image-server/Cargo.lock`, and the native releases
- * `image-server/crates/native-sys/native.env` pins, and passes its output here;
+ * `mobile/pubspec.lock`, `Cargo.lock`, and the native releases
+ * `crates/image-native-sys/native.env` pins, and passes its output here;
  * the `Scan / Dependencies` job runs that script.
  *
  *     node scripts/vulns/dependency-vulns.ts osv-scanner.toml head.json

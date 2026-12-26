@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # The image of publira-image-processor, the image processing service in
-# image-server/: a Rust binary with its native codecs linked in. The codecs
+# crates/image-processor/: a Rust binary with its native codecs linked in. The codecs
 # are the ones `cargo test` runs on, because Cargo builds them, from the
 # releases native.env pins and the sources its crates carry; nothing here
 # installs a codec from Debian.
@@ -50,8 +50,8 @@ WORKDIR /src
 
 # Without rust-toolchain.toml, which would have rustup download the toolchain
 # it names rather than build with the one this image carries.
-COPY image-server/Cargo.toml image-server/Cargo.lock ./
-COPY image-server/crates/ ./crates/
+COPY Cargo.toml Cargo.lock ./
+COPY crates/ ./crates/
 
 RUN CARGO_PROFILE_RELEASE_STRIP=symbols \
   cargo auditable build --release --locked --package publira-image-processor
