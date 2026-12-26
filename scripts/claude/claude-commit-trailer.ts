@@ -423,7 +423,7 @@ export const denialReason = (input: JsonValue): string | undefined => {
 
   return [
     "No commit was created: this repository requires every commit Claude Code makes to disclose it with an Assisted-by trailer that names the model in use (CONTRIBUTING.md, Commits and pull requests).",
-    "The empty `attribution` settings in .claude/settings.json turn off Claude Code's own co-author trailer and footer, not this trailer.",
+    "The `attribution` settings in .claude/settings.json name the same trailer with a placeholder, which Claude Code does not fill in: write the ID itself.",
     "Run the command again with this argument on every `git commit` in it, in place of any other Claude Code trailer:",
     "",
     `  --trailer "Assisted-by: ${agent}"`,
