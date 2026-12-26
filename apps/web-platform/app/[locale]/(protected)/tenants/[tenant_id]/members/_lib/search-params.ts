@@ -1,12 +1,11 @@
 import { encodePath } from "@publira/utils";
+import type { SearchParamValue } from "@publira/utils/search-params";
 import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
-type QueryParamValue = string | string[] | undefined;
-
 interface ParseMemberPageSearchParamsInput {
-  members_token?: QueryParamValue;
-  token?: QueryParamValue;
+  members_token?: SearchParamValue;
+  token?: SearchParamValue;
 }
 
 export interface MemberPageSearchParams {
@@ -30,7 +29,7 @@ export const parseMemberInvitationFilters = (
   };
 };
 
-const membersPagePath = (
+export const buildMembersPath = (
   tenantId: string,
   { membersToken, token }: MemberPageSearchParams
 ): string => {
@@ -49,13 +48,3 @@ const membersPagePath = (
 
   return query ? `${pathname}?${query}` : pathname;
 };
-
-export const buildMemberInvitationsPath = (
-  tenantId: string,
-  params: MemberPageSearchParams
-): string => membersPagePath(tenantId, params);
-
-export const buildMembersPath = (
-  tenantId: string,
-  params: MemberPageSearchParams
-): string => membersPagePath(tenantId, params);

@@ -1,3 +1,4 @@
+import type { SearchParamValue } from "@publira/utils/search-params";
 import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
@@ -5,10 +6,8 @@ import { cursorPageHref } from "#lib/cursor-page";
 
 export const defaultNotificationsPageSize = 20;
 
-type QueryParamValue = string | string[] | undefined;
-
 interface ParseNotificationsSearchParamsInput {
-  token?: QueryParamValue;
+  token?: SearchParamValue;
 }
 
 export interface NotificationsSearchParams {

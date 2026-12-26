@@ -1,12 +1,11 @@
+import type { SearchParamValue } from "@publira/utils/search-params";
 import { searchParamCursorToken } from "@publira/utils/search-params";
 import { z } from "zod";
 
 import { cursorPageHref } from "#lib/cursor-page";
 
-type QueryParamValue = string | string[] | undefined;
-
 interface ParseOperatorsSearchParamsInput {
-  token?: QueryParamValue;
+  token?: SearchParamValue;
 }
 
 export interface OperatorsSearchParams {
