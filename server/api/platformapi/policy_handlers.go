@@ -175,12 +175,10 @@ func (s *platformServer) UpdatePlatformPolicy(
 		Policy:           platformPolicyFromProto(req.GetPolicy()),
 		ExpectedRevision: &expectedRevision,
 	}
-	// The console screens that save the policy are deployed apart from this
-	// server and may predate a field, so a request that leaves one out keeps
-	// what is stored rather than being refused or switching a requirement off.
-	// The stored value is read here and the save is held to expected_revision,
-	// so a value another operator saved since the caller's read is refused with
-	// the rest of the stale request rather than written back over.
+	// The stored value of each field the request leaves out is read here and the
+	// save is held to expected_revision, so a value another operator saved since
+	// the caller's read is refused with the rest of the stale request rather
+	// than written back over.
 	//
 	// Requiring the operator factor of an install that cannot seal an
 	// authenticator secret would stop every operator who has not enrolled at
@@ -191,7 +189,8 @@ func (s *platformServer) UpdatePlatformPolicy(
 	// be saved while it is being switched off.
 	requested := req.GetPolicy()
 	enablesOperatorMfaWithoutSecrets := requested.GetMfaRequiredForPlatformOperator() && s.encryptor == nil
-	if requested.GetWaitFreeTicketUse() == nil || requested.GetLegalPageAgreement() == nil || requested.GetIdentityLink() == nil || requested.GetIconChange() == nil || requested.GetPasskey() == nil || requested.GetSeriesRemainderCheckout() == nil || requested.GetSubscriptionCheckout() == nil || requested.GetCoinPayment() == nil || requested.GetPurchaseCheckout() == nil || requested.GetPromotionCodeAttempt() == nil || requested.GetApiKeyRequest() == nil || requested.GetContentViewPerClient() == nil || requested.GetPushDevice() == nil || requested.GetFollow() == nil || requested.GetProfileUpdate() == nil || requested.GetMarkAsRead() == nil || requested.GetReadingProgress() == nil || requested.GetCommentWithdrawal() == nil || requested.GetPaymentWebhookPerClient() == nil || requested.GetInboundEmailRepliesPerMessage() == nil || requested.GetInboundEmailRepliesPerTenant() == nil || requested.GetLoginAttemptsPerAccount() == nil || requested.GetLoginAttemptsPerSource() == nil || requested.GetCommunityLimitDefaults().GetNotificationSettings() == nil || requested.GetAnonymousReadLimits() == nil || requested.GetDataExport() == nil || requested.MfaRequiredForPlatformOperator == nil || requested.TenantCoinsAllowed == nil || enablesOperatorMfaWithoutSecrets {
+	omitted := omittedPolicyFields(requested)
+	if len(omitted) > 0 || enablesOperatorMfaWithoutSecrets {
 		stored, _, err := platformpolicy.Read(ctx, s.queriesFor(ctx))
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to read platform policy", err)
@@ -203,89 +202,8 @@ func (s *platformServer) UpdatePlatformPolicy(
 				platformpolicy.FieldPolicy+"."+platformpolicy.FieldMFARequiredForPlatformOperator,
 			)
 		}
-		if requested.GetWaitFreeTicketUse() == nil {
-			params.Policy.WaitFreeTicketUse = stored.WaitFreeTicketUse
-		}
-		if requested.GetLegalPageAgreement() == nil {
-			params.Policy.LegalPageAgreement = stored.LegalPageAgreement
-		}
-		if requested.GetIdentityLink() == nil {
-			params.Policy.IdentityLink = stored.IdentityLink
-		}
-		if requested.GetIconChange() == nil {
-			params.Policy.IconChange = stored.IconChange
-		}
-		if requested.GetPasskey() == nil {
-			params.Policy.Passkey = stored.Passkey
-		}
-		if requested.GetSeriesRemainderCheckout() == nil {
-			params.Policy.SeriesRemainderCheckout = stored.SeriesRemainderCheckout
-		}
-		if requested.GetSubscriptionCheckout() == nil {
-			params.Policy.SubscriptionCheckout = stored.SubscriptionCheckout
-		}
-		if requested.GetCoinPayment() == nil {
-			params.Policy.CoinPayment = stored.CoinPayment
-		}
-		if requested.GetPurchaseCheckout() == nil {
-			params.Policy.PurchaseCheckout = stored.PurchaseCheckout
-		}
-		if requested.GetPromotionCodeAttempt() == nil {
-			params.Policy.PromotionCodeAttempt = stored.PromotionCodeAttempt
-		}
-		if requested.GetApiKeyRequest() == nil {
-			params.Policy.APIKeyRequest = stored.APIKeyRequest
-		}
-		if requested.GetContentViewPerClient() == nil {
-			params.Policy.ContentViewPerClient = stored.ContentViewPerClient
-		}
-		if requested.GetPushDevice() == nil {
-			params.Policy.PushDevice = stored.PushDevice
-		}
-		if requested.GetFollow() == nil {
-			params.Policy.Follow = stored.Follow
-		}
-		if requested.GetProfileUpdate() == nil {
-			params.Policy.ProfileUpdate = stored.ProfileUpdate
-		}
-		if requested.GetMarkAsRead() == nil {
-			params.Policy.MarkAsRead = stored.MarkAsRead
-		}
-		if requested.GetReadingProgress() == nil {
-			params.Policy.ReadingProgress = stored.ReadingProgress
-		}
-		if requested.GetCommentWithdrawal() == nil {
-			params.Policy.CommentWithdrawal = stored.CommentWithdrawal
-		}
-		if requested.GetPaymentWebhookPerClient() == nil {
-			params.Policy.PaymentWebhookPerClient = stored.PaymentWebhookPerClient
-		}
-		if requested.GetInboundEmailRepliesPerMessage() == nil {
-			params.Policy.InboundEmailRepliesPerMessage = stored.InboundEmailRepliesPerMessage
-		}
-		if requested.GetInboundEmailRepliesPerTenant() == nil {
-			params.Policy.InboundEmailRepliesPerTenant = stored.InboundEmailRepliesPerTenant
-		}
-		if requested.GetLoginAttemptsPerAccount() == nil {
-			params.Policy.LoginAttemptsPerAccount = stored.LoginAttemptsPerAccount
-		}
-		if requested.GetLoginAttemptsPerSource() == nil {
-			params.Policy.LoginAttemptsPerSource = stored.LoginAttemptsPerSource
-		}
-		if requested.GetCommunityLimitDefaults().GetNotificationSettings() == nil {
-			params.Policy.Community.NotificationSettingsUpdate = stored.Community.NotificationSettingsUpdate
-		}
-		if requested.GetAnonymousReadLimits() == nil {
-			params.Policy.AnonymousReads = stored.AnonymousReads
-		}
-		if requested.GetDataExport() == nil {
-			params.Policy.DataExport = stored.DataExport
-		}
-		if requested.MfaRequiredForPlatformOperator == nil {
-			params.Policy.MFARequiredForPlatformOperator = stored.MFARequiredForPlatformOperator
-		}
-		if requested.TenantCoinsAllowed == nil {
-			params.Policy.TenantCoinsAllowed = stored.TenantCoinsAllowed
+		for _, field := range omitted {
+			field.keep(&params.Policy, stored)
 		}
 	}
 	if err := params.Validate(); err != nil {

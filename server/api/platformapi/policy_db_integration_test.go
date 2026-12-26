@@ -10,6 +10,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -81,6 +82,7 @@ func tightenedPolicy() platformpolicy.Policy {
 	policy.LoginAttemptsPerAccount = platformpolicy.MinuteDay{PerMinute: 4, PerDay: 20}
 	policy.LoginAttemptsPerSource = platformpolicy.HourDay{PerHour: 30, PerDay: 120}
 	policy.AnonymousReads = platformpolicy.ReadLimits{PublicAPI: 400, Search: 50, Images: 1500}
+	policy.DataExport = platformpolicy.HourDay{PerHour: 2, PerDay: 3}
 	policy.DisposableEmailDomainsURL = "https://lists.example.com/disposable.conf"
 	policy.TenantCoinsAllowed = true
 	return policy
@@ -166,670 +168,55 @@ func TestDBUpdatePlatformPolicyPersistsAndAudits(t *testing.T) {
 	}
 }
 
-// A console built before wait_free_ticket_use existed sends a policy without
-// it. The save keeps the stored limit, or the default while nothing is saved,
-// instead of refusing the whole policy.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedWaitFreeTicketUseLimit(t *testing.T) {
+// A console built before a field existed sends a policy without it. The save
+// keeps the stored value of that field alone, or the default while nothing is
+// saved, and writes the rest of what it was sent.
+func TestDBUpdatePlatformPolicyKeepsWhatARequestOmits(t *testing.T) {
 	t.Parallel()
 
 	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
+	save := func(t *testing.T, policy *publirasplatformv1.PlatformPolicy) *publirasplatformv1.PlatformPolicy {
 		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.WaitFreeTicketUse = nil
+		_, revision := getPolicy(t, client, operator)
 		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
+			Policy:           policy,
 			ExpectedRevision: revision,
 		})
 		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without wait_free_ticket_use: %v", err)
+			t.Fatalf("UpdatePlatformPolicy: %v", err)
 		}
-		return resp
+		return resp.Policy
+	}
+	defaults := platformPolicyToProto(platformpolicy.Defaults())
+	tightened := platformPolicyToProto(tightenedPolicy())
+
+	request := platformPolicyToProto(tightenedPolicy())
+	want := platformPolicyToProto(tightenedPolicy())
+	for _, field := range omittablePolicyFields {
+		clearPolicyField(t, request, field.path)
+		copyPolicyField(t, want, defaults, field.path)
+	}
+	if got := save(t, request); !proto.Equal(got, want) {
+		t.Fatalf("first save without any omittable field = %v, want %v with their defaults", got, want)
 	}
 
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.WaitFreeTicketUse = platformpolicy.Defaults().WaitFreeTicketUse
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default ticket use limit", got, want)
-	}
+	for _, field := range omittablePolicyFields {
+		t.Run(field.path, func(t *testing.T) {
+			if got := save(t, tightened); !proto.Equal(got, tightened) {
+				t.Fatalf("save with the field = %v, want %v", got, tightened)
+			}
 
-	want.WaitFreeTicketUse = platformpolicy.MinuteDay{PerMinute: 3, PerDay: 30}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with wait_free_ticket_use: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored ticket use limit", got, want)
-	}
-}
-
-// legal_page_agreement reached the policy after the console screens that save
-// it, in the same way wait_free_ticket_use did, so an omitted one keeps what is
-// stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedLegalPageAgreementLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.LegalPageAgreement = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
+			request := platformPolicyToProto(platformpolicy.Defaults())
+			clearPolicyField(t, request, field.path)
+			want := platformPolicyToProto(platformpolicy.Defaults())
+			copyPolicyField(t, want, tightened, field.path)
+			if proto.Equal(want, defaults) {
+				t.Fatal("tightenedPolicy leaves the field at its default, so keeping it cannot be told from resetting it")
+			}
+			if got := save(t, request); !proto.Equal(got, want) {
+				t.Fatalf("save without the field = %v, want %v keeping the stored value", got, want)
+			}
 		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without legal_page_agreement: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.LegalPageAgreement = platformpolicy.Defaults().LegalPageAgreement
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default agreement limit", got, want)
-	}
-
-	want.LegalPageAgreement = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 20}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with legal_page_agreement: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored agreement limit", got, want)
-	}
-}
-
-// identity_link reached the policy after the console screens that save it, in
-// the same way wait_free_ticket_use did, so an omitted one keeps what is stored
-// too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedIdentityLinkLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.IdentityLink = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without identity_link: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.IdentityLink = platformpolicy.Defaults().IdentityLink
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default link limit", got, want)
-	}
-
-	want.IdentityLink = platformpolicy.MinuteDay{PerMinute: 3, PerDay: 30}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with identity_link: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored link limit", got, want)
-	}
-}
-
-// icon_change reached the policy after the console screens that save it, in
-// the same way wait_free_ticket_use did, so an omitted one keeps what is stored
-// too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedIconChangeLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.IconChange = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without icon_change: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.IconChange = platformpolicy.Defaults().IconChange
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default icon limit", got, want)
-	}
-
-	want.IconChange = platformpolicy.MinuteDay{PerMinute: 4, PerDay: 40}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with icon_change: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored icon limit", got, want)
-	}
-}
-
-// passkey reached the policy after the console screens that save it, in
-// the same way wait_free_ticket_use did, so an omitted one keeps what is stored
-// too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedPasskeyLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.Passkey = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without passkey: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.Passkey = platformpolicy.Defaults().Passkey
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default passkey limit", got, want)
-	}
-
-	want.Passkey = platformpolicy.MinuteDay{PerMinute: 6, PerDay: 60}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with passkey: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored passkey limit", got, want)
-	}
-}
-
-// series_remainder_checkout reached the policy after the console screens that
-// save it, in the same way wait_free_ticket_use did, so an omitted one keeps
-// what is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedSeriesRemainderCheckoutLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.SeriesRemainderCheckout = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without series_remainder_checkout: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.SeriesRemainderCheckout = platformpolicy.Defaults().SeriesRemainderCheckout
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default remainder checkout limit", got, want)
-	}
-
-	want.SeriesRemainderCheckout = platformpolicy.MinuteDay{PerMinute: 6, PerDay: 60}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with series_remainder_checkout: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored remainder checkout limit", got, want)
-	}
-}
-
-// subscription_checkout reached the policy after the console screens that
-// save it, in the same way wait_free_ticket_use did, so an omitted one keeps
-// what is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedSubscriptionCheckoutLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.SubscriptionCheckout = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without subscription_checkout: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.SubscriptionCheckout = platformpolicy.Defaults().SubscriptionCheckout
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default subscription checkout limit", got, want)
-	}
-
-	want.SubscriptionCheckout = platformpolicy.MinuteDay{PerMinute: 6, PerDay: 60}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with subscription_checkout: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored subscription checkout limit", got, want)
-	}
-}
-
-// coin_payment reached the policy after the console screens that save it, in
-// the same way wait_free_ticket_use did, so an omitted one keeps what is
-// stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedCoinPaymentLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.CoinPayment = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without coin_payment: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.CoinPayment = platformpolicy.Defaults().CoinPayment
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default coin payment limit", got, want)
-	}
-
-	want.CoinPayment = platformpolicy.MinuteDay{PerMinute: 6, PerDay: 60}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with coin_payment: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored coin payment limit", got, want)
-	}
-}
-
-// anonymous_read_limits reached the policy after the console screens that
-// save it, in the same way wait_free_ticket_use did, so an omitted one keeps
-// what is stored too.
-func TestDBUpdatePlatformPolicyKeepsOmittedAnonymousReadLimits(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.AnonymousReadLimits = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without anonymous_read_limits: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.AnonymousReads = platformpolicy.Defaults().AnonymousReads
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default read limits", got, want)
-	}
-
-	want.AnonymousReads = platformpolicy.ReadLimits{PublicAPI: 2000, Search: 200, Images: 6000}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with anonymous_read_limits: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limits = %+v, want %+v keeping the stored read limits", got, want)
-	}
-}
-
-// data_export reached the policy after the console screens that save it, in
-// the same way wait_free_ticket_use did, so an omitted one keeps what is
-// stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedDataExportLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.DataExport = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without data_export: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	want.DataExport = platformpolicy.HourDay{PerHour: 2, PerDay: 3}
-	first := saveWithout(t, want, 0)
-	want.DataExport = platformpolicy.Defaults().DataExport
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default data export limit", got, want)
-	}
-
-	want.DataExport = platformpolicy.HourDay{PerHour: 2, PerDay: 3}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with data_export: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored data export limit", got, want)
-	}
-}
-
-// purchase_checkout reached the policy after the console screens that save
-// it, in the same way wait_free_ticket_use did, so an omitted one keeps what
-// is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedPurchaseCheckoutLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.PurchaseCheckout = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without purchase_checkout: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.PurchaseCheckout = platformpolicy.Defaults().PurchaseCheckout
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default purchase checkout limit", got, want)
-	}
-
-	want.PurchaseCheckout = platformpolicy.MinuteDay{PerMinute: 6, PerDay: 60}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with purchase_checkout: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored purchase checkout limit", got, want)
-	}
-}
-
-// promotion_code_attempt reached the policy after the console screens that
-// save it as well, so an omitted one keeps what is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedPromotionCodeAttemptLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.PromotionCodeAttempt = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without promotion_code_attempt: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.PromotionCodeAttempt = platformpolicy.Defaults().PromotionCodeAttempt
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default promotion code attempt limit", got, want)
-	}
-
-	want.PromotionCodeAttempt = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 10}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with promotion_code_attempt: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored promotion code attempt limit", got, want)
-	}
-}
-
-// community_limit_defaults.notification_settings reached the policy after the
-// Community page that saves it, so an omitted one keeps what is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedNotificationSettingsLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.CommunityLimitDefaults.NotificationSettings = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without notification_settings: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.Community.NotificationSettingsUpdate = platformpolicy.Defaults().Community.NotificationSettingsUpdate
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default notification settings limit", got, want)
-	}
-
-	want.Community.NotificationSettingsUpdate = platformpolicy.MinuteDay{PerMinute: 6, PerDay: 60}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with notification_settings: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored notification settings limit", got, want)
-	}
-}
-
-// The login limits reached the policy after the console screens that save it,
-// in the same way wait_free_ticket_use did, so an omitted one keeps what is
-// stored too.
-func TestDBUpdatePlatformPolicyKeepsOmittedLoginLimits(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.LoginAttemptsPerAccount = nil
-		message.LoginAttemptsPerSource = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without the login limits: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.LoginAttemptsPerAccount = platformpolicy.Defaults().LoginAttemptsPerAccount
-	want.LoginAttemptsPerSource = platformpolicy.Defaults().LoginAttemptsPerSource
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default login limits", got, want)
-	}
-
-	want.LoginAttemptsPerAccount = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 10}
-	want.LoginAttemptsPerSource = platformpolicy.HourDay{PerHour: 15, PerDay: 45}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with the login limits: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the login limits = %+v, want %+v keeping the stored ones", got, want)
-	}
-}
-
-// The operator MFA requirement reached the policy after the console screens
-// that save it, so a save that leaves it out keeps what is stored rather than
-// switching the requirement off behind the back of the operator who set it.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedOperatorMfaRequirement(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.MfaRequiredForPlatformOperator = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without the operator MFA requirement: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.MFARequiredForPlatformOperator = false
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the requirement off by default", got, want)
-	}
-
-	want.MFARequiredForPlatformOperator = true
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with the operator MFA requirement: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the requirement = %+v, want %+v keeping the stored one", got, want)
-	}
-}
-
-// The tenant coin allowance reached the policy after the console screens that
-// save it, so a save that leaves it out keeps what is stored rather than
-// stopping every tenant's coins behind the back of the operator who allowed
-// them.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedTenantCoinAllowance(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.TenantCoinsAllowed = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without the tenant coin allowance: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.TenantCoinsAllowed = false
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the allowance off by default", got, want)
-	}
-
-	want.TenantCoinsAllowed = true
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with the tenant coin allowance: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the allowance = %+v, want %+v keeping the stored one", got, want)
-	}
-
-	want.TenantCoinsAllowed = false
-	if _, err := updatePolicy(t, client, operator, want, third.Revision); err != nil {
-		t.Fatalf("UpdatePlatformPolicy withdrawing the tenant coin allowance: %v", err)
-	}
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy after withdrawing the allowance = %+v, want %+v", got, want)
 	}
 }
 
@@ -868,101 +255,57 @@ func rewritePolicyRowWithout(t *testing.T, pg *testutil.PostgresEnv, omitted ...
 	}
 }
 
-// The previous release's insert does not name tenant_coins_allowed, so a row
-// it writes while this release's schema is in place reads the allowance as
-// off.
-func TestDBPlatformPolicyRowWrittenWithoutTheTenantCoinAllowanceReadsItOff(t *testing.T) {
+// The previous release's insert does not name the columns this release added,
+// so a row it writes while this release's schema is in place reads the
+// built-in values of theirs.
+func TestDBPlatformPolicyRowWrittenWithoutAColumnReadsTheDefault(t *testing.T) {
 	t.Parallel()
 
 	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
+	defaults := platformPolicyToProto(platformpolicy.Defaults())
 
-	rewritePolicyRowWithout(t, pg, "tenant_coins_allowed")
+	for _, tc := range []struct {
+		path    string
+		columns []string
+	}{
+		{"subscription_checkout", []string{"subscription_checkout_limit_per_minute", "subscription_checkout_limit_per_day"}},
+		{"tenant_coins_allowed", []string{"tenant_coins_allowed"}},
+		{"coin_payment", []string{"coin_payment_limit_per_minute", "coin_payment_limit_per_day"}},
+		{"purchase_checkout", []string{"purchase_checkout_limit_per_minute", "purchase_checkout_limit_per_day"}},
+		{"anonymous_read_limits", []string{
+			"anonymous_read_public_api_limit_per_10_seconds",
+			"anonymous_read_search_limit_per_10_seconds",
+			"anonymous_read_images_limit_per_10_seconds",
+		}},
+		{"data_export", []string{"data_export_limit_per_hour", "data_export_limit_per_day"}},
+		{"promotion_code_attempt", []string{"promotion_code_attempt_limit_per_minute", "promotion_code_attempt_limit_per_day"}},
+		{"api_key_request", []string{"api_key_request_limit_per_minute", "api_key_request_limit_per_day"}},
+		{"content_view_per_client", []string{"content_view_limit_per_client_per_minute", "content_view_limit_per_client_per_day"}},
+		{"push_device", []string{"push_device_limit_per_minute", "push_device_limit_per_day"}},
+		{"payment_webhook_per_client", []string{"payment_webhook_limit_per_client_per_minute", "payment_webhook_limit_per_client_per_day"}},
+		{"inbound_email_replies_per_message", []string{"inbound_email_reply_limit_per_message_per_hour", "inbound_email_reply_limit_per_message_per_day"}},
+		{"inbound_email_replies_per_tenant", []string{"inbound_email_reply_limit_per_tenant_per_hour", "inbound_email_reply_limit_per_tenant_per_day"}},
+		{"follow", []string{"follow_limit_per_minute", "follow_limit_per_day"}},
+		{"profile_update", []string{"profile_update_limit_per_minute", "profile_update_limit_per_day"}},
+		{"mark_as_read", []string{"mark_as_read_limit_per_minute", "mark_as_read_limit_per_day"}},
+		{"reading_progress", []string{"reading_progress_limit_per_minute", "reading_progress_limit_per_day"}},
+		{"comment_withdrawal", []string{"comment_withdrawal_limit_per_minute", "comment_withdrawal_limit_per_day"}},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			_, revision := getPolicy(t, client, operator)
+			if _, err := updatePolicy(t, client, operator, tightenedPolicy(), revision); err != nil {
+				t.Fatalf("UpdatePlatformPolicy: %v", err)
+			}
 
-	want := tightenedPolicy()
-	want.TenantCoinsAllowed = false
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the allowance off", got, want)
-	}
-}
+			rewritePolicyRowWithout(t, pg, tc.columns...)
 
-// The previous release's insert does not name the subscription checkout
-// limits either, so a row it writes while this release's schema is in place
-// reads the built-in ones.
-func TestDBPlatformPolicyRowWrittenWithoutTheSubscriptionCheckoutLimitReadsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg, "subscription_checkout_limit_per_minute", "subscription_checkout_limit_per_day")
-
-	want := tightenedPolicy()
-	want.SubscriptionCheckout = platformpolicy.Defaults().SubscriptionCheckout
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default subscription checkout limit", got, want)
-	}
-}
-
-// Nor does it name the purchase checkout limits.
-func TestDBPlatformPolicyRowWrittenWithoutThePurchaseCheckoutLimitReadsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg, "purchase_checkout_limit_per_minute", "purchase_checkout_limit_per_day")
-
-	want := tightenedPolicy()
-	want.PurchaseCheckout = platformpolicy.Defaults().PurchaseCheckout
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default purchase checkout limit", got, want)
-	}
-}
-
-// Nor does it name the promotion code attempt limits.
-func TestDBPlatformPolicyRowWrittenWithoutThePromotionCodeAttemptLimitReadsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg, "promotion_code_attempt_limit_per_minute", "promotion_code_attempt_limit_per_day")
-
-	want := tightenedPolicy()
-	want.PromotionCodeAttempt = platformpolicy.Defaults().PromotionCodeAttempt
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default promotion code attempt limit", got, want)
-	}
-}
-
-// Nor does it name the anonymous read limits.
-func TestDBPlatformPolicyRowWrittenWithoutTheAnonymousReadLimitsReadsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg,
-		"anonymous_read_public_api_limit_per_10_seconds",
-		"anonymous_read_search_limit_per_10_seconds",
-		"anonymous_read_images_limit_per_10_seconds",
-	)
-
-	want := tightenedPolicy()
-	want.AnonymousReads = platformpolicy.Defaults().AnonymousReads
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default read limits", got, want)
+			want := platformPolicyToProto(tightenedPolicy())
+			copyPolicyField(t, want, defaults, tc.path)
+			policy, _ := getPolicy(t, client, operator)
+			if got := platformPolicyToProto(policy); !proto.Equal(got, want) {
+				t.Fatalf("policy = %v, want %v with the default", got, want)
+			}
+		})
 	}
 }
 
@@ -1313,389 +656,5 @@ func TestDBUpdatePlatformPolicyDropsTheCoinPricesOfTenantsWithCoins(t *testing.T
 	}
 	if got := drops(withCoins.ID.String()); got != 2 {
 		t.Fatalf("drops after forbidding coins = %d, want 2", got)
-	}
-}
-
-// api_key_request reached the policy after the console screens that
-// save it as well, so an omitted one keeps what is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedAPIKeyRequestLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.ApiKeyRequest = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without api_key_request: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.APIKeyRequest = platformpolicy.Defaults().APIKeyRequest
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default API key request limit", got, want)
-	}
-
-	want.APIKeyRequest = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 10}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with api_key_request: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored API key request limit", got, want)
-	}
-}
-
-// Nor does it name the API key request limits.
-func TestDBPlatformPolicyRowWrittenWithoutTheAPIKeyRequestLimitReadsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg, "api_key_request_limit_per_minute", "api_key_request_limit_per_day")
-
-	want := tightenedPolicy()
-	want.APIKeyRequest = platformpolicy.Defaults().APIKeyRequest
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default API key request limit", got, want)
-	}
-}
-
-// content_view_per_client reached the policy after the console screens that
-// save it as well, so an omitted one keeps what is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedContentViewLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.ContentViewPerClient = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without content_view_per_client: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.ContentViewPerClient = platformpolicy.Defaults().ContentViewPerClient
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default content view limit", got, want)
-	}
-
-	want.ContentViewPerClient = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 10}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with content_view_per_client: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored content view limit", got, want)
-	}
-}
-
-// The previous release's insert does not name the content view limits either.
-func TestDBPlatformPolicyRowWrittenWithoutTheContentViewLimitReadsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg, "content_view_limit_per_client_per_minute", "content_view_limit_per_client_per_day")
-
-	want := tightenedPolicy()
-	want.ContentViewPerClient = platformpolicy.Defaults().ContentViewPerClient
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default content view limit", got, want)
-	}
-}
-
-// push_device reached the policy after the console screens that save it as
-// well, so an omitted one keeps what is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedPushDeviceLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.PushDevice = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without push_device: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.PushDevice = platformpolicy.Defaults().PushDevice
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default push device limit", got, want)
-	}
-
-	want.PushDevice = platformpolicy.MinuteDay{PerMinute: 2, PerDay: 10}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with push_device: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored push device limit", got, want)
-	}
-}
-
-// The previous release's insert does not name the push device limits either.
-func TestDBPlatformPolicyRowWrittenWithoutThePushDeviceLimitReadsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg, "push_device_limit_per_minute", "push_device_limit_per_day")
-
-	want := tightenedPolicy()
-	want.PushDevice = platformpolicy.Defaults().PushDevice
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default push device limit", got, want)
-	}
-}
-
-// payment_webhook_per_client reached the policy after the console screens
-// that save it as well, so an omitted one keeps what is stored too.
-func TestDBUpdatePlatformPolicyKeepsAnOmittedPaymentWebhookLimit(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.PaymentWebhookPerClient = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without payment_webhook_per_client: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.PaymentWebhookPerClient = platformpolicy.Defaults().PaymentWebhookPerClient
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default payment webhook limit", got, want)
-	}
-
-	want.PaymentWebhookPerClient = platformpolicy.MinuteDay{PerMinute: 20, PerDay: 400}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with payment_webhook_per_client: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limit = %+v, want %+v keeping the stored payment webhook limit", got, want)
-	}
-}
-
-// The previous release's insert does not name the payment webhook limits
-// either.
-func TestDBPlatformPolicyRowWrittenWithoutThePaymentWebhookLimitReadsTheDefault(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg, "payment_webhook_limit_per_client_per_minute", "payment_webhook_limit_per_client_per_day")
-
-	want := tightenedPolicy()
-	want.PaymentWebhookPerClient = platformpolicy.Defaults().PaymentWebhookPerClient
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default payment webhook limit", got, want)
-	}
-}
-
-// The inbound email reply limits reached the policy after the console screens
-// that save it as well, so omitted ones keep what is stored too.
-func TestDBUpdatePlatformPolicyKeepsOmittedInboundEmailReplyLimits(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		message := platformPolicyToProto(policy)
-		message.InboundEmailRepliesPerMessage = nil
-		message.InboundEmailRepliesPerTenant = nil
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           message,
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without the inbound email reply limits: %v", err)
-		}
-		return resp
-	}
-
-	want := tightenedPolicy()
-	first := saveWithout(t, want, 0)
-	want.InboundEmailRepliesPerMessage = platformpolicy.Defaults().InboundEmailRepliesPerMessage
-	want.InboundEmailRepliesPerTenant = platformpolicy.Defaults().InboundEmailRepliesPerTenant
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default inbound email reply limits", got, want)
-	}
-
-	want.InboundEmailRepliesPerMessage = platformpolicy.HourDay{PerHour: 4, PerDay: 12}
-	want.InboundEmailRepliesPerTenant = platformpolicy.HourDay{PerHour: 80, PerDay: 800}
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with the inbound email reply limits: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limits = %+v, want %+v keeping the stored inbound email reply limits", got, want)
-	}
-}
-
-// The previous release's insert does not name the inbound email reply limits
-// either.
-func TestDBPlatformPolicyRowWrittenWithoutTheInboundEmailReplyLimitsReadsTheDefaults(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg,
-		"inbound_email_reply_limit_per_message_per_hour", "inbound_email_reply_limit_per_message_per_day",
-		"inbound_email_reply_limit_per_tenant_per_hour", "inbound_email_reply_limit_per_tenant_per_day")
-
-	want := tightenedPolicy()
-	want.InboundEmailRepliesPerMessage = platformpolicy.Defaults().InboundEmailRepliesPerMessage
-	want.InboundEmailRepliesPerTenant = platformpolicy.Defaults().InboundEmailRepliesPerTenant
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default inbound email reply limits", got, want)
-	}
-}
-
-// withoutReaderWriteLimits is policy as a console built before the follow,
-// profile update, mark-as-read, reading progress, and comment withdrawal limits
-// existed sends it.
-func withoutReaderWriteLimits(policy platformpolicy.Policy) *publirasplatformv1.PlatformPolicy {
-	message := platformPolicyToProto(policy)
-	message.Follow = nil
-	message.ProfileUpdate = nil
-	message.MarkAsRead = nil
-	message.ReadingProgress = nil
-	message.CommentWithdrawal = nil
-	return message
-}
-
-// withDefaultReaderWriteLimits is policy with the limits
-// withoutReaderWriteLimits leaves out set to their defaults.
-func withDefaultReaderWriteLimits(policy platformpolicy.Policy) platformpolicy.Policy {
-	defaults := platformpolicy.Defaults()
-	policy.Follow = defaults.Follow
-	policy.ProfileUpdate = defaults.ProfileUpdate
-	policy.MarkAsRead = defaults.MarkAsRead
-	policy.ReadingProgress = defaults.ReadingProgress
-	policy.CommentWithdrawal = defaults.CommentWithdrawal
-	return policy
-}
-
-// The limits of the reader writes that spent none reached the policy after the
-// console screens that save it, so a save that omits them keeps what is
-// stored.
-func TestDBUpdatePlatformPolicyKeepsOmittedReaderWriteLimits(t *testing.T) {
-	t.Parallel()
-
-	client, _, operator := newPolicyClient(t)
-	saveWithout := func(t *testing.T, policy platformpolicy.Policy, revision int64) *publirasplatformv1.UpdatePlatformPolicyResponse {
-		t.Helper()
-		resp, err := client.UpdatePlatformPolicy(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publirasplatformv1.UpdatePlatformPolicyRequest{
-			Policy:           withoutReaderWriteLimits(policy),
-			ExpectedRevision: revision,
-		})
-		if err != nil {
-			t.Fatalf("UpdatePlatformPolicy without the reader write limits: %v", err)
-		}
-		return resp
-	}
-
-	first := saveWithout(t, tightenedPolicy(), 0)
-	want := withDefaultReaderWriteLimits(tightenedPolicy())
-	if got := platformPolicyFromProto(first.Policy); got != want {
-		t.Fatalf("first save = %+v, want %+v with the default reader write limits", got, want)
-	}
-
-	want = tightenedPolicy()
-	second, err := updatePolicy(t, client, operator, want, first.Revision)
-	if err != nil {
-		t.Fatalf("UpdatePlatformPolicy with the reader write limits: %v", err)
-	}
-
-	want.MFARequiredForTenantAdmin = false
-	third := saveWithout(t, want, second.Revision)
-	if got := platformPolicyFromProto(third.Policy); got != want {
-		t.Fatalf("save without the limits = %+v, want %+v keeping the stored reader write limits", got, want)
-	}
-}
-
-// The previous release's insert does not name the reader write limits either.
-func TestDBPlatformPolicyRowWrittenWithoutTheReaderWriteLimitsReadsTheDefaults(t *testing.T) {
-	t.Parallel()
-
-	client, pg, operator := newPolicyClient(t)
-	if _, err := updatePolicy(t, client, operator, tightenedPolicy(), 0); err != nil {
-		t.Fatalf("UpdatePlatformPolicy: %v", err)
-	}
-
-	rewritePolicyRowWithout(t, pg,
-		"follow_limit_per_minute", "follow_limit_per_day",
-		"profile_update_limit_per_minute", "profile_update_limit_per_day",
-		"mark_as_read_limit_per_minute", "mark_as_read_limit_per_day",
-		"reading_progress_limit_per_minute", "reading_progress_limit_per_day",
-		"comment_withdrawal_limit_per_minute", "comment_withdrawal_limit_per_day",
-	)
-
-	want := withDefaultReaderWriteLimits(tightenedPolicy())
-	if got, _ := getPolicy(t, client, operator); got != want {
-		t.Fatalf("policy = %+v, want %+v with the default reader write limits", got, want)
 	}
 }
