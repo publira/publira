@@ -1,4 +1,4 @@
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import { profileCookieName } from "@publira/cookie-name";
 import { cookies } from "next/headers";
 
 import {

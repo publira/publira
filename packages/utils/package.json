@@ -130,6 +130,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@publira/cookie-name": "workspace:*",
     "@publira/i18n": "workspace:*",
     "@publira/secret-env": "workspace:*",
     "@publira/web-session": "workspace:*",

@@ -1,5 +1,5 @@
-import type { HostCookieAttributes } from "@publira/web-session/cookie-name";
-import { hostCookieAttributes } from "@publira/web-session/cookie-name";
+import type { HostCookieAttributes } from "@publira/cookie-name";
+import { hostCookieAttributes } from "@publira/cookie-name";
 
 /** The attributes {@link cookieAttributes} gives every cookie of this app. */
 export interface CookieAttributes extends HostCookieAttributes {

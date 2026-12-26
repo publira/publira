@@ -1,5 +1,5 @@
 import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
-import { hostCookieDeletion } from "@publira/web-session/cookie-name";
+import { hostCookieDeletion } from "@publira/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 

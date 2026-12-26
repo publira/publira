@@ -447,6 +447,9 @@ importers:
       '@publira/comic-viewer-shell':
         specifier: workspace:*
         version: link:../../packages/comic-viewer-shell
+      '@publira/cookie-name':
+        specifier: workspace:*
+        version: link:../../packages/cookie-name
       '@publira/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -574,6 +577,9 @@ importers:
       '@publira/brand':
         specifier: workspace:*
         version: link:../../packages/brand
+      '@publira/cookie-name':
+        specifier: workspace:*
+        version: link:../../packages/cookie-name
       '@publira/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -692,6 +698,9 @@ importers:
       '@publira/comic-viewer-shell':
         specifier: workspace:*
         version: link:../../packages/comic-viewer-shell
+      '@publira/cookie-name':
+        specifier: workspace:*
+        version: link:../../packages/cookie-name
       '@publira/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -801,6 +810,9 @@ importers:
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
+      '@publira/cookie-name':
+        specifier: workspace:*
+        version: link:../packages/cookie-name
       '@publira/tsconfig':
         specifier: workspace:*
         version: link:../packages/tsconfig
@@ -923,6 +935,27 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/cookie-name:
+    devDependencies:
+      '@publira/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@publira/tsdown-config':
+        specifier: workspace:*
+        version: link:../tsdown-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.11(typescript@7.1.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
   packages/email-templates:
     dependencies:
       '@publira/i18n':
@@ -977,12 +1010,12 @@ importers:
 
   packages/i18n:
     dependencies:
+      '@publira/cookie-name':
+        specifier: workspace:*
+        version: link:../cookie-name
       '@publira/intl':
         specifier: 'catalog:'
         version: 0.1.2(next@16.5.3(patch_hash=c65ab8cca6d5bb9fa9fafceef68b913a800cf4b096638068d49b95219a0d6fe4)(@opentelemetry/api@1.10.0)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@publira/web-session':
-        specifier: workspace:*
-        version: link:../web-session
     devDependencies:
       '@publira/tsconfig':
         specifier: workspace:*
@@ -1106,15 +1139,15 @@ importers:
 
   packages/locale:
     dependencies:
+      '@publira/cookie-name':
+        specifier: workspace:*
+        version: link:../cookie-name
       '@publira/i18n':
         specifier: workspace:*
         version: link:../i18n
       '@publira/utils':
         specifier: workspace:*
         version: link:../utils
-      '@publira/web-session':
-        specifier: workspace:*
-        version: link:../web-session
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -1331,6 +1364,9 @@ importers:
 
   packages/utils:
     dependencies:
+      '@publira/cookie-name':
+        specifier: workspace:*
+        version: link:../cookie-name
       '@publira/i18n':
         specifier: workspace:*
         version: link:../i18n
@@ -1383,6 +1419,9 @@ importers:
 
   packages/web-session:
     dependencies:
+      '@publira/cookie-name':
+        specifier: workspace:*
+        version: link:../cookie-name
       '@publira/secret-env':
         specifier: workspace:*
         version: link:../secret-env

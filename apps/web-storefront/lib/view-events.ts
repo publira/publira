@@ -1,7 +1,7 @@
 import { isRejectedRequestRpcError } from "@publira/api-client/errors";
 import { ContentViewTargetType } from "@publira/api-client/public/catalog";
 import { ClientSurface } from "@publira/api-client/public/types";
-import { profileCookieName } from "@publira/web-session/cookie-name";
+import { profileCookieName } from "@publira/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 

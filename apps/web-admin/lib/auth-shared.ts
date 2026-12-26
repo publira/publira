@@ -1,7 +1,7 @@
+import { hostCookieName } from "@publira/cookie-name";
 import { createLoginPaths } from "@publira/utils/login-path";
 import { hasActiveSessionCookie } from "@publira/web-session";
 import type { SessionAudience } from "@publira/web-session";
-import { hostCookieName } from "@publira/web-session/cookie-name";
 
 export const ADMIN_SESSION_COOKIE_NAME = hostCookieName(
   "publira_web_admin_auth"

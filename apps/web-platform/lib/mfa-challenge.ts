@@ -11,6 +11,11 @@
  * `Referer`, and in whatever the operator pastes into a chat window.
  */
 
+import {
+  hostCookieDeletion,
+  hostCookieName,
+  readHostCookie,
+} from "@publira/cookie-name";
 import { parseInstant } from "@publira/utils";
 import {
   decryptPayload,
@@ -20,11 +25,6 @@ import {
   sessionCookieOptions,
   toCookieExpires,
 } from "@publira/web-session";
-import {
-  hostCookieDeletion,
-  hostCookieName,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 

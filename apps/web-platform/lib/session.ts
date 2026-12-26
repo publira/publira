@@ -1,9 +1,9 @@
+import { readHostCookie } from "@publira/cookie-name";
 import {
   decryptSessionPayload,
   isSessionExpired,
   resolveAuthSecret,
 } from "@publira/web-session";
-import { readHostCookie } from "@publira/web-session/cookie-name";
 import { cacheLife, cacheTag, io } from "next/cache";
 import { cookies } from "next/headers";
 

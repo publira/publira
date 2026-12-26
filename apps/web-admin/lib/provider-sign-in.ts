@@ -8,16 +8,16 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
 import {
-  decryptPayload,
-  encryptPayload,
-  resolveAuthSecret,
-} from "@publira/web-session";
-import {
   hostCookieAttributes,
   hostCookieDeletion,
   hostCookieName,
   readHostCookie,
-} from "@publira/web-session/cookie-name";
+} from "@publira/cookie-name";
+import {
+  decryptPayload,
+  encryptPayload,
+  resolveAuthSecret,
+} from "@publira/web-session";
 import { cookies } from "next/headers";
 import { z } from "zod";
 

@@ -2,8 +2,8 @@ import {
   isLegalPageAgreementRequiredRpcError,
   isUnauthenticatedRpcError,
 } from "@publira/api-client/errors";
+import { hostCookieDeletion } from "@publira/cookie-name";
 import type { Locale } from "@publira/i18n";
-import { hostCookieDeletion } from "@publira/web-session/cookie-name";
 import {
   createSessionReauth,
   readSessionRejectionProof,

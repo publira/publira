@@ -1,6 +1,6 @@
 import { isUnauthenticatedRpcError } from "@publira/api-client/errors";
+import { hostCookieDeletion } from "@publira/cookie-name";
 import { RETURN_TO_HEADER_NAME } from "@publira/utils/login-path";
-import { hostCookieDeletion } from "@publira/web-session/cookie-name";
 import {
   createSessionReauth,
   readSessionRejectionProof,

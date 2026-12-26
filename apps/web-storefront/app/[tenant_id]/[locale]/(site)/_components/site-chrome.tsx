@@ -1,3 +1,4 @@
+import { readHostCookie } from "@publira/cookie-name";
 import { UserIcon } from "@publira/icons";
 import * as SiteLayout from "@publira/layouts/site-layout";
 import {
@@ -5,7 +6,6 @@ import {
   SkeletonButton,
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
-import { readHostCookie } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import type { ReactNode } from "react";

@@ -12,15 +12,15 @@
  */
 
 import {
+  hostCookieDeletion,
+  hostCookieName,
+  readHostCookie,
+} from "@publira/cookie-name";
+import {
   decryptPayload,
   encryptPayload,
   resolveAuthSecret,
 } from "@publira/web-session";
-import {
-  hostCookieDeletion,
-  hostCookieName,
-  readHostCookie,
-} from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 

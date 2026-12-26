@@ -1,10 +1,10 @@
+import { readHostCookie } from "@publira/cookie-name";
 import { getTenantDomainCandidates } from "@publira/utils/request-host";
 import {
   decryptSessionPayload,
   isSessionExpired,
   resolveAuthSecret,
 } from "@publira/web-session";
-import { readHostCookie } from "@publira/web-session/cookie-name";
 import { cacheLife, cacheTag, io } from "next/cache";
 import { cookies, headers } from "next/headers";
 

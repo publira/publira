@@ -1,10 +1,10 @@
+import { secureCookies } from "@publira/cookie-name";
 import {
   getLocales,
   LOCALE_COOKIE_MAX_AGE,
   LOCALE_COOKIE_NAME,
 } from "@publira/i18n";
 import { toFormDataInput } from "@publira/utils/form-data";
-import { secureCookies } from "@publira/web-session/cookie-name";
 import { cookies } from "next/headers";
 import { z } from "zod";
 

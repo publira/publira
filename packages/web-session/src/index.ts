@@ -1,8 +1,7 @@
+import type { HostCookieAttributes } from "@publira/cookie-name";
+import { hostCookieAttributes } from "@publira/cookie-name";
 import { readSecretEnv } from "@publira/secret-env";
 import { base64url, CompactEncrypt, compactDecrypt } from "jose";
-
-import type { HostCookieAttributes } from "./cookie-name";
-import { hostCookieAttributes } from "./cookie-name";
 
 export interface WebSessionPayload {
   accessToken: string;
@@ -368,7 +367,7 @@ interface SessionCookieOptions extends HostCookieAttributes {
 
 /**
  * The attributes of a session cookie, which is named with `hostCookieName`
- * from `@publira/web-session/cookie-name`.
+ * from `@publira/cookie-name`.
  */
 export const sessionCookieOptions = (
   expiresAt: Date

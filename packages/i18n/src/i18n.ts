@@ -3,9 +3,9 @@
  * read the same files.
  */
 
+import { profileCookieName } from "@publira/cookie-name";
 import { bindMessages as bindIntlMessages } from "@publira/intl";
 import type { MessageAccessor, MessageTree } from "@publira/intl";
-import { profileCookieName } from "@publira/web-session/cookie-name";
 
 import {
   getIntlLocale,
