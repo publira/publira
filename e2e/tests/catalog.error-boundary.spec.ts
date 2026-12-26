@@ -1,9 +1,7 @@
-import { randomUUID } from "node:crypto";
-
 import { expect, test } from "@playwright/test";
 
 import { startServer, stopServer } from "../src/server";
-import { storefrontPath } from "../src/urls";
+import { storefrontPath, uncachedPublicId } from "../src/urls";
 
 /**
  * Route-level error boundary: a server-side exception has to show an error
@@ -53,7 +51,7 @@ test.describe("web-storefront site error boundary", () => {
    * it and the render has to reach the API. Unique per run because the retry below
    * resolves it to "missing", which **is** a cacheable answer.
    */
-  const uncachedSeriesId = `RETRY${randomUUID().replaceAll("-", "").slice(0, 11)}`;
+  const uncachedSeriesId = uncachedPublicId();
 
   test("retry recovers a screen that failed on a direct visit", async ({
     page,

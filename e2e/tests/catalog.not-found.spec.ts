@@ -121,6 +121,26 @@ test.describe("web-storefront catalog not found", () => {
     ).toBeVisible();
   });
 
+  /** An ID no record can have: a public ID is twelve Base58 characters. */
+  for (const path of [
+    "/creators/not-a-public-id",
+    "/genres/not-a-public-id",
+    "/labels/not-a-public-id",
+    "/series/not-a-public-id",
+    `/series/${SEED_TENANT.series.publicId}/episodes/not-a-public-id`,
+  ]) {
+    test(`a malformed ID shows the not-found page at ${path}`, async ({
+      page,
+    }) => {
+      const response = await page.goto(storefrontPath(path));
+
+      expect(response?.status(), await page.content()).toBe(404);
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Page not found" })
+      ).toBeVisible();
+    });
+  }
+
   test("a missing published page shows the not-found page", async ({
     page,
   }) => {

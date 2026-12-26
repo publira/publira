@@ -1,13 +1,11 @@
-import {
-  parseRouteParams,
-  routeParamString,
-} from "@publira/utils/route-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { openGraphCardResponse } from "#lib/open-graph-card";
+import { publicIdSchema } from "#lib/public-id";
 
-const paramsSchema = z.object({ creator_id: routeParamString() });
+const paramsSchema = z.object({ creator_id: publicIdSchema });
 
 export const GET = async (
   _request: NextRequest,

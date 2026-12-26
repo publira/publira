@@ -6,9 +6,8 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 
 /**
- * 404 for everything under the tenant site. `getTenantId()` /
- * `guardPlaceholders()` and the catalog / creator / published-page routes all
- * reach here through `notFound()`, so the copy stays resource-agnostic.
+ * 404 for everything under the tenant site. `getTenantId()` and the catalog /
+ * creator / published-page routes all reach here through `notFound()`, so the copy stays resource-agnostic.
  *
  * Rendered inside `(site)/layout.tsx`, which keeps the tenant header and
  * footer. URLs that match no route at all are handled by

@@ -10,16 +10,6 @@ import {
 } from "#lib/series-filters";
 import type { SeriesListQuery } from "#lib/series-filters";
 
-// public_id is 12 standard Base58 characters (server/internal/publicid).
-const genreIdSchema = z
-  .string()
-  .trim()
-  .regex(/^[1-9A-HJ-NP-Za-km-z]{12}$/u);
-
-const genreDetailParamsSchema = z.object({
-  genre_id: genreIdSchema,
-});
-
 // The genre itself is the path rather than a field, so this screen carries the
 // three filters that are still open to the reader.
 const genreDetailSearchParamsSchema = z.object({
@@ -37,14 +27,6 @@ interface ParseGenreDetailSearchParamsInput {
 }
 
 export type GenreDetailSearchParams = SeriesListQuery;
-
-export const parseGenreDetailParams = (input: {
-  genre_id: string;
-}): string | null => {
-  const parsed = genreDetailParamsSchema.safeParse(input);
-
-  return parsed.success ? parsed.data.genre_id : null;
-};
 
 export const parseGenreDetailSearchParams = (
   input: ParseGenreDetailSearchParamsInput

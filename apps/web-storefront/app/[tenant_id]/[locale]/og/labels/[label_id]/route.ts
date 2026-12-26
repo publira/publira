@@ -1,18 +1,21 @@
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { NextRequest } from "next/server";
+import { z } from "zod";
 
 import { openGraphCardResponse } from "#lib/open-graph-card";
+import { publicIdSchema } from "#lib/public-id";
 
-import { parseLabelDetailParams } from "../../../(site)/labels/[label_id]/_lib/search-params";
+const paramsSchema = z.object({ label_id: publicIdSchema });
 
 export const GET = async (
   _request: NextRequest,
   { params }: RouteContext<"/[tenant_id]/[locale]/og/labels/[label_id]">
 ) => {
   const segments = await params;
-  const labelId = parseLabelDetailParams(segments);
+  const parsed = parseRouteParams(paramsSchema, segments);
 
   return openGraphCardResponse(
     segments,
-    labelId ? { kind: "label", labelId } : null
+    parsed && { kind: "label", labelId: parsed.label_id }
   );
 };

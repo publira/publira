@@ -1,30 +1,43 @@
+import { parseRouteParams } from "@publira/utils/route-params";
 import { describe, expect, it } from "vitest";
 
 import {
   isNarrowedTagSeries,
-  parseTagDetailParams,
   parseTagDetailSearchParams,
   tagDetailHref,
+  tagDetailParamsSchema,
   tagDetailPath,
 } from "./search-params";
 
-describe("parseTagDetailParams", () => {
+describe("tagDetailParamsSchema", () => {
   it("Pass a slug of hyphen-joined runs, trimmed", () => {
-    expect(parseTagDetailParams({ tag_slug: " time-travel " })).toBe(
-      "time-travel"
-    );
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: " time-travel " })
+    ).toEqual({ tag_slug: "time-travel" });
   });
 
   it("Letters of every script survive, because a slug is not a path slug", () => {
-    expect(parseTagDetailParams({ tag_slug: "恋愛" })).toBe("恋愛");
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "恋愛" })
+    ).toEqual({ tag_slug: "恋愛" });
   });
 
   it("Set a slug of a shape catalogslug never produces to null", () => {
-    expect(parseTagDetailParams({ tag_slug: "-time-travel" })).toBeNull();
-    expect(parseTagDetailParams({ tag_slug: "time--travel" })).toBeNull();
-    expect(parseTagDetailParams({ tag_slug: "time travel" })).toBeNull();
-    expect(parseTagDetailParams({ tag_slug: "../series" })).toBeNull();
-    expect(parseTagDetailParams({ tag_slug: "" })).toBeNull();
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "-time-travel" })
+    ).toBeNull();
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "time--travel" })
+    ).toBeNull();
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "time travel" })
+    ).toBeNull();
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "../series" })
+    ).toBeNull();
+    expect(
+      parseRouteParams(tagDetailParamsSchema, { tag_slug: "" })
+    ).toBeNull();
   });
 });
 

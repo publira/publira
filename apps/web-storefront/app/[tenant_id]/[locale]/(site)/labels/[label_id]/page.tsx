@@ -1,14 +1,13 @@
 import type { Locale } from "@publira/i18n";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import {
-  createPlaceholderStaticParams,
-  guardPlaceholders,
-} from "@publira/utils/next-static-params";
+import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
+import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
+import { z } from "zod";
 
 import { EyeCatchPicture } from "#components/eye-catch-picture";
 import { JsonLd } from "#components/json-ld";
@@ -25,18 +24,20 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { openGraphCardImage, openGraphMetadata } from "#lib/open-graph";
 import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
+import { publicIdSchema } from "#lib/public-id";
 import { getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantLocaleAlternates } from "#lib/tenant-locale-path";
 
 import {
   labelDetailHref,
-  parseLabelDetailParams,
   parseLabelDetailSearchParams,
 } from "./_lib/search-params";
 
 type LabelDetailPageProps =
   PageProps<"/[tenant_id]/[locale]/labels/[label_id]">;
+
+const labelDetailParamsSchema = z.object({ label_id: publicIdSchema });
 
 /**
  * `"use cache"` keys on the serialized arguments, so metadata and the page
@@ -62,26 +63,26 @@ export const generateStaticParams = () =>
 export const generateMetadata = async ({
   params,
 }: LabelDetailPageProps): Promise<Metadata> => {
-  const [{ label_id }, tenantId, locale] = await Promise.all([
+  const [rawParams, tenantId, locale] = await Promise.all([
     params,
     getTenantId(),
     getLocale(),
   ]);
 
-  guardPlaceholders({ label_id });
+  const parsedParams = parseRouteParams(labelDetailParamsSchema, rawParams);
 
-  const labelId = parseLabelDetailParams({ label_id });
+  if (!parsedParams) {
+    notFound();
+  }
+
+  const { label_id: labelId } = parsedParams;
 
   const [result, t, alternates, siteLabel, cardPath] = await Promise.all([
-    labelId
-      ? loadPublishedLabelDetail(tenantId, labelId, locale, "")
-      : { ok: true as const, value: null },
+    loadPublishedLabelDetail(tenantId, labelId, locale, ""),
     getMessagesFor(locale),
-    tenantLocaleAlternates(tenantId, locale, `/labels/${label_id}`),
+    tenantLocaleAlternates(tenantId, locale, `/labels/${labelId}`),
     getTenantSiteLabel(tenantId, locale),
-    labelId
-      ? tenantOpenGraphCardPath(tenantId, locale, { kind: "label", labelId })
-      : undefined,
+    tenantOpenGraphCardPath(tenantId, locale, { kind: "label", labelId }),
   ]);
 
   // An unavailable label reads as "not found" for the `<title>` alone; the
@@ -246,19 +247,19 @@ const LabelDetailContent = async ({
   params,
   searchParams,
 }: LabelDetailPageProps) => {
-  const [{ label_id }, tenantId, locale] = await Promise.all([
+  const [rawParams, tenantId, locale] = await Promise.all([
     params,
     getTenantId(),
     getLocale(),
   ]);
 
-  guardPlaceholders({ label_id });
+  const parsedParams = parseRouteParams(labelDetailParamsSchema, rawParams);
 
-  const labelId = parseLabelDetailParams({ label_id });
-
-  if (!labelId) {
+  if (!parsedParams) {
     notFound();
   }
+
+  const { label_id: labelId } = parsedParams;
 
   // The label is looked up from the path alone, before `searchParams` is
   // awaited: a `notFound()` that runs while the route is prerendered answers
