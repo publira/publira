@@ -48,15 +48,10 @@ func (s *platformServer) platformRoles(ctx context.Context, queries Querier, pla
 
 func (s *platformServer) authenticatePlatformSession(
 	ctx context.Context,
-	_ string,
 	headers *connect.Header,
-) (dbmodels.PlatformUser, dbmodels.PlatformUser, string, error) {
-	// The operator fills both of the first two results, kept for the callers' arity.
+) (dbmodels.PlatformUser, string, error) {
 	platformUser, resolvedRole, _, err := s.verifyPlatformSession(ctx, headers)
-	if err != nil {
-		return dbmodels.PlatformUser{}, dbmodels.PlatformUser{}, "", err
-	}
-	return platformUser, platformUser, resolvedRole, nil
+	return platformUser, resolvedRole, err
 }
 
 // verifyPlatformSession is authenticatePlatformSession with the claims of the
@@ -406,7 +401,7 @@ func (s *platformServer) ChangePassword(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceChangePasswordRequest,
 ) (*publirasplatformv1.PlatformAuthServiceChangePasswordResponse, error) {
-	_, platformUser, role, err := s.authenticatePlatformSession(ctx, "", rpcmiddleware.RequestHeader(ctx))
+	platformUser, role, err := s.authenticatePlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_password_change", "failure", "", "", "invalid_session")
 		return nil, err
@@ -432,7 +427,7 @@ func (s *platformServer) RequestEmailChange(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceRequestEmailChangeRequest,
 ) (*publirasplatformv1.PlatformAuthServiceRequestEmailChangeResponse, error) {
-	_, platformUser, _, err := s.authenticatePlatformSession(ctx, "", rpcmiddleware.RequestHeader(ctx))
+	platformUser, _, err := s.authenticatePlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		auth.AuditEvent(ctx, "platform_email_change_request", "failure", "", "", "invalid_session")
 		return nil, err
@@ -493,7 +488,7 @@ func (s *platformServer) GetMe(
 	ctx context.Context,
 	req *publirasplatformv1.PlatformAuthServiceGetMeRequest,
 ) (*publirasplatformv1.PlatformAuthServiceGetMeResponse, error) {
-	_, platformUser, role, err := s.authenticatePlatformSession(ctx, "", rpcmiddleware.RequestHeader(ctx))
+	platformUser, role, err := s.authenticatePlatformSession(ctx, rpcmiddleware.RequestHeader(ctx))
 	if err != nil {
 		return nil, err
 	}

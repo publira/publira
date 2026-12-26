@@ -21,8 +21,8 @@ type TenantContext struct {
 	TenantPublicID string
 }
 
-// SessionContext holds the authenticated tenant and user for a request.
-// Name kept for call-site stability; authentication is JWT-based (not DB sessions).
+// SessionContext holds the tenant a request acts on and the caller its bearer
+// credential proved: the user an access token names, or an unattended caller.
 type SessionContext struct {
 	Tenant dbmodels.Tenant
 	User   dbmodels.User
