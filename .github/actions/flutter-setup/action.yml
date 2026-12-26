@@ -25,7 +25,7 @@ runs:
       env:
         FLUTTER_ROOT: ${{ runner.temp }}/flutter
         PUBLIRA_FLUTTER_PRECACHE: ${{ runner.os == 'macOS' && 'ios' || 'android' }}
-        GITHUB_TOKEN: ${{ github.token }}
+        PUBLIRA_FLUTTER_GITHUB_TOKEN: ${{ github.token }}
       run: bash scripts/setup-flutter.sh
 
     - name: Cache / Save Flutter SDK

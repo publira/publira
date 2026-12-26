@@ -309,9 +309,9 @@ Run it before pushing — a branch that has just been rebased onto a `main` carr
 git fetch origin main && scripts/check-migration-order.sh
 ```
 
-It compares against `origin/main` unless `BASE_REF` names another ref, and prints the same message CI does; under `GITHUB_ACTIONS` it emits that message as a file annotation instead.
+It compares against `origin/main` unless `PUBLIRA_MIGRATION_BASE_REF` names another ref, and prints the same message CI does; under `GITHUB_ACTIONS` it emits that message as a file annotation instead.
 
-The third guard, [`scripts/checks/check-migration-locks.ts`](../../scripts/checks/check-migration-locks.ts), reads the up migrations the pull request adds and fails one that adds a `CHECK` or a foreign key valid, or runs `CREATE INDEX` without `CONCURRENTLY`, on a table it does not create, unless a `-- migration-lock: <reason>` comment on the statement says why; the rule is **Adding a migration** in [`db/AGENTS.md`](../../db/AGENTS.md#adding-a-migration). The migrations already on `main` are not read. Run it before pushing with `node scripts/checks/check-migration-locks.ts`; it takes `BASE_REF` and annotates under `GITHUB_ACTIONS` as the ordering guard does.
+The third guard, [`scripts/checks/check-migration-locks.ts`](../../scripts/checks/check-migration-locks.ts), reads the up migrations the pull request adds and fails one that adds a `CHECK` or a foreign key valid, or runs `CREATE INDEX` without `CONCURRENTLY`, on a table it does not create, unless a `-- migration-lock: <reason>` comment on the statement says why; the rule is **Adding a migration** in [`db/AGENTS.md`](../../db/AGENTS.md#adding-a-migration). The migrations already on `main` are not read. Run it before pushing with `node scripts/checks/check-migration-locks.ts`; it takes `PUBLIRA_MIGRATION_BASE_REF` and annotates under `GITHUB_ACTIONS` as the ordering guard does.
 
 The job then runs against its own Postgres service and must succeed through `migrate up`, `migrate down -all`, and another `migrate up`; any failure, including a dirty database, makes `Summary` fail. Because the guards diff against `origin/main`, this job's checkout uses `fetch-depth: 0` on every event, where `Detect changes` fetches full history only on `push` and `merge_group`.
 
@@ -386,7 +386,7 @@ The job then runs [`scripts/check-cargo-licenses.sh`](../../scripts/check-cargo-
 
 ## Flutter SDK setup
 
-`Test / Mobile`, `Test / Mobile Android`, `Test / Mobile E2E (<group>)`, and `Test / Mobile iOS (<part>)` set Flutter up through the [`flutter-setup`](../actions/flutter-setup/action.yml) action, which restores the SDK from its cache or installs it with [`scripts/setup-flutter.sh`](../../scripts/setup-flutter.sh). The version is `FLUTTER_VERSION` in the `env` block of [`ci.yml`](./ci.yml), the single source of truth for it, and `FLUTTER_COMMIT` beside it, `<tag>@<commit>`, is the commit that tag names: the script refuses a clone, or a checkout restored from the cache, at any other commit. The script reads `FLUTTER_VERSION`, `FLUTTER_COMMIT`, `FLUTTER_ROOT`, `PUBLIRA_FLUTTER_PRECACHE`, `GITHUB_TOKEN`, and `GITHUB_PATH` from the environment, so it installs the same pinned SDK on a workstation as it does on a runner.
+`Test / Mobile`, `Test / Mobile Android`, `Test / Mobile E2E (<group>)`, and `Test / Mobile iOS (<part>)` set Flutter up through the [`flutter-setup`](../actions/flutter-setup/action.yml) action, which restores the SDK from its cache or installs it with [`scripts/setup-flutter.sh`](../../scripts/setup-flutter.sh). The version is `FLUTTER_VERSION` in the `env` block of [`ci.yml`](./ci.yml), the single source of truth for it, and `FLUTTER_COMMIT` beside it, `<tag>@<commit>`, is the commit that tag names: the script refuses a clone, or a checkout restored from the cache, at any other commit. The script reads `FLUTTER_VERSION`, `FLUTTER_COMMIT`, `FLUTTER_ROOT`, `PUBLIRA_FLUTTER_PRECACHE`, `PUBLIRA_FLUTTER_GITHUB_TOKEN`, and `GITHUB_PATH` from the environment, so it installs the same pinned SDK on a workstation as it does on a runner.
 
 ## Failure triage
 
