@@ -73,6 +73,7 @@ A message that is not a `.match` and has no declarations cannot begin with `.`, 
 - **A date is formatted before it reaches a message.** `formatDateTime` / `formatDate` from `@publira/utils` on the web and `locale.FormatDateTime` on the server render it against the display time zone, and the message receives the string. Every conversion to a wall clock names its time zone explicitly (see [Date and time](../skills/coding-standards/references/date-and-time.md) in the `coding-standards` skill), and keeping the conversion out of the message keeps that decision at the call site
 - **A placeholder is never a bare literal.** Write `{$name}` for a variable and `\{` / `\}` for a brace, never the legacy `{name}`. A literal a function takes (`{|1| :integer}`) or a `.local` declares is allowed
 - **Every locale reads the same variables.** A translation with no use for a value still reads it, with `.input {$name}`
+- **An ellipsis is the one character `…`.** Copy for work in progress (`Saving…`) or for text cut short (`price_…`) never writes it as full stops (`...`), in any locale
 
 Markup (`{#strong}…{/strong}`) is valid and formats to nothing: every reader formats a message to a plain string.
 
@@ -85,7 +86,7 @@ Markup (`{#strong}…{/strong}`) is valid and formats to nothing: every reader f
 
 ### Validation
 
-`pnpm locales:check` uses `@publira/intl/validation` to check MF2 syntax, catalog policy, keys, and variable parity. The generator also checks the catalog's CJK spacing and Japanese half-width parentheses. It refuses a quantity written without a number function too, in every namespace but `mobile`: `scripts/locales/quantity-functions.ts` lists the variable names that stand for a quantity in every message, such as `$count`, `$max`, and `$total`. Text passed to a message, such as a formatted price or an identifier, takes another name.
+`pnpm locales:check` uses `@publira/intl/validation` to check MF2 syntax, catalog policy, keys, and variable parity. The generator also checks the catalog's ellipses, CJK spacing, and Japanese half-width parentheses. It refuses a quantity written without a number function too, in every namespace but `mobile`: `scripts/locales/quantity-functions.ts` lists the variable names that stand for a quantity in every message, such as `$count`, `$max`, and `$total`. Text passed to a message, such as a formatted price or an identifier, takes another name.
 
 ## Japanese wording
 
