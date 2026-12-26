@@ -67,15 +67,11 @@ ORDER BY l.purchased_at, l.purchase_id;
 -- them. parts_from is the earlier of starts_at and the earliest instant any
 -- of them was sold at, from which the parts are read.
 --
--- A fully refunded sale is not a sale, and neither is one whose dispute was
--- lost, whose money the reader's bank returned; a partial refund stays a sale
--- and is carried as refunded_amount. A test purchase, from a store's sandbox or a
--- payment provider's test mode, paid the tenant nothing and is not a sale
--- either, and neither is one paid in a currency other than the one asked
--- for, the tenant's: its price cannot be added to theirs. An episode paid
--- with coins is a sale at what its coins were paid for, which its purchase
--- records as its price, and a pack of coins is no sale of an episode. The
--- payout is
+-- Which purchases are sales is purchase_is_royalty_sale's to say; a partial
+-- refund stays one and is carried as refunded_amount. One paid in a currency
+-- other than the one asked for, the tenant's, is left out as well: its price
+-- cannot be added to theirs. An episode paid with coins is a sale at what its
+-- coins were paid for, which its purchase records as its price. The payout is
 -- floored per line over the month's sum, which keeps the rounding loss to one
 -- minor unit of the currency per line.
 --
@@ -128,9 +124,7 @@ JOIN episode_creators ec ON ec.tenant_id = pp.tenant_id AND ec.episode_id = pp.e
 JOIN creators c ON c.tenant_id = ec.tenant_id AND c.id = ec.creator_id
 LEFT JOIN creator_roles r ON r.tenant_id = ec.tenant_id AND r.id = ec.role_id
 WHERE p.tenant_id = sqlc.arg('tenant_id')
-    AND p.refunded_at IS NULL
-    AND p.dispute_lost_at IS NULL
-    AND NOT p.is_test
+    AND purchase_is_royalty_sale(p.refunded_at, p.dispute_lost_at, p.is_test, p.coin_pack_id)
     AND p.currency = sqlc.arg('currency')::text
     AND (
         (
@@ -160,10 +154,7 @@ SELECT
     COALESCE(sum(purchase_royalty_refunded_amount(COALESCE(p.refunded_amount, 0), p.list_price, p.price_at_purchase)), 0)::bigint AS total_refunded
 FROM purchases p
 WHERE p.tenant_id = sqlc.arg('tenant_id')
-    AND p.refunded_at IS NULL
-    AND p.dispute_lost_at IS NULL
-    AND NOT p.is_test
-    AND p.coin_pack_id IS NULL
+    AND purchase_is_royalty_sale(p.refunded_at, p.dispute_lost_at, p.is_test, p.coin_pack_id)
     AND p.currency = sqlc.arg('currency')::text
     AND (
         (
@@ -547,10 +538,7 @@ SELECT
     purchase_royalty_refunded_amount(COALESCE(p.refunded_amount, 0), p.list_price, p.price_at_purchase) AS refunded_amount
 FROM purchases p
 WHERE p.tenant_id = sqlc.arg('tenant_id')
-    AND p.refunded_at IS NULL
-    AND p.dispute_lost_at IS NULL
-    AND NOT p.is_test
-    AND p.coin_pack_id IS NULL
+    AND purchase_is_royalty_sale(p.refunded_at, p.dispute_lost_at, p.is_test, p.coin_pack_id)
     AND p.currency = sqlc.arg('currency')::text
     AND (
         (

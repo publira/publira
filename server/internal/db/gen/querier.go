@@ -3941,15 +3941,11 @@ type Querier interface {
 	// them. parts_from is the earlier of starts_at and the earliest instant any
 	// of them was sold at, from which the parts are read.
 	//
-	// A fully refunded sale is not a sale, and neither is one whose dispute was
-	// lost, whose money the reader's bank returned; a partial refund stays a sale
-	// and is carried as refunded_amount. A test purchase, from a store's sandbox or a
-	// payment provider's test mode, paid the tenant nothing and is not a sale
-	// either, and neither is one paid in a currency other than the one asked
-	// for, the tenant's: its price cannot be added to theirs. An episode paid
-	// with coins is a sale at what its coins were paid for, which its purchase
-	// records as its price, and a pack of coins is no sale of an episode. The
-	// payout is
+	// Which purchases are sales is purchase_is_royalty_sale's to say; a partial
+	// refund stays one and is carried as refunded_amount. One paid in a currency
+	// other than the one asked for, the tenant's, is left out as well: its price
+	// cannot be added to theirs. An episode paid with coins is a sale at what its
+	// coins were paid for, which its purchase records as its price. The payout is
 	// floored per line over the month's sum, which keeps the rounding loss to one
 	// minor unit of the currency per line.
 	//
@@ -4013,13 +4009,11 @@ type Querier interface {
 	// royalty_late_subscription_payments finds them. Only a later month counts
 	// those, as only a later month carries a closed month's refunds.
 	//
-	// A payment counts while it is paid in currency, the tenant's, was not made
-	// in Stripe's test mode, which paid the tenant nothing, is not refunded in
-	// full, and is not lost to a dispute, which is no sale, as a payment refunded
-	// in full is. One a statement has already counted is left out, and so is one
-	// a close of the previous release left unshared without writing it down: that
-	// release counted a payment in the month its period ends in, which may be
-	// earlier than the one it falls in now.
+	// A payment counts while it is paid in currency, the tenant's, and is a sale
+	// as subscription_payment_is_royalty_sale says. One a statement has already
+	// counted is left out, and so is one a close of the previous release left
+	// unshared without writing it down: that release counted a payment in the
+	// month its period ends in, which may be earlier than the one it falls in now.
 	ListRoyaltySubscriptionPaymentsForPeriod(ctx context.Context, arg ListRoyaltySubscriptionPaymentsForPeriodParams) ([]uuid.UUID, error)
 	// ListSeriesAudienceDesc walked the other way, to build a previous page. The
 	// order it describes is the same one.
@@ -4197,7 +4191,7 @@ type Querier interface {
 	ListTenantReadersAsc(ctx context.Context, arg ListTenantReadersAscParams) ([]ListTenantReadersAscRow, error)
 	// Admin ListReaders lists every account of the tenant, staff included: a staff
 	// member reads the storefront with the same account. role is the highest
-	// console role the account holds, resolved as ListTenantMembers resolves it,
+	// console role the account holds, as user_console_role answers it,
 	// and '' for an account with none. (created_at, id) DESC, walked through
 	// idx_users_tenant_created_at. Forward uses the DESC query; backward
 	// uses ASC, and the handler flips ASC rows back into display order.

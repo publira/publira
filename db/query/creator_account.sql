@@ -10,22 +10,7 @@ SELECT u.id,
     u.email_verified_at,
     u.icon_image_id,
     u.icon_preset_id,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    user_console_role(u.id)::text AS role,
     ca.created_at AS linked_at
 FROM creator_accounts ca
     JOIN users u ON u.id = ca.user_id

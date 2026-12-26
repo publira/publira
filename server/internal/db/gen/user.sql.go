@@ -374,22 +374,7 @@ SELECT u.id,
     u.birth_date,
     u.icon_image_id,
     u.icon_preset_id,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role
+    user_console_role(u.id)::text AS role
 FROM users u
 WHERE u.tenant_id = $1
     AND u.id = $2
@@ -446,22 +431,7 @@ SELECT u.id,
     u.birth_date,
     u.icon_image_id,
     u.icon_preset_id,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role
+    user_console_role(u.id)::text AS role
 FROM users u
 WHERE u.tenant_id = $1
     AND u.public_id = $2
@@ -1199,22 +1169,7 @@ SELECT u.id AS user_id,
     u.public_id,
     u.name,
     u.email,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    user_console_role(u.id)::text AS role,
     u.status,
     u.created_at
 FROM users u
@@ -1299,22 +1254,7 @@ SELECT u.id AS user_id,
     u.public_id,
     u.name,
     u.email,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    user_console_role(u.id)::text AS role,
     u.status,
     u.created_at
 FROM users u
@@ -1412,22 +1352,7 @@ SELECT u.id,
     NULL::date AS birth_date,
     u.icon_image_id,
     u.icon_preset_id,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role
+    user_console_role(u.id)::text AS role
 FROM users u
 WHERE u.tenant_id = $1
     AND (
@@ -1532,22 +1457,7 @@ SELECT u.id,
     NULL::date AS birth_date,
     u.icon_image_id,
     u.icon_preset_id,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role
+    user_console_role(u.id)::text AS role
 FROM users u
 WHERE u.tenant_id = $1
     AND (
@@ -1599,7 +1509,7 @@ type ListTenantReadersDescRow struct {
 
 // Admin ListReaders lists every account of the tenant, staff included: a staff
 // member reads the storefront with the same account. role is the highest
-// console role the account holds, resolved as ListTenantMembers resolves it,
+// console role the account holds, as user_console_role answers it,
 // and ” for an account with none. (created_at, id) DESC, walked through
 // idx_users_tenant_created_at. Forward uses the DESC query; backward
 // uses ASC, and the handler flips ASC rows back into display order.
@@ -1690,22 +1600,7 @@ const ListTenantUsersAsc = `-- name: ListTenantUsersAsc :many
 SELECT u.id AS user_id,
     u.public_id,
     u.name,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    user_console_role(u.id)::text AS role,
     u.created_at
 FROM users u
 WHERE u.tenant_id = $1
@@ -1792,22 +1687,7 @@ const ListTenantUsersDesc = `-- name: ListTenantUsersDesc :many
 SELECT u.id AS user_id,
     u.public_id,
     u.name,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = u.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role,
+    user_console_role(u.id)::text AS role,
     u.created_at
 FROM users u
 WHERE u.tenant_id = $1
@@ -2058,22 +1938,7 @@ RETURNING users.id,
     users.birth_date,
     users.icon_image_id,
     users.icon_preset_id,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = users.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role
+    user_console_role(users.id)::text AS role
 `
 
 type SetTenantReaderBirthDateParams struct {
@@ -2222,22 +2087,7 @@ RETURNING users.id,
     users.birth_date,
     users.icon_image_id,
     users.icon_preset_id,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = users.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role
+    user_console_role(users.id)::text AS role
 `
 
 type SuspendTenantReaderParams struct {
@@ -2399,22 +2249,7 @@ RETURNING users.id,
     users.birth_date,
     users.icon_image_id,
     users.icon_preset_id,
-    COALESCE(
-        (
-            SELECT tur.role
-            FROM tenant_user_roles tur
-            WHERE tur.user_id = users.id
-            ORDER BY CASE
-                    WHEN tur.role = 'tenant_admin' THEN 3
-                    WHEN tur.role = 'tenant_editor' THEN 2
-                    WHEN tur.role = 'tenant_auditor' THEN 1
-                    ELSE 0
-                END DESC,
-                tur.role ASC
-            LIMIT 1
-        ),
-        ''::text
-    )::text AS role
+    user_console_role(users.id)::text AS role
 `
 
 type UnsuspendTenantReaderParams struct {

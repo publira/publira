@@ -70,19 +70,15 @@ ORDER BY str.title, s.id, e.order_index, e.id, ec.display_order, ec.creator_id, 
 -- royalty_late_subscription_payments finds them. Only a later month counts
 -- those, as only a later month carries a closed month's refunds.
 --
--- A payment counts while it is paid in currency, the tenant's, was not made
--- in Stripe's test mode, which paid the tenant nothing, is not refunded in
--- full, and is not lost to a dispute, which is no sale, as a payment refunded
--- in full is. One a statement has already counted is left out, and so is one
--- a close of the previous release left unshared without writing it down: that
--- release counted a payment in the month its period ends in, which may be
--- earlier than the one it falls in now.
+-- A payment counts while it is paid in currency, the tenant's, and is a sale
+-- as subscription_payment_is_royalty_sale says. One a statement has already
+-- counted is left out, and so is one a close of the previous release left
+-- unshared without writing it down: that release counted a payment in the
+-- month its period ends in, which may be earlier than the one it falls in now.
 SELECT sp.id
 FROM subscription_payments sp
 WHERE sp.tenant_id = sqlc.arg('tenant_id')
-    AND COALESCE(sp.refunded_amount, 0) < sp.amount
-    AND sp.dispute_lost_at IS NULL
-    AND NOT sp.is_test
+    AND subscription_payment_is_royalty_sale(sp.amount, sp.refunded_amount, sp.dispute_lost_at, sp.is_test)
     AND sp.currency = sqlc.arg('currency')::text
     AND GREATEST(sp.period_end, sp.created_at) >= sqlc.arg('starts_at')::timestamptz
     AND GREATEST(sp.period_end, sp.created_at) < sqlc.arg('ends_at')::timestamptz
