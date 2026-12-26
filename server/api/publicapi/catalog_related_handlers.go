@@ -123,12 +123,6 @@ type relatedSeriesSortKeys struct {
 	sortRank int32
 }
 
-// relatedSeriesPageRow is one row of the keyset scan.
-type relatedSeriesPageRow struct {
-	id       uuid.UUID
-	sortKeys relatedSeriesSortKeys
-}
-
 func (s *apiServer) relatedSeriesPageRows(
 	ctx context.Context,
 	tenantID uuid.UUID,
@@ -138,36 +132,9 @@ func (s *apiServer) relatedSeriesPageRows(
 	reversed bool,
 	keys relatedSeriesCursorKeys,
 	limit int32,
-) ([]relatedSeriesPageRow, error) {
+) ([]dbmodels.ListRelatedSeriesIDsRow, error) {
 	queries := s.queriesFor(ctx)
-
-	if reversed {
-		rows, err := queries.ListRelatedSeriesIDsReversed(ctx, dbmodels.ListRelatedSeriesIDsReversedParams{
-			Surface:           surface,
-			CursorID:          keys.id,
-			CursorInclusive:   keys.inclusive,
-			CursorPublishedAt: keys.publishedAt,
-			CursorRank:        keys.sortRank,
-			CursorScore:       keys.score,
-			Limit:             limit,
-			RankingItems:      ranking.items,
-			SeriesID:          seriesID,
-			TenantID:          tenantID,
-		})
-		if err != nil {
-			return nil, err
-		}
-		page := make([]relatedSeriesPageRow, 0, len(rows))
-		for _, row := range rows {
-			page = append(page, relatedSeriesPageRow{
-				id:       row.ID,
-				sortKeys: relatedSeriesSortKeys{score: row.Score, sortRank: row.SortRank},
-			})
-		}
-		return page, nil
-	}
-
-	rows, err := queries.ListRelatedSeriesIDs(ctx, dbmodels.ListRelatedSeriesIDsParams{
+	params := dbmodels.ListRelatedSeriesIDsParams{
 		Surface:           surface,
 		CursorID:          keys.id,
 		CursorInclusive:   keys.inclusive,
@@ -178,18 +145,20 @@ func (s *apiServer) relatedSeriesPageRows(
 		RankingItems:      ranking.items,
 		SeriesID:          seriesID,
 		TenantID:          tenantID,
-	})
-	if err != nil {
-		return nil, err
 	}
-	page := make([]relatedSeriesPageRow, 0, len(rows))
-	for _, row := range rows {
-		page = append(page, relatedSeriesPageRow{
-			id:       row.ID,
-			sortKeys: relatedSeriesSortKeys{score: row.Score, sortRank: row.SortRank},
-		})
+	if reversed {
+		backward, err := queries.ListRelatedSeriesIDsReversed(ctx, dbmodels.ListRelatedSeriesIDsReversedParams(params))
+		if err != nil {
+			return nil, err
+		}
+		rows := make([]dbmodels.ListRelatedSeriesIDsRow, 0, len(backward))
+		for _, row := range backward {
+			rows = append(rows, dbmodels.ListRelatedSeriesIDsRow(row))
+		}
+		return rows, nil
 	}
-	return page, nil
+
+	return queries.ListRelatedSeriesIDs(ctx, params)
 }
 
 // ListRelatedSeries orders a tenant's other published series by what they share
@@ -279,8 +248,8 @@ func (s *apiServer) ListRelatedSeries(
 	ids := make([]uuid.UUID, 0, len(pageRows))
 	sortKeysByID := make(map[uuid.UUID]relatedSeriesSortKeys, len(pageRows))
 	for _, pageRow := range pageRows {
-		ids = append(ids, pageRow.id)
-		sortKeysByID[pageRow.id] = pageRow.sortKeys
+		ids = append(ids, pageRow.ID)
+		sortKeysByID[pageRow.ID] = relatedSeriesSortKeys{score: pageRow.Score, sortRank: pageRow.SortRank}
 	}
 
 	rows, err := s.activeSeriesRowsInOrder(ctx, tenant.ID, surface, readerLocale, ids)

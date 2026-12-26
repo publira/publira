@@ -428,98 +428,47 @@ type purchasePageRow struct {
 	disputed bool
 }
 
-func mapPurchaseDescRows(rows []dbmodels.ListMyPurchasesDescRow) []purchasePageRow {
-	mapped := make([]purchasePageRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, purchasePageRow{
-			id:                          row.ID,
-			kind:                        row.Kind,
-			priceAtPurchase:             row.PriceAtPurchase,
-			currency:                    row.Currency,
-			expiresAt:                   row.ExpiresAt,
-			revokedAt:                   row.RevokedAt,
-			refundedAmount:              row.RefundedAmount,
-			taxRateBps:                  row.TaxRateBps,
-			taxAmount:                   row.TaxAmount,
-			refundedAt:                  row.RefundedAt,
-			purchasedAt:                 row.PurchasedAt,
-			coinsSpent:                  row.CoinsSpent,
-			episodeID:                   row.EpisodeID,
-			episodePublicID:             row.EpisodePublicID.String,
-			episodeTitle:                row.EpisodeTitle,
-			episodeLocale:               row.EpisodeTitleLocale,
-			episodeOrderIndex:           row.EpisodeOrderIndex.Int32,
-			volumeID:                    row.VolumeID,
-			volumePublicID:              row.VolumePublicID.String,
-			volumeTitle:                 row.VolumeTitle.String,
-			volumeOrderIndex:            row.VolumeOrderIndex.Int32,
-			seriesBundleID:              row.SeriesBundleID,
-			seriesBundleEpisodeCount:    row.SeriesBundleEpisodeCount,
-			seriesBundleDiscountPercent: row.SeriesBundleDiscountPercent.Int32,
-			coinPackID:                  row.CoinPackID,
-			coinPackPublicID:            row.CoinPackPublicID.String,
-			coinPackCoins:               row.CoinPackCoins.Int32,
-			coinPackBonusCoins:          row.CoinPackBonusCoins.Int32,
-			seriesID:                    row.SeriesID,
-			seriesPublicID:              row.SeriesPublicID.String,
-			seriesTitle:                 row.SeriesTitle,
-			seriesLocale:                row.SeriesTitleLocale,
-			listPrice:                   row.ListPrice,
-			promotionCode:               row.PromotionCode,
-			store:                       row.Store,
-			revocationReason:            row.RevocationReason,
-			staffRefundRequestedAmount:  row.StaffRefundRequestedAmount,
-			disputed:                    row.Disputed,
-		})
+func purchasePageRowOf(row dbmodels.ListMyPurchasesDescRow) purchasePageRow {
+	return purchasePageRow{
+		id:                          row.ID,
+		kind:                        row.Kind,
+		priceAtPurchase:             row.PriceAtPurchase,
+		currency:                    row.Currency,
+		expiresAt:                   row.ExpiresAt,
+		revokedAt:                   row.RevokedAt,
+		refundedAmount:              row.RefundedAmount,
+		taxRateBps:                  row.TaxRateBps,
+		taxAmount:                   row.TaxAmount,
+		refundedAt:                  row.RefundedAt,
+		purchasedAt:                 row.PurchasedAt,
+		coinsSpent:                  row.CoinsSpent,
+		episodeID:                   row.EpisodeID,
+		episodePublicID:             row.EpisodePublicID.String,
+		episodeTitle:                row.EpisodeTitle,
+		episodeLocale:               row.EpisodeTitleLocale,
+		episodeOrderIndex:           row.EpisodeOrderIndex.Int32,
+		volumeID:                    row.VolumeID,
+		volumePublicID:              row.VolumePublicID.String,
+		volumeTitle:                 row.VolumeTitle.String,
+		volumeOrderIndex:            row.VolumeOrderIndex.Int32,
+		seriesBundleID:              row.SeriesBundleID,
+		seriesBundleEpisodeCount:    row.SeriesBundleEpisodeCount,
+		seriesBundleDiscountPercent: row.SeriesBundleDiscountPercent.Int32,
+		coinPackID:                  row.CoinPackID,
+		coinPackPublicID:            row.CoinPackPublicID.String,
+		coinPackCoins:               row.CoinPackCoins.Int32,
+		coinPackBonusCoins:          row.CoinPackBonusCoins.Int32,
+		seriesID:                    row.SeriesID,
+		seriesPublicID:              row.SeriesPublicID.String,
+		seriesTitle:                 row.SeriesTitle,
+		seriesLocale:                row.SeriesTitleLocale,
+		listPrice:                   row.ListPrice,
+		promotionCode:               row.PromotionCode,
+		store:                       row.Store,
+		revocationReason:            row.RevocationReason,
+		staffRefundRequestedAmount:  row.StaffRefundRequestedAmount,
+		disputed:                    row.Disputed,
 	}
-	return mapped
-}
-
-func mapPurchaseAscRows(rows []dbmodels.ListMyPurchasesAscRow) []purchasePageRow {
-	mapped := make([]purchasePageRow, 0, len(rows))
-	for _, row := range rows {
-		mapped = append(mapped, purchasePageRow{
-			id:                          row.ID,
-			kind:                        row.Kind,
-			priceAtPurchase:             row.PriceAtPurchase,
-			currency:                    row.Currency,
-			expiresAt:                   row.ExpiresAt,
-			revokedAt:                   row.RevokedAt,
-			refundedAmount:              row.RefundedAmount,
-			taxRateBps:                  row.TaxRateBps,
-			taxAmount:                   row.TaxAmount,
-			refundedAt:                  row.RefundedAt,
-			purchasedAt:                 row.PurchasedAt,
-			coinsSpent:                  row.CoinsSpent,
-			episodeID:                   row.EpisodeID,
-			episodePublicID:             row.EpisodePublicID.String,
-			episodeTitle:                row.EpisodeTitle,
-			episodeLocale:               row.EpisodeTitleLocale,
-			episodeOrderIndex:           row.EpisodeOrderIndex.Int32,
-			volumeID:                    row.VolumeID,
-			volumePublicID:              row.VolumePublicID.String,
-			volumeTitle:                 row.VolumeTitle.String,
-			volumeOrderIndex:            row.VolumeOrderIndex.Int32,
-			seriesBundleID:              row.SeriesBundleID,
-			seriesBundleEpisodeCount:    row.SeriesBundleEpisodeCount,
-			seriesBundleDiscountPercent: row.SeriesBundleDiscountPercent.Int32,
-			coinPackID:                  row.CoinPackID,
-			coinPackPublicID:            row.CoinPackPublicID.String,
-			coinPackCoins:               row.CoinPackCoins.Int32,
-			coinPackBonusCoins:          row.CoinPackBonusCoins.Int32,
-			seriesID:                    row.SeriesID,
-			seriesPublicID:              row.SeriesPublicID.String,
-			seriesTitle:                 row.SeriesTitle,
-			seriesLocale:                row.SeriesTitleLocale,
-			listPrice:                   row.ListPrice,
-			promotionCode:               row.PromotionCode,
-			store:                       row.Store,
-			revocationReason:            row.RevocationReason,
-			staffRefundRequestedAmount:  row.StaffRefundRequestedAmount,
-			disputed:                    row.Disputed,
-		})
-	}
-	return mapped
 }
 
 func (s *apiServer) purchasePage(
@@ -548,14 +497,22 @@ func (s *apiServer) purchasePage(
 		if err != nil {
 			return nil, err
 		}
-		return mapPurchaseAscRows(rows), nil
+		page := make([]purchasePageRow, 0, len(rows))
+		for _, row := range rows {
+			page = append(page, purchasePageRowOf(dbmodels.ListMyPurchasesDescRow(row)))
+		}
+		return page, nil
 	}
 
 	rows, err := queries.ListMyPurchasesDesc(ctx, params)
 	if err != nil {
 		return nil, err
 	}
-	return mapPurchaseDescRows(rows), nil
+	page := make([]purchasePageRow, 0, len(rows))
+	for _, row := range rows {
+		page = append(page, purchasePageRowOf(row))
+	}
+	return page, nil
 }
 
 // purchaseItemFromRow maps one purchase of the reader's library. coinName is

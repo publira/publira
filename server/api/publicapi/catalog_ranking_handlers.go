@@ -381,13 +381,8 @@ func decodeRankedSeriesCursorKeys(cursor pagination.Cursor, leaderboard rankingL
 	}, nil
 }
 
-// rankedSeriesPageRow is one row of the keyset scan: the series, and the
+// rankedSeriesPageRows runs the keyset scan for one page: each series, and the
 // position the snapshot gave it.
-type rankedSeriesPageRow struct {
-	id   uuid.UUID
-	rank int32
-}
-
 func (s *apiServer) rankedSeriesPageRows(
 	ctx context.Context,
 	tenantID uuid.UUID,
@@ -396,32 +391,9 @@ func (s *apiServer) rankedSeriesPageRows(
 	reversed bool,
 	keys rankedSeriesCursorKeys,
 	limit int32,
-) ([]rankedSeriesPageRow, error) {
+) ([]dbmodels.ListRankedSeriesIDsRow, error) {
 	queries := s.queriesFor(ctx)
-
-	if reversed {
-		rows, err := queries.ListRankedSeriesIDsReversed(ctx, dbmodels.ListRankedSeriesIDsReversedParams{
-			Surface:         leaderboard.surface,
-			AgeRating:       leaderboard.ageRating,
-			GenreID:         leaderboard.genreID,
-			CursorID:        keys.id,
-			CursorInclusive: keys.inclusive,
-			CursorRank:      keys.rank,
-			Limit:           limit,
-			RankingItems:    items,
-			TenantID:        tenantID,
-		})
-		if err != nil {
-			return nil, err
-		}
-		page := make([]rankedSeriesPageRow, 0, len(rows))
-		for _, row := range rows {
-			page = append(page, rankedSeriesPageRow{id: row.ID, rank: row.Rank})
-		}
-		return page, nil
-	}
-
-	rows, err := queries.ListRankedSeriesIDs(ctx, dbmodels.ListRankedSeriesIDsParams{
+	params := dbmodels.ListRankedSeriesIDsParams{
 		Surface:         leaderboard.surface,
 		AgeRating:       leaderboard.ageRating,
 		GenreID:         leaderboard.genreID,
@@ -431,15 +403,20 @@ func (s *apiServer) rankedSeriesPageRows(
 		Limit:           limit,
 		RankingItems:    items,
 		TenantID:        tenantID,
-	})
-	if err != nil {
-		return nil, err
 	}
-	page := make([]rankedSeriesPageRow, 0, len(rows))
-	for _, row := range rows {
-		page = append(page, rankedSeriesPageRow{id: row.ID, rank: row.Rank})
+	if reversed {
+		backward, err := queries.ListRankedSeriesIDsReversed(ctx, dbmodels.ListRankedSeriesIDsReversedParams(params))
+		if err != nil {
+			return nil, err
+		}
+		rows := make([]dbmodels.ListRankedSeriesIDsRow, 0, len(backward))
+		for _, row := range backward {
+			rows = append(rows, dbmodels.ListRankedSeriesIDsRow(row))
+		}
+		return rows, nil
 	}
-	return page, nil
+
+	return queries.ListRankedSeriesIDs(ctx, params)
 }
 
 // ListRankedSeries pages through the latest ranking snapshot of one period, one
@@ -553,8 +530,8 @@ func (s *apiServer) ListRankedSeries(
 	ids := make([]uuid.UUID, 0, len(pageRows))
 	rankByID := make(map[uuid.UUID]int32, len(pageRows))
 	for _, pageRow := range pageRows {
-		ids = append(ids, pageRow.id)
-		rankByID[pageRow.id] = pageRow.rank
+		ids = append(ids, pageRow.ID)
+		rankByID[pageRow.ID] = pageRow.Rank
 	}
 
 	rows, err := s.activeSeriesRowsInOrder(ctx, tenant.ID, surface, readerLocale, ids)

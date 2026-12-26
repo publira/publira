@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
+	"google.golang.org/protobuf/proto"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -86,6 +87,43 @@ func TestDBMemberNotificationsListUnreadAndMark(t *testing.T) {
 	}
 	if all.MarkedCount != 1 {
 		t.Fatalf("marked_count = %d, want 1", all.MarkedCount)
+	}
+}
+
+func TestDBMemberNotificationsPageBackToTheFirstPage(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	member := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
+	for _, episode := range []string{"E001", "E002", "E003"} {
+		insertTenantNotification(t, env, tenant.ID, member.ID, "episode_published", "episode:"+episode, `{"episode_id":"`+episode+`"}`)
+	}
+
+	token := tokenFor(t, tenant, member)
+	list := func(pageToken string) *publirav1.ListNotificationsResponse {
+		t.Helper()
+		res, err := env.notificationClient().ListNotifications(testutil.WithBearer(context.Background(), token), &publirav1.ListNotificationsRequest{
+			Tenant: tenantContext(tenant),
+			Limit:  2,
+			Token:  pageToken,
+		})
+		if err != nil {
+			t.Fatalf("ListNotifications: %v", err)
+		}
+		return res
+	}
+	first := list("")
+	if len(first.Notifications) != 2 || first.NextToken == "" {
+		t.Fatalf("first page = %+v, want two notifications and a next_token", first)
+	}
+	second := list(first.NextToken)
+	if len(second.Notifications) != 1 || second.PreviousToken == "" {
+		t.Fatalf("second page = %+v, want one notification and a previous_token", second)
+	}
+	back := list(second.PreviousToken)
+	if !proto.Equal(back, first) {
+		t.Fatalf("page walked back to = %+v, want the first page %+v", back, first)
 	}
 }
 

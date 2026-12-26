@@ -8,13 +8,9 @@ import (
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/pagination"
-	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
-	"github.com/publira/publira/server/internal/publishedseries"
 )
 
 func publishedLabelFromRow(row dbmodels.GetPublishedLabelByPublicIDRow) *publirav1.PublishedLabel {
@@ -70,13 +66,13 @@ func (s *apiServer) GetPublishedLabelDetail(
 		label.EyeCatchImageVariants = variants[row.EyeCatchImageID.UUID]
 	}
 
-	series, previousToken, nextToken, err := s.publishedLabelSeriesPage(
+	series, previousToken, nextToken, err := s.titleOrderedSeriesPage(
 		ctx,
 		images,
 		tenant.ID,
 		surface,
 		readerLocale,
-		row.ID,
+		s.publishedLabelSeriesList(tenant.ID, surface, readerLocale, row.ID),
 		req.Limit,
 		req.Token,
 	)
@@ -92,97 +88,27 @@ func (s *apiServer) GetPublishedLabelDetail(
 	}, nil
 }
 
-// publishedLabelSeriesPage is the related-series half of GetPublishedLabelDetail.
-// Title ascending is the only order; the scan direction and the page direction
-// fold the same way GetPublishedCreatorDetail does.
-func (s *apiServer) publishedLabelSeriesPage(
-	ctx context.Context,
-	images protomapper.ImageOrigin,
-	tenantID uuid.UUID,
-	surface string,
-	locale string,
-	labelID uuid.UUID,
-	requestedLimit int32,
-	token string,
-) ([]*publirattypesv1.Series, string, string, error) {
-	order := seriesOrders[publirav1.SeriesOrder_SERIES_ORDER_TITLE_ASC]
-	limit := pagination.NormalizeLimit(requestedLimit, defaultSeriesPageSize, maxSeriesPageSize)
-	cursor, err := decodeSurfaceToken(token, surface)
-	if err != nil {
-		return nil, "", "", connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+// publishedLabelSeriesList is the related-series half of GetPublishedLabelDetail.
+func (s *apiServer) publishedLabelSeriesList(tenantID uuid.UUID, surface, locale string, labelID uuid.UUID) titleOrderedSeriesList {
+	return titleOrderedSeriesList{
+		pageIDs: func(ctx context.Context, descending bool, keys seriesCursorKeys, limit int32) ([]uuid.UUID, error) {
+			queries := s.queriesFor(ctx)
+			params := dbmodels.ListPublishedSeriesIDsByLabelTitleAscParams{
+				Surface:         surface,
+				Locale:          locale,
+				LabelID:         labelID,
+				TenantID:        tenantID,
+				CursorID:        keys.id,
+				CursorInclusive: keys.inclusive,
+				CursorTitle:     keys.title,
+				Limit:           limit,
+			}
+			if descending {
+				return queries.ListPublishedSeriesIDsByLabelTitleDesc(ctx, dbmodels.ListPublishedSeriesIDsByLabelTitleDescParams(params))
+			}
+			return queries.ListPublishedSeriesIDsByLabelTitleAsc(ctx, params)
+		},
+		failure:      "failed to list published label series",
+		failureAttrs: []any{"tenant_id", tenantID.String(), "label_id", labelID.String()},
 	}
-	var keys seriesCursorKeys
-	if !cursor.IsZero() {
-		keys, err = decodeSeriesCursorKeys(cursor, order, publishedseries.Filter{}, locale)
-		if err != nil {
-			return nil, "", "", err
-		}
-	}
-	descending := cursor.Direction == pagination.Backward
-	ids, err := s.publishedLabelSeriesPageIDs(ctx, tenantID, surface, locale, labelID, descending, keys, limit+1)
-	if err != nil {
-		return nil, "", "", s.internalDBError(ctx, "failed to list published label series", err, "tenant_id", tenantID.String(), "label_id", labelID.String())
-	}
-	ids, hasMore := pagination.Page(ids, limit, cursor.Direction)
-	rows, err := s.activeSeriesRowsInOrder(ctx, tenantID, surface, locale, ids)
-	if err != nil {
-		return nil, "", "", s.internalDBError(ctx, "failed to list published label series", err, "tenant_id", tenantID.String(), "label_id", labelID.String())
-	}
-	items, err := s.publishedSeriesItems(ctx, tenantID, images, rows)
-	if err != nil {
-		return nil, "", "", err
-	}
-
-	var previousToken, nextToken string
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			previousToken = encodeSeriesCursor(pagination.Backward, order, publishedseries.Filter{}, locale, seriesBoundary{row: rows[0]})
-		}
-		if hasNext {
-			nextToken = encodeSeriesCursor(pagination.Forward, order, publishedseries.Filter{}, locale, seriesBoundary{row: rows[len(rows)-1]})
-		}
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		previousToken = encodeSeriesRecoveryToken(pagination.Backward, order, publishedseries.Filter{}, locale, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		nextToken = encodeSeriesRecoveryToken(pagination.Forward, order, publishedseries.Filter{}, locale, keys)
-	}
-	bindSurfaceTokens(surface, &previousToken, &nextToken)
-	return items, previousToken, nextToken, nil
-}
-
-func (s *apiServer) publishedLabelSeriesPageIDs(
-	ctx context.Context,
-	tenantID uuid.UUID,
-	surface string,
-	locale string,
-	labelID uuid.UUID,
-	descending bool,
-	keys seriesCursorKeys,
-	limit int32,
-) ([]uuid.UUID, error) {
-	queries := s.queriesFor(ctx)
-	if descending {
-		return queries.ListPublishedSeriesIDsByLabelTitleDesc(ctx, dbmodels.ListPublishedSeriesIDsByLabelTitleDescParams{
-			Surface:         surface,
-			Locale:          locale,
-			LabelID:         labelID,
-			TenantID:        tenantID,
-			CursorID:        keys.id,
-			CursorInclusive: keys.inclusive,
-			CursorTitle:     keys.title,
-			Limit:           limit,
-		})
-	}
-	return queries.ListPublishedSeriesIDsByLabelTitleAsc(ctx, dbmodels.ListPublishedSeriesIDsByLabelTitleAscParams{
-		Surface:         surface,
-		Locale:          locale,
-		LabelID:         labelID,
-		TenantID:        tenantID,
-		CursorID:        keys.id,
-		CursorInclusive: keys.inclusive,
-		CursorTitle:     keys.title,
-		Limit:           limit,
-	})
 }

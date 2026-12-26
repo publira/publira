@@ -14,6 +14,7 @@ import (
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"github.com/google/uuid"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/publira/publira/server/api/adminapi"
 	"github.com/publira/publira/server/internal/auth"
@@ -777,6 +778,18 @@ func TestDBEpisodeCommentTokensStayOnTheirEpisode(t *testing.T) {
 	}
 	if len(mineNext.Comments) != 1 || mineNext.Comments[0].PublicId == mine.Comments[0].PublicId {
 		t.Fatalf("own second page = %v, want the other pending comment", myCommentPublicIDs(mineNext.Comments))
+	}
+	mineBack, err := env.commentClient().ListMyEpisodeComments(testutil.WithBearer(context.Background(), tokenFor(t, tenant, member)), &publirav1.ListMyEpisodeCommentsRequest{
+		Tenant:    tenantContext(tenant),
+		EpisodeId: episode.ID.String(),
+		Limit:     1,
+		Token:     mineNext.PreviousToken,
+	})
+	if err != nil {
+		t.Fatalf("ListMyEpisodeComments previous page: %v", err)
+	}
+	if len(mineBack.Comments) != 1 || !proto.Equal(mineBack.Comments[0], mine.Comments[0]) {
+		t.Fatalf("own page walked back to = %v, want the first page %v", mineBack.Comments, mine.Comments)
 	}
 
 	recovery := pagination.NewListKey("created_at_desc").

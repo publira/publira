@@ -572,40 +572,6 @@ type labelDisplay struct {
 	publishedSeriesCount   int32
 }
 
-type labelPageRow struct {
-	labelDisplay
-	id        uuid.UUID
-	createdAt time.Time
-}
-
-func labelPageFromDesc(row dbmodels.ListPublishedLabelsDescRow) labelPageRow {
-	return labelPageRow{
-		labelDisplay: labelDisplay{
-			publicID:               row.PublicID,
-			name:                   row.Name,
-			eyeCatchImageID:        row.EyeCatchImageID,
-			eyeCatchImageUpdatedAt: row.EyeCatchImageUpdatedAt,
-			publishedSeriesCount:   row.PublishedSeriesCount,
-		},
-		id:        row.ID,
-		createdAt: row.CreatedAt,
-	}
-}
-
-func labelPageFromAsc(row dbmodels.ListPublishedLabelsAscRow) labelPageRow {
-	return labelPageRow{
-		labelDisplay: labelDisplay{
-			publicID:               row.PublicID,
-			name:                   row.Name,
-			eyeCatchImageID:        row.EyeCatchImageID,
-			eyeCatchImageUpdatedAt: row.EyeCatchImageUpdatedAt,
-			publishedSeriesCount:   row.PublishedSeriesCount,
-		},
-		id:        row.ID,
-		createdAt: row.CreatedAt,
-	}
-}
-
 // labelItems maps label rows to the wire type and attaches every eye catch in
 // one further query, so a page of labels costs two round trips whatever
 // ordered it.
@@ -645,14 +611,6 @@ func (s *apiServer) labelItems(ctx context.Context, tenantID uuid.UUID, images p
 	return items, nil
 }
 
-func toLabelPage[T any](rows []T, convert func(T) labelPageRow) []labelPageRow {
-	page := make([]labelPageRow, len(rows))
-	for index, row := range rows {
-		page[index] = convert(row)
-	}
-	return page
-}
-
 // labelListKey names the label list a cursor points into. The order is fixed,
 // so the only thing that tells two lists apart is the filter, and a list with
 // it off keeps the plain token every label list has always carried.
@@ -668,26 +626,9 @@ func (s *apiServer) labelPage(
 	keys pagination.TimeUUIDKeys,
 	direction pagination.Direction,
 	limit int32,
-) ([]labelPageRow, error) {
+) ([]dbmodels.ListPublishedLabelsDescRow, error) {
 	queries := s.queriesFor(ctx)
-	if direction == pagination.Backward {
-		rows, err := queries.ListPublishedLabelsAsc(ctx, dbmodels.ListPublishedLabelsAscParams{
-			TenantID:           tenantID,
-			Surface:            surface,
-			HasPublishedSeries: hasPublishedSeries,
-			CursorID:           uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
-			CursorInclusive:    keys.Inclusive,
-			CursorCreatedAt:    sql.NullTime{Time: keys.Time, Valid: keys.Valid},
-			Limit:              limit,
-		})
-		if err != nil {
-			return nil, err
-		}
-
-		return toLabelPage(rows, labelPageFromAsc), nil
-	}
-
-	rows, err := queries.ListPublishedLabelsDesc(ctx, dbmodels.ListPublishedLabelsDescParams{
+	params := dbmodels.ListPublishedLabelsDescParams{
 		TenantID:           tenantID,
 		Surface:            surface,
 		HasPublishedSeries: hasPublishedSeries,
@@ -695,12 +636,20 @@ func (s *apiServer) labelPage(
 		CursorInclusive:    keys.Inclusive,
 		CursorCreatedAt:    sql.NullTime{Time: keys.Time, Valid: keys.Valid},
 		Limit:              limit,
-	})
-	if err != nil {
-		return nil, err
+	}
+	if direction == pagination.Backward {
+		ascending, err := queries.ListPublishedLabelsAsc(ctx, dbmodels.ListPublishedLabelsAscParams(params))
+		if err != nil {
+			return nil, err
+		}
+		rows := make([]dbmodels.ListPublishedLabelsDescRow, 0, len(ascending))
+		for _, row := range ascending {
+			rows = append(rows, dbmodels.ListPublishedLabelsDescRow(row))
+		}
+		return rows, nil
 	}
 
-	return toLabelPage(rows, labelPageFromDesc), nil
+	return queries.ListPublishedLabelsDesc(ctx, params)
 }
 
 func (s *apiServer) ListPublishedLabels(
@@ -743,7 +692,13 @@ func (s *apiServer) ListPublishedLabels(
 
 	displays := make([]labelDisplay, 0, len(rows))
 	for _, row := range rows {
-		displays = append(displays, row.labelDisplay)
+		displays = append(displays, labelDisplay{
+			publicID:               row.PublicID,
+			name:                   row.Name,
+			eyeCatchImageID:        row.EyeCatchImageID,
+			eyeCatchImageUpdatedAt: row.EyeCatchImageUpdatedAt,
+			publishedSeriesCount:   row.PublishedSeriesCount,
+		})
 	}
 	items, err := s.labelItems(ctx, tenant.ID, images, displays)
 	if err != nil {
@@ -755,11 +710,11 @@ func (s *apiServer) ListPublishedLabels(
 	case len(rows) > 0:
 		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
 		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].createdAt, rows[0].id)
+			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
 		}
 		if hasNext {
 			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
+			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
 		}
 	// An empty page means the boundary row is gone. Hand back a token to where
 	// the client came from, once, as proto/README.md asks of every list.
