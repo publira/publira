@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { AccountStatusLabel } from "#components/account-status-label";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { Message } from "#components/message";
 import { PaginationControls } from "#components/pagination-controls";
@@ -18,10 +19,7 @@ import { verifyPlatformSession } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
-import {
-  getOperatorRoleLabel,
-  getOperatorStatusLabel,
-} from "#lib/operator-labels";
+import { getOperatorRoleLabel } from "#lib/operator-labels";
 import { listPlatformOperators } from "#lib/operators";
 import { isPlatformSuperAdmin } from "#lib/roles";
 
@@ -41,9 +39,8 @@ const pageSize = 20;
 type OperatorsPageProps = PageProps<"/[locale]/operators">;
 
 /**
- * One operator's role and status, each as its own async component: the label
- * is a string the catalog resolves, and a row rendered inside `.map()` cannot
- * await.
+ * One operator's role, as its own async component: the label is a string the
+ * catalog resolves, and a row rendered inside `.map()` cannot await.
  */
 const OperatorRoleCell = async ({
   locale,
@@ -52,14 +49,6 @@ const OperatorRoleCell = async ({
   locale: Locale;
   role: string;
 }) => await getOperatorRoleLabel(role, locale);
-
-const OperatorStatusCell = async ({
-  locale,
-  status,
-}: {
-  locale: Locale;
-  status: string;
-}) => await getOperatorStatusLabel(status, locale);
 
 const OperatorsContent = async ({
   searchParams,
@@ -143,10 +132,7 @@ const OperatorsContent = async ({
                       }
                       variant="outline"
                     >
-                      <OperatorStatusCell
-                        locale={locale}
-                        status={operator.status}
-                      />
+                      <AccountStatusLabel status={operator.status} />
                     </StatusChip>
                   </Table.Cell>
                   <Table.Cell>

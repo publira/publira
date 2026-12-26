@@ -22,6 +22,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { AccountStatusLabel } from "#components/account-status-label";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { Message } from "#components/message";
@@ -33,7 +34,7 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
 import { hasPlatformWriteRole } from "#lib/roles";
-import { getEndUserStatusLabel, getEndUserStatusTone } from "#lib/user-labels";
+import { getEndUserStatusTone } from "#lib/user-labels";
 import { getPlatformEndUser } from "#lib/users";
 
 import {
@@ -335,7 +336,7 @@ const UserDetailContent = async ({
               </Field.Label>
               <p>
                 <Badge tone={getEndUserStatusTone(user.status)}>
-                  {await getEndUserStatusLabel(user.status, locale)}
+                  <AccountStatusLabel status={user.status} />
                 </Badge>
               </p>
             </Field.Root>

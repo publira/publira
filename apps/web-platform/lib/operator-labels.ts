@@ -36,31 +36,6 @@ export const getOperatorRoleLabel = async (
   }
 };
 
-export const getOperatorStatusLabel = async (
-  status: string,
-  locale: Locale
-): Promise<string> => {
-  const t = await getMessagesFor(locale);
-
-  switch (status) {
-    case "active": {
-      return t("platform.common.account_status.active");
-    }
-
-    case "inactive": {
-      return t("platform.common.account_status.inactive");
-    }
-
-    case "suspended": {
-      return t("platform.common.account_status.suspended");
-    }
-
-    default: {
-      return status;
-    }
-  }
-};
-
 export const getOperatorRoleSelectItems = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 

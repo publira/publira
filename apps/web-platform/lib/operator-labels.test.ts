@@ -4,7 +4,6 @@ import {
   getOperatorRoleCardDescription,
   getOperatorRoleLabel,
   getOperatorRoleSelectItems,
-  getOperatorStatusLabel,
 } from "./operator-labels";
 
 const en = "en" as const;
@@ -38,38 +37,6 @@ describe("platform-operator-labels", () => {
     it("should return original role for a name Object.prototype carries", async () => {
       await expect(getOperatorRoleLabel("constructor", en)).resolves.toBe(
         "constructor"
-      );
-    });
-  });
-
-  describe("getOperatorStatusLabel", () => {
-    it("should return the label for active", async () => {
-      await expect(getOperatorStatusLabel("active", en)).resolves.toBe(
-        "Active"
-      );
-    });
-
-    it("should return the label for inactive", async () => {
-      await expect(getOperatorStatusLabel("inactive", en)).resolves.toBe(
-        "Inactive"
-      );
-    });
-
-    it("should return the label for suspended", async () => {
-      await expect(getOperatorStatusLabel("suspended", en)).resolves.toBe(
-        "Suspended"
-      );
-    });
-
-    it("should return original status for unknown status", async () => {
-      await expect(getOperatorStatusLabel("unknown_status", en)).resolves.toBe(
-        "unknown_status"
-      );
-    });
-
-    it("should return original status for a name Object.prototype carries", async () => {
-      await expect(getOperatorStatusLabel("toString", en)).resolves.toBe(
-        "toString"
       );
     });
   });

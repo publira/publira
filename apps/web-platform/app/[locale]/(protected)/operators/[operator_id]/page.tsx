@@ -21,6 +21,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { AccountStatusLabel } from "#components/account-status-label";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import * as DangerConfirmButton from "#components/danger-confirm-button";
 import { Message } from "#components/message";
@@ -33,7 +34,6 @@ import { getMessagesFor } from "#lib/messages";
 import {
   getOperatorRoleCardDescription,
   getOperatorRoleLabel,
-  getOperatorStatusLabel,
 } from "#lib/operator-labels";
 import { getPlatformOperator } from "#lib/operators";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
@@ -335,7 +335,7 @@ const OperatorDetailContent = async ({
                       operator.status === "active" ? "success" : "warning"
                     }
                   >
-                    {await getOperatorStatusLabel(operator.status, locale)}
+                    <AccountStatusLabel status={operator.status} />
                   </StatusChip>
                 </p>
               </Field.Root>
