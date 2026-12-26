@@ -2,8 +2,8 @@
 title: 監控
 description: 以/livez和/readyz探測每個處理程序、值得設定警示的日誌行與指標，以及開啟OpenTelemetry指標與追蹤。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-26
+source_updated: 2026-12-26
 ---
 
 安裝實例會以四種方式告訴您它的狀況：每個處理程序都會回應存活檢查和就緒檢查，`publira server`和`publira worker`會寫入結構化日誌，這兩者在您開啟後也會匯出OpenTelemetry指標，而除了`email-renderer`以外的每個處理程序都可以匯出OpenTelemetry追蹤。本頁說明它們各自回報什麼、如何將它們接到協調器和警示系統，以及什麼值得設定警示。由哪個監控系統接收它們由您決定；本頁只說明安裝實例會傳送什麼。

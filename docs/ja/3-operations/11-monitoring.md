@@ -2,8 +2,8 @@
 title: 監視
 description: /livezと/readyzによる各プロセスの監視、アラートを設定すべきログとメトリクス、OpenTelemetryのメトリクスとトレースの有効化を説明します。
 published: 2026-10-29
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-26
+source_updated: 2026-12-26
 ---
 
 Publiraは、次の4つの方法で稼働状況を知らせます。

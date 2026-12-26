@@ -2,8 +2,8 @@
 title: 모니터링
 description: /livez와 /readyz로 모든 프로세스를 확인하는 방법, 알림을 걸 만한 로그 줄과 메트릭, OpenTelemetry 메트릭과 트레이스를 켜는 방법을 설명합니다.
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-26
+source_updated: 2026-12-26
 ---
 
 설치 환경은 네 가지 방법으로 상태를 알려 줍니다. 모든 프로세스가 활성 상태 확인과 준비 상태 확인에 응답하고, `publira server`와 `publira worker`는 구조화된 로그를 쓰며, 같은 두 프로세스는 켜면 OpenTelemetry 메트릭을 내보내고, `email-renderer`를 제외한 모든 프로세스는 OpenTelemetry 트레이스를 내보낼 수 있습니다. 이 페이지에서는 각각이 무엇을 보고하는지, 오케스트레이터와 알림 시스템에 어떻게 연결하는지, 무엇에 알림을 걸 만한지 설명합니다. 이를 받는 모니터링 시스템은 직접 선택하며, 이 페이지는 설치 환경이 보내는 것만 다룹니다.

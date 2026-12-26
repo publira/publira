@@ -2,8 +2,8 @@
 title: 定时任务与维护任务
 description: publira worker按自己的时间表执行哪些工作、停机后如何补做、如何重试外发的邮件、推送和缓存重新验证，以及何时使用publiractl job手动运行任务。
 published: 2026-11-03
-updated: 2026-12-25
-source_updated: 2026-12-25
+updated: 2026-12-26
+source_updated: 2026-12-26
 ---
 
 安装实例在没有请求的情况下所做的一切都由`publira worker`完成：它发布预约在此刻发布的章节，告知Web应用哪些缓存页面因更改而过时，发送邮件和推送通知，重建统计数据和排行榜，并删除超过保留期限的内容。没有其他任何东西需要按定时器运行，也不需要主机的cron或Kubernetes CronJob。本页说明什么在何时运行、如何判断某个症状背后是哪个任务，以及如何使用`publiractl job`手动运行任务。
