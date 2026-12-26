@@ -16,13 +16,10 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
-	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/attribute"
 
+	"github.com/publira/publira/server/internal/boundaries"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 )
-
-var tracer = otel.Tracer("github.com/publira/publira/server/internal/campaignbanners")
 
 // Queries is the part of the generated querier this runner uses. The
 // connection behind it is checked by tickerjobs.New with
@@ -33,27 +30,38 @@ type Queries interface {
 	MarkCampaignBannerEndRevalidated(ctx context.Context, arg dbmodels.MarkCampaignBannerEndRevalidatedParams) error
 }
 
-// Revalidator records Next.js cache tags as owed. *revalidate.Requester
-// satisfies it, and a nil requester of that type is a no-op, so a deployment
-// with revalidation turned off still records the boundaries it passed instead
-// of collecting them.
-type Revalidator interface {
-	RevalidateTags(ctx context.Context, tenantID uuid.UUID, tags []string) error
-}
-
 // Runner applies every campaign banner boundary that has passed.
 type Runner struct {
-	queries Queries
-	reval   Revalidator
-	logger  *slog.Logger
+	*boundaries.Runner[dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow]
 }
 
 // New constructs a runner over queries. reval may be nil.
-func New(queries Queries, reval Revalidator, logger *slog.Logger) *Runner {
-	if logger == nil {
-		logger = slog.Default()
-	}
-	return &Runner{queries: queries, reval: reval, logger: logger}
+func New(queries Queries, reval boundaries.Revalidator, logger *slog.Logger) *Runner {
+	return &Runner{boundaries.New(boundaries.Definition[dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow]{
+		Name:         "campaign banner",
+		Package:      "campaignbanners",
+		DueAttribute: "publira.campaign_banners.due",
+		List:         queries.ListCampaignBannerBoundariesDueAcrossTenants,
+		Boundary: func(row dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow) boundaries.Boundary {
+			return boundaries.Boundary{
+				ID:       row.ID,
+				TenantID: row.TenantID,
+				StartDue: row.StartDue,
+				EndDue:   row.EndDue,
+				LogAttrs: []any{
+					"campaign_banner_id", row.ID.String(),
+					"campaign_banner_public_id", row.PublicID,
+				},
+			}
+		},
+		Tags: RevalidateTags,
+		MarkStart: func(ctx context.Context, tenantID, id uuid.UUID) error {
+			return queries.MarkCampaignBannerStartRevalidated(ctx, dbmodels.MarkCampaignBannerStartRevalidatedParams{TenantID: tenantID, ID: id})
+		},
+		MarkEnd: func(ctx context.Context, tenantID, id uuid.UUID) error {
+			return queries.MarkCampaignBannerEndRevalidated(ctx, dbmodels.MarkCampaignBannerEndRevalidatedParams{TenantID: tenantID, ID: id})
+		},
+	}, reval, logger)}
 }
 
 // RevalidateTags names what a tenant's site caches its campaign banners under.
@@ -62,87 +70,4 @@ func New(queries Queries, reval Revalidator, logger *slog.Logger) *Runner {
 // console drops the same tag whenever it changes a banner a reader may see.
 func RevalidateTags(tenantID uuid.UUID) []string {
 	return []string{fmt.Sprintf("tenant:%s:campaign-banners", tenantID.String())}
-}
-
-// RunOnce applies every boundary that has passed, one tenant at a time.
-//
-// The cycle runs under one span so the queries it issues hang off a single
-// trace instead of arriving as one root span per statement.
-func (r *Runner) RunOnce(ctx context.Context) {
-	ctx, span := tracer.Start(ctx, "campaignbanners.RunOnce")
-	defer span.End()
-
-	rows, err := r.queries.ListCampaignBannerBoundariesDueAcrossTenants(ctx)
-	if err != nil {
-		r.logger.ErrorContext(ctx, "failed to list due campaign banner boundaries", "error", err)
-		return
-	}
-	if len(rows) == 0 {
-		return
-	}
-
-	span.SetAttributes(attribute.Int("publira.campaign_banners.due", len(rows)))
-	r.logger.InfoContext(ctx, "found campaign banner boundaries to apply", "count", len(rows))
-
-	byTenant := make(map[uuid.UUID][]dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow)
-	tenants := make([]uuid.UUID, 0)
-	for _, row := range rows {
-		if _, seen := byTenant[row.TenantID]; !seen {
-			tenants = append(tenants, row.TenantID)
-		}
-		byTenant[row.TenantID] = append(byTenant[row.TenantID], row)
-	}
-
-	for _, tenantID := range tenants {
-		if ctx.Err() != nil {
-			return
-		}
-		r.applyTenant(ctx, tenantID, byTenant[tenantID])
-	}
-}
-
-// applyTenant records one tenant's drop and then marks the boundaries it
-// answers for. The order matters: a boundary marked before the drop is owed
-// would never be retried, and the site would keep showing the side of the
-// window it has already left.
-func (r *Runner) applyTenant(ctx context.Context, tenantID uuid.UUID, rows []dbmodels.ListCampaignBannerBoundariesDueAcrossTenantsRow) {
-	if r.reval != nil {
-		if err := r.reval.RevalidateTags(ctx, tenantID, RevalidateTags(tenantID)); err != nil {
-			r.logger.WarnContext(ctx, "failed to record a revalidation after a campaign banner boundary",
-				"tenant_id", tenantID.String(),
-				"boundaries", len(rows),
-				"error", err,
-			)
-			return
-		}
-	}
-
-	for _, row := range rows {
-		if row.StartDue.Valid && row.StartDue.Bool {
-			if err := r.queries.MarkCampaignBannerStartRevalidated(ctx, dbmodels.MarkCampaignBannerStartRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
-				r.logger.ErrorContext(ctx, "failed to mark campaign banner start applied",
-					"tenant_id", tenantID.String(),
-					"campaign_banner_id", row.PublicID,
-					"error", err,
-				)
-				continue
-			}
-		}
-		if row.EndDue.Valid && row.EndDue.Bool {
-			if err := r.queries.MarkCampaignBannerEndRevalidated(ctx, dbmodels.MarkCampaignBannerEndRevalidatedParams{TenantID: tenantID, ID: row.ID}); err != nil {
-				r.logger.ErrorContext(ctx, "failed to mark campaign banner end applied",
-					"tenant_id", tenantID.String(),
-					"campaign_banner_id", row.PublicID,
-					"error", err,
-				)
-				continue
-			}
-		}
-		r.logger.InfoContext(ctx, "applied campaign banner boundary",
-			"tenant_id", tenantID.String(),
-			"campaign_banner_id", row.PublicID,
-			"start_applied", row.StartDue.Bool,
-			"end_applied", row.EndDue.Bool,
-		)
-	}
 }
