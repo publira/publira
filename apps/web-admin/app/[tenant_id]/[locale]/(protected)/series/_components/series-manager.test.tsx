@@ -436,6 +436,7 @@ describe("SeriesManager", () => {
       isPublished: true,
       publishedAt: "2026-10-01T01:00:00Z",
     },
+    { expected: "Published", isPublished: true, publishedAt: "not-a-time" },
   ])(
     "shows a series published at $publishedAt as $expected",
     async ({ expected, isPublished, publishedAt }) => {

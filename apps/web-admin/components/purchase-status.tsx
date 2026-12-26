@@ -1,6 +1,7 @@
 import type { BadgeTone } from "@publira/ui-components/badge";
 import { StatusChip } from "@publira/ui-components/badge";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
+import { parseInstant } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -52,11 +53,11 @@ export const purchaseStatus = (
     return "partly_refunded";
   }
 
-  if (
-    purchase.expiresAt &&
-    Temporal.Instant.compare(Temporal.Instant.from(purchase.expiresAt), now) <=
-      0
-  ) {
+  // An expiry that cannot be read does not show that the period ran out, so the
+  // purchase is not reported expired on it.
+  const expiresAt = parseInstant(purchase.expiresAt);
+
+  if (expiresAt && Temporal.Instant.compare(expiresAt, now) <= 0) {
     return "expired";
   }
 
