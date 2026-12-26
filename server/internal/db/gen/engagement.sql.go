@@ -784,15 +784,12 @@ SELECT r.entity_id AS id, r.rank
 FROM ranked r
     JOIN series s ON s.tenant_id = $1 AND s.id = r.entity_id
     LEFT JOIN series_listings sl ON sl.series_id = s.id
-WHERE s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
-    AND COALESCE(sl.age_rating, 'all') = $2::text
+WHERE COALESCE(sl.age_rating, 'all') = $2::text
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = $3::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $3::text
     )
     AND (
         $4::uuid IS NULL
@@ -914,15 +911,12 @@ SELECT r.entity_id AS id, r.rank
 FROM ranked r
     JOIN series s ON s.tenant_id = $1 AND s.id = r.entity_id
     LEFT JOIN series_listings sl ON sl.series_id = s.id
-WHERE s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
-    AND COALESCE(sl.age_rating, 'all') = $2::text
+WHERE COALESCE(sl.age_rating, 'all') = $2::text
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = $3::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $3::text
     )
     AND (
         $4::uuid IS NULL
@@ -1020,14 +1014,11 @@ candidate AS (
     FROM series s
         LEFT JOIN ranked r ON r.entity_id = s.id
     WHERE s.tenant_id = $7
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $8::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $8::text
         )
 )
 SELECT id, sort_rank
@@ -1142,14 +1133,11 @@ candidate AS (
     FROM series s
         LEFT JOIN ranked r ON r.entity_id = s.id
     WHERE s.tenant_id = $7
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $8::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $8::text
         )
 )
 SELECT id, sort_rank
@@ -1304,14 +1292,11 @@ candidate AS (
         LEFT JOIN ranked r ON r.entity_id = s.id
     WHERE s.tenant_id = $7
         AND s.id <> $8
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $10::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $10::text
         )
 )
 SELECT id, score, sort_rank
@@ -1498,14 +1483,11 @@ candidate AS (
         LEFT JOIN ranked r ON r.entity_id = s.id
     WHERE s.tenant_id = $7
         AND s.id <> $8
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $10::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $10::text
         )
 )
 SELECT id, score, sort_rank

@@ -1170,7 +1170,9 @@ type Querier interface {
 	// which nothing reads. A creator or a label is published through its series, so it
 	// carries every surface one of its published series is on, from the earliest
 	// of their published_at. A published_at still in the future is written as it
-	// is, and the search filters on it.
+	// is, and the search filters on it, so these queries spell the publication out
+	// beside series_surfaces: published_series_surfaces leaves a scheduled series
+	// out until its time comes.
 	//
 	// A series also carries what the published series list narrows and sorts by,
 	// so a search can do the same. Two of those facts move with the clock rather
@@ -2520,7 +2522,9 @@ type Querier interface {
 	// the sorted value ties. Every sort order gets its own query with a fixed
 	// ORDER BY, because branching with CASE stops the rows from being read in
 	// index order and puts a full sort ahead of the LIMIT. The published_at
-	// queries walk idx_series_tenant_published_at directly. The title queries sort
+	// queries walk idx_series_tenant_published_at directly, and compare
+	// is_published themselves beside published_series_surfaces because the index
+	// is in published_at order only under one value of it. The title queries sort
 	// on the title of the translation series_translation_for picks for the
 	// reader's locale, which no index holds, so they sort the tenant's published
 	// series ahead of the LIMIT. Backward calls the query of the reversed order,
@@ -2542,16 +2546,17 @@ type Querier interface {
 	// list does, and both read the same scans. The caller builds query_pattern as
 	// '%q%' and makes the ILIKE %/_ literal with ESCAPE '!'. ILIKE '%q%' cannot
 	// ride a btree, so the scan reads the tenant's published series while the
-	// LIMIT still bites after narrowing by tenant and is_published. Once the row
+	// LIMIT still bites after narrowing by tenant and publication. Once the row
 	// count makes the latency visible, add a pg_trgm GIN index on
 	// series_translations.title and synopsis. It matches the translation
 	// series_translation_for picks for the reader's locale, the one the reader is
 	// shown, as the OpenSearch index of that locale holds.
 	//
-	// Every query also keeps only what the calling surface may show, through
-	// series_surfaces for the series and episode_surfaces for the episodes counted
-	// into them. The token names the surface it was built on as well, for the
-	// reason it names the filters.
+	// Every query also keeps only what a reader can open on the calling surface,
+	// through published_series_surfaces for the series, and what that surface may
+	// show, through episode_surfaces for the episodes counted into them. The token
+	// names the surface it was built on as well, for the reason it names the
+	// filters.
 	//
 	// What counts as a free episode is the published_free_episodes view, which
 	// both stages read: stage one keeps only the series that have such an episode
@@ -3442,9 +3447,9 @@ type Querier interface {
 	// Adding ja-x-icu later means rebuilding the index in that collation and moving
 	// the cursor comparison to it as well.
 	//
-	// The EXISTS published predicate is the one
-	// ListActiveSeriesIDsByPublishedAtDesc uses. Once the two drift apart, the
-	// series list and the creator page disagree about which works are visible.
+	// Which series count is published_series_surfaces' question, as it is for the
+	// series list, so the list and the creator page agree about which works are
+	// visible.
 	// Every direction gets its own query with a fixed ORDER BY, because branching
 	// with CASE stops idx_creators_tenant_name from being read in index order.
 	// Backward calls the DESC query, and the caller sorts the rows back.
@@ -3597,16 +3602,14 @@ type Querier interface {
 	ListPublishedPagesForTenant(ctx context.Context, arg ListPublishedPagesForTenantParams) ([]ListPublishedPagesForTenantRow, error)
 	ListPublishedSeriesFollowTargetPublicIDsByIDs(ctx context.Context, arg ListPublishedSeriesFollowTargetPublicIDsByIDsParams) ([]ListPublishedSeriesFollowTargetPublicIDsByIDsRow, error)
 	// The related series of a creator detail page. A keyset scan on title + id.
-	// The published predicate is the one ListActiveSeriesIDsByPublishedAtDesc
-	// uses. Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by creator.
+	// Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by creator.
 	// Backward calls ListPublishedSeriesIDsByCreatorTitleDesc, and the caller
 	// sorts the rows back.
 	ListPublishedSeriesIDsByCreatorTitleAsc(ctx context.Context, arg ListPublishedSeriesIDsByCreatorTitleAscParams) ([]uuid.UUID, error)
 	// The backward direction of ListPublishedSeriesIDsByCreatorTitleAsc.
 	ListPublishedSeriesIDsByCreatorTitleDesc(ctx context.Context, arg ListPublishedSeriesIDsByCreatorTitleDescParams) ([]uuid.UUID, error)
 	// The related series of a label detail page. A keyset scan on title + id.
-	// The published predicate is the one ListActiveSeriesIDsByPublishedAtDesc
-	// uses. Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by label_id.
+	// Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by label_id.
 	// Backward calls ListPublishedSeriesIDsByLabelTitleDesc, and the caller
 	// sorts the rows back.
 	ListPublishedSeriesIDsByLabelTitleAsc(ctx context.Context, arg ListPublishedSeriesIDsByLabelTitleAscParams) ([]uuid.UUID, error)

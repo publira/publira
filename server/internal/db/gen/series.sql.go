@@ -169,14 +169,11 @@ FROM series s
     LEFT JOIN series_listings sl ON sl.series_id = s.id
 WHERE s.tenant_id = $1
     AND s.id = $2
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = $3::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $3::text
     )
 LIMIT 1
 `
@@ -206,14 +203,11 @@ SELECT s.id
 FROM series s
 WHERE s.tenant_id = $1
     AND s.id = $2
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = $3::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $3::text
     )
 LIMIT 1
 `
@@ -649,14 +643,11 @@ WHERE s.public_id = $3
     -- A series that is unpublished, scheduled, or one the calling surface may
     -- not show is no row, so the caller answers it exactly as it answers a
     -- public id that names nothing.
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = $1::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $1::text
     )
 GROUP BY s.id,
     tr.title,

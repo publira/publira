@@ -659,15 +659,12 @@ SELECT r.entity_id AS id, r.rank
 FROM ranked r
     JOIN series s ON s.tenant_id = sqlc.arg('tenant_id') AND s.id = r.entity_id
     LEFT JOIN series_listings sl ON sl.series_id = s.id
-WHERE s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
-    AND COALESCE(sl.age_rating, 'all') = sqlc.arg('age_rating')::text
+WHERE COALESCE(sl.age_rating, 'all') = sqlc.arg('age_rating')::text
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         sqlc.narg('genre_id')::uuid IS NULL
@@ -712,15 +709,12 @@ SELECT r.entity_id AS id, r.rank
 FROM ranked r
     JOIN series s ON s.tenant_id = sqlc.arg('tenant_id') AND s.id = r.entity_id
     LEFT JOIN series_listings sl ON sl.series_id = s.id
-WHERE s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
-    AND COALESCE(sl.age_rating, 'all') = sqlc.arg('age_rating')::text
+WHERE COALESCE(sl.age_rating, 'all') = sqlc.arg('age_rating')::text
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
     AND (
         sqlc.narg('genre_id')::uuid IS NULL
@@ -784,14 +778,11 @@ candidate AS (
     FROM series s
         LEFT JOIN ranked r ON r.entity_id = s.id
     WHERE s.tenant_id = sqlc.arg('tenant_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 )
 SELECT id, sort_rank
@@ -840,14 +831,11 @@ candidate AS (
     FROM series s
         LEFT JOIN ranked r ON r.entity_id = s.id
     WHERE s.tenant_id = sqlc.arg('tenant_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 )
 SELECT id, sort_rank
@@ -973,14 +961,11 @@ candidate AS (
         LEFT JOIN ranked r ON r.entity_id = s.id
     WHERE s.tenant_id = sqlc.arg('tenant_id')
         AND s.id <> sqlc.arg('series_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 )
 SELECT id, score, sort_rank
@@ -1093,14 +1078,11 @@ candidate AS (
         LEFT JOIN ranked r ON r.entity_id = s.id
     WHERE s.tenant_id = sqlc.arg('tenant_id')
         AND s.id <> sqlc.arg('series_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 )
 SELECT id, score, sort_rank

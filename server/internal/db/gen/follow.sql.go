@@ -644,14 +644,11 @@ WHERE c.tenant_id = $1
         WHERE sc.tenant_id = c.tenant_id
             AND sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $3::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $3::text
             )
     )
 `
@@ -827,14 +824,11 @@ SELECT s.id,
 FROM series s
 WHERE s.tenant_id = $1
     AND s.id = ANY($2::uuid [])
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = $3::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $3::text
     )
 `
 
@@ -907,14 +901,11 @@ FROM (
             WHERE sc.tenant_id = c.tenant_id
                 AND sc.creator_id = c.id
                 AND s.tenant_id = c.tenant_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= NOW()
                 AND EXISTS (
                     SELECT 1
-                    FROM series_surfaces ss
-                    WHERE ss.series_id = s.id
-                        AND ss.surface = $3::text
+                    FROM published_series_surfaces pss
+                    WHERE pss.series_id = s.id
+                        AND pss.surface = $3::text
                 )
         )
     UNION ALL
@@ -926,14 +917,11 @@ FROM (
             AND s.id = sf.series_id
     WHERE sf.tenant_id = $1
         AND sf.user_id = $2
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $3::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $3::text
         )
 ) AS follows
 WHERE $4::timestamptz IS NULL
@@ -1045,14 +1033,11 @@ FROM (
             WHERE sc.tenant_id = c.tenant_id
                 AND sc.creator_id = c.id
                 AND s.tenant_id = c.tenant_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= NOW()
                 AND EXISTS (
                     SELECT 1
-                    FROM series_surfaces ss
-                    WHERE ss.series_id = s.id
-                        AND ss.surface = $3::text
+                    FROM published_series_surfaces pss
+                    WHERE pss.series_id = s.id
+                        AND pss.surface = $3::text
                 )
         )
     UNION ALL
@@ -1064,14 +1049,11 @@ FROM (
             AND s.id = sf.series_id
     WHERE sf.tenant_id = $1
         AND sf.user_id = $2
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $3::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $3::text
         )
 ) AS follows
 WHERE $4::timestamptz IS NULL
@@ -1169,14 +1151,11 @@ SELECT EXISTS (
             WHERE sc.tenant_id = c.tenant_id
                 AND sc.creator_id = c.id
                 AND s.tenant_id = c.tenant_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= NOW()
                 AND EXISTS (
                     SELECT 1
-                    FROM series_surfaces ss
-                    WHERE ss.series_id = s.id
-                        AND ss.surface = $4::text
+                    FROM published_series_surfaces pss
+                    WHERE pss.series_id = s.id
+                        AND pss.surface = $4::text
                 )
         )
 ) AS follows_published_creator
@@ -1251,14 +1230,11 @@ SELECT EXISTS (
     WHERE sf.tenant_id = $1
         AND sf.user_id = $2
         AND sf.series_id = $3
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $4::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $4::text
         )
 ) AS follows_published_series
 `

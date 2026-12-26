@@ -219,14 +219,11 @@ WHERE s.public_id = sqlc.arg('public_id')
     -- A series that is unpublished, scheduled, or one the calling surface may
     -- not show is no row, so the caller answers it exactly as it answers a
     -- public id that names nothing.
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
 GROUP BY s.id,
     tr.title,
@@ -620,14 +617,11 @@ SELECT s.id
 FROM series s
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.id = sqlc.arg('id')
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
 LIMIT 1;
 
@@ -640,14 +634,11 @@ FROM series s
     LEFT JOIN series_listings sl ON sl.series_id = s.id
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.id = sqlc.arg('id')
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     )
 LIMIT 1;
 

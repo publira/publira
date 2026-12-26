@@ -152,14 +152,11 @@ candidate AS (
         AND irf.entity_id = s.id
         AND irf.feature_version = $10
     WHERE s.tenant_id = $8
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $12::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $12::text
         )
 )
 SELECT id, engaged, score, popularity
@@ -405,14 +402,11 @@ candidate AS (
         AND irf.entity_id = s.id
         AND irf.feature_version = $10
     WHERE s.tenant_id = $8
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = $12::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $12::text
         )
 )
 SELECT id, engaged, score, popularity

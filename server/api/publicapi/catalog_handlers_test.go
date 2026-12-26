@@ -693,16 +693,17 @@ func TestListActiveSeriesQueriesHavePublicationGuards(t *testing.T) {
 	// Both halves of a page filter on their own; neither may lean on the other
 	// to keep unpublished series out.
 	queries := map[string]string{
-		"listActiveSeriesIDsByPublishedAtDesc": dbmodels.ListActiveSeriesIDsByPublishedAtDesc,
-		"listActiveSeriesIDsByPublishedAtAsc":  dbmodels.ListActiveSeriesIDsByPublishedAtAsc,
-		"listActiveSeriesIDsByTitleAsc":        dbmodels.ListActiveSeriesIDsByTitleAsc,
-		"listActiveSeriesIDsByTitleDesc":       dbmodels.ListActiveSeriesIDsByTitleDesc,
-		"listActiveSeriesByIDs":                dbmodels.ListActiveSeriesByIDs,
+		"listActiveSeriesIDsByPublishedAtDesc":     dbmodels.ListActiveSeriesIDsByPublishedAtDesc,
+		"listActiveSeriesIDsByPublishedAtAsc":      dbmodels.ListActiveSeriesIDsByPublishedAtAsc,
+		"listActiveSeriesIDsByTitleAsc":            dbmodels.ListActiveSeriesIDsByTitleAsc,
+		"listActiveSeriesIDsByTitleDesc":           dbmodels.ListActiveSeriesIDsByTitleDesc,
+		"listActiveSeriesIDsByLatestEpisodeAtDesc": dbmodels.ListActiveSeriesIDsByLatestEpisodeAtDesc,
+		"listActiveSeriesIDsByLatestEpisodeAtAsc":  dbmodels.ListActiveSeriesIDsByLatestEpisodeAtAsc,
+		"listActiveSeriesByIDs":                    dbmodels.ListActiveSeriesByIDs,
 	}
 	requiredSnippets := []string{
-		"s.is_published = true",
-		"s.published_at IS NOT NULL",
-		"s.published_at <= NOW()",
+		"FROM published_series_surfaces pss",
+		"pss.surface = ",
 	}
 	for name, query := range queries {
 		for _, snippet := range requiredSnippets {

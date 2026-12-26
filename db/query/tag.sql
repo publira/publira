@@ -86,14 +86,11 @@ WITH counted AS (
         JOIN series s ON s.id = st.series_id
     WHERE t.tenant_id = sqlc.arg('tenant_id')
         AND st.tenant_id = sqlc.arg('tenant_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
     GROUP BY t.id,
         t.name,
@@ -136,14 +133,11 @@ WITH counted AS (
         JOIN series s ON s.id = st.series_id
     WHERE t.tenant_id = sqlc.arg('tenant_id')
         AND st.tenant_id = sqlc.arg('tenant_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
     GROUP BY t.id,
         t.name,

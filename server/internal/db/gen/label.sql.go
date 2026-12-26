@@ -307,14 +307,11 @@ SELECT l.id,
         FROM series s
         WHERE s.label_id = l.id
             AND s.tenant_id = l.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $1::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $1::text
             )
     ) AS published_series_count
 FROM labels l
@@ -607,14 +604,11 @@ SELECT labels.id,
         FROM series s
         WHERE s.label_id = labels.id
             AND s.tenant_id = labels.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $1::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $1::text
             )
     ) AS published_series_count
 FROM labels
@@ -633,14 +627,11 @@ WHERE labels.tenant_id = $2
             FROM series s
             WHERE s.label_id = labels.id
                 AND s.tenant_id = labels.tenant_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= NOW()
                 AND EXISTS (
                     SELECT 1
-                    FROM series_surfaces ss
-                    WHERE ss.series_id = s.id
-                        AND ss.surface = $1::text
+                    FROM published_series_surfaces pss
+                    WHERE pss.series_id = s.id
+                        AND pss.surface = $1::text
                 )
         )
     )
@@ -730,14 +721,11 @@ SELECT l.id,
         FROM series s
         WHERE s.label_id = l.id
             AND s.tenant_id = l.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $1::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $1::text
             )
     ) AS published_series_count
 FROM labels l
@@ -749,14 +737,11 @@ WHERE l.tenant_id = $2
         FROM series s
         WHERE s.label_id = l.id
             AND s.tenant_id = l.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $1::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $1::text
             )
     )
 `
@@ -820,14 +805,11 @@ WHERE l.tenant_id = $1
         FROM series s
         WHERE s.label_id = l.id
             AND s.tenant_id = l.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $3::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $3::text
             )
     )
     AND (
@@ -921,14 +903,11 @@ WHERE l.tenant_id = $1
         FROM series s
         WHERE s.label_id = l.id
             AND s.tenant_id = l.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $3::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $3::text
             )
     )
     AND (
@@ -1012,14 +991,11 @@ SELECT labels.id,
         FROM series s
         WHERE s.label_id = labels.id
             AND s.tenant_id = labels.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = $1::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = $1::text
             )
     ) AS published_series_count
 FROM labels
@@ -1038,14 +1014,11 @@ WHERE labels.tenant_id = $2
             FROM series s
             WHERE s.label_id = labels.id
                 AND s.tenant_id = labels.tenant_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= NOW()
                 AND EXISTS (
                     SELECT 1
-                    FROM series_surfaces ss
-                    WHERE ss.series_id = s.id
-                        AND ss.surface = $1::text
+                    FROM published_series_surfaces pss
+                    WHERE pss.series_id = s.id
+                        AND pss.surface = $1::text
                 )
         )
     )

@@ -91,14 +91,11 @@ FROM (
             WHERE sc.tenant_id = c.tenant_id
                 AND sc.creator_id = c.id
                 AND s.tenant_id = c.tenant_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= NOW()
                 AND EXISTS (
                     SELECT 1
-                    FROM series_surfaces ss
-                    WHERE ss.series_id = s.id
-                        AND ss.surface = sqlc.arg('surface')::text
+                    FROM published_series_surfaces pss
+                    WHERE pss.series_id = s.id
+                        AND pss.surface = sqlc.arg('surface')::text
                 )
         )
     UNION ALL
@@ -110,14 +107,11 @@ FROM (
             AND s.id = sf.series_id
     WHERE sf.tenant_id = sqlc.arg('tenant_id')
         AND sf.user_id = sqlc.arg('user_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 ) AS follows
 WHERE sqlc.narg('cursor_created_at')::timestamptz IS NULL
@@ -179,14 +173,11 @@ FROM (
             WHERE sc.tenant_id = c.tenant_id
                 AND sc.creator_id = c.id
                 AND s.tenant_id = c.tenant_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= NOW()
                 AND EXISTS (
                     SELECT 1
-                    FROM series_surfaces ss
-                    WHERE ss.series_id = s.id
-                        AND ss.surface = sqlc.arg('surface')::text
+                    FROM published_series_surfaces pss
+                    WHERE pss.series_id = s.id
+                        AND pss.surface = sqlc.arg('surface')::text
                 )
         )
     UNION ALL
@@ -198,14 +189,11 @@ FROM (
             AND s.id = sf.series_id
     WHERE sf.tenant_id = sqlc.arg('tenant_id')
         AND sf.user_id = sqlc.arg('user_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 ) AS follows
 WHERE sqlc.narg('cursor_created_at')::timestamptz IS NULL
@@ -258,14 +246,11 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
         WHERE sc.tenant_id = c.tenant_id
             AND sc.creator_id = c.id
             AND s.tenant_id = c.tenant_id
-            AND s.is_published = true
-            AND s.published_at IS NOT NULL
-            AND s.published_at <= NOW()
             AND EXISTS (
                 SELECT 1
-                FROM series_surfaces ss
-                WHERE ss.series_id = s.id
-                    AND ss.surface = sqlc.arg('surface')::text
+                FROM published_series_surfaces pss
+                WHERE pss.series_id = s.id
+                    AND pss.surface = sqlc.arg('surface')::text
             )
     );
 
@@ -275,14 +260,11 @@ SELECT s.id,
 FROM series s
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.id = ANY(sqlc.arg('ids')::uuid [])
-    AND s.is_published = true
-    AND s.published_at IS NOT NULL
-    AND s.published_at <= NOW()
     AND EXISTS (
         SELECT 1
-        FROM series_surfaces ss
-        WHERE ss.series_id = s.id
-            AND ss.surface = sqlc.arg('surface')::text
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = sqlc.arg('surface')::text
     );
 
 -- name: UserFollowsPublishedEpisode :one
@@ -322,14 +304,11 @@ SELECT EXISTS (
             WHERE sc.tenant_id = c.tenant_id
                 AND sc.creator_id = c.id
                 AND s.tenant_id = c.tenant_id
-                AND s.is_published = true
-                AND s.published_at IS NOT NULL
-                AND s.published_at <= NOW()
                 AND EXISTS (
                     SELECT 1
-                    FROM series_surfaces ss
-                    WHERE ss.series_id = s.id
-                        AND ss.surface = sqlc.arg('surface')::text
+                    FROM published_series_surfaces pss
+                    WHERE pss.series_id = s.id
+                        AND pss.surface = sqlc.arg('surface')::text
                 )
         )
 ) AS follows_published_creator;
@@ -345,14 +324,11 @@ SELECT EXISTS (
     WHERE sf.tenant_id = sqlc.arg('tenant_id')
         AND sf.user_id = sqlc.arg('user_id')
         AND sf.series_id = sqlc.arg('series_id')
-        AND s.is_published = true
-        AND s.published_at IS NOT NULL
-        AND s.published_at <= NOW()
         AND EXISTS (
             SELECT 1
-            FROM series_surfaces ss
-            WHERE ss.series_id = s.id
-                AND ss.surface = sqlc.arg('surface')::text
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = sqlc.arg('surface')::text
         )
 ) AS follows_published_series;
 

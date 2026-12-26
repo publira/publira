@@ -834,21 +834,24 @@ func TestListPublishedCreatorQueriesHavePublicationGuards(t *testing.T) {
 		"listPublishedSeriesIDsByCreatorTitleDesc": dbmodels.ListPublishedSeriesIDsByCreatorTitleDesc,
 	}
 	// Compacted so a drifted copy of the published predicate cannot hide
-	// behind different wrapping. This is the same three-way check as
-	// ListActiveSeriesIDsByPublishedAtDesc.
+	// behind different wrapping.
 	publishedPredicate := compactSQL(`
-		s.is_published = true
-		AND s.published_at IS NOT NULL
-		AND s.published_at <= NOW()
+		EXISTS (
+			SELECT 1
+			FROM published_series_surfaces pss
+			WHERE pss.series_id = s.id
+			AND pss.surface =
 	`)
 	creatorPublishedJoin := compactSQL(`
 		FROM series_creators sc
 		JOIN series s ON s.id = sc.series_id
 		WHERE sc.creator_id = c.id
 		AND s.tenant_id = c.tenant_id
-		AND s.is_published = true
-		AND s.published_at IS NOT NULL
-		AND s.published_at <= NOW()
+		AND EXISTS (
+			SELECT 1
+			FROM published_series_surfaces pss
+			WHERE pss.series_id = s.id
+			AND pss.surface =
 	`)
 	for name, query := range queries {
 		got := compactSQL(query)
