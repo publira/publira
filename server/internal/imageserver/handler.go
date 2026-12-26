@@ -112,8 +112,7 @@ type TenantScopedQuerier interface {
 	GetEpisodeImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImageByIDForTenantParams) (dbmodels.GetEpisodeImageByIDForTenantRow, error)
 	GetEpisodeImagePublicAccessByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodeImagePublicAccessByIDForTenantParams) (dbmodels.GetEpisodeImagePublicAccessByIDForTenantRow, error)
 	GetEpisodePreviewImageByIDForTenant(ctx context.Context, arg dbmodels.GetEpisodePreviewImageByIDForTenantParams) (dbmodels.GetEpisodePreviewImageByIDForTenantRow, error)
-	GetUserByPublicIDForTenant(ctx context.Context, arg dbmodels.GetUserByPublicIDForTenantParams) (dbmodels.GetUserByPublicIDForTenantRow, error)
-	GetUserByID(ctx context.Context, arg dbmodels.GetUserByIDParams) (dbmodels.User, error)
+	GetUserByPublicID(ctx context.Context, arg dbmodels.GetUserByPublicIDParams) (dbmodels.User, error)
 	ListTenantUserRoles(ctx context.Context, arg dbmodels.ListTenantUserRolesParams) ([]string, error)
 	UserSessionSignedOut(ctx context.Context, arg dbmodels.UserSessionSignedOutParams) (bool, error)
 }
@@ -619,17 +618,7 @@ func (h *Handler) activeUserForClaims(
 			return nil, nil
 		}
 	}
-	userRef, err := tenantQueries.GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
-		PublicID: claims.Subject,
-		TenantID: uuid.NullUUID{UUID: tenantID, Valid: true},
-	})
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	user, err := tenantQueries.GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenantID, ID: userRef.ID})
+	user, err := tenantQueries.GetUserByPublicID(ctx, dbmodels.GetUserByPublicIDParams{TenantID: tenantID, PublicID: claims.Subject})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil

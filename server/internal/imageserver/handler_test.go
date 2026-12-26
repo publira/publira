@@ -84,8 +84,6 @@ type stubTenantQueries struct {
 	seriesKey        dbmodels.GetSeriesImageVariantByTypeAndWidthForTenantParams
 	label            dbmodels.GetLabelImageVariantByTypeAndWidthForTenantRow
 	labelKey         dbmodels.GetLabelImageVariantByTypeAndWidthForTenantParams
-	userRef          dbmodels.GetUserByPublicIDForTenantRow
-	userRefErr       error
 	user             dbmodels.User
 	userErr          error
 	userAccess       dbmodels.GetEpisodeImageAccessByIDForUserRow
@@ -299,11 +297,7 @@ func (s stubTenantQueries) ListTenantUserRoles(context.Context, dbmodels.ListTen
 	return s.roles, nil
 }
 
-func (s stubTenantQueries) GetUserByPublicIDForTenant(context.Context, dbmodels.GetUserByPublicIDForTenantParams) (dbmodels.GetUserByPublicIDForTenantRow, error) {
-	return s.userRef, s.userRefErr
-}
-
-func (s stubTenantQueries) GetUserByID(context.Context, dbmodels.GetUserByIDParams) (dbmodels.User, error) {
+func (s stubTenantQueries) GetUserByPublicID(context.Context, dbmodels.GetUserByPublicIDParams) (dbmodels.User, error) {
 	return s.user, s.userErr
 }
 
@@ -543,7 +537,6 @@ func paidEpisodeQueries(mediaID, episodeID, userID uuid.UUID, credentialsVersion
 			IsPublished:     true,
 			HasPublicAccess: false,
 		},
-		userRef: dbmodels.GetUserByPublicIDForTenantRow{ID: userID, PublicID: "reader-public-id", Status: "active"},
 		user: dbmodels.User{
 			ID:                 userID,
 			PublicID:           "reader-public-id",
@@ -679,7 +672,6 @@ func TestEpisodeImageMediaToken(t *testing.T) {
 		t.Run("a token for an account that is "+status+" does not unlock the body", func(t *testing.T) {
 			var asked dbmodels.GetEpisodeImageAccessByIDForUserParams
 			queries := paidEpisodeQueries(mediaID, episodeID, userID, 4)
-			queries.userRef.Status = status
 			queries.user.Status = status
 			queries.userAccessParams = &asked
 			requireRefused(t, queries, issue(t, episodeID, 4, time.Now()))
@@ -782,7 +774,7 @@ func TestEpisodeImageFreeEpisodeMediaTokenGrantsNothing(t *testing.T) {
 				IsPublished:     isPublished,
 				HasPublicAccess: hasPublicAccess,
 			},
-			userRefErr: sql.ErrNoRows,
+			userErr: sql.ErrNoRows,
 		}
 	}
 
@@ -873,7 +865,7 @@ func TestEpisodeImageFreeEpisodeEncryption(t *testing.T) {
 			IsPublished:     true,
 			HasPublicAccess: true,
 		},
-		userRefErr: sql.ErrNoRows,
+		userErr: sql.ErrNoRows,
 	}
 
 	serve := func(t *testing.T, queries stubTenantQueries, token, bearer string) *httptest.ResponseRecorder {
@@ -1195,7 +1187,6 @@ func unpublishedPaidEpisodeQueries(mediaID, episodeID, userID uuid.UUID, credent
 	}
 	q.adminImageTenant = tenantID
 	q.roles = roles
-	q.userRef = dbmodels.GetUserByPublicIDForTenantRow{ID: userID, PublicID: "admin-public-id", Status: "active"}
 	q.user = dbmodels.User{
 		ID:                 userID,
 		PublicID:           "admin-public-id",
@@ -2200,7 +2191,7 @@ func TestEpisodeImageBoundsPublicCachingToTheFreeWindow(t *testing.T) {
 						HasPublicAccess: true,
 						FreeUntil:       tc.freeUntil,
 					},
-					userRefErr: sql.ErrNoRows,
+					userErr: sql.ErrNoRows,
 				}},
 				store,
 			)

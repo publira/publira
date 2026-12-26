@@ -451,22 +451,12 @@ func (s *adminServer) actorFromChallenge(
 	if err := s.refusePasswordSignIn(ctx, tenant.ID); err != nil {
 		return mfaActor{}, refusalAnswer(err)
 	}
-	userRef, err := s.queriesFor(ctx).GetUserByPublicIDForTenant(ctx, dbmodels.GetUserByPublicIDForTenantParams{
-		PublicID: challenge.Subject,
-		TenantID: uuid.NullUUID{UUID: tenant.ID, Valid: true},
-	})
+	user, err := s.queriesFor(ctx).GetUserByPublicID(ctx, dbmodels.GetUserByPublicIDParams{TenantID: tenant.ID, PublicID: challenge.Subject})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return mfaActor{}, invalidSessionError()
 		}
-		return mfaActor{}, s.internalDBError(ctx, "failed to get mfa challenge user by public id", err, "tenant_id", tenant.ID.String())
-	}
-	user, err := s.queriesFor(ctx).GetUserByID(ctx, dbmodels.GetUserByIDParams{TenantID: tenant.ID, ID: userRef.ID})
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return mfaActor{}, invalidSessionError()
-		}
-		return mfaActor{}, s.internalDBError(ctx, "failed to get mfa challenge user", err, "tenant_id", tenant.ID.String(), "user_id", userRef.ID.String())
+		return mfaActor{}, s.internalDBError(ctx, "failed to get mfa challenge user by public id", err, "tenant_id", tenant.ID.String(), "public_id", challenge.Subject)
 	}
 	if user.Status != "active" || !tenantmembers.AddressConfirmed(user) || user.CredentialsVersion != challenge.CredentialsVersion {
 		return mfaActor{}, invalidSessionError()
