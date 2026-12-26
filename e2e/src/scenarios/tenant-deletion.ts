@@ -10,7 +10,7 @@ export const TENANT_DELETION_SCENARIO = "810_tenant_deletion";
 export const DELETION_TENANT = {
   id: "018f1840-0001-7000-8000-000000000001",
   name: "Deletion Tenant",
-  publicId: "DeltTNNTAAA1",
+  publicId: "DetnTNNTAAA1",
 } as const;
 
 /** The Operator who opens the tenant's page and is not offered the deletion. */

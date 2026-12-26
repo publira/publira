@@ -27,13 +27,7 @@ func TestSeedsNameSupportedDefaultLocales(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	for _, path := range seedSQLFiles(t) {
-		// `PUBLIRA_DB_SEED=dev pnpm seed:db` passes the edge port the seeded tenant hosts carry.
-		vars := map[string]string{"tenant_port": "3080"}
-		if _, err := pg.DB.ExecContext(ctx, readSeedSQL(t, path, vars)); err != nil {
-			t.Fatalf("apply %s: %v", path, err)
-		}
-	}
+	applySeeds(ctx, t, pg.DB)
 
 	assertStoredLocalesResolve(ctx, t, pg.DB, "tenants", `SELECT public_id, default_locale FROM tenants`)
 	assertStoredLocalesResolve(ctx, t, pg.DB, "platform_config", `SELECT 'singleton', default_locale FROM platform_config`)
@@ -63,6 +57,19 @@ func assertStoredSupportedLocalesResolve(ctx context.Context, t *testing.T, db *
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatalf("iterate tenants supported_locales: %v", err)
+	}
+}
+
+// applySeeds applies the development seed and every scenario on top of it.
+func applySeeds(ctx context.Context, t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	for _, path := range seedSQLFiles(t) {
+		// `PUBLIRA_DB_SEED=dev pnpm seed:db` passes the edge port the seeded tenant hosts carry.
+		vars := map[string]string{"tenant_port": "3080"}
+		if _, err := db.ExecContext(ctx, readSeedSQL(t, path, vars)); err != nil {
+			t.Fatalf("apply %s: %v", path, err)
+		}
 	}
 }
 

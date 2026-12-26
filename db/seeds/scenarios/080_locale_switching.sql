@@ -31,13 +31,13 @@
 -- no series either: its series list is asserted empty. public_id values are
 -- hard-coded in e2e/src/scenarios/locale-switching.ts.
 --   tenant   LangTNNTAAA1 (locale.localhost / admin.locale.localhost)
---   tenant   BlngTNNTAAA1 (bilingual.localhost / admin.bilingual.localhost)
---   label    BlngLABLAAA1
---   series   BlngSERSAAA1 (Japanese and English) / BlngSERSAAA2 (Japanese)
---   episode  BlngEPSDAAA1 (of BlngSERSAAA1, Japanese and English)
---   genre    BLNGGENRAAA1 (Japanese and English, on BlngSERSAAA1) / BLNGGENRAAA2 (Japanese)
+--   tenant   BnguTNNTAAA1 (bilingual.localhost / admin.bilingual.localhost)
+--   label    BnguLABLAAA1
+--   series   BnguSERSAAA1 (Japanese and English) / BnguSERSAAA2 (Japanese)
+--   episode  BnguEPSDAAA1 (of BnguSERSAAA1, Japanese and English)
+--   genre    BLNGGENRAAA1 (Japanese and English, on BnguSERSAAA1) / BLNGGENRAAA2 (Japanese)
 --   announcement 018f0f46-0001-… (Japanese and English) / 018f0f46-0002-… (Japanese)
---   crawler exclusions GPTBot / /drafts (of BlngTNNTAAA1)
+--   crawler exclusions GPTBot / /drafts (of BnguTNNTAAA1)
 
 WITH tenant_seed AS (
     SELECT '018f0f40-0001-7000-8000-000000000001'::uuid AS id
@@ -70,7 +70,7 @@ WITH tenant_seed AS (
 INSERT INTO tenants (id, public_id, domain, admin_domain, name, status, default_locale, supported_locales)
 SELECT
     ts.id,
-    'BlngTNNTAAA1',
+    'BnguTNNTAAA1',
     'bilingual.localhost:' || :'tenant_port',
     'admin.bilingual.localhost:' || :'tenant_port',
     'Bilingual Tenant',
@@ -86,19 +86,19 @@ SET domain = EXCLUDED.domain,
     default_locale = EXCLUDED.default_locale,
     supported_locales = EXCLUDED.supported_locales;
 
-\set seed_tenant BlngTNNTAAA1
+\set seed_tenant BnguTNNTAAA1
 \ir ../creator_roles.sql
 
 WITH tenant_scope AS (
     SELECT t.id
     FROM tenants t
-    WHERE t.public_id = 'BlngTNNTAAA1'
+    WHERE t.public_id = 'BnguTNNTAAA1'
 )
 INSERT INTO labels (id, tenant_id, public_id, name)
 SELECT
     '018f0f41-0001-7000-8000-000000000001'::uuid,
     ts.id,
-    'BlngLABLAAA1',
+    'BnguLABLAAA1',
     'Bilingual Label'
 FROM tenant_scope ts
 ON CONFLICT (public_id) DO UPDATE
@@ -108,12 +108,12 @@ SET tenant_id = EXCLUDED.tenant_id,
 WITH tenant_scope AS (
     SELECT t.id
     FROM tenants t
-    WHERE t.public_id = 'BlngTNNTAAA1'
+    WHERE t.public_id = 'BnguTNNTAAA1'
 ),
 series_seed (id, public_id) AS (
     VALUES
-        ('018f0f42-0001-7000-8000-000000000001'::uuid, 'BlngSERSAAA1'),
-        ('018f0f42-0002-7000-8000-000000000002'::uuid, 'BlngSERSAAA2')
+        ('018f0f42-0001-7000-8000-000000000001'::uuid, 'BnguSERSAAA1'),
+        ('018f0f42-0002-7000-8000-000000000002'::uuid, 'BnguSERSAAA2')
 )
 INSERT INTO series (id, tenant_id, label_id, public_id, is_published, published_at)
 SELECT
@@ -188,7 +188,7 @@ INSERT INTO episodes (id, series_id, public_id, order_index, tenant_id)
 SELECT
     '018f0f44-0001-7000-8000-000000000001'::uuid,
     s.id,
-    'BlngEPSDAAA1',
+    'BnguEPSDAAA1',
     1,
     s.tenant_id
 FROM series s
@@ -252,7 +252,7 @@ SET price = EXCLUDED.price,
 WITH tenant_scope AS (
     SELECT t.id
     FROM tenants t
-    WHERE t.public_id = 'BlngTNNTAAA1'
+    WHERE t.public_id = 'BnguTNNTAAA1'
 ),
 genre_seed (id, public_id, slug, display_order) AS (
     VALUES
@@ -322,14 +322,14 @@ ON CONFLICT (series_id, genre_id) DO NOTHING;
 WITH copy_seed (tenant_public_id, locale, site_tagline, site_description, copyright_text) AS (
     VALUES
         (
-            'BlngTNNTAAA1',
+            'BnguTNNTAAA1',
             'ja',
             'Stories in two languages (Japanese edition)',
             'The Japanese description of Bilingual Tenant.',
             '© Bilingual Tenant (Japanese edition)'
         ),
         (
-            'BlngTNNTAAA1',
+            'BnguTNNTAAA1',
             'en',
             'Stories in two languages',
             'The English description of Bilingual Tenant.',
@@ -373,7 +373,7 @@ SET site_tagline = EXCLUDED.site_tagline,
 WITH tenant_scope AS (
     SELECT t.id
     FROM tenants t
-    WHERE t.public_id = 'BlngTNNTAAA1'
+    WHERE t.public_id = 'BnguTNNTAAA1'
 ),
 announcement_seed (id, created_at) AS (
     VALUES
@@ -433,7 +433,7 @@ SET title = EXCLUDED.title,
 INSERT INTO tenant_crawler_settings (tenant_id, excluded_user_agents, excluded_paths)
 SELECT t.id, ARRAY['GPTBot'], ARRAY['/drafts']
 FROM tenants t
-WHERE t.public_id = 'BlngTNNTAAA1'
+WHERE t.public_id = 'BnguTNNTAAA1'
 ON CONFLICT (tenant_id) DO UPDATE
 SET excluded_user_agents = EXCLUDED.excluded_user_agents,
     excluded_paths = EXCLUDED.excluded_paths,

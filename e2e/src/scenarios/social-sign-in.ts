@@ -11,10 +11,10 @@ export const SOCIAL_SIGN_IN_GOOGLE_CLIENT_ID =
   "123456789012-e2esocial.apps.googleusercontent.com";
 
 /** The tenant that offers Apple, Google, and Microsoft. */
-export const SOCIAL_SIGN_IN_TENANT = "SoclTNNTAAA1";
+export const SOCIAL_SIGN_IN_TENANT = "SosnTNNTAAA1";
 
 /** The tenant that offers Google and names a terms page. */
-export const SOCIAL_SIGN_IN_CONSENT_TENANT = "SoclTNNTAAA2";
+export const SOCIAL_SIGN_IN_CONSENT_TENANT = "SosnTNNTAAA2";
 
 /** The consent tenant's terms page, as the consent screen links to it. */
 export const SOCIAL_SIGN_IN_TERMS_PAGE = {
@@ -27,5 +27,5 @@ export const SOCIAL_SIGN_IN_MEMBER = {
   email: "social-member@example.com",
   name: "Social Sign-in E2E Member",
   password: "memberpass",
-  publicId: "SoclMMBRAAA1",
+  publicId: "SosnMMBRAAA1",
 } as const;

@@ -9,14 +9,14 @@
 -- Applying it is also how the suite starts over: the tenant is deleted and
 -- written again, with everything below.
 -- public_id values are hard-coded in e2e/src/scenarios/admin-analytics.ts.
---   tenant   AnlyTNNTAAA1 (analytics.localhost / admin.analytics.localhost),
+--   tenant   AnysTNNTAAA1 (analytics.localhost / admin.analytics.localhost),
 --            on UTC and selling in the platform's default currency, JPY
---   admin    AnlyADMNAAA1 (analytics-admin@example.com / adminpass)
---   readers  AnlyMMBRAAA1 .. AnlyMMBRAAA4
---   series   AnlySERSAAA1 `Analytics Series 01`, episodes AnlyEPSDAAA1
---            `Analytics Episode 01-01` (300 yen, four pages) and AnlyEPSDAAA2
+--   admin    AnysADMNAAA1 (analytics-admin@example.com / adminpass)
+--   readers  AnysMMBRAAA1 .. AnysMMBRAAA4
+--   series   AnysSERSAAA1 `Analytics Series 01`, episodes AnysEPSDAAA1
+--            `Analytics Episode 01-01` (300 yen, four pages) and AnysEPSDAAA2
 --            `Analytics Episode 01-02` (500 yen)
---            AnlySERSAAA2 `Analytics Series 02`, episode AnlyEPSDAAA3
+--            AnysSERSAAA2 `Analytics Series 02`, episode AnysEPSDAAA3
 --            `Analytics Episode 02-01` (250 yen)
 --
 -- Revenue, UTC days:
@@ -62,29 +62,29 @@
 -- Sales and the catalog restrict the deletes that would reach them from the
 -- tenant, so they go first, in the order deleteTenantsByPublicIds uses.
 DELETE FROM purchases
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnlyTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnysTNNTAAA1');
 
 DELETE FROM content_events
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnlyTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnysTNNTAAA1');
 
 DELETE FROM content_daily_stats
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnlyTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnysTNNTAAA1');
 
 DELETE FROM series_follows
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnlyTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnysTNNTAAA1');
 
 DELETE FROM episodes
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnlyTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnysTNNTAAA1');
 
 DELETE FROM series
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnlyTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnysTNNTAAA1');
 
 -- A tenant's audit entries hold its deletion back, so they go first.
 DELETE FROM audit_logs
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnlyTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'AnysTNNTAAA1');
 
 DELETE FROM tenants
-WHERE public_id = 'AnlyTNNTAAA1';
+WHERE public_id = 'AnysTNNTAAA1';
 
 INSERT INTO tenants (
     id,
@@ -99,7 +99,7 @@ INSERT INTO tenants (
 )
 VALUES (
     '018f11c0-0001-7000-8000-000000000001'::uuid,
-    'AnlyTNNTAAA1',
+    'AnysTNNTAAA1',
     'analytics.localhost:' || :'tenant_port',
     'admin.analytics.localhost:' || :'tenant_port',
     'Analytics Tenant',
@@ -109,7 +109,7 @@ VALUES (
     ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
 );
 
-\set seed_tenant AnlyTNNTAAA1
+\set seed_tenant AnysTNNTAAA1
 \ir ../creator_roles.sql
 
 -- The admin and four readers. The password hash is the same as `adminpass`
@@ -142,7 +142,7 @@ CROSS JOIN (
     VALUES
         (
             '018f11c0-0002-7000-8000-000000000001'::uuid,
-            'AnlyADMNAAA1',
+            'AnysADMNAAA1',
             'analytics-admin@example.com',
             '$2a$10$IWG04mPtZmFUnCi7UTCT6uMdMwgBorh/EYQDZdmReiMcqdSpcNT9.',
             'Analytics Admin',
@@ -150,7 +150,7 @@ CROSS JOIN (
         ),
         (
             '018f11c0-0002-7000-8000-000000000002'::uuid,
-            'AnlyMMBRAAA1',
+            'AnysMMBRAAA1',
             'analytics-reader-1@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Analytics Reader 1',
@@ -158,7 +158,7 @@ CROSS JOIN (
         ),
         (
             '018f11c0-0002-7000-8000-000000000003'::uuid,
-            'AnlyMMBRAAA2',
+            'AnysMMBRAAA2',
             'analytics-reader-2@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Analytics Reader 2',
@@ -166,7 +166,7 @@ CROSS JOIN (
         ),
         (
             '018f11c0-0002-7000-8000-000000000004'::uuid,
-            'AnlyMMBRAAA3',
+            'AnysMMBRAAA3',
             'analytics-reader-3@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Analytics Reader 3',
@@ -174,14 +174,14 @@ CROSS JOIN (
         ),
         (
             '018f11c0-0002-7000-8000-000000000005'::uuid,
-            'AnlyMMBRAAA4',
+            'AnysMMBRAAA4',
             'analytics-reader-4@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Analytics Reader 4',
             '2025-03-06T09:00:00Z'::timestamptz
         )
 ) AS u(id, public_id, email, password_hash, name, created_at)
-WHERE t.public_id = 'AnlyTNNTAAA1';
+WHERE t.public_id = 'AnysTNNTAAA1';
 
 INSERT INTO tenant_user_roles (id, user_id, role, tenant_id)
 SELECT
@@ -190,16 +190,16 @@ SELECT
     'tenant_admin',
     u.tenant_id
 FROM users u
-WHERE u.public_id = 'AnlyADMNAAA1';
+WHERE u.public_id = 'AnysADMNAAA1';
 
 INSERT INTO labels (id, tenant_id, public_id, name)
 SELECT
     '018f11c0-0004-7000-8000-000000000001'::uuid,
     t.id,
-    'AnlyLABLAAA1',
+    'AnysLABLAAA1',
     'Analytics Label 01'
 FROM tenants t
-WHERE t.public_id = 'AnlyTNNTAAA1';
+WHERE t.public_id = 'AnysTNNTAAA1';
 
 INSERT INTO series (id, tenant_id, label_id, public_id, is_published, published_at)
 SELECT
@@ -212,10 +212,10 @@ SELECT
 FROM tenants t
 CROSS JOIN (
     VALUES
-        ('018f11c0-0005-7000-8000-000000000001'::uuid, 'AnlySERSAAA1'),
-        ('018f11c0-0005-7000-8000-000000000002'::uuid, 'AnlySERSAAA2')
+        ('018f11c0-0005-7000-8000-000000000001'::uuid, 'AnysSERSAAA1'),
+        ('018f11c0-0005-7000-8000-000000000002'::uuid, 'AnysSERSAAA2')
 ) AS s(id, public_id)
-WHERE t.public_id = 'AnlyTNNTAAA1';
+WHERE t.public_id = 'AnysTNNTAAA1';
 
 INSERT INTO series_translations (id, series_id, tenant_id, locale, title, synopsis)
 SELECT
@@ -228,8 +228,8 @@ SELECT
 FROM series s
 JOIN (
     VALUES
-        ('018f11c0-0006-7000-8000-000000000001'::uuid, 'AnlySERSAAA1', 'Analytics Series 01'),
-        ('018f11c0-0006-7000-8000-000000000002'::uuid, 'AnlySERSAAA2', 'Analytics Series 02')
+        ('018f11c0-0006-7000-8000-000000000001'::uuid, 'AnysSERSAAA1', 'Analytics Series 01'),
+        ('018f11c0-0006-7000-8000-000000000002'::uuid, 'AnysSERSAAA2', 'Analytics Series 02')
 ) AS st(id, series_public_id, title) ON st.series_public_id = s.public_id;
 
 INSERT INTO episodes (id, series_id, public_id, order_index, tenant_id)
@@ -242,9 +242,9 @@ SELECT
 FROM series s
 JOIN (
     VALUES
-        ('018f11c0-0007-7000-8000-000000000001'::uuid, 'AnlySERSAAA1', 'AnlyEPSDAAA1', 1),
-        ('018f11c0-0007-7000-8000-000000000002'::uuid, 'AnlySERSAAA1', 'AnlyEPSDAAA2', 2),
-        ('018f11c0-0007-7000-8000-000000000003'::uuid, 'AnlySERSAAA2', 'AnlyEPSDAAA3', 1)
+        ('018f11c0-0007-7000-8000-000000000001'::uuid, 'AnysSERSAAA1', 'AnysEPSDAAA1', 1),
+        ('018f11c0-0007-7000-8000-000000000002'::uuid, 'AnysSERSAAA1', 'AnysEPSDAAA2', 2),
+        ('018f11c0-0007-7000-8000-000000000003'::uuid, 'AnysSERSAAA2', 'AnysEPSDAAA3', 1)
 ) AS e(id, series_public_id, public_id, order_index) ON e.series_public_id = s.public_id;
 
 INSERT INTO episode_translations (id, episode_id, tenant_id, locale, title)
@@ -257,9 +257,9 @@ SELECT
 FROM episodes e
 JOIN (
     VALUES
-        ('018f11c0-0008-7000-8000-000000000001'::uuid, 'AnlyEPSDAAA1', 'Analytics Episode 01-01'),
-        ('018f11c0-0008-7000-8000-000000000002'::uuid, 'AnlyEPSDAAA2', 'Analytics Episode 01-02'),
-        ('018f11c0-0008-7000-8000-000000000003'::uuid, 'AnlyEPSDAAA3', 'Analytics Episode 02-01')
+        ('018f11c0-0008-7000-8000-000000000001'::uuid, 'AnysEPSDAAA1', 'Analytics Episode 01-01'),
+        ('018f11c0-0008-7000-8000-000000000002'::uuid, 'AnysEPSDAAA2', 'Analytics Episode 01-02'),
+        ('018f11c0-0008-7000-8000-000000000003'::uuid, 'AnysEPSDAAA3', 'Analytics Episode 02-01')
 ) AS et(id, episode_public_id, title) ON et.episode_public_id = e.public_id;
 
 INSERT INTO episode_listings (
@@ -281,7 +281,7 @@ SELECT
     e.tenant_id
 FROM episodes e
 JOIN (
-    VALUES ('AnlyEPSDAAA1', 300), ('AnlyEPSDAAA2', 500), ('AnlyEPSDAAA3', 250)
+    VALUES ('AnysEPSDAAA1', 300), ('AnysEPSDAAA2', 500), ('AnysEPSDAAA3', 250)
 ) AS el(episode_public_id, price) ON el.episode_public_id = e.public_id;
 
 -- The four pages of the episode the drop-off is read on. An image row counts as
@@ -295,7 +295,7 @@ SELECT
     page.n
 FROM episodes e
 CROSS JOIN generate_series(1, 4) AS page(n)
-WHERE e.public_id = 'AnlyEPSDAAA1';
+WHERE e.public_id = 'AnysEPSDAAA1';
 
 INSERT INTO episode_image_variants (
     id,
@@ -315,7 +315,7 @@ SELECT
     ('018f11c0-0009-7000-8000-' || lpad(page.n::text, 12, '0'))::uuid,
     'original',
     's3',
-    'tenants/AnlyTNNTAAA1/episodes/AnlyEPSDAAA1/page-'
+    'tenants/AnysTNNTAAA1/episodes/AnysEPSDAAA1/page-'
         || lpad(page.n::text, 2, '0')
         || '-original.jpg',
     'image/jpeg',
@@ -324,7 +324,7 @@ SELECT
     1500
 FROM episodes e
 CROSS JOIN generate_series(1, 4) AS page(n)
-WHERE e.public_id = 'AnlyEPSDAAA1';
+WHERE e.public_id = 'AnysEPSDAAA1';
 
 -- The week's sales, one the day after it, and one ten days after that. A
 -- revenue report never names the buyer: the three readers' first purchases are
@@ -365,15 +365,15 @@ SELECT
     CASE WHEN sale.refunded THEN 'refund' END
 FROM (
     VALUES
-        (1, 'AnlyEPSDAAA1', '2025-03-03T09:00:00Z'::timestamptz, false, 'AnlyMMBRAAA2'),
-        (2, 'AnlyEPSDAAA1', '2025-03-03T10:00:00Z'::timestamptz, false, NULL),
-        (3, 'AnlyEPSDAAA2', '2025-03-05T09:00:00Z'::timestamptz, true, NULL),
-        (4, 'AnlyEPSDAAA3', '2025-03-06T09:00:00Z'::timestamptz, false, 'AnlyMMBRAAA3'),
-        (5, 'AnlyEPSDAAA3', '2025-03-06T10:00:00Z'::timestamptz, false, NULL),
-        (6, 'AnlyEPSDAAA3', '2025-03-06T11:00:00Z'::timestamptz, false, NULL),
-        (7, 'AnlyEPSDAAA2', '2025-03-08T09:00:00Z'::timestamptz, false, NULL),
-        (8, 'AnlyEPSDAAA3', '2025-03-10T09:00:00Z'::timestamptz, false, NULL),
-        (9, 'AnlyEPSDAAA2', '2025-03-20T09:00:00Z'::timestamptz, false, 'AnlyMMBRAAA4')
+        (1, 'AnysEPSDAAA1', '2025-03-03T09:00:00Z'::timestamptz, false, 'AnysMMBRAAA2'),
+        (2, 'AnysEPSDAAA1', '2025-03-03T10:00:00Z'::timestamptz, false, NULL),
+        (3, 'AnysEPSDAAA2', '2025-03-05T09:00:00Z'::timestamptz, true, NULL),
+        (4, 'AnysEPSDAAA3', '2025-03-06T09:00:00Z'::timestamptz, false, 'AnysMMBRAAA3'),
+        (5, 'AnysEPSDAAA3', '2025-03-06T10:00:00Z'::timestamptz, false, NULL),
+        (6, 'AnysEPSDAAA3', '2025-03-06T11:00:00Z'::timestamptz, false, NULL),
+        (7, 'AnysEPSDAAA2', '2025-03-08T09:00:00Z'::timestamptz, false, NULL),
+        (8, 'AnysEPSDAAA3', '2025-03-10T09:00:00Z'::timestamptz, false, NULL),
+        (9, 'AnysEPSDAAA2', '2025-03-20T09:00:00Z'::timestamptz, false, 'AnysMMBRAAA4')
 ) AS sale(n, episode_public_id, purchased_at, refunded, buyer_public_id)
 JOIN episodes e ON e.public_id = sale.episode_public_id
 JOIN episode_listings el ON el.episode_id = e.id
@@ -389,10 +389,10 @@ SELECT
     follow.created_at
 FROM (
     VALUES
-        ('AnlyMMBRAAA1', 'AnlySERSAAA1', '2025-03-02T12:00:00Z'::timestamptz),
-        ('AnlyMMBRAAA2', 'AnlySERSAAA1', '2025-03-04T12:00:00Z'::timestamptz),
-        ('AnlyMMBRAAA3', 'AnlySERSAAA1', '2025-03-07T12:00:00Z'::timestamptz),
-        ('AnlyMMBRAAA1', 'AnlySERSAAA2', '2025-03-05T12:00:00Z'::timestamptz)
+        ('AnysMMBRAAA1', 'AnysSERSAAA1', '2025-03-02T12:00:00Z'::timestamptz),
+        ('AnysMMBRAAA2', 'AnysSERSAAA1', '2025-03-04T12:00:00Z'::timestamptz),
+        ('AnysMMBRAAA3', 'AnysSERSAAA1', '2025-03-07T12:00:00Z'::timestamptz),
+        ('AnysMMBRAAA1', 'AnysSERSAAA2', '2025-03-05T12:00:00Z'::timestamptz)
 ) AS follow(user_public_id, series_public_id, created_at)
 JOIN users u ON u.public_id = follow.user_public_id
 JOIN series s ON s.public_id = follow.series_public_id;
@@ -413,7 +413,7 @@ FROM (
         ('018f11c0-000b-7000-8000-000000000001'::uuid, 1, '2025-03-04T15:00:00Z'::timestamptz),
         ('018f11c0-000b-7000-8000-000000000002'::uuid, -1, '2025-03-06T15:00:00Z'::timestamptz)
 ) AS change(id, change, changed_at)
-JOIN series s ON s.public_id = 'AnlySERSAAA2';
+JOIN series s ON s.public_id = 'AnysSERSAAA2';
 
 -- The series rows of the daily statistics the audience report reads, and the
 -- read-through row of the episode the Episodes screen lists.
@@ -448,19 +448,19 @@ SELECT
     0
 FROM (
     VALUES
-        ('018f11c0-000c-7000-8000-000000000001'::uuid, 'series', 'AnlySERSAAA1', '2025-03-04'::date, 120, 30, 12),
-        ('018f11c0-000c-7000-8000-000000000002'::uuid, 'series', 'AnlySERSAAA2', '2025-03-06'::date, 80, 10, 4),
+        ('018f11c0-000c-7000-8000-000000000001'::uuid, 'series', 'AnysSERSAAA1', '2025-03-04'::date, 120, 30, 12),
+        ('018f11c0-000c-7000-8000-000000000002'::uuid, 'series', 'AnysSERSAAA2', '2025-03-06'::date, 80, 10, 4),
         (
             '018f11c0-000c-7000-8000-000000000003'::uuid,
             'episode',
-            'AnlyEPSDAAA1',
+            'AnysEPSDAAA1',
             (NOW() AT TIME ZONE 'UTC')::date - 2,
             20,
             8,
             0
         )
 ) AS stat(id, entity_type, public_id, stat_date, view_count, complete_count, rating_count)
-JOIN tenants t ON t.public_id = 'AnlyTNNTAAA1'
+JOIN tenants t ON t.public_id = 'AnysTNNTAAA1'
 LEFT JOIN series s ON stat.entity_type = 'series' AND s.public_id = stat.public_id
 LEFT JOIN episodes e ON stat.entity_type = 'episode' AND e.public_id = stat.public_id;
 
@@ -481,7 +481,7 @@ FROM (
         ('2025-03-06'::date, 1, 2),
         ('2025-03-10'::date, 0, 100)
 ) AS reach(stat_date, page_index, reader_count)
-JOIN episodes e ON e.public_id = 'AnlyEPSDAAA1';
+JOIN episodes e ON e.public_id = 'AnysEPSDAAA1';
 
 -- The days the cohort was active on, by series.
 INSERT INTO reader_daily_activity (tenant_id, stat_date, user_id, series_id)
@@ -492,12 +492,12 @@ SELECT
     s.id
 FROM (
     VALUES
-        ('AnlyMMBRAAA2', 'AnlySERSAAA1', '2025-03-04'::date),
-        ('AnlyMMBRAAA3', 'AnlySERSAAA1', '2025-03-05'::date),
-        ('AnlyMMBRAAA3', 'AnlySERSAAA2', '2025-03-06'::date),
-        ('AnlyMMBRAAA4', 'AnlySERSAAA2', '2025-03-06'::date),
-        ('AnlyMMBRAAA2', 'AnlySERSAAA1', '2025-03-11'::date),
-        ('AnlyMMBRAAA3', 'AnlySERSAAA2', '2025-03-18'::date)
+        ('AnysMMBRAAA2', 'AnysSERSAAA1', '2025-03-04'::date),
+        ('AnysMMBRAAA3', 'AnysSERSAAA1', '2025-03-05'::date),
+        ('AnysMMBRAAA3', 'AnysSERSAAA2', '2025-03-06'::date),
+        ('AnysMMBRAAA4', 'AnysSERSAAA2', '2025-03-06'::date),
+        ('AnysMMBRAAA2', 'AnysSERSAAA1', '2025-03-11'::date),
+        ('AnysMMBRAAA3', 'AnysSERSAAA2', '2025-03-18'::date)
 ) AS activity(user_public_id, series_public_id, stat_date)
 JOIN users u ON u.public_id = activity.user_public_id
 JOIN series s ON s.public_id = activity.series_public_id;

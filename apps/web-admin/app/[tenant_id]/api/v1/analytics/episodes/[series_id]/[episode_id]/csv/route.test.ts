@@ -82,7 +82,7 @@ describe("GET /api/v1/analytics/episodes/[series_id]/[episode_id]/csv", () => {
     vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("session-token");
     mockApi.auth.getTenant.mockResolvedValue({
-      tenant: { name: "Analytics Press", publicId: "AnlyTNNTAAA1" },
+      tenant: { name: "Analytics Press", publicId: "AnysTNNTAAA1" },
     });
     mockApi.engagement.exportStats.mockResolvedValue({
       csv: new TextEncoder().encode("﻿start_date\r\n"),
@@ -105,7 +105,7 @@ describe("GET /api/v1/analytics/episodes/[series_id]/[episode_id]/csv", () => {
       SESSION
     );
     expect(response.headers.get("content-disposition")).toBe(
-      'attachment; filename="drop-off-AnlyTNNTAAA1-EP001-2025-03-03--2025-03-09.csv"'
+      'attachment; filename="drop-off-AnysTNNTAAA1-EP001-2025-03-03--2025-03-09.csv"'
     );
   });
 

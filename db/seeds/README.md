@@ -128,7 +128,7 @@ Five card designs and five icon designs are dealt round-robin over the catalogue
 - `public_id`: A standard 12-character Base58 value (the same format as `server/internal/publicid`)
 - `id` (UUID): A value conforming to the UUIDv7 format
 
-Seed `public_id` values are fixed rather than derived from primary-key UUIDs. Their format is `Seed`, a four-character type, and a four-digit sequence number. Because Base58 has no `0`, each zero in the sequence is replaced with `A`. Each file under `scenarios/` picks a four-letter prefix of its own in place of `Seed` (`Bndr` in `010_multi_tenant.sql`, `Scen` in `030_platform_operators.sql`, and so on), so its rows can collide neither with the development seed's nor with another scenario's.
+Seed `public_id` values are fixed rather than derived from primary-key UUIDs. Their format is `Seed`, a four-character type, and a four-digit sequence number. Because Base58 has no `0`, each zero in the sequence is replaced with `A`. Each file under `scenarios/` picks a four-letter prefix of its own in place of `Seed` (`Bndr` in `010_multi_tenant.sql`, `Scen` in `030_platform_operators.sql`, and so on), so its rows can collide neither with the development seed's nor with another scenario's. The prefix and the type part are Base58 as well, so they never contain `I`, `O`, or `l`. `TestSeedsWriteValidPublicIDs` in `server/internal/db/` applies every seed and fails on a stored `public_id` that `publicid.Valid` refuses.
 
 | Type                   | Example                                         |
 | ---------------------- | ----------------------------------------------- |
@@ -144,4 +144,4 @@ Seed `public_id` values are fixed rather than derived from primary-key UUIDs. Th
 
 `public_id` is case-sensitive. Keep values referenced from E2E tests aligned with `e2e/src/scenarios/multi-tenant.ts`.
 
-An existing local database created with the old format (the first 12 hexadecimal characters of a UUID) will encounter primary-key conflicts because `ON CONFLICT (public_id)` does not match. Re-create it with `pnpm reset:db`.
+Changing the `public_id` of a seeded row leaves its `id` as it was, so applying the seed to a local database that holds the row under its old `public_id` fails on the primary key: `ON CONFLICT (public_id)` does not match. Re-create such a database with `pnpm reset:db`.

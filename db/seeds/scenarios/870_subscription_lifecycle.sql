@@ -15,49 +15,49 @@
 -- the views the readers' reading recorded and the catalog the deletes that
 -- would reach them from the tenant, so they go first.
 -- public_id values are hard-coded in e2e/src/scenarios/subscription-lifecycle.ts.
---   tenant   SblcTNNTAAA1 (lifecycle.localhost / admin.lifecycle.localhost)
---   admin    SblcADMNAAA1 (lifecycle-admin@example.com)
---   readers  SblcMMBRAAA1 to SblcMMBRAAA4, who hold nothing yet
---   label    SblcLABLAAA1 (Dawn Label), series SblcSERSAAA1 under it
---   episode  SblcEPSDAAA1 of the series, 300 yen
---   plan     SblcPLANAAA1 (Dawn pass), opening the label for 980 yen a month
+--   tenant   SbcyTNNTAAA1 (lifecycle.localhost / admin.lifecycle.localhost)
+--   admin    SbcyADMNAAA1 (lifecycle-admin@example.com)
+--   readers  SbcyMMBRAAA1 to SbcyMMBRAAA4, who hold nothing yet
+--   label    SbcyLABLAAA1 (Dawn Label), series SbcySERSAAA1 under it
+--   episode  SbcyEPSDAAA1 of the series, 300 yen
+--   plan     SbcyPLANAAA1 (Dawn pass), opening the label for 980 yen a month
 
 DELETE FROM subscription_payments
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM subscriptions
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM subscription_checkouts
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM subscription_plans
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM content_events
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM episode_image_variants
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM episode_images
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM episodes
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM series
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM labels
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 -- A tenant's audit entries hold its deletion back, so they go first.
 DELETE FROM audit_logs
-WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SblcTNNTAAA1');
+WHERE tenant_id IN (SELECT id FROM tenants WHERE public_id = 'SbcyTNNTAAA1');
 
 DELETE FROM tenants
-WHERE public_id = 'SblcTNNTAAA1';
+WHERE public_id = 'SbcyTNNTAAA1';
 
 INSERT INTO tenants (
     id,
@@ -71,7 +71,7 @@ INSERT INTO tenants (
 )
 VALUES (
     '018f1850-0001-7000-8000-000000000001'::uuid,
-    'SblcTNNTAAA1',
+    'SbcyTNNTAAA1',
     'lifecycle.localhost:' || :'tenant_port',
     'admin.lifecycle.localhost:' || :'tenant_port',
     'Lifecycle Tenant',
@@ -80,7 +80,7 @@ VALUES (
     ARRAY['ja', 'en', 'ko', 'zh-Hans', 'zh-Hant']
 );
 
-\set seed_tenant SblcTNNTAAA1
+\set seed_tenant SbcyTNNTAAA1
 \ir ../creator_roles.sql
 
 -- The admin and the readers. The password hash is the same as `adminpass` for
@@ -109,41 +109,41 @@ CROSS JOIN (
     VALUES
         (
             '018f1850-0002-7000-8000-000000000001'::uuid,
-            'SblcADMNAAA1',
+            'SbcyADMNAAA1',
             'lifecycle-admin@example.com',
             '$2a$10$IWG04mPtZmFUnCi7UTCT6uMdMwgBorh/EYQDZdmReiMcqdSpcNT9.',
             'Lifecycle E2E Admin'
         ),
         (
             '018f1850-0002-7000-8000-000000000002'::uuid,
-            'SblcMMBRAAA1',
+            'SbcyMMBRAAA1',
             'lifecycle-renewed@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Renewed Reader'
         ),
         (
             '018f1850-0002-7000-8000-000000000003'::uuid,
-            'SblcMMBRAAA2',
+            'SbcyMMBRAAA2',
             'lifecycle-past-due@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Past Due Reader'
         ),
         (
             '018f1850-0002-7000-8000-000000000004'::uuid,
-            'SblcMMBRAAA3',
+            'SbcyMMBRAAA3',
             'lifecycle-canceled@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Canceled Reader'
         ),
         (
             '018f1850-0002-7000-8000-000000000005'::uuid,
-            'SblcMMBRAAA4',
+            'SbcyMMBRAAA4',
             'lifecycle-lapsed@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Lapsed Reader'
         )
 ) AS u(id, public_id, email, password_hash, name)
-WHERE t.public_id = 'SblcTNNTAAA1';
+WHERE t.public_id = 'SbcyTNNTAAA1';
 
 INSERT INTO tenant_user_roles (id, user_id, role, tenant_id)
 SELECT
@@ -152,27 +152,27 @@ SELECT
     'tenant_admin',
     u.tenant_id
 FROM users u
-WHERE u.public_id = 'SblcADMNAAA1';
+WHERE u.public_id = 'SbcyADMNAAA1';
 
 INSERT INTO labels (id, tenant_id, public_id, name)
 SELECT
     '018f1850-0004-7000-8000-000000000001'::uuid,
     t.id,
-    'SblcLABLAAA1',
+    'SbcyLABLAAA1',
     'Dawn Label'
 FROM tenants t
-WHERE t.public_id = 'SblcTNNTAAA1';
+WHERE t.public_id = 'SbcyTNNTAAA1';
 
 INSERT INTO series (id, tenant_id, label_id, public_id, is_published, published_at)
 SELECT
     '018f1850-0005-7000-8000-000000000001'::uuid,
     t.id,
     '018f1850-0004-7000-8000-000000000001'::uuid,
-    'SblcSERSAAA1',
+    'SbcySERSAAA1',
     true,
     '2026-01-01T00:00:00Z'::timestamptz
 FROM tenants t
-WHERE t.public_id = 'SblcTNNTAAA1';
+WHERE t.public_id = 'SbcyTNNTAAA1';
 
 INSERT INTO series_translations (id, series_id, tenant_id, locale, title, synopsis)
 SELECT
@@ -184,17 +184,17 @@ SELECT
     ''
 FROM series s
 JOIN tenants t ON t.id = s.tenant_id
-WHERE s.public_id = 'SblcSERSAAA1';
+WHERE s.public_id = 'SbcySERSAAA1';
 
 INSERT INTO episodes (id, series_id, public_id, order_index, tenant_id)
 SELECT
     '018f1850-0007-7000-8000-000000000001'::uuid,
     s.id,
-    'SblcEPSDAAA1',
+    'SbcyEPSDAAA1',
     1,
     s.tenant_id
 FROM series s
-WHERE s.public_id = 'SblcSERSAAA1';
+WHERE s.public_id = 'SbcySERSAAA1';
 
 INSERT INTO episode_translations (id, episode_id, tenant_id, locale, title)
 SELECT
@@ -205,7 +205,7 @@ SELECT
     'Dawn Episode 001-01'
 FROM episodes e
 JOIN tenants t ON t.id = e.tenant_id
-WHERE e.public_id = 'SblcEPSDAAA1';
+WHERE e.public_id = 'SbcyEPSDAAA1';
 
 INSERT INTO episode_listings (
     episode_id,
@@ -221,7 +221,7 @@ SELECT
     '2026-01-01T00:00:00Z'::timestamptz,
     e.tenant_id
 FROM episodes e
-WHERE e.public_id = 'SblcEPSDAAA1';
+WHERE e.public_id = 'SbcyEPSDAAA1';
 
 -- Three pages of the episode, so the viewer has something to draw for a
 -- subscriber. The objects are uploaded by
@@ -235,7 +235,7 @@ SELECT
     page_number
 FROM episodes e
 CROSS JOIN generate_series(1, 3) AS page_number
-WHERE e.public_id = 'SblcEPSDAAA1';
+WHERE e.public_id = 'SbcyEPSDAAA1';
 
 INSERT INTO episode_image_variants (
     id,
@@ -255,7 +255,7 @@ SELECT
     ('018f1850-0009-7000-8000-' || lpad(page_number::text, 12, '0'))::uuid,
     'original',
     's3',
-    'tenants/SblcTNNTAAA1/episodes/'
+    'tenants/SbcyTNNTAAA1/episodes/'
         || e.public_id
         || '/page-'
         || lpad(page_number::text, 2, '0')
@@ -267,7 +267,7 @@ SELECT
     1500
 FROM episodes e
 CROSS JOIN generate_series(1, 3) AS page_number
-WHERE e.public_id = 'SblcEPSDAAA1';
+WHERE e.public_id = 'SbcyEPSDAAA1';
 
 -- The plan of the label. Its Price is made on the tenant's Stripe account by
 -- the suite, which writes the id it answers over this placeholder: every run
@@ -289,7 +289,7 @@ INSERT INTO subscription_plans (
 SELECT
     '018f1850-000b-7000-8000-000000000001'::uuid,
     t.id,
-    'SblcPLANAAA1',
+    'SbcyPLANAAA1',
     'Dawn pass',
     'Every episode of the Dawn Label, every month.',
     'price_subscription_lifecycle_e2e',
@@ -300,7 +300,7 @@ SELECT
     'label',
     true
 FROM tenants t
-WHERE t.public_id = 'SblcTNNTAAA1';
+WHERE t.public_id = 'SbcyTNNTAAA1';
 
 INSERT INTO subscription_plan_targets (tenant_id, plan_id, label_id)
 SELECT
@@ -308,4 +308,4 @@ SELECT
     p.id,
     '018f1850-0004-7000-8000-000000000001'::uuid
 FROM subscription_plans p
-WHERE p.public_id = 'SblcPLANAAA1';
+WHERE p.public_id = 'SbcyPLANAAA1';

@@ -18,7 +18,7 @@
 -- e2e/src/scenarios/targeted-announcements.ts.
 --   tenant TrgtTNNTAAA1 (targeted.localhost / admin.targeted.localhost)
 --   reader TrgtRDERAAA1 — the reader the targeted announcement was sent to
---   other  TrgtOTHRAAA1 — a reader it was not sent to
+--   other  TrgtNTHRAAA1 — a reader it was not sent to
 --
 -- Re-applying it puts every announcement back to unread.
 --
@@ -82,7 +82,7 @@ FROM (
         ),
         (
             '018f1ab0-0001-7000-8000-000000000012'::uuid,
-            'TrgtOTHRAAA1',
+            'TrgtNTHRAAA1',
             'targeted-other@example.com',
             '$2a$10$yVRuW12eeOkFrL7mrE3g4u1vuln1qwz9NVMWzolO13RqeMtwAb7ma',
             'Targeted E2E Other',

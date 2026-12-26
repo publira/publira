@@ -11,7 +11,7 @@ export const APP_LINKS_TENANT = {
   adminDomain: "admin.app-links.localhost",
   domain: "app-links.localhost",
   name: "App Links Tenant",
-  publicId: "AplnTNNTAAA1",
+  publicId: "ApnkTNNTAAA1",
 } as const;
 
 /** Tenant admin of that tenant. Password hash is the same as `adminpass`. */
@@ -19,5 +19,5 @@ export const APP_LINKS_ADMIN = {
   email: "app-links-admin@example.com",
   name: "App Links E2E Admin",
   password: "adminpass",
-  publicId: "AplnADMNAAA1",
+  publicId: "ApnkADMNAAA1",
 } as const;
