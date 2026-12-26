@@ -23,7 +23,6 @@ import {
   listAllEpisodesForTenant,
   reorderEpisodePage,
 } from "#lib/episode";
-import type { BulkEpisodeCreditOperation } from "#lib/episode";
 import {
   createSeriesCampaignPrices,
   episodeCampaignPricesCacheTag,
@@ -38,7 +37,6 @@ import {
   boundedIntFormSchema,
   jsonRecordIdArrayFormSchema,
   nonNegativeIntFormSchema,
-  optionalRecordId,
   optionalTrimmedString,
   requiredPublicId,
   requiredRecordId,
@@ -363,151 +361,101 @@ export const reorderEpisodesAction = async (
   };
 };
 
-const BULK_CREDIT_OPERATIONS = [
-  "add",
-  "replace",
-  "remove",
-  "set_share",
-] as const;
-
-type BulkCreditOperationType = (typeof BULK_CREDIT_OPERATIONS)[number];
-
-const isBulkCreditOperationType = (
-  value: string
-): value is BulkCreditOperationType =>
-  BULK_CREDIT_OPERATIONS.some((operation) => operation === value);
-
 const bulkEditEpisodeCreditsSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
-  return z
-    .object({
-      creatorId: optionalRecordId(),
-      episodeIds: jsonRecordIdArrayFormSchema,
-      fromCreatorId: optionalRecordId(),
-      fromRoleId: optionalRecordId(),
-      operation: requiredTrimmedString(
-        t("admin.series.episodes.credits.validation.operation_required")
-      ),
-      roleId: optionalRecordId(),
-      seriesId: requiredRecordId(
-        t("admin.series.episodes.validation.series_missing")
-      ),
-      share: optionalTrimmedString(),
-      tenantId: requiredTrimmedString(
-        t("admin.series.episodes.validation.tenant_missing")
-      ),
-      toCreatorId: optionalRecordId(),
-      toRoleId: optionalRecordId(),
-    })
-    .superRefine((value, ctx) => {
-      if (!isBulkCreditOperationType(value.operation)) {
-        ctx.addIssue({
-          code: "custom",
-          message: t(
-            "admin.series.episodes.credits.validation.operation_required"
-          ),
-          path: ["operation"],
-        });
-
-        return;
-      }
-
-      if (value.operation === "replace") {
-        if (
-          value.fromCreatorId.length === 0 ||
-          value.fromRoleId.length === 0 ||
-          value.toCreatorId.length === 0 ||
-          value.toRoleId.length === 0
-        ) {
-          ctx.addIssue({
-            code: "custom",
-            message: t(
-              "admin.series.episodes.credits.validation.credit_required"
-            ),
-            path: ["fromCreatorId"],
-          });
-        }
-
-        if (
-          value.fromCreatorId === value.toCreatorId &&
-          value.fromRoleId === value.toRoleId &&
-          value.fromCreatorId.length > 0
-        ) {
-          ctx.addIssue({
-            code: "custom",
-            message: t("admin.series.episodes.credits.validation.replace_same"),
-            path: ["toCreatorId"],
-          });
-        }
-
-        return;
-      }
-
-      if (value.creatorId.length === 0 || value.roleId.length === 0) {
-        ctx.addIssue({
-          code: "custom",
-          message: t(
-            "admin.series.episodes.credits.validation.credit_required"
-          ),
-          path: ["creatorId"],
-        });
-      }
-
-      // An empty box names no share to set, so set-share needs a value.
-      if (
-        value.operation === "set_share" &&
-        (value.share.length === 0 ||
-          sharePercentToBps(value.share) === undefined)
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message: t("admin.series.episodes.credits.validation.share_invalid"),
-          path: ["share"],
-        });
-      }
-    });
-};
-
-const toBulkCreditOperation = (
-  parsed: z.output<Awaited<ReturnType<typeof bulkEditEpisodeCreditsSchema>>>
-): BulkEpisodeCreditOperation | undefined => {
-  if (!isBulkCreditOperationType(parsed.operation)) {
-    return undefined;
-  }
-
-  if (parsed.operation === "replace") {
-    return {
-      from: {
-        creatorId: parsed.fromCreatorId,
-        roleId: parsed.fromRoleId,
-      },
-      to: {
-        creatorId: parsed.toCreatorId,
-        roleId: parsed.toRoleId,
-      },
-      type: "replace",
-    };
-  }
-
-  if (parsed.creatorId.length === 0 || parsed.roleId.length === 0) {
-    return undefined;
-  }
-
-  const credit = {
-    creatorId: parsed.creatorId,
-    roleId: parsed.roleId,
+  const base = {
+    episodeIds: jsonRecordIdArrayFormSchema,
+    seriesId: requiredRecordId(
+      t("admin.series.episodes.validation.series_missing")
+    ),
+    tenantId: requiredTrimmedString(
+      t("admin.series.episodes.validation.tenant_missing")
+    ),
   };
 
-  if (parsed.operation === "set_share") {
-    const shareBps = sharePercentToBps(parsed.share);
+  const creditId = requiredRecordId(
+    t("admin.series.episodes.credits.validation.credit_required")
+  );
 
-    return shareBps === undefined
-      ? undefined
-      : { credit, shareBps, type: "set_share" };
-  }
+  const shareInvalid = t(
+    "admin.series.episodes.credits.validation.share_invalid"
+  );
 
-  return { credit, type: parsed.operation };
+  return z.discriminatedUnion(
+    "operation",
+    [
+      z
+        .object({
+          ...base,
+          creatorId: creditId,
+          operation: z.literal(["add", "remove"]),
+          roleId: creditId,
+        })
+        .transform(({ creatorId, operation, roleId, ...target }) => ({
+          ...target,
+          operation: { credit: { creatorId, roleId }, type: operation },
+        })),
+      z
+        .object({
+          ...base,
+          fromCreatorId: creditId,
+          fromRoleId: creditId,
+          operation: z.literal("replace"),
+          toCreatorId: creditId,
+          toRoleId: creditId,
+        })
+        .refine(
+          (value) =>
+            value.fromCreatorId !== value.toCreatorId ||
+            value.fromRoleId !== value.toRoleId,
+          {
+            error: t("admin.series.episodes.credits.validation.replace_same"),
+            path: ["toCreatorId"],
+          }
+        )
+        .transform(
+          ({
+            fromCreatorId,
+            fromRoleId,
+            operation,
+            toCreatorId,
+            toRoleId,
+            ...target
+          }) => ({
+            ...target,
+            operation: {
+              from: { creatorId: fromCreatorId, roleId: fromRoleId },
+              to: { creatorId: toCreatorId, roleId: toRoleId },
+              type: operation,
+            },
+          })
+        ),
+      z
+        .object({
+          ...base,
+          creatorId: creditId,
+          operation: z.literal("set_share"),
+          roleId: creditId,
+          // `sharePercentToBps` reads an empty box as 0, but here it names no
+          // share to set, so it is refused first.
+          share: requiredTrimmedString(shareInvalid)
+            .transform(sharePercentToBps)
+            .pipe(z.number({ error: shareInvalid })),
+        })
+        .transform(({ creatorId, operation, roleId, share, ...target }) => ({
+          ...target,
+          operation: {
+            credit: { creatorId, roleId },
+            shareBps: share,
+            type: operation,
+          },
+        })),
+    ],
+    {
+      error: t("admin.series.episodes.credits.validation.operation_required"),
+    }
+  );
 };
 
 const listEpisodeCreditRangeOptionsSchema = async (locale: Locale) => {
@@ -621,15 +569,6 @@ export const bulkEditEpisodeCreditsAction = async (
     };
   }
 
-  const operation = toBulkCreditOperation(parsed.data);
-
-  if (!operation) {
-    return {
-      message: t("admin.series.episodes.credits.validation.credit_required"),
-      ok: false,
-    };
-  }
-
   await verifyAdminSession(parsed.data.tenantId);
 
   const listed = await listAllEpisodesForTenant(
@@ -673,7 +612,7 @@ export const bulkEditEpisodeCreditsAction = async (
   const result = await withAdminSessionReauth(() =>
     bulkEditEpisodeCredits(
       {
-        operation,
+        operation: parsed.data.operation,
         episodeIds: selected.map((episode) => episode.id),
         seriesId: parsed.data.seriesId,
         tenantId: parsed.data.tenantId,
