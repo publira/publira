@@ -1,6 +1,6 @@
 {
   "name": "@publira/scripts-images",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "description": "Renders the committed images and the logo mark, and benchmarks image delivery",
   "type": "module",
