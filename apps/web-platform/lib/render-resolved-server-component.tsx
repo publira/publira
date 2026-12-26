@@ -32,7 +32,7 @@ const resolveNode = async (node: ReactNode): Promise<ReactNode> => {
       return (
         <Rethrow
           error={
-            Error.isError(error)
+            error instanceof Error
               ? error
               : new Error("The component threw no Error.", { cause: error })
           }
