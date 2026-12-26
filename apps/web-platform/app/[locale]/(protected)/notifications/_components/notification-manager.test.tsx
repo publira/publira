@@ -4,8 +4,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { NotificationItem } from "#lib/notification";
+
 import en from "../../../../../../../locales/en.json";
-import type { NotificationItem } from "../notification-types";
 import { NotificationManager } from "./notification-manager";
 
 const notificationMessages = {
@@ -28,14 +29,20 @@ const notificationMessages = {
   "platform.notifications.list_error": "Could not display notifications",
   "platform.notifications.mark_all_read": "Mark all as read",
   "platform.notifications.mark_read": "Mark as read",
-  "platform.notifications.per_page": "Showing up to 20 per page, newest first.",
+  "platform.notifications.per_page":
+    "Showing up to {count} per page, newest first.",
   "platform.notifications.read": "Read",
   "platform.notifications.unread": "Unread",
 } as const;
 
 vi.mock("#components/message", () => ({
-  Message: ({ message }: { message: keyof typeof notificationMessages }) =>
-    notificationMessages[message],
+  Message: ({
+    message,
+    values,
+  }: {
+    message: keyof typeof notificationMessages;
+    values?: { count: number };
+  }) => notificationMessages[message].replace("{count}", String(values?.count)),
 }));
 
 vi.mock("#components/pagination-controls", () => ({
@@ -98,6 +105,7 @@ describe("NotificationManager", () => {
     render(
       await NotificationManager({
         notifications: [],
+        pageSize: 10,
         timeZone: "UTC",
         unreadCount: 0,
       })
@@ -112,6 +120,7 @@ describe("NotificationManager", () => {
     render(
       await NotificationManager({
         notifications: [],
+        pageSize: 10,
         previousHref: "/notifications?token=previous",
         timeZone: "UTC",
         unreadCount: 0,
@@ -138,6 +147,7 @@ describe("NotificationManager", () => {
             title: "Notification",
           }),
         ],
+        pageSize: 10,
         previousHref: "/notifications?token=previous",
         timeZone: "UTC",
         unreadCount: 1,
@@ -161,6 +171,9 @@ describe("NotificationManager", () => {
     expect(
       screen.getByRole("link", { name: "Next" }).getAttribute("href")
     ).toBe("/notifications?token=next");
+    expect(
+      screen.getByText("Showing up to 10 per page, newest first.")
+    ).toBeDefined();
   });
 
   it("shows only an error when loading fails", async () => {
@@ -169,6 +182,7 @@ describe("NotificationManager", () => {
         listErrorMessage: "Could not load the notifications.",
         nextHref: "/notifications?token=next",
         notifications: [],
+        pageSize: 10,
         previousHref: "/notifications?token=previous",
         timeZone: "UTC",
         unreadCount: 2,
@@ -191,6 +205,7 @@ describe("NotificationManager", () => {
     render(
       await NotificationManager({
         notifications: [notification("n1")],
+        pageSize: 10,
         timeZone: "America/Los_Angeles",
         unreadCount: 1,
       })
