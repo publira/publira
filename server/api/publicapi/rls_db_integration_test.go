@@ -442,6 +442,7 @@ func TestDBPublicRoleSeesNothingWithoutTenantSetting(t *testing.T) {
 	seed("App Store settings", "INSERT INTO tenant_app_store_config (tenant_id) VALUES ($1)", first.ID)
 	seed("Google Play settings", "INSERT INTO tenant_google_play_config (tenant_id) VALUES ($1)", first.ID)
 	seed("payment settings", "INSERT INTO tenant_payment_config (tenant_id, currency) VALUES ($1, 'JPY')", first.ID)
+	seed("payment provider", "INSERT INTO tenant_payment_providers (tenant_id, provider) VALUES ($1, 'stripe')", first.ID)
 	seed("retention settings", "INSERT INTO tenant_retention_settings (tenant_id) VALUES ($1)", first.ID)
 	seed("royalty settings", "INSERT INTO tenant_royalty_config (tenant_id) VALUES ($1)", first.ID)
 	seed("SMTP settings", "INSERT INTO tenant_smtp_config (tenant_id) VALUES ($1)", first.ID)
