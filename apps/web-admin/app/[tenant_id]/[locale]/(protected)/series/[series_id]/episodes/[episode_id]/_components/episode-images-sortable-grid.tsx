@@ -26,9 +26,7 @@ interface EpisodeImagesSortableGridProps {
     prevState: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>;
-  seriesPublicId: string;
   episodeId: string;
-  episodePublicId: string;
   images: EpisodeImageItem[];
   reorderAction: (formData: FormData) => Promise<EpisodeReorderResult>;
 }
@@ -38,9 +36,7 @@ const imageId = (image: EpisodeImageItem): string => image.id;
 export const EpisodeImagesSortableGrid = ({
   canEdit,
   deleteAction,
-  seriesPublicId,
   episodeId,
-  episodePublicId,
   images,
   reorderAction,
 }: EpisodeImagesSortableGridProps) => {
@@ -74,9 +70,7 @@ export const EpisodeImagesSortableGrid = ({
 
         const formData = new FormData();
         formData.set("tenant_id", tenantId);
-        formData.set("series_public_id", seriesPublicId);
         formData.set("episode_id", episodeId);
-        formData.set("episode_public_id", episodePublicId);
         formData.set(
           "ordered_image_ids",
           JSON.stringify(nextItems.map(imageId))
@@ -86,15 +80,7 @@ export const EpisodeImagesSortableGrid = ({
         setReorderErrorMessage(result.ok ? "" : result.message);
       });
     },
-    [
-      episodeId,
-      episodePublicId,
-      optimisticItems,
-      reorderAction,
-      seriesPublicId,
-      setOptimisticItems,
-      tenantId,
-    ]
+    [episodeId, optimisticItems, reorderAction, setOptimisticItems, tenantId]
   );
 
   return (

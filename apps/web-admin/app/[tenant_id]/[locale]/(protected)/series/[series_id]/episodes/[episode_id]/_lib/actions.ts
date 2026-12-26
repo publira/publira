@@ -190,13 +190,7 @@ const reorderImagesSchema = async (locale: Locale) => {
     episodeId: requiredRecordId(
       t("admin.series.episodes.validation.sort_data_missing")
     ),
-    episodePublicId: requiredPublicId(
-      t("admin.series.episodes.validation.sort_data_missing")
-    ),
     orderedImageIds: jsonRecordIdArrayFormSchema,
-    seriesPublicId: requiredPublicId(
-      t("admin.series.episodes.validation.sort_data_missing")
-    ),
     tenantId: requiredTrimmedString(
       t("admin.series.episodes.validation.sort_data_missing")
     ),
@@ -1333,8 +1327,9 @@ export const reorderEpisodeImagesAction = async (
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
-      ...hiddenFormFields,
+      episodeId: { kind: "value", name: "episode_id" },
       orderedImageIds: { kind: "value", name: "ordered_image_ids" },
+      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
