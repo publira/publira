@@ -19,6 +19,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -283,7 +284,9 @@ const EditVolumePage = ({ params }: EditVolumePageProps) => (
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast message="admin.series.volumes.created" />
+      <FlashToast>
+        <ClientMessage message="admin.series.volumes.created" />
+      </FlashToast>
       <SectionErrorBoundary
         title={
           <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

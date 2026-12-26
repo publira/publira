@@ -10,6 +10,7 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -145,7 +146,9 @@ const ReadersPage = ({ searchParams }: ReadersPageProps) => (
           </ConsolePage.Heading>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <FlashToast keyName="deleted" message="admin.readers.deleted" />
+          <FlashToast keyName="deleted">
+            <ClientMessage message="admin.readers.deleted" />
+          </FlashToast>
           <SectionErrorBoundary
             title={
               <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

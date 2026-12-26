@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -111,10 +112,18 @@ const AnnouncementsPage = ({ searchParams }: AnnouncementsPageProps) => (
       </Suspense>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast keyName="delivered" message="admin.announcements.delivered" />
-      <FlashToast keyName="scheduled" message="admin.announcements.scheduled" />
-      <FlashToast keyName="updated" message="admin.announcements.updated" />
-      <FlashToast keyName="deleted" message="admin.announcements.deleted" />
+      <FlashToast keyName="delivered">
+        <ClientMessage message="admin.announcements.delivered" />
+      </FlashToast>
+      <FlashToast keyName="scheduled">
+        <ClientMessage message="admin.announcements.scheduled" />
+      </FlashToast>
+      <FlashToast keyName="updated">
+        <ClientMessage message="admin.announcements.updated" />
+      </FlashToast>
+      <FlashToast keyName="deleted">
+        <ClientMessage message="admin.announcements.deleted" />
+      </FlashToast>
       <SectionErrorBoundary
         title={
           <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

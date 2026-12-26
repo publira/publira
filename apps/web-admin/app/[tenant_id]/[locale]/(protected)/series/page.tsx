@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -150,7 +151,9 @@ const SeriesPage = ({ searchParams }: SeriesPageProps) => (
       </Suspense>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast keyName="deleted" message="admin.series.delete.deleted" />
+      <FlashToast keyName="deleted">
+        <ClientMessage message="admin.series.delete.deleted" />
+      </FlashToast>
       <SectionErrorBoundary
         title={
           <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>

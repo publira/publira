@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -193,9 +194,15 @@ const PromotionCodesPage = ({ searchParams }: PromotionCodesPageProps) => (
             </Suspense>
           </SectionErrorBoundary>
         </ConsolePage.Content>
-        <FlashToast message="admin.promotion_codes.created" />
-        <FlashToast keyName="saved" message="admin.promotion_codes.saved" />
-        <FlashToast keyName="deleted" message="admin.promotion_codes.deleted" />
+        <FlashToast>
+          <ClientMessage message="admin.promotion_codes.created" />
+        </FlashToast>
+        <FlashToast keyName="saved">
+          <ClientMessage message="admin.promotion_codes.saved" />
+        </FlashToast>
+        <FlashToast keyName="deleted">
+          <ClientMessage message="admin.promotion_codes.deleted" />
+        </FlashToast>
       </TenantAdminRoute>
     </Suspense>
   </ConsolePage.Root>

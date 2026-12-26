@@ -20,6 +20,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { FlashToast } from "#components/flash-toast";
@@ -440,10 +441,9 @@ const SeriesEpisodesPage = ({
         </Suspense>
       </ConsolePage.Header>
       <ConsolePage.Content>
-        <FlashToast
-          keyName="deleted"
-          message="admin.series.episodes.delete.deleted"
-        />
+        <FlashToast keyName="deleted">
+          <ClientMessage message="admin.series.episodes.delete.deleted" />
+        </FlashToast>
         {/*
           A failed read hands back an empty `episodes`, so the empty state
           has to stay behind `result.ok`. Otherwise the screen says the list

@@ -19,6 +19,7 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { FlashToast } from "#components/flash-toast";
 import { Message } from "#components/message";
@@ -498,23 +499,21 @@ const ReaderDetailPage = ({ params, searchParams }: ReaderDetailPageProps) => (
           </ConsolePage.Actions>
         </ConsolePage.Header>
         <ConsolePage.Content>
-          <FlashToast keyName="suspended" message="admin.readers.suspended" />
-          <FlashToast
-            keyName="unsuspended"
-            message="admin.readers.unsuspended"
-          />
-          <FlashToast
-            keyName="birth_date_updated"
-            message="admin.readers.birth_date_updated"
-          />
-          <FlashToast
-            keyName="icon_removed"
-            message="admin.readers.icon_removed"
-          />
-          <FlashToast
-            keyName="mfa_removed"
-            message="admin.readers.mfa_removed"
-          />
+          <FlashToast keyName="suspended">
+            <ClientMessage message="admin.readers.suspended" />
+          </FlashToast>
+          <FlashToast keyName="unsuspended">
+            <ClientMessage message="admin.readers.unsuspended" />
+          </FlashToast>
+          <FlashToast keyName="birth_date_updated">
+            <ClientMessage message="admin.readers.birth_date_updated" />
+          </FlashToast>
+          <FlashToast keyName="icon_removed">
+            <ClientMessage message="admin.readers.icon_removed" />
+          </FlashToast>
+          <FlashToast keyName="mfa_removed">
+            <ClientMessage message="admin.readers.mfa_removed" />
+          </FlashToast>
           <ConsoleSection.Stack>
             <SectionErrorBoundary
               title={

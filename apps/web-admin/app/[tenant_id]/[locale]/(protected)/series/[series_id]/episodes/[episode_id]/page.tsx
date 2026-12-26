@@ -27,6 +27,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { z } from "zod";
 
+import { ClientMessage } from "#components/client-message";
 import { ConsoleHelpLink } from "#components/console-help-link";
 import { EyeCatchAspectImages } from "#components/eye-catch/aspect-images";
 import { FlashToast } from "#components/flash-toast";
@@ -1629,59 +1630,48 @@ const EditEpisodePage = ({ params, searchParams }: EditEpisodePageProps) => (
       </ConsolePage.Actions>
     </ConsolePage.Header>
     <ConsolePage.Content>
-      <FlashToast message="admin.series.episodes.created" />
-      <FlashToast
-        keyName="title_updated"
-        message="admin.series.episodes.rename.updated"
-      />
-      <FlashToast
-        keyName="translation_deleted"
-        message="admin.series.episodes.translations.deleted"
-      />
-      <FlashToast
-        keyName="pricing_updated"
-        message="admin.series.episodes.pricing.updated"
-      />
-      <FlashToast
-        keyName="schedule_updated"
-        message="admin.series.episodes.schedule_updated"
-      />
-      <FlashToast
-        keyName="review_submitted"
-        message="admin.series.episodes.review.submitted"
-      />
-      <FlashToast
-        keyName="review_approved"
-        message="admin.series.episodes.review.approved"
-      />
-      <FlashToast
-        keyName="review_returned"
-        message="admin.series.episodes.review.returned"
-      />
-      <FlashToast
-        keyName="availability_updated"
-        message="admin.series.episodes.availability.updated"
-      />
-      <FlashToast
-        keyName="purchase_availability_updated"
-        message="admin.series.episodes.purchase_availability.updated"
-      />
-      <FlashToast
-        keyName="free_window_created"
-        message="admin.series.episodes.free_windows.created"
-      />
-      <FlashToast
-        keyName="campaign_price_created"
-        message="admin.series.episodes.campaign_prices.created"
-      />
-      <FlashToast
-        keyName="layout_updated"
-        message="admin.series.episodes.layout.updated"
-      />
-      <FlashToast
-        keyName="credits_updated"
-        message="admin.series.episodes.credits_updated"
-      />
+      <FlashToast>
+        <ClientMessage message="admin.series.episodes.created" />
+      </FlashToast>
+      <FlashToast keyName="title_updated">
+        <ClientMessage message="admin.series.episodes.rename.updated" />
+      </FlashToast>
+      <FlashToast keyName="translation_deleted">
+        <ClientMessage message="admin.series.episodes.translations.deleted" />
+      </FlashToast>
+      <FlashToast keyName="pricing_updated">
+        <ClientMessage message="admin.series.episodes.pricing.updated" />
+      </FlashToast>
+      <FlashToast keyName="schedule_updated">
+        <ClientMessage message="admin.series.episodes.schedule_updated" />
+      </FlashToast>
+      <FlashToast keyName="review_submitted">
+        <ClientMessage message="admin.series.episodes.review.submitted" />
+      </FlashToast>
+      <FlashToast keyName="review_approved">
+        <ClientMessage message="admin.series.episodes.review.approved" />
+      </FlashToast>
+      <FlashToast keyName="review_returned">
+        <ClientMessage message="admin.series.episodes.review.returned" />
+      </FlashToast>
+      <FlashToast keyName="availability_updated">
+        <ClientMessage message="admin.series.episodes.availability.updated" />
+      </FlashToast>
+      <FlashToast keyName="purchase_availability_updated">
+        <ClientMessage message="admin.series.episodes.purchase_availability.updated" />
+      </FlashToast>
+      <FlashToast keyName="free_window_created">
+        <ClientMessage message="admin.series.episodes.free_windows.created" />
+      </FlashToast>
+      <FlashToast keyName="campaign_price_created">
+        <ClientMessage message="admin.series.episodes.campaign_prices.created" />
+      </FlashToast>
+      <FlashToast keyName="layout_updated">
+        <ClientMessage message="admin.series.episodes.layout.updated" />
+      </FlashToast>
+      <FlashToast keyName="credits_updated">
+        <ClientMessage message="admin.series.episodes.credits_updated" />
+      </FlashToast>
 
       <Suspense fallback={<SkeletonLine className="h-9 w-56" />}>
         <EditEpisodeTabNav params={params} searchParams={searchParams} />
