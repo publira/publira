@@ -14,8 +14,9 @@ import (
 // hidden from every tenant's reads by row-level security, and could share its
 // address with another.
 func TestUsersRefuseAnAccountWithoutATenant(t *testing.T) {
-	pg := testutil.StartPostgres(t)
-	pg.Reset(t)
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
