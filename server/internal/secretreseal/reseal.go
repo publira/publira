@@ -99,7 +99,6 @@ var bindings = map[string]binding{
 	"tenant_inbound_email_config.credentials_encrypted":               {tenant: "tenant_id", purpose: secretcrypto.PurposeInboundEmailCredentials, provider: "provider"},
 	"tenant_mail_event_config.credentials_encrypted":                  {tenant: "tenant_id", purpose: secretcrypto.PurposeTenantMailEventCredentials, provider: "provider"},
 	"tenant_microsoft_sign_in_config.client_secret_encrypted":         {tenant: "tenant_id", purpose: secretcrypto.PurposeMicrosoftSignInClientSecret},
-	"tenant_payment_config.credentials_encrypted":                     {tenant: "tenant_id", purpose: secretcrypto.PurposePaymentCredentials, provider: "provider"},
 	"tenant_payment_providers.credentials_encrypted":                  {tenant: "tenant_id", purpose: secretcrypto.PurposePaymentCredentials, provider: "provider"},
 	"tenant_smtp_config.password_encrypted":                           {tenant: "tenant_id", purpose: secretcrypto.PurposeTenantSMTPPassword},
 	"tenant_webhook_endpoints.secret_encrypted":                       {tenant: "tenant_id", purpose: secretcrypto.PurposeWebhookSecret},

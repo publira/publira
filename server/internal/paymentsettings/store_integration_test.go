@@ -341,8 +341,11 @@ func TestCredentialFieldsMigrationDownKeepsWhatTheOldColumnsCanHold(t *testing.T
 	insert := func(tenantID uuid.UUID, provider, credentials, hints string) {
 		t.Helper()
 		if _, err := pg.DB.ExecContext(ctx, `
-			INSERT INTO tenant_payment_config (tenant_id, provider, enabled, credentials_encrypted, credential_hints, currency)
-			VALUES ($1, $2, true, $3, $4, 'JPY')
+			WITH currency AS (
+				INSERT INTO tenant_payment_config (tenant_id, currency) VALUES ($1, 'JPY')
+			)
+			INSERT INTO tenant_payment_providers (tenant_id, provider, enabled, credentials_encrypted, credential_hints)
+			VALUES ($1, $2, true, $3, $4)
 		`, tenantID, provider, credentials, hints); err != nil {
 			t.Fatalf("insert %s settings: %v", provider, err)
 		}

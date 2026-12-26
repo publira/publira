@@ -117,8 +117,8 @@ func seedEveryColumn(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) b
 
 	exec(t, db, `INSERT INTO tenant_smtp_config (tenant_id, password_encrypted) VALUES ($1, $2)`,
 		tenant.ID, bs.seal(t, sealer, tenantOf(secretcrypto.PurposeTenantSMTPPassword), "tenant-smtp-password"))
-	exec(t, db, `INSERT INTO tenant_payment_config (tenant_id, provider, currency, credentials_encrypted, credential_hints)
-		VALUES ($1, 'stripe', 'JPY', $2, '{"secret_key": "sk_…1234"}')`, tenant.ID, sealedJSON(t, map[string]any{
+	exec(t, db, `INSERT INTO tenant_payment_providers (tenant_id, provider, credentials_encrypted, credential_hints)
+		VALUES ($1, 'stripe', $2, '{"secret_key": "sk_…1234"}')`, tenant.ID, sealedJSON(t, map[string]any{
 		"secret_key":     bs.seal(t, sealer, tenantOf(secretcrypto.PurposePaymentCredentials.Field("stripe", "secret_key")), "sk_test_1234"),
 		"webhook_secret": bs.seal(t, sealer, tenantOf(secretcrypto.PurposePaymentCredentials.Field("stripe", "webhook_secret")), "whsec_1234"),
 	}))
@@ -316,25 +316,6 @@ func countByKey(values map[string]string) map[string]int {
 	return counts
 }
 
-// mirroredCredentials counts the sealed values tenant_payment_providers holds
-// as the copy of tenant_payment_config's that a trigger keeps for the previous
-// release. A run reseals tenant_payment_config first, and the trigger carries
-// the resealed values across before the run reaches the copy, which it then
-// finds current.
-func mirroredCredentials(t *testing.T, db *sql.DB) int {
-	t.Helper()
-	var n int
-	if err := db.QueryRowContext(context.Background(), `
-		SELECT count(*)
-		FROM tenant_payment_providers p
-			JOIN tenant_payment_config c ON c.tenant_id = p.tenant_id AND c.provider = p.provider,
-			jsonb_each_text(p.credentials_encrypted)
-	`).Scan(&n); err != nil {
-		t.Fatalf("count the mirrored payment credentials: %v", err)
-	}
-	return n
-}
-
 // After a run with the old key and the new, every value opens with the new
 // key alone, to the plaintext it held before, nothing names the old key, and
 // every value is bound to what it is stored for and opens for nothing else.
@@ -405,10 +386,9 @@ func testRunResealsEveryStoredSecret(t *testing.T, previousRelease bool) {
 		t.Fatalf("Run: %v", err)
 	}
 	k1 := countByKey(before)["k1"]
-	mirrored := mirroredCredentials(t, pg.DB)
-	want := map[string]secretreseal.Counts{"k1": {Resealed: k1 - mirrored}, "k2": {Current: 1 + mirrored}}
+	want := map[string]secretreseal.Counts{"k1": {Resealed: k1}, "k2": {Current: 1}}
 	if previousRelease {
-		want["k2"] = secretreseal.Counts{Resealed: 1, Current: mirrored}
+		want["k2"] = secretreseal.Counts{Resealed: 1}
 	}
 	if !maps.Equal(report.Keys, want) {
 		t.Fatalf("report = %+v, want %+v", report.Keys, want)
@@ -491,7 +471,7 @@ func TestRunLeavesWhatNoKeyOpens(t *testing.T) {
 	ciphertext[0] ^= 1
 	parts[4] = base64.RawURLEncoding.EncodeToString(ciphertext)
 	tampered := strings.Join(parts, ":")
-	exec(t, pg.DB, `UPDATE tenant_payment_config SET credentials_encrypted = jsonb_set(credentials_encrypted, '{secret_key}', to_jsonb($1::text))`, tampered)
+	exec(t, pg.DB, `UPDATE tenant_payment_providers SET credentials_encrypted = jsonb_set(credentials_encrypted, '{secret_key}', to_jsonb($1::text))`, tampered)
 	before := snapshot(t, pg.DB)
 
 	var logs bytes.Buffer
@@ -501,19 +481,15 @@ func TestRunLeavesWhatNoKeyOpens(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	// The tampered value is in the mirrored copy too, where it is unreadable
-	// a second time, and the copy's other values arrive resealed.
-	mirrored := mirroredCredentials(t, pg.DB)
 	want := map[string]secretreseal.Counts{
 		"k0": {Unreadable: 1},
-		"k1": {Resealed: len(before) - 2 - mirrored, Unreadable: 2},
-		"k2": {Current: mirrored - 1},
+		"k1": {Resealed: len(before) - 2, Unreadable: 1},
 	}
 	if !maps.Equal(report.Keys, want) {
 		t.Fatalf("report = %+v, want %+v", report.Keys, want)
 	}
-	if report.Unreadable() != 3 {
-		t.Fatalf("Unreadable = %d, want 3", report.Unreadable())
+	if report.Unreadable() != 2 {
+		t.Fatalf("Unreadable = %d, want 2", report.Unreadable())
 	}
 	if refusesUnbound(t, pg.DB) {
 		t.Fatal("a run that left values as they are recorded that v1 envelopes are refused")
@@ -532,7 +508,7 @@ func TestRunLeavesWhatNoKeyOpens(t *testing.T) {
 			}
 		}
 	}
-	for _, want := range []string{"column=user_mfa_totp.secret_encrypted", "key_id=k0", "column=tenant_payment_config.credentials_encrypted", "path=$.secret_key"} {
+	for _, want := range []string{"column=user_mfa_totp.secret_encrypted", "key_id=k0", "column=tenant_payment_providers.credentials_encrypted", "path=$.secret_key"} {
 		if !strings.Contains(logs.String(), want) {
 			t.Fatalf("log does not name %q:\n%s", want, logs.String())
 		}
@@ -677,8 +653,7 @@ func TestRunDoesNotOverwriteASaveItWaitedFor(t *testing.T) {
 	if r.err != nil {
 		t.Fatalf("Run: %v", r.err)
 	}
-	mirrored := mirroredCredentials(t, pg.DB)
-	want := map[string]secretreseal.Counts{"k1": {Resealed: total - 1 - mirrored}, "k2": {Current: 1 + mirrored}}
+	want := map[string]secretreseal.Counts{"k1": {Resealed: total - 1}, "k2": {Current: 1}}
 	if !maps.Equal(r.report.Keys, want) {
 		t.Fatalf("report = %+v, want %+v", r.report.Keys, want)
 	}
