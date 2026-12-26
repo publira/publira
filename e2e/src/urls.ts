@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 /**
  * Host-based URL helpers for E2E.
@@ -964,3 +964,12 @@ export const WEB_ADMIN_EPISODE_REVIEW_BASE_URL = envUrl(
   "PUBLIRA_E2E_WEB_ADMIN_EPISODE_REVIEW_BASE_URL",
   withHostname(WEB_ADMIN_BASE_URL, "admin.review.localhost")
 );
+
+/**
+ * A public ID no record has and no run has requested, so no `"use cache"` entry
+ * can answer it and the render has to reach the API. It is twelve Base58
+ * characters because the storefront answers any other shape with 404 without
+ * asking the API; hexadecimal with `0` replaced stays inside that alphabet.
+ */
+export const uncachedPublicId = (): string =>
+  randomBytes(6).toString("hex").replaceAll("0", "z");

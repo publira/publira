@@ -1,9 +1,11 @@
-import { randomUUID } from "node:crypto";
-
 import { expect, test } from "@playwright/test";
 
 import { startServer, stopServer } from "../src/server";
-import { storefrontPath, uncachedTenantBaseUrl } from "../src/urls";
+import {
+  storefrontPath,
+  uncachedPublicId,
+  uncachedTenantBaseUrl,
+} from "../src/urls";
 
 /**
  * A series id no run has ever requested, so no `"use cache"` entry can answer
@@ -11,7 +13,7 @@ import { storefrontPath, uncachedTenantBaseUrl } from "../src/urls";
  * test below then resolves it to "missing", which **is** a cacheable answer —
  * reusing a fixed id would make the outage assertion pass only on a cold stack.
  */
-const uncachedSeriesId = `OUTAGE${randomUUID().replaceAll("-", "").slice(0, 10)}`;
+const uncachedSeriesId = uncachedPublicId();
 
 /**
  * Public API outage. Tenant resolution is the first backend call every request
