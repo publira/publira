@@ -22,6 +22,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
@@ -113,7 +114,7 @@ export type TenantSignInSettingsResult =
     };
 
 export const tenantSignInSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:sign-in-settings`;
+  tenantCacheTag(tenantId, "sign-in-settings");
 
 type RawApple = Pick<
   RpcTenantAppleSignInSettings,

@@ -133,7 +133,9 @@ describe("listPromotionCodes", () => {
       { limit: 20, tenant: { tenantId: "TENANT001" }, token: "this-page" },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
     expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result).toMatchObject({
       codes: [
@@ -188,7 +190,9 @@ describe("getPromotionCode", () => {
     await expect(getPromotionCode("TENANT001", CODE_ID, "en")).resolves.toEqual(
       { code: null, ok: true }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
   });
 });
 
@@ -223,7 +227,9 @@ describe("listPromotionCodeRedemptions", () => {
       "en"
     );
 
-    expect(mockCacheTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
     expect(mockCacheLife).toHaveBeenCalledWith({ stale: 60 });
     expect(result.redemptions).toEqual([
       {

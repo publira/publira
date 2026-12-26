@@ -7,6 +7,7 @@ import { dropFailedCacheEntry } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getAccessToken } from "./session";
 
 export interface TenantDetail {
@@ -36,7 +37,7 @@ export type GetTenantForSessionResult =
  * stale. The tag is what lets an Action clear it once one writes them.
  */
 export const tenantDetailCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:detail`;
+  tenantCacheTag(tenantId, "detail");
 
 const readTenantForSession = async (
   tenantId: string,

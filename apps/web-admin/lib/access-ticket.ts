@@ -18,6 +18,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -167,7 +168,7 @@ const mapTicket = (item: RawAccessTicket): AccessTicketItem => ({
  * revoking a ticket does.
  */
 export const accessTicketsCacheTag = (tenantId: string): string =>
-  `access-tickets-${tenantId}`;
+  tenantCacheTag(tenantId, "access-tickets");
 
 const listAccessTicketsForSession = async (
   tenantId: string,

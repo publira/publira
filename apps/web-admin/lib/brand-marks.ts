@@ -19,6 +19,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { mentionsStorageNotConfigured } from "./image-rejection";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
@@ -92,7 +93,7 @@ export interface UploadTenantBrandMarkInput {
  * Server Action shows an upload or a deletion in the same session.
  */
 export const tenantBrandMarksCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:brand-marks`;
+  tenantCacheTag(tenantId, "brand-marks");
 
 /**
  * The generated `AdminTenantBrandMark` fields {@link toTenantBrandMark} reads.

@@ -129,9 +129,10 @@ Keep **both** enabled. The package comes from npm through the catalog and is mai
 
 ## A cached read carries a tag, and every write clears it
 
-Every `"use cache"`, `"use cache: private"`, and `"use cache: remote"` function in `lib/` calls `cacheTag`, and every Server Action that changes what such a read returns calls `updateTag` for it before it returns or redirects. Three rules make that hold:
+Every `"use cache"`, `"use cache: private"`, and `"use cache: remote"` function in `lib/` calls `cacheTag`, and every Server Action that changes what such a read returns calls `updateTag` for it before it returns or redirects. Four rules make that hold:
 
 - **A read carries a tag, exported beside it** (`platformTenantsCacheTag`, `genresCacheTag(tenantId)`), so the Action imports the name instead of retyping the string.
+- **In web-admin a tag is named `tenant:<id>:<subject>[:<record>]`**, built with `tenantCacheTag()` in `apps/web-admin/lib/cache-tag.ts`: `tenant:<id>:episodes` for a collection, `tenant:<id>:episodes:<episode id>` for one record of it. `publira server` sends tags of the same form to `/api/v1/revalidate`, and a tag an Action clears does not take the name of one of those: the server's `revalidateTag(tag, "max")` replaces the Action's `updateTag`, and the next read shows the entry from before the save. Such a subject is prefixed, as in `tenant:<id>:console-genres` beside the server's `tenant:<id>:genres`, and a read that has to follow the server's writes carries the server's tag as well (`seriesPublicationListCacheTag`). `tenant:<id>:site` is the exception, because every console page reads it, the one that submitted included.
 - **A detail read carries its list's tag as well**, and a per-record tag only where some write touches that record without changing the list. A write to the collection then reaches every detail through one tag.
 - **An Action clears every tag whose read reports what it wrote**, not just the screen it was submitted from. Name the reads by what they return: a tenant rename changes the end-user rows that show the tenant's name, and a write the API records in the audit log changes the audit log. A create Action that ends in `redirect()` is no exception.
 

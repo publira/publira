@@ -85,8 +85,8 @@ vi.mock("#lib/page", () => ({
   getPageVersion: mockGetPageVersion,
   listPageTranslations: mockListPageTranslations,
   pageCacheTag: (tenantId: string, pageId: string) =>
-    `page-${tenantId}-${pageId}`,
-  pagesCacheTag: (tenantId: string) => `pages-${tenantId}`,
+    `tenant:${tenantId}:console-pages:${pageId}`,
+  pagesCacheTag: (tenantId: string) => `tenant:${tenantId}:console-pages`,
   publishPageVersion: mockPublishPageVersion,
   rollbackPageVersion: mockRollbackPageVersion,
   unpublishPage: mockUnpublishPage,
@@ -345,7 +345,9 @@ describe("savePageAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
     // What re-renders the screen with the written title and footer setting as
     // its new baseline, so a retry sends only the body.
-    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages:${PAGE_ID}`
+    );
     expect(state?.message).toBe(
       "The title and Show in footer were saved, but the content could not be saved as a new draft version. Could not save the page. Please try again later."
     );
@@ -467,7 +469,9 @@ describe("createPageAction's first version", () => {
     expect(mockRedirect).toHaveBeenCalledWith(
       `/pages/${PAGE_ID}?locale=ja&created_content_unsaved=1`
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages`
+    );
   });
 });
 
@@ -501,8 +505,12 @@ describe("publishVersionAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
-    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages:${PAGE_ID}`
+    );
     expect(mockRedirect).toHaveBeenCalledWith(
       `/pages/${PAGE_ID}?locale=en&published=1`
     );
@@ -656,8 +664,12 @@ describe("unpublishPageAction", () => {
       { pageId: PAGE_ID, tenantId: TENANT_ID, translationLocale: "en" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
-    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages:${PAGE_ID}`
+    );
     expect(mockRedirect).toHaveBeenCalledWith(
       `/pages/${PAGE_ID}?locale=en&unpublished=1`
     );
@@ -729,7 +741,9 @@ describe("rollbackVersionAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages:${PAGE_ID}`
+    );
     expect(mockRedirect).toHaveBeenCalledWith(
       `/pages/${PAGE_ID}?locale=en&rolled_back=1`
     );
@@ -937,8 +951,12 @@ describe("addPageTranslationAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
-    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages:${PAGE_ID}`
+    );
     expect(mockRedirect).toHaveBeenCalledWith(
       `/pages/${PAGE_ID}?locale=en&translation_added=1`
     );
@@ -1031,8 +1049,12 @@ describe("deletePageTranslationAction", () => {
       { pageId: PAGE_ID, tenantId: TENANT_ID, translationLocale: "en" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
-    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages:${PAGE_ID}`
+    );
     expect(mockRedirect).toHaveBeenCalledWith(
       `/pages/${PAGE_ID}?translation_deleted=1`
     );
@@ -1192,8 +1214,12 @@ describe("deletePageAction", () => {
       { pageId: PAGE_ID, tenantId: TENANT_ID },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`pages-${TENANT_ID}`);
-    expect(mockUpdateTag).toHaveBeenCalledWith(`page-${TENANT_ID}-${PAGE_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:console-pages:${PAGE_ID}`
+    );
     expect(mockRedirect).toHaveBeenCalledWith("/pages?deleted=1");
   });
 

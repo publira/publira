@@ -64,6 +64,9 @@ vi.mock("#lib/creator", () => ({
   linkCreatorAccount: mockLinkCreatorAccount,
   unlinkCreatorAccount: mockUnlinkCreatorAccount,
   updateCreator: mockUpdateCreator,
+  creatorCacheTag: (tenantId: string, publicId: string) =>
+    `tenant:${tenantId}:console-creators:${publicId}`,
+  creatorsCacheTag: (tenantId: string) => `tenant:${tenantId}:console-creators`,
 }));
 
 const creatorId = "018f0e6a-2000-7000-8000-000000000001";
@@ -140,7 +143,7 @@ describe("linkCreatorAccountAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "creator-TENANT001-SeedAUTHAAA1"
+      "tenant:TENANT001:console-creators:SeedAUTHAAA1"
     );
   });
 
@@ -199,7 +202,7 @@ describe("unlinkCreatorAccountAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "creator-TENANT001-SeedAUTHAAA1"
+      "tenant:TENANT001:console-creators:SeedAUTHAAA1"
     );
   });
 
@@ -308,9 +311,11 @@ describe("deleteCreatorAction", () => {
       { id: creatorId, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("creators-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "creator-TENANT001-SeedAUTHAAA1"
+      "tenant:TENANT001:console-creators"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creators:SeedAUTHAAA1"
     );
     expect(mockRedirect).toHaveBeenCalledWith("/creators?deleted=1");
   });

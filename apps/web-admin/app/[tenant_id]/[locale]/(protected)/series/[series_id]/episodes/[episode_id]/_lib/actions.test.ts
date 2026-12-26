@@ -113,20 +113,22 @@ vi.mock("#lib/session", () => ({
 }));
 
 vi.mock("#lib/access-ticket", () => ({
-  accessTicketsCacheTag: (tenantId: string) => `access-tickets-${tenantId}`,
+  accessTicketsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:access-tickets`,
 }));
 
 vi.mock("#lib/purchase", () => ({
-  purchasesCacheTag: (tenantId: string) => `purchases-${tenantId}`,
+  purchasesCacheTag: (tenantId: string) => `tenant:${tenantId}:purchases`,
 }));
 
 vi.mock("#lib/promotion-code", () => ({
-  promotionCodesCacheTag: (tenantId: string) => `promotion-codes-${tenantId}`,
+  promotionCodesCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:promotion-codes`,
 }));
 
 vi.mock("#lib/volume", () => ({
   volumesCacheTag: (tenantId: string, seriesId: string) =>
-    `volumes-${tenantId}-${seriesId}`,
+    `tenant:${tenantId}:volumes:${seriesId}`,
 }));
 
 vi.mock("#lib/episode", () => ({
@@ -135,8 +137,8 @@ vi.mock("#lib/episode", () => ({
   deleteEpisodeImage: mockDeleteEpisodeImage,
   deleteEpisodeTranslation: mockDeleteEpisodeTranslation,
   episodeCacheTag: (tenantId: string, episodeId: string) =>
-    `episode-${tenantId}-${episodeId}`,
-  episodesCacheTag: (tenantId: string) => `episodes-${tenantId}`,
+    `tenant:${tenantId}:episodes:${episodeId}`,
+  episodesCacheTag: (tenantId: string) => `tenant:${tenantId}:episodes`,
   getEpisodeForTenant: mockGetEpisode,
   renewEpisodeImageUrls: mockRenewEpisodeImageUrls,
   reorderEpisodeImages: mockReorderEpisodeImages,
@@ -155,7 +157,7 @@ vi.mock("#lib/episode-campaign-price", () => ({
   createEpisodeCampaignPrice: mockCreateEpisodeCampaignPrice,
   deleteEpisodeCampaignPrice: mockDeleteEpisodeCampaignPrice,
   episodeCampaignPricesCacheTag: (tenantId: string) =>
-    `episode-campaign-prices-${tenantId}`,
+    `tenant:${tenantId}:episode-campaign-prices`,
 }));
 
 vi.mock("#lib/episode-review", () => ({
@@ -168,7 +170,7 @@ vi.mock("#lib/episode-free-window", () => ({
   createEpisodeFreeWindow: mockCreateEpisodeFreeWindow,
   deleteEpisodeFreeWindow: mockDeleteEpisodeFreeWindow,
   episodeFreeWindowsCacheTag: (tenantId: string) =>
-    `episode-free-windows-${tenantId}`,
+    `tenant:${tenantId}:episode-free-windows`,
 }));
 
 vi.mock("#lib/tenant-timezone", () => ({
@@ -298,9 +300,9 @@ describe("episode actions", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?layout_updated=1"
     );
@@ -420,9 +422,9 @@ describe("episode actions", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?availability_updated=1"
     );
@@ -508,9 +510,9 @@ describe("episode actions", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?purchase_availability_updated=1"
     );
@@ -638,9 +640,9 @@ describe("episode actions", () => {
     // publishing queue, so a new schedule changes what it shows.
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?schedule_updated=1"
     );
@@ -760,14 +762,14 @@ describe("episode actions", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(result).toEqual({ ok: true });
   });
 
   it.each([
-    [true, ["episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"]],
+    [true, ["tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"]],
     [false, []],
   ])(
     "refusing an order of the images clears the episode's tag only when the pages changed (%s)",
@@ -812,9 +814,9 @@ describe("episode actions", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+      "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?credits_updated=1"
@@ -838,9 +840,9 @@ describe("episode actions", () => {
       );
       // The dashboard and the episode list mark what waits on review.
       expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
-      expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?review_submitted=1"
@@ -887,7 +889,7 @@ describe("episode actions", () => {
       );
       expect(mockReturnEpisode).not.toHaveBeenCalled();
       expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
-      expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?review_approved=1"
       );
@@ -994,7 +996,7 @@ describe("episode actions", () => {
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-free-windows-TENANT001"
+        "tenant:TENANT001:episode-free-windows"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?free_window_created=1"
@@ -1063,7 +1065,7 @@ describe("episode actions", () => {
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-campaign-prices-TENANT001"
+        "tenant:TENANT001:episode-campaign-prices"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?campaign_price_created=1"
@@ -1158,13 +1160,15 @@ describe("episode actions", () => {
         },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
       );
       // The access ticket and purchase lists name the episode each row opens.
-      expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
-      expect(mockUpdateTag).toHaveBeenCalledWith("purchases-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        "tenant:TENANT001:access-tickets"
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?title_updated=1"
       );
@@ -1266,12 +1270,14 @@ describe("episode actions", () => {
         },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("access-tickets-TENANT001");
-      expect(mockUpdateTag).toHaveBeenCalledWith("purchases-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        "tenant:TENANT001:access-tickets"
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:purchases");
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?translation_deleted=1"
       );
@@ -1346,9 +1352,9 @@ describe("episode actions", () => {
         },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
       );
       expect(mockRedirect).toHaveBeenCalledWith(
         "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?pricing_updated=1"
@@ -1656,9 +1662,9 @@ describe("episode actions", () => {
         },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-TENANT001-018f0e6a-4000-7000-8000-000000000001"
+        "tenant:TENANT001:episodes:018f0e6a-4000-7000-8000-000000000001"
       );
       expect(result).toEqual({ message: "Page deleted.", ok: true });
     });
@@ -1720,7 +1726,7 @@ describe("episode actions", () => {
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-free-windows-TENANT001"
+        "tenant:TENANT001:episode-free-windows"
       );
       expect(result).toEqual({
         message: "Free reading period deleted.",
@@ -1742,7 +1748,7 @@ describe("episode actions", () => {
       );
 
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-free-windows-TENANT001"
+        "tenant:TENANT001:episode-free-windows"
       );
       expect(result).toEqual({
         message: "This free reading period has already been deleted.",
@@ -1805,7 +1811,7 @@ describe("episode actions", () => {
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-campaign-prices-TENANT001"
+        "tenant:TENANT001:episode-campaign-prices"
       );
       expect(result).toEqual({ message: "Campaign price deleted.", ok: true });
     });
@@ -1824,7 +1830,7 @@ describe("episode actions", () => {
       );
 
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        "episode-campaign-prices-TENANT001"
+        "tenant:TENANT001:episode-campaign-prices"
       );
       expect(result).toEqual({
         message: "This campaign price has already been deleted.",
@@ -1938,9 +1944,9 @@ describe("episode eye-catch actions", () => {
         "en"
       );
       expect(mockDeleteEpisodeEyeCatchImage).not.toHaveBeenCalled();
-      expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        `episode-TENANT001-${episodeId}`
+        `tenant:TENANT001:episodes:${episodeId}`
       );
     });
 
@@ -1963,7 +1969,7 @@ describe("episode eye-catch actions", () => {
       );
       expect(mockUploadEpisodeEyeCatchImage).not.toHaveBeenCalled();
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        `episode-TENANT001-${episodeId}`
+        `tenant:TENANT001:episodes:${episodeId}`
       );
     });
 
@@ -2097,7 +2103,7 @@ describe("episode eye-catch actions", () => {
         "en"
       );
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        `episode-TENANT001-${episodeId}`
+        `tenant:TENANT001:episodes:${episodeId}`
       );
     });
 
@@ -2371,12 +2377,16 @@ describe("deleteEpisodeAction", () => {
       { episodeId, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `episode-TENANT001-${episodeId}`
+      `tenant:TENANT001:episodes:${episodeId}`
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`volumes-TENANT001-${seriesId}`);
-    expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:TENANT001:volumes:${seriesId}`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes?deleted=1"
     );

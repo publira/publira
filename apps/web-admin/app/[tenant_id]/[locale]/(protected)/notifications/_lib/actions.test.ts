@@ -49,7 +49,8 @@ vi.mock("#lib/session", () => ({
 vi.mock("#lib/notification", () => ({
   markAllNotificationsAsRead: mockMarkAllNotificationsAsRead,
   markNotificationAsRead: mockMarkNotificationAsRead,
-  notificationsCacheTag: (tenantId: string) => `notifications-${tenantId}`,
+  notificationsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:notifications`,
 }));
 
 const formData = (values: Record<string, string>): FormData => {
@@ -100,7 +101,9 @@ describe("notification actions", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("notifications-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:notifications"
+    );
   });
 
   it("does not call the API for an invalid notification_id", async () => {
@@ -140,7 +143,9 @@ describe("notification actions", () => {
       "TENANT001",
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("notifications-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:notifications"
+    );
   });
 
   it("returns the message and leaves the cache tag alone when the API rejects the call", async () => {

@@ -14,6 +14,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 
@@ -46,7 +47,7 @@ export type UpdateTenantCreatorPageSettingsResult =
  * leaving the previous ones in the private cache.
  */
 export const tenantCreatorPageSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:creator-page-settings`;
+  tenantCacheTag(tenantId, "creator-page-settings");
 
 const getTenantCreatorPageSettingsForSession = async (
   tenantId: string,

@@ -111,7 +111,7 @@ describe("tenant-crawler-settings", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:crawler-settings"
+      "tenant:TENANT001:console-crawler-settings"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });

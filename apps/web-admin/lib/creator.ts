@@ -33,6 +33,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { creatorRolesCacheTag } from "./creator-roles";
 import type { CropRect } from "./crop-rect";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
@@ -170,13 +171,24 @@ const mapCreatorAccounts = (
     reader ? [{ ...mapReader(reader), linkedAt: linkedAt ?? "" }] : []
   );
 
+/**
+ * The tag every creator read is filed under — the lists, one creator, and the
+ * credits — and every write to a creator drops.
+ */
+export const creatorsCacheTag = (tenantId: string): string =>
+  tenantCacheTag(tenantId, "console-creators");
+
+/** The tag one creator's read carries, for a write that changes no list. */
+export const creatorCacheTag = (tenantId: string, publicId: string): string =>
+  tenantCacheTag(tenantId, "console-creators", publicId);
+
 const listCreatorsForTenant = async (
   tenantId: string,
   locale: Locale,
   options: CursorPageOptions
 ): Promise<CachedRead<ListCreatorsResult>> => {
   "use cache";
-  cacheTag(`creators-${tenantId}`);
+  cacheTag(creatorsCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
 
@@ -230,7 +242,7 @@ const readAllCreatorsForTenant = async (
   locale: Locale
 ): Promise<CachedRead<ListCreatorsResult>> => {
   "use cache";
-  cacheTag(`creators-${tenantId}`);
+  cacheTag(creatorsCacheTag(tenantId));
 
   const t = await getMessagesFor(locale);
 
@@ -470,8 +482,8 @@ const getCreatorForSession = async (
   sessionId: string
 ): Promise<CachedRead<GetCreatorResult>> => {
   "use cache: private";
-  cacheTag(`creators-${input.tenantId}`);
-  cacheTag(`creator-${input.tenantId}-${input.publicId}`);
+  cacheTag(creatorsCacheTag(input.tenantId));
+  cacheTag(creatorCacheTag(input.tenantId, input.publicId));
 
   const t = await getMessagesFor(locale);
 
@@ -626,7 +638,7 @@ const listCreatorCreditsForSession = async (
   // A credit is written with the series or the episode it is on, and a row
   // shows their titles and the role's name, so the writes that clear these
   // tags are the ones that change what the list reports.
-  cacheTag(`creators-${input.tenantId}`);
+  cacheTag(creatorsCacheTag(input.tenantId));
   cacheTag(seriesListCacheTag(input.tenantId));
   cacheTag(episodesCacheTag(input.tenantId));
   cacheTag(creatorRolesCacheTag(input.tenantId));

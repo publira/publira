@@ -87,7 +87,7 @@ describe("tenant-mobile-app-association", () => {
       { headers: { Authorization: "Bearer session-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:mobile-app-association"
+      "tenant:TENANT001:console-mobile-app-association"
     );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });

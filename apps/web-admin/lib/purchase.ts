@@ -21,6 +21,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
@@ -275,7 +276,7 @@ export const mapPurchase = (item: RawPurchase): PurchaseItem => ({
  * copy is a minute old.
  */
 export const purchasesCacheTag = (tenantId: string): string =>
-  `purchases-${tenantId}`;
+  tenantCacheTag(tenantId, "purchases");
 
 const listPurchasesForSession = async (
   tenantId: string,

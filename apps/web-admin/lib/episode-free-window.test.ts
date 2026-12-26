@@ -117,8 +117,10 @@ describe("listEpisodeFreeWindows", () => {
       },
       { headers: { Authorization: "Bearer service-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("episode-free-windows-TENANT001");
-    expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:episode-free-windows"
+    );
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     // The free-after worker's windows and an API key's episode title reach the
     // list through the tag publira server drops for both.
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");

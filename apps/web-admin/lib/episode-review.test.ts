@@ -27,8 +27,8 @@ vi.mock("next/cache", () => ({
 
 vi.mock("./episode", () => ({
   episodeCacheTag: (tenantId: string, episodeId: string) =>
-    `episode-${tenantId}-${episodeId}`,
-  episodesCacheTag: (tenantId: string) => `episodes-${tenantId}`,
+    `tenant:${tenantId}:episodes:${episodeId}`,
+  episodesCacheTag: (tenantId: string) => `tenant:${tenantId}:episodes`,
 }));
 
 vi.mock("./session", () => ({
@@ -116,9 +116,9 @@ describe("episode-review", () => {
         { headers: { Authorization: "Bearer session-token" } }
       );
       // Every episode write can open a round, and every one clears these.
-      expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
+      expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
       expect(mockCacheTag).toHaveBeenCalledWith(
-        "episode-TENANT001-EPISODE001-ID"
+        "tenant:TENANT001:episodes:EPISODE001-ID"
       );
     });
 

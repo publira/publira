@@ -23,7 +23,7 @@ vi.mock("#lib/auth-shared", () => ({
 }));
 
 vi.mock("#lib/tenant-members", () => ({
-  tenantMembersCacheTag: (tenantId: string) => `tenant-members-${tenantId}`,
+  tenantMembersCacheTag: (tenantId: string) => `tenant:${tenantId}:members`,
 }));
 
 vi.mock("#lib/action-messages", () => ({
@@ -85,7 +85,7 @@ describe("confirmEmailAction", () => {
     await expect(confirmEmailAction(null, confirmFormData())).rejects.toThrow(
       "NEXT_REDIRECT"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant-members-${TENANT_ID}`);
+    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:members`);
     expect(mockUpdateTag).toHaveBeenCalledWith("admin-session-cookie");
   });
 

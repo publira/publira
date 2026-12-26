@@ -23,6 +23,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 import type {
@@ -85,7 +86,7 @@ export type DeleteSubscriptionPlanResult =
 
 /** The tag every plan read is filed under, and every plan write drops. */
 export const subscriptionPlansCacheTag = (tenantId: string): string =>
-  `subscription-plans-${tenantId}`;
+  tenantCacheTag(tenantId, "subscription-plans");
 
 const SCOPE_ENUM: Record<SubscriptionPlanScopeValue, SubscriptionPlanScope> = {
   all: SubscriptionPlanScope.ALL,

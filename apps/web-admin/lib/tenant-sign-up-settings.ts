@@ -16,6 +16,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 import { MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH } from "./tenant-sign-up-settings-shared";
@@ -58,7 +59,7 @@ export type UpdateTenantSignUpSettingsResult =
  * the previous ones in the private cache.
  */
 export const tenantSignUpSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:sign-up-settings`;
+  tenantCacheTag(tenantId, "sign-up-settings");
 
 type RawTenantSignUpSettings = Pick<
   RpcTenantSignUpSettings,

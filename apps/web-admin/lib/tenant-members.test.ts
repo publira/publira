@@ -140,7 +140,7 @@ describe("listTenantMembers", () => {
       { limit: 20, tenant: { tenantId: "TENANT001" }, token: "current" },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("tenant-members-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:members");
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });
 
@@ -239,7 +239,7 @@ describe("listTenantAdminInvitations", () => {
       previousToken: "prev",
     });
     expect(mockCacheTag).toHaveBeenCalledWith(
-      "tenant-admin-invitations-TENANT001"
+      "tenant:TENANT001:admin-invitations"
     );
     expect(mockCacheLife).toHaveBeenCalledExactlyOnceWith({ stale: 60 });
   });

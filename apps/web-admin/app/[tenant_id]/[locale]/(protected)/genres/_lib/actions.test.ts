@@ -51,7 +51,7 @@ vi.mock("#lib/session", () => ({
 vi.mock("#lib/genre", () => ({
   createGenre: mockCreateGenre,
   deleteGenre: mockDeleteGenre,
-  genresCacheTag: (tenantId: string) => `genres-${tenantId}`,
+  genresCacheTag: (tenantId: string) => `tenant:${tenantId}:console-genres`,
   reorderGenres: mockReorderGenres,
   saveGenreNames: mockSaveGenreNames,
   updateGenre: mockUpdateGenre,
@@ -181,7 +181,9 @@ describe("createGenreAction", () => {
       "en"
     );
     expect(result).toEqual({ message: "Genre created.", ok: true });
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 
   it("says the genre exists when one of its other names was refused", async () => {
@@ -203,7 +205,9 @@ describe("createGenreAction", () => {
         "The genre was created, but not every name was saved. Could not save the genre. Please try again later. Open it with Edit to add the rest.",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 });
 
@@ -243,7 +247,9 @@ describe("renameGenreAction", () => {
       "en"
     );
     expect(result).toEqual({ message: "Genre updated.", ok: true });
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 
   it("writes the one name a form without languages posts in the default language", async () => {
@@ -285,7 +291,9 @@ describe("renameGenreAction", () => {
       message: "A genre with this name already exists.",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 
   it("clears the list when a later write throws, and passes the error on", async () => {
@@ -296,7 +304,9 @@ describe("renameGenreAction", () => {
     await expect(
       renameGenreAction(null, namesFormData({ en: "Mystery", ja: "Fantaji" }))
     ).rejects.toBe(error);
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 });
 
@@ -345,7 +355,9 @@ describe("updateGenreEyeCatchAction", () => {
       eyeCatchFormData({ eye_catch_image: imageFile() })
     );
 
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 
   it("asks for the removal without an image", async () => {
@@ -369,7 +381,9 @@ describe("updateGenreEyeCatchAction", () => {
       eyeCatchImageData: undefined,
     });
     expect(result?.ok).toBe(true);
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 
   it("reports an upload that came back without generated images, and clears the list the save changed", async () => {
@@ -390,7 +404,9 @@ describe("updateGenreEyeCatchAction", () => {
         "The upload was accepted, but generated images could not be confirmed. Please try again.",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 
   it("reports an upload that left the saved timestamp where it was, and clears the list the save changed", async () => {
@@ -410,7 +426,9 @@ describe("updateGenreEyeCatchAction", () => {
     expect(result?.message).toBe(
       "The upload has not been applied. Select the image again and try again."
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 
   it("clears no cache when the API refuses the save", async () => {
@@ -463,7 +481,9 @@ describe("uploadGenreEyeCatchAspectImageAction", () => {
       message: "The image for this ratio was replaced.",
       ok: true,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("genres-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-genres"
+    );
   });
 
   it("asks for an image before calling the API", async () => {

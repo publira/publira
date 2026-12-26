@@ -14,6 +14,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 
@@ -40,7 +41,7 @@ export type UpdateTenantEpisodeReviewSettingsResult =
  * leaving the previous one in the private cache.
  */
 export const tenantEpisodeReviewSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:episode-review-settings`;
+  tenantCacheTag(tenantId, "episode-review-settings");
 
 const getTenantEpisodeReviewSettingsForSession = async (
   tenantId: string,

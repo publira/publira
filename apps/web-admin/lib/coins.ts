@@ -26,6 +26,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
@@ -148,7 +149,7 @@ export const COIN_TERMS_URL_MAX_LENGTH = 2048;
  * are dropped by the API as the write lands.
  */
 export const coinsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:coins`;
+  tenantCacheTag(tenantId, "coins");
 
 /**
  * The field one language's name posts as, which a refusal of that name is

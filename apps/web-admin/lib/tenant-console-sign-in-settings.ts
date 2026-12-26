@@ -30,6 +30,7 @@ import { SECRET_UPDATE_MODE_CLEAR } from "@publira/utils/secret-update";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
@@ -49,7 +50,7 @@ export interface TenantConsoleSignInSettings {
 }
 
 export const tenantConsoleSignInSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:console-sign-in-settings`;
+  tenantCacheTag(tenantId, "console-sign-in-settings");
 
 const toTenantConsoleSignInSettings = (
   settings?: Pick<

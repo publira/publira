@@ -15,6 +15,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 import type { TenantLocales } from "./tenant-locales";
@@ -53,7 +54,7 @@ const defaultSettings: TenantSiteSettings = {
  * locale — none of which this screen writes.
  */
 export const tenantSiteSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:site-settings`;
+  tenantCacheTag(tenantId, "site-settings");
 
 const mapErrorToMessage = (
   cause: unknown,

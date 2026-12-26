@@ -20,6 +20,7 @@ import type { ProviderCredentialUpdate } from "@publira/utils/provider-credentia
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type {
   MailEventProvider,
   TenantMailEventSettings,
@@ -74,7 +75,7 @@ export type MailEventProviderResult =
  * of leaving the previous public view in the private cache.
  */
 export const tenantMailEventSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:mail-event-settings`;
+  tenantCacheTag(tenantId, "mail-event-settings");
 
 const mailEventSaveRefusals = [
   secretEncryptionUnavailableCopy,

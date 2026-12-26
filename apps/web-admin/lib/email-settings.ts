@@ -21,6 +21,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type { TenantSmtpSettings } from "./email-settings-shared";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
@@ -98,7 +99,7 @@ export type TenantSmtpTestResult =
  * leaving the previous host and sender in the private cache.
  */
 export const tenantEmailSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:email-settings`;
+  tenantCacheTag(tenantId, "email-settings");
 
 const smtpPasswordServerChanged = {
   field: "password",

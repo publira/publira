@@ -36,6 +36,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { toEpisodeTranslations } from "./catalog-translation";
 import type { EpisodeTranslationItem } from "./catalog-translation";
 import type { CropRect } from "./crop-rect";
@@ -421,7 +422,7 @@ type RawEpisode = Pick<
  * it, which carries the change back to the screen that submitted.
  */
 export const episodeCacheTag = (tenantId: string, episodeId: string): string =>
-  `episode-${tenantId}-${episodeId}`;
+  tenantCacheTag(tenantId, "episodes", episodeId);
 
 /**
  * The tag every shared episode read is filed under — the lists, one episode,
@@ -429,7 +430,7 @@ export const episodeCacheTag = (tenantId: string, episodeId: string): string =>
  * change reaches every operator's next read of any of them.
  */
 export const episodesCacheTag = (tenantId: string): string =>
-  `episodes-${tenantId}`;
+  tenantCacheTag(tenantId, "episodes");
 
 /**
  * The tag `publira server` drops in every app when an episode changes without
@@ -440,7 +441,7 @@ export const episodesCacheTag = (tenantId: string): string =>
  * form on credits an API key has since replaced.
  */
 export const episodePublicationCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId}:series:detail`;
+  tenantCacheTag(tenantId, "series", "detail");
 
 const mapEpisode = (episode: RawEpisode): EpisodeItem => ({
   // A value naming none of the three is reported by the reads that open a

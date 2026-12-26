@@ -48,7 +48,8 @@ vi.mock("#lib/messages", async () => {
 });
 
 vi.mock("#lib/announcement", () => ({
-  announcementsCacheTag: (tenantId: string) => `announcements-${tenantId}`,
+  announcementsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:console-announcements`,
   countAnnouncementAudience: mockCountAnnouncementAudience,
   createAnnouncement: mockCreateAnnouncement,
   deleteAnnouncement: mockDeleteAnnouncement,
@@ -134,7 +135,9 @@ describe("createAnnouncementAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("announcements-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-announcements"
+    );
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?delivered=1");
   });
 
@@ -532,7 +535,9 @@ describe("updateAnnouncementAction", () => {
       }),
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("announcements-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-announcements"
+    );
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?delivered=1");
   });
 
@@ -612,7 +617,9 @@ describe("deleteAnnouncementAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("announcements-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-announcements"
+    );
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?deleted=1");
   });
 });
@@ -645,7 +652,9 @@ describe("unpinAnnouncementAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("announcements-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-announcements"
+    );
     expect(state).toEqual({ message: "The banner was taken down.", ok: true });
     expect(mockRedirect).not.toHaveBeenCalled();
   });

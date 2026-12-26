@@ -99,7 +99,8 @@ vi.mock("#lib/auth-session", async (importOriginal) => ({
 vi.mock("#lib/promotion-code", () => ({
   createPromotionCode: mockCreatePromotionCode,
   deletePromotionCode: mockDeletePromotionCode,
-  promotionCodesCacheTag: (tenantId: string) => `promotion-codes-${tenantId}`,
+  promotionCodesCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:promotion-codes`,
   setPromotionCodePaused: mockSetPromotionCodePaused,
   updatePromotionCode: mockUpdatePromotionCode,
 }));
@@ -199,7 +200,9 @@ describe("createPromotionCodeAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
   });
 
   it("reads an amount in the tenant's currency and the window in its zone", async () => {
@@ -344,7 +347,9 @@ describe("updatePromotionCodeAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
   });
 
   it("saves nothing while the tenant time zone cannot be read", async () => {
@@ -418,7 +423,9 @@ describe("setPromotionCodePausedAction", () => {
     );
     expect(state?.ok).toBe(true);
     expect(state?.message).toContain(message);
-    expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
   });
 });
 
@@ -445,7 +452,9 @@ describe("deletePromotionCodeAction", () => {
         { id: CODE_ID, listToken: token, tenantId: "TENANT001" },
         "en"
       );
-      expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        "tenant:TENANT001:promotion-codes"
+      );
     }
   );
 });

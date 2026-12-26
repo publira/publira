@@ -27,6 +27,8 @@ import {
   createLabel,
   deleteLabel,
   getLabelForTenant,
+  labelCacheTag,
+  labelsCacheTag,
   saveLabelEyeCatchImage,
   updateLabel,
   uploadLabelEyeCatchAspectImage,
@@ -157,15 +159,15 @@ export const createLabelAction = async (
     return toFailure(result.message, "create");
   }
 
-  updateTag(`labels-${tenantId}`);
+  updateTag(labelsCacheTag(tenantId));
 
   redirect(`${encodePath("labels", result.label.publicId)}?created=1`);
 };
 
 /** Drops every read that shows the label, its name included. */
 const updateLabelTags = (tenantId: string, publicId: string) => {
-  updateTag(`labels-${tenantId}`);
-  updateTag(`label-${tenantId}-${publicId}`);
+  updateTag(labelsCacheTag(tenantId));
+  updateTag(labelCacheTag(tenantId, publicId));
   // `/series` names each row's label, so a rename has to reach that list too.
   updateTag(seriesListCacheTag(tenantId));
 };
@@ -380,8 +382,8 @@ export const deleteLabelAction = async (
     return { message: result.message, ok: false, reference: result.reference };
   }
 
-  updateTag(`labels-${tenantId}`);
-  updateTag(`label-${tenantId}-${publicId}`);
+  updateTag(labelsCacheTag(tenantId));
+  updateTag(labelCacheTag(tenantId, publicId));
   // The promotion codes for the label that were deleted before anyone redeemed
   // them went with it.
   updateTag(promotionCodesCacheTag(tenantId));
@@ -468,8 +470,8 @@ export const uploadLabelEyeCatchAspectImageAction = async (
     );
   }
 
-  updateTag(`labels-${tenantId}`);
-  updateTag(`label-${tenantId}-${result.label.publicId}`);
+  updateTag(labelsCacheTag(tenantId));
+  updateTag(labelCacheTag(tenantId, result.label.publicId));
 
   return {
     message: t("admin.eye_catch.aspect.uploaded"),

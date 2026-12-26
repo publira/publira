@@ -24,6 +24,7 @@ import type {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
@@ -107,7 +108,7 @@ export interface UploadTenantSignInImageInput {
  * instead of leaving the previous value in the private cache.
  */
 export const tenantThemeCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:theme-settings`;
+  tenantCacheTag(tenantId, "theme-settings");
 
 const paletteRefusals = (
   prefix: "theme" | "dark_theme"

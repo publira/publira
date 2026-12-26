@@ -28,6 +28,7 @@ import {
   withClientAddressHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { getAccessToken } from "./session";
@@ -420,7 +421,7 @@ export const confirmationRejectionMessage = async (
  * instead of leaving the previous state in the private cache.
  */
 export const adminMfaStatusCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:admin-mfa-status`;
+  tenantCacheTag(tenantId, "admin-mfa-status");
 
 const getAdminMfaStatusForSession = async (
   tenantId: string,

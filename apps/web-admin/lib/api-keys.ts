@@ -17,6 +17,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
@@ -98,7 +99,7 @@ export type RevokeApiKeyResult =
  * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const apiKeysCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:api-keys`;
+  tenantCacheTag(tenantId, "api-keys");
 
 type RawApiKey = Pick<
   ApiKey,

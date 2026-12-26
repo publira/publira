@@ -29,6 +29,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -214,11 +215,12 @@ export type DeletePageResult =
   | { ok: false; message: string; reference?: PageDeletionReference };
 
 /** The tag every page read is filed under, and every write to the page list drops. */
-export const pagesCacheTag = (tenantId: string): string => `pages-${tenantId}`;
+export const pagesCacheTag = (tenantId: string): string =>
+  tenantCacheTag(tenantId, "console-pages");
 
 /** The tag one page's reads carry, for a write that changes that page alone. */
 export const pageCacheTag = (tenantId: string, pageId: string): string =>
-  `page-${tenantId}-${pageId}`;
+  tenantCacheTag(tenantId, "console-pages", pageId);
 
 const slugInvalidMessage = (
   cause: unknown,

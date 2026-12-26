@@ -253,11 +253,11 @@ describe("listEpisodes", () => {
 
     await listEpisodes({ seriesId: "SERIES001" });
 
-    expect(episodesCacheTag("TENANT001")).toBe("episodes-TENANT001");
+    expect(episodesCacheTag("TENANT001")).toBe("tenant:TENANT001:episodes");
     expect(episodePublicationCacheTag("TENANT001")).toBe(
       "tenant:TENANT001:series:detail"
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
   });
 
@@ -576,7 +576,7 @@ describe("getEpisode", () => {
     const { episodeCacheTag, getEpisode } = await import("./episode");
     await getEpisode({ publicId: "EPISODE001", seriesPublicId: "SERIES001" });
 
-    expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
     expect(mockCacheTag).toHaveBeenCalledWith(
       episodeCacheTag("TENANT001", "EPISODE001-ID")
@@ -2283,8 +2283,8 @@ describe("listEpisodeCredits", () => {
       { episodeId: "EP01", tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer service-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("episodes-TENANT001");
-    expect(mockCacheTag).toHaveBeenCalledWith("episode-TENANT001-EP01");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes");
+    expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:episodes:EP01");
     // An API key's ReplaceEpisodeCredits reaches the form through this one.
     expect(mockCacheTag).toHaveBeenCalledWith("tenant:TENANT001:series:detail");
   });

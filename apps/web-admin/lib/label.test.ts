@@ -107,7 +107,9 @@ describe("listLabels", () => {
       previousToken: "previous-page",
     });
     expect(mockGetAccessToken).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledWith("labels-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
@@ -246,8 +248,12 @@ describe("getLabel", () => {
       ok: true,
     });
     expect(mockGetAccessToken).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledWith("labels-TENANT001");
-    expect(mockCacheTag).toHaveBeenCalledWith("label-TENANT001-LABEL101");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels"
+    );
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels:LABEL101"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 
@@ -384,7 +390,9 @@ describe("listAllLabels", () => {
       true
     );
     expect(mockGetAccessToken).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledWith("labels-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 

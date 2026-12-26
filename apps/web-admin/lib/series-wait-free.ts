@@ -20,6 +20,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { MAX_WAIT_FREE_HOURS } from "./series-wait-free-shared";
 import type { SeriesWaitFreeSettings } from "./series-wait-free-shared";
@@ -36,7 +37,7 @@ export type SeriesWaitFreeSettingsResult =
 export const seriesWaitFreeSettingsCacheTag = (
   tenantId: string,
   seriesId: string
-): string => `series-wait-free-${tenantId}-${seriesId}`;
+): string => tenantCacheTag(tenantId, "series-wait-free", seriesId);
 
 /** The generated fields {@link toSeriesWaitFreeSettings} reads. */
 type RawSeriesWaitFreeSettings = Pick<

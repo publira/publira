@@ -67,15 +67,19 @@ vi.mock("#lib/label", () => ({
   getLabelForTenant: mockGetLabelForTenant,
   saveLabelEyeCatchImage: mockSaveLabelEyeCatchImage,
   updateLabel: mockUpdateLabel,
+  labelCacheTag: (tenantId: string, publicId: string) =>
+    `tenant:${tenantId}:console-labels:${publicId}`,
+  labelsCacheTag: (tenantId: string) => `tenant:${tenantId}:console-labels`,
   uploadLabelEyeCatchAspectImage: mockUploadLabelEyeCatchAspectImage,
 }));
 
 vi.mock("#lib/promotion-code", () => ({
-  promotionCodesCacheTag: (tenantId: string) => `promotion-codes-${tenantId}`,
+  promotionCodesCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:promotion-codes`,
 }));
 
 vi.mock("#lib/series", () => ({
-  seriesListCacheTag: (tenantId: string) => `series-list-${tenantId}`,
+  seriesListCacheTag: (tenantId: string) => `tenant:${tenantId}:console-series`,
 }));
 
 const renameFormData = (): FormData => {
@@ -147,14 +151,20 @@ describe("label actions", () => {
     const result = await updateLabelAction(null, renameFormData());
 
     expect(result?.ok).toBe(true);
-    expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels"
+    );
     // The edit addresses the label by its ID; the detail page's cache is
     // filed under the public ID its URL names, which the answer carries.
     expect(mockUpdateLabel.mock.calls[0]?.[0]).toMatchObject({
       id: "018f0e6a-5000-7000-8000-000000000001",
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-SeedLABLAAA1");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels:SeedLABLAAA1"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series"
+    );
   });
 
   it("a saved rename confirms the label was updated", async () => {
@@ -300,8 +310,12 @@ describe("label actions", () => {
       mode: "update",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-SeedLABLAAA1");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels:SeedLABLAAA1"
+    );
   });
 
   it("an eye-catch that left the saved timestamp where it was reaches every list that shows the label", async () => {
@@ -332,8 +346,12 @@ describe("label actions", () => {
       mode: "update",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-SeedLABLAAA1");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels:SeedLABLAAA1"
+    );
   });
 
   it("a name one character over the limit is refused as too long, not as missing", async () => {
@@ -481,9 +499,15 @@ describe("deleteLabelAction", () => {
       { id: LABEL_ID, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("labels-TENANT001");
-    expect(mockUpdateTag).toHaveBeenCalledWith("label-TENANT001-SeedLABLAAA1");
-    expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-labels:SeedLABLAAA1"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
     expect(mockRedirect).toHaveBeenCalledWith("/labels?deleted=1");
   });
 

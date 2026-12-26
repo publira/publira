@@ -73,15 +73,17 @@ vi.mock("next/navigation", () => ({
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/access-ticket", () => ({
-  accessTicketsCacheTag: (tenantId: string) => `access-tickets-${tenantId}`,
+  accessTicketsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:access-tickets`,
 }));
 
 vi.mock("#lib/promotion-code", () => ({
-  promotionCodesCacheTag: (tenantId: string) => `promotion-codes-${tenantId}`,
+  promotionCodesCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:promotion-codes`,
 }));
 
 vi.mock("#lib/purchase", () => ({
-  purchasesCacheTag: (tenantId: string) => `purchases-${tenantId}`,
+  purchasesCacheTag: (tenantId: string) => `tenant:${tenantId}:purchases`,
 }));
 
 vi.mock("#lib/dashboard", () => ({
@@ -99,26 +101,26 @@ vi.mock("#lib/series", () => ({
   getSeriesForTenant: mockGetSeriesForTenant,
   saveSeriesEyeCatchImage: mockSaveSeriesEyeCatchImage,
   seriesCacheTag: (tenantId: string, publicId: string) =>
-    `series-${tenantId}-${publicId}`,
-  seriesListCacheTag: (tenantId: string) => `series-list-${tenantId}`,
+    `tenant:${tenantId}:console-series:${publicId}`,
+  seriesListCacheTag: (tenantId: string) => `tenant:${tenantId}:console-series`,
   updateSeries: mockUpdateSeries,
   uploadSeriesEyeCatchAspectImage: mockUploadSeriesEyeCatchAspectImage,
 }));
 
 vi.mock("#lib/episode-free-window", () => ({
   episodeFreeWindowsCacheTag: (tenantId: string) =>
-    `episode-free-windows-${tenantId}`,
+    `tenant:${tenantId}:episode-free-windows`,
 }));
 
 vi.mock("#lib/series-free-after", () => ({
   seriesFreeAfterSettingsCacheTag: (tenantId: string, seriesId: string) =>
-    `series-free-after-${tenantId}-${seriesId}`,
+    `tenant:${tenantId}:series-free-after:${seriesId}`,
   updateSeriesFreeAfterSettings: mockUpdateSeriesFreeAfterSettings,
 }));
 
 vi.mock("#lib/series-wait-free", () => ({
   seriesWaitFreeSettingsCacheTag: (tenantId: string, seriesId: string) =>
-    `series-wait-free-${tenantId}-${seriesId}`,
+    `tenant:${tenantId}:series-wait-free:${seriesId}`,
   updateSeriesWaitFreeSettings: mockUpdateSeriesWaitFreeSettings,
 }));
 
@@ -283,12 +285,12 @@ describe("series actions", () => {
     // The access ticket and purchase lists name the series each row belongs
     // to, and the promotion code list the series a code applies to.
     expect(mockUpdateTag.mock.calls).toEqual([
-      ["series-TENANT001-SeedSERSAAA1"],
-      ["series-list-TENANT001"],
+      ["tenant:TENANT001:console-series:SeedSERSAAA1"],
+      ["tenant:TENANT001:console-series"],
       ["tenant:TENANT001:dashboard"],
-      ["access-tickets-TENANT001"],
-      ["purchases-TENANT001"],
-      ["promotion-codes-TENANT001"],
+      ["tenant:TENANT001:access-tickets"],
+      ["tenant:TENANT001:purchases"],
+      ["tenant:TENANT001:promotion-codes"],
     ]);
     expect(mockRedirect).toHaveBeenCalledWith("/series/SeedSERSAAA1?updated=1");
   });
@@ -317,7 +319,9 @@ describe("series actions", () => {
     // A save made without this console, through an API key, leaves the
     // console's reads of a series that is not on the site as they were, and
     // the reload would read the refused revision back.
-    expect(mockUpdateTag.mock.calls).toEqual([["series-list-TENANT001"]]);
+    expect(mockUpdateTag.mock.calls).toEqual([
+      ["tenant:TENANT001:console-series"],
+    ]);
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
@@ -469,10 +473,14 @@ describe("series actions", () => {
     expect(mockReadTenantTimeZone).toHaveBeenCalledWith("TENANT001");
     // The screen has no client-side refresh of its own, so clearing this tag is
     // what puts the saved series back on the page.
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series:SeedSERSAAA1"
+    );
     // And clearing the list tag is what puts it back on `/series`, which reads
     // its rows from a cache entry the per-series tag does not reach.
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series"
+    );
     // The dashboard counts published series and names the series each queued
     // episode belongs to, so a publish or a retitle changes what it shows.
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
@@ -553,7 +561,9 @@ describe("series actions", () => {
 
     await createSeriesAction(null, formData);
 
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series"
+    );
     expect(mockUpdateTag).toHaveBeenCalledWith("tenant:TENANT001:dashboard");
     expect(mockRedirect).toHaveBeenCalledWith("/series/SeedSERSAAA1?created=1");
   });
@@ -804,8 +814,12 @@ describe("series actions", () => {
       mode: "update",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series:SeedSERSAAA1"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series"
+    );
   });
 
   it("updating the cover image clears the series' reads when the upload left the saved timestamp where it was", async () => {
@@ -834,8 +848,12 @@ describe("series actions", () => {
       mode: "update",
       ok: false,
     });
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series:SeedSERSAAA1"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series"
+    );
   });
 
   // A title, a credit, or a publication saved from another tab after the cover
@@ -1332,7 +1350,7 @@ describe("updateSeriesWaitFreeSettingsAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `series-wait-free-TENANT001-${SERIES_ID}`
+      `tenant:TENANT001:series-wait-free:${SERIES_ID}`
     );
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1?wait_free_updated=1"
@@ -1485,11 +1503,11 @@ describe("updateSeriesFreeAfterSettingsAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `series-free-after-TENANT001-${SERIES_ID}`
+      `tenant:TENANT001:series-free-after:${SERIES_ID}`
     );
     // The save removes the periods the rule no longer covers.
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "episode-free-windows-TENANT001"
+      "tenant:TENANT001:episode-free-windows"
     );
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1?free_after_updated=1"
@@ -1649,8 +1667,12 @@ describe("a series' title and synopsis per language", () => {
       }),
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series:SeedSERSAAA1"
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-series"
+    );
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1?locale=en&updated=1"
     );
@@ -1692,12 +1714,12 @@ describe("a series' title and synopsis per language", () => {
     // The access tickets, the purchases, and the promotion codes name the
     // series in the title the deleted translation may have given them.
     expect(mockUpdateTag.mock.calls).toEqual([
-      ["series-TENANT001-SeedSERSAAA1"],
-      ["series-list-TENANT001"],
+      ["tenant:TENANT001:console-series:SeedSERSAAA1"],
+      ["tenant:TENANT001:console-series"],
       ["tenant:TENANT001:dashboard"],
-      ["access-tickets-TENANT001"],
-      ["purchases-TENANT001"],
-      ["promotion-codes-TENANT001"],
+      ["tenant:TENANT001:access-tickets"],
+      ["tenant:TENANT001:purchases"],
+      ["tenant:TENANT001:promotion-codes"],
     ]);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1?translation_deleted=1"
@@ -1902,15 +1924,21 @@ describe("deleteSeriesAction", () => {
       { id: SERIES_ID, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-TENANT001-SeedSERSAAA1");
-    expect(mockUpdateTag).toHaveBeenCalledWith("series-list-TENANT001");
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `series-wait-free-TENANT001-${SERIES_ID}`
+      "tenant:TENANT001:console-series:SeedSERSAAA1"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `series-free-after-TENANT001-${SERIES_ID}`
+      "tenant:TENANT001:console-series"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("promotion-codes-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:TENANT001:series-wait-free:${SERIES_ID}`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      `tenant:TENANT001:series-free-after:${SERIES_ID}`
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:promotion-codes"
+    );
     expect(mockRedirect).toHaveBeenCalledWith("/series?deleted=1");
   });
 

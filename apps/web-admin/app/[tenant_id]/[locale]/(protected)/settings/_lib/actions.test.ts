@@ -69,19 +69,20 @@ vi.mock("next/cache", () => ({
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/access-ticket", () => ({
-  accessTicketsCacheTag: (tenantId: string) => `access-tickets-${tenantId}`,
+  accessTicketsCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:access-tickets`,
 }));
 
 vi.mock("#lib/episode", () => ({
-  episodesCacheTag: (tenantId: string) => `episodes-${tenantId}`,
+  episodesCacheTag: (tenantId: string) => `tenant:${tenantId}:episodes`,
 }));
 
 vi.mock("#lib/purchase", () => ({
-  purchasesCacheTag: (tenantId: string) => `purchases-${tenantId}`,
+  purchasesCacheTag: (tenantId: string) => `tenant:${tenantId}:purchases`,
 }));
 
 vi.mock("#lib/series", () => ({
-  seriesListCacheTag: (tenantId: string) => `series-list-${tenantId}`,
+  seriesListCacheTag: (tenantId: string) => `tenant:${tenantId}:console-series`,
 }));
 
 vi.mock("#lib/session", () => ({
@@ -93,7 +94,7 @@ vi.mock("#lib/auth", () => ({
 }));
 
 vi.mock("#lib/genre", () => ({
-  genresCacheTag: (tenantId: string) => `genres-${tenantId}`,
+  genresCacheTag: (tenantId: string) => `tenant:${tenantId}:console-genres`,
 }));
 
 vi.mock("#lib/public-api", () => ({
@@ -128,7 +129,7 @@ vi.mock("#lib/tenant-comment-settings", () => ({
 
 vi.mock("#lib/tenant-crawler-settings", () => ({
   tenantCrawlerSettingsCacheTag: (tenantId: string) =>
-    `tenant:${tenantId}:crawler-settings`,
+    `tenant:${tenantId}:console-crawler-settings`,
   updateTenantCrawlerSettings: mockUpdateTenantCrawlerSettings,
 }));
 
@@ -402,11 +403,11 @@ describe("updateTenantLocalesAction", () => {
       "en"
     );
     expect(mockUpdateTag.mock.calls.map(([tag]) => tag).toSorted()).toEqual([
-      `access-tickets-${TENANT_ID}`,
-      `episodes-${TENANT_ID}`,
-      `genres-${TENANT_ID}`,
-      `purchases-${TENANT_ID}`,
-      `series-list-${TENANT_ID}`,
+      `tenant:${TENANT_ID}:access-tickets`,
+      `tenant:${TENANT_ID}:console-genres`,
+      `tenant:${TENANT_ID}:console-series`,
+      `tenant:${TENANT_ID}:episodes`,
+      `tenant:${TENANT_ID}:purchases`,
       `tenant:${TENANT_ID}:site`,
     ]);
     expect(mockForgetTenantRouting).toHaveBeenCalledExactlyOnceWith(TENANT_ID);
@@ -1013,7 +1014,7 @@ describe("updateTenantCrawlerSettingsAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${CRAWLER_TENANT_ID}:crawler-settings`
+      `tenant:${CRAWLER_TENANT_ID}:console-crawler-settings`
     );
   });
 
@@ -1585,7 +1586,7 @@ describe("updateTenantEpisodeReviewSettingsAction", () => {
       // Turning review on submits every scheduled episode, which the episode
       // reads and the dashboard report.
       expect(mockUpdateTag).toHaveBeenCalledWith(
-        `episodes-${CREATOR_PAGE_TENANT_ID}`
+        `tenant:${CREATOR_PAGE_TENANT_ID}:episodes`
       );
     }
   );

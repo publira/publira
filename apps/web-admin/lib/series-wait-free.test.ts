@@ -83,7 +83,7 @@ describe("getSeriesWaitFreeSettings", () => {
       { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockCacheTag).toHaveBeenCalledWith(
-      `series-wait-free-TENANT001-${SERIES_ID}`
+      `tenant:TENANT001:series-wait-free:${SERIES_ID}`
     );
     // Only this app's Action saves the rule, and it drops the tag above.
     expect(mockCacheLife).not.toHaveBeenCalled();

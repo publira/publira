@@ -123,7 +123,9 @@ describe("listCampaignBanners", () => {
       { tenant: { tenantId: "TENANT001" } },
       { headers: { Authorization: "Bearer session-token" } }
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("campaign-banners-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-campaign-banners"
+    );
   });
 
   it("asks the page to sign the operator in again when the API rejects the session", async () => {

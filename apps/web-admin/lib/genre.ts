@@ -25,6 +25,7 @@ import {
   withServiceHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { CATALOG_NAME_MAX_LENGTH } from "./catalog-name";
 import type { CropRect } from "./crop-rect";
 import {
@@ -113,7 +114,7 @@ export type DeleteGenreResult = { ok: true } | { ok: false; message: string };
 
 /** The tag every genre read is filed under, and every genre write drops. */
 export const genresCacheTag = (tenantId: string): string =>
-  `genres-${tenantId}`;
+  tenantCacheTag(tenantId, "console-genres");
 
 /**
  * The rules the API enforces on the writes that carry a name and an eye-catch.

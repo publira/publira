@@ -20,6 +20,7 @@ import type {
   NotificationItem,
 } from "../app/[tenant_id]/[locale]/(protected)/notifications/notification-types";
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { CursorPageOptions } from "./cursor-page";
 import {
@@ -40,7 +41,7 @@ import { getAccessToken } from "./session";
  * `OUTSIDE_CHANGE_CACHE_LIFE`.
  */
 export const notificationsCacheTag = (tenantId: string): string =>
-  `notifications-${tenantId.trim()}`;
+  tenantCacheTag(tenantId, "notifications");
 
 const mapErrorMessage = (
   cause: unknown,

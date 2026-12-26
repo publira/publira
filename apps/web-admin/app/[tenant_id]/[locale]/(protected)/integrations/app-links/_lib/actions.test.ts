@@ -40,7 +40,7 @@ vi.mock("#lib/session", () => ({
 vi.mock("#lib/tenant-mobile-app-association", () => ({
   MAX_ANDROID_CERT_FINGERPRINTS: 10,
   tenantMobileAppAssociationCacheTag: (tenantId: string) =>
-    `tenant:${tenantId}:mobile-app-association`,
+    `tenant:${tenantId}:console-mobile-app-association`,
   updateTenantMobileAppAssociation: mockUpdateAssociation,
 }));
 
@@ -119,7 +119,7 @@ describe("updateAppLinksAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:mobile-app-association"
+      "tenant:TENANT001:console-mobile-app-association"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
       "tenant:TENANT001:store-payment-settings"

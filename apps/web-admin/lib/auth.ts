@@ -28,6 +28,7 @@ import {
   withSessionHeaders,
 } from "./api-client";
 import { ADMIN_SESSION_CACHE_TAG } from "./auth-shared";
+import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import type { MfaChallengeKindName, MfaMethodName } from "./mfa-challenge";
@@ -460,7 +461,7 @@ export const isAdminSessionValid = async (
  * invitation clears.
  */
 export const tenantAdminInvitationCacheTag = (tenantId: string): string =>
-  `tenant-admin-invitation-${tenantId}`;
+  tenantCacheTag(tenantId, "admin-invitation");
 
 /**
  * What the cached invitation read hands its exported caller: the invitation,

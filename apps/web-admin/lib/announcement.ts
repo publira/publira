@@ -29,6 +29,7 @@ import type {
   ListAnnouncementsResult,
 } from "../app/[tenant_id]/[locale]/(protected)/announcements/announcement-types";
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import type { CursorPageOptions } from "./cursor-page";
 import {
   cursorPageRequest,
@@ -40,7 +41,7 @@ import { getAccessToken } from "./session";
 
 /** The tag every announcement read is filed under, and every announcement write drops. */
 export const announcementsCacheTag = (tenantId: string): string =>
-  `announcements-${tenantId}`;
+  tenantCacheTag(tenantId, "console-announcements");
 
 const mapErrorMessage = (
   cause: unknown,

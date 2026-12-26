@@ -147,7 +147,9 @@ describe("listCreatorRoles", () => {
       { headers: { Authorization: "Bearer service-token" } }
     );
     expect(mockGetAccessToken).not.toHaveBeenCalled();
-    expect(mockCacheTag).toHaveBeenCalledWith("creator-roles-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creator-roles"
+    );
     expect(mockCacheLife).not.toHaveBeenCalled();
   });
 

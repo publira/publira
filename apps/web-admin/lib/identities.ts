@@ -24,6 +24,7 @@ import {
   withClientAddressHeaders,
   withSessionHeaders,
 } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import type { AdminMfaConfirmation } from "./mfa";
 import { getAccessToken } from "./session";
@@ -165,7 +166,7 @@ export type GetMyIdentitiesResult =
 
 /** The tag the operator's own linked accounts are filed under. */
 export const adminIdentitiesCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:admin-identities`;
+  tenantCacheTag(tenantId, "admin-identities");
 
 const getMyIdentitiesForSession = async (
   tenantId: string,

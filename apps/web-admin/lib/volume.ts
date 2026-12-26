@@ -17,6 +17,7 @@ import {
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { mentionsStorageNotConfigured } from "./image-rejection";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
@@ -116,7 +117,7 @@ export type ReorderVolumesResult =
  * one of its volumes drops.
  */
 export const volumesCacheTag = (tenantId: string, seriesId: string): string =>
-  `volumes-${tenantId}-${seriesId}`;
+  tenantCacheTag(tenantId, "volumes", seriesId);
 
 /** The generated `AdminVolume` fields {@link mapVolume} reads. */
 type RawVolume = Pick<

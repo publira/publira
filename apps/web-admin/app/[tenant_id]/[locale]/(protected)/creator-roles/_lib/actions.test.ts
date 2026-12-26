@@ -53,7 +53,8 @@ vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/creator-roles", () => ({
   createCreatorRole: mockCreateCreatorRole,
-  creatorRolesCacheTag: (tenantId: string) => `creator-roles-${tenantId}`,
+  creatorRolesCacheTag: (tenantId: string) =>
+    `tenant:${tenantId}:console-creator-roles`,
   deleteCreatorRole: mockDeleteCreatorRole,
   reorderCreatorRoles: mockReorderCreatorRoles,
   updateCreatorRole: mockUpdateCreatorRole,
@@ -107,7 +108,9 @@ describe("createCreatorRoleAction", () => {
       { name: "Colorist", tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("creator-roles-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creator-roles"
+    );
   });
 
   it.each([
@@ -162,7 +165,9 @@ describe("renameCreatorRoleAction", () => {
       { id: roleId, name: "Letterer", tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("creator-roles-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creator-roles"
+    );
   });
 
   it("refuses a rename that names no role before anything is sent", async () => {
@@ -216,7 +221,9 @@ describe("deleteCreatorRoleAction", () => {
       { id: roleId, tenantId: "TENANT001" },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("creator-roles-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creator-roles"
+    );
   });
 
   it("refuses a role ID that is not one before anything is sent", async () => {
@@ -273,7 +280,9 @@ describe("reorderCreatorRolesAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith("creator-roles-TENANT001");
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:console-creator-roles"
+    );
   });
 
   it.each([

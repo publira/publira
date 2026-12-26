@@ -46,8 +46,8 @@ vi.mock("#lib/auth", async (importOriginal) => ({
 
 vi.mock("#lib/episode", () => ({
   episodeCacheTag: (tenantId: string, episodeId: string) =>
-    `episode-${tenantId}-${episodeId}`,
-  episodesCacheTag: (tenantId: string) => `episodes-${tenantId}`,
+    `tenant:${tenantId}:episodes:${episodeId}`,
+  episodesCacheTag: (tenantId: string) => `tenant:${tenantId}:episodes`,
   replaceEpisodeImage: mockReplaceEpisodeImage,
 }));
 
@@ -122,11 +122,14 @@ describe("POST /api/v1/episode-pages/replace", () => {
       },
       "en"
     );
-    expect(mockRevalidateTag).toHaveBeenCalledWith(`episodes-${TENANT_ID}`, {
-      expire: 0,
-    });
     expect(mockRevalidateTag).toHaveBeenCalledWith(
-      `episode-${TENANT_ID}-${EPISODE_ID}`,
+      `tenant:${TENANT_ID}:episodes`,
+      {
+        expire: 0,
+      }
+    );
+    expect(mockRevalidateTag).toHaveBeenCalledWith(
+      `tenant:${TENANT_ID}:episodes:${EPISODE_ID}`,
       { expire: 0 }
     );
     expect(response.status).toBe(200);

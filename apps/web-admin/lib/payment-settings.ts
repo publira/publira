@@ -20,6 +20,7 @@ import {
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
+import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
 import { getMessagesFor } from "./messages";
 import type {
@@ -95,7 +96,7 @@ export type PaymentProviderResult =
  * leaving the previous public view in the private cache.
  */
 export const tenantPaymentSettingsCacheTag = (tenantId: string): string =>
-  `tenant:${tenantId.trim()}:payment-settings`;
+  tenantCacheTag(tenantId, "payment-settings");
 
 const paymentSaveRefusals = [
   secretEncryptionUnavailableCopy,

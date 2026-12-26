@@ -130,7 +130,9 @@ describe("listSubscriptionPlans", () => {
       { tenant: { tenantId: "TENANT001" } },
       SESSION_HEADERS
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("subscription-plans-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:subscription-plans"
+    );
   });
 
   it("reads each scope and interval the API answers", async () => {
@@ -232,7 +234,9 @@ describe("listSubscriptionPlanNames", () => {
       { tenant: { tenantId: "TENANT001" } },
       SESSION_HEADERS
     );
-    expect(mockCacheTag).toHaveBeenCalledWith("subscription-plans-TENANT001");
+    expect(mockCacheTag).toHaveBeenCalledWith(
+      "tenant:TENANT001:subscription-plans"
+    );
   });
 
   it("asks the page to sign the operator in again when the API rejects the session", async () => {
