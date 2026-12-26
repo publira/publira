@@ -1,6 +1,8 @@
 import type { Context, ESTree } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
+import { isStringLiteral } from "./string-literal.ts";
+
 const REPLACED = "`{{match}}` is not a class this design uses.";
 
 /** Why each class is gone, and what stands in for it. */
@@ -87,9 +89,6 @@ const isOnCodeElement = (node: ESTree.Node): boolean => {
 
   return false;
 };
-
-const isStringLiteral = (node: ESTree.Node): node is ESTree.StringLiteral =>
-  node.type === "Literal" && typeof node.value === "string";
 
 /**
  * Reports every match of {@link banned} that it does not allow in the source text of {@link node}, at

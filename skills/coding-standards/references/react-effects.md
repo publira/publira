@@ -4,7 +4,7 @@ Official docs: [You Might Not Need an Effect](https://react.dev/learn/you-might-
 
 Reference skill (vendored; do not edit): `vercel-react-best-practices` derived-state / event-handler rules. Detailed OK/NG below is authoritative for this repo.
 
-oxlint (ultracite preset) covers part of this through `react/react-compiler` and `react-hooks/rules-of-hooks`, but no rule detects a props→state Effect, and none detects the render-time `prev*` + `setState` that stands in for one.
+oxlint (ultracite preset) covers part of this: `react/set-state-in-effect` and `react/no-deriving-state-in-effects` report an Effect that copies props into state, wrapped in `useEffectEvent` or not, `react-doctor/no-event-handler` one that runs a user action, and `react-hooks/rules-of-hooks` an Effect Event passed as a prop. No rule detects the render-time `prev*` + `setState` that stands in for a props→state Effect, nor an Effect or a `prev*` copy that watches an Action's state.
 
 ## Decision flow
 

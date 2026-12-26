@@ -9,6 +9,8 @@ That test — who performs the lookup — is the whole rule. It is not about whe
 | Only this repository's code reads it | `PUBLIRA_*` | `PUBLIRA_DB_URL`, `PUBLIRA_PUBLIC_API_ADDR`, `PUBLIRA_S3_BUCKET`, `PUBLIRA_S3_ENDPOINT`, `PUBLIRA_REDIS_URL` |
 | An external SDK / framework / runtime reads it out of the environment itself | keep the name that software documents | `AWS_REGION` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN` (AWS SDK, `aws` CLI), `NODE_ENV`, `PORT`, `HOSTNAME` (Next.js standalone server), `CI`, `NEXT_PHASE`, `NEXT_PRIVATE_*`, `__NEXT_*`, `OTEL_*` (OpenTelemetry SDK), `PNCH_*` (`@publira/next-cache-handlers`) |
 
+`pnpm check` fails on any other name written at `process.env` in TypeScript (`publira/env-name`). The outside names it accepts are listed in `packages/oxlint-plugin/src/env-name.ts`; a new one is added there with the software that looks it up. A name held in a constant, and a variable that Go, a script, or a workflow reads, are left to review.
+
 ## Names that look like exceptions and are not
 
 - **`S3_*`** were never AWS SDK variables — the development scripts under `scripts/` and `e2e/` read them — so they are `PUBLIRA_S3_BUCKET`, `PUBLIRA_S3_ENDPOINT`, `PUBLIRA_S3_FORCE_PATH_STYLE`, and so on. Only the `AWS_*` credentials and region in the table above are looked up by the SDK and the `aws` CLI.
