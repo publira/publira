@@ -572,6 +572,9 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   /// points at the one thing the reader can still do rather than telling them
   /// their age is the problem.
   Future<ReaderAge?> _readerAge(AuthController auth) async {
+    if (!auth.isSignedIn) {
+      return null;
+    }
     try {
       return await auth.readReaderAge();
     } on AuthFailure {

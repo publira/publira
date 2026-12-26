@@ -112,14 +112,14 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
     if (detail == null) {
       return null;
     }
-    if (!isRestrictedAgeRating(detail.series.ageRating)) {
+    if (!isRestrictedAgeRating(detail.series.ageRating) || !auth.isSignedIn) {
       return _OpenSeries(detail: detail);
     }
     try {
       final age = await auth.readReaderAge();
       return _OpenSeries(
         detail: detail,
-        provenRating: age?.provenAgeRating(DateTime.now()),
+        provenRating: age.provenAgeRating(DateTime.now()),
       );
     } on AuthFailure {
       return _OpenSeries(detail: detail);

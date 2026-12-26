@@ -70,14 +70,18 @@ class _ContactScreenState extends State<ContactScreen> {
   /// Offers a signed-in reader the address their account holds, unless they
   /// have started typing one of their own.
   Future<void> _fillEmail() async {
-    final String? email;
+    final auth = AuthScope.of(context);
+    if (!auth.isSignedIn) {
+      return;
+    }
+    final String email;
     try {
-      email = await AuthScope.of(context).readEmail();
+      email = await auth.readEmail();
     } on Exception {
       // The reader can still type the address themselves.
       return;
     }
-    if (!mounted || email == null || _emailController.text.isNotEmpty) {
+    if (!mounted || _emailController.text.isNotEmpty) {
       return;
     }
     _emailController.text = email;

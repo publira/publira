@@ -41,6 +41,11 @@ typedef SessionEndHandler =
 /// from every request, and when the token's `expiresAt` arrives while the app
 /// is running. Either way every screen reads the same signed-out state, and
 /// [expired] has the app tell the reader once.
+///
+/// A method that acts for the signed-in reader, a read included, throws
+/// [AuthFailure] with [AuthFailureKind.sessionExpired] when nobody is signed
+/// in, so an empty answer always says something about the account. A screen
+/// that is also open to a signed-out reader asks [isSignedIn] first.
 class AuthController extends ChangeNotifier {
   AuthController({
     required this._repository,
@@ -539,16 +544,13 @@ class AuthController extends ChangeNotifier {
   Future<TenantLegalPages> readTenantLegalPages({required String locale}) =>
       _repository.readTenantLegalPages(locale: locale);
 
-  /// The pages the signed-in reader has still to agree to, read in [locale];
-  /// empty when nobody is signed in.
+  /// The pages the signed-in reader has still to agree to, read in [locale].
   ///
-  /// Throws [AuthFailure], and signs out on a token the API has stopped
-  /// accepting, the way [readReaderAge] does.
+  /// Throws [AuthFailure], with [AuthFailureKind.sessionExpired] when nobody
+  /// is signed in, and signs out on a token the API has stopped accepting, the
+  /// way [readReaderAge] does.
   Future<List<LegalPage>> readOwedLegalPages({required String locale}) async {
-    final session = _session;
-    if (session == null) {
-      return const [];
-    }
+    final session = _requireSession();
     return _whileHeld(
       () => _repository.readOwedLegalPages(session, locale: locale),
     );
@@ -574,55 +576,44 @@ class AuthController extends ChangeNotifier {
   }
 
   /// The signed-in reader's birth date and the tenant rule it is read
-  /// against, or `null` when nobody is signed in.
+  /// against.
   ///
-  /// Throws [AuthFailure]. A token the API has stopped accepting also signs
-  /// the reader out, so a screen asking for a date is not left standing on an
-  /// account they no longer hold.
-  Future<ReaderAge?> readReaderAge() async {
-    final session = _session;
-    if (session == null) {
-      return null;
-    }
+  /// Throws [AuthFailure], with [AuthFailureKind.sessionExpired] when nobody
+  /// is signed in. A token the API has stopped accepting also signs the reader
+  /// out, so a screen asking for a date is not left standing on an account
+  /// they no longer hold.
+  Future<ReaderAge> readReaderAge() async {
+    final session = _requireSession();
     return _whileHeld(() => _repository.readReaderAge(session));
   }
 
-  /// The signed-in account's email address, or `null` when nobody is signed
-  /// in.
+  /// The signed-in account's email address.
   ///
-  /// Throws [AuthFailure], and signs out on a token the API has stopped
-  /// accepting, the way [readReaderAge] does.
-  Future<String?> readEmail() async {
-    final session = _session;
-    if (session == null) {
-      return null;
-    }
+  /// Throws [AuthFailure], with [AuthFailureKind.sessionExpired] when nobody
+  /// is signed in, and signs out on a token the API has stopped accepting, the
+  /// way [readReaderAge] does.
+  Future<String> readEmail() async {
+    final session = _requireSession();
     return _whileHeld(() => _repository.readEmail(session));
   }
 
-  /// Which notifications the signed-in account takes, or `null` when nobody
-  /// is signed in.
+  /// Which notifications the signed-in account takes.
   ///
-  /// Throws [AuthFailure], and signs out on a token the API has stopped
-  /// accepting, the way [readReaderAge] does.
-  Future<NotificationSettings?> readNotificationSettings() async {
-    final session = _session;
-    if (session == null) {
-      return null;
-    }
+  /// Throws [AuthFailure], with [AuthFailureKind.sessionExpired] when nobody
+  /// is signed in, and signs out on a token the API has stopped accepting, the
+  /// way [readReaderAge] does.
+  Future<NotificationSettings> readNotificationSettings() async {
+    final session = _requireSession();
     return _whileHeld(() => _repository.readNotificationSettings(session));
   }
 
   /// The signed-in reader's latest request for their archive that has not
-  /// expired, or `null` when there is none or nobody is signed in.
+  /// expired, or `null` when there is none.
   ///
-  /// Throws [AuthFailure], and signs out on a token the API has stopped
-  /// accepting.
+  /// Throws [AuthFailure], with [AuthFailureKind.sessionExpired] when nobody
+  /// is signed in, and signs out on a token the API has stopped accepting.
   Future<DataExport?> readDataExport() async {
-    final session = _session;
-    if (session == null) {
-      return null;
-    }
+    final session = _requireSession();
     return _whileHeld(() => _repository.readDataExport(session));
   }
 
