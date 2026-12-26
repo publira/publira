@@ -15,6 +15,26 @@ const STATUS_TONE = {
   not_started: "muted",
 } as const;
 
+const ImportOutcome = ({ status }: Pick<SeriesImportRow, "status">) => {
+  switch (status) {
+    case "failed": {
+      return <ClientMessage message="admin.series.import.result.failed" />;
+    }
+
+    case "imported": {
+      return <ClientMessage message="admin.series.import.result.imported" />;
+    }
+
+    case "not_started": {
+      return <ClientMessage message="admin.series.import.result.not_started" />;
+    }
+
+    default: {
+      return status satisfies never;
+    }
+  }
+};
+
 interface SeriesImportResultProps {
   rows: readonly SeriesImportRow[];
   seriesPublicId: string;
@@ -70,9 +90,7 @@ export const SeriesImportResult = ({
             <Table.Cell>
               <div className="grid justify-items-start gap-1">
                 <Badge tone={STATUS_TONE[row.status]}>
-                  <ClientMessage
-                    message={`admin.series.import.result.${row.status}`}
-                  />
+                  <ImportOutcome status={row.status} />
                 </Badge>
                 {row.message ? (
                   <span className="text-sm text-muted-foreground">

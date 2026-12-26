@@ -9,7 +9,6 @@ import {
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import type { AdminMessageKey } from "#components/message";
 import { formatTenantAmount } from "#lib/price";
 import { groupRoyaltyLinesByCreator } from "#lib/royalty-lines";
 import type { RoyaltyLine, RoyaltyLineSource } from "#lib/royalty-lines";
@@ -31,18 +30,44 @@ const LEADING_COLUMN_COUNT = 7;
 const TAX_COLUMN_COUNT = 2;
 
 /** What a line that is not one of sales says under its episode. */
-const SOURCE_LABELS: Record<
-  Exclude<RoyaltyLineSource, "sale">,
-  AdminMessageKey
-> = {
-  subscription: "admin.royalties.lines.subscription",
-  tip: "admin.royalties.lines.tip",
+const SourceLabel = ({
+  source,
+}: {
+  source: Exclude<RoyaltyLineSource, "sale">;
+}) => {
+  switch (source) {
+    case "subscription": {
+      return <Message message="admin.royalties.lines.subscription" />;
+    }
+
+    case "tip": {
+      return <Message message="admin.royalties.lines.tip" />;
+    }
+
+    default: {
+      return source satisfies never;
+    }
+  }
 };
 
-const SOURCE_SUBTOTAL_LABELS: Record<RoyaltyLineSource, AdminMessageKey> = {
-  sale: "admin.royalties.lines.sale_subtotal",
-  subscription: "admin.royalties.lines.subscription_subtotal",
-  tip: "admin.royalties.lines.tip_subtotal",
+const SourceSubtotalLabel = ({ source }: { source: RoyaltyLineSource }) => {
+  switch (source) {
+    case "sale": {
+      return <Message message="admin.royalties.lines.sale_subtotal" />;
+    }
+
+    case "subscription": {
+      return <Message message="admin.royalties.lines.subscription_subtotal" />;
+    }
+
+    case "tip": {
+      return <Message message="admin.royalties.lines.tip_subtotal" />;
+    }
+
+    default: {
+      return source satisfies never;
+    }
+  }
 };
 
 /** A subtotal's cells under the tax columns: none, or the tax it includes. */
@@ -167,7 +192,7 @@ export const RoyaltyLinesTable = ({
                 {line.source === "sale" ? null : (
                   <span className="block text-xs text-muted-foreground">
                     <Suspense fallback={<SkeletonLine className="h-3 w-28" />}>
-                      <Message message={SOURCE_LABELS[line.source]} />
+                      <SourceLabel source={line.source} />
                     </Suspense>
                   </span>
                 )}
@@ -235,7 +260,7 @@ export const RoyaltyLinesTable = ({
                 <Suspense
                   fallback={<SkeletonLine className="ml-auto h-4 w-32" />}
                 >
-                  <Message message={SOURCE_SUBTOTAL_LABELS[source]} />
+                  <SourceSubtotalLabel source={source} />
                 </Suspense>
               </Table.Cell>
               <Table.Cell className="text-right">

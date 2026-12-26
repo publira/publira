@@ -6,6 +6,7 @@ import { dynamicSegmentName } from "./dynamic-segment-name.ts";
 import { englishTestLabel } from "./english-test-label.ts";
 import { envName } from "./env-name.ts";
 import { layoutName } from "./layout-name.ts";
+import { literalMessageKey } from "./literal-message-key.ts";
 import { noDerivedRpcMessage } from "./no-derived-rpc-message.ts";
 import { noInstantFalse } from "./no-instant-false.ts";
 import { noJsxSvg } from "./no-jsx-svg.ts";
@@ -433,6 +434,21 @@ const read = async () => { "use cache"; return redirect("/"); };`,
       'it("trims full-width spaces", () => { expect(trim("　検索")).toBe("検索"); });',
       'const label = translate("検索");',
       'pattern.test("検索");',
+    ],
+  });
+
+  tester.run("literal-message-key", literalMessageKey, {
+    invalid: [
+      "<Message message={label} />;",
+      '<Message message={token ? "a.b" : "a.c"} />;',
+      "<ClientMessage message={LABELS[status]} />;",
+      `<ClientMessage message={\`a.\${status}\`} />;`,
+    ].map((code) => ({ code, errors: [{ messageId: "key" }] })),
+    valid: [
+      '<Message message="a.b" />;',
+      '<ClientMessage message={"a.b"} values={{ name }} />;',
+      // Not a component that takes a catalog key.
+      "<FormMessage message={text} />;",
     ],
   });
 });

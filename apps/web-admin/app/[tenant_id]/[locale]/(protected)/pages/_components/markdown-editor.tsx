@@ -26,12 +26,11 @@ import { Markdown } from "@tiptap/markdown";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import { useFormStatus } from "react-dom";
 
 import { useClientMessages } from "#components/client-message";
-import type { AdminClientMessageKey } from "#lib/messages";
 
 /**
  * Everything the storefront's renderer draws, so a body written as Markdown
@@ -74,95 +73,105 @@ const CONTENT_CLASS_NAME = cn(
 interface Format {
   icon: ComponentType<IconProps>;
   isActive: (editor: Editor) => boolean;
-  label: AdminClientMessageKey;
   toggle: (editor: Editor) => void;
 }
 
-/** The toolbar's groups, in the order a writer meets them. */
-const FORMAT_GROUPS: { formats: Format[]; key: string }[] = [
-  {
-    formats: [
-      {
-        icon: Heading2Icon,
-        isActive: (editor) => editor.isActive("heading", { level: 2 }),
-        label: "admin.pages.editor.heading",
-        toggle: (editor) =>
-          editor.chain().focus().toggleHeading({ level: 2 }).run(),
-      },
-      {
-        icon: Heading3Icon,
-        isActive: (editor) => editor.isActive("heading", { level: 3 }),
-        label: "admin.pages.editor.subheading",
-        toggle: (editor) =>
-          editor.chain().focus().toggleHeading({ level: 3 }).run(),
-      },
-    ],
-    key: "headings",
+const FORMATS = {
+  bold: {
+    icon: BoldIcon,
+    isActive: (editor) => editor.isActive("bold"),
+    toggle: (editor) => editor.chain().focus().toggleBold().run(),
   },
-  {
-    formats: [
-      {
-        icon: BoldIcon,
-        isActive: (editor) => editor.isActive("bold"),
-        label: "admin.pages.editor.bold",
-        toggle: (editor) => editor.chain().focus().toggleBold().run(),
-      },
-      {
-        icon: ItalicIcon,
-        isActive: (editor) => editor.isActive("italic"),
-        label: "admin.pages.editor.italic",
-        toggle: (editor) => editor.chain().focus().toggleItalic().run(),
-      },
-      {
-        icon: StrikethroughIcon,
-        isActive: (editor) => editor.isActive("strike"),
-        label: "admin.pages.editor.strikethrough",
-        toggle: (editor) => editor.chain().focus().toggleStrike().run(),
-      },
-      {
-        icon: CodeIcon,
-        isActive: (editor) => editor.isActive("code"),
-        label: "admin.pages.editor.code",
-        toggle: (editor) => editor.chain().focus().toggleCode().run(),
-      },
-    ],
-    key: "marks",
+  bulletList: {
+    icon: ListIcon,
+    isActive: (editor) => editor.isActive("bulletList"),
+    toggle: (editor) => editor.chain().focus().toggleBulletList().run(),
   },
-  {
-    formats: [
-      {
-        icon: ListIcon,
-        isActive: (editor) => editor.isActive("bulletList"),
-        label: "admin.pages.editor.bullet_list",
-        toggle: (editor) => editor.chain().focus().toggleBulletList().run(),
-      },
-      {
-        icon: ListOrderedIcon,
-        isActive: (editor) => editor.isActive("orderedList"),
-        label: "admin.pages.editor.ordered_list",
-        toggle: (editor) => editor.chain().focus().toggleOrderedList().run(),
-      },
-      {
-        icon: TextQuoteIcon,
-        isActive: (editor) => editor.isActive("blockquote"),
-        label: "admin.pages.editor.quote",
-        toggle: (editor) => editor.chain().focus().toggleBlockquote().run(),
-      },
-      {
-        icon: SquareCodeIcon,
-        isActive: (editor) => editor.isActive("codeBlock"),
-        label: "admin.pages.editor.code_block",
-        toggle: (editor) => editor.chain().focus().toggleCodeBlock().run(),
-      },
-    ],
-    key: "blocks",
+  code: {
+    icon: CodeIcon,
+    isActive: (editor) => editor.isActive("code"),
+    toggle: (editor) => editor.chain().focus().toggleCode().run(),
   },
-];
+  codeBlock: {
+    icon: SquareCodeIcon,
+    isActive: (editor) => editor.isActive("codeBlock"),
+    toggle: (editor) => editor.chain().focus().toggleCodeBlock().run(),
+  },
+  heading: {
+    icon: Heading2Icon,
+    isActive: (editor) => editor.isActive("heading", { level: 2 }),
+    toggle: (editor) =>
+      editor.chain().focus().toggleHeading({ level: 2 }).run(),
+  },
+  italic: {
+    icon: ItalicIcon,
+    isActive: (editor) => editor.isActive("italic"),
+    toggle: (editor) => editor.chain().focus().toggleItalic().run(),
+  },
+  orderedList: {
+    icon: ListOrderedIcon,
+    isActive: (editor) => editor.isActive("orderedList"),
+    toggle: (editor) => editor.chain().focus().toggleOrderedList().run(),
+  },
+  quote: {
+    icon: TextQuoteIcon,
+    isActive: (editor) => editor.isActive("blockquote"),
+    toggle: (editor) => editor.chain().focus().toggleBlockquote().run(),
+  },
+  strikethrough: {
+    icon: StrikethroughIcon,
+    isActive: (editor) => editor.isActive("strike"),
+    toggle: (editor) => editor.chain().focus().toggleStrike().run(),
+  },
+  subheading: {
+    icon: Heading3Icon,
+    isActive: (editor) => editor.isActive("heading", { level: 3 }),
+    toggle: (editor) =>
+      editor.chain().focus().toggleHeading({ level: 3 }).run(),
+  },
+} as const satisfies Record<string, Format>;
 
 const TOOLBAR_BUTTON_CLASS_NAME = cn(
   buttonVariants({ size: "icon", variant: "ghost" }),
   "aria-pressed:bg-muted"
 );
+
+/** Turns one format on or off at the caret, and shows whether it is on. */
+const FormatButton = ({
+  "aria-label": label,
+  disabled,
+  editor,
+  format,
+}: {
+  "aria-label": string;
+  disabled: boolean;
+  editor: Editor | null;
+  format: keyof typeof FORMATS;
+}) => {
+  const { icon: Icon, isActive, toggle } = FORMATS[format];
+
+  const active = useEditorState({
+    editor,
+    selector: ({ editor: current }) => (current ? isActive(current) : false),
+  });
+
+  return (
+    <Toolbar.Button
+      aria-label={label}
+      aria-pressed={active ?? false}
+      className={TOOLBAR_BUTTON_CLASS_NAME}
+      disabled={disabled}
+      onClick={() => {
+        if (editor) {
+          toggle(editor);
+        }
+      }}
+      title={label}
+    >
+      <Icon aria-hidden="true" className="size-4" />
+    </Toolbar.Button>
+  );
+};
 
 /**
  * Edits the link the caret is in, or makes one of the selection. With nothing
@@ -272,19 +281,9 @@ const FormatToolbar = ({
 }) => {
   const t = useClientMessages();
 
-  const state = useEditorState({
+  const isLink = useEditorState({
     editor,
-    selector: ({ editor: current }) => ({
-      active: Object.fromEntries(
-        FORMAT_GROUPS.flatMap(({ formats }) =>
-          formats.map((format) => [
-            format.label,
-            current ? format.isActive(current) : false,
-          ])
-        )
-      ),
-      link: current?.isActive("link") ?? false,
-    }),
+    selector: ({ editor: current }) => current?.isActive("link") ?? false,
   });
 
   return (
@@ -292,43 +291,79 @@ const FormatToolbar = ({
       aria-label={t("admin.pages.editor.toolbar")}
       className="flex flex-wrap items-center gap-1 border-b border-border p-1"
     >
-      {FORMAT_GROUPS.map(({ formats, key }, groupIndex) => (
-        <Fragment key={key}>
-          {groupIndex > 0 ? (
-            <Toolbar.Separator className="mx-1 h-5 w-px bg-border" />
-          ) : null}
-          <Toolbar.Group className="flex items-center gap-1">
-            {formats.map((format) => {
-              const Icon = format.icon;
-
-              return (
-                <Toolbar.Button
-                  aria-label={t(format.label)}
-                  aria-pressed={state?.active[format.label] ?? false}
-                  className={TOOLBAR_BUTTON_CLASS_NAME}
-                  disabled={disabled}
-                  key={format.label}
-                  onClick={() => {
-                    if (editor) {
-                      format.toggle(editor);
-                    }
-                  }}
-                  title={t(format.label)}
-                >
-                  <Icon aria-hidden="true" className="size-4" />
-                </Toolbar.Button>
-              );
-            })}
-            {key === "marks" ? (
-              <LinkControl
-                active={state?.link ?? false}
-                disabled={disabled}
-                editor={editor}
-              />
-            ) : null}
-          </Toolbar.Group>
-        </Fragment>
-      ))}
+      <Toolbar.Group className="flex items-center gap-1">
+        <FormatButton
+          aria-label={t("admin.pages.editor.heading")}
+          disabled={disabled}
+          editor={editor}
+          format="heading"
+        />
+        <FormatButton
+          aria-label={t("admin.pages.editor.subheading")}
+          disabled={disabled}
+          editor={editor}
+          format="subheading"
+        />
+      </Toolbar.Group>
+      <Toolbar.Separator className="mx-1 h-5 w-px bg-border" />
+      <Toolbar.Group className="flex items-center gap-1">
+        <FormatButton
+          aria-label={t("admin.pages.editor.bold")}
+          disabled={disabled}
+          editor={editor}
+          format="bold"
+        />
+        <FormatButton
+          aria-label={t("admin.pages.editor.italic")}
+          disabled={disabled}
+          editor={editor}
+          format="italic"
+        />
+        <FormatButton
+          aria-label={t("admin.pages.editor.strikethrough")}
+          disabled={disabled}
+          editor={editor}
+          format="strikethrough"
+        />
+        <FormatButton
+          aria-label={t("admin.pages.editor.code")}
+          disabled={disabled}
+          editor={editor}
+          format="code"
+        />
+        <LinkControl
+          active={isLink ?? false}
+          disabled={disabled}
+          editor={editor}
+        />
+      </Toolbar.Group>
+      <Toolbar.Separator className="mx-1 h-5 w-px bg-border" />
+      <Toolbar.Group className="flex items-center gap-1">
+        <FormatButton
+          aria-label={t("admin.pages.editor.bullet_list")}
+          disabled={disabled}
+          editor={editor}
+          format="bulletList"
+        />
+        <FormatButton
+          aria-label={t("admin.pages.editor.ordered_list")}
+          disabled={disabled}
+          editor={editor}
+          format="orderedList"
+        />
+        <FormatButton
+          aria-label={t("admin.pages.editor.quote")}
+          disabled={disabled}
+          editor={editor}
+          format="quote"
+        />
+        <FormatButton
+          aria-label={t("admin.pages.editor.code_block")}
+          disabled={disabled}
+          editor={editor}
+          format="codeBlock"
+        />
+      </Toolbar.Group>
     </Toolbar.Root>
   );
 };
