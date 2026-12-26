@@ -15,14 +15,12 @@ import { useId, useState } from "react";
 
 import { ClientMessage, useClientMessages } from "#components/client-message";
 import { sharePercentToBps } from "#lib/credit-share";
+import { useTenantId } from "#lib/use-tenant-id";
 
+import type { CreditOperation } from "../_lib/credit-operation";
 import { MAX_BULK_EPISODE_CREDIT_EPISODES } from "../_lib/credit-range";
 import type { EpisodeCreditRangeOption } from "../episode-types";
 import { selectionCheckboxProps } from "./episode-selection";
-
-export const OPERATIONS = ["add", "replace", "remove", "set_share"] as const;
-
-export type CreditOperation = (typeof OPERATIONS)[number];
 
 export interface CreditPair {
   creatorId: string;
@@ -458,16 +456,6 @@ export interface EpisodeCreditsRangeEditorProps {
   errorMessage?: string;
   formAction: (formData: FormData) => void;
   from: CreditPair;
-  hidden: {
-    credit: CreditPair;
-    episodeIds: string;
-    from: CreditPair;
-    operation: CreditOperation;
-    seriesId: string;
-    share: string;
-    tenantId: string;
-    to: CreditPair;
-  };
   isEpisodePending: boolean;
   isPending: boolean;
   /** Whether a published episode is marked as such in the selection list. */
@@ -490,9 +478,11 @@ export interface EpisodeCreditsRangeEditorProps {
   publishedHeld: boolean;
   replaceSame: boolean;
   roleItems: Combobox.Item[];
-  selectedCount: number;
+  /** The checked episodes of the series, in reading order. */
+  selectedEpisodes: EpisodeCreditRangeOption[];
   selectedIds: ReadonlySet<string>;
   selectionTooMany: boolean;
+  seriesId: string;
   shareText: string;
   to: CreditPair;
 }
@@ -512,7 +502,6 @@ export const EpisodeCreditsRangeEditor = ({
   errorMessage,
   formAction,
   from,
-  hidden,
   isEpisodePending,
   isPending,
   markPublished,
@@ -530,31 +519,33 @@ export const EpisodeCreditsRangeEditor = ({
   publishedHeld,
   replaceSame,
   roleItems,
-  selectedCount,
+  selectedEpisodes,
   selectedIds,
   selectionTooMany,
+  seriesId,
   shareText,
   to,
 }: EpisodeCreditsRangeEditorProps) => {
   const t = useClientMessages();
+  const tenantId = useTenantId();
 
   return (
     <form action={formAction} className="flex min-h-0 flex-col">
-      <input name="tenant_id" type="hidden" value={hidden.tenantId} />
-      <input name="series_id" type="hidden" value={hidden.seriesId} />
-      <input name="operation" type="hidden" value={hidden.operation} />
-      <input name="episode_ids" type="hidden" value={hidden.episodeIds} />
-      <input name="creator_id" type="hidden" value={hidden.credit.creatorId} />
-      <input name="role_id" type="hidden" value={hidden.credit.roleId} />
+      <input name="tenant_id" type="hidden" value={tenantId} />
+      <input name="series_id" type="hidden" value={seriesId} />
+      <input name="operation" type="hidden" value={operation} />
       <input
-        name="from_creator_id"
+        name="episode_ids"
         type="hidden"
-        value={hidden.from.creatorId}
+        value={JSON.stringify(selectedEpisodes.map((episode) => episode.id))}
       />
-      <input name="from_role_id" type="hidden" value={hidden.from.roleId} />
-      <input name="to_creator_id" type="hidden" value={hidden.to.creatorId} />
-      <input name="to_role_id" type="hidden" value={hidden.to.roleId} />
-      <input name="share" type="hidden" value={hidden.share} />
+      <input name="creator_id" type="hidden" value={credit.creatorId} />
+      <input name="role_id" type="hidden" value={credit.roleId} />
+      <input name="from_creator_id" type="hidden" value={from.creatorId} />
+      <input name="from_role_id" type="hidden" value={from.roleId} />
+      <input name="to_creator_id" type="hidden" value={to.creatorId} />
+      <input name="to_role_id" type="hidden" value={to.roleId} />
+      <input name="share" type="hidden" value={shareText} />
 
       <EpisodeCreditsRangeBody>
         <Fieldset className="grid gap-5" disabled={isPending}>
@@ -630,7 +621,7 @@ export const EpisodeCreditsRangeEditor = ({
             onRetryEpisodes={onRetryEpisodes}
             onSelectMany={onSelectMany}
             onToggle={onToggle}
-            selectedCount={selectedCount}
+            selectedCount={selectedEpisodes.length}
             selectedIds={selectedIds}
             selectionTooMany={selectionTooMany}
           />

@@ -536,6 +536,17 @@ const bulkCreditFormData = (): FormData => {
   return formData;
 };
 
+/** `bulkCreditFormData` with `fields` posted in place of its own. */
+const creditOperationFormData = (fields: Record<string, string>): FormData => {
+  const formData = bulkCreditFormData();
+
+  for (const [name, value] of Object.entries(fields)) {
+    formData.set(name, value);
+  }
+
+  return formData;
+};
+
 const setShareFormData = (share: string): FormData => {
   const formData = bulkCreditFormData();
   formData.set("operation", "set_share");
@@ -706,6 +717,109 @@ describe("bulkEditEpisodeCreditsAction", () => {
       "en"
     );
   });
+
+  it.each(["add", "remove"])(
+    "sends %s with the credit it names",
+    async (operation) => {
+      mockBulkEditEpisodeCredits.mockResolvedValueOnce({
+        changedEpisodeIds: [],
+        ok: true,
+        unchangedEpisodes: [],
+      });
+
+      const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+      await bulkEditEpisodeCreditsAction(
+        null,
+        creditOperationFormData({
+          operation,
+          creator_id: "018f0e6a-7000-7000-8000-00000000000b",
+          role_id: "018f0e6a-8000-7000-8000-00000000000a",
+        })
+      );
+
+      expect(mockBulkEditEpisodeCredits).toHaveBeenCalledWith(
+        expect.objectContaining({
+          operation: {
+            credit: {
+              creatorId: "018f0e6a-7000-7000-8000-00000000000b",
+              roleId: "018f0e6a-8000-7000-8000-00000000000a",
+            },
+            type: operation,
+          },
+        }),
+        "en"
+      );
+    }
+  );
+
+  // The form posts every field whatever the operation, blank until chosen.
+  it.each([
+    ["add", "creator_id"],
+    ["add", "role_id"],
+    ["remove", "creator_id"],
+    ["remove", "role_id"],
+    ["set_share", "creator_id"],
+    ["set_share", "role_id"],
+    ["replace", "from_creator_id"],
+    ["replace", "from_role_id"],
+    ["replace", "to_creator_id"],
+    ["replace", "to_role_id"],
+  ])("refuses %s while %s is blank", async (operation, blank) => {
+    const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+    const result = await bulkEditEpisodeCreditsAction(
+      null,
+      creditOperationFormData({
+        operation,
+        creator_id: "018f0e6a-7000-7000-8000-00000000000b",
+        role_id: "018f0e6a-8000-7000-8000-00000000000a",
+        share: "25",
+        [blank]: "",
+      })
+    );
+
+    expect(result).toEqual({
+      message: "Choose an author and a role.",
+      ok: false,
+    });
+    expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+  });
+
+  it("refuses to replace a credit with itself", async () => {
+    const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+    const result = await bulkEditEpisodeCreditsAction(
+      null,
+      creditOperationFormData({
+        to_creator_id: "018f0e6a-7000-7000-8000-00000000000b",
+      })
+    );
+
+    expect(result).toEqual({
+      message: "The replacement has to name a different author or role.",
+      ok: false,
+    });
+    expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "rename"])(
+    "refuses an operation posted as %j",
+    async (operation) => {
+      const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+      const result = await bulkEditEpisodeCreditsAction(
+        null,
+        creditOperationFormData({ operation })
+      );
+
+      expect(result).toEqual({
+        message: "Choose an operation.",
+        ok: false,
+      });
+      expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+    }
+  );
 
   it.each(["", "120", "12.345"])(
     "refuses a set-share whose share box holds %j",

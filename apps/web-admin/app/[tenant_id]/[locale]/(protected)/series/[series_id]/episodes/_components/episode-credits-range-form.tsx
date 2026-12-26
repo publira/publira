@@ -12,8 +12,9 @@ import { useAdminLocale } from "#components/admin-locale-context";
 import { useClientMessages } from "#components/client-message";
 import { sharePercentToBps } from "#lib/credit-share";
 import type { AdminClientMessageAccessor } from "#lib/messages";
-import { useTenantId } from "#lib/use-tenant-id";
 
+import { CREDIT_OPERATIONS } from "../_lib/credit-operation";
+import type { CreditOperation } from "../_lib/credit-operation";
 import { MAX_BULK_EPISODE_CREDIT_EPISODES } from "../_lib/credit-range";
 import { episodesSelectedInReadingOrder } from "../_lib/selected-episodes";
 import type {
@@ -25,17 +26,13 @@ import {
   EpisodeCreditsRangeBody,
   EpisodeCreditsRangeEditor,
   EpisodeCreditsRangeFooter,
-  OPERATIONS,
 } from "./episode-credits-range-editor";
-import type {
-  CreditOperation,
-  CreditPair,
-} from "./episode-credits-range-editor";
+import type { CreditPair } from "./episode-credits-range-editor";
 import { EpisodeCreditsRangeResult } from "./episode-credits-range-result";
 import { useEpisodeSelection } from "./episode-selection";
 
 const isCreditOperation = (value: string): value is CreditOperation =>
-  OPERATIONS.some((operation) => operation === value);
+  CREDIT_OPERATIONS.some((operation) => operation === value);
 
 const emptyPair = (creatorRoles: CreditPickerOption[]): CreditPair => ({
   creatorId: "",
@@ -210,7 +207,6 @@ export const EpisodeCreditsRangeForm = ({
 }: EpisodeCreditsRangeFormProps) => {
   const locale = useAdminLocale();
   const t = useClientMessages();
-  const tenantId = useTenantId();
   const { clear, selectedIds, selectMany, toggle } = useEpisodeSelection();
 
   const runAction = useCallback(
@@ -344,16 +340,6 @@ export const EpisodeCreditsRangeForm = ({
       errorMessage={state && !state.ok ? state.message : ""}
       formAction={formAction}
       from={from}
-      hidden={{
-        episodeIds: JSON.stringify(selected.map((episode) => episode.id)),
-        share: shareText,
-        credit,
-        from,
-        operation,
-        seriesId,
-        tenantId,
-        to,
-      }}
       isEpisodePending={isEpisodePending}
       isPending={isPending}
       markPublished={!canChangePublished}
@@ -371,9 +357,10 @@ export const EpisodeCreditsRangeForm = ({
       publishedHeld={publishedHeld}
       replaceSame={replaceSame}
       roleItems={roleItems}
+      selectedEpisodes={selected}
       selectedIds={selectedIds}
-      selectedCount={selected.length}
       selectionTooMany={selectionTooMany}
+      seriesId={seriesId}
       shareText={shareText}
       to={to}
     />
