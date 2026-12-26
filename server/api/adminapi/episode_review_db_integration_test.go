@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,7 +35,7 @@ type episodeReviewFixture struct {
 func (e *adminDBEnv) seedEpisodeReviewFixture(t *testing.T, prefix string) episodeReviewFixture {
 	t.Helper()
 
-	admin := e.seedTenantWithAdmin(t, prefix, prefix+".example.com", "Review "+prefix, prefix+"ADMIN1", "admin@"+prefix+".example.com")
+	admin := e.seedTenantWithAdmin(t, prefix, strings.ToLower(prefix)+".example.com", "Review "+prefix, prefix+"ADMIN1", "admin@"+prefix+".example.com")
 	editor := admin.as(e.PG.SeedTenantUser(t, admin.Tenant.ID, prefix+"EDIT01", "editor@"+prefix+".example.com", "Editor", auth.RoleTenantEditor))
 	auditor := admin.as(e.PG.SeedTenantUser(t, admin.Tenant.ID, prefix+"AUDIT1", "auditor@"+prefix+".example.com", "Auditor", auth.RoleTenantAuditor))
 	series := e.PG.SeedSeries(t, admin.Tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SER001", Title: "Series", Published: true})

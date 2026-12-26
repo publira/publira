@@ -89,10 +89,7 @@ const undottedHost = (host: string): string | null => {
  *
  * A fully qualified name such as `shop.example.` names the same host as
  * `shop.example`, which is the form a tenant's host is stored in, so a host
- * with a trailing dot is followed by the same host without it. The host as
- * the request spelled it comes first: a row stored before hosts were
- * normalized can still hold the dotted form, and that row is the one the
- * request was sent to.
+ * with a trailing dot is followed by the same host without it.
  */
 export const getTenantDomainCandidates = (headers: HeadersLike): string[] => {
   const host = getRequestHost(headers);

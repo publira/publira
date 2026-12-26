@@ -29,7 +29,7 @@ func seedEngagementCatalog(t *testing.T, ctx context.Context, db *sql.DB, suffix
 	t.Helper()
 	// public_id is varchar(12); keep the suffix short and unique per call.
 	tenant := mustInsertTenant(t, ctx, db,
-		"TNT"+suffix, suffix+".example.com", "admin-"+suffix+".example.com", "Tenant "+suffix)
+		"TNT"+suffix, strings.ToLower(suffix)+".example.com", "admin-"+strings.ToLower(suffix)+".example.com", "Tenant "+suffix)
 	user := mustInsertUser(t, ctx, db, tenant, "USR"+suffix, "user-"+suffix+"@example.com", "User "+suffix)
 	seriesID, episodeID := mustInsertSeriesAndEpisode(t, ctx, db, tenant, "SER"+suffix, "EP"+suffix)
 	return engagementSeed{

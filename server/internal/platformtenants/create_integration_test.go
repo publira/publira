@@ -334,50 +334,6 @@ func TestCreateStoresTheHostsAsARequestNamesThem(t *testing.T) {
 	}
 }
 
-// A host a tenant stores in another form, as one two tenants claimed when hosts
-// were normalized is, is still that tenant's.
-func TestCreateRefusesAHostAnotherTenantStoresInAnotherForm(t *testing.T) {
-	t.Parallel()
-	pg := testutil.StartIsolatedPostgres(t)
-	legacy := pg.SeedTenant(t, "TENANTLEGACY", "legacy.example.com", "Legacy")
-	if _, err := pg.DB.ExecContext(context.Background(),
-		`UPDATE tenants SET domain = 'Legacy.Example.com.', admin_domain = NULL, image_domain = 'Images.Legacy.Example.com' WHERE id = $1`, legacy.ID); err != nil {
-		t.Fatalf("store the legacy hosts: %v", err)
-	}
-
-	ported := pg.SeedTenant(t, "TENANTPORTED", "ported.example.com", "Ported")
-	if _, err := pg.DB.ExecContext(context.Background(),
-		`UPDATE tenants SET domain = 'ported.example.com.:3080', admin_domain = NULL WHERE id = $1`, ported.ID); err != nil {
-		t.Fatalf("store the legacy host with a port: %v", err)
-	}
-
-	for _, tc := range []struct {
-		name        string
-		domain      string
-		imageDomain string
-		field       string
-	}{
-		{name: "its domain with a dot before the port", domain: "ported.example.com:3080", field: FieldDomain},
-		{name: "the console host that domain implies", domain: "admin.ported.example.com:3080", field: FieldDomain},
-		{name: "its domain", domain: "legacy.example.com", field: FieldDomain},
-		{name: "its implied console host", domain: "admin.legacy.example.com", field: FieldDomain},
-		{name: "its image host", domain: "new.example.com", imageDomain: "images.legacy.example.com", field: FieldImageDomain},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			_, err := create(t, pg, auditlog.SystemPlatformActor, CreateParams{
-				Name: "New", Domain: tc.domain, ImageDomain: tc.imageDomain, DefaultLocale: "en",
-			})
-			var conflict *fielderr.Conflict
-			if !errors.As(err, &conflict) {
-				t.Fatalf("err = %v, want *fielderr.Conflict", err)
-			}
-			if conflict.Field != tc.field {
-				t.Fatalf("field = %q, want %q", conflict.Field, tc.field)
-			}
-		})
-	}
-}
-
 func TestCreateRefusesAHostAConcurrentCreateTakes(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)

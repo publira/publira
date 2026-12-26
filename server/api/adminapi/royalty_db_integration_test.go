@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -40,7 +41,7 @@ type royaltyFixture struct {
 func (e *adminDBEnv) seedRoyaltyFixture(t *testing.T, prefix string) royaltyFixture {
 	t.Helper()
 
-	admin := e.seedTenantWithAdmin(t, prefix+"TENANT01", prefix+".example.com", "Royalty "+prefix, prefix+"ADMIN001", "admin@"+prefix+".example.com")
+	admin := e.seedTenantWithAdmin(t, prefix+"TENANT01", strings.ToLower(prefix)+".example.com", "Royalty "+prefix, prefix+"ADMIN001", "admin@"+prefix+".example.com")
 	series := e.PG.SeedSeries(t, admin.Tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SERIES01", Title: "Royalty Series"})
 	episode := e.PG.SeedEpisode(t, admin.Tenant.ID, series.ID, testutil.EpisodeSeed{
 		PublicID: prefix + "EPISODE1",

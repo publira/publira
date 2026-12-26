@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,7 +33,7 @@ type royaltyTenant struct {
 // characters so that each public ID fills its twelve.
 func seedRoyaltyTenant(t *testing.T, pg *testutil.PostgresEnv, prefix, timeZone string) royaltyTenant {
 	t.Helper()
-	tenant := pg.SeedTenant(t, prefix+"TN", prefix+".example.com", "Royalty "+prefix)
+	tenant := pg.SeedTenant(t, prefix+"TN", strings.ToLower(prefix)+".example.com", "Royalty "+prefix)
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SE"})
 	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
 		PublicID: prefix + "EP",
