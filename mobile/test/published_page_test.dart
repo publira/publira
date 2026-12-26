@@ -179,6 +179,19 @@ void main() {
     );
   });
 
+  testWidgets('says the session ended when the read is refused for it', (
+    tester,
+  ) async {
+    pages.getFailure = const PageFailure(PageFailureKind.sessionExpired);
+    await openPage(tester, '/privacy');
+    await pumpUntilFound(tester, find.byKey(const ValueKey('page-retry')));
+
+    expect(
+      find.text('Your session is no longer valid. Please sign in again.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('offers a retry when the page could not be read', (tester) async {
     pages.getFailure = const PageFailure(PageFailureKind.network);
     await openPage(tester, '/privacy');

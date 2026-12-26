@@ -116,7 +116,7 @@ class _CoinGateSectionState extends State<CoinGateSection> {
           break;
         case CoinFailureKind.network:
           say(messages.errorsRpcUnavailable);
-        case CoinFailureKind.tooManyRequests || CoinFailureKind.unexpected:
+        case CoinFailureKind.rateLimited || CoinFailureKind.unexpected:
           say(messages.coinsPayFailed(coinName: offer.coinName));
       }
     } finally {

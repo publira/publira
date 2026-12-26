@@ -1214,7 +1214,7 @@ void main() {
         repository().previewPromotionCode('SPRING10', [
           PromotionCodeSale.episode(episodeId),
         ]),
-        failsWith(PurchaseFailureKind.promotionCodeRateLimited),
+        failsWith(PurchaseFailureKind.rateLimited),
       );
     });
 

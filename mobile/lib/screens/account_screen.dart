@@ -1003,7 +1003,6 @@ class _PlanSectionState extends State<_PlanSection> {
             PurchaseFailureKind.promotionCodeAlreadyRedeemed ||
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
-            PurchaseFailureKind.promotionCodeRateLimited ||
             PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           report(messages.accountBillingFailed);
@@ -1099,7 +1098,6 @@ class _PlanSectionState extends State<_PlanSection> {
             PurchaseFailureKind.promotionCodeAlreadyRedeemed ||
             PurchaseFailureKind.promotionCodeNotApplicable ||
             PurchaseFailureKind.promotionCodeNotInApp ||
-            PurchaseFailureKind.promotionCodeRateLimited ||
             PurchaseFailureKind.serverFault ||
             PurchaseFailureKind.unexpected:
           report(messages.accountRestoreFailed);

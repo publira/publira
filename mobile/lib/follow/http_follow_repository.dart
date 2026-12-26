@@ -1,6 +1,7 @@
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/catalog.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
@@ -179,27 +180,13 @@ class HttpFollowRepository implements FollowRepository {
     );
   }
 
-  FollowFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return FollowFailure(FollowFailureKind.network, message: error.message);
-    }
-    if (error.code == 'resource_exhausted') {
-      return FollowFailure(
-        FollowFailureKind.rateLimited,
-        message: error.message,
-        retryAfter: error.retryAfter,
-      );
-    }
-    return switch (error.code) {
-      'unauthenticated' => FollowFailure(
-        FollowFailureKind.sessionExpired,
-        message: error.message,
-      ),
-      'not_found' || 'permission_denied' => FollowFailure(
-        FollowFailureKind.gone,
-        message: error.message,
-      ),
-      _ => FollowFailure(FollowFailureKind.unexpected, message: error.message),
-    };
-  }
+  FollowFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    FollowFailure.new,
+    network: FollowFailureKind.network,
+    rateLimited: FollowFailureKind.rateLimited,
+    sessionExpired: FollowFailureKind.sessionExpired,
+    unexpected: FollowFailureKind.unexpected,
+    gone: FollowFailureKind.gone,
+  );
 }

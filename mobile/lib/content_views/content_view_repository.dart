@@ -1,3 +1,6 @@
+/// @docImport 'package:publira/api/connect_exception.dart';
+library;
+
 import 'package:flutter/widgets.dart';
 
 /// The two kinds of page the storefront counts a view of.
@@ -11,8 +14,9 @@ enum ContentViewKind { series, episode }
 abstract class ContentViewRepository {
   /// Records one view of the [kind] whose internal id is [targetId].
   ///
-  /// Throws whatever the call failed with; the caller decides that a view
-  /// which could not be recorded is simply lost.
+  /// Throws the [ConnectException] of the call rather than a failure type of
+  /// its own, because no screen tells one refusal from another: a view that
+  /// could not be recorded is lost.
   Future<void> record(ContentViewKind kind, String targetId);
 }
 

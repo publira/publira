@@ -113,6 +113,13 @@ class _PublishedPageScreenState extends State<PublishedPageScreen> {
           actionLabel: messages.commonRetry,
           onAction: _read,
         ),
+        PageFailureKind.sessionExpired => CatalogMessage(
+          key: const ValueKey('page-error'),
+          message: messages.errorsRpcUnauthenticated,
+          actionKey: const ValueKey('page-retry'),
+          actionLabel: messages.commonRetry,
+          onAction: _read,
+        ),
         PageFailureKind.unexpected => CatalogMessage(
           key: const ValueKey('page-error'),
           message: messages.pagesLoadFailed,

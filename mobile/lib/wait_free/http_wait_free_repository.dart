@@ -1,6 +1,7 @@
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/error_details.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/catalog.pb.dart' as pb;
@@ -102,23 +103,20 @@ class HttpWaitFreeRepository implements WaitFreeRepository {
   DateTime? _readInstant(String value) =>
       DateTime.tryParse(value.trim())?.toLocal();
 
-  WaitFreeFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return WaitFreeFailure(
-        WaitFreeFailureKind.network,
-        message: error.message,
-      );
-    }
-    final kind = switch (error.code) {
-      'unauthenticated' => WaitFreeFailureKind.sessionExpired,
+  WaitFreeFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    WaitFreeFailure.new,
+    network: WaitFreeFailureKind.network,
+    rateLimited: WaitFreeFailureKind.rateLimited,
+    sessionExpired: WaitFreeFailureKind.sessionExpired,
+    unexpected: WaitFreeFailureKind.unexpected,
+    gone: WaitFreeFailureKind.gone,
+    other: (error) => switch (error.code) {
       'already_exists' => WaitFreeFailureKind.alreadyOpen,
-      'not_found' || 'permission_denied' => WaitFreeFailureKind.gone,
-      'resource_exhausted' => WaitFreeFailureKind.tooManyRequests,
       'failed_precondition' => _preconditionKind(error.reasons),
-      _ => WaitFreeFailureKind.unexpected,
-    };
-    return WaitFreeFailure(kind, message: error.message);
-  }
+      _ => null,
+    },
+  );
 
   /// Which of the rule's refusals a `failed_precondition` is, by the reason
   /// the API names in its ErrorInfo.

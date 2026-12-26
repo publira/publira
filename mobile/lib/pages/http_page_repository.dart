@@ -1,5 +1,6 @@
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/page.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
@@ -96,23 +97,16 @@ class HttpPageRepository implements PageRepository {
     };
   }
 
-  PageFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return PageFailure(PageFailureKind.network, message: error.message);
-    }
-    if (error.code == 'resource_exhausted') {
-      return PageFailure(
-        PageFailureKind.rateLimited,
-        message: error.message,
-        retryAfter: error.retryAfter,
-      );
-    }
-    return switch (error.code) {
-      'not_found' || 'invalid_argument' => PageFailure(
-        PageFailureKind.notFound,
-        message: error.message,
-      ),
-      _ => PageFailure(PageFailureKind.unexpected, message: error.message),
-    };
-  }
+  PageFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    PageFailure.new,
+    network: PageFailureKind.network,
+    rateLimited: PageFailureKind.rateLimited,
+    sessionExpired: PageFailureKind.sessionExpired,
+    unexpected: PageFailureKind.unexpected,
+    other: (error) => switch (error.code) {
+      'not_found' || 'invalid_argument' => PageFailureKind.notFound,
+      _ => null,
+    },
+  );
 }

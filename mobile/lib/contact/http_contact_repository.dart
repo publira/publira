@@ -1,5 +1,6 @@
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/contact.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
@@ -38,27 +39,19 @@ class HttpContactRepository implements ContactRepository {
     }
   }
 
-  ContactFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return ContactFailure(ContactFailureKind.network, message: error.message);
-    }
-    return switch (error.code) {
-      'invalid_argument' => ContactFailure(
-        ContactFailureKind.invalid,
-        message: error.message,
-      ),
-      'resource_exhausted' => ContactFailure(
-        ContactFailureKind.rateLimited,
-        message: error.message,
-      ),
-      'already_exists' => ContactFailure(
-        ContactFailureKind.duplicate,
-        message: error.message,
-      ),
-      _ => ContactFailure(
-        ContactFailureKind.unexpected,
-        message: error.message,
-      ),
-    };
-  }
+  ContactFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    ContactFailure.new,
+    network: ContactFailureKind.network,
+    rateLimited: ContactFailureKind.rateLimited,
+    // A guest may send a message too, so the form has no answer of its own
+    // for a session that ended.
+    sessionExpired: ContactFailureKind.unexpected,
+    unexpected: ContactFailureKind.unexpected,
+    other: (error) => switch (error.code) {
+      'invalid_argument' => ContactFailureKind.invalid,
+      'already_exists' => ContactFailureKind.duplicate,
+      _ => null,
+    },
+  );
 }

@@ -285,8 +285,7 @@ class _UseWaitFreeTicketButtonState extends State<UseWaitFreeTicketButton> {
           messenger.showSnackBar(
             SnackBar(content: AutospacedText(messages.errorsRpcUnavailable)),
           );
-        case WaitFreeFailureKind.tooManyRequests ||
-            WaitFreeFailureKind.unexpected:
+        case WaitFreeFailureKind.rateLimited || WaitFreeFailureKind.unexpected:
           messenger.showSnackBar(
             SnackBar(content: AutospacedText(messages.viewerWaitFreeUseFailed)),
           );

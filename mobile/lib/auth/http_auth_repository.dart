@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/error_details.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/auth.pb.dart' as pb;
@@ -1213,10 +1214,6 @@ class HttpAuthRepository implements AuthRepository {
       return _required(body.hasUser(), body.user, 'user').birthDate.trim();
     } on ConnectException catch (error) {
       throw switch (error.code) {
-        'unauthenticated' => AuthFailure(
-          AuthFailureKind.sessionExpired,
-          message: error.message,
-        ),
         'invalid_argument' => AuthFailure(
           AuthFailureKind.birthDateInvalid,
           message: error.message,
@@ -1865,35 +1862,25 @@ class HttpAuthRepository implements AuthRepository {
 
   /// What `LoginWithIdToken` refuses with. A missing consent is told apart by
   /// the field it names, because the API leaves the token unspent for it.
-  AuthFailure _toProviderSignInFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return AuthFailure(AuthFailureKind.network, message: error.message);
-    }
-    final fields = error.fieldViolations;
-    return switch (error.code) {
-      'invalid_argument' when fields.contains('agreed_page_version_ids') =>
-        AuthFailure(AuthFailureKind.consentRequired, message: error.message),
-      'invalid_argument' when fields.contains('birth_date') => AuthFailure(
+  AuthFailure _toProviderSignInFailure(ConnectException error) => _classify(
+    error,
+    unauthenticated: AuthFailureKind.unexpected,
+    other: (error) => switch (error.code) {
+      'invalid_argument'
+          when error.fieldViolations.contains('agreed_page_version_ids') =>
+        AuthFailureKind.consentRequired,
+      'invalid_argument' when error.fieldViolations.contains('birth_date') =>
         AuthFailureKind.birthDateInvalid,
-        message: error.message,
-      ),
       // Only the reason tells a suspension apart. A refusal without one, as
       // the previous release's API sends for a suspension too, is read as the
       // refusal of the provider account it was until then.
       'failed_precondition'
           when error.reasons.contains(accountSuspendedReason) =>
-        AuthFailure(AuthFailureKind.accountSuspended, message: error.message),
-      'failed_precondition' => AuthFailure(
-        AuthFailureKind.providerRefused,
-        message: error.message,
-      ),
-      'resource_exhausted' => AuthFailure(
-        AuthFailureKind.rateLimited,
-        message: error.message,
-      ),
-      _ => AuthFailure(AuthFailureKind.unexpected, message: error.message),
-    };
-  }
+        AuthFailureKind.accountSuspended,
+      'failed_precondition' => AuthFailureKind.providerRefused,
+      _ => null,
+    },
+  );
 
   /// The refusal of a new password the API would not set for its length,
   /// named on [field], the request field that carried it; `null` for any
@@ -1939,22 +1926,12 @@ class HttpAuthRepository implements AuthRepository {
   /// What the RPCs that answer by sending mail refuse with. Login's own
   /// codes do not apply to them: an address nobody has signed up with is
   /// accepted here rather than rejected.
-  AuthFailure _toMailFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return AuthFailure(AuthFailureKind.network, message: error.message);
-    }
-    return switch (error.code) {
-      'invalid_argument' => AuthFailure(
-        AuthFailureKind.invalidInput,
-        message: error.message,
-      ),
-      'resource_exhausted' => AuthFailure(
-        AuthFailureKind.rateLimited,
-        message: error.message,
-      ),
-      _ => AuthFailure(AuthFailureKind.unexpected, message: error.message),
-    };
-  }
+  AuthFailure _toMailFailure(ConnectException error) => _classify(
+    error,
+    unauthenticated: AuthFailureKind.unexpected,
+    other: (error) =>
+        error.code == 'invalid_argument' ? AuthFailureKind.invalidInput : null,
+  );
 
   /// What the RPCs that change the signed-in reader's own account refuse
   /// with.
@@ -1963,33 +1940,21 @@ class HttpAuthRepository implements AuthRepository {
   /// `unauthenticated`, so a typo stays a form error instead of signing the
   /// reader out. An address another account already holds is refused the same
   /// way the form refuses one it cannot send.
-  AuthFailure _toAccountFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return AuthFailure(AuthFailureKind.network, message: error.message);
-    }
-    return switch (error.code) {
-      'unauthenticated' => AuthFailure(
-        AuthFailureKind.sessionExpired,
-        message: error.message,
-      ),
+  AuthFailure _toAccountFailure(ConnectException error) => _classify(
+    error,
+    unauthenticated: AuthFailureKind.sessionExpired,
+    other: (error) => switch (error.code) {
       'invalid_argument'
           when error.fieldViolations.contains('current_password') ||
               error.fieldViolations.contains('password') =>
-        AuthFailure(AuthFailureKind.wrongPassword, message: error.message),
-      'invalid_argument' || 'already_exists' => AuthFailure(
-        AuthFailureKind.invalidInput,
-        message: error.message,
-      ),
-      'resource_exhausted' => AuthFailure(
-        AuthFailureKind.rateLimited,
-        message: error.message,
-      ),
+        AuthFailureKind.wrongPassword,
+      'invalid_argument' || 'already_exists' => AuthFailureKind.invalidInput,
       'failed_precondition'
           when error.reasons.contains(lastTenantAdminReason) =>
-        AuthFailure(AuthFailureKind.lastTenantAdmin, message: error.message),
-      _ => AuthFailure(AuthFailureKind.unexpected, message: error.message),
-    };
-  }
+        AuthFailureKind.lastTenantAdmin,
+      _ => null,
+    },
+  );
 
   /// What the RPCs that add and name the reader's passkeys refuse with.
   ///
@@ -2028,32 +1993,36 @@ class HttpAuthRepository implements AuthRepository {
     };
   }
 
-  AuthFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return AuthFailure(AuthFailureKind.network, message: error.message);
-    }
-    return switch (error.code) {
-      'unauthenticated' => AuthFailure(
-        AuthFailureKind.invalidCredentials,
-        message: error.message,
-      ),
+  AuthFailure _toFailure(ConnectException error) => _classify(
+    error,
+    unauthenticated: AuthFailureKind.invalidCredentials,
+    other: (error) => switch (error.code) {
       // Only the reason tells a suspension apart. A refusal without one, as
       // the previous release's API sends for both, is read as the
       // unconfirmed address it was until then.
       'failed_precondition'
           when error.reasons.contains(accountSuspendedReason) =>
-        AuthFailure(AuthFailureKind.accountSuspended, message: error.message),
-      'failed_precondition' => AuthFailure(
-        AuthFailureKind.emailNotVerified,
-        message: error.message,
-      ),
-      'resource_exhausted' => AuthFailure(
-        AuthFailureKind.rateLimited,
-        message: error.message,
-      ),
-      _ => AuthFailure(AuthFailureKind.unexpected, message: error.message),
-    };
-  }
+        AuthFailureKind.accountSuspended,
+      'failed_precondition' => AuthFailureKind.emailNotVerified,
+      _ => null,
+    },
+  );
+
+  /// The failure [error] is to a call that means [unauthenticated] by that
+  /// code: the credentials it presented, or the session it was sent with.
+  AuthFailure _classify(
+    ConnectException error, {
+    required AuthFailureKind unauthenticated,
+    required AuthFailureKind? Function(ConnectException error) other,
+  }) => connectFailure(
+    error,
+    AuthFailure.new,
+    network: AuthFailureKind.network,
+    rateLimited: AuthFailureKind.rateLimited,
+    sessionExpired: unauthenticated,
+    unexpected: AuthFailureKind.unexpected,
+    other: other,
+  );
 
   /// [message] where the answer carried it, as [present] tells. An answer
   /// without it is one this build cannot use.

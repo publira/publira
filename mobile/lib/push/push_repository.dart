@@ -1,3 +1,6 @@
+/// @docImport 'package:publira/api/connect_exception.dart';
+library;
+
 import 'package:flutter/foundation.dart';
 
 /// Which store the registered device belongs to, as
@@ -62,6 +65,10 @@ class PushToken {
 ///
 /// Both calls need the reader's session: a session that ends unregisters with
 /// its own token, handed over as it is dropped.
+///
+/// Both throw the [ConnectException] of the call rather than a failure type of
+/// their own, because no caller tells one refusal from another: what failed is
+/// that the registration did not change.
 abstract class PushRepository {
   /// Records [token] against the signed-in reader with `RegisterPushDevice`,
   /// together with what kind of value it is.

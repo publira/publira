@@ -12,6 +12,7 @@ import 'package:publira/config.dart';
 import 'package:publira/models/episode_comment.dart';
 
 import 'support/connect_fixture_server.dart';
+import 'support/rate_limit.dart';
 
 void main() {
   const episodeId = ConnectFixtureServer.seedEpisodeId;
@@ -371,6 +372,23 @@ void main() {
           'kind',
           CommentFailureKind.network,
         ),
+      ),
+    );
+  });
+
+  test('a rate limit carries the wait the API named', () async {
+    final client = rateLimitedClient();
+    final limited = HttpCommentRepository(
+      client: client,
+      config: AppConfig(baseUrl: server.baseUrl, tenantHost: 'localhost'),
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+
+    await expectLater(
+      limited.commentMode(),
+      failsRateLimited<CommentFailure>(
+        CommentFailureKind.rateLimited,
+        (failure) => failure.kind,
       ),
     );
   });

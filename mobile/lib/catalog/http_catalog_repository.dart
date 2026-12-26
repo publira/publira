@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:publira/api/client_surface.dart';
 import 'package:publira/api/connect_client.dart';
 import 'package:publira/api/connect_exception.dart';
+import 'package:publira/api/connect_failure.dart';
 import 'package:publira/api/gen/publira/types/v1/types.pb.dart' as pb;
 import 'package:publira/api/gen/publira/v1/catalog.pb.dart' as pb;
 import 'package:publira/api/tenant_resolver.dart';
@@ -10,6 +11,7 @@ import 'package:publira/api/unknown_enum.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/config.dart';
+import 'package:publira/links/browser_url.dart';
 import 'package:publira/models/campaign_banner.dart';
 import 'package:publira/models/episode_detail.dart';
 import 'package:publira/models/published_creator.dart';
@@ -1223,28 +1225,22 @@ class HttpCatalogRepository implements CatalogRepository {
     return List<RecentSeriesItem>.unmodifiable(items);
   }
 
-  CatalogFailure _toFailure(ConnectException error) {
-    if (error.isUnavailable) {
-      return CatalogFailure(CatalogFailureKind.network, message: error.message);
-    }
-    if (error.code == 'resource_exhausted') {
-      return CatalogFailure(
-        CatalogFailureKind.rateLimited,
-        message: error.message,
-        retryAfter: error.retryAfter,
-      );
-    }
-    return CatalogFailure(
-      error.code == 'unauthenticated'
-          ? CatalogFailureKind.sessionExpired
-          : CatalogFailureKind.unexpected,
-      message: error.message,
+  CatalogFailure _toFailure(ConnectException error) => connectFailure(
+    error,
+    (kind, {message = '', retryAfter}) => CatalogFailure(
+      kind,
+      message: message,
       // A suspension is lifted with the tenant, and the same request is
       // accepted once it is.
       refused: _refusalCodes.contains(error.code) && !error.isTenantSuspended,
       reasons: error.reasons,
-    );
-  }
+      retryAfter: retryAfter,
+    ),
+    network: CatalogFailureKind.network,
+    rateLimited: CatalogFailureKind.rateLimited,
+    sessionExpired: CatalogFailureKind.sessionExpired,
+    unexpected: CatalogFailureKind.unexpected,
+  );
 
   /// Connect codes that answer the request itself rather than the server's
   /// state, so the same request is answered the same way every time.
@@ -1332,11 +1328,8 @@ class HttpCatalogRepository implements CatalogRepository {
   /// https URL is left out rather than failing the series it came with.
   static BookstoreLink? _parseBookstoreLink(pb.BookstoreLink link) {
     final label = link.label.trim();
-    final url = Uri.tryParse(link.url.trim());
-    if (label.isEmpty ||
-        url == null ||
-        !url.isScheme('https') ||
-        url.host.isEmpty) {
+    final url = browserUrlOf(link.url);
+    if (label.isEmpty || url == null) {
       return null;
     }
     return BookstoreLink(label: label, url: url);

@@ -252,7 +252,6 @@ class _PurchasesScreenState extends State<PurchasesScreen> {
       PurchaseFailureKind.promotionCodeAlreadyRedeemed ||
       PurchaseFailureKind.promotionCodeNotApplicable ||
       PurchaseFailureKind.promotionCodeNotInApp ||
-      PurchaseFailureKind.promotionCodeRateLimited ||
       PurchaseFailureKind.serverFault ||
       PurchaseFailureKind.unexpected => messages.purchasesFailed,
     };

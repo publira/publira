@@ -149,6 +149,25 @@ void main() {
     });
   });
 
+  test('a session the API refuses is sessionExpired', () async {
+    final client = refusingClient('unauthenticated', HttpStatus.unauthorized);
+    final refused = HttpPageRepository(
+      client: client,
+      tenants: TenantResolver(client: client, tenantHost: 'localhost'),
+    );
+
+    await expectLater(
+      refused.get('/legal/terms', locale: 'en'),
+      throwsA(
+        isA<PageFailure>().having(
+          (failure) => failure.kind,
+          'kind',
+          PageFailureKind.sessionExpired,
+        ),
+      ),
+    );
+  });
+
   test('a rate limit carries the wait the API named', () async {
     final client = rateLimitedClient();
     final limited = HttpPageRepository(

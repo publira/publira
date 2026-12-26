@@ -1,3 +1,5 @@
+import 'package:publira/api/retry_after.dart';
+
 /// Why a wait-for-free call did not go through.
 enum WaitFreeFailureKind {
   /// DNS, refused connection, timeout, or Connect `unavailable`.
@@ -30,7 +32,7 @@ enum WaitFreeFailureKind {
   gone,
 
   /// The reader asked more often than the platform allows.
-  tooManyRequests,
+  rateLimited,
 
   /// Anything else.
   unexpected,
@@ -38,11 +40,16 @@ enum WaitFreeFailureKind {
 
 /// A failed wait-for-free call. [kind] is what the UI switches on; [message]
 /// is diagnostic only and must not be shown as user-facing copy.
-class WaitFreeFailure implements Exception {
-  const WaitFreeFailure(this.kind, {this.message = ''});
+class WaitFreeFailure implements RetryAfterFailure {
+  const WaitFreeFailure(this.kind, {this.message = '', this.retryAfter});
 
   final WaitFreeFailureKind kind;
   final String message;
+
+  /// How long a [WaitFreeFailureKind.rateLimited] refusal asked the app to wait
+  /// before asking again, or `null` when it named no wait.
+  @override
+  final Duration? retryAfter;
 
   @override
   String toString() => 'WaitFreeFailure($kind, $message)';
