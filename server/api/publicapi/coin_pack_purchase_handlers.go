@@ -4,13 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/url"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/internal/coinledger"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/paymentprovider"
@@ -20,7 +18,6 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/storeproduct"
 	"github.com/publira/publira/server/internal/tenantorigin"
-	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
 
 // coinsPath is the storefront page a checkout of a pack returns the reader to
@@ -28,15 +25,6 @@ import (
 const coinsPath = "/my/coins"
 
 var errCoinPacksNotSelling = errors.New("the tenant is not selling coin packs")
-
-// coinPackTerms is what a purchase of a pack grants: the pack's coins and
-// bonus coins and the tenant's expiry_days, as the reader was shown them when
-// the checkout or the payment sheet opened.
-type coinPackTerms struct {
-	coins      int32
-	bonusCoins int32
-	expiryDays int32
-}
 
 // requireCoinPackSale answers the tenant's coins as a reader in locale sees
 // them, or refuses a sale of a pack: while the tenant does not offer coins, as
@@ -257,40 +245,4 @@ func (s *apiServer) startStoreCoinPackPurchase(ctx context.Context, tenantID, us
 		IntentId:  intent.ID.String(),
 		ProductId: intent.ProductID,
 	}), nil
-}
-
-// recordCoinPackSale writes down what a purchase of a pack just recorded
-// bought and grants its coins, in the transaction that recorded it: the pack
-// as the reader was shown it, the pack's first sale, which fixes its terms
-// from then on, and the grant, which expires terms.expiryDays after the
-// purchase. It owes the tenant's webhook endpoints the coin_pack.purchased of
-// the purchase too, which carries the coins it records.
-func recordCoinPackSale(ctx context.Context, queries *dbmodels.Queries, purchase dbmodels.Purchase, terms coinPackTerms) error {
-	if err := queries.CreateCoinPackPurchase(ctx, dbmodels.CreateCoinPackPurchaseParams{
-		TenantID:   purchase.TenantID,
-		PurchaseID: purchase.ID,
-		Coins:      terms.coins,
-		BonusCoins: terms.bonusCoins,
-	}); err != nil {
-		return fmt.Errorf("record the pack a purchase bought: %w", err)
-	}
-	if err := queries.MarkCoinPackSold(ctx, dbmodels.MarkCoinPackSoldParams{
-		TenantID: purchase.TenantID,
-		ID:       purchase.CoinPackID.UUID,
-	}); err != nil {
-		return fmt.Errorf("record the first sale of a coin pack: %w", err)
-	}
-	if _, err := coinledger.GrantPack(ctx, queries, coinledger.Grant{
-		TenantID:   purchase.TenantID,
-		UserID:     purchase.UserID.UUID,
-		PurchaseID: purchase.ID,
-		Coins:      terms.coins + terms.bonusCoins,
-		ExpiresAt:  coinledger.ExpiresAt(purchase.PurchasedAt, terms.expiryDays),
-	}); err != nil {
-		return fmt.Errorf("grant the coins of a pack purchase: %w", err)
-	}
-	if err := tenantwebhooks.QueueCoinPackPurchased(ctx, queries, purchase.TenantID, purchase.ID); err != nil {
-		return fmt.Errorf("queue the webhook events of a pack purchase: %w", err)
-	}
-	return nil
 }

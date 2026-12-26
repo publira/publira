@@ -16,7 +16,6 @@ import (
 
 	"github.com/riverqueue/river"
 
-	"github.com/publira/publira/server/api/publicapi"
 	"github.com/publira/publira/server/internal/appstore"
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
@@ -30,6 +29,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/platformsearch"
 	"github.com/publira/publira/server/internal/platformstorage"
 	"github.com/publira/publira/server/internal/publicaddr"
@@ -604,15 +604,15 @@ func workerConfig(
 	handlers.Register(outbox.EventTypeSubscriptionCancel, outbox.NewSubscriptionCancelHandler(subscriptionCancelHandlers))
 	// A refund's follow-up reads the provider through the same settings a
 	// subscription's cancellation does.
-	paymentFollow := publicapi.PaymentFollowConfig{
+	paymentFollow := paymentrecord.FollowConfig{
 		DB:        subscriptionCancelHandlers.DB,
 		Encryptor: subscriptionCancelHandlers.Encryptor,
 		Providers: subscriptionCancelHandlers.Providers,
 		Logger:    logger,
 	}
-	handlers.Register(outbox.EventTypePaymentRefundFollow, publicapi.NewPaymentRefundFollowHandler(paymentFollow))
+	handlers.Register(outbox.EventTypePaymentRefundFollow, paymentrecord.NewPaymentRefundFollowHandler(paymentFollow))
 	// So does reading back the payment of a checkout.
-	checkoutFollow := publicapi.NewPaymentCheckoutFollowHandler(paymentFollow)
+	checkoutFollow := paymentrecord.NewPaymentCheckoutFollowHandler(paymentFollow)
 	handlers.Register(outbox.EventTypePaymentCheckoutFollow, checkoutFollow)
 	handlers.Register(outbox.EventTypePromotionCodeCheckoutFollow, checkoutFollow)
 	// A webhook goes to a server the tenant runs, which may be down for longer

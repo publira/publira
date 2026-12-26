@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -631,10 +632,10 @@ func createStorePurchase(ctx context.Context, txq *dbmodels.Queries, intent dbmo
 		if err != nil {
 			return dbmodels.Purchase{}, err
 		}
-		return purchase, recordCoinPackSale(ctx, txq, purchase, coinPackTerms{
-			coins:      intent.Coins.Int32,
-			bonusCoins: intent.BonusCoins.Int32,
-			expiryDays: intent.CoinExpiryDays.Int32,
+		return purchase, paymentrecord.RecordCoinPackSale(ctx, txq, purchase, paymentrecord.CoinPackTerms{
+			Coins:      intent.Coins.Int32,
+			BonusCoins: intent.BonusCoins.Int32,
+			ExpiryDays: intent.CoinExpiryDays.Int32,
 		})
 	}
 	// A tip's intent has no reading period, so its purchase never expires.
@@ -719,7 +720,7 @@ func (s *apiServer) recordStorePurchase(ctx context.Context, tenantID, userID uu
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to record a store purchase", err, "tenant_id", tenantID.String(), "store", transaction.store)
 	}
-	if err := recordPromotionCodeRedemption(ctx, txq, purchase); err != nil {
+	if err := paymentrecord.RecordPromotionCodeRedemption(ctx, txq, purchase); err != nil {
 		return nil, s.internalDBError(ctx, "failed to record a promotion code redemption", err, "tenant_id", tenantID.String(), "purchase_id", purchase.ID.String())
 	}
 	if err := tenantwebhooks.QueuePurchaseCompleted(ctx, txq, tenantID, purchase.ID); err != nil {

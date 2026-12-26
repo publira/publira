@@ -111,7 +111,7 @@ func (s *apiServer) GetBrowserCheckout(
 	if row.Closed || row.Request == nil {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, "the checkout can no longer be paid")
 	}
-	purchase, err := s.decodeStoredPurchase(ctx, row.Purchase, keyvals...)
+	purchase, err := s.payments(ctx).DecodeStoredPurchase(ctx, row.Purchase, keyvals...)
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +193,7 @@ func (s *apiServer) CompleteBrowserCheckout(
 	if _, err := s.browserCheckoutProvider(providerID); err != nil {
 		return nil, err
 	}
-	purchase, found, err := s.storedCheckoutPurchase(ctx, tenant.ID, providerID, checkoutID, "")
+	purchase, found, err := s.payments(ctx).StoredCheckoutPurchase(ctx, tenant.ID, providerID, checkoutID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -293,7 +293,7 @@ func (s *apiServer) completeBrowserCheckout(
 			s.logger.WarnContext(ctx, "a second payment names a checkout another payment completed", append(keyvals, "completed_by", held.PaymentID.String)...)
 			return paymentprovider.PurchaseCompleted{}, connect.NewError(connect.CodeInvalidArgument, "the checkout is paid already")
 		}
-		purchase, err := s.decodeStoredPurchase(ctx, held.Purchase, keyvals...)
+		purchase, err := s.payments(ctx).DecodeStoredPurchase(ctx, held.Purchase, keyvals...)
 		if err != nil {
 			return paymentprovider.PurchaseCompleted{}, err
 		}
@@ -336,21 +336,5 @@ func (s *apiServer) completeBrowserCheckout(
 		return err
 	}
 	completed.ID = eventID
-	return s.recordCompletedCheckout(ctx, tenantID, provider, credentials, completed)
-}
-
-// decodeStoredPurchase reads the purchase payment_checkouts.purchase holds,
-// by the rules a provider reads the one it carried by, or answers the error
-// the RPC answers, logged with keyvals.
-func (s *apiServer) decodeStoredPurchase(ctx context.Context, encoded json.RawMessage, keyvals ...any) (paymentprovider.Purchase, error) {
-	var purchase paymentprovider.Purchase
-	if err := json.Unmarshal(encoded, &purchase); err != nil {
-		return paymentprovider.Purchase{}, s.internalError(ctx, "failed to decode the purchase of a checkout", err, keyvals...)
-	}
-	kind, err := paymentprovider.ParseKind(string(purchase.Kind), int64(purchase.ReadingPeriodHours))
-	if err != nil {
-		return paymentprovider.Purchase{}, s.internalError(ctx, "the purchase of a checkout names no kind it can be", err, keyvals...)
-	}
-	purchase.Kind = kind
-	return purchase, nil
+	return s.payments(ctx).RecordCompletedCheckout(ctx, tenantID, provider, credentials, completed)
 }

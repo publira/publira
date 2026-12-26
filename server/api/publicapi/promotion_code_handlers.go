@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/promotioncode"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -425,14 +426,14 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 		VolumeID:        uuid.NullUUID{UUID: sale.volumeID, Valid: sale.volumeID != uuid.Nil},
 		ListPrice:       applied.listPrice,
 		PromotionCodeID: applied.id,
-		ExpiresAt:       readingPeriodExpiry(sale.readingPeriodHours, time.Now().UTC()),
+		ExpiresAt:       paymentrecord.ReadingPeriodExpiry(sale.readingPeriodHours, time.Now().UTC()),
 		Currency:        sale.currency,
 		Kind:            string(sale.kind),
 	})
 	if err != nil {
 		return dbmodels.Purchase{}, s.internalDBError(ctx, "failed to record a purchase a promotion code granted", err, "tenant_id", tenantID.String())
 	}
-	if err := recordPromotionCodeRedemption(ctx, txq, purchase); err != nil {
+	if err := paymentrecord.RecordPromotionCodeRedemption(ctx, txq, purchase); err != nil {
 		return dbmodels.Purchase{}, s.internalDBError(ctx, "failed to record a promotion code redemption", err, "tenant_id", tenantID.String(), "purchase_id", purchase.ID.String())
 	}
 	// What each episode of a volume accounts for is written down as for a
@@ -456,7 +457,7 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 			return dbmodels.Purchase{}, s.internalDBError(ctx, "failed to project a purchase a promotion code granted", err, "tenant_id", tenantID.String(), "purchase_id", purchase.ID.String())
 		}
 	}
-	if err := enqueuePurchaseReceipt(ctx, txq, tenantID, purchase.ID); err != nil {
+	if err := paymentrecord.QueuePurchaseEvents(ctx, txq, tenantID, purchase.ID); err != nil {
 		return dbmodels.Purchase{}, s.internalDBError(ctx, "failed to queue the receipt of a purchase a promotion code granted", err, "tenant_id", tenantID.String(), "purchase_id", purchase.ID.String())
 	}
 	if err := tx.Commit(); err != nil {
@@ -470,56 +471,9 @@ func (s *apiServer) grantPurchaseWithPromotionCode(ctx context.Context, tenantID
 	return purchase, nil
 }
 
-// recordPromotionCodeRedemption records that purchase redeemed the tenant's
-// promotion code it names, and lets go of the code's hold of the sale, which
-// the redemption counts in its place. It does nothing for a purchase that
-// names no code. A purchase redeems once, so writing it again writes nothing.
-func recordPromotionCodeRedemption(ctx context.Context, q *dbmodels.Queries, purchase dbmodels.Purchase) error {
-	if !purchase.PromotionCodeID.Valid {
-		return nil
-	}
-	redemptionID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate promotion code redemption id: %w", err)
-	}
-	if err := q.CreatePromotionCodeRedemption(ctx, dbmodels.CreatePromotionCodeRedemptionParams{
-		ID:              redemptionID,
-		TenantID:        purchase.TenantID,
-		PromotionCodeID: purchase.PromotionCodeID.UUID,
-		UserID:          purchase.UserID,
-		PurchaseID:      purchase.ID,
-	}); err != nil {
-		return err
-	}
-	if !purchase.UserID.Valid {
-		return nil
-	}
-	return q.ReleasePromotionCodeHold(ctx, dbmodels.ReleasePromotionCodeHoldParams{
-		TenantID:        purchase.TenantID,
-		UserID:          purchase.UserID.UUID,
-		PromotionCodeID: purchase.PromotionCodeID.UUID,
-		EpisodeID:       purchase.EpisodeID,
-		VolumeID:        purchase.VolumeID,
-		Kind:            purchase.Kind,
-	})
-}
-
-func promotionCodeCheckoutHold(checkoutID string, purchase paymentprovider.Purchase, closed bool) dbmodels.RecordPromotionCodeCheckoutHoldParams {
-	return dbmodels.RecordPromotionCodeCheckoutHoldParams{
-		TenantID:        purchase.TenantID,
-		CheckoutID:      checkoutID,
-		UserID:          purchase.ReaderID,
-		PromotionCodeID: purchase.PromotionCodeID,
-		EpisodeID:       uuid.NullUUID{UUID: purchase.EpisodeID, Valid: purchase.EpisodeID != uuid.Nil},
-		VolumeID:        uuid.NullUUID{UUID: purchase.VolumeID, Valid: purchase.VolumeID != uuid.Nil},
-		Kind:            string(purchase.Kind),
-		Closed:          closed,
-	}
-}
-
 // Replace the provisional hold atomically so another sale cannot see a gap.
 func (s *apiServer) bindPromotionCodeCheckout(ctx context.Context, checkoutID string, purchase paymentprovider.Purchase, attemptID uuid.UUID) error {
-	hold := promotionCodeCheckoutHold(checkoutID, purchase, false)
+	hold := paymentrecord.PromotionCodeCheckoutHold(checkoutID, purchase, false)
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
 		return err

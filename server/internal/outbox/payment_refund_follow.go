@@ -15,7 +15,7 @@ import (
 // EventTypePaymentRefundFollow reads back what became of a refund the server
 // asked a payment provider for, when the provider is a
 // paymentprovider.RefundFollower and so sends no notification of it. The
-// handler is publicapi's, which records what the provider reports as the
+// handler is paymentrecord's, which records what the provider reports as the
 // provider's notification would have.
 const EventTypePaymentRefundFollow = "payment_refund_follow"
 

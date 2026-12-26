@@ -38,6 +38,14 @@ func PurchaseReceiptIdempotencyKey(purchaseID uuid.UUID) string {
 	return EventTypePurchaseReceipt + ":" + purchaseID.String()
 }
 
+// QueuePurchaseReceipt queues the receipt of the purchase purchaseID names.
+func QueuePurchaseReceipt(ctx context.Context, queries dbmodels.Querier, tenantID, purchaseID uuid.UUID) error {
+	return insertTenantEvent(ctx, queries, tenantID, EventTypePurchaseReceipt, PurchaseReceiptPayload{
+		TenantID:   tenantID.String(),
+		PurchaseID: purchaseID.String(),
+	}, PurchaseReceiptIdempotencyKey(purchaseID))
+}
+
 // libraryPath is the storefront page that lists what the reader has bought.
 const libraryPath = "/my/library"
 

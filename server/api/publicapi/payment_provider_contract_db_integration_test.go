@@ -22,6 +22,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/paymentprovidertest/readbacktest"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/paymentprovider/providers/providerstest"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	publirav1connect "github.com/publira/publira/server/internal/proto/gen/publira/v1/publirav1connect"
@@ -335,7 +336,7 @@ func (c *contractTenant) FollowCheckout(t *testing.T, checkoutID string) bool {
 	if err != nil {
 		t.Fatalf("read the reading back of the checkout: %v", err)
 	}
-	err = NewPaymentCheckoutFollowHandler(PaymentFollowConfig{
+	err = paymentrecord.NewPaymentCheckoutFollowHandler(paymentrecord.FollowConfig{
 		DB:        c.harness.outboxDB,
 		Encryptor: c.harness.encryptor,
 		Providers: c.harness.registry,
