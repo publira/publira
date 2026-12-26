@@ -9,9 +9,9 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import type { NotificationItem } from "#lib/notification";
 
 import { notificationsListHref } from "../_lib/search-params";
-import type { NotificationItem } from "../notification-types";
 import {
   MarkAllNotificationsAsReadButton,
   MarkNotificationAsReadButton,

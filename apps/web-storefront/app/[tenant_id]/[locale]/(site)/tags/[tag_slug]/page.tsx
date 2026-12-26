@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
+import { z } from "zod";
 
 import { JsonLd } from "#components/json-ld";
 import * as ListPagination from "#components/list-pagination";
@@ -26,6 +27,7 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { openGraphCardImage, openGraphMetadata } from "#lib/open-graph";
 import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
+import { tagSlugSchema } from "#lib/tag-slug";
 import { getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantLocaleAlternates } from "#lib/tenant-locale-path";
@@ -34,7 +36,6 @@ import {
   isNarrowedTagSeries,
   parseTagDetailSearchParams,
   tagDetailHref,
-  tagDetailParamsSchema,
   tagDetailPath,
 } from "./_lib/search-params";
 import type { TagDetailSearchParams } from "./_lib/search-params";
@@ -42,6 +43,8 @@ import type { TagDetailSearchParams } from "./_lib/search-params";
 const TAG_SERIES_PAGE_SIZE = 24;
 
 type TagDetailPageProps = PageProps<"/[tenant_id]/[locale]/tags/[tag_slug]">;
+
+const tagDetailParamsSchema = z.object({ tag_slug: tagSlugSchema });
 
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id", "tag_slug");
