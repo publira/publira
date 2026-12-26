@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
+	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
@@ -112,21 +113,6 @@ func (s *adminServer) writeTenantMemberChange(ctx context.Context, queries audit
 	})
 }
 
-func decodeTimeUUIDToken(token string) (pagination.Cursor, pagination.TimeUUIDKeys, error) {
-	cursor, err := pagination.Decode(token)
-	if err != nil {
-		return pagination.Cursor{}, pagination.TimeUUIDKeys{}, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return pagination.Cursor{}, pagination.TimeUUIDKeys{}, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
-	}
-	return cursor, keys, nil
-}
-
 func (s *adminServer) ListTenantMembers(
 	ctx context.Context,
 	req *publiraadminv1.ListTenantMembersRequest,
@@ -139,7 +125,7 @@ func (s *adminServer) ListTenantMembers(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultTenantMemberListLimit, maxTenantMemberListLimit)
-	cursor, keys, err := decodeTimeUUIDToken(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
 		return nil, err
 	}
@@ -159,21 +145,9 @@ func (s *adminServer) ListTenantMembers(
 	for i, row := range rows {
 		res.Members[i] = tenantMemberToProto(row)
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].UserID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.UserID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row tenantmembers.Member) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.UserID
+	})
 	return res, nil
 }
 
@@ -317,7 +291,7 @@ func (s *adminServer) ListTenantAdminInvitations(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultTenantMemberListLimit, maxTenantMemberListLimit)
-	cursor, keys, err := decodeTimeUUIDToken(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
 		return nil, err
 	}
@@ -338,21 +312,9 @@ func (s *adminServer) ListTenantAdminInvitations(
 	for i, row := range rows {
 		res.Invitations[i] = tenantAdminInvitationToProto(row, now)
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.TenantAdminInvitation) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 	return res, nil
 }
 

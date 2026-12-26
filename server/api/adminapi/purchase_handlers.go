@@ -261,10 +261,6 @@ func (s *adminServer) ListPurchases(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultPurchaseListLimit, maxPurchaseListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	purchasedFrom, err := parseTimeFilter("purchased_from", req.PurchasedFrom)
 	if err != nil {
 		return nil, err
@@ -292,12 +288,9 @@ func (s *adminServer) ListPurchases(
 		Time("purchased_to", purchasedTo.Time, purchasedTo.Valid).
 		Value("series_id", nonNilID(seriesID)).
 		Value("episode_id", nonNilID(episodeID))
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	// The list query is scoped to the tenant, so a primary key naming another
@@ -343,17 +336,10 @@ func (s *adminServer) ListReaderPurchases(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultPurchaseListLimit, maxPurchaseListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	listKey := pagination.NewListKey("reader_purchased_at_desc").Value("reader_id", readerID.String())
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := s.tenantReaderByID(ctx, tenant.ID, readerID); err != nil {
 		return nil, err
@@ -420,24 +406,9 @@ func (s *adminServer) listPurchasePage(
 	}
 
 	res := purchaseListPage{purchases: purchases}
-	switch {
-	case len(page) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.previousToken = listKey.EncodeTimeUUID(pagination.Backward, page[0].purchasedAt, page[0].id)
-		}
-		if hasNext {
-			last := page[len(page)-1]
-			res.nextToken = listKey.EncodeTimeUUID(pagination.Forward, last.purchasedAt, last.id)
-		}
-	// An empty page means the boundary row went away after the token was
-	// issued. Hand back a token to where the client came from, once: a recovery
-	// token that comes back empty leaves both tokens empty.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.previousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.nextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.previousToken, res.nextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, page, hasMore, func(row purchasePageKey) (time.Time, uuid.UUID) {
+		return row.purchasedAt, row.id
+	})
 	return res, nil
 }
 

@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"math"
 	"regexp"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -471,16 +471,9 @@ func (s *adminServer) ListPages(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultPageListLimit, maxPageListLimit)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	rows, err := s.pagePage(ctx, tenant, keys, cursor.Direction, limit+1)
@@ -496,21 +489,9 @@ func (s *adminServer) ListPages(
 	res := &publiraadminv1.ListPagesResponse{
 		Pages: pages,
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].Page.CreatedAt, rows[0].Page.ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.Page.CreatedAt, last.Page.ID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row pageRow) (time.Time, uuid.UUID) {
+		return row.Page.CreatedAt, row.Page.ID
+	})
 
 	return res, nil
 }
@@ -716,19 +697,9 @@ func (s *adminServer) ListVersions(
 
 	listKey := pageVersionListKey(translationID)
 	limit := pagination.NormalizeLimit(req.Limit, defaultPageListLimit, maxPageListLimit)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeInt32CountUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.CountUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeCountUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
-		if keys.Count < 1 || keys.Count > math.MaxInt32 {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -743,23 +714,9 @@ func (s *adminServer) ListVersions(
 		versions = append(versions, pageVersionFromModel(v))
 	}
 	res := &publiraadminv1.ListVersionsResponse{Versions: versions}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeCountUUID(pagination.Backward, int64(rows[0].VersionNumber), rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeCountUUID(pagination.Forward, int64(last.VersionNumber), last.ID)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.CountUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row dbmodels.PageVersion) (int64, uuid.UUID) {
+		return int64(row.VersionNumber), row.ID
+	})
 	return res, nil
 }
 

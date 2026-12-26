@@ -217,7 +217,7 @@ func (s *adminServer) ListPromotionCodes(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultPromotionCodePageSize, maxPromotionCodePageSize)
-	cursor, keys, err := decodeTimeUUIDToken(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
 		return nil, err
 	}
@@ -263,21 +263,9 @@ func (s *adminServer) ListPromotionCodes(
 	}
 
 	res := &publiraadminv1.ListPromotionCodesResponse{PromotionCodes: codes}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].createdAt, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive && keys.Valid:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive && keys.Valid:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row key) (time.Time, uuid.UUID) {
+		return row.createdAt, row.id
+	})
 	return res, nil
 }
 
@@ -596,7 +584,7 @@ func (s *adminServer) ListPromotionCodeRedemptions(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultPromotionCodePageSize, maxPromotionCodePageSize)
-	cursor, keys, err := decodeTimeUUIDToken(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
 		return nil, err
 	}
@@ -654,20 +642,8 @@ func (s *adminServer) ListPromotionCodeRedemptions(
 	}
 
 	res := &publiraadminv1.ListPromotionCodeRedemptionsResponse{Redemptions: redemptions}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].RedeemedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.RedeemedAt, last.ID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive && keys.Valid:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive && keys.Valid:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.ListPromotionCodeRedemptionsDescRow) (time.Time, uuid.UUID) {
+		return row.RedeemedAt, row.ID
+	})
 	return res, nil
 }

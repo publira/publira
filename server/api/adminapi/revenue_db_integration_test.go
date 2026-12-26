@@ -259,22 +259,29 @@ func TestDBAdminRevenueByEpisodePagesAndBindsItsTokens(t *testing.T) {
 		{"RVPEPISODE2", revenueFigures{1, 225, 37, 188}},
 	})
 
-	for name, req := range map[string]*publiraadminv1.GetRevenueStatsRequest{
-		"another period": {
+	anotherFilter := "invalid_argument: token was issued for another filter"
+	for name, refusal := range map[string]struct {
+		req  *publiraadminv1.GetRevenueStatsRequest
+		want string
+	}{
+		"another period": {want: anotherFilter, req: &publiraadminv1.GetRevenueStatsRequest{
 			StartDate: "2026-01-11", EndDate: "2026-01-13",
 			GroupBy: publiraadminv1.RevenueGroupBy_REVENUE_GROUP_BY_EPISODE, Token: first.NextToken,
-		},
-		"another grouping": {
+		}},
+		"another grouping": {want: anotherFilter, req: &publiraadminv1.GetRevenueStatsRequest{
 			StartDate: "2026-01-10", EndDate: "2026-01-13",
 			GroupBy: publiraadminv1.RevenueGroupBy_REVENUE_GROUP_BY_SERIES, Token: first.NextToken,
-		},
-		"no grouping": {StartDate: "2026-01-10", EndDate: "2026-01-13"},
+		}},
+		"no grouping": {req: &publiraadminv1.GetRevenueStatsRequest{StartDate: "2026-01-10", EndDate: "2026-01-13"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			req.Tenant = f.admin.tenantContext()
-			_, err := env.engagementClient().GetRevenueStats(testutil.WithBearer(context.Background(), f.admin.token()), req)
+			refusal.req.Tenant = f.admin.tenantContext()
+			_, err := env.engagementClient().GetRevenueStats(testutil.WithBearer(context.Background(), f.admin.token()), refusal.req)
 			if connectErr := new(connect.Error); !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeInvalidArgument {
 				t.Fatalf("GetRevenueStats error = %v, want invalid_argument", err)
+			}
+			if refusal.want != "" && err.Error() != refusal.want {
+				t.Fatalf("GetRevenueStats error = %v, want %q", err, refusal.want)
 			}
 		})
 	}

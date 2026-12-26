@@ -247,15 +247,9 @@ func (s *adminServer) ListPaymentReconciliations(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultPaymentReconciliationPageSize, maxPaymentReconciliationPageSize)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		if keys, err = pagination.DecodeTimeUUID(cursor); err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	queries := s.queriesFor(ctx)
@@ -286,23 +280,9 @@ func (s *adminServer) ListPaymentReconciliations(
 	for _, row := range rows {
 		res.Reconciliations = append(res.Reconciliations, paymentReconciliationToProto(row))
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].StartedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.StartedAt, last.ID)
-		}
-	// An empty page means the boundary row was replaced after the token was
-	// issued: recover once, toward where the client came from.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.PaymentReconciliation) (time.Time, uuid.UUID) {
+		return row.StartedAt, row.ID
+	})
 	return res, nil
 }
 
@@ -352,15 +332,9 @@ func (s *adminServer) ListPaymentReconciliationFindings(
 		Value("mode", mode)
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultPaymentReconciliationPageSize, maxPaymentReconciliationPageSize)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		if keys, err = listKey.DecodeTimeUUID(cursor); err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	var rows []dbmodels.PaymentReconciliationFinding
@@ -396,21 +370,9 @@ func (s *adminServer) ListPaymentReconciliationFindings(
 	for _, row := range rows {
 		res.Findings = append(res.Findings, paymentReconciliationFindingToProto(row))
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].OccurredAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.OccurredAt, last.ID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row dbmodels.PaymentReconciliationFinding) (time.Time, uuid.UUID) {
+		return row.OccurredAt, row.ID
+	})
 	return res, nil
 }
 

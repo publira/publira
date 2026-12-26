@@ -512,10 +512,6 @@ func (s *adminServer) ListComments(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultCommentListLimit, maxCommentListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	seriesID, err := listFilterID(req.SeriesId, "series_id")
 	if err != nil {
 		return nil, err
@@ -533,12 +529,9 @@ func (s *adminServer) ListComments(
 		Value("series_id", nonNilID(seriesID)).
 		Value("episode_id", nonNilID(episodeID)).
 		Value("author_id", nonNilID(authorID))
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	// A filter naming nothing this tenant has is an empty list rather than an
@@ -579,23 +572,9 @@ func (s *adminServer) ListComments(
 	}
 
 	res := &publiraadminv1.ListCommentsResponse{Comments: comments}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row moderationCommentRow) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 
 	return res, nil
 }
@@ -957,17 +936,10 @@ func (s *adminServer) ListCommentReports(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultCommentListLimit, maxCommentListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	listKey := pagination.NewListKey("created_at_desc").Value("status", status.String)
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -995,24 +967,9 @@ func (s *adminServer) ListCommentReports(
 	}
 
 	res := &publiraadminv1.ListCommentReportsResponse{Reports: reports}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].ReportCreatedAt, rows[0].ReportID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.ReportCreatedAt, last.ReportID)
-		}
-	// An empty page means the boundary row was removed after the token was
-	// issued — purging a comment takes its reports with it. Hand back a token
-	// to where the client came from, and only once.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row commentReportRow) (time.Time, uuid.UUID) {
+		return row.ReportCreatedAt, row.ReportID
+	})
 
 	return res, nil
 }

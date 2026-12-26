@@ -258,10 +258,6 @@ func (s *adminServer) ListAccessTickets(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultAccessTicketListLimit, maxAccessTicketListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	userID, err := listFilterID(req.UserId, "user_id")
 	if err != nil {
 		return nil, err
@@ -274,12 +270,9 @@ func (s *adminServer) ListAccessTickets(
 		Flag("active_only", req.ActiveOnly).
 		Value("user_id", nonNilID(userID)).
 		Value("episode_id", nonNilID(episodeID))
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	// The list query is scoped to the tenant, so a primary key naming another
@@ -305,23 +298,9 @@ func (s *adminServer) ListAccessTickets(
 	}
 
 	res := &publiraadminv1.ListAccessTicketsResponse{Tickets: tickets}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].fields.createdAt, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.fields.createdAt, last.id)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row accessTicketPageRow) (time.Time, uuid.UUID) {
+		return row.fields.createdAt, row.id
+	})
 
 	return res, nil
 }

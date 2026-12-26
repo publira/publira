@@ -123,7 +123,7 @@ v1|<direction>|<sort key 1>|<sort key 2>|...
 - A recovery token appends `inclusive` after the sort keys. SQL uses this flag to change `<` to `<=` (or `>` to `>=` in ascending order), re-querying with the boundary row included. This key also lets the server identify a recovery token and enforce the one-recovery rule above. Any other trailing string produces `invalid_argument`.
 - A malformed token produces `invalid_argument`. Do not expose its internal structure in the error message.
 
-Go encoding and validation live in [server/internal/pagination](../server/internal/pagination). Use `Encode`, `Decode`, `NormalizeLimit`, and `Page`; do not reimplement base64 for each RPC.
+Go encoding and validation live in [server/internal/pagination](../server/internal/pagination). Use its helpers to normalize a limit, encode and decode a token, trim a page, and assemble the tokens of a response, and `rpcerrors.DecodePageToken` to answer a token that is refused; do not reimplement base64 or the recovery token for each RPC.
 
 ### Sort keys
 
@@ -156,5 +156,5 @@ No list RPC takes `offset` any longer: every one that did has its number and nam
 
 1. Add `token` and `limit` to the request, and `previous_token` and `next_token` to the response.
 2. Rewrite SQL as a keyset scan. Provide queries with a fixed `ORDER BY` for each sort order (and a reverse for previous-page direction), and index the sort-key combination.
-3. In the handler, process `pagination.NormalizeLimit`, `pagination.Decode`, fetch `limit + 1` items, then `pagination.Page`, assembling tokens from boundary rows.
+3. In the handler, process `pagination.NormalizeLimit` and `rpcerrors.DecodePageToken`, fetch `limit + 1` items, then `pagination.Page`, and assemble both tokens from the boundary rows with `pagination.TimeUUIDTokens`, `pagination.CountUUIDTokens`, or, for other sort keys, `pagination.Tokens`.
 4. Run `pnpm generate` and confirm `sqlc diff` is clean.

@@ -165,16 +165,9 @@ func (s *adminServer) ListCreatorRoles(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorRolePageSize, maxCreatorRolePageSize)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeInt32CountUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.CountUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeInt32CountUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -194,26 +187,9 @@ func (s *adminServer) ListCreatorRoles(
 	}
 
 	res := &publiraadminv1.ListCreatorRolesResponse{CreatorRoles: creatorRoles}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeCountUUID(pagination.Backward, int64(rows[0].displayPriority), rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeCountUUID(pagination.Forward, int64(last.displayPriority), last.id)
-		}
-	// An empty page means the boundary role was deleted, or moved by a
-	// reorder, after the token was issued. Hand back a token to where the
-	// client came from, and recover only once: a recovery token that also
-	// comes back empty leaves both tokens empty so the client falls back to
-	// the first page instead of bouncing between empty ones.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.CountUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row creatorRolePageRow) (int64, uuid.UUID) {
+		return int64(row.displayPriority), row.id
+	})
 
 	return res, nil
 }

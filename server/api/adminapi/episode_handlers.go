@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -65,58 +64,7 @@ func episodeRevalidateTags(tenantID string) []string {
 const (
 	defaultEpisodePageSize = int32(20)
 	maxEpisodePageSize     = int32(100)
-	episodeInclusiveKey    = "inclusive"
 )
-
-// episodeCursorKeys is a decoded ListEpisodes token, in the shape the keyset
-// queries take. Its zero value means the request carried no token.
-type episodeCursorKeys struct {
-	orderIndex sql.NullInt32
-	id         uuid.NullUUID
-	inclusive  bool
-}
-
-// The ListEpisodes cursor carries the series it lists, then the sort keys of
-// the boundary row in query order: order_index, then the id that breaks its
-// ties. A recovery token adds the inclusive marker so the boundary row itself
-// comes back once. Token rules: proto/README.md.
-func encodeEpisodeCursor(direction pagination.Direction, listKey pagination.ListKey, row episodePageRow) string {
-	return listKey.Encode(direction, strconv.FormatInt(int64(row.orderIndex), 10), row.id.String())
-}
-
-func encodeEpisodeRecoveryToken(direction pagination.Direction, listKey pagination.ListKey, keys episodeCursorKeys) string {
-	return listKey.Encode(
-		direction,
-		strconv.FormatInt(int64(keys.orderIndex.Int32), 10),
-		keys.id.UUID.String(),
-		episodeInclusiveKey,
-	)
-}
-
-func decodeEpisodeCursorKeys(cursor pagination.Cursor) (episodeCursorKeys, error) {
-	if len(cursor.Keys) != 2 && len(cursor.Keys) != 3 {
-		return episodeCursorKeys{}, pagination.ErrInvalidToken
-	}
-	inclusive := len(cursor.Keys) == 3
-	if inclusive && cursor.Keys[2] != episodeInclusiveKey {
-		return episodeCursorKeys{}, pagination.ErrInvalidToken
-	}
-
-	orderIndex, err := strconv.ParseInt(cursor.Keys[0], 10, 32)
-	if err != nil {
-		return episodeCursorKeys{}, pagination.ErrInvalidToken
-	}
-	episodeID, err := uuid.Parse(cursor.Keys[1])
-	if err != nil {
-		return episodeCursorKeys{}, pagination.ErrInvalidToken
-	}
-
-	return episodeCursorKeys{
-		orderIndex: sql.NullInt32{Int32: int32(orderIndex), Valid: true},
-		id:         uuid.NullUUID{UUID: episodeID, Valid: true},
-		inclusive:  inclusive,
-	}, nil
-}
 
 // episodePageRow is one row of an admin episode page, shared by the ascending
 // and descending keyset queries so the handler reads a single shape.
@@ -242,7 +190,7 @@ func (s *adminServer) episodePage(
 	tenantID uuid.UUID,
 	seriesID uuid.UUID,
 	reviewState sql.NullString,
-	keys episodeCursorKeys,
+	keys pagination.CountUUIDKeys,
 	direction pagination.Direction,
 	limit int32,
 ) ([]episodePageRow, error) {
@@ -252,9 +200,9 @@ func (s *adminServer) episodePage(
 			TenantID:         tenantID,
 			SeriesID:         seriesID,
 			ReviewState:      reviewState,
-			CursorID:         keys.id,
-			CursorInclusive:  keys.inclusive,
-			CursorOrderIndex: keys.orderIndex,
+			CursorID:         uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
+			CursorInclusive:  keys.Inclusive,
+			CursorOrderIndex: sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid},
 			Limit:            limit,
 		})
 		if err != nil {
@@ -267,9 +215,9 @@ func (s *adminServer) episodePage(
 		TenantID:         tenantID,
 		SeriesID:         seriesID,
 		ReviewState:      reviewState,
-		CursorID:         keys.id,
-		CursorInclusive:  keys.inclusive,
-		CursorOrderIndex: keys.orderIndex,
+		CursorID:         uuid.NullUUID{UUID: keys.ID, Valid: keys.Valid},
+		CursorInclusive:  keys.Inclusive,
+		CursorOrderIndex: sql.NullInt32{Int32: int32(keys.Count), Valid: keys.Valid},
 		Limit:            limit,
 	})
 	if err != nil {
@@ -299,23 +247,12 @@ func (s *adminServer) ListEpisodes(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultEpisodePageSize, maxEpisodePageSize)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	listKey := pagination.NewListKey("order_index_asc").
 		Value("series_id", seriesID.String()).
 		Value("review_state", reviewState)
-	var keys episodeCursorKeys
-	if !cursor.IsZero() {
-		inner, keyErr := listKey.Decode(cursor)
-		if keyErr != nil {
-			return nil, rpcerrors.NewPageTokenError(keyErr)
-		}
-		keys, err = decodeEpisodeCursorKeys(inner)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeInt32CountUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -338,22 +275,9 @@ func (s *adminServer) ListEpisodes(
 		return nil, err
 	}
 	res := &publiraadminv1.ListEpisodesResponse{Episodes: episodes}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = encodeEpisodeCursor(pagination.Backward, listKey, rows[0])
-		}
-		if hasNext {
-			res.NextToken = encodeEpisodeCursor(pagination.Forward, listKey, rows[len(rows)-1])
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		res.PreviousToken = encodeEpisodeRecoveryToken(pagination.Backward, listKey, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		res.NextToken = encodeEpisodeRecoveryToken(pagination.Forward, listKey, keys)
-	}
+	res.PreviousToken, res.NextToken = pagination.CountUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row episodePageRow) (int64, uuid.UUID) {
+		return int64(row.orderIndex), row.id
+	})
 
 	return res, nil
 }

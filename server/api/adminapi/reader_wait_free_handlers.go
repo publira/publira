@@ -3,8 +3,8 @@ package adminapi
 import (
 	"context"
 	"database/sql"
+	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/apitime"
@@ -119,17 +119,10 @@ func (s *adminServer) ListReaderWaitFreeStates(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultReaderWaitFreeStateListLimit, maxReaderWaitFreeStateListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	listKey := pagination.NewListKey("next_available_at_desc").Value("reader_id", readerID.String())
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := s.tenantReaderByID(ctx, tenant.ID, readerID); err != nil {
 		return nil, err
@@ -147,23 +140,9 @@ func (s *adminServer) ListReaderWaitFreeStates(
 	}
 
 	res := &publiraadminv1.ListReaderWaitFreeStatesResponse{States: states}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].NextAvailableAt, rows[0].SeriesID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.NextAvailableAt, last.SeriesID)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row readerWaitFreeStateRow) (time.Time, uuid.UUID) {
+		return row.NextAvailableAt, row.SeriesID
+	})
 
 	return res, nil
 }

@@ -7,9 +7,11 @@ import (
 
 	"connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connectproto"
+	"github.com/google/uuid"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
 	"github.com/publira/publira/server/internal/auth"
+	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -149,5 +151,41 @@ func TestNewRateLimitedErrorOmitsAnEmptyWait(t *testing.T) {
 
 	if got := info.ResponseHeader().Get("Retry-After"); got != "" {
 		t.Fatalf("Retry-After = %q, want it unset", got)
+	}
+}
+
+func TestDecodePageToken(t *testing.T) {
+	at := time.Date(2026, time.March, 18, 9, 0, 0, 0, time.UTC)
+	id := uuid.MustParse("019d008d-184d-7d31-a78a-89728a746e38")
+	list := pagination.NewListKey("created_at_desc").Value("status", "hidden")
+	other := pagination.NewListKey("created_at_desc").Value("status", "visible")
+
+	for name, tc := range map[string]struct {
+		token         string
+		wantDirection pagination.Direction
+		wantKeys      pagination.TimeUUIDKeys
+		wantErr       string
+	}{
+		"no token":       {},
+		"a boundary":     {token: list.EncodeTimeUUID(pagination.Backward, at, id), wantDirection: pagination.Backward, wantKeys: pagination.TimeUUIDKeys{Time: at, ID: id, Valid: true}},
+		"not a token":    {token: "not-a-token", wantErr: "invalid_argument: token is invalid"},
+		"broken keys":    {token: list.Encode(pagination.Forward, "not-a-time", id.String()), wantErr: "invalid_argument: token is invalid"},
+		"another filter": {token: other.EncodeTimeUUID(pagination.Forward, at, id), wantErr: "invalid_argument: token was issued for another filter"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cursor, keys, err := DecodePageToken(tc.token, list.DecodeTimeUUID)
+			if tc.wantErr != "" {
+				if err == nil || err.Error() != tc.wantErr {
+					t.Fatalf("error = %v, want %q", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("DecodePageToken: %v", err)
+			}
+			if cursor.Direction != tc.wantDirection || keys != tc.wantKeys {
+				t.Fatalf("DecodePageToken() = %q %+v, want %q %+v", cursor.Direction, keys, tc.wantDirection, tc.wantKeys)
+			}
+		})
 	}
 }
