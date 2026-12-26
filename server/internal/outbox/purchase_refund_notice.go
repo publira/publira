@@ -53,6 +53,19 @@ func PurchaseRefundNoticeIdempotencyKey(purchaseID uuid.UUID) string {
 	return EventTypePurchaseRefundNotice + ":" + purchaseID.String() + ":" + uuid.Must(uuid.NewV7()).String()
 }
 
+// QueuePurchaseRefundNotice queues the mail of a refund that added refunded to
+// purchase, which is the purchase as the refund left it.
+func QueuePurchaseRefundNotice(ctx context.Context, queries dbmodels.Querier, purchase dbmodels.Purchase, refunded int32) error {
+	return insertTenantEvent(ctx, queries, purchase.TenantID, EventTypePurchaseRefundNotice, PurchaseRefundNoticePayload{
+		TenantID:       purchase.TenantID.String(),
+		PurchaseID:     purchase.ID.String(),
+		RefundedAmount: int64(refunded),
+		RefundedTotal:  int64(purchase.RefundedAmount.Int32),
+		Currency:       purchase.Currency,
+		Closed:         purchase.RefundedAt.Valid,
+	}, PurchaseRefundNoticeIdempotencyKey(purchase.ID))
+}
+
 // NewPurchaseRefundNoticeEmailHandler sends the reader the mail of a refund,
 // from the tenant's SMTP settings and in the tenant's language and time zone,
 // whatever their notification settings say: it is about their money.

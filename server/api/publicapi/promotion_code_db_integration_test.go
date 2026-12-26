@@ -23,6 +23,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/paymentprovidertest"
 	"github.com/publira/publira/server/internal/paymentprovider/providers"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
@@ -1013,7 +1014,7 @@ func TestDBStripeCheckoutHoldsAPromotionCodeUntilItsTerminalEvent(t *testing.T) 
 				if err != nil {
 					t.Fatalf("read promotion code checkout follow event: %v", err)
 				}
-				follow := NewPaymentCheckoutFollowHandler(PaymentFollowConfig{
+				follow := paymentrecord.NewPaymentCheckoutFollowHandler(paymentrecord.FollowConfig{
 					DB: env.pg.OpenOutboxDB(t), Encryptor: env.server.encryptor, Providers: env.server.paymentProviders,
 				})
 				if err := follow(ctx, event); !outbox.IsBlocked(err) {

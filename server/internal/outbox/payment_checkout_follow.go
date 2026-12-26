@@ -15,7 +15,7 @@ import (
 // EventTypePaymentCheckoutFollow reads back the payment of a checkout the
 // server started through a payment provider that is a
 // paymentprovider.CheckoutFollower, which may notify the payment once and
-// never again. The handler is publicapi's, which records what the provider
+// never again. The handler is paymentrecord's, which records what the provider
 // reports as the provider's notification would have.
 const EventTypePaymentCheckoutFollow = "payment_checkout_follow"
 

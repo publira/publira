@@ -19,6 +19,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/paymentprovidertest"
 	"github.com/publira/publira/server/internal/paymentprovider/paymentprovidertest/readbacktest"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/platformpolicy"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
@@ -500,7 +501,7 @@ func testRefundFollowUpRecordsWhatTheProviderSettled(t *testing.T, env storedChe
 	if err != nil {
 		t.Fatalf("read the follow-up: %v", err)
 	}
-	handle := NewPaymentRefundFollowHandler(PaymentFollowConfig{
+	handle := paymentrecord.NewPaymentRefundFollowHandler(paymentrecord.FollowConfig{
 		DB:        env.pg.OpenOutboxDB(t),
 		Encryptor: env.encryptor,
 		Providers: env.registry,

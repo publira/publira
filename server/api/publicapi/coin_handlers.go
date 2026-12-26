@@ -16,6 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentprovider"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
@@ -144,15 +145,6 @@ func setEpisodeCoinPrices(episode *publirattypesv1.Episode, offer coinOffer) {
 		episode.CoinRentalPrice = coinPriceOf(episode.RentalPrice, offer.unitAmount)
 	}
 	episode.CoinName = offer.name
-}
-
-// readingPeriodExpiry is when a purchase made at now with a reading period of
-// hours stops opening its episode. No reading period is no expiry.
-func readingPeriodExpiry(hours int32, now time.Time) sql.NullTime {
-	if hours <= 0 {
-		return sql.NullTime{}
-	}
-	return sql.NullTime{Time: now.AddDate(0, 0, int(hours/24)).Add(time.Duration(hours%24) * time.Hour), Valid: true}
 }
 
 // coinBalance reads the coins the reader can spend now on q, and what they
@@ -653,7 +645,7 @@ func (s *apiServer) PayEpisodeWithCoins(
 		TenantID:  tenant.ID,
 		UserID:    user.ID,
 		EpisodeID: episode.ID,
-		ExpiresAt: readingPeriodExpiry(readingPeriodHours, time.Now().UTC()),
+		ExpiresAt: paymentrecord.ReadingPeriodExpiry(readingPeriodHours, time.Now().UTC()),
 		Price:     int32(salePrice),
 		SpendID:   spendID,
 		Currency:  currency,

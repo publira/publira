@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -18,22 +17,19 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
-	"github.com/publira/publira/server/internal/coinledger"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
-	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
-	"github.com/publira/publira/server/internal/paymentrefund"
+	"github.com/publira/publira/server/internal/paymentrecord"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantorigin"
-	"github.com/publira/publira/server/internal/tenantwebhooks"
 )
 
 const (
@@ -838,11 +834,11 @@ func (s *apiServer) ProcessPaymentWebhook(
 
 	switch event := event.(type) {
 	case paymentprovider.Refunded:
-		if err := s.recordRefund(ctx, s.queriesFor(ctx), tenant.ID, provider, credentials, event); err != nil {
+		if err := s.payments(ctx).RecordRefund(ctx, tenant.ID, provider, credentials, event); err != nil {
 			return nil, err
 		}
 	case paymentprovider.RefundFailed:
-		if err := s.recordFailedRefund(ctx, s.queriesFor(ctx), tenant.ID, provider.Declaration().ID, event); err != nil {
+		if err := s.payments(ctx).RecordFailedRefund(ctx, tenant.ID, provider.Declaration().ID, event); err != nil {
 			return nil, err
 		}
 	case paymentprovider.Disputed:
@@ -854,7 +850,7 @@ func (s *apiServer) ProcessPaymentWebhook(
 			return nil, err
 		}
 	case paymentprovider.CheckoutExpired:
-		if err := s.recordCheckoutExpiry(ctx, tenant.ID, provider, event); err != nil {
+		if err := s.payments(ctx).RecordCheckoutExpiry(ctx, tenant.ID, provider, event); err != nil {
 			return nil, err
 		}
 	case paymentprovider.CheckoutPaymentPending:
@@ -865,7 +861,7 @@ func (s *apiServer) ProcessPaymentWebhook(
 			return nil, s.internalDBError(ctx, "failed to hold a promotion code for a pending payment", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
 		}
 	case paymentprovider.PurchaseCompleted:
-		if err := s.recordCompletedCheckout(ctx, tenant.ID, provider, credentials, event); err != nil {
+		if err := s.payments(ctx).RecordCompletedCheckout(ctx, tenant.ID, provider, credentials, event); err != nil {
 			return nil, err
 		}
 	case paymentprovider.CheckoutAuthorized:
@@ -949,515 +945,6 @@ func (s *apiServer) holdUnsignedNotification(ctx context.Context, tenantID uuid.
 	return nil
 }
 
-// recordCheckoutExpiry records the checkout event reports closed unpaid, or
-// answers the error the webhook answers, which is
-// [connect.CodeInvalidArgument] for a checkout no retry makes the tenant's.
-func (s *apiServer) recordCheckoutExpiry(ctx context.Context, tenantID uuid.UUID, provider paymentprovider.Provider, event paymentprovider.CheckoutExpired) error {
-	if provider.Declaration().StoredCheckouts {
-		purchase, err := s.checkoutStoredFor(ctx, tenantID, provider.Declaration().ID, event.ID, event.CheckoutID, event.Purchase.Currency)
-		if err != nil {
-			return err
-		}
-		event.Purchase = purchase
-	}
-	if event.Purchase.TenantID != tenantID {
-		return rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("checkout tenant does not match webhook path"), rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
-	}
-	if err := s.recordExpiredCheckout(ctx, tenantID, provider.Declaration().ID, event); err != nil {
-		return s.internalDBError(ctx, "failed to record an expired checkout", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
-	}
-	return nil
-}
-
-// recordCompletedCheckout records the purchase of the checkout event reports
-// paid, once however many times it is reported, or answers the error the
-// webhook answers, which is [connect.CodeInvalidArgument] for a payment no
-// retry makes one of the tenant's checkouts.
-func (s *apiServer) recordCompletedCheckout(
-	ctx context.Context,
-	tenantID uuid.UUID,
-	provider paymentprovider.Provider,
-	credentials paymentprovider.Credentials,
-	event paymentprovider.PurchaseCompleted,
-) error {
-	if provider.Declaration().StoredCheckouts {
-		purchase, err := s.checkoutStoredFor(ctx, tenantID, provider.Declaration().ID, event.ID, event.CheckoutID, event.Purchase.Currency)
-		if err != nil {
-			return err
-		}
-		// The provider took no promotion code of its own, so the payment
-		// took the price the checkout charged, or it is not that checkout's.
-		if event.AmountPaid != purchase.Price {
-			s.logger.WarnContext(ctx, "a stored checkout was paid an amount other than its price",
-				"tenant_id", tenantID.String(),
-				"provider", provider.Declaration().ID,
-				"event_id", event.ID,
-				"checkout_id", event.CheckoutID,
-				"amount_paid", event.AmountPaid,
-				"price", purchase.Price,
-			)
-			return connect.NewError(connect.CodeInvalidArgument, "the payment does not match its checkout")
-		}
-		event.Purchase = purchase
-	}
-	if event.Purchase.TenantID != tenantID {
-		return rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("checkout tenant does not match webhook path"), rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
-	}
-	// A checkout started before the tenant changed its currency completes
-	// in the one it was started in. The reader has paid, so the purchase is
-	// recorded in that currency rather than refused, and is no sale on a
-	// royalty statement in the new one.
-	currency, err := s.tenantCurrency(ctx, s.queriesFor(ctx), tenantID)
-	if err != nil {
-		return err
-	}
-	if event.Purchase.Currency != currency {
-		s.logger.WarnContext(ctx, "a completed checkout was paid in a currency other than the tenant's",
-			"tenant_id", tenantID.String(),
-			"event_id", event.ID,
-			"checkout_id", event.CheckoutID,
-			"checkout_currency", event.Purchase.Currency,
-			"tenant_currency", currency,
-		)
-	}
-	if err := s.createPurchase(ctx, tenantID, provider.Declaration().ID, event); err != nil {
-		deleted, ok := deletedCheckoutReferences[dberr.ForeignKeyViolationConstraint(err)]
-		if !ok {
-			return s.internalDBError(ctx, "failed to create purchase from a completed checkout", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
-		}
-		if err := s.refundCheckoutOfDeleted(ctx, tenantID, provider, credentials, event, deleted); err != nil {
-			return err
-		}
-		if provider.Declaration().ID == stripe.ID && event.Purchase.PromotionCodeID != uuid.Nil {
-			if _, err := s.queriesFor(ctx).RecordPromotionCodeCheckoutHold(ctx, promotionCodeCheckoutHold(event.CheckoutID, event.Purchase, true)); err != nil {
-				return s.internalDBError(ctx, "failed to close the refunded promotion code checkout hold", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
-			}
-		}
-	}
-	return nil
-}
-
-// recordExpiredCheckout records the checkout the provider reports expired as
-// the reader's latest on what it would have sold: the episode, the volume, the
-// rest of the series, or the pack.
-func (s *apiServer) recordExpiredCheckout(ctx context.Context, tenantID uuid.UUID, providerID string, event paymentprovider.CheckoutExpired) error {
-	if providerID != stripe.ID || event.Purchase.PromotionCodeID == uuid.Nil {
-		return writeExpiredCheckout(ctx, s.queriesFor(ctx), tenantID, providerID, event)
-	}
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback() //nolint:errcheck
-	q := dbmodels.New(tx)
-	closed, err := q.RecordPromotionCodeCheckoutHold(ctx, promotionCodeCheckoutHold(event.CheckoutID, event.Purchase, true))
-	if err != nil {
-		return err
-	}
-	// A repeated terminal event must leave a newer checkout's retry key alone.
-	if closed != 0 {
-		if err := writeExpiredCheckout(ctx, q, tenantID, providerID, event); err != nil {
-			return err
-		}
-	}
-	return tx.Commit()
-}
-
-func writeExpiredCheckout(ctx context.Context, q Querier, tenantID uuid.UUID, providerID string, event paymentprovider.CheckoutExpired) error {
-	if event.Purchase.CoinPackID != uuid.Nil {
-		return q.RecordExpiredCoinPackCheckout(ctx, dbmodels.RecordExpiredCoinPackCheckoutParams{
-			TenantID:           tenantID,
-			UserID:             event.Purchase.ReaderID,
-			CoinPackID:         event.Purchase.CoinPackID,
-			Provider:           providerID,
-			ProviderCheckoutID: event.CheckoutID,
-		})
-	}
-	if event.Purchase.SeriesBundleID != uuid.Nil {
-		return q.RecordExpiredSeriesBundleCheckout(ctx, dbmodels.RecordExpiredSeriesBundleCheckoutParams{
-			Provider:           providerID,
-			ProviderCheckoutID: event.CheckoutID,
-			TenantID:           tenantID,
-			ID:                 event.Purchase.SeriesBundleID,
-			UserID:             event.Purchase.ReaderID,
-		})
-	}
-	if event.Purchase.VolumeID != uuid.Nil {
-		return q.RecordExpiredVolumeCheckout(ctx, dbmodels.RecordExpiredVolumeCheckoutParams{
-			TenantID:           tenantID,
-			UserID:             event.Purchase.ReaderID,
-			VolumeID:           event.Purchase.VolumeID,
-			Provider:           providerID,
-			ProviderCheckoutID: event.CheckoutID,
-		})
-	}
-	return q.RecordExpiredCheckout(ctx, dbmodels.RecordExpiredCheckoutParams{
-		TenantID:           tenantID,
-		UserID:             event.Purchase.ReaderID,
-		EpisodeID:          event.Purchase.EpisodeID,
-		Provider:           providerID,
-		ProviderCheckoutID: event.CheckoutID,
-	})
-}
-
-func (s *apiServer) recordRefund(
-	ctx context.Context,
-	queries Querier,
-	tenantID uuid.UUID,
-	provider paymentprovider.Provider,
-	credentials paymentprovider.Credentials,
-	event paymentprovider.Refunded,
-) error {
-	providerID := provider.Declaration().ID
-	// A refund of nothing is not a refund, and one that names no currency is
-	// comparable to no price. Either way the purchase is recorded as refunded
-	// in full, which is what a refund notification means when it says nothing
-	// more precise; the queries do the same with an amount in a currency other
-	// than the purchase's.
-	var (
-		refundedAmount sql.NullInt32
-		currency       sql.NullString
-	)
-	if event.Currency != "" && event.AmountRefunded > 0 && event.AmountRefunded <= math.MaxInt32 {
-		refundedAmount = sql.NullInt32{Int32: int32(event.AmountRefunded), Valid: true}
-		currency = sql.NullString{String: event.Currency, Valid: true}
-	} else {
-		s.logger.WarnContext(ctx, "refund reported no comparable amount and is recorded as a full refund",
-			"tenant_id", tenantID.String(),
-			"event_id", event.ID,
-			"payment_id", event.PaymentID,
-			"currency", event.Currency,
-			"amount_refunded", event.AmountRefunded,
-		)
-	}
-
-	purchase, recorded, err := s.recordRefundOnPurchase(ctx, tenantID, providerID, event, refundedAmount, currency)
-	if err != nil {
-		return err
-	}
-	if !recorded {
-		// Matched against a subscription payment, or held, under the lock
-		// recordSubscriptionPayment takes, so a payment being recorded at the
-		// same moment either is seen here or sees what is held.
-		return s.withProviderPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries Querier) error {
-			// A payment of a subscription plan is refunded through the same
-			// notification as a purchase is.
-			payment, err := queries.RecordRefundOnSubscriptionPayment(ctx, dbmodels.RecordRefundOnSubscriptionPaymentParams{
-				TenantID:              tenantID,
-				Provider:              providerID,
-				StripePaymentIntentID: event.PaymentID,
-				RefundedAmount:        refundedAmount,
-				Currency:              currency,
-			})
-			if err == nil {
-				s.logger.InfoContext(ctx, "recorded a refund on a subscription payment",
-					"tenant_id", tenantID.String(),
-					"event_id", event.ID,
-					"subscription_payment_id", payment.ID,
-					"refunded_amount", payment.RefundedAmount.Int32,
-				)
-				return nil
-			}
-			if !errors.Is(err, sql.ErrNoRows) {
-				return s.internalDBError(ctx, "failed to record a refund on a subscription payment", err, "event_id", event.ID, "payment_id", event.PaymentID)
-			}
-			// The sale may simply not exist yet: a provider need order
-			// neither its notifications nor its retries, so a refund can
-			// overtake the one that creates the sale. Holding it lets that
-			// notification apply it, and a refund that belongs to no sale of
-			// ours costs one row instead of days of retries.
-			if err := queries.HoldUnappliedRefund(ctx, dbmodels.HoldUnappliedRefundParams{
-				TenantID:          tenantID,
-				Provider:          providerID,
-				ProviderPaymentID: event.PaymentID,
-				RefundedAmount:    refundedAmount,
-				Currency:          currency,
-			}); err != nil {
-				return s.internalDBError(ctx, "failed to hold an unmatched refund", err, "event_id", event.ID, "payment_id", event.PaymentID)
-			}
-			s.logger.WarnContext(ctx, "refund matches no purchase yet and is held",
-				"tenant_id", tenantID.String(),
-				"event_id", event.ID,
-				"payment_id", event.PaymentID,
-			)
-			return nil
-		})
-	}
-	if currency.Valid && currency.String != purchase.Currency {
-		s.logger.WarnContext(ctx, "refund was reported in a currency other than its purchase's and is recorded as a full refund",
-			"tenant_id", tenantID.String(),
-			"event_id", event.ID,
-			"purchase_id", purchase.ID,
-			"currency", event.Currency,
-			"purchase_currency", purchase.Currency,
-		)
-	}
-	s.logger.InfoContext(ctx, "recorded a refund on a purchase",
-		"tenant_id", tenantID.String(),
-		"event_id", event.ID,
-		"purchase_id", purchase.ID,
-		"refunded_amount", purchase.RefundedAmount.Int32,
-		"fully_refunded", purchase.RefundedAt.Valid,
-	)
-	if purchase.StaffRefundRequestedAmount.Valid {
-		if err := s.settleStaffRefundInPart(ctx, queries, tenantID, provider, credentials, event, purchase); err != nil {
-			return err
-		}
-	}
-	// A pack refunded in part keeps its coins: they are what the reader still
-	// pays for. Refunded in full, it grants nothing more.
-	if purchase.RefundedAt.Valid {
-		return s.revokeCoinPackGrant(ctx, purchase)
-	}
-	return nil
-}
-
-// recordRefundOnPurchase writes the refund onto the purchase whose payment it
-// names, and queues what the refund owes the reader and the tenant's webhook
-// endpoints, in one transaction. The reader's mail says how much this refund
-// added, which only the write that added it can tell, so a mail that failed
-// to be queued takes the write back with it and leaves the redelivery to make
-// both again; a redelivery of a refund that committed adds nothing and queues
-// no mail. Two notifications of the same payment wait for each other on
-// the payment's lock, so the second reads the total the first recorded rather
-// than the one both started from. It answers false when no purchase here has
-// the payment.
-func (s *apiServer) recordRefundOnPurchase(
-	ctx context.Context,
-	tenantID uuid.UUID,
-	providerID string,
-	event paymentprovider.Refunded,
-	refundedAmount sql.NullInt32,
-	currency sql.NullString,
-) (dbmodels.Purchase, bool, error) {
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return dbmodels.Purchase{}, false, s.internalDBError(ctx, "failed to begin the refund transaction", err, "event_id", event.ID, "payment_id", event.PaymentID)
-	}
-	defer tx.Rollback() //nolint:errcheck
-	queries := dbmodels.New(tx)
-	if err := queries.LockProviderPayment(ctx, dbmodels.LockProviderPaymentParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: event.PaymentID,
-	}); err != nil {
-		return dbmodels.Purchase{}, false, s.internalDBError(ctx, "failed to lock a payment", err, "event_id", event.ID, "payment_id", event.PaymentID)
-	}
-	row, err := queries.RecordRefundOnPurchase(ctx, dbmodels.RecordRefundOnPurchaseParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: event.PaymentID,
-		RefundedAmount:    refundedAmount,
-		Currency:          currency,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		return dbmodels.Purchase{}, false, nil
-	}
-	if err != nil {
-		return dbmodels.Purchase{}, false, s.internalDBError(ctx, "failed to record refund", err, "event_id", event.ID, "payment_id", event.PaymentID)
-	}
-	if err := queueRefundEvents(ctx, queries, row.Purchase, row.PreviousAmount); err != nil {
-		return dbmodels.Purchase{}, false, s.internalError(ctx, "failed to queue the events of a refund", err, "tenant_id", tenantID.String(), "purchase_id", row.Purchase.ID.String())
-	}
-	if err := tx.Commit(); err != nil {
-		return dbmodels.Purchase{}, false, s.internalDBError(ctx, "failed to commit the refund", err, "event_id", event.ID, "payment_id", event.PaymentID)
-	}
-	return row.Purchase, true, nil
-}
-
-// queueRefundEvents owes the tenant's webhook endpoints the purchase.refunded
-// of a refund just recorded on purchase, and the reader its mail. The write
-// answered with the total the purchase had before it, and a write that added
-// nothing to it is a delivery of a refund already recorded, or one a later
-// total overtook, which has nothing new to tell the reader.
-func queueRefundEvents(ctx context.Context, queries *dbmodels.Queries, purchase dbmodels.Purchase, previousAmount int32) error {
-	if err := tenantwebhooks.QueuePurchaseRefunded(ctx, queries, purchase); err != nil {
-		return err
-	}
-	refunded := purchase.RefundedAmount.Int32 - previousAmount
-	if refunded <= 0 {
-		return nil
-	}
-	payload, err := json.Marshal(outbox.PurchaseRefundNoticePayload{
-		TenantID:       purchase.TenantID.String(),
-		PurchaseID:     purchase.ID.String(),
-		RefundedAmount: int64(refunded),
-		RefundedTotal:  int64(purchase.RefundedAmount.Int32),
-		Currency:       purchase.Currency,
-		Closed:         purchase.RefundedAt.Valid,
-	})
-	if err != nil {
-		return fmt.Errorf("marshal purchase refund notice event: %w", err)
-	}
-	if err := insertPublicOutboxEvent(ctx, queries, purchase.TenantID, outbox.EventTypePurchaseRefundNotice, payload,
-		outbox.PurchaseRefundNoticeIdempotencyKey(purchase.ID)); err != nil {
-		return fmt.Errorf("enqueue purchase refund notice: %w", err)
-	}
-	return nil
-}
-
-// settleStaffRefundInPart ends the wait of the refund in part staff asked for
-// on purchase once the provider has made it. The notification reports the
-// total of every refund of the payment, one made in the provider's dashboard
-// among them, so the provider is asked whether the refund made under the key
-// of the attempt waiting is one of them.
-func (s *apiServer) settleStaffRefundInPart(
-	ctx context.Context,
-	queries Querier,
-	tenantID uuid.UUID,
-	provider paymentprovider.Provider,
-	credentials paymentprovider.Credentials,
-	event paymentprovider.Refunded,
-	purchase dbmodels.Purchase,
-) error {
-	made, err := provider.RefundMade(ctx, credentials, event.PaymentID, paymentprovider.StaffRefundKey(purchase.ID, purchase.StaffRefundAttempt))
-	if err != nil {
-		return s.internalError(ctx, "failed to look up the refund in part a purchase waits for", err, "event_id", event.ID, "purchase_id", purchase.ID.String())
-	}
-	if !made {
-		return nil
-	}
-	if _, err := queries.SettleStaffRefundInPart(ctx, dbmodels.SettleStaffRefundInPartParams{
-		TenantID: tenantID,
-		ID:       purchase.ID,
-		Attempt:  purchase.StaffRefundAttempt,
-	}); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return s.internalDBError(ctx, "failed to settle a refund in part", err, "event_id", event.ID, "purchase_id", purchase.ID.String())
-	}
-	return nil
-}
-
-// withProviderPaymentLock runs fn in a transaction that holds the lock on
-// one payment of the provider, which every write that matches a refund or a
-// dispute to a subscription payment or holds one for it takes, so the two
-// cannot miss each other.
-func (s *apiServer) withProviderPaymentLock(ctx context.Context, tenantID uuid.UUID, providerID, paymentID string, fn func(queries Querier) error) error {
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return s.internalDBError(ctx, "failed to begin the payment transaction", err, "payment_id", paymentID)
-	}
-	defer tx.Rollback() //nolint:errcheck
-	queries := dbmodels.New(tx)
-	if err := queries.LockProviderPayment(ctx, dbmodels.LockProviderPaymentParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: paymentID,
-	}); err != nil {
-		return s.internalDBError(ctx, "failed to lock a payment", err, "payment_id", paymentID)
-	}
-	if err := fn(queries); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return s.internalDBError(ctx, "failed to commit the payment transaction", err, "payment_id", paymentID)
-	}
-	return nil
-}
-
-// recordFailedRefund writes down that a refund of a payment failed, which can
-// reopen the purchase a refund closed.
-func (s *apiServer) recordFailedRefund(
-	ctx context.Context,
-	queries Querier,
-	tenantID uuid.UUID,
-	providerID string,
-	event paymentprovider.RefundFailed,
-) error {
-	if event.Currency == "" || event.AmountRefunded < 0 || event.AmountRefunded > math.MaxInt32 {
-		s.logger.WarnContext(ctx, "a failed refund reported no comparable amount that stays refunded and is not recorded",
-			"tenant_id", tenantID.String(),
-			"event_id", event.ID,
-			"payment_id", event.PaymentID,
-			"currency", event.Currency,
-			"amount_refunded", event.AmountRefunded,
-		)
-		return nil
-	}
-	purchase, err := queries.RecordFailedRefundOnPurchase(ctx, dbmodels.RecordFailedRefundOnPurchaseParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: event.PaymentID,
-		Currency:          event.Currency,
-		RefundedAmount:    int32(event.AmountRefunded),
-		RefundKey:         event.RefundKey,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		// Under the lock recordSubscriptionPayment takes, as a refund that
-		// matches no purchase is.
-		return s.withProviderPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries Querier) error {
-			payment, err := queries.RecordFailedRefundOnSubscriptionPayment(ctx, dbmodels.RecordFailedRefundOnSubscriptionPaymentParams{
-				TenantID:              tenantID,
-				Provider:              providerID,
-				StripePaymentIntentID: event.PaymentID,
-				RefundedAmount:        int32(event.AmountRefunded),
-				Currency:              event.Currency,
-			})
-			if err == nil {
-				s.logger.InfoContext(ctx, "recorded a failed refund on a subscription payment",
-					"tenant_id", tenantID.String(),
-					"event_id", event.ID,
-					"subscription_payment_id", payment.ID,
-					"refunded_amount", payment.RefundedAmount.Int32,
-				)
-				return nil
-			}
-			if !errors.Is(err, sql.ErrNoRows) {
-				return s.internalDBError(ctx, "failed to record a failed refund on a subscription payment", err, "event_id", event.ID, "payment_id", event.PaymentID)
-			}
-			// A refund held for a purchase that is not here yet is all that
-			// remains to correct: it is set to what stays refunded, or released
-			// when that is nothing, so the purchase it is applied to later is not
-			// refunded by the failed one.
-			if event.AmountRefunded == 0 {
-				if err := queries.ReleaseUnappliedRefund(ctx, dbmodels.ReleaseUnappliedRefundParams{
-					TenantID:          tenantID,
-					Provider:          providerID,
-					ProviderPaymentID: event.PaymentID,
-				}); err != nil {
-					return s.internalDBError(ctx, "failed to release a held refund that failed", err, "event_id", event.ID, "payment_id", event.PaymentID)
-				}
-			} else if err := queries.ReplaceUnappliedRefund(ctx, dbmodels.ReplaceUnappliedRefundParams{
-				TenantID:          tenantID,
-				Provider:          providerID,
-				ProviderPaymentID: event.PaymentID,
-				RefundedAmount:    int32(event.AmountRefunded),
-				Currency:          event.Currency,
-			}); err != nil {
-				return s.internalDBError(ctx, "failed to correct a held refund one of whose refunds failed", err, "event_id", event.ID, "payment_id", event.PaymentID)
-			}
-			s.logger.WarnContext(ctx, "a failed refund matches no purchase",
-				"tenant_id", tenantID.String(),
-				"event_id", event.ID,
-				"payment_id", event.PaymentID,
-				"currency", event.Currency,
-			)
-			return nil
-		})
-	}
-	if err != nil {
-		return s.internalDBError(ctx, "failed to record a failed refund", err, "event_id", event.ID, "payment_id", event.PaymentID)
-	}
-	s.logger.InfoContext(ctx, "recorded a failed refund on a purchase",
-		"tenant_id", tenantID.String(),
-		"event_id", event.ID,
-		"purchase_id", purchase.ID,
-		"refunded_amount", purchase.RefundedAmount.Int32,
-		"revoked", purchase.RevokedAt.Valid,
-	)
-	// The coins a pack's refund took back stay taken back: the reader may have
-	// bought another pack since, which paid the shortfall the refund left, and
-	// giving the coins back would count those coins twice. The warning is what
-	// tells staff the reader paid for coins they no longer hold.
-	if purchase.CoinPackID.Valid && !purchase.RevokedAt.Valid {
-		s.logger.WarnContext(ctx, "a failed refund reopened a pack purchase whose coins were taken back",
-			"tenant_id", tenantID.String(),
-			"event_id", event.ID,
-			"purchase_id", purchase.ID,
-		)
-	}
-	return nil
-}
-
 func (s *apiServer) recordDispute(
 	ctx context.Context,
 	queries Querier,
@@ -1474,7 +961,7 @@ func (s *apiServer) recordDispute(
 		// Under the lock recordSubscriptionPayment takes, as a refund that
 		// matches no purchase is. An open dispute of a subscription payment
 		// changes the payment not at all: the subscription follows Stripe.
-		return s.withProviderPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries Querier) error {
+		return s.payments(ctx).WithPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries dbmodels.Querier) error {
 			paymentID, err := queries.GetSubscriptionPaymentIDByPaymentIntent(ctx, dbmodels.GetSubscriptionPaymentIDByPaymentIntentParams{
 				TenantID:              tenantID,
 				Provider:              providerID,
@@ -1527,7 +1014,7 @@ func (s *apiServer) recordDispute(
 	)
 	// A dispute closes a pack's coins at once, as it closes an episode: the
 	// reader's bank holds the money, whatever the dispute later decides.
-	return s.revokeCoinPackGrant(ctx, purchase)
+	return s.payments(ctx).RevokeCoinPackGrant(ctx, purchase)
 }
 
 // recordLostDispute writes down that the reader's bank returned the money of a
@@ -1547,7 +1034,7 @@ func (s *apiServer) recordLostDispute(
 	if errors.Is(err, sql.ErrNoRows) {
 		// Under the lock recordSubscriptionPayment takes, as an open dispute
 		// that matches no purchase is.
-		return s.withProviderPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries Querier) error {
+		return s.payments(ctx).WithPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries dbmodels.Querier) error {
 			payment, err := queries.RecordLostDisputeOnSubscriptionPayment(ctx, dbmodels.RecordLostDisputeOnSubscriptionPaymentParams{
 				TenantID:              tenantID,
 				Provider:              providerID,
@@ -1598,475 +1085,7 @@ func (s *apiServer) recordLostDispute(
 		"purchase_id", purchase.ID,
 		"revocation_reason", purchase.RevocationReason.String,
 	)
-	return s.revokeCoinPackGrant(ctx, purchase)
-}
-
-// revokeCoinPackGrant closes the coins a pack purchase granted, in a
-// transaction of its own, once a refund in full or a dispute has been recorded
-// on the purchase. Any other purchase grants no coins and is left alone. A
-// failure leaves the refund or the dispute recorded and the coins in place,
-// and the provider's retry of the notification closes them: both writes are
-// repeatable.
-func (s *apiServer) revokeCoinPackGrant(ctx context.Context, purchase dbmodels.Purchase) error {
-	if !purchase.CoinPackID.Valid {
-		return nil
-	}
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return s.internalDBError(ctx, "failed to begin the revocation of a pack's coins", err, "tenant_id", purchase.TenantID.String(), "purchase_id", purchase.ID.String())
-	}
-	defer tx.Rollback() //nolint:errcheck
-	revocation, err := coinledger.RevokePackGrant(ctx, dbmodels.New(tx), purchase.TenantID, purchase.ID)
-	if err != nil {
-		return s.internalDBError(ctx, "failed to revoke a pack's coins", err, "tenant_id", purchase.TenantID.String(), "purchase_id", purchase.ID.String())
-	}
-	if err := tx.Commit(); err != nil {
-		return s.internalDBError(ctx, "failed to commit the revocation of a pack's coins", err, "tenant_id", purchase.TenantID.String(), "purchase_id", purchase.ID.String())
-	}
-	s.logRevokedCoins(ctx, purchase, revocation)
-	return nil
-}
-
-func (s *apiServer) logRevokedCoins(ctx context.Context, purchase dbmodels.Purchase, revocation coinledger.Revocation) {
-	if !revocation.Closed {
-		return
-	}
-	s.logger.InfoContext(ctx, "revoked the coins of a pack purchase",
-		"tenant_id", purchase.TenantID.String(),
-		"purchase_id", purchase.ID,
-		"revoked_coins", revocation.Revoked,
-		"shortfall_coins", revocation.Shortfall,
-		"refunded_spend_amount", revocation.RefundedAmount,
-	)
-}
-
-// createPurchase records the purchase a completed checkout paid for, of an
-// episode, a volume, the rest of a series, or a pack of coins, and everything
-// that follows from it, in one transaction: the coins of a pack, the refund or
-// the dispute that may have overtaken it, its engagement event, and the
-// receipt the reader is owed.
-// A delivery that fails partway therefore leaves nothing behind, and the
-// provider's retry starts again from the purchase.
-func (s *apiServer) createPurchase(
-	ctx context.Context,
-	tenantID uuid.UUID,
-	providerID string,
-	event paymentprovider.PurchaseCompleted,
-) error {
-	tx, err := s.beginTenantTx(ctx)
-	if err != nil {
-		return fmt.Errorf("begin purchase transaction: %w", err)
-	}
-	defer tx.Rollback() //nolint:errcheck
-	queries := dbmodels.New(tx)
-
-	purchase := event.Purchase
-	var paymentID sql.NullString
-	if event.PaymentID != "" {
-		paymentID = sql.NullString{String: event.PaymentID, Valid: true}
-		// Two deliveries of one payment at once, as the storefront page and
-		// the notification of a checkout in the browser make, would otherwise
-		// both insert, and the one that does not win the checkout's conflict
-		// fails on the payment's unique index instead of inserting nothing.
-		if err := queries.LockProviderPayment(ctx, dbmodels.LockProviderPaymentParams{
-			TenantID:          tenantID,
-			Provider:          providerID,
-			ProviderPaymentID: event.PaymentID,
-		}); err != nil {
-			return fmt.Errorf("lock the payment of the purchase: %w", err)
-		}
-	}
-	if providerID == stripe.ID && purchase.PromotionCodeID != uuid.Nil {
-		if _, err := queries.RecordPromotionCodeCheckoutHold(ctx, promotionCodeCheckoutHold(event.CheckoutID, purchase, true)); err != nil {
-			return fmt.Errorf("close the promotion code checkout hold: %w", err)
-		}
-	}
-	// The purchase records what the reader paid rather than the price the
-	// checkout was started at, so that a promotion code's discount is what a
-	// refund of the whole payment is measured against.
-	var promotionCodeID sql.NullString
-	if event.PromotionCodeID != "" {
-		promotionCodeID = sql.NullString{String: event.PromotionCodeID, Valid: true}
-	}
-	listPrice, tenantPromotionCodeID := purchaseListPrice(event)
-	purchaseID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("generate purchase id: %w", err)
-	}
-	// A reader can pay two checkouts of the same episode: one started before an
-	// editor changed its price or reading period, and one started after. Both
-	// are recorded, because each took a payment. A redelivery of a checkout
-	// already recorded inserts nothing here and queues no second receipt.
-	var created dbmodels.Purchase
-	switch {
-	case purchase.CoinPackID != uuid.Nil:
-		created, err = queries.CreatePurchaseFromProviderCoinPackCheckout(ctx, dbmodels.CreatePurchaseFromProviderCoinPackCheckoutParams{
-			ID:                 purchaseID,
-			TenantID:           tenantID,
-			UserID:             purchase.ReaderID,
-			CoinPackID:         purchase.CoinPackID,
-			PriceAtPurchase:    event.AmountPaid,
-			Provider:           providerID,
-			ProviderCheckoutID: event.CheckoutID,
-			ProviderPaymentID:  paymentID,
-			IsTest:             event.Test,
-			Currency:           purchase.Currency,
-		})
-	case purchase.SeriesBundleID != uuid.Nil:
-		created, err = queries.CreatePurchaseFromProviderSeriesBundleCheckout(ctx, dbmodels.CreatePurchaseFromProviderSeriesBundleCheckoutParams{
-			ID:                      purchaseID,
-			TenantID:                tenantID,
-			UserID:                  purchase.ReaderID,
-			SeriesBundleID:          purchase.SeriesBundleID,
-			PriceAtPurchase:         event.AmountPaid,
-			Provider:                providerID,
-			ProviderCheckoutID:      event.CheckoutID,
-			ProviderPaymentID:       paymentID,
-			IsTest:                  event.Test,
-			Currency:                purchase.Currency,
-			ProviderPromotionCodeID: promotionCodeID,
-			ListPrice:               listPrice,
-		})
-	case purchase.VolumeID != uuid.Nil:
-		created, err = queries.CreatePurchaseFromProviderVolumeCheckout(ctx, dbmodels.CreatePurchaseFromProviderVolumeCheckoutParams{
-			ID:                      purchaseID,
-			TenantID:                tenantID,
-			UserID:                  purchase.ReaderID,
-			VolumeID:                purchase.VolumeID,
-			PriceAtPurchase:         event.AmountPaid,
-			Provider:                providerID,
-			ProviderCheckoutID:      event.CheckoutID,
-			ProviderPaymentID:       paymentID,
-			IsTest:                  event.Test,
-			Currency:                purchase.Currency,
-			ProviderPromotionCodeID: promotionCodeID,
-			ListPrice:               listPrice,
-			PromotionCodeID:         tenantPromotionCodeID,
-		})
-	default:
-		expiresAt := readingPeriodExpiry(purchase.ReadingPeriodHours, time.Now().UTC())
-		created, err = queries.CreatePurchaseFromProviderCheckout(ctx, dbmodels.CreatePurchaseFromProviderCheckoutParams{
-			ID:                      purchaseID,
-			TenantID:                tenantID,
-			UserID:                  purchase.ReaderID,
-			EpisodeID:               purchase.EpisodeID,
-			Kind:                    string(purchase.Kind),
-			PriceAtPurchase:         event.AmountPaid,
-			ExpiresAt:               expiresAt,
-			Provider:                providerID,
-			ProviderCheckoutID:      event.CheckoutID,
-			ProviderPaymentID:       paymentID,
-			IsTest:                  event.Test,
-			Currency:                purchase.Currency,
-			ProviderPromotionCodeID: promotionCodeID,
-			ListPrice:               listPrice,
-			PromotionCodeID:         tenantPromotionCodeID,
-		})
-	}
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-	case err != nil:
-		return fmt.Errorf("create purchase: %w", err)
-	default:
-		// The code is redeemed with the purchase it discounted, in place of
-		// the hold its checkout took, so a checkout the reader abandoned is
-		// never a redemption.
-		if err := recordPromotionCodeRedemption(ctx, queries, created); err != nil {
-			return fmt.Errorf("record the promotion code redemption: %w", err)
-		}
-		// What each episode of a volume accounts for is written down as the
-		// purchase is, so that what a statement credits for the sale stays put
-		// however the volume and its episodes' prices change afterwards.
-		if created.VolumeID.Valid {
-			if err := queries.CreateVolumePurchaseEpisodes(ctx, dbmodels.CreateVolumePurchaseEpisodesParams{
-				TenantID:   tenantID,
-				PurchaseID: created.ID,
-			}); err != nil {
-				return fmt.Errorf("record the episodes of the volume purchase: %w", err)
-			}
-		}
-		// The coins are granted on the terms the checkout was started on, which
-		// it carried to here, however the pack or the tenant's expiry has
-		// changed since.
-		if created.CoinPackID.Valid {
-			if err := recordCoinPackSale(ctx, queries, created, coinPackTerms{
-				coins:      purchase.Coins,
-				bonusCoins: purchase.BonusCoins,
-				expiryDays: purchase.CoinExpiryDays,
-			}); err != nil {
-				return err
-			}
-		}
-		if err := enqueuePurchaseReceipt(ctx, queries, tenantID, created.ID); err != nil {
-			return err
-		}
-		if created.Kind == string(paymentprovider.KindTip) {
-			if err := tenantwebhooks.QueueTipReceived(ctx, queries, tenantID, created.ID); err != nil {
-				return err
-			}
-		}
-	}
-
-	if paymentID.Valid {
-		if err := s.applyHeldRefund(ctx, queries, tenantID, providerID, paymentID.String); err != nil {
-			return err
-		}
-		if err := s.applyHeldDispute(ctx, queries, tenantID, providerID, paymentID.String); err != nil {
-			return err
-		}
-	}
-
-	// The engagement events are an episode's, and a volume or the rest of a
-	// series is not one, so a purchase of either projects none. A tip is no
-	// purchase of the episode it names, so it projects none either.
-	if purchase.EpisodeID != uuid.Nil && purchase.Kind != paymentprovider.KindTip {
-		eventID, err := uuid.NewV7()
-		if err != nil {
-			return fmt.Errorf("generate purchase content event id: %w", err)
-		}
-		_, err = queries.ProjectPurchaseContentEvent(ctx, dbmodels.ProjectPurchaseContentEventParams{
-			ID:                 eventID,
-			TenantID:           tenantID,
-			Provider:           providerID,
-			ProviderCheckoutID: event.CheckoutID,
-		})
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("project purchase content event: %w", err)
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit purchase: %w", err)
-	}
-	return nil
-}
-
-// deletedCheckoutReference is a reference a purchase makes that a deletion can
-// take away while a checkout naming it is still unpaid: what the log calls it,
-// and the id the checkout named.
-type deletedCheckoutReference struct {
-	name string
-	id   func(paymentprovider.Purchase) uuid.UUID
-}
-
-// deletedCheckoutReferences are the foreign keys of purchases whose violation
-// means the checkout's reader, or what it sold, was deleted before it was paid.
-// A checkout leaves no row behind until it is paid, so none of these deletions
-// could wait for it.
-//
-// A reader's payment is handed back rather than recorded without a buyer, as
-// deleting an account leaves the purchases made before it. Those are sales the
-// reader had, kept for the figures they are part of; this one would be a sale
-// to nobody, with no library to read it in and no balance to hold its coins.
-var deletedCheckoutReferences = map[string]deletedCheckoutReference{
-	"purchases_tenant_user_id_fkey": {
-		name: "reader",
-		id:   func(p paymentprovider.Purchase) uuid.UUID { return p.ReaderID },
-	},
-	"purchases_tenant_episode_id_fkey": {
-		name: "episode",
-		id:   func(p paymentprovider.Purchase) uuid.UUID { return p.EpisodeID },
-	},
-	"purchases_tenant_volume_id_fkey": {
-		name: "volume",
-		id:   func(p paymentprovider.Purchase) uuid.UUID { return p.VolumeID },
-	},
-	"purchases_tenant_series_bundle_id_fkey": {
-		name: "series_bundle",
-		id:   func(p paymentprovider.Purchase) uuid.UUID { return p.SeriesBundleID },
-	},
-	"purchases_tenant_coin_pack_id_fkey": {
-		name: "coin_pack",
-		id:   func(p paymentprovider.Purchase) uuid.UUID { return p.CoinPackID },
-	},
-}
-
-// refundCheckoutOfDeleted hands back the payment of a checkout whose purchase
-// cannot be recorded, because deleted is gone. The refund is asked for under a
-// key naming the checkout, so a redelivered notification refunds nothing
-// twice, and the notification is acknowledged once the provider has answered.
-func (s *apiServer) refundCheckoutOfDeleted(
-	ctx context.Context,
-	tenantID uuid.UUID,
-	provider paymentprovider.Provider,
-	credentials paymentprovider.Credentials,
-	event paymentprovider.PurchaseCompleted,
-	deleted deletedCheckoutReference,
-) error {
-	logArgs := []any{
-		"tenant_id", tenantID.String(),
-		"event_id", event.ID,
-		"checkout_id", event.CheckoutID,
-		"payment_id", event.PaymentID,
-		"deleted", deleted.name,
-		"deleted_id", deleted.id(event.Purchase),
-		"kind", event.Purchase.Kind,
-		"amount_paid", event.AmountPaid,
-	}
-	// A promotion code can take off the whole price, which leaves nothing
-	// taken and so nothing to hand back.
-	if event.AmountPaid == 0 {
-		s.logger.InfoContext(ctx, "a checkout of something deleted took no payment and records nothing", logArgs...)
-		return nil
-	}
-	// Without the payment's id there is nothing to ask a refund of, and asking
-	// again on a redelivery would not find one either. The payment stays in
-	// the provider's records, where a reconciliation lists it as matching no
-	// purchase.
-	if event.PaymentID == "" {
-		s.logger.ErrorContext(ctx, "a checkout of something deleted names no payment to refund", logArgs...)
-		return nil
-	}
-	// Each redelivery of the notification asks again, and one that arrives
-	// while an earlier one is still at the provider waits for its answer.
-	refunded, err := paymentrefund.Send(ctx, s.beginTenantTx, tenantID, provider, credentials, paymentprovider.RefundRequest{
-		PaymentID:      event.PaymentID,
-		IdempotencyKey: paymentprovider.UnrecordedCheckoutRefundKey(event.CheckoutID),
-	})
-	switch {
-	case errors.Is(err, paymentrefund.ErrNotSent):
-		return s.internalDBError(ctx, "failed to lock the payment of a checkout of something deleted", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
-	case errors.Is(err, paymentprovider.ErrRefundRefused):
-		// A redelivery would be refused the same way. The payment is left for
-		// staff to hand back in the provider's dashboard, and a reconciliation
-		// lists it as matching no purchase.
-		s.logger.ErrorContext(ctx, "the provider refused to refund a checkout of something deleted",
-			append(logArgs, "error", err)...)
-		return nil
-	case err != nil:
-		return s.internalError(ctx, "failed to refund a checkout of something deleted", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
-	}
-	s.logger.WarnContext(ctx, "refunded a checkout of something deleted",
-		append(logArgs, "refunded", refunded)...)
-	return nil
-}
-
-// purchaseListPrice answers what a completed checkout records as the price
-// before a promotion code's discount, and the tenant's code that took it.
-// A checkout the tenant's own code discounted carries both; one discounted by
-// a code entered on the provider's page was started at its list price, which
-// it records too, so that its royalties are paid on that price as well. A
-// checkout no code discounted records neither.
-func purchaseListPrice(event paymentprovider.PurchaseCompleted) (sql.NullInt32, uuid.NullUUID) {
-	purchase := event.Purchase
-	if purchase.PromotionCodeID != uuid.Nil {
-		return sql.NullInt32{Int32: purchase.ListPrice, Valid: true}, uuid.NullUUID{UUID: purchase.PromotionCodeID, Valid: true}
-	}
-	if event.AmountPaid != purchase.Price {
-		return sql.NullInt32{Int32: purchase.Price, Valid: true}, uuid.NullUUID{}
-	}
-	return sql.NullInt32{}, uuid.NullUUID{}
-}
-
-// enqueuePurchaseReceipt queues the receipt of a purchase just recorded, and
-// owes the tenant's webhook endpoints its purchase.completed. The keys name the
-// purchase, so neither is queued twice.
-func enqueuePurchaseReceipt(ctx context.Context, queries *dbmodels.Queries, tenantID, purchaseID uuid.UUID) error {
-	if err := tenantwebhooks.QueuePurchaseCompleted(ctx, queries, tenantID, purchaseID); err != nil {
-		return err
-	}
-	payload, err := json.Marshal(outbox.PurchaseReceiptPayload{
-		TenantID:   tenantID.String(),
-		PurchaseID: purchaseID.String(),
-	})
-	if err != nil {
-		return fmt.Errorf("marshal purchase receipt event: %w", err)
-	}
-	if err := insertPublicOutboxEvent(ctx, queries, tenantID, outbox.EventTypePurchaseReceipt, payload,
-		outbox.PurchaseReceiptIdempotencyKey(purchaseID)); err != nil {
-		return fmt.Errorf("enqueue purchase receipt: %w", err)
-	}
-	return nil
-}
-
-// applyHeldRefund writes onto the purchase any refund that reached us before it
-// existed. Ordinarily nothing is held and this costs one lookup.
-func (s *apiServer) applyHeldRefund(
-	ctx context.Context,
-	queries *dbmodels.Queries,
-	tenantID uuid.UUID,
-	providerID string,
-	paymentID string,
-) error {
-	row, err := queries.ApplyUnappliedRefundToPurchase(ctx, dbmodels.ApplyUnappliedRefundToPurchaseParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: paymentID,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("apply held refund: %w", err)
-	}
-	purchase := row.Purchase
-	if err := queries.ReleaseUnappliedRefund(ctx, dbmodels.ReleaseUnappliedRefundParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: paymentID,
-	}); err != nil {
-		return fmt.Errorf("release held refund: %w", err)
-	}
-	if purchase.CoinPackID.Valid && purchase.RefundedAt.Valid {
-		revocation, err := coinledger.RevokePackGrant(ctx, queries, tenantID, purchase.ID)
-		if err != nil {
-			return fmt.Errorf("revoke the coins of a refunded pack: %w", err)
-		}
-		s.logRevokedCoins(ctx, purchase, revocation)
-	}
-	if err := queueRefundEvents(ctx, queries, purchase, row.PreviousAmount); err != nil {
-		return err
-	}
-	s.logger.InfoContext(ctx, "applied a refund that arrived before its purchase",
-		"tenant_id", tenantID.String(),
-		"purchase_id", purchase.ID,
-		"payment_id", paymentID,
-		"refunded_amount", purchase.RefundedAmount.Int32,
-		"fully_refunded", purchase.RefundedAt.Valid,
-	)
-	return nil
-}
-
-// applyHeldDispute revokes the purchase for any dispute that reached us before
-// it existed, and records it lost if it was reported lost by then. Ordinarily nothing is held and this costs one lookup.
-func (s *apiServer) applyHeldDispute(
-	ctx context.Context,
-	queries Querier,
-	tenantID uuid.UUID,
-	providerID string,
-	paymentID string,
-) error {
-	purchase, err := queries.ApplyUnappliedDisputeToPurchase(ctx, dbmodels.ApplyUnappliedDisputeToPurchaseParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: paymentID,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("apply held dispute: %w", err)
-	}
-	if err := queries.ReleaseUnappliedDispute(ctx, dbmodels.ReleaseUnappliedDisputeParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: paymentID,
-	}); err != nil {
-		return fmt.Errorf("release held dispute: %w", err)
-	}
-	if purchase.CoinPackID.Valid {
-		revocation, err := coinledger.RevokePackGrant(ctx, queries, tenantID, purchase.ID)
-		if err != nil {
-			return fmt.Errorf("revoke the coins of a disputed pack: %w", err)
-		}
-		s.logRevokedCoins(ctx, purchase, revocation)
-	}
-	s.logger.InfoContext(ctx, "revoked a purchase for a dispute that arrived before it",
-		"tenant_id", tenantID.String(),
-		"purchase_id", purchase.ID,
-		"payment_id", paymentID,
-		"revocation_reason", purchase.RevocationReason.String,
-	)
-	return nil
+	return s.payments(ctx).RevokeCoinPackGrant(ctx, purchase)
 }
 
 func paymentsNotConfiguredError() error {
@@ -2075,6 +1094,12 @@ func paymentsNotConfiguredError() error {
 
 func (s *apiServer) paymentStore(ctx context.Context) *paymentsettings.Store {
 	return paymentsettings.New(s.queriesFor(ctx), s.encryptor, s.paymentProviders, nil, s.logger)
+}
+
+// payments answers the recorder of what a payment provider reports, on the
+// request's tenant-scoped connection.
+func (s *apiServer) payments(ctx context.Context) *paymentrecord.Recorder {
+	return paymentrecord.New(s.queriesFor(ctx), s.beginTenantTx, s.logger)
 }
 
 // tenantCurrency answers the currency the tenant sells in, read through
@@ -2303,7 +1328,7 @@ func (s *apiServer) startCheckout(
 		checkoutURL, err = provider.StartCheckout(ctx, credentials, checkout)
 	}
 	if provider.Declaration().StoredCheckouts && errors.Is(err, paymentprovider.ErrCheckoutExpired) {
-		if err := s.recordExpiredCheckout(ctx, tenantID, providerID, paymentprovider.CheckoutExpired{CheckoutID: checkout.CheckoutID, Purchase: checkout.Purchase}); err != nil {
+		if err := s.payments(ctx).RecordExpiredCheckout(ctx, tenantID, providerID, paymentprovider.CheckoutExpired{CheckoutID: checkout.CheckoutID, Purchase: checkout.Purchase}); err != nil {
 			return "", s.internalDBError(ctx, "failed to record an expired checkout", err, "tenant_id", tenantID.String(), "provider", providerID, "checkout_id", checkout.CheckoutID)
 		}
 		return "", errStartedCheckoutExpired
@@ -2314,56 +1339,4 @@ func (s *apiServer) startCheckout(
 		return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")
 	}
 	return checkoutURL, nil
-}
-
-// checkoutStoredFor answers the purchase written down for the tenant's
-// checkout checkoutID, which the notification eventID reports on, or the
-// error the webhook answers when the tenant started no such checkout through
-// the provider: one another tenant started, say, which no retry makes the
-// tenant's.
-func (s *apiServer) checkoutStoredFor(ctx context.Context, tenantID uuid.UUID, providerID, eventID, checkoutID, currency string) (paymentprovider.Purchase, error) {
-	purchase, found, err := s.storedCheckoutPurchase(ctx, tenantID, providerID, checkoutID, currency)
-	if err != nil {
-		return paymentprovider.Purchase{}, err
-	}
-	if !found {
-		s.logger.WarnContext(ctx, "a notification names a checkout the tenant did not start",
-			"tenant_id", tenantID.String(),
-			"provider", providerID,
-			"event_id", eventID,
-			"checkout_id", checkoutID,
-		)
-		return paymentprovider.Purchase{}, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("checkout tenant does not match webhook path"), rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
-	}
-	return purchase, nil
-}
-
-// storedCheckoutPurchase answers the purchase the checkout checkoutID names
-// was started on through a provider that declares
-// [paymentprovider.Declaration.StoredCheckouts], with the currency its
-// notification reports the payment made in, and false when no checkout of the
-// tenant's through the provider is under that id, as one another tenant
-// started is not.
-func (s *apiServer) storedCheckoutPurchase(ctx context.Context, tenantID uuid.UUID, providerID, checkoutID, currency string) (paymentprovider.Purchase, bool, error) {
-	encoded, err := s.queriesFor(ctx).GetPaymentCheckoutPurchase(ctx, dbmodels.GetPaymentCheckoutPurchaseParams{
-		TenantID:   tenantID,
-		Provider:   providerID,
-		CheckoutID: checkoutID,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		return paymentprovider.Purchase{}, false, nil
-	}
-	if err != nil {
-		return paymentprovider.Purchase{}, false, s.internalDBError(ctx, "failed to read the purchase of a checkout", err, "tenant_id", tenantID.String(), "provider", providerID, "checkout_id", checkoutID)
-	}
-	// Written by the server, the purchase is read by the rules a provider
-	// reads the one it carried by.
-	purchase, err := s.decodeStoredPurchase(ctx, encoded, "tenant_id", tenantID.String(), "provider", providerID, "checkout_id", checkoutID)
-	if err != nil {
-		return paymentprovider.Purchase{}, false, err
-	}
-	if currency != "" {
-		purchase.Currency = currency
-	}
-	return purchase, true, nil
 }

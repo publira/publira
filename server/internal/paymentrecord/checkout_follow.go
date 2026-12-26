@@ -1,4 +1,4 @@
-package publicapi
+package paymentrecord
 
 import (
 	"context"
@@ -16,7 +16,6 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
-	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/tenantconn"
 )
 
@@ -24,8 +23,8 @@ import (
 // [outbox.EventTypePaymentCheckoutFollow]: it reads back the payment of the
 // checkout an event names from a provider that may notify it only once,
 // through the notification the provider answers for that, and records what it
-// reads as [apiServer.ProcessPaymentWebhook] records a checkout the provider
-// notified, so a notification that also arrives records nothing more.
+// reads as the payment webhook records a checkout the provider notified, so a
+// notification that also arrives records nothing more.
 //
 // A checkout the provider holds no payment of yet is [outbox.Blocked], read
 // again later without spending an attempt, until
@@ -33,17 +32,9 @@ import (
 // start, after which nothing can pay it and the event is done. Settings only
 // the tenant can put right are [outbox.Blocked] as well, whatever the
 // checkout's lifetime, since the reader may have paid in the meantime.
-func NewPaymentCheckoutFollowHandler(cfg PaymentFollowConfig) outbox.Handler {
-	logger := cfg.Logger
-	if logger == nil {
-		logger = slog.Default()
-	}
-	s := &apiServer{
-		db:               cfg.DB,
-		queries:          dbmodels.New(cfg.DB),
-		encryptor:        cfg.Encryptor,
-		logger:           logger,
-		paymentProviders: cfg.Providers,
+func NewPaymentCheckoutFollowHandler(cfg FollowConfig) outbox.Handler {
+	if cfg.Logger == nil {
+		cfg.Logger = slog.Default()
 	}
 	return func(ctx context.Context, event dbmodels.OutboxEvent) error {
 		if cfg.DB == nil || cfg.Providers == nil {
@@ -64,22 +55,21 @@ func NewPaymentCheckoutFollowHandler(cfg PaymentFollowConfig) outbox.Handler {
 
 		// The purchase is recorded through the tenant-scoped connection a
 		// request of the tenant's would be served on.
-		conn, release, err := tenantconn.Acquire(ctx, cfg.DB, tenantID, logger)
+		conn, release, err := tenantconn.Acquire(ctx, cfg.DB, tenantID, cfg.Logger)
 		if err != nil {
 			return fmt.Errorf("acquire a tenant connection: %w", err)
 		}
 		defer release()
-		ctx = rpcmiddleware.WithTenantConn(ctx, conn)
-		ctx = rpcmiddleware.WithTenantQueries(ctx, dbmodels.New(conn))
+		recorder := cfg.recorderOn(conn)
 
 		if event.EventType == outbox.EventTypePromotionCodeCheckoutFollow {
-			return s.followPromotionCodeCheckout(ctx, tenantID, payload.CheckoutID, registered)
+			return recorder.followPromotionCodeCheckout(ctx, cfg.storeOn(conn), tenantID, payload.CheckoutID, registered)
 		}
 
 		// Whether the checkout can still be paid is settled before its payment
 		// is read, so that a read finding it unpaid once it cannot be has seen
 		// every payment it could have taken.
-		closed, err := s.queriesFor(ctx).IsPaymentCheckoutClosed(ctx, dbmodels.IsPaymentCheckoutClosedParams{
+		closed, err := recorder.queries.IsPaymentCheckoutClosed(ctx, dbmodels.IsPaymentCheckoutClosedParams{
 			LifetimeSeconds: registered.Declaration().CheckoutLifetime.Seconds(),
 			TenantID:        tenantID,
 			Provider:        payload.Provider,
@@ -99,7 +89,7 @@ func NewPaymentCheckoutFollowHandler(cfg PaymentFollowConfig) outbox.Handler {
 		}
 
 		// A provider the tenant retired still answers for what it took.
-		_, credentials, err := s.paymentStore(ctx).LoadProvider(ctx, tenantID, payload.Provider)
+		_, credentials, err := cfg.storeOn(conn).LoadProvider(ctx, tenantID, payload.Provider)
 		if paymentsettings.IsUnavailable(err) {
 			return outbox.Blocked(fmt.Errorf("load the payment settings: %w", err))
 		}
@@ -122,9 +112,9 @@ func NewPaymentCheckoutFollowHandler(cfg PaymentFollowConfig) outbox.Handler {
 		}
 		switch parsed := parsed.(type) {
 		case paymentprovider.PurchaseCompleted:
-			return followedCheckoutError(s.recordCompletedCheckout(ctx, tenantID, registered, credentials, parsed))
+			return followedCheckoutError(recorder.RecordCompletedCheckout(ctx, tenantID, registered, credentials, parsed))
 		case paymentprovider.CheckoutExpired:
-			return followedCheckoutError(s.recordCheckoutExpiry(ctx, tenantID, registered, parsed))
+			return followedCheckoutError(recorder.RecordCheckoutExpiry(ctx, tenantID, registered, parsed))
 		case paymentprovider.Ignored:
 			return unpaid(errors.New("the provider reports no payment"))
 		default:
@@ -133,12 +123,12 @@ func NewPaymentCheckoutFollowHandler(cfg PaymentFollowConfig) outbox.Handler {
 	}
 }
 
-func (s *apiServer) followPromotionCodeCheckout(ctx context.Context, tenantID uuid.UUID, checkoutID string, registered paymentprovider.Provider) error {
+func (r *Recorder) followPromotionCodeCheckout(ctx context.Context, store *paymentsettings.Store, tenantID uuid.UUID, checkoutID string, registered paymentprovider.Provider) error {
 	provider, ok := registered.(*stripe.Provider)
 	if !ok {
 		return outbox.Permanent(fmt.Errorf("payment provider %q does not track Stripe checkout holds", registered.Declaration().ID))
 	}
-	hold, err := s.queriesFor(ctx).GetActivePromotionCodeCheckoutHold(ctx, dbmodels.GetActivePromotionCodeCheckoutHoldParams{
+	hold, err := r.queries.GetActivePromotionCodeCheckoutHold(ctx, dbmodels.GetActivePromotionCodeCheckoutHoldParams{
 		TenantID: tenantID, CheckoutID: checkoutID,
 	})
 	if errors.Is(err, sql.ErrNoRows) {
@@ -148,7 +138,7 @@ func (s *apiServer) followPromotionCodeCheckout(ctx context.Context, tenantID uu
 		return fmt.Errorf("read promotion code checkout hold: %w", err)
 	}
 
-	_, credentials, err := s.paymentStore(ctx).LoadProvider(ctx, tenantID, stripe.ID)
+	_, credentials, err := store.LoadProvider(ctx, tenantID, stripe.ID)
 	if paymentsettings.IsUnavailable(err) {
 		return outbox.Blocked(fmt.Errorf("load the payment settings: %w", err))
 	}
@@ -169,7 +159,7 @@ func (s *apiServer) followPromotionCodeCheckout(ctx context.Context, tenantID uu
 	if !closedUnpaid {
 		return outbox.Blocked(errors.New("checkout payment is still open"))
 	}
-	return followedCheckoutError(s.recordCheckoutExpiry(ctx, tenantID, provider, paymentprovider.CheckoutExpired{
+	return followedCheckoutError(r.RecordCheckoutExpiry(ctx, tenantID, provider, paymentprovider.CheckoutExpired{
 		CheckoutID: checkoutID,
 		Purchase: paymentprovider.Purchase{
 			TenantID: tenantID, ReaderID: hold.UserID, PromotionCodeID: hold.PromotionCodeID,
