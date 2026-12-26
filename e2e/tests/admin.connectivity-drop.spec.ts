@@ -69,7 +69,7 @@ test.describe("web-admin connectivity drop", () => {
 
     // Held rather than failed: the form stays pending while the connection is
     // gone.
-    await expect(page.getByRole("button", { name: "Adding..." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Adding…" })).toBeVisible();
     await expect(
       page.getByRole("progressbar", { name: "Upload progress" })
     ).toBeVisible();

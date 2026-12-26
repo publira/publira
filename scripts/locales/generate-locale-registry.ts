@@ -21,6 +21,7 @@ import {
   leavesSpacingToRenderer,
 } from "./cjk-latin-spacing.ts";
 import { renderDartMessages } from "./dart-messages.ts";
+import { fullStopEllipses } from "./ellipsis.ts";
 import { renderGoCurrencyFormats } from "./go-currency.ts";
 import { renderGoDateTimeFormats } from "./go-datetime.ts";
 import { renderGoLocales, renderGoMessages } from "./go-messages.ts";
@@ -69,6 +70,12 @@ const checkCatalogCopy = (code: string, catalog: MessageTree): void => {
       if (!isJsonString(child)) {
         checkTree(child, key);
         continue;
+      }
+
+      for (const excerpt of fullStopEllipses(child)) {
+        problems.push(
+          `  ${key}: an ellipsis written as full stops instead of … in ${JSON.stringify(excerpt)}`
+        );
       }
 
       if (spacingIsRendered) {
