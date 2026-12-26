@@ -48,9 +48,8 @@ const (
 )
 
 var (
-	errPaymentReconciliationFuture     = errors.New("end_date must not be after today")
-	errPaymentReconciliationTooEarly   = errors.New("start_date must be at most 10 years before today")
-	errPaymentReconciliationIDRequired = errors.New("reconciliation_id must be a UUID")
+	errPaymentReconciliationFuture   = errors.New("end_date must not be after today")
+	errPaymentReconciliationTooEarly = errors.New("start_date must be at most 10 years before today")
 )
 
 // reconciliationPeriod is a period of the tenant's days and the half-open
@@ -319,9 +318,9 @@ func (s *adminServer) ListPaymentReconciliationFindings(
 	if _, err := s.requireTenantAdmin(ctx); err != nil {
 		return nil, err
 	}
-	runID, err := uuid.Parse(req.ReconciliationId)
+	runID, err := parseRecordID(req.ReconciliationId, "reconciliation_id")
 	if err != nil {
-		return nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errPaymentReconciliationIDRequired, "reconciliation_id")
+		return nil, err
 	}
 	queries := s.queriesFor(ctx)
 	if _, err := queries.GetPaymentReconciliation(ctx, dbmodels.GetPaymentReconciliationParams{TenantID: tenant.ID, ID: runID}); err != nil {

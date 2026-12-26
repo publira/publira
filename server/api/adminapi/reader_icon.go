@@ -100,7 +100,7 @@ func (s *adminServer) RemoveReaderIcon(
 	if err != nil {
 		return nil, err
 	}
-	readerID, err := readerIDArg(req.ReaderId)
+	readerID, err := parseRecordID(req.ReaderId, "reader_id")
 	if err != nil {
 		return nil, err
 	}

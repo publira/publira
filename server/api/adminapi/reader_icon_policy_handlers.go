@@ -300,9 +300,9 @@ func (s *adminServer) DeleteReaderIconPreset(
 	if err != nil {
 		return nil, err
 	}
-	presetID, err := uuid.Parse(req.PresetId)
+	presetID, err := parseRecordID(req.PresetId, "preset_id")
 	if err != nil {
-		return nil, connect.NewError(connect.CodeNotFound, "reader icon preset not found")
+		return nil, err
 	}
 
 	if err := s.writeAndRevalidate(ctx, tenant.ID, func(txCtx context.Context) ([]string, error) {

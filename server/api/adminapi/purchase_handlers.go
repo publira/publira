@@ -336,7 +336,7 @@ func (s *adminServer) ListReaderPurchases(
 	if _, err := s.requireTenantAdmin(ctx); err != nil {
 		return nil, err
 	}
-	readerID, err := readerIDArg(req.ReaderId)
+	readerID, err := parseRecordID(req.ReaderId, "reader_id")
 	if err != nil {
 		return nil, err
 	}

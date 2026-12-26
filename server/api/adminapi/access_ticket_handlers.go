@@ -244,18 +244,6 @@ func (s *adminServer) loadAccessTicket(
 	})
 }
 
-func accessTicketIDArg(raw string) (uuid.UUID, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("access_ticket_id is required"), "access_ticket_id")
-	}
-	id, err := uuid.Parse(raw)
-	if err != nil {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("access_ticket_id must be a UUID"), "access_ticket_id")
-	}
-	return id, nil
-}
-
 func (s *adminServer) ListAccessTickets(
 	ctx context.Context,
 	req *publiraadminv1.ListAccessTicketsRequest,
@@ -473,7 +461,7 @@ func (s *adminServer) RevokeAccessTicket(
 		return nil, err
 	}
 
-	ticketID, err := accessTicketIDArg(req.AccessTicketId)
+	ticketID, err := parseRecordID(req.AccessTicketId, "access_ticket_id")
 	if err != nil {
 		return nil, err
 	}

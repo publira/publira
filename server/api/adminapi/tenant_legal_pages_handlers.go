@@ -84,13 +84,12 @@ func (s *adminServer) resolveLegalPage(
 	current uuid.NullUUID,
 	field string,
 ) (uuid.NullUUID, error) {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
+	if strings.TrimSpace(raw) == "" {
 		return uuid.NullUUID{}, nil
 	}
-	pageID, err := uuid.Parse(trimmed)
+	pageID, err := parseRecordID(raw, field)
 	if err != nil {
-		return uuid.NullUUID{}, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("page id is invalid"), field)
+		return uuid.NullUUID{}, err
 	}
 	page, err := s.queriesFor(ctx).GetPagePublicationForTenant(ctx, dbmodels.GetPagePublicationForTenantParams{
 		ID:       pageID,

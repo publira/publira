@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect/v2"
-	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/clientip"
@@ -190,7 +189,7 @@ func (s *adminServer) UpdateTenantMemberRole(
 		return nil, err
 	}
 
-	userID, err := memberUserID(req.UserId)
+	userID, err := parseRecordID(req.UserId, "user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -276,7 +275,7 @@ func (s *adminServer) RemoveTenantMember(
 		return nil, err
 	}
 
-	userID, err := memberUserID(req.UserId)
+	userID, err := parseRecordID(req.UserId, "user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -303,18 +302,6 @@ func (s *adminServer) RemoveTenantMember(
 	}
 
 	return &publiraadminv1.RemoveTenantMemberResponse{UserPublicId: member.PublicID, UserId: member.UserID.String()}, nil
-}
-
-func memberUserID(raw string) (uuid.UUID, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("user_id is required"), "user_id")
-	}
-	id, err := uuid.Parse(raw)
-	if err != nil {
-		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("user_id must be a UUID"), "user_id")
-	}
-	return id, nil
 }
 
 func (s *adminServer) ListTenantAdminInvitations(
@@ -423,7 +410,7 @@ func (s *adminServer) ResendTenantAdminInvitation(
 	if err != nil {
 		return nil, err
 	}
-	invitationID, err := parseInvitationID(req.InvitationId)
+	invitationID, err := parseRecordID(req.InvitationId, "invitation_id")
 	if err != nil {
 		return nil, err
 	}
@@ -466,7 +453,7 @@ func (s *adminServer) CancelTenantAdminInvitation(
 	if err != nil {
 		return nil, err
 	}
-	invitationID, err := parseInvitationID(req.InvitationId)
+	invitationID, err := parseRecordID(req.InvitationId, "invitation_id")
 	if err != nil {
 		return nil, err
 	}
@@ -501,16 +488,4 @@ func (s *adminServer) allowInvitationMail(ctx context.Context, tenant dbmodels.T
 	return func(email string) error {
 		return s.mail.Allow(ctx, tenant.ID.String(), email)
 	}
-}
-
-func parseInvitationID(raw string) (uuid.UUID, error) {
-	id := strings.TrimSpace(raw)
-	if id == "" {
-		return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "invitation_id is required")
-	}
-	parsed, err := uuid.Parse(id)
-	if err != nil {
-		return uuid.Nil, connect.NewError(connect.CodeInvalidArgument, "invalid invitation_id")
-	}
-	return parsed, nil
 }
