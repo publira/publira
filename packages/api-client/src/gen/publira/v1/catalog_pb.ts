@@ -4835,13 +4835,13 @@ export const CompleteBrowserCheckoutResponseSchema: GenMessage<CompleteBrowserCh
  * on those terms: the price and the reading period of an episode, and the
  * coins, the bonus coins, and the tenant's expiry_days of a pack.
  *
- * Signed-in readers only. An episode the app may not show is not_found; one it
- * may not sell, a free one, a tenant whose app does not sell through the
- * store, and a `store` that is not ready are failed_precondition, and an
- * episode the reader already holds is already_exists. An episode that credits
- * a creator the reader's account is linked to is permission_denied with the
- * ErrorInfo reason READER_CREDITED_ON_EPISODE. Asking again for the same
- * episode at the same price answers the same intent.
+ * An episode the app may not show is not_found; one it may not sell, a free
+ * one, a tenant whose app does not sell through the store, and a `store` that
+ * is not ready are failed_precondition, and an episode the reader already
+ * holds is already_exists. An episode that credits a creator the reader's
+ * account is linked to is permission_denied with the ErrorInfo reason
+ * READER_CREDITED_ON_EPISODE. Asking again for the same episode at the same
+ * price answers the same intent.
  *
  * `promotion_code` applies one of the tenant's codes to an episode's price as
  * StartEpisodeCheckout does, with the same refusals, and the intent is opened
@@ -4953,11 +4953,11 @@ export const StartStorePurchaseResponseSchema: GenMessage<StartStorePurchaseResp
  * store purchase, which sells the permanent copy of an episode alone, and
  * checks that the tenant's store sells the discounted price.
  *
- * Signed-in readers only. One call is one lookup of the code, however many
- * sales it carries: it spends one from the reader's allowance for promotion
- * codes before the code is read, and a reader past it is
- * resource_exhausted. A series' volumes are quoted together for that one
- * lookup, and the permanent copy and the rental of an episode alike.
+ * One call is one lookup of the code, however many sales it carries: it spends
+ * one from the reader's allowance for promotion codes before the code is read,
+ * and a reader past it is resource_exhausted. A series' volumes are quoted
+ * together for that one lookup, and the permanent copy and the rental of an
+ * episode alike.
  *
  * A refusal that belongs to the code fails the whole call as
  * failed_precondition with an ErrorInfo reason:
@@ -6149,6 +6149,7 @@ export const CatalogService: GenService<{
    * Every label of the tenant, including one with no published series, so a
    * label's URL keeps working after its last series is taken down. A label
    * whose published series are all kept off the calling surface is left out.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListPublishedLabels
    */
@@ -6158,6 +6159,8 @@ export const CatalogService: GenService<{
     output: typeof ListPublishedLabelsResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.CatalogService.ListPublishedSeries
    */
   listPublishedSeries: {
@@ -6171,6 +6174,7 @@ export const CatalogService: GenService<{
    * unpublished, or that the calling surface may not show, is left out. The
    * answer is the same for every reader; GetSeriesEpisodeAccess says what one
    * reader may open.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListPublishedEpisodes
    */
@@ -6180,6 +6184,8 @@ export const CatalogService: GenService<{
     output: typeof ListPublishedEpisodesResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.CatalogService.GetSeriesDetail
    */
   getSeriesDetail: {
@@ -6190,10 +6196,11 @@ export const CatalogService: GenService<{
   /**
    * The access state GetEpisodeDetail would answer for each published episode
    * of one series, for the caller. It is separate from GetSeriesDetail so that
-   * read stays the same for every reader. Optional authentication: a guest and
-   * a bearer this server cannot verify are answered as a guest. Unpublished,
-   * cross-tenant, and missing series, and a series the calling surface may not
-   * show, are all surfaced as not_found.
+   * read stays the same for every reader. A caller whose bearer this server
+   * cannot verify is answered as a guest. Unpublished, cross-tenant, and
+   * missing series, and a series the calling surface may not show, are all
+   * surfaced as not_found.
+   * Authentication: optional.
    *
    * @generated from rpc publira.v1.CatalogService.GetSeriesEpisodeAccess
    */
@@ -6207,6 +6214,7 @@ export const CatalogService: GenService<{
    * Unpublished, cross-tenant, and missing episodes, and an episode the calling
    * surface may not show, are all surfaced as not_found to prevent content
    * existence leakage.
+   * Authentication: optional.
    *
    * @generated from rpc publira.v1.CatalogService.GetEpisodeDetail
    */
@@ -6216,6 +6224,8 @@ export const CatalogService: GenService<{
     output: typeof GetEpisodeDetailResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.CatalogService.ListPublishedCreators
    */
   listPublishedCreators: {
@@ -6228,6 +6238,7 @@ export const CatalogService: GenService<{
    * series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
    * creators are all surfaced as not_found so an unpublished creator cannot be
    * distinguished from one that does not exist.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.GetPublishedCreatorDetail
    */
@@ -6241,6 +6252,7 @@ export const CatalogService: GenService<{
    * missing labels are surfaced as not_found so a foreign label cannot be
    * distinguished from one that does not exist. A label ListPublishedLabels
    * leaves out for the calling surface is not_found there too.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.GetPublishedLabelDetail
    */
@@ -6252,6 +6264,7 @@ export const CatalogService: GenService<{
   /**
    * The tenant's genres, in the order the console put them in, each with how
    * many of its series are published right now.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListPublishedGenres
    */
@@ -6262,6 +6275,7 @@ export const CatalogService: GenService<{
   },
   /**
    * The tags at least one published series carries, the most-carried first.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListPublishedTags
    */
@@ -6276,6 +6290,7 @@ export const CatalogService: GenService<{
    * invalid_argument. A token carries the Unicode-lowercased query it was
    * built for; sending it with a query that lowers to a different string is
    * invalid_argument.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.SearchPublishedSeries
    */
@@ -6288,6 +6303,7 @@ export const CatalogService: GenService<{
    * Keyword search over the names of creators who hold at least one currently
    * published series. An empty query is invalid_argument, and the token rule
    * is the one SearchPublishedSeries states.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.SearchPublishedCreators
    */
@@ -6300,6 +6316,7 @@ export const CatalogService: GenService<{
    * Keyword search over the names of labels that hold at least one currently
    * published series. An empty query is invalid_argument, and the token rule
    * is the one SearchPublishedSeries states.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.SearchPublishedLabels
    */
@@ -6316,6 +6333,7 @@ export const CatalogService: GenService<{
    * arrivals alone.
    * A ranking rebuilt between two pages moves the boundary the same way an
    * unpublished series does; the token names a position, not a snapshot.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListRecommendedSeries
    */
@@ -6349,6 +6367,7 @@ export const CatalogService: GenService<{
    * exactly what ListRecommendedSeries answers. The response is private to the
    * member either way and is never shared between readers; a guest calls
    * ListRecommendedSeries instead, whose answer is cached and shared.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CatalogService.ListMyRecommendedSeries
    */
@@ -6365,6 +6384,7 @@ export const CatalogService: GenService<{
    * unpublished — or taken out of the genre — since the snapshot was written
    * drops out and leaves a gap in the positions, because a snapshot describes
    * a past window rather than the catalogue as it stands now.
+   * Authentication: optional.
    *
    * @generated from rpc publira.v1.CatalogService.ListRankedSeries
    */
@@ -6387,6 +6407,7 @@ export const CatalogService: GenService<{
    *
    * Nothing here depends on who is reading, so a response can be cached and
    * shared between readers.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListRelatedSeries
    */
@@ -6399,6 +6420,7 @@ export const CatalogService: GenService<{
    * Every page the web storefront publishes for the tenant, with the time each
    * last changed, for the storefront's sitemap. It reads nothing about the
    * caller, so a response can be cached and shared.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListSitemapEntries
    */
@@ -6413,6 +6435,7 @@ export const CatalogService: GenService<{
    * own start rather than after every file before it. A list that would need
    * more files than a sitemap index may name, 50000, is failed_precondition.
    * It reads nothing about the caller, so a response can be cached and shared.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListSitemapFileStarts
    */
@@ -6426,8 +6449,9 @@ export const CatalogService: GenService<{
    * published, and with the read inside the half-open window. The window is a
    * pair of instants the console entered in the tenant's own time zone, so the
    * answer turns over at the same moment for every reader wherever they are.
-   * It reads nothing about the caller and needs no session, so a response can
-   * be cached and shared until the next boundary.
+   * It reads nothing about the caller, so a response can be cached and shared
+   * until the next boundary.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CatalogService.ListCampaignBanners
    */
@@ -6449,6 +6473,7 @@ export const EpisodeReadService: GenService<{
    * inaccessible episodes are all surfaced as not_found. resource_exhausted once
    * the reader has spent the allowance PlatformPolicy.reading_progress sets,
    * which SaveReadingPosition spends as well.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.EpisodeReadService.MarkEpisodeAsRead
    */
@@ -6463,6 +6488,7 @@ export const EpisodeReadService: GenService<{
    * is accepted like any other. Unpublished, foreign, missing, and
    * inaccessible episodes are all surfaced as not_found. resource_exhausted once
    * the reader has spent the allowance MarkEpisodeAsRead spends.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.EpisodeReadService.SaveReadingPosition
    */
@@ -6475,6 +6501,7 @@ export const EpisodeReadService: GenService<{
    * Returns where the authenticated member stopped in an episode. An episode
    * they may no longer read has no position, the same answer as one they never
    * opened.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.EpisodeReadService.GetMyReadingPosition
    */
@@ -6487,6 +6514,7 @@ export const EpisodeReadService: GenService<{
    * Returns the authenticated member's standing in one published series. It is
    * separate from CatalogService.GetSeriesDetail so the series detail stays
    * shared-cacheable while this read stays private.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.EpisodeReadService.GetMySeriesProgress
    */
@@ -6502,6 +6530,7 @@ export const EpisodeReadService: GenService<{
    * drops out until another episode is published. A series that is no longer
    * published is skipped like one the member never read, so the list never
    * names something the storefront has taken down.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.EpisodeReadService.ListMyRecentSeries
    */
@@ -6516,6 +6545,7 @@ export const EpisodeReadService: GenService<{
    * ListMyRecentSeries skips one, so the history never names something the
    * storefront has taken down. Body access is not re-checked: the member did
    * read the episode, and an expired rental is still part of what they read.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.EpisodeReadService.ListMyEpisodeReads
    */
@@ -6533,6 +6563,7 @@ export const EpisodeReadService: GenService<{
 export const FollowService: GenService<{
   /**
    * Returns the authenticated member's relation to a currently public target.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.FollowService.GetMyFollowStatus
    */
@@ -6545,6 +6576,7 @@ export const FollowService: GenService<{
    * Idempotently follows a currently public target. resource_exhausted once
    * the reader has spent the allowance PlatformPolicy.follow sets, which
    * Unfollow spends as well.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.FollowService.Follow
    */
@@ -6556,6 +6588,7 @@ export const FollowService: GenService<{
   /**
    * Idempotently removes the follow for a currently public target.
    * resource_exhausted once the reader has spent the allowance Follow spends.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.FollowService.Unfollow
    */
@@ -6567,6 +6600,7 @@ export const FollowService: GenService<{
   /**
    * Lists only the authenticated member's follows whose targets remain public,
    * newest follow first.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.FollowService.ListMyFollows
    */
@@ -6588,6 +6622,7 @@ export const FollowService: GenService<{
    * An episode whose series or listing is no longer published is skipped, the
    * way ListMyEpisodeReads skips one, so the list never names something the
    * storefront has taken down.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.FollowService.ListMyFollowUpdates
    */
@@ -6626,6 +6661,7 @@ export const RatingService: GenService<{
    * account holds a staff role in the tenant is refused the same way, with the
    * reason READER_IS_TENANT_STAFF: the role opens every episode, and a rating
    * from the tenant's own staff is not a reader's opinion either.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.RatingService.RateEpisode
    */
@@ -6645,6 +6681,7 @@ export const RatingService: GenService<{
    * It also says whether the reader is credited on the episode, or holds a
    * staff role in the tenant, which are what RateEpisode refuses by and what
    * GetEpisodeDetail reports only beside EPISODE_ACCESS_ENTITLED.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.RatingService.GetMyEpisodeRating
    */
@@ -6661,6 +6698,7 @@ export const RatingService: GenService<{
    * rated by reacting to the episodes it is made of, which is also why this
    * answer covers only the episodes this reader reacted to rather than every
    * episode of the series.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.RatingService.GetMySeriesRating
    */
@@ -6685,16 +6723,15 @@ export const ContentViewService: GenService<{
    * cache hit never reaches this server at all. This RPC is called once per
    * page a reader actually opened.
    *
-   * Optional authentication. A signed-in reader is attributed to their account
-   * and everyone else to the publira_aid cookie, which is minted and returned
-   * in Set-Cookie when the request carries none. The cookie's value is opaque
-   * to the caller and signed by this server; one it did not sign is treated as
-   * absent and replaced, so a caller cannot make up a new viewer per request.
-   * A bearer this server cannot
-   * verify does not fail the call: the view falls back to the cookie, and is
-   * recorded only if one came with it, because minting an identifier for a
-   * caller that presented a session of its own would open a new actor per
-   * request.
+   * A signed-in reader is attributed to their account and everyone else to the
+   * publira_aid cookie, which is minted and returned in Set-Cookie when the
+   * request carries none. The cookie's value is opaque to the caller and
+   * signed by this server; one it did not sign is treated as absent and
+   * replaced, so a caller cannot make up a new viewer per request. A bearer
+   * this server cannot verify does not fail the call: the view falls back to
+   * the cookie, and is recorded only if one came with it, because minting an
+   * identifier for a caller that presented a session of its own would open a
+   * new actor per request.
    *
    * Every call spends the calling client's allowance, PlatformPolicy's
    * content_view_per_client, signed in or not, and one past it is refused with
@@ -6703,6 +6740,7 @@ export const ContentViewService: GenService<{
    * Cross-tenant, unpublished, and missing targets are all surfaced as
    * not_found, matching FollowService and RatingService, so a view cannot be
    * used to probe for hidden content.
+   * Authentication: optional.
    *
    * @generated from rpc publira.v1.ContentViewService.RecordContentView
    */
@@ -6719,6 +6757,8 @@ export const ContentViewService: GenService<{
  */
 export const PurchaseService: GenService<{
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.PurchaseService.StartEpisodeCheckout
    */
   startEpisodeCheckout: {
@@ -6727,6 +6767,8 @@ export const PurchaseService: GenService<{
     output: typeof StartEpisodeCheckoutResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.PurchaseService.StartVolumeCheckout
    */
   startVolumeCheckout: {
@@ -6735,6 +6777,8 @@ export const PurchaseService: GenService<{
     output: typeof StartVolumeCheckoutResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.PurchaseService.StartSeriesRemainderCheckout
    */
   startSeriesRemainderCheckout: {
@@ -6744,6 +6788,7 @@ export const PurchaseService: GenService<{
   },
   /**
    * Lists only the authenticated reader's purchases in the requested tenant.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.PurchaseService.ListMyPurchases
    */
@@ -6753,6 +6798,8 @@ export const PurchaseService: GenService<{
     output: typeof ListMyPurchasesResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.PurchaseService.ProcessPaymentWebhook
    */
   processPaymentWebhook: {
@@ -6761,6 +6808,8 @@ export const PurchaseService: GenService<{
     output: typeof ProcessPaymentWebhookResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.PurchaseService.GetBrowserCheckout
    */
   getBrowserCheckout: {
@@ -6769,6 +6818,8 @@ export const PurchaseService: GenService<{
     output: typeof GetBrowserCheckoutResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.PurchaseService.CompleteBrowserCheckout
    */
   completeBrowserCheckout: {
@@ -6777,6 +6828,8 @@ export const PurchaseService: GenService<{
     output: typeof CompleteBrowserCheckoutResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.PurchaseService.StartStorePurchase
    */
   startStorePurchase: {
@@ -6785,6 +6838,8 @@ export const PurchaseService: GenService<{
     output: typeof StartStorePurchaseResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.PurchaseService.PreviewPromotionCode
    */
   previewPromotionCode: {
@@ -6793,6 +6848,8 @@ export const PurchaseService: GenService<{
     output: typeof PreviewPromotionCodeResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.PurchaseService.ConfirmStorePurchase
    */
   confirmStorePurchase: {
@@ -6801,6 +6858,8 @@ export const PurchaseService: GenService<{
     output: typeof ConfirmStorePurchaseResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.PurchaseService.ProcessAppStoreNotification
    */
   processAppStoreNotification: {
@@ -6809,6 +6868,8 @@ export const PurchaseService: GenService<{
     output: typeof ProcessAppStoreNotificationResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.PurchaseService.ProcessGooglePlayNotification
    */
   processGooglePlayNotification: {
@@ -6817,6 +6878,8 @@ export const PurchaseService: GenService<{
     output: typeof ProcessGooglePlayNotificationResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.PurchaseService.StartTipCheckout
    */
   startTipCheckout: {
@@ -6825,6 +6888,8 @@ export const PurchaseService: GenService<{
     output: typeof StartTipCheckoutResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.PurchaseService.StartStoreTip
    */
   startStoreTip: {
@@ -6837,15 +6902,17 @@ export const PurchaseService: GenService<{
 
 /**
  * Wait-for-free: the reader's own tickets on a series that offers the rule
- * GetSeriesDetailResponse.wait_free describes. Both RPCs need a session, and
- * both answer not_found for a series or episode the calling surface does not
- * show and failed_precondition with ErrorInfo reason WAIT_FREE_NOT_OFFERED for
- * a series whose rule is off.
+ * GetSeriesDetailResponse.wait_free describes. Both RPCs answer not_found for
+ * a series or episode the calling surface does not show and
+ * failed_precondition with ErrorInfo reason WAIT_FREE_NOT_OFFERED for a series
+ * whose rule is off.
  *
  * @generated from service publira.v1.WaitFreeService
  */
 export const WaitFreeService: GenService<{
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.WaitFreeService.GetMyTicketState
    */
   getMyTicketState: {
@@ -6875,6 +6942,7 @@ export const WaitFreeService: GenService<{
    * Every request, refused or not, spends the reader's allowance in the
    * platform policy's wait_free_ticket_use first, and one past it is
    * resource_exhausted with Retry-After.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.WaitFreeService.UseTicket
    */

@@ -80,10 +80,15 @@ var (
 
 // CoinServiceClient is a client for the publira.v1.CoinService service.
 type CoinServiceClient interface {
+	// Authentication: none.
 	GetCoinSettings(context.Context, *v1.GetCoinSettingsRequest) (*v1.GetCoinSettingsResponse, error)
+	// Authentication: required.
 	GetCoinBalance(context.Context, *v1.GetCoinBalanceRequest) (*v1.GetCoinBalanceResponse, error)
+	// Authentication: required.
 	ListCoinTransactions(context.Context, *v1.ListCoinTransactionsRequest) (*v1.ListCoinTransactionsResponse, error)
+	// Authentication: required.
 	PayEpisodeWithCoins(context.Context, *v1.PayEpisodeWithCoinsRequest) (*v1.PayEpisodeWithCoinsResponse, error)
+	// Authentication: required.
 	StartCoinPackCheckout(context.Context, *v1.StartCoinPackCheckoutRequest) (*v1.StartCoinPackCheckoutResponse, error)
 }
 
@@ -95,10 +100,15 @@ func NewCoinServiceClient(client *connect.Client) CoinServiceClient {
 
 // CoinServiceHandler is an implementation of the publira.v1.CoinService service.
 type CoinServiceHandler interface {
+	// Authentication: none.
 	GetCoinSettings(context.Context, *v1.GetCoinSettingsRequest) (*v1.GetCoinSettingsResponse, error)
+	// Authentication: required.
 	GetCoinBalance(context.Context, *v1.GetCoinBalanceRequest) (*v1.GetCoinBalanceResponse, error)
+	// Authentication: required.
 	ListCoinTransactions(context.Context, *v1.ListCoinTransactionsRequest) (*v1.ListCoinTransactionsResponse, error)
+	// Authentication: required.
 	PayEpisodeWithCoins(context.Context, *v1.PayEpisodeWithCoinsRequest) (*v1.PayEpisodeWithCoinsResponse, error)
+	// Authentication: required.
 	StartCoinPackCheckout(context.Context, *v1.StartCoinPackCheckoutRequest) (*v1.StartCoinPackCheckoutResponse, error)
 }
 

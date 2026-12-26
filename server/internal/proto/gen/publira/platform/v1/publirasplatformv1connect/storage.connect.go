@@ -63,9 +63,12 @@ var (
 // PlatformStorageSettingsServiceClient is a client for the
 // publira.platform.v1.PlatformStorageSettingsService service.
 type PlatformStorageSettingsServiceClient interface {
+	// Minimum role: platform_auditor.
 	GetPlatformStorageSettings(context.Context, *v1.GetPlatformStorageSettingsRequest) (*v1.GetPlatformStorageSettingsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformStorageSettings(context.Context, *v1.UpdatePlatformStorageSettingsRequest) (*v1.UpdatePlatformStorageSettingsResponse, error)
+	// Minimum role: platform_operator.
 	TestPlatformStorageConnection(context.Context, *v1.TestPlatformStorageConnectionRequest) (*v1.TestPlatformStorageConnectionResponse, error)
 }
 
@@ -79,9 +82,12 @@ func NewPlatformStorageSettingsServiceClient(client *connect.Client) PlatformSto
 // PlatformStorageSettingsServiceHandler is an implementation of the
 // publira.platform.v1.PlatformStorageSettingsService service.
 type PlatformStorageSettingsServiceHandler interface {
+	// Minimum role: platform_auditor.
 	GetPlatformStorageSettings(context.Context, *v1.GetPlatformStorageSettingsRequest) (*v1.GetPlatformStorageSettingsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformStorageSettings(context.Context, *v1.UpdatePlatformStorageSettingsRequest) (*v1.UpdatePlatformStorageSettingsResponse, error)
+	// Minimum role: platform_operator.
 	TestPlatformStorageConnection(context.Context, *v1.TestPlatformStorageConnectionRequest) (*v1.TestPlatformStorageConnectionResponse, error)
 }
 

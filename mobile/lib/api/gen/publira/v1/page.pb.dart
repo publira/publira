@@ -467,14 +467,19 @@ class PublicPagesServiceApi {
 
   PublicPagesServiceApi(this._client);
 
+  /// Authentication: none.
   $async.Future<ListPublishedPagesResponse> listPublishedPages(
           $pb.ClientContext? ctx, ListPublishedPagesRequest request) =>
       _client.invoke<ListPublishedPagesResponse>(ctx, 'PublicPagesService',
           'ListPublishedPages', request, ListPublishedPagesResponse());
+
+  /// Authentication: none.
   $async.Future<ListPublishedPageSlugsResponse> listPublishedPageSlugs(
           $pb.ClientContext? ctx, ListPublishedPageSlugsRequest request) =>
       _client.invoke<ListPublishedPageSlugsResponse>(ctx, 'PublicPagesService',
           'ListPublishedPageSlugs', request, ListPublishedPageSlugsResponse());
+
+  /// Authentication: none.
   $async.Future<GetPublishedPageResponse> getPublishedPage(
           $pb.ClientContext? ctx, GetPublishedPageRequest request) =>
       _client.invoke<GetPublishedPageResponse>(ctx, 'PublicPagesService',

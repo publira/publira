@@ -3168,6 +3168,7 @@ export const AuthService: GenService<{
    * account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
    * whose address has not been confirmed: only the latter is lifted by the
    * mail RequestEmailVerification sends.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.AuthService.Login
    */
@@ -3180,6 +3181,7 @@ export const AuthService: GenService<{
    * Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
    * suspended is refused with failed_precondition and the ErrorInfo reason
    * ACCOUNT_SUSPENDED, as Login refuses it.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.AuthService.LoginWithIdToken
    */
@@ -3189,6 +3191,8 @@ export const AuthService: GenService<{
     output: typeof LoginWithIdTokenResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.ListMyIdentities
    */
   listMyIdentities: {
@@ -3199,6 +3203,7 @@ export const AuthService: GenService<{
   /**
    * resource_exhausted once the reader has spent the allowance
    * PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.UnlinkIdentity
    */
@@ -3208,6 +3213,8 @@ export const AuthService: GenService<{
     output: typeof UnlinkIdentityResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.LinkIdentity
    */
   linkIdentity: {
@@ -3216,6 +3223,8 @@ export const AuthService: GenService<{
     output: typeof LinkIdentityResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.AuthService.BeginPasskeyLogin
    */
   beginPasskeyLogin: {
@@ -3226,6 +3235,7 @@ export const AuthService: GenService<{
   /**
    * Signs in with a passkey's assertion. Once it verifies, the account is
    * refused as Login refuses it, with the same reasons.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.AuthService.FinishPasskeyLogin
    */
@@ -3235,6 +3245,8 @@ export const AuthService: GenService<{
     output: typeof FinishPasskeyLoginResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.BeginPasskeyRegistration
    */
   beginPasskeyRegistration: {
@@ -3243,6 +3255,8 @@ export const AuthService: GenService<{
     output: typeof BeginPasskeyRegistrationResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.FinishPasskeyRegistration
    */
   finishPasskeyRegistration: {
@@ -3251,6 +3265,8 @@ export const AuthService: GenService<{
     output: typeof FinishPasskeyRegistrationResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.ListMyPasskeys
    */
   listMyPasskeys: {
@@ -3259,6 +3275,8 @@ export const AuthService: GenService<{
     output: typeof ListMyPasskeysResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.RenamePasskey
    */
   renamePasskey: {
@@ -3267,6 +3285,8 @@ export const AuthService: GenService<{
     output: typeof RenamePasskeyResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.DeletePasskey
    */
   deletePasskey: {
@@ -3275,6 +3295,8 @@ export const AuthService: GenService<{
     output: typeof DeletePasskeyResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.BeginPasskeyConfirmation
    */
   beginPasskeyConfirmation: {
@@ -3285,6 +3307,7 @@ export const AuthService: GenService<{
   /**
    * Settles the second step of a sign-in Login or LoginWithIdToken answered
    * with an MfaChallenge, for the session.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.AuthService.VerifyMfa
    */
@@ -3297,6 +3320,7 @@ export const AuthService: GenService<{
    * The two-step verification of the signed-in reader's account. The
    * authenticator is the account's, so one set up in the tenant's console is
    * reported, and changed, here too.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.GetMfaStatus
    */
@@ -3306,6 +3330,8 @@ export const AuthService: GenService<{
     output: typeof GetMfaStatusResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.StartMfaEnrollment
    */
   startMfaEnrollment: {
@@ -3316,6 +3342,7 @@ export const AuthService: GenService<{
   /**
    * Turns the authenticator StartMfaEnrollment set up on, and answers the
    * recovery codes that stand in for it.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.ConfirmMfaEnrollment
    */
@@ -3332,6 +3359,7 @@ export const AuthService: GenService<{
    * platform requires a second factor of in the tenant's console: the site
    * sees none of the console's passkeys, so the console takes it off instead,
    * where it can tell whether another factor stays.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.DisableMfa
    */
@@ -3343,6 +3371,7 @@ export const AuthService: GenService<{
   /**
    * Replaces the recovery codes. failed_precondition for an account that holds
    * no authenticator.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.RegenerateMfaRecoveryCodes
    */
@@ -3352,6 +3381,8 @@ export const AuthService: GenService<{
     output: typeof RegenerateMfaRecoveryCodesResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.AuthService.CreateUser
    */
   createUser: {
@@ -3360,6 +3391,8 @@ export const AuthService: GenService<{
     output: typeof CreateUserResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.AuthService.VerifyUserEmail
    */
   verifyUserEmail: {
@@ -3368,6 +3401,8 @@ export const AuthService: GenService<{
     output: typeof VerifyUserEmailResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.AuthService.RequestEmailVerification
    */
   requestEmailVerification: {
@@ -3376,6 +3411,8 @@ export const AuthService: GenService<{
     output: typeof RequestEmailVerificationResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.RequestEmailChange
    */
   requestEmailChange: {
@@ -3384,6 +3421,8 @@ export const AuthService: GenService<{
     output: typeof RequestEmailChangeResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.AuthService.ConfirmEmailChange
    */
   confirmEmailChange: {
@@ -3392,6 +3431,8 @@ export const AuthService: GenService<{
     output: typeof ConfirmEmailChangeResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.AuthService.RequestPasswordReset
    */
   requestPasswordReset: {
@@ -3400,6 +3441,8 @@ export const AuthService: GenService<{
     output: typeof RequestPasswordResetResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.AuthService.ConfirmPasswordReset
    */
   confirmPasswordReset: {
@@ -3408,6 +3451,8 @@ export const AuthService: GenService<{
     output: typeof ConfirmPasswordResetResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.ChangePassword
    */
   changePassword: {
@@ -3420,6 +3465,7 @@ export const AuthService: GenService<{
    * from then on, until it would have expired, while the account's other
    * sessions carry on. A request with no token, or with one that holds no
    * session any more, succeeds and ends nothing.
+   * Authentication: optional.
    *
    * @generated from rpc publira.v1.AuthService.Logout
    */
@@ -3429,6 +3475,8 @@ export const AuthService: GenService<{
     output: typeof LogoutResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.GetMe
    */
   getMe: {
@@ -3439,6 +3487,7 @@ export const AuthService: GenService<{
   /**
    * resource_exhausted once the reader has spent the allowance
    * PlatformPolicy.profile_update sets.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.UpdateMe
    */
@@ -3452,6 +3501,7 @@ export const AuthService: GenService<{
    * with the STORAGE_NOT_CONFIGURED reason, while the platform has no object
    * store, and with READER_ICON_NOT_ALLOWED unless the tenant's reader icon
    * policy is READER_ICON_POLICY_UPLOAD.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.UploadMyIcon
    */
@@ -3464,6 +3514,7 @@ export const AuthService: GenService<{
    * failed_precondition, with the READER_ICON_NOT_ALLOWED reason, unless the
    * tenant's reader icon policy is READER_ICON_POLICY_PRESET; not_found for a
    * preset the tenant does not hold.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.SelectMyIcon
    */
@@ -3474,6 +3525,7 @@ export const AuthService: GenService<{
   },
   /**
    * Accepted under every reader icon policy.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.DeleteMyIcon
    */
@@ -3486,6 +3538,7 @@ export const AuthService: GenService<{
    * Deletes the caller's account. A staff account is deleted too; the tenant's
    * audit entries keep its name and public ID. failed_precondition, with the
    * LAST_TENANT_ADMIN reason, for the tenant's last active tenant_admin.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.DeleteMe
    */
@@ -3495,6 +3548,8 @@ export const AuthService: GenService<{
     output: typeof DeleteMeResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.GetNotificationSettings
    */
   getNotificationSettings: {
@@ -3503,6 +3558,8 @@ export const AuthService: GenService<{
     output: typeof GetNotificationSettingsResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.UpdateNotificationSettings
    */
   updateNotificationSettings: {
@@ -3511,6 +3568,8 @@ export const AuthService: GenService<{
     output: typeof UpdateNotificationSettingsResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.GetViewerPreferences
    */
   getViewerPreferences: {
@@ -3519,6 +3578,8 @@ export const AuthService: GenService<{
     output: typeof GetViewerPreferencesResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.AuthService.UpdateViewerPreferences
    */
   updateViewerPreferences: {
@@ -3527,6 +3588,8 @@ export const AuthService: GenService<{
     output: typeof UpdateViewerPreferencesResponseSchema;
   },
   /**
+   * Authentication: optional.
+   *
    * @generated from rpc publira.v1.AuthService.GetAnnouncement
    */
   getAnnouncement: {
@@ -3535,6 +3598,8 @@ export const AuthService: GenService<{
     output: typeof GetAnnouncementResponseSchema;
   },
   /**
+   * Authentication: none.
+   *
    * @generated from rpc publira.v1.AuthService.GetPinnedAnnouncement
    */
   getPinnedAnnouncement: {
@@ -3543,6 +3608,8 @@ export const AuthService: GenService<{
     output: typeof GetPinnedAnnouncementResponseSchema;
   },
   /**
+   * Authentication: optional.
+   *
    * @generated from rpc publira.v1.AuthService.ListAnnouncements
    */
   listAnnouncements: {
@@ -3555,6 +3622,7 @@ export const AuthService: GenService<{
    * PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
    * NotificationService's MarkNotificationAsRead and
    * MarkAllNotificationsAsRead spend as well.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.MarkAnnouncementAsRead
    */
@@ -3566,6 +3634,7 @@ export const AuthService: GenService<{
   /**
    * resource_exhausted once the reader has spent the allowance
    * MarkAnnouncementAsRead spends.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.MarkAllAnnouncementsAsRead
    */
@@ -3584,6 +3653,7 @@ export const AuthService: GenService<{
    * RPC that requires a session refuses them with failed_precondition and the
    * ErrorInfo reason LEGAL_PAGE_AGREEMENT_REQUIRED, which is the one answer a
    * client has to recognize to send them to agree.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.GetMyLegalPageAgreements
    */
@@ -3594,6 +3664,7 @@ export const AuthService: GenService<{
   },
   /**
    * Records the signed-in reader's agreement to the versions they were shown.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.AgreeToLegalPages
    */
@@ -3612,6 +3683,7 @@ export const AuthService: GenService<{
    * request of theirs is still pending, and with STORAGE_NOT_CONFIGURED while
    * the platform has no object store to keep the archive in.
    * resource_exhausted past the platform policy's data_export limit.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.RequestMyDataExport
    */
@@ -3622,6 +3694,7 @@ export const AuthService: GenService<{
   },
   /**
    * The signed-in reader's latest request for their archive.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.GetMyDataExport
    */
@@ -3634,6 +3707,7 @@ export const AuthService: GenService<{
    * Streams the signed-in reader's latest ready archive, as a ZIP file in
    * pieces, until it expires. Any number of times until then. not_found when
    * there is none.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.AuthService.DownloadMyDataExport
    */

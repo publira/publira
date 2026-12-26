@@ -245,8 +245,11 @@ message TestPlatformSearchConnectionResponse {
 }
 
 service PlatformSearchSettingsService {
+  // Minimum role: platform_auditor.
   rpc GetPlatformSearchSettings(GetPlatformSearchSettingsRequest) returns (GetPlatformSearchSettingsResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc UpdatePlatformSearchSettings(UpdatePlatformSearchSettingsRequest) returns (UpdatePlatformSearchSettingsResponse) {}
+  // Minimum role: platform_operator.
   rpc TestPlatformSearchConnection(TestPlatformSearchConnectionRequest) returns (TestPlatformSearchConnectionResponse) {}
 }

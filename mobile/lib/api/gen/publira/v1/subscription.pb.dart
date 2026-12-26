@@ -495,7 +495,7 @@ class ListSubscriptionPlansRequest extends $pb.GeneratedMessage {
 }
 
 /// Every published plan of the tenant, in the order the tenant created them. A
-/// tenant holds at most 20 plans, so the list is never paged. Needs no session.
+/// tenant holds at most 20 plans, so the list is never paged.
 class ListSubscriptionPlansResponse extends $pb.GeneratedMessage {
   factory ListSubscriptionPlansResponse({
     $core.Iterable<SubscriptionPlan>? plans,
@@ -563,15 +563,15 @@ class ListSubscriptionPlansResponse extends $pb.GeneratedMessage {
 /// asking for another plan closes it before the new one is started, so a page
 /// still showing it can no longer be paid.
 ///
-/// Signed-in readers only. A plan that is not published is not_found, and a
-/// tenant that takes no payments, or takes them through a provider that sells
-/// no subscriptions, is failed_precondition. A reader who already holds a
-/// subscription that is trialing, active, past due, unpaid, or paused, whether
-/// Stripe or a store bills it, is already_exists, and so is one who has paid a checkout whose subscription
-/// Stripe has not reported as ended: one reader holds one subscription, and
-/// changing it is what CreateBillingPortalSession is for. Each call spends the
-/// reader's allowance for subscription checkouts, and a reader past it is
-/// resource_exhausted before anything is asked of Stripe.
+/// A plan that is not published is not_found, and a tenant that takes no
+/// payments, or takes them through a provider that sells no subscriptions, is
+/// failed_precondition. A reader who already holds a subscription that is
+/// trialing, active, past due, unpaid, or paused, whether Stripe or a store
+/// bills it, is already_exists, and so is one who has paid a checkout whose
+/// subscription Stripe has not reported as ended: one reader holds one
+/// subscription, and changing it is what CreateBillingPortalSession is for.
+/// Each call spends the reader's allowance for subscription checkouts, and a
+/// reader past it is resource_exhausted before anything is asked of Stripe.
 ///
 /// The reader returns to `/my` on the tenant's site with `subscription=success`
 /// in the query, or to `/plans` with `subscription=cancelled`.
@@ -1009,15 +1009,14 @@ class CreateBillingPortalSessionResponse extends $pb.GeneratedMessage {
 /// (`appAccountToken` on iOS, `obfuscatedAccountId` on Android), which is how
 /// ConfirmStoreSubscription learns whose subscription the transaction is.
 ///
-/// Signed-in readers only. A plan that is not published is not_found. A tenant
-/// whose app does not sell through the store, a `store` that is not ready, and
-/// a plan that names no product in that store are failed_precondition. A reader
-/// who already holds a subscription that is trialing, active, past due, unpaid,
-/// or paused, whether Stripe or a store bills it, is already_exists. Asking
-/// again for the same plan answers the same intent. Each call spends the
-/// reader's allowance for subscription checkouts, the one
-/// StartSubscriptionCheckout spends, and a reader past it is
-/// resource_exhausted.
+/// A plan that is not published is not_found. A tenant whose app does not sell
+/// through the store, a `store` that is not ready, and a plan that names no
+/// product in that store are failed_precondition. A reader who already holds a
+/// subscription that is trialing, active, past due, unpaid, or paused, whether
+/// Stripe or a store bills it, is already_exists. Asking again for the same
+/// plan answers the same intent. Each call spends the reader's allowance for
+/// subscription checkouts, the one StartSubscriptionCheckout spends, and a
+/// reader past it is resource_exhausted.
 class StartStoreSubscriptionRequest extends $pb.GeneratedMessage {
   factory StartStoreSubscriptionRequest({
     $1.TenantContext? tenant,
@@ -1395,10 +1394,13 @@ class SubscriptionServiceApi {
 
   SubscriptionServiceApi(this._client);
 
+  /// Authentication: none.
   $async.Future<ListSubscriptionPlansResponse> listSubscriptionPlans(
           $pb.ClientContext? ctx, ListSubscriptionPlansRequest request) =>
       _client.invoke<ListSubscriptionPlansResponse>(ctx, 'SubscriptionService',
           'ListSubscriptionPlans', request, ListSubscriptionPlansResponse());
+
+  /// Authentication: required.
   $async.Future<StartSubscriptionCheckoutResponse> startSubscriptionCheckout(
           $pb.ClientContext? ctx, StartSubscriptionCheckoutRequest request) =>
       _client.invoke<StartSubscriptionCheckoutResponse>(
@@ -1407,6 +1409,8 @@ class SubscriptionServiceApi {
           'StartSubscriptionCheckout',
           request,
           StartSubscriptionCheckoutResponse());
+
+  /// Authentication: required.
   $async.Future<GetMySubscriptionResponse> getMySubscription(
           $pb.ClientContext? ctx, GetMySubscriptionRequest request) =>
       _client.invoke<GetMySubscriptionResponse>(ctx, 'SubscriptionService',
@@ -1415,6 +1419,7 @@ class SubscriptionServiceApi {
   /// Each call that reaches the payment provider spends the reader's allowance
   /// for subscription checkouts, the one StartSubscriptionCheckout spends, and a
   /// reader past it is resource_exhausted before the provider is asked.
+  /// Authentication: required.
   $async.Future<CreateBillingPortalSessionResponse> createBillingPortalSession(
           $pb.ClientContext? ctx, CreateBillingPortalSessionRequest request) =>
       _client.invoke<CreateBillingPortalSessionResponse>(
@@ -1423,10 +1428,14 @@ class SubscriptionServiceApi {
           'CreateBillingPortalSession',
           request,
           CreateBillingPortalSessionResponse());
+
+  /// Authentication: required.
   $async.Future<StartStoreSubscriptionResponse> startStoreSubscription(
           $pb.ClientContext? ctx, StartStoreSubscriptionRequest request) =>
       _client.invoke<StartStoreSubscriptionResponse>(ctx, 'SubscriptionService',
           'StartStoreSubscription', request, StartStoreSubscriptionResponse());
+
+  /// Authentication: required.
   $async.Future<ConfirmStoreSubscriptionResponse> confirmStoreSubscription(
           $pb.ClientContext? ctx, ConfirmStoreSubscriptionRequest request) =>
       _client.invoke<ConfirmStoreSubscriptionResponse>(

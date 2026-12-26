@@ -111,16 +111,22 @@ var (
 
 // NotificationServiceClient is a client for the publira.v1.NotificationService service.
 type NotificationServiceClient interface {
+	// Authentication: required.
 	ListNotifications(context.Context, *v1.ListNotificationsRequest) (*v1.ListNotificationsResponse, error)
+	// Authentication: required.
 	CountUnreadNotifications(context.Context, *v1.CountUnreadNotificationsRequest) (*v1.CountUnreadNotificationsResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// AuthService.MarkAnnouncementAsRead spends, which this and
 	// MarkAllNotificationsAsRead share.
+	// Authentication: required.
 	MarkNotificationAsRead(context.Context, *v1.MarkNotificationAsReadRequest) (*v1.MarkNotificationAsReadResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// MarkNotificationAsRead spends.
+	// Authentication: required.
 	MarkAllNotificationsAsRead(context.Context, *v1.MarkAllNotificationsAsReadRequest) (*v1.MarkAllNotificationsAsReadResponse, error)
+	// Authentication: required.
 	RegisterPushDevice(context.Context, *v1.RegisterPushDeviceRequest) (*v1.RegisterPushDeviceResponse, error)
+	// Authentication: required.
 	UnregisterPushDevice(context.Context, *v1.UnregisterPushDeviceRequest) (*v1.UnregisterPushDeviceResponse, error)
 	// Turns off the email cell of NotificationPreferences that the token names,
 	// for the reader it names, without a session: the token is what a mail
@@ -132,6 +138,7 @@ type NotificationServiceClient interface {
 	// tenant is unauthenticated. A reader the token names who no longer has an
 	// account is not_found. resource_exhausted once the reader has spent the
 	// allowance UpdateNotificationSettings spends as well.
+	// Authentication: none.
 	UnsubscribeNotificationEmail(context.Context, *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error)
 	// Stops notification mail to the reader a mail provider reports a permanent
 	// bounce or a spam complaint about, once the tenant's own relay had taken the
@@ -155,6 +162,7 @@ type NotificationServiceClient interface {
 	// does not verify is unauthenticated, and one that verifies but cannot be
 	// read is invalid_argument. unavailable when what verifies the request, which
 	// some providers have fetched from them, cannot be reached.
+	// Authentication: none.
 	ProcessMailEventWebhook(context.Context, *v1.ProcessMailEventWebhookRequest) (*v1.ProcessMailEventWebhookResponse, error)
 }
 
@@ -166,16 +174,22 @@ func NewNotificationServiceClient(client *connect.Client) NotificationServiceCli
 
 // NotificationServiceHandler is an implementation of the publira.v1.NotificationService service.
 type NotificationServiceHandler interface {
+	// Authentication: required.
 	ListNotifications(context.Context, *v1.ListNotificationsRequest) (*v1.ListNotificationsResponse, error)
+	// Authentication: required.
 	CountUnreadNotifications(context.Context, *v1.CountUnreadNotificationsRequest) (*v1.CountUnreadNotificationsResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// AuthService.MarkAnnouncementAsRead spends, which this and
 	// MarkAllNotificationsAsRead share.
+	// Authentication: required.
 	MarkNotificationAsRead(context.Context, *v1.MarkNotificationAsReadRequest) (*v1.MarkNotificationAsReadResponse, error)
 	// resource_exhausted once the reader has spent the allowance
 	// MarkNotificationAsRead spends.
+	// Authentication: required.
 	MarkAllNotificationsAsRead(context.Context, *v1.MarkAllNotificationsAsReadRequest) (*v1.MarkAllNotificationsAsReadResponse, error)
+	// Authentication: required.
 	RegisterPushDevice(context.Context, *v1.RegisterPushDeviceRequest) (*v1.RegisterPushDeviceResponse, error)
+	// Authentication: required.
 	UnregisterPushDevice(context.Context, *v1.UnregisterPushDeviceRequest) (*v1.UnregisterPushDeviceResponse, error)
 	// Turns off the email cell of NotificationPreferences that the token names,
 	// for the reader it names, without a session: the token is what a mail
@@ -187,6 +201,7 @@ type NotificationServiceHandler interface {
 	// tenant is unauthenticated. A reader the token names who no longer has an
 	// account is not_found. resource_exhausted once the reader has spent the
 	// allowance UpdateNotificationSettings spends as well.
+	// Authentication: none.
 	UnsubscribeNotificationEmail(context.Context, *v1.UnsubscribeNotificationEmailRequest) (*v1.UnsubscribeNotificationEmailResponse, error)
 	// Stops notification mail to the reader a mail provider reports a permanent
 	// bounce or a spam complaint about, once the tenant's own relay had taken the
@@ -210,6 +225,7 @@ type NotificationServiceHandler interface {
 	// does not verify is unauthenticated, and one that verifies but cannot be
 	// read is invalid_argument. unavailable when what verifies the request, which
 	// some providers have fetched from them, cannot be reached.
+	// Authentication: none.
 	ProcessMailEventWebhook(context.Context, *v1.ProcessMailEventWebhookRequest) (*v1.ProcessMailEventWebhookResponse, error)
 }
 

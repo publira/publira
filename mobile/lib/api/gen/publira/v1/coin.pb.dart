@@ -382,7 +382,7 @@ class CoinSettings extends $pb.GeneratedMessage {
   CoinDisclosures ensureDisclosures() => $_ensure(6);
 }
 
-/// Answers the tenant's coin settings. Optional authentication.
+/// Answers the tenant's coin settings.
 class GetCoinSettingsRequest extends $pb.GeneratedMessage {
   factory GetCoinSettingsRequest({
     $0.TenantContext? tenant,
@@ -1622,29 +1622,37 @@ class StartCoinPackCheckoutResponse extends $pb.GeneratedMessage {
 /// spending them on an episode. Every RPC here is failed_precondition with the
 /// ErrorInfo reason COINS_UNAVAILABLE while the platform does not allow tenant
 /// coins or the tenant has not turned its coins on, and a client answered that
-/// shows nothing about coins. GetCoinSettings takes optional authentication;
-/// the others answer the signed-in reader alone.
+/// shows nothing about coins.
 class CoinServiceApi {
   final $pb.RpcClient _client;
 
   CoinServiceApi(this._client);
 
+  /// Authentication: none.
   $async.Future<GetCoinSettingsResponse> getCoinSettings(
           $pb.ClientContext? ctx, GetCoinSettingsRequest request) =>
       _client.invoke<GetCoinSettingsResponse>(ctx, 'CoinService',
           'GetCoinSettings', request, GetCoinSettingsResponse());
+
+  /// Authentication: required.
   $async.Future<GetCoinBalanceResponse> getCoinBalance(
           $pb.ClientContext? ctx, GetCoinBalanceRequest request) =>
       _client.invoke<GetCoinBalanceResponse>(ctx, 'CoinService',
           'GetCoinBalance', request, GetCoinBalanceResponse());
+
+  /// Authentication: required.
   $async.Future<ListCoinTransactionsResponse> listCoinTransactions(
           $pb.ClientContext? ctx, ListCoinTransactionsRequest request) =>
       _client.invoke<ListCoinTransactionsResponse>(ctx, 'CoinService',
           'ListCoinTransactions', request, ListCoinTransactionsResponse());
+
+  /// Authentication: required.
   $async.Future<PayEpisodeWithCoinsResponse> payEpisodeWithCoins(
           $pb.ClientContext? ctx, PayEpisodeWithCoinsRequest request) =>
       _client.invoke<PayEpisodeWithCoinsResponse>(ctx, 'CoinService',
           'PayEpisodeWithCoins', request, PayEpisodeWithCoinsResponse());
+
+  /// Authentication: required.
   $async.Future<StartCoinPackCheckoutResponse> startCoinPackCheckout(
           $pb.ClientContext? ctx, StartCoinPackCheckoutRequest request) =>
       _client.invoke<StartCoinPackCheckoutResponse>(ctx, 'CoinService',

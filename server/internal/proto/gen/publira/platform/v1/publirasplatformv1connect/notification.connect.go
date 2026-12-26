@@ -73,9 +73,13 @@ var (
 // PlatformNotificationServiceClient is a client for the
 // publira.platform.v1.PlatformNotificationService service.
 type PlatformNotificationServiceClient interface {
+	// Minimum role: platform_auditor.
 	ListNotifications(context.Context, *v1.ListNotificationsRequest) (*v1.ListNotificationsResponse, error)
+	// Minimum role: platform_auditor.
 	CountUnreadNotifications(context.Context, *v1.CountUnreadNotificationsRequest) (*v1.CountUnreadNotificationsResponse, error)
+	// Minimum role: platform_auditor.
 	MarkNotificationAsRead(context.Context, *v1.MarkNotificationAsReadRequest) (*v1.MarkNotificationAsReadResponse, error)
+	// Minimum role: platform_auditor.
 	MarkAllNotificationsAsRead(context.Context, *v1.MarkAllNotificationsAsReadRequest) (*v1.MarkAllNotificationsAsReadResponse, error)
 }
 
@@ -89,9 +93,13 @@ func NewPlatformNotificationServiceClient(client *connect.Client) PlatformNotifi
 // PlatformNotificationServiceHandler is an implementation of the
 // publira.platform.v1.PlatformNotificationService service.
 type PlatformNotificationServiceHandler interface {
+	// Minimum role: platform_auditor.
 	ListNotifications(context.Context, *v1.ListNotificationsRequest) (*v1.ListNotificationsResponse, error)
+	// Minimum role: platform_auditor.
 	CountUnreadNotifications(context.Context, *v1.CountUnreadNotificationsRequest) (*v1.CountUnreadNotificationsResponse, error)
+	// Minimum role: platform_auditor.
 	MarkNotificationAsRead(context.Context, *v1.MarkNotificationAsReadRequest) (*v1.MarkNotificationAsReadResponse, error)
+	// Minimum role: platform_auditor.
 	MarkAllNotificationsAsRead(context.Context, *v1.MarkAllNotificationsAsReadRequest) (*v1.MarkAllNotificationsAsReadResponse, error)
 }
 

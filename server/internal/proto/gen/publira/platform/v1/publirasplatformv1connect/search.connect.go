@@ -63,9 +63,12 @@ var (
 // PlatformSearchSettingsServiceClient is a client for the
 // publira.platform.v1.PlatformSearchSettingsService service.
 type PlatformSearchSettingsServiceClient interface {
+	// Minimum role: platform_auditor.
 	GetPlatformSearchSettings(context.Context, *v1.GetPlatformSearchSettingsRequest) (*v1.GetPlatformSearchSettingsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformSearchSettings(context.Context, *v1.UpdatePlatformSearchSettingsRequest) (*v1.UpdatePlatformSearchSettingsResponse, error)
+	// Minimum role: platform_operator.
 	TestPlatformSearchConnection(context.Context, *v1.TestPlatformSearchConnectionRequest) (*v1.TestPlatformSearchConnectionResponse, error)
 }
 
@@ -79,9 +82,12 @@ func NewPlatformSearchSettingsServiceClient(client *connect.Client) PlatformSear
 // PlatformSearchSettingsServiceHandler is an implementation of the
 // publira.platform.v1.PlatformSearchSettingsService service.
 type PlatformSearchSettingsServiceHandler interface {
+	// Minimum role: platform_auditor.
 	GetPlatformSearchSettings(context.Context, *v1.GetPlatformSearchSettingsRequest) (*v1.GetPlatformSearchSettingsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformSearchSettings(context.Context, *v1.UpdatePlatformSearchSettingsRequest) (*v1.UpdatePlatformSearchSettingsResponse, error)
+	// Minimum role: platform_operator.
 	TestPlatformSearchConnection(context.Context, *v1.TestPlatformSearchConnectionRequest) (*v1.TestPlatformSearchConnectionResponse, error)
 }
 

@@ -1007,36 +1007,53 @@ service AuthService {
   // account an administrator suspended, and with ACCOUNT_UNCONFIRMED one
   // whose address has not been confirmed: only the latter is lifted by the
   // mail RequestEmailVerification sends.
+  // Authentication: none.
   rpc Login(LoginRequest) returns (LoginResponse) {}
   // Signs in with an Apple, Google, or Microsoft ID token. An account an administrator
   // suspended is refused with failed_precondition and the ErrorInfo reason
   // ACCOUNT_SUSPENDED, as Login refuses it.
+  // Authentication: none.
   rpc LoginWithIdToken(LoginWithIdTokenRequest) returns (LoginWithIdTokenResponse) {}
+  // Authentication: required.
   rpc ListMyIdentities(ListMyIdentitiesRequest) returns (ListMyIdentitiesResponse) {}
   // resource_exhausted once the reader has spent the allowance
   // PlatformPolicy.identity_link sets, which LinkIdentity spends as well.
+  // Authentication: required.
   rpc UnlinkIdentity(UnlinkIdentityRequest) returns (UnlinkIdentityResponse) {}
+  // Authentication: required.
   rpc LinkIdentity(LinkIdentityRequest) returns (LinkIdentityResponse) {}
+  // Authentication: none.
   rpc BeginPasskeyLogin(BeginPasskeyLoginRequest) returns (BeginPasskeyLoginResponse) {}
   // Signs in with a passkey's assertion. Once it verifies, the account is
   // refused as Login refuses it, with the same reasons.
+  // Authentication: none.
   rpc FinishPasskeyLogin(FinishPasskeyLoginRequest) returns (FinishPasskeyLoginResponse) {}
+  // Authentication: required.
   rpc BeginPasskeyRegistration(BeginPasskeyRegistrationRequest) returns (BeginPasskeyRegistrationResponse) {}
+  // Authentication: required.
   rpc FinishPasskeyRegistration(FinishPasskeyRegistrationRequest) returns (FinishPasskeyRegistrationResponse) {}
+  // Authentication: required.
   rpc ListMyPasskeys(ListMyPasskeysRequest) returns (ListMyPasskeysResponse) {}
+  // Authentication: required.
   rpc RenamePasskey(RenamePasskeyRequest) returns (RenamePasskeyResponse) {}
+  // Authentication: required.
   rpc DeletePasskey(DeletePasskeyRequest) returns (DeletePasskeyResponse) {}
+  // Authentication: required.
   rpc BeginPasskeyConfirmation(BeginPasskeyConfirmationRequest) returns (BeginPasskeyConfirmationResponse) {}
   // Settles the second step of a sign-in Login or LoginWithIdToken answered
   // with an MfaChallenge, for the session.
+  // Authentication: none.
   rpc VerifyMfa(VerifyMfaRequest) returns (VerifyMfaResponse) {}
   // The two-step verification of the signed-in reader's account. The
   // authenticator is the account's, so one set up in the tenant's console is
   // reported, and changed, here too.
+  // Authentication: required.
   rpc GetMfaStatus(GetMfaStatusRequest) returns (GetMfaStatusResponse) {}
+  // Authentication: required.
   rpc StartMfaEnrollment(StartMfaEnrollmentRequest) returns (StartMfaEnrollmentResponse) {}
   // Turns the authenticator StartMfaEnrollment set up on, and answers the
   // recovery codes that stand in for it.
+  // Authentication: required.
   rpc ConfirmMfaEnrollment(ConfirmMfaEnrollmentRequest) returns (ConfirmMfaEnrollmentResponse) {}
   // Takes the authenticator off, with its recovery codes unless the account
   // keeps a passkey in the tenant's console that they stand in for too.
@@ -1045,56 +1062,82 @@ service AuthService {
   // platform requires a second factor of in the tenant's console: the site
   // sees none of the console's passkeys, so the console takes it off instead,
   // where it can tell whether another factor stays.
+  // Authentication: required.
   rpc DisableMfa(DisableMfaRequest) returns (DisableMfaResponse) {}
   // Replaces the recovery codes. failed_precondition for an account that holds
   // no authenticator.
+  // Authentication: required.
   rpc RegenerateMfaRecoveryCodes(RegenerateMfaRecoveryCodesRequest) returns (RegenerateMfaRecoveryCodesResponse) {}
+  // Authentication: none.
   rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {}
+  // Authentication: none.
   rpc VerifyUserEmail(VerifyUserEmailRequest) returns (VerifyUserEmailResponse) {}
+  // Authentication: none.
   rpc RequestEmailVerification(RequestEmailVerificationRequest) returns (RequestEmailVerificationResponse) {}
+  // Authentication: required.
   rpc RequestEmailChange(RequestEmailChangeRequest) returns (RequestEmailChangeResponse) {}
+  // Authentication: none.
   rpc ConfirmEmailChange(ConfirmEmailChangeRequest) returns (ConfirmEmailChangeResponse) {}
+  // Authentication: none.
   rpc RequestPasswordReset(RequestPasswordResetRequest) returns (RequestPasswordResetResponse) {}
+  // Authentication: none.
   rpc ConfirmPasswordReset(ConfirmPasswordResetRequest) returns (ConfirmPasswordResetResponse) {}
+  // Authentication: required.
   rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse) {}
   // Ends the session the request's access token holds: that token is refused
   // from then on, until it would have expired, while the account's other
   // sessions carry on. A request with no token, or with one that holds no
   // session any more, succeeds and ends nothing.
+  // Authentication: optional.
   rpc Logout(LogoutRequest) returns (LogoutResponse) {}
+  // Authentication: required.
   rpc GetMe(GetMeRequest) returns (GetMeResponse) {}
   // resource_exhausted once the reader has spent the allowance
   // PlatformPolicy.profile_update sets.
+  // Authentication: required.
   rpc UpdateMe(UpdateMeRequest) returns (UpdateMeResponse) {}
   // Sets the caller's icon, replacing the one it showed. failed_precondition,
   // with the STORAGE_NOT_CONFIGURED reason, while the platform has no object
   // store, and with READER_ICON_NOT_ALLOWED unless the tenant's reader icon
   // policy is READER_ICON_POLICY_UPLOAD.
+  // Authentication: required.
   rpc UploadMyIcon(UploadMyIconRequest) returns (UploadMyIconResponse) {}
   // failed_precondition, with the READER_ICON_NOT_ALLOWED reason, unless the
   // tenant's reader icon policy is READER_ICON_POLICY_PRESET; not_found for a
   // preset the tenant does not hold.
+  // Authentication: required.
   rpc SelectMyIcon(SelectMyIconRequest) returns (SelectMyIconResponse) {}
   // Accepted under every reader icon policy.
+  // Authentication: required.
   rpc DeleteMyIcon(DeleteMyIconRequest) returns (DeleteMyIconResponse) {}
   // Deletes the caller's account. A staff account is deleted too; the tenant's
   // audit entries keep its name and public ID. failed_precondition, with the
   // LAST_TENANT_ADMIN reason, for the tenant's last active tenant_admin.
+  // Authentication: required.
   rpc DeleteMe(DeleteMeRequest) returns (DeleteMeResponse) {}
+  // Authentication: required.
   rpc GetNotificationSettings(GetNotificationSettingsRequest) returns (GetNotificationSettingsResponse) {}
+  // Authentication: required.
   rpc UpdateNotificationSettings(UpdateNotificationSettingsRequest) returns (UpdateNotificationSettingsResponse) {}
+  // Authentication: required.
   rpc GetViewerPreferences(GetViewerPreferencesRequest) returns (GetViewerPreferencesResponse) {}
+  // Authentication: required.
   rpc UpdateViewerPreferences(UpdateViewerPreferencesRequest) returns (UpdateViewerPreferencesResponse) {}
+  // Authentication: optional.
   rpc GetAnnouncement(GetAnnouncementRequest) returns (GetAnnouncementResponse) {}
+  // Authentication: none.
   rpc GetPinnedAnnouncement(GetPinnedAnnouncementRequest) returns (GetPinnedAnnouncementResponse) {}
+  // Authentication: optional.
   rpc ListAnnouncements(ListAnnouncementsRequest) returns (ListAnnouncementsResponse) {}
   // resource_exhausted once the reader has spent the allowance
   // PlatformPolicy.mark_as_read sets, which MarkAllAnnouncementsAsRead and
   // NotificationService's MarkNotificationAsRead and
   // MarkAllNotificationsAsRead spend as well.
+  // Authentication: required.
   rpc MarkAnnouncementAsRead(MarkAnnouncementAsReadRequest) returns (MarkAnnouncementAsReadResponse) {}
   // resource_exhausted once the reader has spent the allowance
   // MarkAnnouncementAsRead spends.
+  // Authentication: required.
   rpc MarkAllAnnouncementsAsRead(MarkAllAnnouncementsAsReadRequest) returns (MarkAllAnnouncementsAsReadResponse) {}
   // Which of the tenant's terms of service and privacy policy the signed-in
   // reader has still to agree to.
@@ -1105,8 +1148,10 @@ service AuthService {
   // RPC that requires a session refuses them with failed_precondition and the
   // ErrorInfo reason LEGAL_PAGE_AGREEMENT_REQUIRED, which is the one answer a
   // client has to recognize to send them to agree.
+  // Authentication: required.
   rpc GetMyLegalPageAgreements(GetMyLegalPageAgreementsRequest) returns (GetMyLegalPageAgreementsResponse) {}
   // Records the signed-in reader's agreement to the versions they were shown.
+  // Authentication: required.
   rpc AgreeToLegalPages(AgreeToLegalPagesRequest) returns (AgreeToLegalPagesResponse) {}
   // Asks for an archive of what the install keeps about the signed-in reader,
   // which the worker builds, and then tells the reader of in their inbox and
@@ -1117,11 +1162,14 @@ service AuthService {
   // request of theirs is still pending, and with STORAGE_NOT_CONFIGURED while
   // the platform has no object store to keep the archive in.
   // resource_exhausted past the platform policy's data_export limit.
+  // Authentication: required.
   rpc RequestMyDataExport(RequestMyDataExportRequest) returns (RequestMyDataExportResponse) {}
   // The signed-in reader's latest request for their archive.
+  // Authentication: required.
   rpc GetMyDataExport(GetMyDataExportRequest) returns (GetMyDataExportResponse) {}
   // Streams the signed-in reader's latest ready archive, as a ZIP file in
   // pieces, until it expires. Any number of times until then. not_found when
   // there is none.
+  // Authentication: required.
   rpc DownloadMyDataExport(DownloadMyDataExportRequest) returns (stream DownloadMyDataExportResponse) {}
 }

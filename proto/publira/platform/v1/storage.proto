@@ -160,8 +160,11 @@ message TestPlatformStorageConnectionResponse {
 }
 
 service PlatformStorageSettingsService {
+  // Minimum role: platform_auditor.
   rpc GetPlatformStorageSettings(GetPlatformStorageSettingsRequest) returns (GetPlatformStorageSettingsResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc UpdatePlatformStorageSettings(UpdatePlatformStorageSettingsRequest) returns (UpdatePlatformStorageSettingsResponse) {}
+  // Minimum role: platform_operator.
   rpc TestPlatformStorageConnection(TestPlatformStorageConnectionRequest) returns (TestPlatformStorageConnectionResponse) {}
 }

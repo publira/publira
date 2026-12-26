@@ -164,6 +164,7 @@ export const PlatformSetupService: GenService<{
   /**
    * Reports whether the platform has already been set up. It needs no
    * credential, since the setup screen asks it before anyone has signed in.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformSetupService.CheckSetupStatus
    */
@@ -180,6 +181,7 @@ export const PlatformSetupService: GenService<{
    * whoever reaches the server first, from the private network or through an
    * edge that forwards the Platform Console's API after all, would otherwise
    * claim the platform.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformSetupService.CreateInitialUser
    */

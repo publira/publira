@@ -81,11 +81,16 @@ var (
 
 // PlatformUserServiceClient is a client for the publira.platform.v1.PlatformUserService service.
 type PlatformUserServiceClient interface {
+	// Minimum role: platform_auditor.
 	ListEndUsers(context.Context, *v1.ListEndUsersRequest) (*v1.ListEndUsersResponse, error)
+	// Minimum role: platform_auditor.
 	GetEndUser(context.Context, *v1.GetEndUserRequest) (*v1.GetEndUserResponse, error)
+	// Minimum role: platform_operator.
 	SuspendEndUser(context.Context, *v1.SuspendEndUserRequest) (*v1.SuspendEndUserResponse, error)
+	// Minimum role: platform_operator.
 	UnsuspendEndUser(context.Context, *v1.UnsuspendEndUserRequest) (*v1.UnsuspendEndUserResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	DeleteEndUser(context.Context, *v1.DeleteEndUserRequest) (*v1.DeleteEndUserResponse, error)
 }
 
@@ -98,11 +103,16 @@ func NewPlatformUserServiceClient(client *connect.Client) PlatformUserServiceCli
 // PlatformUserServiceHandler is an implementation of the publira.platform.v1.PlatformUserService
 // service.
 type PlatformUserServiceHandler interface {
+	// Minimum role: platform_auditor.
 	ListEndUsers(context.Context, *v1.ListEndUsersRequest) (*v1.ListEndUsersResponse, error)
+	// Minimum role: platform_auditor.
 	GetEndUser(context.Context, *v1.GetEndUserRequest) (*v1.GetEndUserResponse, error)
+	// Minimum role: platform_operator.
 	SuspendEndUser(context.Context, *v1.SuspendEndUserRequest) (*v1.SuspendEndUserResponse, error)
+	// Minimum role: platform_operator.
 	UnsuspendEndUser(context.Context, *v1.UnsuspendEndUserRequest) (*v1.UnsuspendEndUserResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	DeleteEndUser(context.Context, *v1.DeleteEndUserRequest) (*v1.DeleteEndUserResponse, error)
 }
 

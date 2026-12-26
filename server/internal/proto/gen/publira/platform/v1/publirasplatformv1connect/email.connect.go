@@ -63,9 +63,12 @@ var (
 // PlatformEmailSettingsServiceClient is a client for the
 // publira.platform.v1.PlatformEmailSettingsService service.
 type PlatformEmailSettingsServiceClient interface {
+	// Minimum role: platform_auditor.
 	GetPlatformEmailSettings(context.Context, *v1.GetPlatformEmailSettingsRequest) (*v1.GetPlatformEmailSettingsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformEmailSettings(context.Context, *v1.UpdatePlatformEmailSettingsRequest) (*v1.UpdatePlatformEmailSettingsResponse, error)
+	// Minimum role: platform_operator.
 	SendPlatformSmtpTestEmail(context.Context, *v1.SendPlatformSmtpTestEmailRequest) (*v1.SendPlatformSmtpTestEmailResponse, error)
 }
 
@@ -79,9 +82,12 @@ func NewPlatformEmailSettingsServiceClient(client *connect.Client) PlatformEmail
 // PlatformEmailSettingsServiceHandler is an implementation of the
 // publira.platform.v1.PlatformEmailSettingsService service.
 type PlatformEmailSettingsServiceHandler interface {
+	// Minimum role: platform_auditor.
 	GetPlatformEmailSettings(context.Context, *v1.GetPlatformEmailSettingsRequest) (*v1.GetPlatformEmailSettingsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformEmailSettings(context.Context, *v1.UpdatePlatformEmailSettingsRequest) (*v1.UpdatePlatformEmailSettingsResponse, error)
+	// Minimum role: platform_operator.
 	SendPlatformSmtpTestEmail(context.Context, *v1.SendPlatformSmtpTestEmailRequest) (*v1.SendPlatformSmtpTestEmailResponse, error)
 }
 

@@ -1261,6 +1261,7 @@ export const PlatformAuthService: GenService<{
    * turned off it is failed_precondition with the ErrorInfo reason
    * PASSWORD_SIGN_IN_DISABLED, whatever the address and the password are, and
    * so is each MFA RPC given the challenge of a sign-in begun before that.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.Login
    */
@@ -1274,6 +1275,7 @@ export const PlatformAuthService: GenService<{
    * from then on, until it would have expired, while the account's other
    * sessions carry on. A request with no token, or with one that holds no
    * session any more, succeeds and ends nothing.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.Logout
    */
@@ -1283,6 +1285,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceLogoutResponseSchema;
   },
   /**
+   * Minimum role: none.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.VerifyMfa
    */
   verifyMfa: {
@@ -1291,6 +1295,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceVerifyMfaResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.GetMfaStatus
    */
   getMfaStatus: {
@@ -1299,6 +1305,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceGetMfaStatusResponseSchema;
   },
   /**
+   * Minimum role: none.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.StartMfaEnrollment
    */
   startMfaEnrollment: {
@@ -1307,6 +1315,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceStartMfaEnrollmentResponseSchema;
   },
   /**
+   * Minimum role: none.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.ConfirmMfaEnrollment
    */
   confirmMfaEnrollment: {
@@ -1318,6 +1328,7 @@ export const PlatformAuthService: GenService<{
    * Takes the authenticator off. failed_precondition for an operator who
    * holds none, and, with the MFA_LAST_REQUIRED_FACTOR reason, while the
    * platform policy requires the factor of every operator.
+   * Minimum role: platform_auditor.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.DisableMfa
    */
@@ -1327,6 +1338,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceDisableMfaResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.RegenerateMfaRecoveryCodes
    */
   regenerateMfaRecoveryCodes: {
@@ -1335,6 +1348,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceRegenerateMfaRecoveryCodesResponseSchema;
   },
   /**
+   * Minimum role: none.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.RequestPasswordReset
    */
   requestPasswordReset: {
@@ -1343,6 +1358,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceRequestPasswordResetResponseSchema;
   },
   /**
+   * Minimum role: none.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.VerifyPasswordResetToken
    */
   verifyPasswordResetToken: {
@@ -1355,6 +1372,7 @@ export const PlatformAuthService: GenService<{
    * off, a link that SetUpSignInWithIdToken takes is failed_precondition with
    * the ErrorInfo reason PASSWORD_SIGN_IN_DISABLED, and is not spent: a password
    * would leave the operator with no way in.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.ConfirmPasswordReset
    */
@@ -1368,6 +1386,7 @@ export const PlatformAuthService: GenService<{
    * current one. Every session the account holds ends, the reset links mailed
    * to it before stop working, and a notice of the change is mailed to its
    * address.
+   * Minimum role: platform_auditor.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.ChangePassword
    */
@@ -1377,6 +1396,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceChangePasswordResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.RequestEmailChange
    */
   requestEmailChange: {
@@ -1385,6 +1406,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceRequestEmailChangeResponseSchema;
   },
   /**
+   * Minimum role: none.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.VerifyEmailChangeToken
    */
   verifyEmailChangeToken: {
@@ -1393,6 +1416,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceVerifyEmailChangeTokenResponseSchema;
   },
   /**
+   * Minimum role: none.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.ConfirmEmailChange
    */
   confirmEmailChange: {
@@ -1401,6 +1426,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceConfirmEmailChangeResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.GetMe
    */
   getMe: {
@@ -1410,6 +1437,7 @@ export const PlatformAuthService: GenService<{
   },
   /**
    * What the sign-in screen offers.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.ListSignInProviders
    */
@@ -1425,6 +1453,7 @@ export const PlatformAuthService: GenService<{
    * organization asks for one. It creates no account and links none, so a
    * provider account no active operator with a role has linked is
    * failed_precondition with the ErrorInfo reason IDENTITY_NOT_LINKED.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.LoginWithIdToken
    */
@@ -1437,6 +1466,7 @@ export const PlatformAuthService: GenService<{
    * Links a provider account to an operator who has just been added, in place
    * of ConfirmPasswordReset setting a password, and spends the mailed link. The
    * account is left without a password.
+   * Minimum role: none.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.SetUpSignInWithIdToken
    */
@@ -1446,6 +1476,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceSetUpSignInWithIdTokenResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.ListMyIdentities
    */
   listMyIdentities: {
@@ -1458,6 +1490,7 @@ export const PlatformAuthService: GenService<{
    * failed_precondition with the ErrorInfo reason PROVIDER_ALREADY_LINKED for a
    * provider linked already, and IDENTITY_LINKED_TO_ANOTHER_ACCOUNT for a
    * provider account that signs in to another operator.
+   * Minimum role: platform_auditor.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.LinkIdentity
    */
@@ -1467,6 +1500,8 @@ export const PlatformAuthService: GenService<{
     output: typeof PlatformAuthServiceLinkIdentityResponseSchema;
   },
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformAuthService.UnlinkIdentity
    */
   unlinkIdentity: {
@@ -1482,6 +1517,7 @@ export const PlatformAuthService: GenService<{
    * with permission_denied and the ErrorInfo reason REAUTHENTICATION_REQUIRED,
    * which the console answers by asking the operator for this proof and
    * sending the request again.
+   * Minimum role: platform_auditor.
    *
    * @generated from rpc publira.platform.v1.PlatformAuthService.Reauthenticate
    */

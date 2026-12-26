@@ -814,8 +814,8 @@ export const CreatorStatementLineSourceSchema: GenEnum<CreatorStatementLineSourc
 
 /**
  * What a signed-in reader linked to a creator reads of that creator's works.
- * Every RPC requires a session and answers about the session account's links
- * alone. While GetTenantResponse.creator_pages_enabled is false every RPC is
+ * Every RPC answers about the session account's links alone. While
+ * GetTenantResponse.creator_pages_enabled is false every RPC is
  * failed_precondition with the CREATOR_PAGES_DISABLED reason.
  *
  * @generated from service publira.v1.CreatorService
@@ -823,6 +823,7 @@ export const CreatorStatementLineSourceSchema: GenEnum<CreatorStatementLineSourc
 export const CreatorService: GenService<{
   /**
    * The creators the account is linked to.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CreatorService.ListMyCreators
    */
@@ -834,6 +835,7 @@ export const CreatorService: GenService<{
   /**
    * How the creator's episodes were read over the last 28 whole days of the
    * tenant, and how many readers follow the creator.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CreatorService.GetMyCreatorStats
    */
@@ -846,6 +848,7 @@ export const CreatorService: GenService<{
    * The creator's part of every closed month. failed_precondition with the
    * CREATOR_SALES_HIDDEN reason while ListMyCreatorsResponse.sales_visible is
    * false.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CreatorService.ListMyCreatorStatements
    */
@@ -857,6 +860,7 @@ export const CreatorService: GenService<{
   /**
    * The creator's part of one closed month, line by line. Refused as
    * ListMyCreatorStatements is.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CreatorService.GetMyCreatorStatement
    */
@@ -868,6 +872,7 @@ export const CreatorService: GenService<{
   /**
    * What readers say about the creator's episodes: exactly what every reader
    * reads under each of them, and nothing awaiting approval or removed.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CreatorService.ListMyCreatorEpisodeComments
    */

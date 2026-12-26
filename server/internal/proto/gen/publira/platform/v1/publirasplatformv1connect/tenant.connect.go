@@ -182,11 +182,15 @@ var (
 // PlatformTenantServiceClient is a client for the publira.platform.v1.PlatformTenantService
 // service.
 type PlatformTenantServiceClient interface {
+	// Minimum role: platform_auditor.
 	ListTenants(context.Context, *v1.ListTenantsRequest) (*v1.ListTenantsResponse, error)
+	// Minimum role: platform_auditor.
 	GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	CreateTenant(context.Context, *v1.CreateTenantRequest) (*v1.CreateTenantResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdateTenant(context.Context, *v1.UpdateTenantRequest) (*v1.UpdateTenantResponse, error)
 	// Stops serving the tenant, and leaves its data as it is. The public API,
 	// the admin API, and the image routes refuse it from then on, as
@@ -212,11 +216,13 @@ type PlatformTenantServiceClient interface {
 	//   publications, free windows, royalty closing, the daily statistics and
 	//   the retention purges — so a resumed tenant is where its own schedule
 	//   would have put it.
+	// Minimum role: platform_operator.
 	SuspendTenant(context.Context, *v1.SuspendTenantRequest) (*v1.SuspendTenantResponse, error)
 	// Serves a suspended tenant again, at once and with nothing else to do:
 	// its sessions are honoured again, and its data is what it was. A deleting
 	// tenant is refused with failed_precondition and the ErrorInfo reason
 	// TENANT_DELETING.
+	// Minimum role: platform_operator.
 	ResumeTenant(context.Context, *v1.ResumeTenantRequest) (*v1.ResumeTenantResponse, error)
 	// Marks a suspended tenant for deletion and returns; the worker then erases
 	// every row the tenant holds, its objects in the bucket, its documents in
@@ -226,16 +232,18 @@ type PlatformTenantServiceClient interface {
 	// platform audit log keeps an entry of the request and of the deletion,
 	// with the tenant's name, domain, and console host.
 	//
-	// Only a Super admin may call it. name must be the tenant's name, or the
-	// call is refused with invalid_argument on name. A tenant that is active is
-	// refused with failed_precondition and the ErrorInfo reason
-	// TENANT_NOT_SUSPENDED. Asking again for a deleting tenant changes nothing.
+	// name must be the tenant's name, or the call is refused with
+	// invalid_argument on name. A tenant that is active is refused with
+	// failed_precondition and the ErrorInfo reason TENANT_NOT_SUSPENDED. Asking
+	// again for a deleting tenant changes nothing.
 	//
 	// Nothing outside the install is told: a subscription a reader holds with
 	// the tenant's payment provider or app store is not cancelled, and nothing
 	// is refunded.
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	DeleteTenant(context.Context, *v1.DeleteTenantRequest) (*v1.DeleteTenantResponse, error)
+	// Minimum role: platform_auditor.
 	ListTenantMembers(context.Context, *v1.ListTenantMembersRequest) (*v1.ListTenantMembersResponse, error)
 	// An account that is suspended is refused with failed_precondition and the
 	// ErrorInfo reason ACCOUNT_SUSPENDED, and one that is not active yet, whose
@@ -243,14 +251,21 @@ type PlatformTenantServiceClient interface {
 	// had proved the address, such as one chosen on a sign-up form, with
 	// ACCOUNT_UNCONFIRMED: such an account is invited instead.
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	AddTenantMember(context.Context, *v1.AddTenantMemberRequest) (*v1.AddTenantMemberResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdateTenantMemberRole(context.Context, *v1.UpdateTenantMemberRoleRequest) (*v1.UpdateTenantMemberRoleResponse, error)
+	// Minimum role: platform_operator.
 	RemoveTenantMember(context.Context, *v1.RemoveTenantMemberRequest) (*v1.RemoveTenantMemberResponse, error)
+	// Minimum role: platform_auditor.
 	ListTenantAdminInvitations(context.Context, *v1.ListTenantAdminInvitationsRequest) (*v1.ListTenantAdminInvitationsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	CreateTenantAdminInvitation(context.Context, *v1.CreateTenantAdminInvitationRequest) (*v1.CreateTenantAdminInvitationResponse, error)
+	// Minimum role: platform_operator.
 	ResendTenantAdminInvitation(context.Context, *v1.ResendTenantAdminInvitationRequest) (*v1.ResendTenantAdminInvitationResponse, error)
+	// Minimum role: platform_operator.
 	CancelTenantAdminInvitation(context.Context, *v1.CancelTenantAdminInvitationRequest) (*v1.CancelTenantAdminInvitationResponse, error)
 }
 
@@ -264,11 +279,15 @@ func NewPlatformTenantServiceClient(client *connect.Client) PlatformTenantServic
 // PlatformTenantServiceHandler is an implementation of the
 // publira.platform.v1.PlatformTenantService service.
 type PlatformTenantServiceHandler interface {
+	// Minimum role: platform_auditor.
 	ListTenants(context.Context, *v1.ListTenantsRequest) (*v1.ListTenantsResponse, error)
+	// Minimum role: platform_auditor.
 	GetTenant(context.Context, *v1.GetTenantRequest) (*v1.GetTenantResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	CreateTenant(context.Context, *v1.CreateTenantRequest) (*v1.CreateTenantResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdateTenant(context.Context, *v1.UpdateTenantRequest) (*v1.UpdateTenantResponse, error)
 	// Stops serving the tenant, and leaves its data as it is. The public API,
 	// the admin API, and the image routes refuse it from then on, as
@@ -294,11 +313,13 @@ type PlatformTenantServiceHandler interface {
 	//   publications, free windows, royalty closing, the daily statistics and
 	//   the retention purges — so a resumed tenant is where its own schedule
 	//   would have put it.
+	// Minimum role: platform_operator.
 	SuspendTenant(context.Context, *v1.SuspendTenantRequest) (*v1.SuspendTenantResponse, error)
 	// Serves a suspended tenant again, at once and with nothing else to do:
 	// its sessions are honoured again, and its data is what it was. A deleting
 	// tenant is refused with failed_precondition and the ErrorInfo reason
 	// TENANT_DELETING.
+	// Minimum role: platform_operator.
 	ResumeTenant(context.Context, *v1.ResumeTenantRequest) (*v1.ResumeTenantResponse, error)
 	// Marks a suspended tenant for deletion and returns; the worker then erases
 	// every row the tenant holds, its objects in the bucket, its documents in
@@ -308,16 +329,18 @@ type PlatformTenantServiceHandler interface {
 	// platform audit log keeps an entry of the request and of the deletion,
 	// with the tenant's name, domain, and console host.
 	//
-	// Only a Super admin may call it. name must be the tenant's name, or the
-	// call is refused with invalid_argument on name. A tenant that is active is
-	// refused with failed_precondition and the ErrorInfo reason
-	// TENANT_NOT_SUSPENDED. Asking again for a deleting tenant changes nothing.
+	// name must be the tenant's name, or the call is refused with
+	// invalid_argument on name. A tenant that is active is refused with
+	// failed_precondition and the ErrorInfo reason TENANT_NOT_SUSPENDED. Asking
+	// again for a deleting tenant changes nothing.
 	//
 	// Nothing outside the install is told: a subscription a reader holds with
 	// the tenant's payment provider or app store is not cancelled, and nothing
 	// is refunded.
 	// Requires a recent re-authentication.
+	// Minimum role: platform_super_admin.
 	DeleteTenant(context.Context, *v1.DeleteTenantRequest) (*v1.DeleteTenantResponse, error)
+	// Minimum role: platform_auditor.
 	ListTenantMembers(context.Context, *v1.ListTenantMembersRequest) (*v1.ListTenantMembersResponse, error)
 	// An account that is suspended is refused with failed_precondition and the
 	// ErrorInfo reason ACCOUNT_SUSPENDED, and one that is not active yet, whose
@@ -325,14 +348,21 @@ type PlatformTenantServiceHandler interface {
 	// had proved the address, such as one chosen on a sign-up form, with
 	// ACCOUNT_UNCONFIRMED: such an account is invited instead.
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	AddTenantMember(context.Context, *v1.AddTenantMemberRequest) (*v1.AddTenantMemberResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdateTenantMemberRole(context.Context, *v1.UpdateTenantMemberRoleRequest) (*v1.UpdateTenantMemberRoleResponse, error)
+	// Minimum role: platform_operator.
 	RemoveTenantMember(context.Context, *v1.RemoveTenantMemberRequest) (*v1.RemoveTenantMemberResponse, error)
+	// Minimum role: platform_auditor.
 	ListTenantAdminInvitations(context.Context, *v1.ListTenantAdminInvitationsRequest) (*v1.ListTenantAdminInvitationsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	CreateTenantAdminInvitation(context.Context, *v1.CreateTenantAdminInvitationRequest) (*v1.CreateTenantAdminInvitationResponse, error)
+	// Minimum role: platform_operator.
 	ResendTenantAdminInvitation(context.Context, *v1.ResendTenantAdminInvitationRequest) (*v1.ResendTenantAdminInvitationResponse, error)
+	// Minimum role: platform_operator.
 	CancelTenantAdminInvitation(context.Context, *v1.CancelTenantAdminInvitationRequest) (*v1.CancelTenantAdminInvitationResponse, error)
 }
 

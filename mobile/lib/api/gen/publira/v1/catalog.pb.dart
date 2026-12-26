@@ -11622,13 +11622,13 @@ class CompleteBrowserCheckoutResponse extends $pb.GeneratedMessage {
 /// on those terms: the price and the reading period of an episode, and the
 /// coins, the bonus coins, and the tenant's expiry_days of a pack.
 ///
-/// Signed-in readers only. An episode the app may not show is not_found; one it
-/// may not sell, a free one, a tenant whose app does not sell through the
-/// store, and a `store` that is not ready are failed_precondition, and an
-/// episode the reader already holds is already_exists. An episode that credits
-/// a creator the reader's account is linked to is permission_denied with the
-/// ErrorInfo reason READER_CREDITED_ON_EPISODE. Asking again for the same
-/// episode at the same price answers the same intent.
+/// An episode the app may not show is not_found; one it may not sell, a free
+/// one, a tenant whose app does not sell through the store, and a `store` that
+/// is not ready are failed_precondition, and an episode the reader already
+/// holds is already_exists. An episode that credits a creator the reader's
+/// account is linked to is permission_denied with the ErrorInfo reason
+/// READER_CREDITED_ON_EPISODE. Asking again for the same episode at the same
+/// price answers the same intent.
 ///
 /// `promotion_code` applies one of the tenant's codes to an episode's price as
 /// StartEpisodeCheckout does, with the same refusals, and the intent is opened
@@ -11871,11 +11871,11 @@ class StartStorePurchaseResponse extends $pb.GeneratedMessage {
 /// store purchase, which sells the permanent copy of an episode alone, and
 /// checks that the tenant's store sells the discounted price.
 ///
-/// Signed-in readers only. One call is one lookup of the code, however many
-/// sales it carries: it spends one from the reader's allowance for promotion
-/// codes before the code is read, and a reader past it is
-/// resource_exhausted. A series' volumes are quoted together for that one
-/// lookup, and the permanent copy and the rental of an episode alike.
+/// One call is one lookup of the code, however many sales it carries: it spends
+/// one from the reader's allowance for promotion codes before the code is read,
+/// and a reader past it is resource_exhausted. A series' volumes are quoted
+/// together for that one lookup, and the permanent copy and the rental of an
+/// episode alike.
 ///
 /// A refusal that belongs to the code fails the whole call as
 /// failed_precondition with an ErrorInfo reason:
@@ -13645,10 +13645,13 @@ class CatalogServiceApi {
   /// Every label of the tenant, including one with no published series, so a
   /// label's URL keeps working after its last series is taken down. A label
   /// whose published series are all kept off the calling surface is left out.
+  /// Authentication: none.
   $async.Future<ListPublishedLabelsResponse> listPublishedLabels(
           $pb.ClientContext? ctx, ListPublishedLabelsRequest request) =>
       _client.invoke<ListPublishedLabelsResponse>(ctx, 'CatalogService',
           'ListPublishedLabels', request, ListPublishedLabelsResponse());
+
+  /// Authentication: none.
   $async.Future<ListPublishedSeriesResponse> listPublishedSeries(
           $pb.ClientContext? ctx, ListPublishedSeriesRequest request) =>
       _client.invoke<ListPublishedSeriesResponse>(ctx, 'CatalogService',
@@ -13659,10 +13662,13 @@ class CatalogServiceApi {
   /// unpublished, or that the calling surface may not show, is left out. The
   /// answer is the same for every reader; GetSeriesEpisodeAccess says what one
   /// reader may open.
+  /// Authentication: none.
   $async.Future<ListPublishedEpisodesResponse> listPublishedEpisodes(
           $pb.ClientContext? ctx, ListPublishedEpisodesRequest request) =>
       _client.invoke<ListPublishedEpisodesResponse>(ctx, 'CatalogService',
           'ListPublishedEpisodes', request, ListPublishedEpisodesResponse());
+
+  /// Authentication: none.
   $async.Future<GetSeriesDetailResponse> getSeriesDetail(
           $pb.ClientContext? ctx, GetSeriesDetailRequest request) =>
       _client.invoke<GetSeriesDetailResponse>(ctx, 'CatalogService',
@@ -13670,10 +13676,11 @@ class CatalogServiceApi {
 
   /// The access state GetEpisodeDetail would answer for each published episode
   /// of one series, for the caller. It is separate from GetSeriesDetail so that
-  /// read stays the same for every reader. Optional authentication: a guest and
-  /// a bearer this server cannot verify are answered as a guest. Unpublished,
-  /// cross-tenant, and missing series, and a series the calling surface may not
-  /// show, are all surfaced as not_found.
+  /// read stays the same for every reader. A caller whose bearer this server
+  /// cannot verify is answered as a guest. Unpublished, cross-tenant, and
+  /// missing series, and a series the calling surface may not show, are all
+  /// surfaced as not_found.
+  /// Authentication: optional.
   $async.Future<GetSeriesEpisodeAccessResponse> getSeriesEpisodeAccess(
           $pb.ClientContext? ctx, GetSeriesEpisodeAccessRequest request) =>
       _client.invoke<GetSeriesEpisodeAccessResponse>(ctx, 'CatalogService',
@@ -13683,10 +13690,13 @@ class CatalogServiceApi {
   /// Unpublished, cross-tenant, and missing episodes, and an episode the calling
   /// surface may not show, are all surfaced as not_found to prevent content
   /// existence leakage.
+  /// Authentication: optional.
   $async.Future<GetEpisodeDetailResponse> getEpisodeDetail(
           $pb.ClientContext? ctx, GetEpisodeDetailRequest request) =>
       _client.invoke<GetEpisodeDetailResponse>(ctx, 'CatalogService',
           'GetEpisodeDetail', request, GetEpisodeDetailResponse());
+
+  /// Authentication: none.
   $async.Future<ListPublishedCreatorsResponse> listPublishedCreators(
           $pb.ClientContext? ctx, ListPublishedCreatorsRequest request) =>
       _client.invoke<ListPublishedCreatorsResponse>(ctx, 'CatalogService',
@@ -13696,6 +13706,7 @@ class CatalogServiceApi {
   /// series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
   /// creators are all surfaced as not_found so an unpublished creator cannot be
   /// distinguished from one that does not exist.
+  /// Authentication: none.
   $async.Future<GetPublishedCreatorDetailResponse> getPublishedCreatorDetail(
           $pb.ClientContext? ctx, GetPublishedCreatorDetailRequest request) =>
       _client.invoke<GetPublishedCreatorDetailResponse>(
@@ -13709,6 +13720,7 @@ class CatalogServiceApi {
   /// missing labels are surfaced as not_found so a foreign label cannot be
   /// distinguished from one that does not exist. A label ListPublishedLabels
   /// leaves out for the calling surface is not_found there too.
+  /// Authentication: none.
   $async.Future<GetPublishedLabelDetailResponse> getPublishedLabelDetail(
           $pb.ClientContext? ctx, GetPublishedLabelDetailRequest request) =>
       _client.invoke<GetPublishedLabelDetailResponse>(
@@ -13720,12 +13732,14 @@ class CatalogServiceApi {
 
   /// The tenant's genres, in the order the console put them in, each with how
   /// many of its series are published right now.
+  /// Authentication: none.
   $async.Future<ListPublishedGenresResponse> listPublishedGenres(
           $pb.ClientContext? ctx, ListPublishedGenresRequest request) =>
       _client.invoke<ListPublishedGenresResponse>(ctx, 'CatalogService',
           'ListPublishedGenres', request, ListPublishedGenresResponse());
 
   /// The tags at least one published series carries, the most-carried first.
+  /// Authentication: none.
   $async.Future<ListPublishedTagsResponse> listPublishedTags(
           $pb.ClientContext? ctx, ListPublishedTagsRequest request) =>
       _client.invoke<ListPublishedTagsResponse>(ctx, 'CatalogService',
@@ -13736,6 +13750,7 @@ class CatalogServiceApi {
   /// invalid_argument. A token carries the Unicode-lowercased query it was
   /// built for; sending it with a query that lowers to a different string is
   /// invalid_argument.
+  /// Authentication: none.
   $async.Future<SearchPublishedSeriesResponse> searchPublishedSeries(
           $pb.ClientContext? ctx, SearchPublishedSeriesRequest request) =>
       _client.invoke<SearchPublishedSeriesResponse>(ctx, 'CatalogService',
@@ -13744,6 +13759,7 @@ class CatalogServiceApi {
   /// Keyword search over the names of creators who hold at least one currently
   /// published series. An empty query is invalid_argument, and the token rule
   /// is the one SearchPublishedSeries states.
+  /// Authentication: none.
   $async.Future<SearchPublishedCreatorsResponse> searchPublishedCreators(
           $pb.ClientContext? ctx, SearchPublishedCreatorsRequest request) =>
       _client.invoke<SearchPublishedCreatorsResponse>(
@@ -13756,6 +13772,7 @@ class CatalogServiceApi {
   /// Keyword search over the names of labels that hold at least one currently
   /// published series. An empty query is invalid_argument, and the token rule
   /// is the one SearchPublishedSeries states.
+  /// Authentication: none.
   $async.Future<SearchPublishedLabelsResponse> searchPublishedLabels(
           $pb.ClientContext? ctx, SearchPublishedLabelsRequest request) =>
       _client.invoke<SearchPublishedLabelsResponse>(ctx, 'CatalogService',
@@ -13768,6 +13785,7 @@ class CatalogServiceApi {
   /// arrivals alone.
   /// A ranking rebuilt between two pages moves the boundary the same way an
   /// unpublished series does; the token names a position, not a snapshot.
+  /// Authentication: none.
   $async.Future<ListRecommendedSeriesResponse> listRecommendedSeries(
           $pb.ClientContext? ctx, ListRecommendedSeriesRequest request) =>
       _client.invoke<ListRecommendedSeriesResponse>(ctx, 'CatalogService',
@@ -13797,6 +13815,7 @@ class CatalogServiceApi {
   /// exactly what ListRecommendedSeries answers. The response is private to the
   /// member either way and is never shared between readers; a guest calls
   /// ListRecommendedSeries instead, whose answer is cached and shared.
+  /// Authentication: required.
   $async.Future<ListMyRecommendedSeriesResponse> listMyRecommendedSeries(
           $pb.ClientContext? ctx, ListMyRecommendedSeriesRequest request) =>
       _client.invoke<ListMyRecommendedSeriesResponse>(
@@ -13813,6 +13832,7 @@ class CatalogServiceApi {
   /// unpublished — or taken out of the genre — since the snapshot was written
   /// drops out and leaves a gap in the positions, because a snapshot describes
   /// a past window rather than the catalogue as it stands now.
+  /// Authentication: optional.
   $async.Future<ListRankedSeriesResponse> listRankedSeries(
           $pb.ClientContext? ctx, ListRankedSeriesRequest request) =>
       _client.invoke<ListRankedSeriesResponse>(ctx, 'CatalogService',
@@ -13831,6 +13851,7 @@ class CatalogServiceApi {
   ///
   /// Nothing here depends on who is reading, so a response can be cached and
   /// shared between readers.
+  /// Authentication: none.
   $async.Future<ListRelatedSeriesResponse> listRelatedSeries(
           $pb.ClientContext? ctx, ListRelatedSeriesRequest request) =>
       _client.invoke<ListRelatedSeriesResponse>(ctx, 'CatalogService',
@@ -13839,6 +13860,7 @@ class CatalogServiceApi {
   /// Every page the web storefront publishes for the tenant, with the time each
   /// last changed, for the storefront's sitemap. It reads nothing about the
   /// caller, so a response can be cached and shared.
+  /// Authentication: none.
   $async.Future<ListSitemapEntriesResponse> listSitemapEntries(
           $pb.ClientContext? ctx, ListSitemapEntriesRequest request) =>
       _client.invoke<ListSitemapEntriesResponse>(ctx, 'CatalogService',
@@ -13849,6 +13871,7 @@ class CatalogServiceApi {
   /// own start rather than after every file before it. A list that would need
   /// more files than a sitemap index may name, 50000, is failed_precondition.
   /// It reads nothing about the caller, so a response can be cached and shared.
+  /// Authentication: none.
   $async.Future<ListSitemapFileStartsResponse> listSitemapFileStarts(
           $pb.ClientContext? ctx, ListSitemapFileStartsRequest request) =>
       _client.invoke<ListSitemapFileStartsResponse>(ctx, 'CatalogService',
@@ -13858,8 +13881,9 @@ class CatalogServiceApi {
   /// published, and with the read inside the half-open window. The window is a
   /// pair of instants the console entered in the tenant's own time zone, so the
   /// answer turns over at the same moment for every reader wherever they are.
-  /// It reads nothing about the caller and needs no session, so a response can
-  /// be cached and shared until the next boundary.
+  /// It reads nothing about the caller, so a response can be cached and shared
+  /// until the next boundary.
+  /// Authentication: none.
   $async.Future<ListCampaignBannersResponse> listCampaignBanners(
           $pb.ClientContext? ctx, ListCampaignBannersRequest request) =>
       _client.invoke<ListCampaignBannersResponse>(ctx, 'CatalogService',
@@ -13876,6 +13900,7 @@ class EpisodeReadServiceApi {
   /// inaccessible episodes are all surfaced as not_found. resource_exhausted once
   /// the reader has spent the allowance PlatformPolicy.reading_progress sets,
   /// which SaveReadingPosition spends as well.
+  /// Authentication: required.
   $async.Future<MarkEpisodeAsReadResponse> markEpisodeAsRead(
           $pb.ClientContext? ctx, MarkEpisodeAsReadRequest request) =>
       _client.invoke<MarkEpisodeAsReadResponse>(ctx, 'EpisodeReadService',
@@ -13886,6 +13911,7 @@ class EpisodeReadServiceApi {
   /// is accepted like any other. Unpublished, foreign, missing, and
   /// inaccessible episodes are all surfaced as not_found. resource_exhausted once
   /// the reader has spent the allowance MarkEpisodeAsRead spends.
+  /// Authentication: required.
   $async.Future<SaveReadingPositionResponse> saveReadingPosition(
           $pb.ClientContext? ctx, SaveReadingPositionRequest request) =>
       _client.invoke<SaveReadingPositionResponse>(ctx, 'EpisodeReadService',
@@ -13894,6 +13920,7 @@ class EpisodeReadServiceApi {
   /// Returns where the authenticated member stopped in an episode. An episode
   /// they may no longer read has no position, the same answer as one they never
   /// opened.
+  /// Authentication: required.
   $async.Future<GetMyReadingPositionResponse> getMyReadingPosition(
           $pb.ClientContext? ctx, GetMyReadingPositionRequest request) =>
       _client.invoke<GetMyReadingPositionResponse>(ctx, 'EpisodeReadService',
@@ -13902,6 +13929,7 @@ class EpisodeReadServiceApi {
   /// Returns the authenticated member's standing in one published series. It is
   /// separate from CatalogService.GetSeriesDetail so the series detail stays
   /// shared-cacheable while this read stays private.
+  /// Authentication: required.
   $async.Future<GetMySeriesProgressResponse> getMySeriesProgress(
           $pb.ClientContext? ctx, GetMySeriesProgressRequest request) =>
       _client.invoke<GetMySeriesProgressResponse>(ctx, 'EpisodeReadService',
@@ -13913,6 +13941,7 @@ class EpisodeReadServiceApi {
   /// drops out until another episode is published. A series that is no longer
   /// published is skipped like one the member never read, so the list never
   /// names something the storefront has taken down.
+  /// Authentication: required.
   $async.Future<ListMyRecentSeriesResponse> listMyRecentSeries(
           $pb.ClientContext? ctx, ListMyRecentSeriesRequest request) =>
       _client.invoke<ListMyRecentSeriesResponse>(ctx, 'EpisodeReadService',
@@ -13923,6 +13952,7 @@ class EpisodeReadServiceApi {
   /// ListMyRecentSeries skips one, so the history never names something the
   /// storefront has taken down. Body access is not re-checked: the member did
   /// read the episode, and an expired rental is still part of what they read.
+  /// Authentication: required.
   $async.Future<ListMyEpisodeReadsResponse> listMyEpisodeReads(
           $pb.ClientContext? ctx, ListMyEpisodeReadsRequest request) =>
       _client.invoke<ListMyEpisodeReadsResponse>(ctx, 'EpisodeReadService',
@@ -13935,6 +13965,7 @@ class FollowServiceApi {
   FollowServiceApi(this._client);
 
   /// Returns the authenticated member's relation to a currently public target.
+  /// Authentication: required.
   $async.Future<GetMyFollowStatusResponse> getMyFollowStatus(
           $pb.ClientContext? ctx, GetMyFollowStatusRequest request) =>
       _client.invoke<GetMyFollowStatusResponse>(ctx, 'FollowService',
@@ -13943,6 +13974,7 @@ class FollowServiceApi {
   /// Idempotently follows a currently public target. resource_exhausted once
   /// the reader has spent the allowance PlatformPolicy.follow sets, which
   /// Unfollow spends as well.
+  /// Authentication: required.
   $async.Future<FollowResponse> follow(
           $pb.ClientContext? ctx, FollowRequest request) =>
       _client.invoke<FollowResponse>(
@@ -13950,6 +13982,7 @@ class FollowServiceApi {
 
   /// Idempotently removes the follow for a currently public target.
   /// resource_exhausted once the reader has spent the allowance Follow spends.
+  /// Authentication: required.
   $async.Future<UnfollowResponse> unfollow(
           $pb.ClientContext? ctx, UnfollowRequest request) =>
       _client.invoke<UnfollowResponse>(
@@ -13957,6 +13990,7 @@ class FollowServiceApi {
 
   /// Lists only the authenticated member's follows whose targets remain public,
   /// newest follow first.
+  /// Authentication: required.
   $async.Future<ListMyFollowsResponse> listMyFollows(
           $pb.ClientContext? ctx, ListMyFollowsRequest request) =>
       _client.invoke<ListMyFollowsResponse>(ctx, 'FollowService',
@@ -13974,6 +14008,7 @@ class FollowServiceApi {
   /// An episode whose series or listing is no longer published is skipped, the
   /// way ListMyEpisodeReads skips one, so the list never names something the
   /// storefront has taken down.
+  /// Authentication: required.
   $async.Future<ListMyFollowUpdatesResponse> listMyFollowUpdates(
           $pb.ClientContext? ctx, ListMyFollowUpdatesRequest request) =>
       _client.invoke<ListMyFollowUpdatesResponse>(ctx, 'FollowService',
@@ -14007,6 +14042,7 @@ class RatingServiceApi {
   /// account holds a staff role in the tenant is refused the same way, with the
   /// reason READER_IS_TENANT_STAFF: the role opens every episode, and a rating
   /// from the tenant's own staff is not a reader's opinion either.
+  /// Authentication: required.
   $async.Future<RateEpisodeResponse> rateEpisode(
           $pb.ClientContext? ctx, RateEpisodeRequest request) =>
       _client.invoke<RateEpisodeResponse>(
@@ -14022,6 +14058,7 @@ class RatingServiceApi {
   /// It also says whether the reader is credited on the episode, or holds a
   /// staff role in the tenant, which are what RateEpisode refuses by and what
   /// GetEpisodeDetail reports only beside EPISODE_ACCESS_ENTITLED.
+  /// Authentication: required.
   $async.Future<GetMyEpisodeRatingResponse> getMyEpisodeRating(
           $pb.ClientContext? ctx, GetMyEpisodeRatingRequest request) =>
       _client.invoke<GetMyEpisodeRatingResponse>(ctx, 'RatingService',
@@ -14034,6 +14071,7 @@ class RatingServiceApi {
   /// rated by reacting to the episodes it is made of, which is also why this
   /// answer covers only the episodes this reader reacted to rather than every
   /// episode of the series.
+  /// Authentication: required.
   $async.Future<GetMySeriesRatingResponse> getMySeriesRating(
           $pb.ClientContext? ctx, GetMySeriesRatingRequest request) =>
       _client.invoke<GetMySeriesRatingResponse>(ctx, 'RatingService',
@@ -14053,16 +14091,15 @@ class ContentViewServiceApi {
   /// cache hit never reaches this server at all. This RPC is called once per
   /// page a reader actually opened.
   ///
-  /// Optional authentication. A signed-in reader is attributed to their account
-  /// and everyone else to the publira_aid cookie, which is minted and returned
-  /// in Set-Cookie when the request carries none. The cookie's value is opaque
-  /// to the caller and signed by this server; one it did not sign is treated as
-  /// absent and replaced, so a caller cannot make up a new viewer per request.
-  /// A bearer this server cannot
-  /// verify does not fail the call: the view falls back to the cookie, and is
-  /// recorded only if one came with it, because minting an identifier for a
-  /// caller that presented a session of its own would open a new actor per
-  /// request.
+  /// A signed-in reader is attributed to their account and everyone else to the
+  /// publira_aid cookie, which is minted and returned in Set-Cookie when the
+  /// request carries none. The cookie's value is opaque to the caller and
+  /// signed by this server; one it did not sign is treated as absent and
+  /// replaced, so a caller cannot make up a new viewer per request. A bearer
+  /// this server cannot verify does not fail the call: the view falls back to
+  /// the cookie, and is recorded only if one came with it, because minting an
+  /// identifier for a caller that presented a session of its own would open a
+  /// new actor per request.
   ///
   /// Every call spends the calling client's allowance, PlatformPolicy's
   /// content_view_per_client, signed in or not, and one past it is refused with
@@ -14071,6 +14108,7 @@ class ContentViewServiceApi {
   /// Cross-tenant, unpublished, and missing targets are all surfaced as
   /// not_found, matching FollowService and RatingService, so a view cannot be
   /// used to probe for hidden content.
+  /// Authentication: optional.
   $async.Future<RecordContentViewResponse> recordContentView(
           $pb.ClientContext? ctx, RecordContentViewRequest request) =>
       _client.invoke<RecordContentViewResponse>(ctx, 'ContentViewService',
@@ -14082,14 +14120,19 @@ class PurchaseServiceApi {
 
   PurchaseServiceApi(this._client);
 
+  /// Authentication: required.
   $async.Future<StartEpisodeCheckoutResponse> startEpisodeCheckout(
           $pb.ClientContext? ctx, StartEpisodeCheckoutRequest request) =>
       _client.invoke<StartEpisodeCheckoutResponse>(ctx, 'PurchaseService',
           'StartEpisodeCheckout', request, StartEpisodeCheckoutResponse());
+
+  /// Authentication: required.
   $async.Future<StartVolumeCheckoutResponse> startVolumeCheckout(
           $pb.ClientContext? ctx, StartVolumeCheckoutRequest request) =>
       _client.invoke<StartVolumeCheckoutResponse>(ctx, 'PurchaseService',
           'StartVolumeCheckout', request, StartVolumeCheckoutResponse());
+
+  /// Authentication: required.
   $async.Future<StartSeriesRemainderCheckoutResponse>
       startSeriesRemainderCheckout($pb.ClientContext? ctx,
               StartSeriesRemainderCheckoutRequest request) =>
@@ -14101,18 +14144,25 @@ class PurchaseServiceApi {
               StartSeriesRemainderCheckoutResponse());
 
   /// Lists only the authenticated reader's purchases in the requested tenant.
+  /// Authentication: required.
   $async.Future<ListMyPurchasesResponse> listMyPurchases(
           $pb.ClientContext? ctx, ListMyPurchasesRequest request) =>
       _client.invoke<ListMyPurchasesResponse>(ctx, 'PurchaseService',
           'ListMyPurchases', request, ListMyPurchasesResponse());
+
+  /// Authentication: none.
   $async.Future<ProcessPaymentWebhookResponse> processPaymentWebhook(
           $pb.ClientContext? ctx, ProcessPaymentWebhookRequest request) =>
       _client.invoke<ProcessPaymentWebhookResponse>(ctx, 'PurchaseService',
           'ProcessPaymentWebhook', request, ProcessPaymentWebhookResponse());
+
+  /// Authentication: none.
   $async.Future<GetBrowserCheckoutResponse> getBrowserCheckout(
           $pb.ClientContext? ctx, GetBrowserCheckoutRequest request) =>
       _client.invoke<GetBrowserCheckoutResponse>(ctx, 'PurchaseService',
           'GetBrowserCheckout', request, GetBrowserCheckoutResponse());
+
+  /// Authentication: none.
   $async.Future<CompleteBrowserCheckoutResponse> completeBrowserCheckout(
           $pb.ClientContext? ctx, CompleteBrowserCheckoutRequest request) =>
       _client.invoke<CompleteBrowserCheckoutResponse>(
@@ -14121,18 +14171,26 @@ class PurchaseServiceApi {
           'CompleteBrowserCheckout',
           request,
           CompleteBrowserCheckoutResponse());
+
+  /// Authentication: required.
   $async.Future<StartStorePurchaseResponse> startStorePurchase(
           $pb.ClientContext? ctx, StartStorePurchaseRequest request) =>
       _client.invoke<StartStorePurchaseResponse>(ctx, 'PurchaseService',
           'StartStorePurchase', request, StartStorePurchaseResponse());
+
+  /// Authentication: required.
   $async.Future<PreviewPromotionCodeResponse> previewPromotionCode(
           $pb.ClientContext? ctx, PreviewPromotionCodeRequest request) =>
       _client.invoke<PreviewPromotionCodeResponse>(ctx, 'PurchaseService',
           'PreviewPromotionCode', request, PreviewPromotionCodeResponse());
+
+  /// Authentication: required.
   $async.Future<ConfirmStorePurchaseResponse> confirmStorePurchase(
           $pb.ClientContext? ctx, ConfirmStorePurchaseRequest request) =>
       _client.invoke<ConfirmStorePurchaseResponse>(ctx, 'PurchaseService',
           'ConfirmStorePurchase', request, ConfirmStorePurchaseResponse());
+
+  /// Authentication: none.
   $async.Future<ProcessAppStoreNotificationResponse>
       processAppStoreNotification($pb.ClientContext? ctx,
               ProcessAppStoreNotificationRequest request) =>
@@ -14142,6 +14200,8 @@ class PurchaseServiceApi {
               'ProcessAppStoreNotification',
               request,
               ProcessAppStoreNotificationResponse());
+
+  /// Authentication: none.
   $async.Future<ProcessGooglePlayNotificationResponse>
       processGooglePlayNotification($pb.ClientContext? ctx,
               ProcessGooglePlayNotificationRequest request) =>
@@ -14151,10 +14211,14 @@ class PurchaseServiceApi {
               'ProcessGooglePlayNotification',
               request,
               ProcessGooglePlayNotificationResponse());
+
+  /// Authentication: required.
   $async.Future<StartTipCheckoutResponse> startTipCheckout(
           $pb.ClientContext? ctx, StartTipCheckoutRequest request) =>
       _client.invoke<StartTipCheckoutResponse>(ctx, 'PurchaseService',
           'StartTipCheckout', request, StartTipCheckoutResponse());
+
+  /// Authentication: required.
   $async.Future<StartStoreTipResponse> startStoreTip(
           $pb.ClientContext? ctx, StartStoreTipRequest request) =>
       _client.invoke<StartStoreTipResponse>(ctx, 'PurchaseService',
@@ -14162,15 +14226,16 @@ class PurchaseServiceApi {
 }
 
 /// Wait-for-free: the reader's own tickets on a series that offers the rule
-/// GetSeriesDetailResponse.wait_free describes. Both RPCs need a session, and
-/// both answer not_found for a series or episode the calling surface does not
-/// show and failed_precondition with ErrorInfo reason WAIT_FREE_NOT_OFFERED for
-/// a series whose rule is off.
+/// GetSeriesDetailResponse.wait_free describes. Both RPCs answer not_found for
+/// a series or episode the calling surface does not show and
+/// failed_precondition with ErrorInfo reason WAIT_FREE_NOT_OFFERED for a series
+/// whose rule is off.
 class WaitFreeServiceApi {
   final $pb.RpcClient _client;
 
   WaitFreeServiceApi(this._client);
 
+  /// Authentication: required.
   $async.Future<GetMyTicketStateResponse> getMyTicketState(
           $pb.ClientContext? ctx, GetMyTicketStateRequest request) =>
       _client.invoke<GetMyTicketStateResponse>(ctx, 'WaitFreeService',
@@ -14197,6 +14262,7 @@ class WaitFreeServiceApi {
   /// Every request, refused or not, spends the reader's allowance in the
   /// platform policy's wait_free_ticket_use first, and one past it is
   /// resource_exhausted with Retry-After.
+  /// Authentication: required.
   $async.Future<UseTicketResponse> useTicket(
           $pb.ClientContext? ctx, UseTicketRequest request) =>
       _client.invoke<UseTicketResponse>(

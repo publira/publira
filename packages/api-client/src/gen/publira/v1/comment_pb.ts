@@ -539,10 +539,11 @@ export const CommentService: GenService<{
   /**
    * Lists the published comments on a currently public episode, newest first.
    *
-   * Public: it takes no session, and its result is the same for every reader,
-   * which is what lets a storefront cache it. Every comment in another state
-   * reaches its author through ListMyEpisodeComments instead, so no reader's
-   * pending or removed comment can leak into a shared cache entry.
+   * Its result is the same for every reader, which is what lets a storefront
+   * cache it. Every comment in another state reaches its author through
+   * ListMyEpisodeComments instead, so no reader's pending or removed comment
+   * can leak into a shared cache entry.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.CommentService.ListEpisodeComments
    */
@@ -555,8 +556,9 @@ export const CommentService: GenService<{
    * Lists the caller's own comments on one episode that the public list omits,
    * newest first.
    *
-   * Session required. A comment staff removed is returned exactly as it was
-   * before the removal, because the author is never told about it.
+   * A comment staff removed is returned exactly as it was before the removal,
+   * because the author is never told about it.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CommentService.ListMyEpisodeComments
    */
@@ -576,6 +578,7 @@ export const CommentService: GenService<{
    * AGE_RESTRICTED when the tenant's age rule is what stops them, which
    * GetEpisodeDetail reports as EPISODE_ACCESS_AGE_RESTRICTED, free episode or
    * not.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CommentService.PostEpisodeComment
    */
@@ -594,6 +597,7 @@ export const CommentService: GenService<{
    *
    * resource_exhausted once the reader has spent the allowance
    * PlatformPolicy.comment_withdrawal sets.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CommentService.WithdrawEpisodeComment
    */
@@ -606,13 +610,14 @@ export const CommentService: GenService<{
    * Flags one published comment as breaking the rules, as the authenticated
    * reader.
    *
-   * Session required. It is idempotent per reader: a reader who has already
-   * reported this comment gets the same success, and their second submission
-   * adds nothing to the count the removal threshold reads.
+   * It is idempotent per reader: a reader who has already reported this
+   * comment gets the same success, and their second submission adds nothing to
+   * the count the removal threshold reads.
    *
    * A comment the caller cannot see — never published, removed, withdrawn, or
    * on an episode that is not public — is not_found, and their own comment is
    * failed_precondition.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.CommentService.ReportEpisodeComment
    */

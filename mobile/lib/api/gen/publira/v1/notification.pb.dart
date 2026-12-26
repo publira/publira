@@ -1436,10 +1436,13 @@ class NotificationServiceApi {
 
   NotificationServiceApi(this._client);
 
+  /// Authentication: required.
   $async.Future<ListNotificationsResponse> listNotifications(
           $pb.ClientContext? ctx, ListNotificationsRequest request) =>
       _client.invoke<ListNotificationsResponse>(ctx, 'NotificationService',
           'ListNotifications', request, ListNotificationsResponse());
+
+  /// Authentication: required.
   $async.Future<CountUnreadNotificationsResponse> countUnreadNotifications(
           $pb.ClientContext? ctx, CountUnreadNotificationsRequest request) =>
       _client.invoke<CountUnreadNotificationsResponse>(
@@ -1452,6 +1455,7 @@ class NotificationServiceApi {
   /// resource_exhausted once the reader has spent the allowance
   /// AuthService.MarkAnnouncementAsRead spends, which this and
   /// MarkAllNotificationsAsRead share.
+  /// Authentication: required.
   $async.Future<MarkNotificationAsReadResponse> markNotificationAsRead(
           $pb.ClientContext? ctx, MarkNotificationAsReadRequest request) =>
       _client.invoke<MarkNotificationAsReadResponse>(ctx, 'NotificationService',
@@ -1459,6 +1463,7 @@ class NotificationServiceApi {
 
   /// resource_exhausted once the reader has spent the allowance
   /// MarkNotificationAsRead spends.
+  /// Authentication: required.
   $async.Future<MarkAllNotificationsAsReadResponse> markAllNotificationsAsRead(
           $pb.ClientContext? ctx, MarkAllNotificationsAsReadRequest request) =>
       _client.invoke<MarkAllNotificationsAsReadResponse>(
@@ -1467,10 +1472,14 @@ class NotificationServiceApi {
           'MarkAllNotificationsAsRead',
           request,
           MarkAllNotificationsAsReadResponse());
+
+  /// Authentication: required.
   $async.Future<RegisterPushDeviceResponse> registerPushDevice(
           $pb.ClientContext? ctx, RegisterPushDeviceRequest request) =>
       _client.invoke<RegisterPushDeviceResponse>(ctx, 'NotificationService',
           'RegisterPushDevice', request, RegisterPushDeviceResponse());
+
+  /// Authentication: required.
   $async.Future<UnregisterPushDeviceResponse> unregisterPushDevice(
           $pb.ClientContext? ctx, UnregisterPushDeviceRequest request) =>
       _client.invoke<UnregisterPushDeviceResponse>(ctx, 'NotificationService',
@@ -1486,6 +1495,7 @@ class NotificationServiceApi {
   /// tenant is unauthenticated. A reader the token names who no longer has an
   /// account is not_found. resource_exhausted once the reader has spent the
   /// allowance UpdateNotificationSettings spends as well.
+  /// Authentication: none.
   $async.Future<UnsubscribeNotificationEmailResponse>
       unsubscribeNotificationEmail($pb.ClientContext? ctx,
               UnsubscribeNotificationEmailRequest request) =>
@@ -1518,6 +1528,7 @@ class NotificationServiceApi {
   /// does not verify is unauthenticated, and one that verifies but cannot be
   /// read is invalid_argument. unavailable when what verifies the request, which
   /// some providers have fetched from them, cannot be reached.
+  /// Authentication: none.
   $async.Future<ProcessMailEventWebhookResponse> processMailEventWebhook(
           $pb.ClientContext? ctx, ProcessMailEventWebhookRequest request) =>
       _client.invoke<ProcessMailEventWebhookResponse>(

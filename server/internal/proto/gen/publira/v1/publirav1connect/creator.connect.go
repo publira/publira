@@ -82,19 +82,24 @@ var (
 // CreatorServiceClient is a client for the publira.v1.CreatorService service.
 type CreatorServiceClient interface {
 	// The creators the account is linked to.
+	// Authentication: required.
 	ListMyCreators(context.Context, *v1.ListMyCreatorsRequest) (*v1.ListMyCreatorsResponse, error)
 	// How the creator's episodes were read over the last 28 whole days of the
 	// tenant, and how many readers follow the creator.
+	// Authentication: required.
 	GetMyCreatorStats(context.Context, *v1.GetMyCreatorStatsRequest) (*v1.GetMyCreatorStatsResponse, error)
 	// The creator's part of every closed month. failed_precondition with the
 	// CREATOR_SALES_HIDDEN reason while ListMyCreatorsResponse.sales_visible is
 	// false.
+	// Authentication: required.
 	ListMyCreatorStatements(context.Context, *v1.ListMyCreatorStatementsRequest) (*v1.ListMyCreatorStatementsResponse, error)
 	// The creator's part of one closed month, line by line. Refused as
 	// ListMyCreatorStatements is.
+	// Authentication: required.
 	GetMyCreatorStatement(context.Context, *v1.GetMyCreatorStatementRequest) (*v1.GetMyCreatorStatementResponse, error)
 	// What readers say about the creator's episodes: exactly what every reader
 	// reads under each of them, and nothing awaiting approval or removed.
+	// Authentication: required.
 	ListMyCreatorEpisodeComments(context.Context, *v1.ListMyCreatorEpisodeCommentsRequest) (*v1.ListMyCreatorEpisodeCommentsResponse, error)
 }
 
@@ -107,19 +112,24 @@ func NewCreatorServiceClient(client *connect.Client) CreatorServiceClient {
 // CreatorServiceHandler is an implementation of the publira.v1.CreatorService service.
 type CreatorServiceHandler interface {
 	// The creators the account is linked to.
+	// Authentication: required.
 	ListMyCreators(context.Context, *v1.ListMyCreatorsRequest) (*v1.ListMyCreatorsResponse, error)
 	// How the creator's episodes were read over the last 28 whole days of the
 	// tenant, and how many readers follow the creator.
+	// Authentication: required.
 	GetMyCreatorStats(context.Context, *v1.GetMyCreatorStatsRequest) (*v1.GetMyCreatorStatsResponse, error)
 	// The creator's part of every closed month. failed_precondition with the
 	// CREATOR_SALES_HIDDEN reason while ListMyCreatorsResponse.sales_visible is
 	// false.
+	// Authentication: required.
 	ListMyCreatorStatements(context.Context, *v1.ListMyCreatorStatementsRequest) (*v1.ListMyCreatorStatementsResponse, error)
 	// The creator's part of one closed month, line by line. Refused as
 	// ListMyCreatorStatements is.
+	// Authentication: required.
 	GetMyCreatorStatement(context.Context, *v1.GetMyCreatorStatementRequest) (*v1.GetMyCreatorStatementResponse, error)
 	// What readers say about the creator's episodes: exactly what every reader
 	// reads under each of them, and nothing awaiting approval or removed.
+	// Authentication: required.
 	ListMyCreatorEpisodeComments(context.Context, *v1.ListMyCreatorEpisodeCommentsRequest) (*v1.ListMyCreatorEpisodeCommentsResponse, error)
 }
 

@@ -45,6 +45,7 @@ type DomainServiceClient interface {
 	// not_found when none is, and failed_precondition with the ErrorInfo reason
 	// TENANT_SUSPENDED when that tenant is suspended, so a caller can tell a
 	// tenant that is not being served from a host that serves no tenant.
+	// Authentication: none.
 	GetTenantByDomain(context.Context, *v1.GetTenantByDomainRequest) (*v1.GetTenantByDomainResponse, error)
 }
 
@@ -60,6 +61,7 @@ type DomainServiceHandler interface {
 	// not_found when none is, and failed_precondition with the ErrorInfo reason
 	// TENANT_SUSPENDED when that tenant is suspended, so a caller can tell a
 	// tenant that is not being served from a host that serves no tenant.
+	// Authentication: none.
 	GetTenantByDomain(context.Context, *v1.GetTenantByDomainRequest) (*v1.GetTenantByDomainResponse, error)
 }
 

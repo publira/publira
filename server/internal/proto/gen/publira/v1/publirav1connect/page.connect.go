@@ -61,8 +61,11 @@ var (
 
 // PublicPagesServiceClient is a client for the publira.v1.PublicPagesService service.
 type PublicPagesServiceClient interface {
+	// Authentication: none.
 	ListPublishedPages(context.Context, *v1.ListPublishedPagesRequest) (*v1.ListPublishedPagesResponse, error)
+	// Authentication: none.
 	ListPublishedPageSlugs(context.Context, *v1.ListPublishedPageSlugsRequest) (*v1.ListPublishedPageSlugsResponse, error)
+	// Authentication: none.
 	GetPublishedPage(context.Context, *v1.GetPublishedPageRequest) (*v1.GetPublishedPageResponse, error)
 }
 
@@ -74,8 +77,11 @@ func NewPublicPagesServiceClient(client *connect.Client) PublicPagesServiceClien
 
 // PublicPagesServiceHandler is an implementation of the publira.v1.PublicPagesService service.
 type PublicPagesServiceHandler interface {
+	// Authentication: none.
 	ListPublishedPages(context.Context, *v1.ListPublishedPagesRequest) (*v1.ListPublishedPagesResponse, error)
+	// Authentication: none.
 	ListPublishedPageSlugs(context.Context, *v1.ListPublishedPageSlugsRequest) (*v1.ListPublishedPageSlugsResponse, error)
+	// Authentication: none.
 	GetPublishedPage(context.Context, *v1.GetPublishedPageRequest) (*v1.GetPublishedPageResponse, error)
 }
 

@@ -69,9 +69,12 @@ var (
 // PlatformMailEventSettingsServiceClient is a client for the
 // publira.platform.v1.PlatformMailEventSettingsService service.
 type PlatformMailEventSettingsServiceClient interface {
+	// Minimum role: platform_auditor.
 	ListPlatformMailEventProviders(context.Context, *v1.ListPlatformMailEventProvidersRequest) (*v1.ListPlatformMailEventProvidersResponse, error)
+	// Minimum role: platform_auditor.
 	GetPlatformMailEventSettings(context.Context, *v1.GetPlatformMailEventSettingsRequest) (*v1.GetPlatformMailEventSettingsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformMailEventSettings(context.Context, *v1.UpdatePlatformMailEventSettingsRequest) (*v1.UpdatePlatformMailEventSettingsResponse, error)
 }
 
@@ -85,9 +88,12 @@ func NewPlatformMailEventSettingsServiceClient(client *connect.Client) PlatformM
 // PlatformMailEventSettingsServiceHandler is an implementation of the
 // publira.platform.v1.PlatformMailEventSettingsService service.
 type PlatformMailEventSettingsServiceHandler interface {
+	// Minimum role: platform_auditor.
 	ListPlatformMailEventProviders(context.Context, *v1.ListPlatformMailEventProvidersRequest) (*v1.ListPlatformMailEventProvidersResponse, error)
+	// Minimum role: platform_auditor.
 	GetPlatformMailEventSettings(context.Context, *v1.GetPlatformMailEventSettingsRequest) (*v1.GetPlatformMailEventSettingsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformMailEventSettings(context.Context, *v1.UpdatePlatformMailEventSettingsRequest) (*v1.UpdatePlatformMailEventSettingsResponse, error)
 }
 
@@ -203,8 +209,8 @@ type PlatformMailEventWebhookServiceClient interface {
 	// tenant, that the reported mail was sent to through that relay. It answers
 	// the same codes.
 	//
-	// No session is required. The provider's own credential is what the request
-	// is verified with.
+	// The provider's own credential is what the request is verified with.
+	// Minimum role: none.
 	ProcessPlatformMailEventWebhook(context.Context, *v1.ProcessPlatformMailEventWebhookRequest) (*v1.ProcessPlatformMailEventWebhookResponse, error)
 }
 
@@ -223,8 +229,8 @@ type PlatformMailEventWebhookServiceHandler interface {
 	// tenant, that the reported mail was sent to through that relay. It answers
 	// the same codes.
 	//
-	// No session is required. The provider's own credential is what the request
-	// is verified with.
+	// The provider's own credential is what the request is verified with.
+	// Minimum role: none.
 	ProcessPlatformMailEventWebhook(context.Context, *v1.ProcessPlatformMailEventWebhookRequest) (*v1.ProcessPlatformMailEventWebhookResponse, error)
 }
 

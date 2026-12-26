@@ -345,56 +345,70 @@ type CatalogServiceClient interface {
 	// Every label of the tenant, including one with no published series, so a
 	// label's URL keeps working after its last series is taken down. A label
 	// whose published series are all kept off the calling surface is left out.
+	// Authentication: none.
 	ListPublishedLabels(context.Context, *v1.ListPublishedLabelsRequest) (*v1.ListPublishedLabelsResponse, error)
+	// Authentication: none.
 	ListPublishedSeries(context.Context, *v1.ListPublishedSeriesRequest) (*v1.ListPublishedSeriesResponse, error)
 	// The published episodes of the whole catalogue, most recently published
 	// first, whichever series they belong to. An episode whose series is
 	// unpublished, or that the calling surface may not show, is left out. The
 	// answer is the same for every reader; GetSeriesEpisodeAccess says what one
 	// reader may open.
+	// Authentication: none.
 	ListPublishedEpisodes(context.Context, *v1.ListPublishedEpisodesRequest) (*v1.ListPublishedEpisodesResponse, error)
+	// Authentication: none.
 	GetSeriesDetail(context.Context, *v1.GetSeriesDetailRequest) (*v1.GetSeriesDetailResponse, error)
 	// The access state GetEpisodeDetail would answer for each published episode
 	// of one series, for the caller. It is separate from GetSeriesDetail so that
-	// read stays the same for every reader. Optional authentication: a guest and
-	// a bearer this server cannot verify are answered as a guest. Unpublished,
-	// cross-tenant, and missing series, and a series the calling surface may not
-	// show, are all surfaced as not_found.
+	// read stays the same for every reader. A caller whose bearer this server
+	// cannot verify is answered as a guest. Unpublished, cross-tenant, and
+	// missing series, and a series the calling surface may not show, are all
+	// surfaced as not_found.
+	// Authentication: optional.
 	GetSeriesEpisodeAccess(context.Context, *v1.GetSeriesEpisodeAccessRequest) (*v1.GetSeriesEpisodeAccessResponse, error)
 	// Returns only currently published episodes in the requested tenant.
 	// Unpublished, cross-tenant, and missing episodes, and an episode the calling
 	// surface may not show, are all surfaced as not_found to prevent content
 	// existence leakage.
+	// Authentication: optional.
 	GetEpisodeDetail(context.Context, *v1.GetEpisodeDetailRequest) (*v1.GetEpisodeDetailResponse, error)
+	// Authentication: none.
 	ListPublishedCreators(context.Context, *v1.ListPublishedCreatorsRequest) (*v1.ListPublishedCreatorsResponse, error)
 	// Returns a creator only when they have at least one currently published
 	// series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
 	// creators are all surfaced as not_found so an unpublished creator cannot be
 	// distinguished from one that does not exist.
+	// Authentication: none.
 	GetPublishedCreatorDetail(context.Context, *v1.GetPublishedCreatorDetailRequest) (*v1.GetPublishedCreatorDetailResponse, error)
 	// Returns a label that belongs to the requested tenant. Cross-tenant and
 	// missing labels are surfaced as not_found so a foreign label cannot be
 	// distinguished from one that does not exist. A label ListPublishedLabels
 	// leaves out for the calling surface is not_found there too.
+	// Authentication: none.
 	GetPublishedLabelDetail(context.Context, *v1.GetPublishedLabelDetailRequest) (*v1.GetPublishedLabelDetailResponse, error)
 	// The tenant's genres, in the order the console put them in, each with how
 	// many of its series are published right now.
+	// Authentication: none.
 	ListPublishedGenres(context.Context, *v1.ListPublishedGenresRequest) (*v1.ListPublishedGenresResponse, error)
 	// The tags at least one published series carries, the most-carried first.
+	// Authentication: none.
 	ListPublishedTags(context.Context, *v1.ListPublishedTagsRequest) (*v1.ListPublishedTagsResponse, error)
 	// Keyword search over published series titles and synopses, narrowed and
 	// sorted by the fields ListPublishedSeries takes. An empty query is
 	// invalid_argument. A token carries the Unicode-lowercased query it was
 	// built for; sending it with a query that lowers to a different string is
 	// invalid_argument.
+	// Authentication: none.
 	SearchPublishedSeries(context.Context, *v1.SearchPublishedSeriesRequest) (*v1.SearchPublishedSeriesResponse, error)
 	// Keyword search over the names of creators who hold at least one currently
 	// published series. An empty query is invalid_argument, and the token rule
 	// is the one SearchPublishedSeries states.
+	// Authentication: none.
 	SearchPublishedCreators(context.Context, *v1.SearchPublishedCreatorsRequest) (*v1.SearchPublishedCreatorsResponse, error)
 	// Keyword search over the names of labels that hold at least one currently
 	// published series. An empty query is invalid_argument, and the token rule
 	// is the one SearchPublishedSeries states.
+	// Authentication: none.
 	SearchPublishedLabels(context.Context, *v1.SearchPublishedLabelsRequest) (*v1.SearchPublishedLabelsResponse, error)
 	// Every published series, ordered by the latest ranking snapshot of
 	// behavioural signals and then by publication date, so a storefront slot can
@@ -403,6 +417,7 @@ type CatalogServiceClient interface {
 	// arrivals alone.
 	// A ranking rebuilt between two pages moves the boundary the same way an
 	// unpublished series does; the token names a position, not a snapshot.
+	// Authentication: none.
 	ListRecommendedSeries(context.Context, *v1.ListRecommendedSeriesRequest) (*v1.ListRecommendedSeriesResponse, error)
 	// Every published series, ordered for the authenticated member from the
 	// features the daily batch computes out of their own last 28 days.
@@ -428,6 +443,7 @@ type CatalogServiceClient interface {
 	// exactly what ListRecommendedSeries answers. The response is private to the
 	// member either way and is never shared between readers; a guest calls
 	// ListRecommendedSeries instead, whose answer is cached and shared.
+	// Authentication: required.
 	ListMyRecommendedSeries(context.Context, *v1.ListMyRecommendedSeriesRequest) (*v1.ListMyRecommendedSeriesResponse, error)
 	// One page of the latest ranking snapshot for a period, an age rating, and
 	// optionally a genre, in the positions that snapshot recorded. A tenant or
@@ -436,6 +452,7 @@ type CatalogServiceClient interface {
 	// unpublished — or taken out of the genre — since the snapshot was written
 	// drops out and leaves a gap in the positions, because a snapshot describes
 	// a past window rather than the catalogue as it stands now.
+	// Authentication: optional.
 	ListRankedSeries(context.Context, *v1.ListRankedSeriesRequest) (*v1.ListRankedSeriesResponse, error)
 	// The tenant's other published series, ordered by how much they share with
 	// one series: each creator they have in common counts 3, the same label 2,
@@ -450,23 +467,27 @@ type CatalogServiceClient interface {
 	//
 	// Nothing here depends on who is reading, so a response can be cached and
 	// shared between readers.
+	// Authentication: none.
 	ListRelatedSeries(context.Context, *v1.ListRelatedSeriesRequest) (*v1.ListRelatedSeriesResponse, error)
 	// Every page the web storefront publishes for the tenant, with the time each
 	// last changed, for the storefront's sitemap. It reads nothing about the
 	// caller, so a response can be cached and shared.
+	// Authentication: none.
 	ListSitemapEntries(context.Context, *v1.ListSitemapEntriesRequest) (*v1.ListSitemapEntriesResponse, error)
 	// Where each file of the tenant's sitemap starts in ListSitemapEntries'
 	// list, for files of a fixed number of entries, so a file is read from its
 	// own start rather than after every file before it. A list that would need
 	// more files than a sitemap index may name, 50000, is failed_precondition.
 	// It reads nothing about the caller, so a response can be cached and shared.
+	// Authentication: none.
 	ListSitemapFileStarts(context.Context, *v1.ListSitemapFileStartsRequest) (*v1.ListSitemapFileStartsResponse, error)
 	// The banners whose display window is open at the moment of the read:
 	// published, and with the read inside the half-open window. The window is a
 	// pair of instants the console entered in the tenant's own time zone, so the
 	// answer turns over at the same moment for every reader wherever they are.
-	// It reads nothing about the caller and needs no session, so a response can
-	// be cached and shared until the next boundary.
+	// It reads nothing about the caller, so a response can be cached and shared
+	// until the next boundary.
+	// Authentication: none.
 	ListCampaignBanners(context.Context, *v1.ListCampaignBannersRequest) (*v1.ListCampaignBannersResponse, error)
 }
 
@@ -481,56 +502,70 @@ type CatalogServiceHandler interface {
 	// Every label of the tenant, including one with no published series, so a
 	// label's URL keeps working after its last series is taken down. A label
 	// whose published series are all kept off the calling surface is left out.
+	// Authentication: none.
 	ListPublishedLabels(context.Context, *v1.ListPublishedLabelsRequest) (*v1.ListPublishedLabelsResponse, error)
+	// Authentication: none.
 	ListPublishedSeries(context.Context, *v1.ListPublishedSeriesRequest) (*v1.ListPublishedSeriesResponse, error)
 	// The published episodes of the whole catalogue, most recently published
 	// first, whichever series they belong to. An episode whose series is
 	// unpublished, or that the calling surface may not show, is left out. The
 	// answer is the same for every reader; GetSeriesEpisodeAccess says what one
 	// reader may open.
+	// Authentication: none.
 	ListPublishedEpisodes(context.Context, *v1.ListPublishedEpisodesRequest) (*v1.ListPublishedEpisodesResponse, error)
+	// Authentication: none.
 	GetSeriesDetail(context.Context, *v1.GetSeriesDetailRequest) (*v1.GetSeriesDetailResponse, error)
 	// The access state GetEpisodeDetail would answer for each published episode
 	// of one series, for the caller. It is separate from GetSeriesDetail so that
-	// read stays the same for every reader. Optional authentication: a guest and
-	// a bearer this server cannot verify are answered as a guest. Unpublished,
-	// cross-tenant, and missing series, and a series the calling surface may not
-	// show, are all surfaced as not_found.
+	// read stays the same for every reader. A caller whose bearer this server
+	// cannot verify is answered as a guest. Unpublished, cross-tenant, and
+	// missing series, and a series the calling surface may not show, are all
+	// surfaced as not_found.
+	// Authentication: optional.
 	GetSeriesEpisodeAccess(context.Context, *v1.GetSeriesEpisodeAccessRequest) (*v1.GetSeriesEpisodeAccessResponse, error)
 	// Returns only currently published episodes in the requested tenant.
 	// Unpublished, cross-tenant, and missing episodes, and an episode the calling
 	// surface may not show, are all surfaced as not_found to prevent content
 	// existence leakage.
+	// Authentication: optional.
 	GetEpisodeDetail(context.Context, *v1.GetEpisodeDetailRequest) (*v1.GetEpisodeDetailResponse, error)
+	// Authentication: none.
 	ListPublishedCreators(context.Context, *v1.ListPublishedCreatorsRequest) (*v1.ListPublishedCreatorsResponse, error)
 	// Returns a creator only when they have at least one currently published
 	// series in the requested tenant that the calling surface may show. Cross-tenant, unpublished, and missing
 	// creators are all surfaced as not_found so an unpublished creator cannot be
 	// distinguished from one that does not exist.
+	// Authentication: none.
 	GetPublishedCreatorDetail(context.Context, *v1.GetPublishedCreatorDetailRequest) (*v1.GetPublishedCreatorDetailResponse, error)
 	// Returns a label that belongs to the requested tenant. Cross-tenant and
 	// missing labels are surfaced as not_found so a foreign label cannot be
 	// distinguished from one that does not exist. A label ListPublishedLabels
 	// leaves out for the calling surface is not_found there too.
+	// Authentication: none.
 	GetPublishedLabelDetail(context.Context, *v1.GetPublishedLabelDetailRequest) (*v1.GetPublishedLabelDetailResponse, error)
 	// The tenant's genres, in the order the console put them in, each with how
 	// many of its series are published right now.
+	// Authentication: none.
 	ListPublishedGenres(context.Context, *v1.ListPublishedGenresRequest) (*v1.ListPublishedGenresResponse, error)
 	// The tags at least one published series carries, the most-carried first.
+	// Authentication: none.
 	ListPublishedTags(context.Context, *v1.ListPublishedTagsRequest) (*v1.ListPublishedTagsResponse, error)
 	// Keyword search over published series titles and synopses, narrowed and
 	// sorted by the fields ListPublishedSeries takes. An empty query is
 	// invalid_argument. A token carries the Unicode-lowercased query it was
 	// built for; sending it with a query that lowers to a different string is
 	// invalid_argument.
+	// Authentication: none.
 	SearchPublishedSeries(context.Context, *v1.SearchPublishedSeriesRequest) (*v1.SearchPublishedSeriesResponse, error)
 	// Keyword search over the names of creators who hold at least one currently
 	// published series. An empty query is invalid_argument, and the token rule
 	// is the one SearchPublishedSeries states.
+	// Authentication: none.
 	SearchPublishedCreators(context.Context, *v1.SearchPublishedCreatorsRequest) (*v1.SearchPublishedCreatorsResponse, error)
 	// Keyword search over the names of labels that hold at least one currently
 	// published series. An empty query is invalid_argument, and the token rule
 	// is the one SearchPublishedSeries states.
+	// Authentication: none.
 	SearchPublishedLabels(context.Context, *v1.SearchPublishedLabelsRequest) (*v1.SearchPublishedLabelsResponse, error)
 	// Every published series, ordered by the latest ranking snapshot of
 	// behavioural signals and then by publication date, so a storefront slot can
@@ -539,6 +574,7 @@ type CatalogServiceHandler interface {
 	// arrivals alone.
 	// A ranking rebuilt between two pages moves the boundary the same way an
 	// unpublished series does; the token names a position, not a snapshot.
+	// Authentication: none.
 	ListRecommendedSeries(context.Context, *v1.ListRecommendedSeriesRequest) (*v1.ListRecommendedSeriesResponse, error)
 	// Every published series, ordered for the authenticated member from the
 	// features the daily batch computes out of their own last 28 days.
@@ -564,6 +600,7 @@ type CatalogServiceHandler interface {
 	// exactly what ListRecommendedSeries answers. The response is private to the
 	// member either way and is never shared between readers; a guest calls
 	// ListRecommendedSeries instead, whose answer is cached and shared.
+	// Authentication: required.
 	ListMyRecommendedSeries(context.Context, *v1.ListMyRecommendedSeriesRequest) (*v1.ListMyRecommendedSeriesResponse, error)
 	// One page of the latest ranking snapshot for a period, an age rating, and
 	// optionally a genre, in the positions that snapshot recorded. A tenant or
@@ -572,6 +609,7 @@ type CatalogServiceHandler interface {
 	// unpublished — or taken out of the genre — since the snapshot was written
 	// drops out and leaves a gap in the positions, because a snapshot describes
 	// a past window rather than the catalogue as it stands now.
+	// Authentication: optional.
 	ListRankedSeries(context.Context, *v1.ListRankedSeriesRequest) (*v1.ListRankedSeriesResponse, error)
 	// The tenant's other published series, ordered by how much they share with
 	// one series: each creator they have in common counts 3, the same label 2,
@@ -586,23 +624,27 @@ type CatalogServiceHandler interface {
 	//
 	// Nothing here depends on who is reading, so a response can be cached and
 	// shared between readers.
+	// Authentication: none.
 	ListRelatedSeries(context.Context, *v1.ListRelatedSeriesRequest) (*v1.ListRelatedSeriesResponse, error)
 	// Every page the web storefront publishes for the tenant, with the time each
 	// last changed, for the storefront's sitemap. It reads nothing about the
 	// caller, so a response can be cached and shared.
+	// Authentication: none.
 	ListSitemapEntries(context.Context, *v1.ListSitemapEntriesRequest) (*v1.ListSitemapEntriesResponse, error)
 	// Where each file of the tenant's sitemap starts in ListSitemapEntries'
 	// list, for files of a fixed number of entries, so a file is read from its
 	// own start rather than after every file before it. A list that would need
 	// more files than a sitemap index may name, 50000, is failed_precondition.
 	// It reads nothing about the caller, so a response can be cached and shared.
+	// Authentication: none.
 	ListSitemapFileStarts(context.Context, *v1.ListSitemapFileStartsRequest) (*v1.ListSitemapFileStartsResponse, error)
 	// The banners whose display window is open at the moment of the read:
 	// published, and with the read inside the half-open window. The window is a
 	// pair of instants the console entered in the tenant's own time zone, so the
 	// answer turns over at the same moment for every reader wherever they are.
-	// It reads nothing about the caller and needs no session, so a response can
-	// be cached and shared until the next boundary.
+	// It reads nothing about the caller, so a response can be cached and shared
+	// until the next boundary.
+	// Authentication: none.
 	ListCampaignBanners(context.Context, *v1.ListCampaignBannersRequest) (*v1.ListCampaignBannersResponse, error)
 }
 
@@ -1200,20 +1242,24 @@ type EpisodeReadServiceClient interface {
 	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance PlatformPolicy.reading_progress sets,
 	// which SaveReadingPosition spends as well.
+	// Authentication: required.
 	MarkEpisodeAsRead(context.Context, *v1.MarkEpisodeAsReadRequest) (*v1.MarkEpisodeAsReadResponse, error)
 	// Stores where the authenticated member stopped in an episode they may read.
 	// Saving the same page again changes nothing, and a page they went back to
 	// is accepted like any other. Unpublished, foreign, missing, and
 	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance MarkEpisodeAsRead spends.
+	// Authentication: required.
 	SaveReadingPosition(context.Context, *v1.SaveReadingPositionRequest) (*v1.SaveReadingPositionResponse, error)
 	// Returns where the authenticated member stopped in an episode. An episode
 	// they may no longer read has no position, the same answer as one they never
 	// opened.
+	// Authentication: required.
 	GetMyReadingPosition(context.Context, *v1.GetMyReadingPositionRequest) (*v1.GetMyReadingPositionResponse, error)
 	// Returns the authenticated member's standing in one published series. It is
 	// separate from CatalogService.GetSeriesDetail so the series detail stays
 	// shared-cacheable while this read stays private.
+	// Authentication: required.
 	GetMySeriesProgress(context.Context, *v1.GetMySeriesProgressRequest) (*v1.GetMySeriesProgressResponse, error)
 	// The series the authenticated member was in the middle of, newest activity
 	// first, each with the episode to continue from. A series whose published
@@ -1221,12 +1267,14 @@ type EpisodeReadServiceClient interface {
 	// drops out until another episode is published. A series that is no longer
 	// published is skipped like one the member never read, so the list never
 	// names something the storefront has taken down.
+	// Authentication: required.
 	ListMyRecentSeries(context.Context, *v1.ListMyRecentSeriesRequest) (*v1.ListMyRecentSeriesResponse, error)
 	// The episodes the authenticated member has finished, most recent first. An
 	// episode whose series or listing is no longer published is skipped, the way
 	// ListMyRecentSeries skips one, so the history never names something the
 	// storefront has taken down. Body access is not re-checked: the member did
 	// read the episode, and an expired rental is still part of what they read.
+	// Authentication: required.
 	ListMyEpisodeReads(context.Context, *v1.ListMyEpisodeReadsRequest) (*v1.ListMyEpisodeReadsResponse, error)
 }
 
@@ -1243,20 +1291,24 @@ type EpisodeReadServiceHandler interface {
 	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance PlatformPolicy.reading_progress sets,
 	// which SaveReadingPosition spends as well.
+	// Authentication: required.
 	MarkEpisodeAsRead(context.Context, *v1.MarkEpisodeAsReadRequest) (*v1.MarkEpisodeAsReadResponse, error)
 	// Stores where the authenticated member stopped in an episode they may read.
 	// Saving the same page again changes nothing, and a page they went back to
 	// is accepted like any other. Unpublished, foreign, missing, and
 	// inaccessible episodes are all surfaced as not_found. resource_exhausted once
 	// the reader has spent the allowance MarkEpisodeAsRead spends.
+	// Authentication: required.
 	SaveReadingPosition(context.Context, *v1.SaveReadingPositionRequest) (*v1.SaveReadingPositionResponse, error)
 	// Returns where the authenticated member stopped in an episode. An episode
 	// they may no longer read has no position, the same answer as one they never
 	// opened.
+	// Authentication: required.
 	GetMyReadingPosition(context.Context, *v1.GetMyReadingPositionRequest) (*v1.GetMyReadingPositionResponse, error)
 	// Returns the authenticated member's standing in one published series. It is
 	// separate from CatalogService.GetSeriesDetail so the series detail stays
 	// shared-cacheable while this read stays private.
+	// Authentication: required.
 	GetMySeriesProgress(context.Context, *v1.GetMySeriesProgressRequest) (*v1.GetMySeriesProgressResponse, error)
 	// The series the authenticated member was in the middle of, newest activity
 	// first, each with the episode to continue from. A series whose published
@@ -1264,12 +1316,14 @@ type EpisodeReadServiceHandler interface {
 	// drops out until another episode is published. A series that is no longer
 	// published is skipped like one the member never read, so the list never
 	// names something the storefront has taken down.
+	// Authentication: required.
 	ListMyRecentSeries(context.Context, *v1.ListMyRecentSeriesRequest) (*v1.ListMyRecentSeriesResponse, error)
 	// The episodes the authenticated member has finished, most recent first. An
 	// episode whose series or listing is no longer published is skipped, the way
 	// ListMyRecentSeries skips one, so the history never names something the
 	// storefront has taken down. Body access is not re-checked: the member did
 	// read the episode, and an expired rental is still part of what they read.
+	// Authentication: required.
 	ListMyEpisodeReads(context.Context, *v1.ListMyEpisodeReadsRequest) (*v1.ListMyEpisodeReadsResponse, error)
 }
 
@@ -1481,16 +1535,20 @@ var (
 // FollowServiceClient is a client for the publira.v1.FollowService service.
 type FollowServiceClient interface {
 	// Returns the authenticated member's relation to a currently public target.
+	// Authentication: required.
 	GetMyFollowStatus(context.Context, *v1.GetMyFollowStatusRequest) (*v1.GetMyFollowStatusResponse, error)
 	// Idempotently follows a currently public target. resource_exhausted once
 	// the reader has spent the allowance PlatformPolicy.follow sets, which
 	// Unfollow spends as well.
+	// Authentication: required.
 	Follow(context.Context, *v1.FollowRequest) (*v1.FollowResponse, error)
 	// Idempotently removes the follow for a currently public target.
 	// resource_exhausted once the reader has spent the allowance Follow spends.
+	// Authentication: required.
 	Unfollow(context.Context, *v1.UnfollowRequest) (*v1.UnfollowResponse, error)
 	// Lists only the authenticated member's follows whose targets remain public,
 	// newest follow first.
+	// Authentication: required.
 	ListMyFollows(context.Context, *v1.ListMyFollowsRequest) (*v1.ListMyFollowsResponse, error)
 	// The episodes that have arrived in what the authenticated member follows,
 	// most recently published first: the published episodes of a series they
@@ -1504,6 +1562,7 @@ type FollowServiceClient interface {
 	// An episode whose series or listing is no longer published is skipped, the
 	// way ListMyEpisodeReads skips one, so the list never names something the
 	// storefront has taken down.
+	// Authentication: required.
 	ListMyFollowUpdates(context.Context, *v1.ListMyFollowUpdatesRequest) (*v1.ListMyFollowUpdatesResponse, error)
 }
 
@@ -1516,16 +1575,20 @@ func NewFollowServiceClient(client *connect.Client) FollowServiceClient {
 // FollowServiceHandler is an implementation of the publira.v1.FollowService service.
 type FollowServiceHandler interface {
 	// Returns the authenticated member's relation to a currently public target.
+	// Authentication: required.
 	GetMyFollowStatus(context.Context, *v1.GetMyFollowStatusRequest) (*v1.GetMyFollowStatusResponse, error)
 	// Idempotently follows a currently public target. resource_exhausted once
 	// the reader has spent the allowance PlatformPolicy.follow sets, which
 	// Unfollow spends as well.
+	// Authentication: required.
 	Follow(context.Context, *v1.FollowRequest) (*v1.FollowResponse, error)
 	// Idempotently removes the follow for a currently public target.
 	// resource_exhausted once the reader has spent the allowance Follow spends.
+	// Authentication: required.
 	Unfollow(context.Context, *v1.UnfollowRequest) (*v1.UnfollowResponse, error)
 	// Lists only the authenticated member's follows whose targets remain public,
 	// newest follow first.
+	// Authentication: required.
 	ListMyFollows(context.Context, *v1.ListMyFollowsRequest) (*v1.ListMyFollowsResponse, error)
 	// The episodes that have arrived in what the authenticated member follows,
 	// most recently published first: the published episodes of a series they
@@ -1539,6 +1602,7 @@ type FollowServiceHandler interface {
 	// An episode whose series or listing is no longer published is skipped, the
 	// way ListMyEpisodeReads skips one, so the list never names something the
 	// storefront has taken down.
+	// Authentication: required.
 	ListMyFollowUpdates(context.Context, *v1.ListMyFollowUpdatesRequest) (*v1.ListMyFollowUpdatesResponse, error)
 }
 
@@ -1732,6 +1796,7 @@ type RatingServiceClient interface {
 	// account holds a staff role in the tenant is refused the same way, with the
 	// reason READER_IS_TENANT_STAFF: the role opens every episode, and a rating
 	// from the tenant's own staff is not a reader's opinion either.
+	// Authentication: required.
 	RateEpisode(context.Context, *v1.RateEpisodeRequest) (*v1.RateEpisodeResponse, error)
 	// Returns the authenticated reader's rating of a currently published episode,
 	// how many readers have rated it, and which press mode governs it.
@@ -1743,6 +1808,7 @@ type RatingServiceClient interface {
 	// It also says whether the reader is credited on the episode, or holds a
 	// staff role in the tenant, which are what RateEpisode refuses by and what
 	// GetEpisodeDetail reports only beside EPISODE_ACCESS_ENTITLED.
+	// Authentication: required.
 	GetMyEpisodeRating(context.Context, *v1.GetMyEpisodeRatingRequest) (*v1.GetMyEpisodeRatingResponse, error)
 	// Returns what the authenticated reader's own reactions say about a currently
 	// published series: the mean of the scores they gave its episodes.
@@ -1751,6 +1817,7 @@ type RatingServiceClient interface {
 	// rated by reacting to the episodes it is made of, which is also why this
 	// answer covers only the episodes this reader reacted to rather than every
 	// episode of the series.
+	// Authentication: required.
 	GetMySeriesRating(context.Context, *v1.GetMySeriesRatingRequest) (*v1.GetMySeriesRatingResponse, error)
 }
 
@@ -1784,6 +1851,7 @@ type RatingServiceHandler interface {
 	// account holds a staff role in the tenant is refused the same way, with the
 	// reason READER_IS_TENANT_STAFF: the role opens every episode, and a rating
 	// from the tenant's own staff is not a reader's opinion either.
+	// Authentication: required.
 	RateEpisode(context.Context, *v1.RateEpisodeRequest) (*v1.RateEpisodeResponse, error)
 	// Returns the authenticated reader's rating of a currently published episode,
 	// how many readers have rated it, and which press mode governs it.
@@ -1795,6 +1863,7 @@ type RatingServiceHandler interface {
 	// It also says whether the reader is credited on the episode, or holds a
 	// staff role in the tenant, which are what RateEpisode refuses by and what
 	// GetEpisodeDetail reports only beside EPISODE_ACCESS_ENTITLED.
+	// Authentication: required.
 	GetMyEpisodeRating(context.Context, *v1.GetMyEpisodeRatingRequest) (*v1.GetMyEpisodeRatingResponse, error)
 	// Returns what the authenticated reader's own reactions say about a currently
 	// published series: the mean of the scores they gave its episodes.
@@ -1803,6 +1872,7 @@ type RatingServiceHandler interface {
 	// rated by reacting to the episodes it is made of, which is also why this
 	// answer covers only the episodes this reader reacted to rather than every
 	// episode of the series.
+	// Authentication: required.
 	GetMySeriesRating(context.Context, *v1.GetMySeriesRatingRequest) (*v1.GetMySeriesRatingResponse, error)
 }
 
@@ -1918,16 +1988,15 @@ type ContentViewServiceClient interface {
 	// cache hit never reaches this server at all. This RPC is called once per
 	// page a reader actually opened.
 	//
-	// Optional authentication. A signed-in reader is attributed to their account
-	// and everyone else to the publira_aid cookie, which is minted and returned
-	// in Set-Cookie when the request carries none. The cookie's value is opaque
-	// to the caller and signed by this server; one it did not sign is treated as
-	// absent and replaced, so a caller cannot make up a new viewer per request.
-	// A bearer this server cannot
-	// verify does not fail the call: the view falls back to the cookie, and is
-	// recorded only if one came with it, because minting an identifier for a
-	// caller that presented a session of its own would open a new actor per
-	// request.
+	// A signed-in reader is attributed to their account and everyone else to the
+	// publira_aid cookie, which is minted and returned in Set-Cookie when the
+	// request carries none. The cookie's value is opaque to the caller and
+	// signed by this server; one it did not sign is treated as absent and
+	// replaced, so a caller cannot make up a new viewer per request. A bearer
+	// this server cannot verify does not fail the call: the view falls back to
+	// the cookie, and is recorded only if one came with it, because minting an
+	// identifier for a caller that presented a session of its own would open a
+	// new actor per request.
 	//
 	// Every call spends the calling client's allowance, PlatformPolicy's
 	// content_view_per_client, signed in or not, and one past it is refused with
@@ -1936,6 +2005,7 @@ type ContentViewServiceClient interface {
 	// Cross-tenant, unpublished, and missing targets are all surfaced as
 	// not_found, matching FollowService and RatingService, so a view cannot be
 	// used to probe for hidden content.
+	// Authentication: optional.
 	RecordContentView(context.Context, *v1.RecordContentViewRequest) (*v1.RecordContentViewResponse, error)
 }
 
@@ -1955,16 +2025,15 @@ type ContentViewServiceHandler interface {
 	// cache hit never reaches this server at all. This RPC is called once per
 	// page a reader actually opened.
 	//
-	// Optional authentication. A signed-in reader is attributed to their account
-	// and everyone else to the publira_aid cookie, which is minted and returned
-	// in Set-Cookie when the request carries none. The cookie's value is opaque
-	// to the caller and signed by this server; one it did not sign is treated as
-	// absent and replaced, so a caller cannot make up a new viewer per request.
-	// A bearer this server cannot
-	// verify does not fail the call: the view falls back to the cookie, and is
-	// recorded only if one came with it, because minting an identifier for a
-	// caller that presented a session of its own would open a new actor per
-	// request.
+	// A signed-in reader is attributed to their account and everyone else to the
+	// publira_aid cookie, which is minted and returned in Set-Cookie when the
+	// request carries none. The cookie's value is opaque to the caller and
+	// signed by this server; one it did not sign is treated as absent and
+	// replaced, so a caller cannot make up a new viewer per request. A bearer
+	// this server cannot verify does not fail the call: the view falls back to
+	// the cookie, and is recorded only if one came with it, because minting an
+	// identifier for a caller that presented a session of its own would open a
+	// new actor per request.
 	//
 	// Every call spends the calling client's allowance, PlatformPolicy's
 	// content_view_per_client, signed in or not, and one past it is refused with
@@ -1973,6 +2042,7 @@ type ContentViewServiceHandler interface {
 	// Cross-tenant, unpublished, and missing targets are all surfaced as
 	// not_found, matching FollowService and RatingService, so a view cannot be
 	// used to probe for hidden content.
+	// Authentication: optional.
 	RecordContentView(context.Context, *v1.RecordContentViewRequest) (*v1.RecordContentViewResponse, error)
 }
 
@@ -2121,20 +2191,34 @@ var (
 
 // PurchaseServiceClient is a client for the publira.v1.PurchaseService service.
 type PurchaseServiceClient interface {
+	// Authentication: required.
 	StartEpisodeCheckout(context.Context, *v1.StartEpisodeCheckoutRequest) (*v1.StartEpisodeCheckoutResponse, error)
+	// Authentication: required.
 	StartVolumeCheckout(context.Context, *v1.StartVolumeCheckoutRequest) (*v1.StartVolumeCheckoutResponse, error)
+	// Authentication: required.
 	StartSeriesRemainderCheckout(context.Context, *v1.StartSeriesRemainderCheckoutRequest) (*v1.StartSeriesRemainderCheckoutResponse, error)
 	// Lists only the authenticated reader's purchases in the requested tenant.
+	// Authentication: required.
 	ListMyPurchases(context.Context, *v1.ListMyPurchasesRequest) (*v1.ListMyPurchasesResponse, error)
+	// Authentication: none.
 	ProcessPaymentWebhook(context.Context, *v1.ProcessPaymentWebhookRequest) (*v1.ProcessPaymentWebhookResponse, error)
+	// Authentication: none.
 	GetBrowserCheckout(context.Context, *v1.GetBrowserCheckoutRequest) (*v1.GetBrowserCheckoutResponse, error)
+	// Authentication: none.
 	CompleteBrowserCheckout(context.Context, *v1.CompleteBrowserCheckoutRequest) (*v1.CompleteBrowserCheckoutResponse, error)
+	// Authentication: required.
 	StartStorePurchase(context.Context, *v1.StartStorePurchaseRequest) (*v1.StartStorePurchaseResponse, error)
+	// Authentication: required.
 	PreviewPromotionCode(context.Context, *v1.PreviewPromotionCodeRequest) (*v1.PreviewPromotionCodeResponse, error)
+	// Authentication: required.
 	ConfirmStorePurchase(context.Context, *v1.ConfirmStorePurchaseRequest) (*v1.ConfirmStorePurchaseResponse, error)
+	// Authentication: none.
 	ProcessAppStoreNotification(context.Context, *v1.ProcessAppStoreNotificationRequest) (*v1.ProcessAppStoreNotificationResponse, error)
+	// Authentication: none.
 	ProcessGooglePlayNotification(context.Context, *v1.ProcessGooglePlayNotificationRequest) (*v1.ProcessGooglePlayNotificationResponse, error)
+	// Authentication: required.
 	StartTipCheckout(context.Context, *v1.StartTipCheckoutRequest) (*v1.StartTipCheckoutResponse, error)
+	// Authentication: required.
 	StartStoreTip(context.Context, *v1.StartStoreTipRequest) (*v1.StartStoreTipResponse, error)
 }
 
@@ -2146,20 +2230,34 @@ func NewPurchaseServiceClient(client *connect.Client) PurchaseServiceClient {
 
 // PurchaseServiceHandler is an implementation of the publira.v1.PurchaseService service.
 type PurchaseServiceHandler interface {
+	// Authentication: required.
 	StartEpisodeCheckout(context.Context, *v1.StartEpisodeCheckoutRequest) (*v1.StartEpisodeCheckoutResponse, error)
+	// Authentication: required.
 	StartVolumeCheckout(context.Context, *v1.StartVolumeCheckoutRequest) (*v1.StartVolumeCheckoutResponse, error)
+	// Authentication: required.
 	StartSeriesRemainderCheckout(context.Context, *v1.StartSeriesRemainderCheckoutRequest) (*v1.StartSeriesRemainderCheckoutResponse, error)
 	// Lists only the authenticated reader's purchases in the requested tenant.
+	// Authentication: required.
 	ListMyPurchases(context.Context, *v1.ListMyPurchasesRequest) (*v1.ListMyPurchasesResponse, error)
+	// Authentication: none.
 	ProcessPaymentWebhook(context.Context, *v1.ProcessPaymentWebhookRequest) (*v1.ProcessPaymentWebhookResponse, error)
+	// Authentication: none.
 	GetBrowserCheckout(context.Context, *v1.GetBrowserCheckoutRequest) (*v1.GetBrowserCheckoutResponse, error)
+	// Authentication: none.
 	CompleteBrowserCheckout(context.Context, *v1.CompleteBrowserCheckoutRequest) (*v1.CompleteBrowserCheckoutResponse, error)
+	// Authentication: required.
 	StartStorePurchase(context.Context, *v1.StartStorePurchaseRequest) (*v1.StartStorePurchaseResponse, error)
+	// Authentication: required.
 	PreviewPromotionCode(context.Context, *v1.PreviewPromotionCodeRequest) (*v1.PreviewPromotionCodeResponse, error)
+	// Authentication: required.
 	ConfirmStorePurchase(context.Context, *v1.ConfirmStorePurchaseRequest) (*v1.ConfirmStorePurchaseResponse, error)
+	// Authentication: none.
 	ProcessAppStoreNotification(context.Context, *v1.ProcessAppStoreNotificationRequest) (*v1.ProcessAppStoreNotificationResponse, error)
+	// Authentication: none.
 	ProcessGooglePlayNotification(context.Context, *v1.ProcessGooglePlayNotificationRequest) (*v1.ProcessGooglePlayNotificationResponse, error)
+	// Authentication: required.
 	StartTipCheckout(context.Context, *v1.StartTipCheckoutRequest) (*v1.StartTipCheckoutResponse, error)
+	// Authentication: required.
 	StartStoreTip(context.Context, *v1.StartStoreTipRequest) (*v1.StartStoreTipResponse, error)
 }
 
@@ -2549,6 +2647,7 @@ var (
 
 // WaitFreeServiceClient is a client for the publira.v1.WaitFreeService service.
 type WaitFreeServiceClient interface {
+	// Authentication: required.
 	GetMyTicketState(context.Context, *v1.GetMyTicketStateRequest) (*v1.GetMyTicketStateResponse, error)
 	// Spends the reader's ticket on the episode's series and opens the episode
 	// for the series' access period, through an access ticket the episode's
@@ -2571,6 +2670,7 @@ type WaitFreeServiceClient interface {
 	// Every request, refused or not, spends the reader's allowance in the
 	// platform policy's wait_free_ticket_use first, and one past it is
 	// resource_exhausted with Retry-After.
+	// Authentication: required.
 	UseTicket(context.Context, *v1.UseTicketRequest) (*v1.UseTicketResponse, error)
 }
 
@@ -2582,6 +2682,7 @@ func NewWaitFreeServiceClient(client *connect.Client) WaitFreeServiceClient {
 
 // WaitFreeServiceHandler is an implementation of the publira.v1.WaitFreeService service.
 type WaitFreeServiceHandler interface {
+	// Authentication: required.
 	GetMyTicketState(context.Context, *v1.GetMyTicketStateRequest) (*v1.GetMyTicketStateResponse, error)
 	// Spends the reader's ticket on the episode's series and opens the episode
 	// for the series' access period, through an access ticket the episode's
@@ -2604,6 +2705,7 @@ type WaitFreeServiceHandler interface {
 	// Every request, refused or not, spends the reader's allowance in the
 	// platform policy's wait_free_ticket_use first, and one past it is
 	// resource_exhausted with Retry-After.
+	// Authentication: required.
 	UseTicket(context.Context, *v1.UseTicketRequest) (*v1.UseTicketResponse, error)
 }
 

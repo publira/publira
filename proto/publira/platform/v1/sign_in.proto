@@ -102,10 +102,12 @@ message UpdatePlatformSignInSettingsResponse {
 }
 
 service PlatformSignInSettingsService {
+  // Minimum role: platform_auditor.
   rpc GetPlatformSignInSettings(GetPlatformSignInSettingsRequest) returns (GetPlatformSignInSettingsResponse) {}
-  // Requires the platform_super_admin role: whoever holds the client an
-  // operator signs in through is handed ID tokens that sign in as them, and
-  // turning the password sign-in off decides who can sign in at all.
+  // Takes the strongest role, because whoever holds the client an operator
+  // signs in through is handed ID tokens that sign in as them, and turning the
+  // password sign-in off decides who can sign in at all.
   // Requires a recent re-authentication.
+  // Minimum role: platform_super_admin.
   rpc UpdatePlatformSignInSettings(UpdatePlatformSignInSettingsRequest) returns (UpdatePlatformSignInSettingsResponse) {}
 }

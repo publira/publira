@@ -72,11 +72,15 @@ var (
 // PlatformPolicyServiceClient is a client for the publira.platform.v1.PlatformPolicyService
 // service.
 type PlatformPolicyServiceClient interface {
+	// Minimum role: platform_auditor.
 	GetPlatformPolicy(context.Context, *v1.GetPlatformPolicyRequest) (*v1.GetPlatformPolicyResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformPolicy(context.Context, *v1.UpdatePlatformPolicyRequest) (*v1.UpdatePlatformPolicyResponse, error)
+	// Minimum role: platform_auditor.
 	GetPlatformRetentionDefaults(context.Context, *v1.GetPlatformRetentionDefaultsRequest) (*v1.GetPlatformRetentionDefaultsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformRetentionDefaults(context.Context, *v1.UpdatePlatformRetentionDefaultsRequest) (*v1.UpdatePlatformRetentionDefaultsResponse, error)
 }
 
@@ -90,11 +94,15 @@ func NewPlatformPolicyServiceClient(client *connect.Client) PlatformPolicyServic
 // PlatformPolicyServiceHandler is an implementation of the
 // publira.platform.v1.PlatformPolicyService service.
 type PlatformPolicyServiceHandler interface {
+	// Minimum role: platform_auditor.
 	GetPlatformPolicy(context.Context, *v1.GetPlatformPolicyRequest) (*v1.GetPlatformPolicyResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformPolicy(context.Context, *v1.UpdatePlatformPolicyRequest) (*v1.UpdatePlatformPolicyResponse, error)
+	// Minimum role: platform_auditor.
 	GetPlatformRetentionDefaults(context.Context, *v1.GetPlatformRetentionDefaultsRequest) (*v1.GetPlatformRetentionDefaultsResponse, error)
 	// Requires a recent re-authentication.
+	// Minimum role: platform_operator.
 	UpdatePlatformRetentionDefaults(context.Context, *v1.UpdatePlatformRetentionDefaultsRequest) (*v1.UpdatePlatformRetentionDefaultsResponse, error)
 }
 

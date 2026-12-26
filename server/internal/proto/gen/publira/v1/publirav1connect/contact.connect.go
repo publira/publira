@@ -54,12 +54,13 @@ type ContactServiceClient interface {
 	// Stores one message for the tenant's staff and queues the mail that tells
 	// them it arrived.
 	//
-	// A session is optional. A reader who is signed in has their account attached
-	// to the message, and a guest may send one as well, because a reader who
-	// cannot sign in is one of the people who needs to reach the tenant.
+	// A reader who is signed in has their account attached to the message, and a
+	// guest may send one as well, because a reader who cannot sign in is one of
+	// the people who needs to reach the tenant.
 	//
 	// resource_exhausted once the sender has spent the allowance held by their
 	// account or the one held by their client.
+	// Authentication: optional.
 	SubmitContactMessage(context.Context, *v1.SubmitContactMessageRequest) (*v1.SubmitContactMessageResponse, error)
 	// Stores a reader's emailed reply under the contact message it answers, puts
 	// the message back among the waiting ones, and, when the reply is what
@@ -91,6 +92,7 @@ type ContactServiceClient interface {
 	// read is invalid_argument; neither stores anything. unavailable when the
 	// provider's API, which some providers have the mail's content read from,
 	// cannot be reached.
+	// Authentication: none.
 	ProcessInboundEmailWebhook(context.Context, *v1.ProcessInboundEmailWebhookRequest) (*v1.ProcessInboundEmailWebhookResponse, error)
 }
 
@@ -105,12 +107,13 @@ type ContactServiceHandler interface {
 	// Stores one message for the tenant's staff and queues the mail that tells
 	// them it arrived.
 	//
-	// A session is optional. A reader who is signed in has their account attached
-	// to the message, and a guest may send one as well, because a reader who
-	// cannot sign in is one of the people who needs to reach the tenant.
+	// A reader who is signed in has their account attached to the message, and a
+	// guest may send one as well, because a reader who cannot sign in is one of
+	// the people who needs to reach the tenant.
 	//
 	// resource_exhausted once the sender has spent the allowance held by their
 	// account or the one held by their client.
+	// Authentication: optional.
 	SubmitContactMessage(context.Context, *v1.SubmitContactMessageRequest) (*v1.SubmitContactMessageResponse, error)
 	// Stores a reader's emailed reply under the contact message it answers, puts
 	// the message back among the waiting ones, and, when the reply is what
@@ -142,6 +145,7 @@ type ContactServiceHandler interface {
 	// read is invalid_argument; neither stores anything. unavailable when the
 	// provider's API, which some providers have the mail's content read from,
 	// cannot be reached.
+	// Authentication: none.
 	ProcessInboundEmailWebhook(context.Context, *v1.ProcessInboundEmailWebhookRequest) (*v1.ProcessInboundEmailWebhookResponse, error)
 }
 

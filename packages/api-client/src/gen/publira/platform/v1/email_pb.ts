@@ -348,6 +348,8 @@ export const TestEmailRecipientTypeSchema: GenEnum<TestEmailRecipientType> = /*@
  */
 export const PlatformEmailSettingsService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformEmailSettingsService.GetPlatformEmailSettings
    */
   getPlatformEmailSettings: {
@@ -357,6 +359,7 @@ export const PlatformEmailSettingsService: GenService<{
   },
   /**
    * Requires a recent re-authentication.
+   * Minimum role: platform_operator.
    *
    * @generated from rpc publira.platform.v1.PlatformEmailSettingsService.UpdatePlatformEmailSettings
    */
@@ -366,6 +369,8 @@ export const PlatformEmailSettingsService: GenService<{
     output: typeof UpdatePlatformEmailSettingsResponseSchema;
   },
   /**
+   * Minimum role: platform_operator.
+   *
    * @generated from rpc publira.platform.v1.PlatformEmailSettingsService.SendPlatformSmtpTestEmail
    */
   sendPlatformSmtpTestEmail: {

@@ -117,10 +117,15 @@ message DeleteEndUserResponse {
 
 // End user administration for the platform operator.
 service PlatformUserService {
+  // Minimum role: platform_auditor.
   rpc ListEndUsers(ListEndUsersRequest) returns (ListEndUsersResponse) {}
+  // Minimum role: platform_auditor.
   rpc GetEndUser(GetEndUserRequest) returns (GetEndUserResponse) {}
+  // Minimum role: platform_operator.
   rpc SuspendEndUser(SuspendEndUserRequest) returns (SuspendEndUserResponse) {}
+  // Minimum role: platform_operator.
   rpc UnsuspendEndUser(UnsuspendEndUserRequest) returns (UnsuspendEndUserResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc DeleteEndUser(DeleteEndUserRequest) returns (DeleteEndUserResponse) {}
 }

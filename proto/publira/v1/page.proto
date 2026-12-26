@@ -52,7 +52,10 @@ message GetPublishedPageResponse {
 }
 
 service PublicPagesService {
+  // Authentication: none.
   rpc ListPublishedPages(ListPublishedPagesRequest) returns (ListPublishedPagesResponse) {}
+  // Authentication: none.
   rpc ListPublishedPageSlugs(ListPublishedPageSlugsRequest) returns (ListPublishedPageSlugsResponse) {}
+  // Authentication: none.
   rpc GetPublishedPage(GetPublishedPageRequest) returns (GetPublishedPageResponse) {}
 }

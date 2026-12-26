@@ -129,6 +129,8 @@ export const GetDashboardSummaryResponseSchema: GenMessage<GetDashboardSummaryRe
  */
 export const PlatformDashboardService: GenService<{
   /**
+   * Minimum role: platform_auditor.
+   *
    * @generated from rpc publira.platform.v1.PlatformDashboardService.GetDashboardSummary
    */
   getDashboardSummary: {

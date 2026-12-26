@@ -93,7 +93,13 @@ Every `publira.platform.v1` RPC has an entry in `platformProcedures` (`api/platf
 
 Both interceptors refuse an RPC the map does not name, or names for the other one, so an RPC added without an entry fails closed. `TestEveryPlatformProcedureIsClassified` fails on an RPC the map does not name, `TestPlatformWriteProceduresRefuseTheAuditor` calls every `platformWriteRole` RPC as a `platform_auditor`, and `TestDBPlatformOpenProceduresWithoutCredentials` lists every `platformOpen` RPC with the code it answers a caller without credentials. A handler that needs more than its entry, as the operator management RPCs need `platform_super_admin`, checks that itself.
 
+The RPC's proto comment ends with the weakest role it admits, as `Minimum role: platform_<role>.`, or `Minimum role: none.` for a `platformOpen` RPC that needs no session. `TestEveryPlatformRPCNamesItsMinimumRole` holds the line to the entry, to `superAdminRPCs` for the ones that check `platform_super_admin` themselves, and to `sessionlessProcedures` for the ones that need no session.
+
 No lint covers which entry an RPC belongs in; that is a review judgement.
+
+## Every public RPC says whether it needs a session
+
+A `publira.v1` RPC's proto comment ends with `Authentication: required.`, `optional.`, or `none.`, as [`proto/README.md`](../proto/README.md#who-may-call-an-rpc) defines them. `TestEveryPublicRPCNamesItsAuthentication` reads the handler's source: one that reaches `currentUserFromSession` is `required`, one that only verifies a session through `authenticateAccessToken` or `verifyAccessToken` is `optional`, and any other is `none`. A handler that has to refuse a guest therefore goes through `currentUserFromSession`.
 
 ## A console RPC a stolen session must not reach asks for a re-authentication
 

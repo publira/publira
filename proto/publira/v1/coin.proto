@@ -56,7 +56,7 @@ message CoinSettings {
   CoinDisclosures disclosures = 7;
 }
 
-// Answers the tenant's coin settings. Optional authentication.
+// Answers the tenant's coin settings.
 message GetCoinSettingsRequest {
   publira.types.v1.TenantContext tenant = 1;
   // The reader's locale, which coin_name is given in. Empty means the
@@ -263,12 +263,16 @@ message StartCoinPackCheckoutResponse {
 // spending them on an episode. Every RPC here is failed_precondition with the
 // ErrorInfo reason COINS_UNAVAILABLE while the platform does not allow tenant
 // coins or the tenant has not turned its coins on, and a client answered that
-// shows nothing about coins. GetCoinSettings takes optional authentication;
-// the others answer the signed-in reader alone.
+// shows nothing about coins.
 service CoinService {
+  // Authentication: none.
   rpc GetCoinSettings(GetCoinSettingsRequest) returns (GetCoinSettingsResponse) {}
+  // Authentication: required.
   rpc GetCoinBalance(GetCoinBalanceRequest) returns (GetCoinBalanceResponse) {}
+  // Authentication: required.
   rpc ListCoinTransactions(ListCoinTransactionsRequest) returns (ListCoinTransactionsResponse) {}
+  // Authentication: required.
   rpc PayEpisodeWithCoins(PayEpisodeWithCoinsRequest) returns (PayEpisodeWithCoinsResponse) {}
+  // Authentication: required.
   rpc StartCoinPackCheckout(StartCoinPackCheckoutRequest) returns (StartCoinPackCheckoutResponse) {}
 }

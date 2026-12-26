@@ -599,6 +599,8 @@ export const NotificationEmailCategorySchema: GenEnum<NotificationEmailCategory>
  */
 export const NotificationService: GenService<{
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.NotificationService.ListNotifications
    */
   listNotifications: {
@@ -607,6 +609,8 @@ export const NotificationService: GenService<{
     output: typeof ListNotificationsResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.NotificationService.CountUnreadNotifications
    */
   countUnreadNotifications: {
@@ -618,6 +622,7 @@ export const NotificationService: GenService<{
    * resource_exhausted once the reader has spent the allowance
    * AuthService.MarkAnnouncementAsRead spends, which this and
    * MarkAllNotificationsAsRead share.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.NotificationService.MarkNotificationAsRead
    */
@@ -629,6 +634,7 @@ export const NotificationService: GenService<{
   /**
    * resource_exhausted once the reader has spent the allowance
    * MarkNotificationAsRead spends.
+   * Authentication: required.
    *
    * @generated from rpc publira.v1.NotificationService.MarkAllNotificationsAsRead
    */
@@ -638,6 +644,8 @@ export const NotificationService: GenService<{
     output: typeof MarkAllNotificationsAsReadResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.NotificationService.RegisterPushDevice
    */
   registerPushDevice: {
@@ -646,6 +654,8 @@ export const NotificationService: GenService<{
     output: typeof RegisterPushDeviceResponseSchema;
   },
   /**
+   * Authentication: required.
+   *
    * @generated from rpc publira.v1.NotificationService.UnregisterPushDevice
    */
   unregisterPushDevice: {
@@ -664,6 +674,7 @@ export const NotificationService: GenService<{
    * tenant is unauthenticated. A reader the token names who no longer has an
    * account is not_found. resource_exhausted once the reader has spent the
    * allowance UpdateNotificationSettings spends as well.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.NotificationService.UnsubscribeNotificationEmail
    */
@@ -695,6 +706,7 @@ export const NotificationService: GenService<{
    * does not verify is unauthenticated, and one that verifies but cannot be
    * read is invalid_argument. unavailable when what verifies the request, which
    * some providers have fetched from them, cannot be reached.
+   * Authentication: none.
    *
    * @generated from rpc publira.v1.NotificationService.ProcessMailEventWebhook
    */

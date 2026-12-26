@@ -358,10 +358,14 @@ message UpdatePlatformRetentionDefaultsResponse {
 }
 
 service PlatformPolicyService {
+  // Minimum role: platform_auditor.
   rpc GetPlatformPolicy(GetPlatformPolicyRequest) returns (GetPlatformPolicyResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc UpdatePlatformPolicy(UpdatePlatformPolicyRequest) returns (UpdatePlatformPolicyResponse) {}
+  // Minimum role: platform_auditor.
   rpc GetPlatformRetentionDefaults(GetPlatformRetentionDefaultsRequest) returns (GetPlatformRetentionDefaultsResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc UpdatePlatformRetentionDefaults(UpdatePlatformRetentionDefaultsRequest) returns (UpdatePlatformRetentionDefaultsResponse) {}
 }

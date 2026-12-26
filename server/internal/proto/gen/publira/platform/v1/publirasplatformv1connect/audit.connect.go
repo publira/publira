@@ -52,13 +52,15 @@ var (
 // PlatformAuditLogServiceClient is a client for the publira.platform.v1.PlatformAuditLogService
 // service.
 type PlatformAuditLogServiceClient interface {
+	// Minimum role: platform_auditor.
 	ListAuditLogs(context.Context, *v1.ListAuditLogsRequest) (*v1.ListAuditLogsResponse, error)
-	// Every entry of a period as one CSV file, for every operator role. The
-	// export is itself recorded in the audit log, after the entries it read,
-	// and about the tenant the file was narrowed to, if any. A period that
-	// holds more than 100,000 entries is failed_precondition with
-	// EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
-	// nothing: the caller narrows the period or the filters and asks again.
+	// Every entry of a period as one CSV file. The export is itself recorded in
+	// the audit log, after the entries it read, and about the tenant the file
+	// was narrowed to, if any. A period that holds more than 100,000 entries is
+	// failed_precondition with EXPORT_TOO_LARGE and the bound in the max_rows
+	// metadata, recording nothing: the caller narrows the period or the filters
+	// and asks again.
+	// Minimum role: platform_auditor.
 	ExportAuditLogs(context.Context, *v1.ExportAuditLogsRequest) (*v1.ExportAuditLogsResponse, error)
 }
 
@@ -72,13 +74,15 @@ func NewPlatformAuditLogServiceClient(client *connect.Client) PlatformAuditLogSe
 // PlatformAuditLogServiceHandler is an implementation of the
 // publira.platform.v1.PlatformAuditLogService service.
 type PlatformAuditLogServiceHandler interface {
+	// Minimum role: platform_auditor.
 	ListAuditLogs(context.Context, *v1.ListAuditLogsRequest) (*v1.ListAuditLogsResponse, error)
-	// Every entry of a period as one CSV file, for every operator role. The
-	// export is itself recorded in the audit log, after the entries it read,
-	// and about the tenant the file was narrowed to, if any. A period that
-	// holds more than 100,000 entries is failed_precondition with
-	// EXPORT_TOO_LARGE and the bound in the max_rows metadata, recording
-	// nothing: the caller narrows the period or the filters and asks again.
+	// Every entry of a period as one CSV file. The export is itself recorded in
+	// the audit log, after the entries it read, and about the tenant the file
+	// was narrowed to, if any. A period that holds more than 100,000 entries is
+	// failed_precondition with EXPORT_TOO_LARGE and the bound in the max_rows
+	// metadata, recording nothing: the caller narrows the period or the filters
+	// and asks again.
+	// Minimum role: platform_auditor.
 	ExportAuditLogs(context.Context, *v1.ExportAuditLogsRequest) (*v1.ExportAuditLogsResponse, error)
 }
 

@@ -100,14 +100,21 @@ message DeactivateOperatorResponse {
 }
 
 service PlatformOperatorService {
+  // Minimum role: platform_auditor.
   rpc ListOperators(ListOperatorsRequest) returns (ListOperatorsResponse) {}
+  // Minimum role: platform_auditor.
   rpc GetOperator(GetOperatorRequest) returns (GetOperatorResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_super_admin.
   rpc CreateOperator(CreateOperatorRequest) returns (CreateOperatorResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_super_admin.
   rpc UpdateOperatorRole(UpdateOperatorRoleRequest) returns (UpdateOperatorRoleResponse) {}
+  // Minimum role: platform_super_admin.
   rpc SuspendOperator(SuspendOperatorRequest) returns (SuspendOperatorResponse) {}
+  // Minimum role: platform_super_admin.
   rpc UnsuspendOperator(UnsuspendOperatorRequest) returns (UnsuspendOperatorResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_super_admin.
   rpc DeactivateOperator(DeactivateOperatorRequest) returns (DeactivateOperatorResponse) {}
 }

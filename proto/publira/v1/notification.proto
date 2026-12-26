@@ -168,16 +168,22 @@ message ProcessMailEventWebhookRequest {
 message ProcessMailEventWebhookResponse {}
 
 service NotificationService {
+  // Authentication: required.
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse) {}
+  // Authentication: required.
   rpc CountUnreadNotifications(CountUnreadNotificationsRequest) returns (CountUnreadNotificationsResponse) {}
   // resource_exhausted once the reader has spent the allowance
   // AuthService.MarkAnnouncementAsRead spends, which this and
   // MarkAllNotificationsAsRead share.
+  // Authentication: required.
   rpc MarkNotificationAsRead(MarkNotificationAsReadRequest) returns (MarkNotificationAsReadResponse) {}
   // resource_exhausted once the reader has spent the allowance
   // MarkNotificationAsRead spends.
+  // Authentication: required.
   rpc MarkAllNotificationsAsRead(MarkAllNotificationsAsReadRequest) returns (MarkAllNotificationsAsReadResponse) {}
+  // Authentication: required.
   rpc RegisterPushDevice(RegisterPushDeviceRequest) returns (RegisterPushDeviceResponse) {}
+  // Authentication: required.
   rpc UnregisterPushDevice(UnregisterPushDeviceRequest) returns (UnregisterPushDeviceResponse) {}
 
   // Turns off the email cell of NotificationPreferences that the token names,
@@ -190,6 +196,7 @@ service NotificationService {
   // tenant is unauthenticated. A reader the token names who no longer has an
   // account is not_found. resource_exhausted once the reader has spent the
   // allowance UpdateNotificationSettings spends as well.
+  // Authentication: none.
   rpc UnsubscribeNotificationEmail(UnsubscribeNotificationEmailRequest) returns (UnsubscribeNotificationEmailResponse) {}
 
   // Stops notification mail to the reader a mail provider reports a permanent
@@ -214,5 +221,6 @@ service NotificationService {
   // does not verify is unauthenticated, and one that verifies but cannot be
   // read is invalid_argument. unavailable when what verifies the request, which
   // some providers have fetched from them, cannot be reached.
+  // Authentication: none.
   rpc ProcessMailEventWebhook(ProcessMailEventWebhookRequest) returns (ProcessMailEventWebhookResponse) {}
 }

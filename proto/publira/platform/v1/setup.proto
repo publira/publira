@@ -63,6 +63,7 @@ message CreateInitialUserResponse {}
 service PlatformSetupService {
   // Reports whether the platform has already been set up. It needs no
   // credential, since the setup screen asks it before anyone has signed in.
+  // Minimum role: none.
   rpc CheckSetupStatus(CheckSetupStatusRequest) returns (CheckSetupStatusResponse) {}
   // Creates the first operator account, allowed only while no user exists.
   // The request carries the platform service token as
@@ -71,5 +72,6 @@ service PlatformSetupService {
   // whoever reaches the server first, from the private network or through an
   // edge that forwards the Platform Console's API after all, would otherwise
   // claim the platform.
+  // Minimum role: none.
   rpc CreateInitialUser(CreateInitialUserRequest) returns (CreateInitialUserResponse) {}
 }

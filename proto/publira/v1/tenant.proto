@@ -348,11 +348,18 @@ message GetTenantAppSupportResponse {
 }
 
 service TenantService {
+  // Authentication: none.
   rpc GetTenant(GetTenantRequest) returns (GetTenantResponse) {}
+  // Authentication: none.
   rpc GetTenantLegalPages(GetTenantLegalPagesRequest) returns (GetTenantLegalPagesResponse) {}
+  // Authentication: none.
   rpc GetTenantMobileAppAssociation(GetTenantMobileAppAssociationRequest) returns (GetTenantMobileAppAssociationResponse) {}
+  // Authentication: none.
   rpc GetTenantReaderIconPolicy(GetTenantReaderIconPolicyRequest) returns (GetTenantReaderIconPolicyResponse) {}
+  // Authentication: none.
   rpc GetTenantAnalyticsSettings(GetTenantAnalyticsSettingsRequest) returns (GetTenantAnalyticsSettingsResponse) {}
+  // Authentication: none.
   rpc GetTenantCrawlerSettings(GetTenantCrawlerSettingsRequest) returns (GetTenantCrawlerSettingsResponse) {}
+  // Authentication: none.
   rpc GetTenantAppSupport(GetTenantAppSupportRequest) returns (GetTenantAppSupportResponse) {}
 }

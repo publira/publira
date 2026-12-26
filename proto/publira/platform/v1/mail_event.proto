@@ -49,9 +49,12 @@ message UpdatePlatformMailEventSettingsResponse {
 // after the relay took a notification mail, that it bounced or that the reader
 // marked it as spam.
 service PlatformMailEventSettingsService {
+  // Minimum role: platform_auditor.
   rpc ListPlatformMailEventProviders(ListPlatformMailEventProvidersRequest) returns (ListPlatformMailEventProvidersResponse) {}
+  // Minimum role: platform_auditor.
   rpc GetPlatformMailEventSettings(GetPlatformMailEventSettingsRequest) returns (GetPlatformMailEventSettingsResponse) {}
   // Requires a recent re-authentication.
+  // Minimum role: platform_operator.
   rpc UpdatePlatformMailEventSettings(UpdatePlatformMailEventSettingsRequest) returns (UpdatePlatformMailEventSettingsResponse) {}
 }
 
@@ -74,7 +77,7 @@ service PlatformMailEventWebhookService {
   // tenant, that the reported mail was sent to through that relay. It answers
   // the same codes.
   //
-  // No session is required. The provider's own credential is what the request
-  // is verified with.
+  // The provider's own credential is what the request is verified with.
+  // Minimum role: none.
   rpc ProcessPlatformMailEventWebhook(ProcessPlatformMailEventWebhookRequest) returns (ProcessPlatformMailEventWebhookResponse) {}
 }

@@ -50,6 +50,8 @@ message UpdatePlatformWebPushSubjectResponse {
 }
 
 service PlatformWebPushSettingsService {
+  // Minimum role: platform_auditor.
   rpc GetPlatformWebPushSettings(GetPlatformWebPushSettingsRequest) returns (GetPlatformWebPushSettingsResponse) {}
+  // Minimum role: platform_operator.
   rpc UpdatePlatformWebPushSubject(UpdatePlatformWebPushSubjectRequest) returns (UpdatePlatformWebPushSubjectResponse) {}
 }
