@@ -290,9 +290,9 @@ func (s *platformServer) DeleteTenant(
 type tenantStatusChange func(context.Context, *sql.Tx, *slog.Logger, auditlog.PlatformActor, uuid.UUID) (dbmodels.Tenant, error)
 
 func (s *platformServer) setTenantStatus(ctx context.Context, rawID string, change tenantStatusChange, what string) (dbmodels.Tenant, error) {
-	tenantID, err := platformtenants.ParseID(rawID)
+	tenantID, err := parseTenantID(rawID)
 	if err != nil {
-		return dbmodels.Tenant{}, s.tenantError(ctx, "invalid "+what+" request", err)
+		return dbmodels.Tenant{}, err
 	}
 	actor, err := s.auditActor(ctx)
 	if err != nil {
@@ -319,9 +319,9 @@ func (s *platformServer) UpdateTenant(
 	ctx context.Context,
 	req *publirasplatformv1.UpdateTenantRequest,
 ) (*publirasplatformv1.UpdateTenantResponse, error) {
-	tenantID, err := platformtenants.ParseID(req.TenantId)
+	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
-		return nil, s.tenantError(ctx, "invalid update tenant request", err)
+		return nil, err
 	}
 	// Only the fields the request carries change, so a form that edits the name
 	// cannot write back a host it read before someone else changed it.
@@ -375,7 +375,7 @@ func (s *platformServer) ListTenantMembers(
 	ctx context.Context,
 	req *publirasplatformv1.ListTenantMembersRequest,
 ) (*publirasplatformv1.ListTenantMembersResponse, error) {
-	tenantID, err := rpcmiddleware.ResolveTenantIDValue(req.TenantId, rpcmiddleware.RequestHeader(ctx))
+	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
 	}
@@ -440,7 +440,7 @@ func (s *platformServer) AddTenantMember(
 	ctx context.Context,
 	req *publirasplatformv1.AddTenantMemberRequest,
 ) (*publirasplatformv1.AddTenantMemberResponse, error) {
-	tenantID, err := rpcmiddleware.ResolveTenantIDValue(req.TenantId, rpcmiddleware.RequestHeader(ctx))
+	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
 	}
@@ -493,7 +493,7 @@ func (s *platformServer) UpdateTenantMemberRole(
 	ctx context.Context,
 	req *publirasplatformv1.UpdateTenantMemberRoleRequest,
 ) (*publirasplatformv1.UpdateTenantMemberRoleResponse, error) {
-	tenantID, err := rpcmiddleware.ResolveTenantIDValue(req.TenantId, rpcmiddleware.RequestHeader(ctx))
+	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
 	}
@@ -542,7 +542,7 @@ func (s *platformServer) RemoveTenantMember(
 	ctx context.Context,
 	req *publirasplatformv1.RemoveTenantMemberRequest,
 ) (*publirasplatformv1.RemoveTenantMemberResponse, error) {
-	tenantID, err := rpcmiddleware.ResolveTenantIDValue(req.TenantId, rpcmiddleware.RequestHeader(ctx))
+	tenantID, err := parseTenantID(req.TenantId)
 	if err != nil {
 		return nil, err
 	}
@@ -583,6 +583,18 @@ func (s *platformServer) RemoveTenantMember(
 		UserId:       member.UserID.String(),
 		UserPublicId: member.PublicID,
 	}, nil
+}
+
+// parseTenantID reads the internal ID a request names its tenant by, refusing a
+// blank or malformed one with a violation on tenant_id. The tenant header is not
+// read: an operator belongs to no tenant, so the request alone says which one it
+// acts on.
+func parseTenantID(raw string) (uuid.UUID, error) {
+	id, err := platformtenants.ParseID(raw)
+	if err != nil {
+		return uuid.Nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, err, platformtenants.FieldTenantID)
+	}
+	return id, nil
 }
 
 // parseUserID parses the user_id a member request names, which AddTenantMember
