@@ -301,7 +301,7 @@ export const PurchaseRefundNoticeEmail = ({
       <EmailDetail>
         {emailMessage(messages, "email.purchase_refund_notice.total", {
           price: formatPrice(data.price, { currency: data.currency, locale }),
-          total: formatPrice(data.refunded_total, {
+          refunded: formatPrice(data.refunded_total, {
             currency: data.currency,
             locale,
           }),
