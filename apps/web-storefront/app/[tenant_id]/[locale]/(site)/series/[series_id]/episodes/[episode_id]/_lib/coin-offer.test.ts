@@ -39,7 +39,12 @@ const settings: CoinSettingsItem = {
   selling: true,
 };
 
-const episode = { coinName: "Points", coinPrice: 300, coinRentalPrice: 0 };
+const episode = {
+  coinName: "Points",
+  coinPrice: 300,
+  coinRentalPrice: 0,
+  rentalPeriodHours: 0,
+};
 
 const balance = (coins: bigint, owedCoins = 0n) =>
   ({
@@ -147,12 +152,39 @@ describe("toCoinOffer", () => {
     const offer = toCoinOffer({
       acceptsPayments: true,
       balance: balance(120n),
+      episode: { ...episode, coinRentalPrice: 100, rentalPeriodHours: 48 },
+      idempotencyKey: "key",
+      settings,
+    });
+
+    expect(offer).toMatchObject({ rentable: true });
+    expect(coinsCarryShu(offer)).toBe(true);
+  });
+
+  it("offers no rental the coins fall short of", () => {
+    const offer = toCoinOffer({
+      acceptsPayments: true,
+      balance: balance(99n),
+      episode: { ...episode, coinRentalPrice: 100, rentalPeriodHours: 48 },
+      idempotencyKey: "key",
+      settings,
+    });
+
+    expect(offer).toMatchObject({ rentable: false });
+    expect(coinsCarryShu(offer)).toBe(false);
+  });
+
+  it("offers no rental, and gives it no Shu, on an episode with a coin rental price but no rental period", () => {
+    const offer = toCoinOffer({
+      acceptsPayments: true,
+      balance: balance(120n),
       episode: { ...episode, coinRentalPrice: 100 },
       idempotencyKey: "key",
       settings,
     });
 
-    expect(coinsCarryShu(offer)).toBe(true);
+    expect(offer).toMatchObject({ rentable: false });
+    expect(coinsCarryShu(offer)).toBe(false);
   });
 
   it("offers nothing once the API answers no balance", () => {

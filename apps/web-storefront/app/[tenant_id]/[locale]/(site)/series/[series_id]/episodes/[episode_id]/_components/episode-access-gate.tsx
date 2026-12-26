@@ -637,8 +637,6 @@ const CoinSection = ({
 
   const { coinName } = offer;
   const payVariant = shuTaken ? "outline" : "secondary";
-  const rented = offer.rentalPrice > 0 && rentalPeriodHours > 0;
-  const rentable = rented && offer.balance >= offer.rentalPrice;
   const { pack } = offer;
 
   return (
@@ -679,7 +677,7 @@ const CoinSection = ({
             </Suspense>
           </CoinPaymentForm>
         ) : null}
-        {rentable ? (
+        {offer.rentable ? (
           <CoinPaymentForm
             {...formProps}
             coins={offer.rentalPrice}
