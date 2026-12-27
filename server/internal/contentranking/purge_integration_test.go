@@ -3,6 +3,8 @@ package contentranking
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -274,6 +276,86 @@ func TestPurgeRunKeepsTheNewestPeriodOfEachAgeRating(t *testing.T) {
 	}
 }
 
+// The failing tenant is seeded first, and Run walks the tenants in id order,
+// so whatever the healthy tenant lost was deleted after that failure.
+func TestPurgeRunPurgesTheRemainingTenantsAfterOneFails(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	broken := pg.SeedTenant(t, "PURGEBROKEN1", "broken-purge-rankings.example.com", "Broken Purge Ranking Tenant")
+	healthy := pg.SeedTenant(t, "PURGEHEALTH1", "healthy-purge-rankings.example.com", "Healthy Purge Ranking Tenant")
+	brokenExpired := insertExpiredSnapshot(t, pg.DB, broken.ID)
+	healthyExpired := insertExpiredSnapshot(t, pg.DB, healthy.ID)
+	rejectSnapshotDeletesForTenant(t, pg.DB, broken.ID)
+
+	result, err := NewPurger(pg.OpenContentStatsDB(t)).Run(t.Context(), purgeOptions(false))
+	if err == nil || !strings.Contains(err.Error(), broken.ID.String()) {
+		t.Fatalf("Run error = %v, want a failure naming tenant %s", err, broken.ID)
+	}
+	if strings.Contains(err.Error(), healthy.ID.String()) {
+		t.Fatalf("Run error = %v, want no failure of tenant %s", err, healthy.ID)
+	}
+	if want := (PurgeResult{TenantCount: 1, RowCount: 1, ChunkCount: 1}); result != want {
+		t.Fatalf("result = %+v, want %+v", result, want)
+	}
+	if !snapshotExists(t, pg.DB, brokenExpired) {
+		t.Fatal("the failing tenant lost its snapshot")
+	}
+	if snapshotExists(t, pg.DB, healthyExpired) {
+		t.Fatal("the expired snapshot of the tenant after the failing one survived the purge")
+	}
+}
+
+func TestPurgeRunStopsAtACancelledContext(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	blocked := pg.SeedTenant(t, "PURGEBLOCK01", "blocked-purge-rankings.example.com", "Blocked Purge Ranking Tenant")
+	untried := pg.SeedTenant(t, "PURGEUNTRIED", "untried-purge-rankings.example.com", "Untried Purge Ranking Tenant")
+	insertExpiredSnapshot(t, pg.DB, blocked.ID)
+	untriedExpired := insertExpiredSnapshot(t, pg.DB, untried.ID)
+
+	// SHARE lets the purge read the table and holds back its first DELETE, so
+	// the context is cancelled while the first tenant is being purged.
+	lock, err := pg.DB.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("begin lock transaction: %v", err)
+	}
+	defer lock.Rollback() //nolint:errcheck
+	if _, err := lock.ExecContext(t.Context(), "LOCK TABLE content_ranking_snapshots IN SHARE MODE"); err != nil {
+		t.Fatalf("lock content_ranking_snapshots: %v", err)
+	}
+
+	type outcome struct {
+		result PurgeResult
+		err    error
+	}
+	purger := NewPurger(pg.OpenContentStatsDB(t))
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	finished := make(chan outcome, 1)
+	go func() {
+		result, err := purger.Run(ctx, purgeOptions(false))
+		finished <- outcome{result: result, err: err}
+	}()
+	testutil.WaitForBlockedCall(t, pg.DB, finished)
+	cancel()
+
+	got := <-finished
+	if !errors.Is(got.err, context.Canceled) || !strings.Contains(got.err.Error(), blocked.ID.String()) {
+		t.Fatalf("Run error = %v, want a cancellation naming tenant %s", got.err, blocked.ID)
+	}
+	if strings.Contains(got.err.Error(), untried.ID.String()) {
+		t.Fatalf("Run error = %v, want the tenant after the cancellation left untried", got.err)
+	}
+	if got.result != (PurgeResult{}) {
+		t.Fatalf("result = %+v, want nothing counted", got.result)
+	}
+	if !snapshotExists(t, pg.DB, untriedExpired) {
+		t.Fatal("the tenant after the cancellation lost its snapshot")
+	}
+}
+
 func TestPurgeRunRejectsTenantScopedRole(t *testing.T) {
 	pg := testutil.StartPostgres(t)
 	pg.Reset(t)
@@ -365,6 +447,40 @@ func insertRetentionSnapshot(t *testing.T, db *sql.DB, seed snapshotSeed) uuid.U
 		t.Fatalf("insert %s snapshot ending %s: %v", seed.rankingKey, seed.periodEnd, err)
 	}
 	return id
+}
+
+// insertExpiredSnapshot files an expired daily snapshot, with the newer one
+// behind it that makes it a candidate, and returns the expired one.
+func insertExpiredSnapshot(t *testing.T, db *sql.DB, tenantID uuid.UUID) uuid.UUID {
+	t.Helper()
+	insertRetentionSnapshot(t, db, snapshotSeed{tenantID: tenantID, rankingKey: DailyRankingKey, periodEnd: "2026-08-28"})
+	return insertRetentionSnapshot(t, db, snapshotSeed{tenantID: tenantID, rankingKey: DailyRankingKey, periodEnd: "2026-05-31"})
+}
+
+// rejectSnapshotDeletesForTenant makes every snapshot delete for one tenant
+// fail, so a test can watch what the run does with the tenants after it.
+func rejectSnapshotDeletesForTenant(t *testing.T, db *sql.DB, tenantID uuid.UUID) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if _, err := db.ExecContext(ctx, `
+		CREATE FUNCTION reject_ranking_snapshot_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			RAISE EXCEPTION 'ranking snapshot delete rejected by test trigger';
+		END;
+		$$
+	`); err != nil {
+		t.Fatalf("create rejection function: %v", err)
+	}
+	if _, err := db.ExecContext(ctx, fmt.Sprintf(`
+		CREATE TRIGGER reject_ranking_snapshot_delete
+		BEFORE DELETE ON content_ranking_snapshots
+		FOR EACH ROW WHEN (OLD.tenant_id = '%s'::uuid)
+		EXECUTE FUNCTION reject_ranking_snapshot_delete()
+	`, tenantID)); err != nil {
+		t.Fatalf("create rejection trigger: %v", err)
+	}
 }
 
 func countSnapshots(t *testing.T, db *sql.DB) int64 {

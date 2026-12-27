@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -153,33 +154,19 @@ func TestRunRecordsTheFurthestCutoffItApplied(t *testing.T) {
 	now := time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC)
 	tenant := pg.SeedTenant(t, "PURGEMARK001", "purge-mark.example.com", "Purge Mark Tenant")
 	purger := New(pg.OpenContentStatsDB(t))
-	periods := func(days int) retention.Table {
-		return retention.NewTable(
-			retention.Periods{WithdrawnCommentDays: 180, ContentEventDays: days, DailyRankingSnapshotDays: 90, WeeklyRankingSnapshotDays: 400},
-			nil,
-		)
-	}
 	purgedBefore := func() (time.Time, bool) {
 		t.Helper()
-		var at time.Time
-		err := pg.DB.QueryRowContext(ctx, "SELECT purged_before FROM content_event_purges WHERE tenant_id = $1", tenant.ID).Scan(&at)
-		if errors.Is(err, sql.ErrNoRows) {
-			return time.Time{}, false
-		}
-		if err != nil {
-			t.Fatalf("read the purge record: %v", err)
-		}
-		return at, true
+		return purgeRecord(t, pg.DB, tenant.ID)
 	}
 
-	if _, err := purger.Run(ctx, Options{Now: now, Retention: periods(30), DryRun: true}); err != nil {
+	if _, err := purger.Run(ctx, Options{Now: now, Retention: eventRetention(30), DryRun: true}); err != nil {
 		t.Fatalf("dry run: %v", err)
 	}
 	if at, ok := purgedBefore(); ok {
 		t.Fatalf("a dry run recorded a purge before %s", at.Format(time.RFC3339))
 	}
 
-	if _, err := purger.Run(ctx, Options{Now: now, Retention: periods(30)}); err != nil {
+	if _, err := purger.Run(ctx, Options{Now: now, Retention: eventRetention(30)}); err != nil {
 		t.Fatalf("Run under 30 days: %v", err)
 	}
 	want := now.AddDate(0, 0, -30)
@@ -187,7 +174,7 @@ func TestRunRecordsTheFurthestCutoffItApplied(t *testing.T) {
 		t.Fatalf("purged_before = %s (recorded %t), want %s", at.Format(time.RFC3339), ok, want.Format(time.RFC3339))
 	}
 
-	if _, err := purger.Run(ctx, Options{Now: now.AddDate(0, 0, 1), Retention: periods(90)}); err != nil {
+	if _, err := purger.Run(ctx, Options{Now: now.AddDate(0, 0, 1), Retention: eventRetention(90)}); err != nil {
 		t.Fatalf("Run under 90 days: %v", err)
 	}
 	if at, _ := purgedBefore(); !at.Equal(want) {
@@ -200,6 +187,93 @@ func TestRunRecordsTheFurthestCutoffItApplied(t *testing.T) {
 	}
 	if got := cutoffs.For(tenant.ID, now.AddDate(0, 0, 1)); !got.Equal(want) {
 		t.Fatalf("cutoff = %s, want the purge's %s", got.Format(time.RFC3339), want.Format(time.RFC3339))
+	}
+}
+
+// The failing tenant is seeded first, and Run walks the tenants in id order,
+// so whatever the healthy tenant lost was deleted after that failure.
+func TestRunPurgesTheRemainingTenantsAfterOneFails(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	now := time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC)
+	cutoff := now.AddDate(0, 0, -30)
+	broken := seedExpiredEvent(t, pg, "PURGEBROKEN1", "broken-purge.example.com", cutoff)
+	healthy := seedExpiredEvent(t, pg, "PURGEHEALTH1", "healthy-purge.example.com", cutoff)
+	rejectEventDeletesForTenant(t, pg.DB, broken.tenantID)
+
+	result, err := New(pg.OpenContentStatsDB(t)).Run(t.Context(), Options{Now: now, Retention: eventRetention(30)})
+	if err == nil || !strings.Contains(err.Error(), broken.tenantID.String()) {
+		t.Fatalf("Run error = %v, want a failure naming tenant %s", err, broken.tenantID)
+	}
+	if strings.Contains(err.Error(), healthy.tenantID.String()) {
+		t.Fatalf("Run error = %v, want no failure of tenant %s", err, healthy.tenantID)
+	}
+	if want := (Result{TenantCount: 1, RowCount: 1, ChunkCount: 1}); result != want {
+		t.Fatalf("result = %+v, want %+v", result, want)
+	}
+	if !eventExists(t, pg.DB, broken.eventID) {
+		t.Fatal("the failing tenant lost its event")
+	}
+	if eventExists(t, pg.DB, healthy.eventID) {
+		t.Fatal("the expired event of the tenant after the failing one survived the purge")
+	}
+	// The mark goes down before the first delete, so the failure leaves it.
+	if at, ok := purgeRecord(t, pg.DB, broken.tenantID); !ok || !at.Equal(cutoff) {
+		t.Fatalf("purged_before of the failing tenant = %s (recorded %t), want %s", at.Format(time.RFC3339), ok, cutoff.Format(time.RFC3339))
+	}
+}
+
+func TestRunStopsAtACancelledContext(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	now := time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC)
+	cutoff := now.AddDate(0, 0, -30)
+	blocked := seedExpiredEvent(t, pg, "PURGEBLOCK01", "blocked-purge.example.com", cutoff)
+	untried := seedExpiredEvent(t, pg, "PURGEUNTRIED", "untried-purge.example.com", cutoff)
+
+	// SHARE lets the purge read the table and holds back its first DELETE, so
+	// the context is cancelled while the first tenant is being purged.
+	lock, err := pg.DB.BeginTx(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("begin lock transaction: %v", err)
+	}
+	defer lock.Rollback() //nolint:errcheck
+	if _, err := lock.ExecContext(t.Context(), "LOCK TABLE content_events IN SHARE MODE"); err != nil {
+		t.Fatalf("lock content_events: %v", err)
+	}
+
+	type outcome struct {
+		result Result
+		err    error
+	}
+	purger := New(pg.OpenContentStatsDB(t))
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	finished := make(chan outcome, 1)
+	go func() {
+		result, err := purger.Run(ctx, Options{Now: now, Retention: eventRetention(30)})
+		finished <- outcome{result: result, err: err}
+	}()
+	testutil.WaitForBlockedCall(t, pg.DB, finished)
+	cancel()
+
+	got := <-finished
+	if !errors.Is(got.err, context.Canceled) || !strings.Contains(got.err.Error(), blocked.tenantID.String()) {
+		t.Fatalf("Run error = %v, want a cancellation naming tenant %s", got.err, blocked.tenantID)
+	}
+	if strings.Contains(got.err.Error(), untried.tenantID.String()) {
+		t.Fatalf("Run error = %v, want the tenant after the cancellation left untried", got.err)
+	}
+	if got.result != (Result{}) {
+		t.Fatalf("result = %+v, want nothing counted", got.result)
+	}
+	if !eventExists(t, pg.DB, untried.eventID) {
+		t.Fatal("the tenant after the cancellation lost its event")
+	}
+	if at, ok := purgeRecord(t, pg.DB, untried.tenantID); ok {
+		t.Fatalf("the run recorded a purge before %s for the tenant after the cancellation", at.Format(time.RFC3339))
 	}
 }
 
@@ -286,6 +360,78 @@ func insertEvent(t *testing.T, db *sql.DB, seed eventSeed) uuid.UUID {
 		t.Fatalf("insert %s event: %v", eventType, err)
 	}
 	return id
+}
+
+// eventRetention keeps every tenant's content events for days.
+func eventRetention(days int) retention.Table {
+	return retention.NewTable(
+		retention.Periods{WithdrawnCommentDays: 180, ContentEventDays: days, DailyRankingSnapshotDays: 90, WeeklyRankingSnapshotDays: 400},
+		nil,
+	)
+}
+
+type expiredEvent struct {
+	tenantID uuid.UUID
+	eventID  uuid.UUID
+}
+
+// seedExpiredEvent seeds a tenant whose only event expired an hour before
+// cutoff. publicID also names its series and viewer.
+func seedExpiredEvent(t *testing.T, pg *testutil.PostgresEnv, publicID, domain string, cutoff time.Time) expiredEvent {
+	t.Helper()
+	tenant := pg.SeedTenant(t, publicID, domain, "Purge Tenant "+publicID)
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: publicID})
+	viewer := pg.SeedEndUser(t, tenant.ID, publicID, "viewer@"+domain, "Purge Viewer")
+	return expiredEvent{
+		tenantID: tenant.ID,
+		eventID: insertEvent(t, pg.DB, eventSeed{
+			tenantID: tenant.ID, userID: viewer.ID, seriesID: series.ID,
+			debounceBucket: 1, eventType: "series_view", occurredAt: cutoff.Add(-time.Hour),
+		}),
+	}
+}
+
+// rejectEventDeletesForTenant makes every content event delete for one tenant
+// fail, so a test can watch what the run does with the tenants after it.
+func rejectEventDeletesForTenant(t *testing.T, db *sql.DB, tenantID uuid.UUID) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if _, err := db.ExecContext(ctx, `
+		CREATE FUNCTION reject_content_event_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			RAISE EXCEPTION 'content event delete rejected by test trigger';
+		END;
+		$$
+	`); err != nil {
+		t.Fatalf("create rejection function: %v", err)
+	}
+	if _, err := db.ExecContext(ctx, fmt.Sprintf(`
+		CREATE TRIGGER reject_content_event_delete
+		BEFORE DELETE ON content_events
+		FOR EACH ROW WHEN (OLD.tenant_id = '%s'::uuid)
+		EXECUTE FUNCTION reject_content_event_delete()
+	`, tenantID)); err != nil {
+		t.Fatalf("create rejection trigger: %v", err)
+	}
+}
+
+// purgeRecord reads the cutoff content_event_purges holds for the tenant, and
+// whether it holds one.
+func purgeRecord(t *testing.T, db *sql.DB, tenantID uuid.UUID) (time.Time, bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	var at time.Time
+	err := db.QueryRowContext(ctx, "SELECT purged_before FROM content_event_purges WHERE tenant_id = $1", tenantID).Scan(&at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, false
+	}
+	if err != nil {
+		t.Fatalf("read the purge record: %v", err)
+	}
+	return at, true
 }
 
 func countEvents(t *testing.T, db *sql.DB) int64 {
