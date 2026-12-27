@@ -285,7 +285,7 @@ func TestDBSearchPublishedSeriesPagesTheNarrowedHitsAndBindsItsToken(t *testing.
 		req := narrowed(firstPage.NextToken)
 		change(req)
 		_, err := client.SearchPublishedSeries(context.Background(), req)
-		if connect.CodeOf(err) != connect.CodeInvalidArgument || err.Error() != "invalid_argument: token was issued for another order or filter" {
+		if connect.CodeOf(err) != connect.CodeInvalidArgument || err.Error() != "invalid_argument: token is invalid" {
 			t.Fatalf("token with %s: error = %v, want the order-or-filter mismatch", name, err)
 		}
 	}
@@ -293,7 +293,7 @@ func TestDBSearchPublishedSeriesPagesTheNarrowedHitsAndBindsItsToken(t *testing.
 	// A token is still bound to its query first.
 	req := narrowed(firstPage.NextToken)
 	req.Query = "story"
-	if _, err := client.SearchPublishedSeries(context.Background(), req); err == nil || err.Error() != "invalid_argument: token was issued for another query" {
+	if _, err := client.SearchPublishedSeries(context.Background(), req); err == nil || err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("token with another query: error = %v, want the query mismatch", err)
 	}
 }

@@ -689,7 +689,7 @@ func TestCatalogListPublishedSeriesLatestUpdateEmptyPageKeepsAWayBack(t *testing
 	if err != nil {
 		t.Fatalf("decode previous_token: %v", err)
 	}
-	if len(cursor.Keys) != 4 || cursor.Keys[3] != seriesInclusiveKey {
+	if len(cursor.Keys) != 4 || cursor.Keys[3] != pagination.InclusiveKey {
 		t.Fatalf("recovery token keys = %v, want the boundary marked inclusive", cursor.Keys)
 	}
 	if want := now.Format(time.RFC3339Nano); cursor.Keys[1] != want {

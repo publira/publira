@@ -1465,16 +1465,9 @@ func (s *apiServer) ListAnnouncements(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultAnnouncementPageSize, maxAnnouncementPageSize)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	if reader.Valid {
@@ -1495,23 +1488,9 @@ func (s *apiServer) ListAnnouncements(
 	}
 
 	res := &publirav1.ListAnnouncementsResponse{Announcements: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].deliveredAt, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.deliveredAt, last.id)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row announcementPageRow) (time.Time, uuid.UUID) {
+		return row.deliveredAt, row.id
+	})
 
 	return res, nil
 }

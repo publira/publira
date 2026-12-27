@@ -334,7 +334,7 @@ func TestCatalogListPublishedSeriesEmptyPageKeepsAWayBack(t *testing.T) {
 			if err != nil {
 				t.Fatalf("decode recovery token: %v", err)
 			}
-			wantKeys := []string{test.orderName, sortKey, boundaryID.String(), seriesInclusiveKey}
+			wantKeys := []string{test.orderName, sortKey, boundaryID.String(), pagination.InclusiveKey}
 			if cursor.Direction != recoveryDirection || !slices.Equal(cursor.Keys, wantKeys) {
 				t.Fatalf("recovery token = %+v, want direction %q and keys %v", cursor, recoveryDirection, wantKeys)
 			}
@@ -421,7 +421,7 @@ func TestCatalogListPublishedSeriesEmptyRecoveryPageDropsBothTokens(t *testing.T
 				test.orderName,
 				sortKey,
 				boundaryID.String(),
-				seriesInclusiveKey,
+				pagination.InclusiveKey,
 			)
 
 			expectTenantScope(mock, tenantID, now)

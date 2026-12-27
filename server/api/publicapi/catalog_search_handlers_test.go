@@ -123,7 +123,7 @@ func TestCatalogSearchPublishedSeriesRejectsQueryMismatchOnToken(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("error = %v, want invalid_argument", err)
 	}
-	if err.Error() != "invalid_argument: token was issued for another query" {
+	if err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("error = %q, want a query-mismatch message without token internals", err)
 	}
 	assertPublicExpectations(t, mock)
@@ -371,7 +371,7 @@ func TestCatalogSearchPublishedSeriesEmptyPageKeepsAWayBack(t *testing.T) {
 			if err != nil {
 				t.Fatalf("decode recovery token: %v", err)
 			}
-			wantKeys := []string{"seed", "title_asc+locale:ja", "Beta Seed", boundaryID.String(), seriesInclusiveKey}
+			wantKeys := []string{"seed", "title_asc+locale:ja", "Beta Seed", boundaryID.String(), pagination.InclusiveKey}
 			if cursor.Direction != recoveryDirection || !slices.Equal(cursor.Keys, wantKeys) {
 				t.Fatalf("recovery token = %+v, want direction %q and keys %v", cursor, recoveryDirection, wantKeys)
 			}
@@ -386,7 +386,7 @@ func TestCatalogSearchPublishedSeriesEmptyRecoveryPageDropsBothTokens(t *testing
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	boundaryID := uuid.Must(uuid.NewV7())
-	token := webToken(pagination.Forward, "seed", "title_asc+locale:ja", "Beta Seed", boundaryID.String(), seriesInclusiveKey)
+	token := webToken(pagination.Forward, "seed", "title_asc+locale:ja", "Beta Seed", boundaryID.String(), pagination.InclusiveKey)
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesIDsByTitleAsc)).
@@ -503,7 +503,7 @@ func TestCatalogSearchPublishedCreatorsRejectsQueryMismatchOnToken(t *testing.T)
 		Query:  "Sakura",
 		Token:  token,
 	})
-	if err.Error() != "invalid_argument: token was issued for another query" {
+	if err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("error = %q, want a query-mismatch message without token internals", err)
 	}
 	assertPublicExpectations(t, mock)
@@ -658,7 +658,7 @@ func TestCatalogSearchPublishedLabelsRejectsQueryMismatchOnToken(t *testing.T) {
 		Query:  "Magazine",
 		Token:  token,
 	})
-	if err.Error() != "invalid_argument: token was issued for another query" {
+	if err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("error = %q, want a query-mismatch message without token internals", err)
 	}
 	assertPublicExpectations(t, mock)
@@ -874,8 +874,8 @@ func TestCatalogSearchAnswersABackendFailure(t *testing.T) {
 		wantCode connect.Code
 		wantMsg  string
 	}{
-		{name: "token for another query", err: catalogsearch.ErrTokenForAnotherQuery, wantCode: connect.CodeInvalidArgument, wantMsg: "invalid_argument: token was issued for another query"},
-		{name: "token for another order or filter", err: catalogsearch.ErrTokenForAnotherNarrowing, wantCode: connect.CodeInvalidArgument, wantMsg: "invalid_argument: token was issued for another order or filter"},
+		{name: "token for another query", err: catalogsearch.ErrTokenForAnotherQuery, wantCode: connect.CodeInvalidArgument, wantMsg: "invalid_argument: token is invalid"},
+		{name: "token for another order or filter", err: catalogsearch.ErrTokenForAnotherNarrowing, wantCode: connect.CodeInvalidArgument, wantMsg: "invalid_argument: token is invalid"},
 		{name: "invalid token", err: catalogsearch.ErrInvalidToken, wantCode: connect.CodeInvalidArgument, wantMsg: "invalid_argument: token is invalid"},
 		{name: "engine failure", err: errors.New("connection refused"), wantCode: connect.CodeInternal, wantMsg: "internal: internal server error"},
 	} {

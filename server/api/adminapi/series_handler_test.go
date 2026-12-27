@@ -294,7 +294,7 @@ func TestListSeriesFiltersRowsAndBindsTheCursor(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("ListSeries changed-filter token code = %v, want %v", connect.CodeOf(err), connect.CodeInvalidArgument)
 	}
-	if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+	if err == nil || err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("ListSeries changed-filter token error = %v", err)
 	}
 	assertExpectations(t, mock)
@@ -359,7 +359,7 @@ func TestListSeriesFiltersByLabelAndBindsTheCursor(t *testing.T) {
 	otherLabelReq.LabelId = uuid.Must(uuid.NewV7()).String()
 	otherLabelReq.Token = resp.NextToken
 	_, err = client.ListSeries(testutil.WithBearer(context.Background(), sessionToken), otherLabelReq)
-	if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+	if err == nil || err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("ListSeries other-label token error = %v", err)
 	}
 
@@ -369,7 +369,7 @@ func TestListSeriesFiltersByLabelAndBindsTheCursor(t *testing.T) {
 	unlabelledReq := newListSeriesRequest(tenantID)
 	unlabelledReq.Token = resp.NextToken
 	_, err = client.ListSeries(testutil.WithBearer(context.Background(), sessionToken), unlabelledReq)
-	if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+	if err == nil || err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("ListSeries unfiltered token error = %v", err)
 	}
 	assertExpectations(t, mock)
@@ -446,7 +446,7 @@ func TestListSeriesFiltersByQueryAndBindsTheCursor(t *testing.T) {
 		changed.Query = query
 		changed.Token = resp.NextToken
 		_, err = client.ListSeries(testutil.WithBearer(context.Background(), sessionToken), changed)
-		if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+		if err == nil || err.Error() != "invalid_argument: token is invalid" {
 			t.Fatalf("ListSeries query %q with another query's token error = %v", query, err)
 		}
 	}

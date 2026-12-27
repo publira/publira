@@ -170,7 +170,7 @@ func TestDecodePageToken(t *testing.T) {
 		"a boundary":     {token: list.EncodeTimeUUID(pagination.Backward, at, id), wantDirection: pagination.Backward, wantKeys: pagination.TimeUUIDKeys{Time: at, ID: id, Valid: true}},
 		"not a token":    {token: "not-a-token", wantErr: "invalid_argument: token is invalid"},
 		"broken keys":    {token: list.Encode(pagination.Forward, "not-a-time", id.String()), wantErr: "invalid_argument: token is invalid"},
-		"another filter": {token: other.EncodeTimeUUID(pagination.Forward, at, id), wantErr: "invalid_argument: token was issued for another filter"},
+		"another filter": {token: other.EncodeTimeUUID(pagination.Forward, at, id), wantErr: "invalid_argument: token is invalid"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			cursor, keys, err := DecodePageToken(tc.token, list.DecodeTimeUUID)

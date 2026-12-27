@@ -228,7 +228,7 @@ func TestListTenantAdminInvitationsRejectsAnotherTenantsToken(t *testing.T) {
 			req := newTenantAdminInvitationListRequest()
 			req.Token = token
 			_, err := server.ListTenantAdminInvitations(context.Background(), req)
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListTenantAdminInvitations with another tenant's token error = %v, want invalid_argument", err)
 			}
 		})

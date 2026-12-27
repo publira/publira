@@ -11,10 +11,8 @@ import (
 //
 // A page with no rows was reached through a token whose boundary row is gone,
 // and gets the token recovery makes, pointing back to where the client came
-// from. An empty first page gets none. recovery returns an empty string when the
-// request's own token was a recovery token, so that a client is not sent back
-// and forth between empty pages, and is nil for a list whose rows are never
-// removed.
+// from. An empty first page gets none. recovery comes from RecoverOnce, and is nil
+// for a list whose rows are never removed.
 func Tokens[T any](
 	cursor Cursor,
 	rows []T,
@@ -45,6 +43,16 @@ func Tokens[T any](
 	}
 }
 
+// RecoverOnce is the recovery of a list whose request's own token is a recovery
+// token when inclusive is true. An empty page then gets no token, so that a
+// client is not sent back and forth between empty pages.
+func RecoverOnce(inclusive bool, recovery func(Direction) string) func(Direction) string {
+	if inclusive {
+		return nil
+	}
+	return recovery
+}
+
 // TimeUUIDTokens is Tokens for a list sorted by a time and an id, which boundary
 // reads from a row. cursor and keys are what the request's token decoded to, and
 // the zero ListKey stands for a list whose tokens carry no key.
@@ -61,12 +69,9 @@ func TimeUUIDTokens[T any](
 			at, id := boundary(row)
 			return list.EncodeTimeUUID(direction, at, id)
 		},
-		func(direction Direction) string {
-			if keys.Inclusive {
-				return ""
-			}
+		RecoverOnce(keys.Inclusive, func(direction Direction) string {
 			return list.EncodeTimeUUIDRecovery(direction, keys.Time, keys.ID)
-		},
+		}),
 	)
 }
 
@@ -84,11 +89,8 @@ func CountUUIDTokens[T any](
 			count, id := boundary(row)
 			return list.EncodeCountUUID(direction, count, id)
 		},
-		func(direction Direction) string {
-			if keys.Inclusive {
-				return ""
-			}
+		RecoverOnce(keys.Inclusive, func(direction Direction) string {
 			return list.EncodeCountUUIDRecovery(direction, keys.Count, keys.ID)
-		},
+		}),
 	)
 }

@@ -275,10 +275,6 @@ func (s *platformServer) ListEndUsers(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultListLimit, maxListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 
 	var createdAfterFilter sql.NullTime
 	if req.CreatedAfter != "" {
@@ -322,12 +318,9 @@ func (s *platformServer) ListEndUsers(
 		Values("user_ids", uuidStrings(userIDs)).
 		Value("email", filterEmail).
 		Value("tenant_id", idFilterKey(filterTenantID))
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	users, err := s.endUserPage(ctx, filters, keys, cursor.Direction, limit+1)
@@ -342,23 +335,9 @@ func (s *platformServer) ListEndUsers(
 	for _, u := range users {
 		resp.Users = append(resp.Users, endUserFromListRow(u))
 	}
-	switch {
-	case len(users) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			resp.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, users[0].createdAt, users[0].id)
-		}
-		if hasNext {
-			last := users[len(users)-1]
-			resp.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		resp.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		resp.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	resp.PreviousToken, resp.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, users, hasMore, func(row endUserPageRow) (time.Time, uuid.UUID) {
+		return row.createdAt, row.id
+	})
 
 	return resp, nil
 }
