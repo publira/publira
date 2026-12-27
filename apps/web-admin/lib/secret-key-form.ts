@@ -16,7 +16,8 @@ import {
 const MAX_SECRET_KEY_BYTES = 64 * 1024;
 
 /**
- * The fields `SecretKey` posts for one key. `maxBytes` bounds the key, for a
+ * The fields `SecretKey` posts for one key, or a `ProviderCredential` for a
+ * secret of a single line, which posts no file. `maxBytes` bounds the key, for a
  * key whose server holds it to a tighter bound than any key file. A pasted key
  * is held to the same bound in UTF-8 bytes as a chosen file, since either one
  * is sent to the API as the key.
@@ -67,7 +68,7 @@ export const toSecretKeyUpdate = async (
   return { mode, value: mode === SECRET_UPDATE_MODE_REPLACE ? value : "" };
 };
 
-/** Reads the fields `SecretKey` posted under `name`. */
+/** Reads the fields posted under `name`. */
 export const secretKeyFormInput = (formData: FormData, name: string) =>
   toFormDataInput(formData, {
     configured: { kind: "value", name: `${name}_configured` },

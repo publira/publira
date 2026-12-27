@@ -4288,7 +4288,13 @@
         "secret_remove": "Remove",
         "secret_removed": "Removed when you save.",
         "secret_remove_cancel": "Keep it",
-        "secret_description": "A value you enter is never shown again. A stored value appears masked apart from its first and last characters."
+        "secret_description": "A value you enter is never shown again. A stored value appears masked apart from its first and last characters.",
+        "key_text": "Or paste the contents",
+        "key_change": "Replace",
+        "key_change_cancel": "Cancel the change",
+        "key_clear": "Remove",
+        "key_clear_cancel": "Keep the key",
+        "key_cleared": "The stored key is removed when you save."
       },
       "payment": {
         "title": "Payment settings",
@@ -4471,12 +4477,6 @@
         },
         "app_identity_unset": "Not set",
         "key_file": "Key file",
-        "key_text": "Or paste the contents",
-        "key_change": "Replace",
-        "key_change_cancel": "Cancel the change",
-        "key_clear": "Remove",
-        "key_clear_cancel": "Keep the key",
-        "key_cleared": "The stored key is removed when you save.",
         "submit": "Save the in-app purchase settings",
         "saved": "The in-app purchase settings were saved.",
         "load_failed": "Could not load the in-app purchase settings. Please try again later.",
@@ -4873,12 +4873,6 @@
             "ios": "Not shown. The iOS app shows Microsoft only beside Apple, so it needs Sign in with Apple shown in the iOS app."
           }
         },
-        "key_text": "Or paste the contents",
-        "key_change": "Replace",
-        "key_change_cancel": "Cancel the change",
-        "key_clear": "Remove",
-        "key_clear_cancel": "Keep the key",
-        "key_cleared": "The stored key is removed when you save.",
         "submit": "Save the sign-in providers",
         "saved": "The sign-in providers were saved.",
         "load_failed": "Could not load the sign-in providers. Please try again later.",

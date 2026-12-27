@@ -37,6 +37,7 @@ import * as NotificationBell from "./components/notification-bell";
 import * as PaginationFooter from "./components/pagination-controls";
 import * as SecretKey from "./components/secret-key";
 import * as Sortable from "./components/sortable-list";
+import * as StoredKeyField from "./components/stored-key-field";
 import * as SubmitGate from "./components/submit-gate";
 
 // `NotificationBell.Root` and `MfaEnrollment.Secret` read the tenant through
@@ -79,6 +80,7 @@ const namespaces = {
   SmtpTest,
   Sortable,
   SpreadStart,
+  StoredKeyField,
   SubmitGate,
   SubscriptionPlanScope,
   ThemeSettings,

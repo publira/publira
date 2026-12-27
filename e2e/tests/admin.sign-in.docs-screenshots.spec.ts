@@ -102,7 +102,7 @@ for (const locale of DOCS_LOCALES) {
       // The run in the locale before this one saved a key, which the form
       // keeps until it is asked to take another.
       const changeKey = apple.getByRole("button", {
-        name: t("admin.settings.sign_in.key_change"),
+        name: t("admin.settings.credentials.key_change"),
       });
 
       const keyFile = page.locator('input[name="apple_private_key_file"]');

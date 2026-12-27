@@ -320,8 +320,8 @@ describe("TenantSignInSettingsForm", () => {
     );
     expect(textbox("Client secret").value).toBe("••••••••t9Qz");
     expect(posted("microsoft_enabled")).toBe("on");
-    expect(posted("microsoft_client_secret_mode")).toBe("keep");
-    expect(posted("microsoft_client_secret")).toBeNull();
+    expect(posted("credential_microsoft_client_secret_mode")).toBe("keep");
+    expect(posted("credential_microsoft_client_secret")).toBeNull();
     expect(
       screen.getByText("https://comics.example/api/v1/auth/microsoft/callback")
     ).toBeDefined();
@@ -427,22 +427,22 @@ describe("TenantSignInSettingsForm", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
-    expect(posted("microsoft_client_secret_mode")).toBe("replace");
+    expect(posted("credential_microsoft_client_secret_mode")).toBe("replace");
 
     const secret = screen.getByLabelText<HTMLInputElement>("Client secret");
     expect(secret.type).toBe("password");
     fireEvent.change(secret, { target: { value: "new-secret" } });
-    expect(posted("microsoft_client_secret")).toBe("new-secret");
+    expect(posted("credential_microsoft_client_secret")).toBe("new-secret");
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel the change" }));
-    expect(posted("microsoft_client_secret_mode")).toBe("keep");
+    expect(posted("credential_microsoft_client_secret_mode")).toBe("keep");
 
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(posted("microsoft_client_secret_mode")).toBe("clear");
+    expect(posted("credential_microsoft_client_secret_mode")).toBe("clear");
     expect(screen.getByText("Removed when you save.")).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
-    expect(posted("microsoft_client_secret_mode")).toBe("keep");
+    expect(posted("credential_microsoft_client_secret_mode")).toBe("keep");
   });
 
   it("keeps the value typed and names the refused field beside it", async () => {

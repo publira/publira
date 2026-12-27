@@ -4288,7 +4288,13 @@
         "secret_remove": "削除する",
         "secret_removed": "保存すると削除されます。",
         "secret_remove_cancel": "削除を取り消す",
-        "secret_description": "入力した値は保存後に表示しません。登録済みの値は先頭と末尾だけがマスキングされます。"
+        "secret_description": "入力した値は保存後に表示しません。登録済みの値は先頭と末尾だけがマスキングされます。",
+        "key_text": "または内容を貼り付け",
+        "key_change": "差し替える",
+        "key_change_cancel": "変更を取り消す",
+        "key_clear": "削除する",
+        "key_clear_cancel": "キーを残す",
+        "key_cleared": "保存すると、保存済みのキーは削除されます。"
       },
       "payment": {
         "title": "決済設定",
@@ -4471,12 +4477,6 @@
         },
         "app_identity_unset": "未設定",
         "key_file": "キーファイル",
-        "key_text": "または内容を貼り付け",
-        "key_change": "差し替える",
-        "key_change_cancel": "変更を取り消す",
-        "key_clear": "削除する",
-        "key_clear_cancel": "キーを残す",
-        "key_cleared": "保存すると、保存済みのキーは削除されます。",
         "submit": "アプリ内課金の設定を保存",
         "saved": "アプリ内課金の設定を保存しました。",
         "load_failed": "アプリ内課金の設定を読み込めませんでした。時間をおいて再度お試しください。",
@@ -4873,12 +4873,6 @@
             "ios": "表示されません。iOSアプリはAppleと一緒にしかMicrosoftを表示しないため、iOSアプリにAppleでサインインが表示されている必要があります。"
           }
         },
-        "key_text": "または内容を貼り付け",
-        "key_change": "差し替える",
-        "key_change_cancel": "変更を取り消す",
-        "key_clear": "削除する",
-        "key_clear_cancel": "キーを残す",
-        "key_cleared": "保存すると、保存済みのキーは削除されます。",
         "submit": "ログイン方法を保存",
         "saved": "ログイン方法を保存しました。",
         "load_failed": "ログイン方法の設定を読み込めませんでした。時間をおいて再度お試しください。",

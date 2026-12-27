@@ -202,7 +202,7 @@ export const updateTenantSignInSettingsAction = async (
     }),
     microsoftClientSecret: secretKeyFormInput(
       formData,
-      "microsoft_client_secret"
+      "credential_microsoft_client_secret"
     ),
     privateKey: secretKeyFormInput(formData, "apple_private_key"),
   });
