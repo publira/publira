@@ -56,6 +56,31 @@ A field whose value is one of a fixed set — a state, a kind, a role, a reason 
 
 A string that already holds such a set cannot become an enum in place, which would retype it. It is replaced as that section describes: the enum field is added beside it, named after its enum, the server sends both, and the string is marked `deprecated = true` with a comment naming the release that may remove it. Where a replacement is not worth it, the set's values are listed on one field, and every other field that holds the same set names that field instead of listing them again, so that a value is added in one place.
 
+## Naming a service, an RPC, a message, or a field
+
+What is added to `proto/` is named by the rules below, so that a concept the API already names does not get a second spelling. Some names in the tree predate the rules and are no precedent: a new name follows the rule even beside an older one that does not. An existing name is part of the generated code, the URL path, or the JSON, so it is never changed in place. It is replaced as [Compatibility with the previous release](#compatibility-with-the-previous-release) describes, or stays as it is.
+
+**Services and messages**
+
+- A service is named for its subject in the singular, after its package's prefix: `Admin` in `publira.admin.v1`, `Platform` in `publira.platform.v1`, and none in any other package. `AdminGenreService`, `PlatformTenantService`, `CatalogService`.
+- A request and a response are named for their RPC alone, without the service's name, which `buf lint` would also accept: `CreateGenreRequest`. Two RPCs in one package therefore cannot share a name.
+- An entity's message carries no package prefix, because the package already says whose view of the entity it is: `PromotionCode`, not `AdminPromotionCode`. `Platform` and `Tenant` stay where they say whose the thing is rather than which API answers it: `PlatformStorageSettings`, `TenantEmailSettings`.
+
+**RPCs**
+
+- Lifting a suspension is `Unsuspend`, the opposite of `Suspend`: `UnsuspendReader`. `Resume` is the opposite of `Pause`.
+- Replacing the whole of a list is `Set`, with the list in the plural: `SetVolumeEpisodes`. `Replace` puts one thing in the place of another, as `ReplaceEpisodeImage` does.
+- Saving settings is `Update`, the first save included, never `Upsert` or `Save`: `UpdateTenantEmailSettings`.
+- A read in `publira.v1` that answers only with what belongs to the signed-in reader has `My` after its verb: `ListMyPurchases`.
+
+**Fields**
+
+- An IANA time zone is `time_zone`, two words, with any qualifier in front: `default_time_zone`.
+- A filter on a range of time is `<event>_from`, inclusive, and `<event>_to`, exclusive: `created_from` and `created_to`.
+- A flag that says a secret is stored is `has_<secret>`: `has_client_secret`. It is `configured` only where the message has no one secret to name, because it speaks for a whole set of credentials or for a field that its `name` identifies.
+- A boolean never starts with `is_`: `published`, not `is_published`.
+- A count, a limit, or a threshold is a signed integer, `int32` or `int64`, even though it is never negative: `int32 published_series_count`.
+
 ## Naming an entity: `id` or `public_id`
 
 An entity has two identifiers. `id` is its primary key, a UUIDv7. `public_id` is the short string its page addresses show: the storefront's and the consoles' URLs name a series, an episode, a reader, or a tenant by it. Which one a field carries follows one rule, so a client never has to hold both for the same entity to make its next request:
