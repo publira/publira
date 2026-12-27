@@ -77,7 +77,7 @@ const creator = {
   iconImageUrl: " https://cdn.example.test/icon.png ",
   id: CREATOR_ID,
   name: "Night Author",
-  publicId: "AUTHOR000001",
+  publicId: "CREATOR00001",
 };
 
 const statement = {
@@ -138,7 +138,7 @@ describe("listMyCreators", () => {
             iconImageUrl: "https://cdn.example.test/icon.png",
             id: CREATOR_ID,
             name: "Night Author",
-            publicId: "AUTHOR000001",
+            publicId: "CREATOR00001",
           },
         ],
         salesVisible: true,
@@ -286,7 +286,7 @@ describe("listMyCreatorComments", () => {
             authorPublicId: "READER000001",
             body: "The last page got me.",
             createdAt: "2026-10-30T12:00:00Z",
-            creator: { name: "Night Author", publicId: "AUTHOR000001" },
+            creator: { name: "Night Author", publicId: "CREATOR00001" },
             id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
           },
           episodePublicId: "EPISODE00001",
@@ -340,7 +340,7 @@ describe("listMyCreatorComments", () => {
               body: "The last page got me.",
               createdAt: "2026-10-30T12:00:00Z",
               creatorName: "Night Author",
-              creatorPublicId: "AUTHOR000001",
+              creatorPublicId: "CREATOR00001",
               id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
             },
             episodePublicId: "EPISODE00001",
@@ -572,7 +572,7 @@ describe("getMyCreatorStatementExport", () => {
       expect.objectContaining({ token: "NEXT" }),
       SESSION
     );
-    expect(result.ok && result.value.creator.publicId).toBe("AUTHOR000001");
+    expect(result.ok && result.value.creator.publicId).toBe("CREATOR00001");
     expect(
       result.ok && result.value.lines.map(({ lineNumber }) => lineNumber)
     ).toEqual([1, 2, 5]);

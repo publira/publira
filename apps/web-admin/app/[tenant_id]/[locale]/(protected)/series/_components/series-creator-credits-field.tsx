@@ -395,7 +395,7 @@ const SeriesCreatorCreditsEditor = ({
 
   const shareTotal = totalCreditShares(rows.map((row) => row.shareText));
 
-  const hasExhaustedAuthor =
+  const hasExhaustedCreator =
     !creatorRolesUnavailable &&
     resolvedRows.some(
       (row) => row.creatorId.length > 0 && row.roleId.length === 0
@@ -547,7 +547,7 @@ const SeriesCreatorCreditsEditor = ({
           <ClientMessage message="admin.series.form.creator_roles_empty" />
         </p>
       ) : null}
-      {hasExhaustedAuthor ? (
+      {hasExhaustedCreator ? (
         <p className="text-xs text-muted-foreground">
           <ClientMessage message="admin.series.form.creators_all_roles_taken" />
         </p>

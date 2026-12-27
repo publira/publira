@@ -2434,7 +2434,7 @@
         "creators_no_match": "一致する著者が見つかりません。",
         "creators_remove": "著者{$position :integer}を削除",
         "creators_share_field_label": "著者{$position :integer}の取り分",
-        "creators_share_summary": "著者{$authors}、出版社{$publisher}",
+        "creators_share_summary": "著者{$creators}、出版社{$publisher}",
         "creators_share_over": "取り分の合計が{$share}で、100% を{$excess}超えています。保存するには減らしてください。",
         "creators_share_invalid": "取り分は0から100までのパーセントで、小数点以下2桁まで入力してください。",
         "creators_share_description": "各著者の横のパーセントは、エピソードの売上のうちその著者が受け取る取り分です。取り分を除いた残りは出版社のものになります。",
@@ -3369,12 +3369,12 @@
           "works": {
             "first": {
               "title": "夏の終わりの灯台",
-              "author": "日下部 みお",
+              "creator": "日下部 みお",
               "synopsis": "二十年遅れて届いた一通の手紙が、灯台守をあの終わらない夏へ連れ戻す。"
             },
             "second": {
               "title": "夜のパン屋の覚え書き",
-              "author": "白川 蓮"
+              "creator": "白川 蓮"
             }
           },
           "status": {

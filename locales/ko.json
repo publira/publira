@@ -2434,7 +2434,7 @@
         "creators_no_match": "일치하는 작가가 없습니다.",
         "creators_remove": "작가 {$position :integer} 제거",
         "creators_share_field_label": "작가 {$position :integer}의 몫",
-        "creators_share_summary": "작가 {$authors} · 출판사 {$publisher}",
+        "creators_share_summary": "작가 {$creators} · 출판사 {$publisher}",
         "creators_share_over": "몫의 합계가 {$share}(으)로 100%를 {$excess} 넘습니다. 저장하려면 줄여 주세요.",
         "creators_share_invalid": "각 몫은 0부터 100까지의 퍼센트로, 소수점 이하 두 자리까지 입력해 주세요.",
         "creators_share_description": "각 작가 옆의 퍼센트는 에피소드 매출 중 그 작가가 받는 몫입니다. 몫을 뺀 나머지는 출판사의 몫이 됩니다.",
@@ -3369,12 +3369,12 @@
           "works": {
             "first": {
               "title": "여름 끝의 등대",
-              "author": "한서윤",
+              "creator": "한서윤",
               "synopsis": "이십 년 늦게 도착한 한 통의 편지가 등대지기를 끝나지 않은 그 여름으로 데려간다."
             },
             "second": {
               "title": "밤의 빵집 기록",
-              "author": "백지우"
+              "creator": "백지우"
             }
           },
           "status": {

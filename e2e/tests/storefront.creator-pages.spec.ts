@@ -7,29 +7,29 @@ import { applyScenarioSql, runSql } from "../src/db";
 import { revalidateStorefrontTags, tenantSiteTag } from "../src/revalidate";
 import { SEED_TENANT_ID } from "../src/scenarios/auth";
 import {
-  CREATOR_PAGES_AUTHORS,
+  CREATOR_PAGES_CREATORS,
   CREATOR_PAGES_COMMENTS,
   CREATOR_PAGES_DECEMBER,
-  CREATOR_PAGES_OTHER_AUTHORS_COMMENT,
-  CREATOR_PAGES_OTHER_AUTHORS_SERIES,
+  CREATOR_PAGES_OTHER_CREATORS_COMMENT,
+  CREATOR_PAGES_OTHER_CREATORS_SERIES,
   CREATOR_PAGES_SCENARIO,
-  CREATOR_PAGES_UNLINKED_AUTHOR,
+  CREATOR_PAGES_UNLINKED_CREATOR,
 } from "../src/scenarios/creator-pages";
 import { CREATOR_READER } from "../src/scenarios/creator-reader";
 import { SEED_MEMBER } from "../src/scenarios/member-announcements";
 import { signInAsMember } from "../src/storefront";
 import { WEB_STOREFRONT_BASE_URL } from "../src/urls";
 
-const [FIRST_AUTHOR, SECOND_AUTHOR] = CREATOR_PAGES_AUTHORS;
+const [FIRST_CREATOR, SECOND_CREATOR] = CREATOR_PAGES_CREATORS;
 
-const AUTHOR_PAGES_LINK = "Your author pages";
+const CREATOR_PAGES_LINK = "Your author pages";
 
-const authorPath = (id: string) => `/my/creators/${id}`;
+const creatorPath = (id: string) => `/my/creators/${id}`;
 
 const statementPathOf = (id: string) =>
-  `${authorPath(id)}/statements/${CREATOR_PAGES_DECEMBER.period}`;
+  `${creatorPath(id)}/statements/${CREATOR_PAGES_DECEMBER.period}`;
 
-const statementPath = statementPathOf(FIRST_AUTHOR.id);
+const statementPath = statementPathOf(FIRST_CREATOR.id);
 
 /** The Route Handler the statement's **Download CSV** link points at. */
 const statementCsvUrl = (id: string) =>
@@ -55,7 +55,7 @@ const expectNotFound = async (page: Page, path: string) => {
   ).toBeVisible();
 };
 
-const commentsPath = `${authorPath(FIRST_AUTHOR.id)}/comments`;
+const commentsPath = `${creatorPath(FIRST_CREATOR.id)}/comments`;
 
 /** Whether the tenant shows its Authors their sales, written straight to Postgres. */
 const showSales = (shown: boolean) => {
@@ -105,19 +105,19 @@ test.describe("web-storefront Author pages", () => {
     await expect(async () => {
       await page.reload();
       await expect(
-        page.getByRole("link", { name: AUTHOR_PAGES_LINK })
+        page.getByRole("link", { name: CREATOR_PAGES_LINK })
       ).toBeVisible({ timeout: 2000 });
     }).toPass();
 
-    await page.getByRole("link", { name: AUTHOR_PAGES_LINK }).click();
-    await page.waitForURL(`**${authorPath(FIRST_AUTHOR.id)}`);
+    await page.getByRole("link", { name: CREATOR_PAGES_LINK }).click();
+    await page.waitForURL(`**${creatorPath(FIRST_CREATOR.id)}`);
 
     await expect(
-      page.getByRole("heading", { level: 1, name: FIRST_AUTHOR.name })
+      page.getByRole("heading", { level: 1, name: FIRST_CREATOR.name })
     ).toBeVisible();
     const tabs = page.getByRole("navigation", { name: "Your authors" });
     await expect(
-      tabs.getByRole("link", { name: FIRST_AUTHOR.name })
+      tabs.getByRole("link", { name: FIRST_CREATOR.name })
     ).toHaveAttribute("aria-current", "page");
 
     await expect(page.getByRole("term")).toHaveText([
@@ -132,10 +132,10 @@ test.describe("web-storefront Author pages", () => {
       })
     ).toBeVisible();
 
-    await tabs.getByRole("link", { name: SECOND_AUTHOR.name }).click();
-    await page.waitForURL(`**${authorPath(SECOND_AUTHOR.id)}`);
+    await tabs.getByRole("link", { name: SECOND_CREATOR.name }).click();
+    await page.waitForURL(`**${creatorPath(SECOND_CREATOR.id)}`);
     await expect(
-      page.getByRole("heading", { level: 1, name: SECOND_AUTHOR.name })
+      page.getByRole("heading", { level: 1, name: SECOND_CREATOR.name })
     ).toBeVisible();
   });
 
@@ -145,7 +145,7 @@ test.describe("web-storefront Author pages", () => {
     await signInAsMember(
       page,
       CREATOR_READER,
-      authorPath(FIRST_AUTHOR.id),
+      creatorPath(FIRST_CREATOR.id),
       WEB_STOREFRONT_BASE_URL
     );
 
@@ -182,7 +182,7 @@ test.describe("web-storefront Author pages", () => {
     await expect(rows.nth(2)).toContainText(CREATOR_PAGES_DECEMBER.adjustment);
 
     await expect(page.getByRole("table")).not.toContainText(
-      new RegExp(CREATOR_PAGES_OTHER_AUTHORS_SERIES.join("|"), "u")
+      new RegExp(CREATOR_PAGES_OTHER_CREATORS_SERIES.join("|"), "u")
     );
 
     const downloading = page.waitForEvent("download");
@@ -203,7 +203,7 @@ test.describe("web-storefront Author pages", () => {
     await signInAsMember(
       page,
       CREATOR_READER,
-      authorPath(FIRST_AUTHOR.id),
+      creatorPath(FIRST_CREATOR.id),
       WEB_STOREFRONT_BASE_URL
     );
 
@@ -232,7 +232,7 @@ test.describe("web-storefront Author pages", () => {
     );
 
     await expect(page.getByRole("main")).not.toContainText(
-      CREATOR_PAGES_OTHER_AUTHORS_COMMENT
+      CREATOR_PAGES_OTHER_CREATORS_COMMENT
     );
 
     await rows.nth(1).getByRole("link", { name: members.episodeTitle }).click();
@@ -245,24 +245,24 @@ test.describe("web-storefront Author pages", () => {
     await signInAsMember(
       page,
       CREATOR_READER,
-      authorPath(FIRST_AUTHOR.id),
+      creatorPath(FIRST_CREATOR.id),
       WEB_STOREFRONT_BASE_URL
     );
     await expect(
       page.getByRole("navigation", { name: "Your authors" })
-    ).not.toContainText(CREATOR_PAGES_UNLINKED_AUTHOR.name);
+    ).not.toContainText(CREATOR_PAGES_UNLINKED_CREATOR.name);
 
     // December credits the unlinked Author too, so the month exists for them,
     // and the same request for the reader's own Author is answered.
-    expect(await statementCsvStatus(page, FIRST_AUTHOR.id)).toBe(200);
+    expect(await statementCsvStatus(page, FIRST_CREATOR.id)).toBe(200);
     expect(
-      await statementCsvStatus(page, CREATOR_PAGES_UNLINKED_AUTHOR.id)
+      await statementCsvStatus(page, CREATOR_PAGES_UNLINKED_CREATOR.id)
     ).toBe(404);
 
-    await expectNotFound(page, authorPath(CREATOR_PAGES_UNLINKED_AUTHOR.id));
+    await expectNotFound(page, creatorPath(CREATOR_PAGES_UNLINKED_CREATOR.id));
     await expectNotFound(
       page,
-      statementPathOf(CREATOR_PAGES_UNLINKED_AUTHOR.id)
+      statementPathOf(CREATOR_PAGES_UNLINKED_CREATOR.id)
     );
   });
 
@@ -275,12 +275,12 @@ test.describe("web-storefront Author pages", () => {
       await signInAsMember(
         page,
         CREATOR_READER,
-        authorPath(FIRST_AUTHOR.id),
+        creatorPath(FIRST_CREATOR.id),
         WEB_STOREFRONT_BASE_URL
       );
 
       await expect(
-        page.getByRole("heading", { level: 1, name: FIRST_AUTHOR.name })
+        page.getByRole("heading", { level: 1, name: FIRST_CREATOR.name })
       ).toBeVisible();
       await expect(
         page.getByRole("region", { name: "Episodes" }).getByRole("link", {
@@ -313,7 +313,7 @@ test.describe("web-storefront Author pages", () => {
       page.getByRole("link", { name: "Open settings" })
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: AUTHOR_PAGES_LINK })
+      page.getByRole("link", { name: CREATOR_PAGES_LINK })
     ).toHaveCount(0);
 
     await page.goto(`${WEB_STOREFRONT_BASE_URL}/my/creators`);
@@ -321,6 +321,6 @@ test.describe("web-storefront Author pages", () => {
 
     await expectNotFound(page, commentsPath);
     await expectNotFound(page, statementPath);
-    expect(await statementCsvStatus(page, FIRST_AUTHOR.id)).toBe(404);
+    expect(await statementCsvStatus(page, FIRST_CREATOR.id)).toBe(404);
   });
 });

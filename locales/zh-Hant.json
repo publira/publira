@@ -2434,7 +2434,7 @@
         "creators_no_match": "沒有相符的作者。",
         "creators_remove": "移除作者{$position :integer}",
         "creators_share_field_label": "作者{$position :integer}的分潤",
-        "creators_share_summary": "作者{$authors} · 出版方{$publisher}",
+        "creators_share_summary": "作者{$creators} · 出版方{$publisher}",
         "creators_share_over": "分潤合計為{$share}，超出100% 共{$excess}。請降低後再儲存。",
         "creators_share_invalid": "請以0到100的百分比輸入每項分潤，最多保留兩位小數。",
         "creators_share_description": "每位作者旁的百分比是其在一章銷售額中的分潤。分潤以外的部分歸出版方所有。",
@@ -3369,12 +3369,12 @@
           "works": {
             "first": {
               "title": "夏末的燈塔",
-              "author": "蘇芷寧",
+              "creator": "蘇芷寧",
               "synopsis": "一封遲到二十年的信，把守塔人帶回那個未曾結束的夏天。"
             },
             "second": {
               "title": "夜之麵包坊手記",
-              "author": "陸明川"
+              "creator": "陸明川"
             }
           },
           "status": {

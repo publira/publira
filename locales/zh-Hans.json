@@ -2434,7 +2434,7 @@
         "creators_no_match": "没有匹配的作者。",
         "creators_remove": "移除作者{$position :integer}",
         "creators_share_field_label": "作者{$position :integer}的分成",
-        "creators_share_summary": "作者{$authors} · 出版方{$publisher}",
+        "creators_share_summary": "作者{$creators} · 出版方{$publisher}",
         "creators_share_over": "分成合计为{$share}，超出100% 共{$excess}。请降低后再保存。",
         "creators_share_invalid": "请以0到100的百分比输入每项分成，最多保留两位小数。",
         "creators_share_description": "每位作者旁的百分比是其在一章销售额中的分成。分成以外的部分归出版方所有。",
@@ -3369,12 +3369,12 @@
           "works": {
             "first": {
               "title": "夏末的灯塔",
-              "author": "苏芷宁",
+              "creator": "苏芷宁",
               "synopsis": "一封迟到二十年的信，把守塔人带回那个未曾结束的夏天。"
             },
             "second": {
               "title": "夜之面包房手记",
-              "author": "陆明川"
+              "creator": "陆明川"
             }
           },
           "status": {
