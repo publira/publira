@@ -1,8 +1,4 @@
 import 'package:flutter/gestures.dart';
-// flutter_markdown_plus still builds on this library, which reads a Theme of
-// its own; MaterialUiCompatibilityBridge below gives it the app's.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart' as legacy;
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:material_ui/material_ui.dart';
@@ -43,35 +39,28 @@ class _AutospacedMarkdownBodyState extends State<AutospacedMarkdownBody> {
 
   @override
   Widget build(BuildContext context) {
-    // ignore: deprecated_member_use
-    return MaterialUiCompatibilityBridge(
-      child: Builder(
-        builder: (context) {
-          final styleSheet = MarkdownStyleSheet.fromTheme(
-            legacy.Theme.of(context),
-          ).merge(widget.styleSheet);
-          _blocks
-            ..styleSheet = styleSheet
-            ..onTapLink = widget.onTapLink
-            ..imageBuilder = widget.imageBuilder;
-          return SelectionArea(
-            child: MarkdownBody(
-              data: widget.data,
-              styleSheet: styleSheet,
-              onTapLink: widget.onTapLink,
-              imageBuilder: widget.imageBuilder,
-              blockSyntaxes: const [
-                _ParagraphedUnorderedListSyntax(),
-                _ParagraphedOrderedListSyntax(),
-              ],
-              builders: {
-                for (final tag in ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
-                  tag: _TextBlockBuilder(_blocks),
-                'pre': _CodeBlockBuilder(_blocks),
-                'blockquote': _BlockquoteBuilder(_blocks),
-              },
-            ),
-          );
+    final styleSheet = MarkdownStyleSheet.fromMaterialUiTheme(
+      Theme.of(context),
+    ).merge(widget.styleSheet);
+    _blocks
+      ..styleSheet = styleSheet
+      ..onTapLink = widget.onTapLink
+      ..imageBuilder = widget.imageBuilder;
+    return SelectionArea(
+      child: MarkdownBody(
+        data: widget.data,
+        styleSheet: styleSheet,
+        onTapLink: widget.onTapLink,
+        imageBuilder: widget.imageBuilder,
+        blockSyntaxes: const [
+          _ParagraphedUnorderedListSyntax(),
+          _ParagraphedOrderedListSyntax(),
+        ],
+        builders: {
+          for (final tag in ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+            tag: _TextBlockBuilder(_blocks),
+          'pre': _CodeBlockBuilder(_blocks),
+          'blockquote': _BlockquoteBuilder(_blocks),
         },
       ),
     );
