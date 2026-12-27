@@ -2173,8 +2173,9 @@ class GetEpisodeDetailResponse extends $pb.GeneratedMessage {
   $0.EpisodeText ensureText() => $_ensure(14);
 
   /// The opening of a text body the reader may not open, in place of `text`: at
-  /// most 200 characters and at most a fifth of the body, so that a short one
-  /// is not given away, cut inside a paragraph where that is where it ends.
+  /// most 200 characters and at most a fifth of the body, readings included in
+  /// both, so that a short one is not given away, cut inside a paragraph where
+  /// that is where it ends.
   /// Unset when the body is too short to open any of it.
   ///
   /// Set only when access is EPISODE_ACCESS_LOCKED. An excerpt is readable,

@@ -12,6 +12,9 @@ AS $$
     )
 $$;
 
+ALTER TABLE ONLY episode_reading_positions
+    DROP COLUMN text_body;
+
 ALTER TABLE ONLY episodes
     DROP COLUMN text_block_count;
 

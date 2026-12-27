@@ -3,6 +3,7 @@ package adminapi
 import (
 	"context"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"google.golang.org/protobuf/proto"
@@ -107,6 +108,39 @@ func TestDBUpdateEpisodeTextReplacesAndRemovesTheBody(t *testing.T) {
 	}
 	if got := f.env.episodeUpdatedEntries(t, f.tenant, f.episode.PublicID); got != 3 {
 		t.Errorf("episode_updated entries = %d, want 3", got)
+	}
+}
+
+func TestDBUpdateEpisodeTextTakesBackAnApprovalOnlyWhenTheTextChanges(t *testing.T) {
+	t.Parallel()
+
+	f := newEpisodeTextFixture(t)
+	if _, err := f.update(novelText("body")); err != nil {
+		t.Fatalf("UpdateEpisodeText: %v", err)
+	}
+	f.env.setEpisodeReviewRequired(t, f.tenant, true)
+	if _, err := f.env.seriesClient().UpdateEpisodePublishSchedule(f.ctx, &publiraadminv1.UpdateEpisodePublishScheduleRequest{
+		Tenant: f.tenant.tenantContext(), EpisodeId: f.episode.ID.String(), ScheduledAt: time.Now().Add(48 * time.Hour).UTC().Truncate(time.Second).Format(time.RFC3339),
+	}); err != nil {
+		t.Fatalf("UpdateEpisodePublishSchedule: %v", err)
+	}
+	if _, err := f.env.seriesClient().ApproveEpisode(f.ctx, &publiraadminv1.ApproveEpisodeRequest{Tenant: f.tenant.tenantContext(), EpisodeId: f.episode.ID.String()}); err != nil {
+		t.Fatalf("ApproveEpisode: %v", err)
+	}
+	for _, save := range []struct {
+		text     *publiratypesv1.EpisodeText
+		approved int
+		entries  int
+	}{{novelText("body"), 1, 1}, {novelText("body, edited"), 0, 2}} {
+		if _, err := f.update(save.text); err != nil {
+			t.Fatalf("UpdateEpisodeText: %v", err)
+		}
+		if got := f.env.countRows(t, "SELECT count(*) FROM episode_listings WHERE episode_id = $1 AND review_state = 'approved'", f.episode.ID); got != save.approved {
+			t.Errorf("approved listings after saving %v = %d, want %d", save.text, got, save.approved)
+		}
+		if got := f.env.episodeUpdatedEntries(t, f.tenant, f.episode.PublicID); got != save.entries {
+			t.Errorf("episode_updated entries after saving %v = %d, want %d", save.text, got, save.entries)
+		}
 	}
 }
 

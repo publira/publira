@@ -126,6 +126,9 @@ func TestDBSaveReadingPositionCountsTheBlocksOfAText(t *testing.T) {
 	if saved.Position.PageIndex != 2 || saved.Position.PageCount != 3 {
 		t.Fatalf("saved position = %v, want block 2 of 3", saved.Position)
 	}
+	if got := env.countRows(t, "SELECT count(*) FROM episode_reading_positions WHERE episode_id = $1 AND text_body", episode.ID); got != 1 {
+		t.Errorf("positions marked as saved in a text = %d, want 1", got)
+	}
 	if _, err := env.episodeReadClient().SaveReadingPosition(ctx, saveReadingPositionRequest(tenant, episode.ID.String(), 3)); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("SaveReadingPosition past the last block = %v, want invalid_argument", err)
 	}

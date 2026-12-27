@@ -145,11 +145,15 @@ func TestExcerpt(t *testing.T) {
 		},
 		"keeps a heading and what sets a run apart": {
 			Body{{Kind: kindHeading, Level: 2, Runs: []Run{{Text: "One"}}}, p(Run{Text: "漢字", Ruby: "かんじ"}, Run{Text: "x", Emphasis: true}), rest},
-			Body{{Kind: kindHeading, Level: 2, Runs: []Run{{Text: "One"}}}, p(Run{Text: "漢字", Ruby: "かんじ"}, Run{Text: "x", Emphasis: true}), p(Run{Text: strings.Repeat("z", 194)})},
+			Body{{Kind: kindHeading, Level: 2, Runs: []Run{{Text: "One"}}}, p(Run{Text: "漢字", Ruby: "かんじ"}, Run{Text: "x", Emphasis: true}), p(Run{Text: strings.Repeat("z", 191)})},
 		},
 		"leaves out a run with a reading it cannot keep whole": {
 			Body{p(Run{Text: strings.Repeat("a", 199)}, Run{Text: "漢字", Ruby: "かんじ"}), rest},
 			Body{p(Run{Text: strings.Repeat("a", 199)})},
+		},
+		"counts a reading as much as the text it is beside": {
+			Body{p(Run{Text: "a"}, Run{Text: "漢", Ruby: strings.Repeat("か", 200)}), rest},
+			Body{p(Run{Text: "a"})},
 		},
 		"does not part a character from its mark": {
 			Body{p(Run{Text: strings.Repeat("a", 199) + "e\u0301" + strings.Repeat("b", 1000)})},

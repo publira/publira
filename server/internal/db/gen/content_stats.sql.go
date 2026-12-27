@@ -426,11 +426,10 @@ const ReadRebuiltEpisodePageReachStats = `-- name: ReadRebuiltEpisodePageReachSt
 WITH stops AS (
     SELECT rp.episode_id, reached.page_index, count(*) AS reader_count
     FROM episode_reading_positions rp
-    JOIN episodes e ON e.tenant_id = rp.tenant_id AND e.id = rp.episode_id
     CROSS JOIN LATERAL (
         SELECT CASE
-            WHEN e.text_block_count IS NULL THEN rp.page_index
-            ELSE ((rp.page_index + 1) * 100 - 1) / rp.page_count
+            WHEN rp.text_body THEN ((rp.page_index + 1) * 100 - 1) / rp.page_count
+            ELSE rp.page_index
         END AS page_index
     ) reached
     WHERE rp.tenant_id = $1
@@ -735,11 +734,10 @@ const RebuildEpisodePageReachStats = `-- name: RebuildEpisodePageReachStats :exe
 WITH stops AS (
     SELECT rp.episode_id, reached.page_index, count(*) AS reader_count
     FROM episode_reading_positions rp
-    JOIN episodes e ON e.tenant_id = rp.tenant_id AND e.id = rp.episode_id
     CROSS JOIN LATERAL (
         SELECT CASE
-            WHEN e.text_block_count IS NULL THEN rp.page_index
-            ELSE ((rp.page_index + 1) * 100 - 1) / rp.page_count
+            WHEN rp.text_body THEN ((rp.page_index + 1) * 100 - 1) / rp.page_count
+            ELSE rp.page_index
         END AS page_index
     ) reached
     WHERE rp.tenant_id = $1
@@ -789,7 +787,9 @@ type RebuildEpisodePageReachStatsParams struct {
 // day would be a table of its own that no chart could show. It is filed as 100
 // equal parts instead: a reader stopped at a block is at the part that block
 // ends in, so the last block is the last part however few blocks there are.
-// The parts are of the blocks the body had when the position was saved.
+// The parts are of the blocks the body had when the position was saved, and
+// whether it was a text is the position's own to say: the episode may have been
+// given the other kind of body since.
 func (q *Queries) RebuildEpisodePageReachStats(ctx context.Context, arg RebuildEpisodePageReachStatsParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, RebuildEpisodePageReachStats, arg.TenantID, arg.StatDate, arg.TimeZone)
 	if err != nil {

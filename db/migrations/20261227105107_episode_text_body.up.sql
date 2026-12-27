@@ -51,6 +51,14 @@ ALTER TABLE ONLY episodes
 ALTER TABLE ONLY episodes
     ADD CONSTRAINT episodes_text_block_count_check CHECK ((text_block_count > 0)) NOT VALID;
 
+-- COLUMN: episode_reading_positions text_body
+-- Whether page_index is a block of a text body rather than a page. An episode
+-- may be given the other kind of body after a reader stopped in it, and the
+-- position still says how far they got in the one they read. The previous
+-- release saves no position in a text, so the default is right for its rows.
+ALTER TABLE ONLY episode_reading_positions
+    ADD COLUMN text_body boolean DEFAULT false NOT NULL;
+
 -- FUNCTION: episode_has_pages
 -- Whether an episode of tenant_id has a body a reader could open: a page, or a
 -- text. An episode with none is never published: the console saves a time that

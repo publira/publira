@@ -537,6 +537,7 @@ type EpisodeReadingPosition struct {
 	PageIndex int32     `json:"page_index"`
 	PageCount int32     `json:"page_count"`
 	UpdatedAt time.Time `json:"updated_at"`
+	TextBody  bool      `json:"text_body"`
 }
 
 type EpisodeReview struct {

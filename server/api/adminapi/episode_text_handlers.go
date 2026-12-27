@@ -78,7 +78,13 @@ func (s *adminServer) UpdateEpisodeText(
 			}
 			return nil, s.internalDBError(ctx, "failed to lock episode for text update", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
 		}
-		if len(body) == 0 && !episode.HasText {
+		// Saving the text the episode already has changes nothing, so it costs
+		// no approval and leaves no audit entry.
+		stored, err := episodetext.Load(txCtx, q, tenant.ID, episodeID)
+		if err != nil {
+			return nil, s.internalDBError(ctx, "failed to load episode text for its update", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
+		}
+		if stored.Equal(body) {
 			return nil, nil
 		}
 		if err := episodetext.Save(txCtx, q, tenant.ID, episodeID, body); err != nil {

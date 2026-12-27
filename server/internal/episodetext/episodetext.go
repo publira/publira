@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -27,7 +28,7 @@ const (
 
 	// An excerpt opens at most excerptCharacters, and at most one part in
 	// excerptFraction of the body: a length alone would give away the whole of
-	// a short one.
+	// a short one. Readings count in both, since they are read as well.
 	excerptCharacters = 200
 	excerptFraction   = 5
 )
@@ -131,6 +132,14 @@ func Parse(stored json.RawMessage) (Body, error) {
 	return body, nil
 }
 
+// Equal reports whether two bodies hold the same text. Two with no blocks are
+// the same.
+func (b Body) Equal(other Body) bool {
+	return slices.EqualFunc(b, other, func(one, two Block) bool {
+		return one.Kind == two.Kind && one.Level == two.Level && slices.Equal(one.Runs, two.Runs)
+	})
+}
+
 // Proto is the body as the APIs carry it, and nil for an empty one. It fails on
 // a block of a kind this build does not know.
 func (b Body) Proto() (*publiratypesv1.EpisodeText, error) {
@@ -162,7 +171,7 @@ func (b Body) Proto() (*publiratypesv1.EpisodeText, error) {
 // Excerpt is the opening of the body a reader who may not open it is shown. It
 // is empty for a body too short to open any of.
 func (b Body) Excerpt() Body {
-	remaining := min(excerptCharacters, b.textCharacters()/excerptFraction)
+	remaining := min(excerptCharacters, b.characters()/excerptFraction)
 	var excerpt Body
 	for _, block := range b {
 		if remaining == 0 {
@@ -171,12 +180,14 @@ func (b Body) Excerpt() Body {
 		opened := Block{Kind: block.Kind, Level: block.Level}
 		whole := true
 		for _, run := range block.Runs {
-			length := utf8.RuneCountInString(run.Text)
+			length := run.characters()
 			if length > remaining {
 				// A reading belongs to the whole of the text it is set beside, so
 				// a run that has one is left out rather than cut.
-				if cut := cutText(run.Text, remaining); run.Ruby == "" && cut != "" {
-					opened.Runs = append(opened.Runs, Run{Text: cut, Emphasis: run.Emphasis})
+				if run.Ruby == "" {
+					if cut := cutText(run.Text, remaining); cut != "" {
+						opened.Runs = append(opened.Runs, Run{Text: cut, Emphasis: run.Emphasis})
+					}
 				}
 				whole = false
 				break
@@ -209,22 +220,16 @@ func cutText(text string, limit int) string {
 	return string(characters[:limit])
 }
 
-// textCharacters counts what a reader reads, without the readings beside it.
-func (b Body) textCharacters() int {
-	count := 0
-	for _, block := range b {
-		for _, run := range block.Runs {
-			count += utf8.RuneCountInString(run.Text)
-		}
-	}
-	return count
+// characters counts what a reader reads, the readings beside the text included.
+func (r Run) characters() int {
+	return utf8.RuneCountInString(r.Text) + utf8.RuneCountInString(r.Ruby)
 }
 
 func (b Body) characters() int {
-	count := b.textCharacters()
+	count := 0
 	for _, block := range b {
 		for _, run := range block.Runs {
-			count += utf8.RuneCountInString(run.Ruby)
+			count += run.characters()
 		}
 	}
 	return count
