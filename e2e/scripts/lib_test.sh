@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fast checks for PUBLIRA_E2E_RUN_DIR isolation and the compose-project lock.
+# Fast checks for PUBLIRA_E2E_RUN_DIR isolation, the compose-project lock, and
+# the retry of the image pulls.
 # No Docker, no compiled binaries. Invoked from run.sh so a regression cannot
 # ship as "two stacks share server.pid" again.
 set -euo pipefail
@@ -565,10 +566,20 @@ cat > "${stub_dir}/docker" << 'STUB'
 # publishing the queried port, and PUBLIRA_STUB_SERVICE_COMMAND the command line
 # of the project's container for the queried service. Any other command, such as the `compose down`
 # and `rm` of a teardown, is appended to PUBLIRA_STUB_LOG and does nothing.
+# The first PUBLIRA_STUB_FAILURES runs of the compose command
+# PUBLIRA_STUB_FAILING_COMMAND fail.
 set -euo pipefail
 if [[ "${1:-}" != "ps" ]]; then
   if [[ -n "${PUBLIRA_STUB_LOG:-}" ]]; then
     printf '%s\n' "$*" >> "${PUBLIRA_STUB_LOG}"
+  fi
+  # `compose -f <file> -p <project> <command>`, as lib.sh calls it.
+  if [[ -n "${PUBLIRA_STUB_FAILING_COMMAND:-}" && "${6:-}" == "${PUBLIRA_STUB_FAILING_COMMAND}" ]]; then
+    runs="$(grep -cE "^compose .* ${6}( |\$)" "${PUBLIRA_STUB_LOG}")"
+    if ((runs <= PUBLIRA_STUB_FAILURES)); then
+      echo "stub: compose ${6} failed" >&2
+      exit 1
+    fi
   fi
   exit 0
 fi
@@ -973,6 +984,21 @@ port_listening "${held_port}" || fail "the stand-in never listened on ${held_por
 
 up_log="${lease_root}/up.log"
 
+# Records the seconds up.sh waits between two attempts instead of taking them.
+# The lease holder and the polls of lib.sh, which sleep for years and for
+# fractions of a second, keep the real one.
+wait_stub_dir="${lease_root}/bin"
+mkdir -p "${wait_stub_dir}"
+cat > "${wait_stub_dir}/sleep" << STUB
+#!/usr/bin/env bash
+if [[ "\$1" =~ ^[0-9]{1,2}\$ ]]; then
+  printf 'sleep %s\n' "\$1" >> "\${PUBLIRA_STUB_LOG}"
+  exit 0
+fi
+exec "$(command -v sleep)" "\$@"
+STUB
+chmod +x "${wait_stub_dir}/sleep"
+
 # up.sh as `pnpm up:e2e` runs it, for the named services, with the stub recording
 # what it starts. NAME=value arguments come first, then `--` and the services.
 up_with_stub() {
@@ -987,6 +1013,7 @@ up_with_stub() {
     PUBLIRA_E2E_RUN_DIR="${lease_a}" \
     COMPOSE_PROJECT_NAME="${stack_project}" \
     PUBLIRA_STUB_LOG="${up_log}" \
+    PATH="${wait_stub_dir}:${PATH}" \
     "${overrides[@]}" \
     bash "${PUBLIRA_E2E_SCRIPTS_DIR}/up.sh" "$@"
 }
@@ -1024,6 +1051,52 @@ for host_service in traefik:PUBLIRA_E2E_EDGE_PORT browser:PUBLIRA_E2E_BROWSER_PO
   fi
   release_stack_lease "${lease_a}"
 done
+
+# The compose commands and the waits of the last up_with_stub, in order.
+up_steps() {
+  sed -E 's/^compose -f [^ ]+ -p [^ ]+ ([a-z]+).*/\1/' "${up_log}" | paste -sd ' '
+}
+
+for image_step in pull build; do
+  case "${image_step}" in
+    pull)
+      retried="pull sleep 5 pull build up"
+      given_up="pull sleep 5 pull sleep 10 pull"
+      ;;
+    build)
+      retried="pull build sleep 5 build up"
+      given_up="pull build sleep 5 build sleep 10 build"
+      ;;
+  esac
+
+  if up_with_stub PUBLIRA_STUB_FAILING_COMMAND="${image_step}" PUBLIRA_STUB_FAILURES=1 -- postgres > "${lock_err}" 2>&1 &&
+    [[ "$(up_steps)" == "${retried}" ]]; then
+    pass "up goes on after a ${image_step} that fails once"
+  else
+    fail "a ${image_step} that fails once ran: $(up_steps); $(cat "${lock_err}")"
+  fi
+  release_stack_lease "${lease_a}"
+
+  if up_with_stub PUBLIRA_STUB_FAILING_COMMAND="${image_step}" PUBLIRA_STUB_FAILURES=99 -- postgres > "${lock_err}" 2>&1; then
+    fail "up succeeded although every ${image_step} failed"
+  elif [[ "$(up_steps)" != "${given_up}" ]]; then
+    fail "a ${image_step} that keeps failing ran: $(up_steps)"
+  elif grep -q "ERROR: failed to ${image_step} the stack's images after 3 attempts" "${lock_err}"; then
+    pass "a ${image_step} that keeps failing ends up and is named"
+  else
+    fail "the failure does not name the ${image_step}: $(cat "${lock_err}")"
+  fi
+  release_stack_lease "${lease_a}"
+done
+
+if up_with_stub PUBLIRA_STUB_FAILING_COMMAND=up PUBLIRA_STUB_FAILURES=1 -- postgres > "${lock_err}" 2>&1; then
+  fail "up succeeded although its containers did not start"
+elif [[ "$(up_steps)" == "pull build up" ]]; then
+  pass "containers that do not start fail up on the first attempt"
+else
+  fail "containers that do not start ran: $(up_steps)"
+fi
+release_stack_lease "${lease_a}"
 
 trap - EXIT
 cleanup_port_checks
