@@ -8,15 +8,15 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 
+import type { EpisodeTarget } from "../episode-edit-types";
+import { EpisodeTargetFields } from "./episode-target-fields";
+
 interface EpisodeTranslationDeleteButtonProps {
   action: (
     prevState: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>;
-  episodeId: string;
-  episodePublicId: string;
-  seriesPublicId: string;
-  tenantId: string;
+  target: EpisodeTarget;
   translationLocale: Locale;
 }
 
@@ -26,10 +26,7 @@ interface EpisodeTranslationDeleteButtonProps {
  */
 export const EpisodeTranslationDeleteButton = ({
   action,
-  episodeId,
-  episodePublicId,
-  seriesPublicId,
-  tenantId,
+  target,
   translationLocale,
 }: EpisodeTranslationDeleteButtonProps) => {
   const formId = `delete-episode-translation-${translationLocale}`;
@@ -37,10 +34,7 @@ export const EpisodeTranslationDeleteButton = ({
 
   return (
     <ActionForm.Root action={action} className="grid gap-1" id={formId}>
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="series_public_id" type="hidden" value={seriesPublicId} />
-      <input name="episode_id" type="hidden" value={episodeId} />
-      <input name="episode_public_id" type="hidden" value={episodePublicId} />
+      <EpisodeTargetFields target={target} />
       <input
         name="translation_locale"
         type="hidden"

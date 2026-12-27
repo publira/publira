@@ -5,10 +5,10 @@ import { Button } from "@publira/ui-components/button";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
-import * as Toast from "@publira/ui-components/toast";
 import { useState } from "react";
 
 import { useClientMessages } from "#components/client-message";
+import { SettledToast } from "#components/settled-toast";
 import {
   EPISODE_PAGE_IMAGE_ACCEPT,
   EPISODE_PAGE_IMAGE_MAX_BYTES,
@@ -23,19 +23,6 @@ interface EpisodeImageReplaceDialogProps {
   /** The page's 1-based place in the episode, as the grid shows it. */
   position: number;
 }
-
-/** Raises the success as a toast and closes the dialog it sits in. */
-const ReplaceSettled = ({ onSucceeded }: { onSucceeded: () => void }) => {
-  const { add } = Toast.useManager();
-  ActionForm.useSettled((state) => {
-    if (state?.ok) {
-      add({ title: state.message, type: "success" });
-      onSucceeded();
-    }
-  });
-
-  return null;
-};
 
 const EpisodeImageReplaceForm = ({
   episodeId,
@@ -62,7 +49,7 @@ const EpisodeImageReplaceForm = ({
     >
       <input name="episode_id" type="hidden" value={episodeId} />
       <input name="image_id" type="hidden" value={imageId} />
-      <ReplaceSettled onSucceeded={onSucceeded} />
+      <SettledToast onSucceeded={onSucceeded} />
 
       <ActionForm.Fieldset>
         <Field.Root>

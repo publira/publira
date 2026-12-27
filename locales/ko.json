@@ -2831,13 +2831,15 @@
             "share_invalid": "각 몫은 0부터 100까지의 퍼센트로, 소수점 이하 두 자리까지 입력해 주세요."
           }
         },
+        "surface_select": {
+          "follow_series": "작품 설정을 따름",
+          "follow_series_value": "작품 설정을 따름({$availability})"
+        },
         "availability": {
           "title": "표시 위치",
           "description": "독자가 이 에피소드를 찾을 수 있는 곳입니다. 작품 설정을 따르는 값은 작품 설정이 바뀌면 함께 바뀝니다.",
           "error": "표시 위치를 표시할 수 없습니다",
           "label": "표시 위치",
-          "follow_series": "작품 설정을 따름",
-          "follow_series_value": "작품 설정을 따름({$availability})",
           "field_description": "에피소드는 작품이 표시되는 곳에만 표시됩니다. 작품 설정을 좁힐 수는 있지만 넓힐 수는 없습니다.",
           "shown_nowhere": "작품이 그곳에 표시되지 않으므로 이 에피소드는 어디에도 표시되지 않습니다.",
           "update": "표시 위치 변경",
@@ -2849,8 +2851,6 @@
           "description": "독자가 이 에피소드를 구매할 수 있는 곳입니다. 작품 설정을 따르는 값은 작품이나 테넌트 설정이 바뀌면 함께 바뀝니다.",
           "error": "이 에피소드의 판매 위치를 표시할 수 없습니다",
           "label": "판매 위치",
-          "follow_series": "작품 설정을 따름",
-          "follow_series_value": "작품 설정을 따름({$availability})",
           "field_description": "표시 위치와 달리, 작품이 판매하지 않는 곳에서도 에피소드 단위로 판매할 수 있습니다.",
           "update": "판매 위치 변경",
           "updated": "에피소드의 판매 위치를 변경했습니다.",

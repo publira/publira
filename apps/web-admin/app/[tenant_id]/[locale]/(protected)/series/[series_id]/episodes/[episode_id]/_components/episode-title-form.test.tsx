@@ -24,6 +24,13 @@ import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider"
 
 import { EpisodeTitleForm } from "./episode-title-form";
 
+const target = {
+  episodeId: "EP001-ID",
+  episodePublicId: "EP001",
+  seriesPublicId: "SERIES001",
+  tenantId: "TENANT001",
+};
+
 const push = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -55,11 +62,8 @@ const renderForm = (
     <EpisodeTitleForm
       action={action}
       draftKey={DRAFT_KEY}
-      episodeId="EP001-ID"
-      episodePublicId="EP001"
       initialTitle="Episode 1 — A beginning morning"
-      seriesPublicId="SERIES001"
-      tenantId="TENANT001"
+      target={target}
     />,
     { wrapper }
   );
@@ -129,11 +133,8 @@ describe("EpisodeTitleForm", () => {
       <EpisodeTitleForm
         action={action}
         draftKey={DRAFT_KEY}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
         initialTitle="Episode 1 — Morning"
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
         translationLocale="en"
       >
         <nav aria-label="Languages" />
@@ -162,11 +163,8 @@ describe("EpisodeTitleForm", () => {
       <EpisodeTitleForm
         action={action}
         draftKey={DRAFT_KEY}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
         initialTitle=""
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
         translated={false}
         translationLocale="en"
       />,
@@ -337,11 +335,8 @@ describe("EpisodeTitleForm drafts", () => {
         <EpisodeTitleForm
           action={() => Promise.resolve(null)}
           draftKey={DRAFT_KEY}
-          episodeId="EP001-ID"
-          episodePublicId="EP001"
           initialTitle={SAVED_TITLE}
-          seriesPublicId="SERIES001"
-          tenantId="TENANT001"
+          target={target}
         />
       </Fieldset>,
       { wrapper }
@@ -461,11 +456,8 @@ describe("EpisodeTitleForm drafts", () => {
         <EpisodeTitleForm
           action={() => Promise.resolve(null)}
           draftKey={DRAFT_KEY}
-          episodeId="EP001-ID"
-          episodePublicId="EP001"
           initialTitle={SAVED_TITLE}
-          seriesPublicId="SERIES001"
-          tenantId="TENANT001"
+          target={target}
         />
       </>,
       { wrapper }
@@ -503,11 +495,8 @@ describe("EpisodeTitleForm drafts", () => {
         <EpisodeTitleForm
           action={() => Promise.resolve(null)}
           draftKey={DRAFT_KEY}
-          episodeId="EP001-ID"
-          episodePublicId="EP001"
           initialTitle={SAVED_TITLE}
-          seriesPublicId="SERIES001"
-          tenantId="TENANT001"
+          target={target}
         />
       </>,
       { wrapper }
@@ -526,11 +515,8 @@ describe("EpisodeTitleForm drafts", () => {
       <EpisodeTitleForm
         action={() => Promise.resolve(null)}
         draftKey={DRAFT_KEY}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
         initialTitle=""
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
         translated={false}
         translationLocale="en"
       />,

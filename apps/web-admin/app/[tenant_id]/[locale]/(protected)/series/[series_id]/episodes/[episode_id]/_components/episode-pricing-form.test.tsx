@@ -28,6 +28,13 @@ vi.mock("#components/message", () => ({
   }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
+const target = {
+  episodeId: "EP001-ID",
+  episodePublicId: "EP001",
+  seriesPublicId: "SERIES001",
+  tenantId: "TENANT001",
+};
+
 const NOT_RENTED = { initialRentalPeriodHours: 0, initialRentalPrice: 0 };
 
 interface RenderOptions {
@@ -57,16 +64,13 @@ const renderForm = (
       <EpisodePricingForm
         action={action}
         currency={currency}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
         initialPreviewPageCount={initialPreviewPageCount}
         initialPrice={initialPrice}
         initialReadingPeriodHours={72}
         initialRentalPeriodHours={rental.initialRentalPeriodHours}
         initialRentalPrice={rental.initialRentalPrice}
         pageCount={pageCount}
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
       />
     </AdminLocaleTestProvider>
   );

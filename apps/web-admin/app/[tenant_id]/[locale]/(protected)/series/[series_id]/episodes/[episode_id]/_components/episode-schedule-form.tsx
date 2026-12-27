@@ -7,7 +7,11 @@ import type { ReactNode } from "react";
 import { Message } from "#components/message";
 
 import { PublishAtInput } from "../../_components/publish-at-input";
-import type { EpisodeEditActionState } from "../episode-edit-types";
+import type {
+  EpisodeEditActionState,
+  EpisodeTarget,
+} from "../episode-edit-types";
+import { EpisodeTargetFields } from "./episode-target-fields";
 
 interface EpisodeScheduleFormProps {
   /**
@@ -17,15 +21,12 @@ interface EpisodeScheduleFormProps {
   children?: ReactNode;
   /** Whether saving a time puts the episode in review rather than scheduling it. */
   reviewRequired?: boolean;
-  seriesPublicId: string;
-  episodeId: string;
-  episodePublicId: string;
   scheduledAt?: string;
   action: (
     prevState: EpisodeEditActionState,
     formData: FormData
   ) => Promise<EpisodeEditActionState>;
-  tenantId: string;
+  target: EpisodeTarget;
   /** The tenant's zone, `null` when it could not be read. */
   timeZone: string | null;
 }
@@ -33,12 +34,9 @@ interface EpisodeScheduleFormProps {
 export const EpisodeScheduleForm = ({
   children,
   reviewRequired = false,
-  seriesPublicId,
-  episodeId,
-  episodePublicId,
   scheduledAt = "",
   action,
-  tenantId,
+  target,
   timeZone,
 }: EpisodeScheduleFormProps) => (
   <ConsoleSection.Root>
@@ -64,10 +62,7 @@ export const EpisodeScheduleForm = ({
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
     <ActionForm.Root action={action} className="grid gap-4">
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="series_public_id" type="hidden" value={seriesPublicId} />
-      <input name="episode_id" type="hidden" value={episodeId} />
-      <input name="episode_public_id" type="hidden" value={episodePublicId} />
+      <EpisodeTargetFields target={target} />
 
       <ActionForm.Fieldset>
         <PublishAtInput initialValue={scheduledAt} timeZone={timeZone}>

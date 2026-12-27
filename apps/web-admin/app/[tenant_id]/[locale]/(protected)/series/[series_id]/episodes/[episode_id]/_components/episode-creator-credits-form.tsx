@@ -10,12 +10,14 @@ import * as SubmitGate from "#components/submit-gate";
 import type {
   EpisodeCreatorCredit,
   EpisodeEditActionState,
+  EpisodeTarget,
 } from "../episode-edit-types";
 import { EpisodeCreatorCreditsField } from "./episode-creator-credits-field";
 import type {
   CreatorOption,
   CreatorRoleOption,
 } from "./episode-creator-credits-field";
+import { EpisodeTargetFields } from "./episode-target-fields";
 
 export const EpisodeCreatorCreditsForm = ({
   action,
@@ -23,12 +25,9 @@ export const EpisodeCreatorCreditsForm = ({
   creatorRolesErrorMessage,
   creators,
   creatorsErrorMessage,
-  episodeId,
-  episodePublicId,
   initialCredits,
-  seriesPublicId,
   sharesLocked,
-  tenantId,
+  target,
 }: {
   action: (
     prevState: EpisodeEditActionState,
@@ -38,13 +37,10 @@ export const EpisodeCreatorCreditsForm = ({
   creatorRolesErrorMessage?: string;
   creators: CreatorOption[];
   creatorsErrorMessage?: string;
-  episodeId: string;
-  episodePublicId: string;
   initialCredits: EpisodeCreatorCredit[];
-  seriesPublicId: string;
   /** See `EpisodeCreatorCreditsField`. */
   sharesLocked: boolean;
-  tenantId: string;
+  target: EpisodeTarget;
 }) => {
   // Without either list a row cannot say who it credits or in what role, so
   // the credits are closed until both can be read.
@@ -72,10 +68,7 @@ export const EpisodeCreatorCreditsForm = ({
         </ConsoleSection.Heading>
       </ConsoleSection.Header>
       <ActionForm.Root action={action} className="grid gap-4">
-        <input name="tenant_id" type="hidden" value={tenantId} />
-        <input name="series_public_id" type="hidden" value={seriesPublicId} />
-        <input name="episode_id" type="hidden" value={episodeId} />
-        <input name="episode_public_id" type="hidden" value={episodePublicId} />
+        <EpisodeTargetFields target={target} />
         {/* The stored shares already passed the server's cap, so the form opens
           submittable. */}
         <SubmitGate.Root initialSubmittable>

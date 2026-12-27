@@ -2831,13 +2831,15 @@
             "share_invalid": "请以0到100的百分比输入每项分成，最多保留两位小数。"
           }
         },
+        "surface_select": {
+          "follow_series": "沿用系列设置",
+          "follow_series_value": "沿用系列设置（{$availability}）"
+        },
         "availability": {
           "title": "显示位置",
           "description": "读者可以找到该章节的位置。沿用系列设置的值会随系列设置的变更而变化。",
           "error": "无法显示该章节的显示位置",
           "label": "显示位置",
-          "follow_series": "沿用系列设置",
-          "follow_series_value": "沿用系列设置（{$availability}）",
           "field_description": "章节仅在系列显示的位置显示，因此可以缩小系列的设置，但不能扩大。",
           "shown_nowhere": "系列不在该位置显示，因此该章节不会在任何位置显示。",
           "update": "更新显示位置",
@@ -2849,8 +2851,6 @@
           "description": "读者可以购买该章节的位置。沿用系列设置的值会随系列或租户设置的变更而变化。",
           "error": "无法显示该章节的销售位置",
           "label": "销售位置",
-          "follow_series": "沿用系列设置",
-          "follow_series_value": "沿用系列设置（{$availability}）",
           "field_description": "与显示位置不同，章节可以在系列未销售的位置单独销售。",
           "update": "更新销售位置",
           "updated": "章节的销售位置已更新。",

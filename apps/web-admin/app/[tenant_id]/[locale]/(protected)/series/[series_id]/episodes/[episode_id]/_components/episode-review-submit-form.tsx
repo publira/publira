@@ -4,19 +4,20 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 
-import type { EpisodeEditActionState } from "../episode-edit-types";
+import type {
+  EpisodeEditActionState,
+  EpisodeTarget,
+} from "../episode-edit-types";
+import { EpisodeTargetFields } from "./episode-target-fields";
 
 interface EpisodeReviewSubmitFormProps {
   action: (
     prevState: EpisodeEditActionState,
     formData: FormData
   ) => Promise<EpisodeEditActionState>;
-  episodeId: string;
-  episodePublicId: string;
   /** Whether a Tenant admin sent the episode back, rather than never seeing it. */
   returned: boolean;
-  seriesPublicId: string;
-  tenantId: string;
+  target: EpisodeTarget;
 }
 
 /**
@@ -26,20 +27,14 @@ interface EpisodeReviewSubmitFormProps {
  */
 export const EpisodeReviewSubmitForm = ({
   action,
-  episodeId,
-  episodePublicId,
   returned,
-  seriesPublicId,
-  tenantId,
+  target,
 }: EpisodeReviewSubmitFormProps) => (
   <ActionForm.Root
     action={action}
     className="grid gap-3 border-t border-border pt-4"
   >
-    <input name="tenant_id" type="hidden" value={tenantId} />
-    <input name="series_public_id" type="hidden" value={seriesPublicId} />
-    <input name="episode_id" type="hidden" value={episodeId} />
-    <input name="episode_public_id" type="hidden" value={episodePublicId} />
+    <EpisodeTargetFields target={target} />
 
     <p className="text-sm text-muted-foreground">
       <Suspense fallback={<SkeletonLine className="h-4 w-80" />}>

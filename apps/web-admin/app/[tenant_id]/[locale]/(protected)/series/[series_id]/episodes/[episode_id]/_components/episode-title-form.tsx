@@ -9,6 +9,8 @@ import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 
+import type { EpisodeTarget } from "../episode-edit-types";
+import { EpisodeTargetFields } from "./episode-target-fields";
 import { EpisodeTitleField } from "./episode-title-field";
 
 interface EpisodeTitleFormProps {
@@ -23,15 +25,12 @@ interface EpisodeTitleFormProps {
    * `formDraftKey`: one per operator, tenant, episode, and language.
    */
   draftKey: string;
-  episodeId: string;
-  episodePublicId: string;
   /**
    * The title the episode holds. Seeded once per mount: the page keys this
    * form by it, so a saved change remounts it.
    */
   initialTitle: string;
-  seriesPublicId: string;
-  tenantId: string;
+  target: EpisodeTarget;
   /**
    * The language the title is written in. Absent writes the tenant's default
    * language.
@@ -71,11 +70,8 @@ export const EpisodeTitleForm = ({
   action,
   children,
   draftKey,
-  episodeId,
-  episodePublicId,
   initialTitle,
-  seriesPublicId,
-  tenantId,
+  target,
   translated = true,
   translationLocale,
 }: EpisodeTitleFormProps) => (
@@ -99,10 +95,7 @@ export const EpisodeTitleForm = ({
     </ConsoleSection.Header>
     {children}
     <ActionForm.Root action={action} className="grid gap-4">
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="series_public_id" type="hidden" value={seriesPublicId} />
-      <input name="episode_id" type="hidden" value={episodeId} />
-      <input name="episode_public_id" type="hidden" value={episodePublicId} />
+      <EpisodeTargetFields target={target} />
       {translationLocale ? (
         <input
           name="translation_locale"
