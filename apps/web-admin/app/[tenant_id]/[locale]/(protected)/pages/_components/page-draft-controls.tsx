@@ -479,14 +479,14 @@ const getDiffLineDisplay = (line: {
 }) => {
   if (line.type === "added") {
     return {
-      className: "bg-emerald-500/10 text-emerald-700",
+      className: "bg-success/10 text-success",
       prefix: "+",
     };
   }
 
   if (line.type === "removed") {
     return {
-      className: "bg-rose-500/10 text-rose-700",
+      className: "bg-destructive/10 text-destructive",
       prefix: "-",
     };
   }
