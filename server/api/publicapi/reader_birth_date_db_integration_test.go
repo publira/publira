@@ -13,10 +13,11 @@ import (
 	"github.com/publira/publira/server/internal/testutil"
 )
 
-// A birth date is written once, and what enforces that is a WHERE clause in
-// the UPDATE rather than the read above it: a second request that raced the
-// first past that read still has to match no row. Only a real database shows
-// that, so the profile RPCs are driven here.
+// A birth date is written once, and UpdateMe refuses a second one in two
+// places: at the read of the account when a date is already stored, and at the
+// UPDATE, whose WHERE clause matches no row, when another request stored one
+// after that read. Only a real database shows the second, so the profile RPCs
+// are driven here.
 
 // storedBirthDate reads the column back over the superuser connection, so an
 // assertion looks at what was written rather than at what the handler chose to
@@ -69,8 +70,9 @@ func TestDBUpdateMeStoresABirthDateGetMeAnswersWith(t *testing.T) {
 	}
 }
 
-// The second write is refused, and the stored date is the one the reader gave
-// first. Changing it goes through support.
+// A date sent after one is stored is refused at the read, before anything is
+// written, and the stored date is the one the reader gave first. Changing it
+// goes through support.
 func TestDBUpdateMeRefusesASecondBirthDate(t *testing.T) {
 	t.Parallel()
 
@@ -93,8 +95,54 @@ func TestDBUpdateMeRefusesASecondBirthDate(t *testing.T) {
 	if !stored.Valid || stored.Time.Format(time.DateOnly) != "2000-04-02" {
 		t.Fatalf("stored birth_date = %v, want 2000-04-02", stored)
 	}
-	// The refusal took the rename with it: the two are one transaction, so a
-	// profile save either lands whole or not at all.
+	if count := env.countRows(t,
+		"SELECT count(*) FROM users WHERE id = $1 AND name = 'Member'", reader.ID,
+	); count != 1 {
+		t.Fatalf("name after the refused save = %d rows still called Member, want 1", count)
+	}
+}
+
+// A request that read the account before another one stored a date is refused at
+// the UPDATE. Its rename is written by then, and goes with the refusal because
+// the two are one transaction.
+func TestDBUpdateMeRefusesABirthDateStoredAfterItsRead(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTA", "tenant-a.example.com", "Tenant A")
+	reader := env.PG.SeedEndUser(t, tenant.ID, "ENDUSERA0001", "member@tenant-a.example.com", "Member")
+	client := env.authClient()
+	token := tokenFor(t, tenant, reader)
+
+	// The other request has stored its date and not committed, so this one reads
+	// an account without a date and then waits for the row.
+	ctx := context.Background()
+	other, err := env.PG.DB.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("begin the other request's transaction: %v", err)
+	}
+	defer other.Rollback() //nolint:errcheck
+	if _, err := other.ExecContext(ctx, "UPDATE users SET birth_date = DATE '2000-04-02' WHERE id = $1", reader.ID); err != nil {
+		t.Fatalf("store the other request's birth date: %v", err)
+	}
+
+	saved := make(chan error, 1)
+	go func() {
+		_, err := client.UpdateMe(testutil.WithBearer(ctx, token), &publirav1.UpdateMeRequest{Tenant: tenantContext(tenant), Name: "Renamed", BirthDate: "1990-01-01"})
+		saved <- err
+	}()
+	testutil.WaitForBlockedCall(t, env.PG.DB, saved)
+	if err := other.Commit(); err != nil {
+		t.Fatalf("commit the other request's birth date: %v", err)
+	}
+
+	if err := <-saved; connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("code = %v, want failed_precondition (err=%v)", connect.CodeOf(err), err)
+	}
+	stored := storedBirthDate(t, env, reader.ID)
+	if !stored.Valid || stored.Time.Format(time.DateOnly) != "2000-04-02" {
+		t.Fatalf("stored birth_date = %v, want 2000-04-02", stored)
+	}
 	if count := env.countRows(t,
 		"SELECT count(*) FROM users WHERE id = $1 AND name = 'Member'", reader.ID,
 	); count != 1 {
