@@ -409,6 +409,80 @@ describe("royalties", () => {
     );
   });
 
+  it("closes a month with the operator's session and reads back its statement", async () => {
+    mockApi.closeRoyaltyStatement.mockResolvedValueOnce({
+      statement: {
+        closedAt: "2026-09-02T01:30:00Z",
+        closedByUserName: "Operator",
+        closedByUserPublicId: "US001",
+        currency: "JPY",
+        period: "2026-08",
+        timeZone: "Asia/Tokyo",
+        totals: { ...wireTotals, tax: 136n, withholding: 139n },
+        withholdingRateBps: 1021,
+      },
+    });
+    const { closeRoyaltyStatement } = await import("./royalties");
+
+    expect(
+      await closeRoyaltyStatement(
+        { period: "2026-08", tenantId: "TENANT001" },
+        "en"
+      )
+    ).toEqual({
+      ok: true,
+      statement: {
+        closedAt: "2026-09-02T01:30:00Z",
+        closedByUserName: "Operator",
+        currency: "JPY",
+        period: "2026-08",
+        timeZone: "Asia/Tokyo",
+        totals: {
+          adjustment: -500n,
+          gross: 5000n,
+          payout: 1350n,
+          refunded: 0n,
+          tax: 136n,
+          withholding: 139n,
+        },
+        withholdingRateBps: 1021,
+      },
+    });
+    expect(mockApi.closeRoyaltyStatement).toHaveBeenCalledExactlyOnceWith(
+      { period: "2026-08", tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("does not ask the API to close a month without a session", async () => {
+    mockGetSessionId.mockResolvedValueOnce("");
+    const { closeRoyaltyStatement } = await import("./royalties");
+
+    expect(
+      await closeRoyaltyStatement(
+        { period: "2026-08", tenantId: "TENANT001" },
+        "en"
+      )
+    ).toEqual({
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockApi.closeRoyaltyStatement).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a rejected session", Code.Unauthenticated],
+    ["a failure it cannot classify", Code.Internal],
+  ])("throws %s when it closes a month", async (_failure, code) => {
+    const error = new ConnectError("refused", code);
+    mockApi.closeRoyaltyStatement.mockRejectedValueOnce(error);
+    const { closeRoyaltyStatement } = await import("./royalties");
+
+    await expect(
+      closeRoyaltyStatement({ period: "2026-08", tenantId: "TENANT001" }, "en")
+    ).rejects.toBe(error);
+  });
+
   it("words a second close of the same month as already closed", async () => {
     mockApi.closeRoyaltyStatement.mockRejectedValueOnce(
       new ConnectError("the month is already closed", Code.AlreadyExists)
