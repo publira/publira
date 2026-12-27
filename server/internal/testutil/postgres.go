@@ -34,9 +34,12 @@ const (
 	defaultUser     = "postgres"
 	defaultPassword = "password"
 
-	// The major the Compose stacks pin. CI runs the tests on the other major
-	// a release supports through postgresImage.
-	defaultPostgresImage = "postgres:18-alpine"
+	// The image compose.yaml runs as the database, so a test talks to the server
+	// the Dev Container does. CI runs the tests on the other major a release
+	// supports through postgresImage. The annotation is what Renovate reads to
+	// move it on the branch that moves the compose files.
+	// renovate: datasource=docker
+	defaultPostgresImage = "postgres:18.7-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5"
 
 	// templateDatabase holds the post-migration snapshot that Reset restores
 	// and that every database of StartIsolatedPostgres is created from.

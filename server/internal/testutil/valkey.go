@@ -12,8 +12,10 @@ import (
 )
 
 // valkeyImage is the image compose.yaml runs as the shared cache, so a test
-// talks to the server the Dev Container does.
-const valkeyImage = "valkey/valkey:9.1.3-alpine3.24"
+// talks to the server the Dev Container does. The annotation is what Renovate
+// reads to move it on the branch that moves the compose files.
+// renovate: datasource=docker
+const valkeyImage = "valkey/valkey:9.2.1-alpine3.24@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66"
 
 var (
 	sharedValkeyOnce sync.Once
