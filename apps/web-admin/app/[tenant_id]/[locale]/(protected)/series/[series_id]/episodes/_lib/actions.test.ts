@@ -212,7 +212,6 @@ describe("episode create actions", () => {
 
     expect(result).toEqual({
       message: "Could not create the episode. Please try again later.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateEpisode).toHaveBeenCalledTimes(1);
@@ -346,7 +345,6 @@ describe("episode create actions", () => {
         preview_page_count: "Preview pages must be a whole number, 0 or more.",
       },
       message: "Please check the information you entered.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateEpisode).not.toHaveBeenCalled();
@@ -367,7 +365,6 @@ describe("episode create actions", () => {
           "Rental price must be lower than the price. A free episode cannot be rented.",
       },
       message: "Please check the information you entered.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateEpisode).not.toHaveBeenCalled();
@@ -420,7 +417,6 @@ describe("episode create actions", () => {
           "Choose where the episode is shown, or follow the series.",
       },
       message: "Please check the information you entered.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateEpisode).not.toHaveBeenCalled();
@@ -457,7 +453,6 @@ describe("episode create actions", () => {
           "Choose where the episode is sold, or follow the series.",
       },
       message: "Please check the information you entered.",
-      mode: "create",
       ok: false,
     });
     expect(mockCreateEpisode).not.toHaveBeenCalled();
@@ -492,7 +487,11 @@ describe("episode create actions", () => {
 
     const result = await createEpisodeAction(null, formData);
 
-    expect(result).toMatchObject({ mode: "create", ok: false });
+    expect(result).toEqual({
+      fieldErrors: { publish_at: "The publication date and time is invalid." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockCreateEpisode).not.toHaveBeenCalled();
   });
 
@@ -508,7 +507,6 @@ describe("episode create actions", () => {
 
     expect(result).toEqual({
       message: "Could not create the episode.",
-      mode: "create",
       ok: false,
     });
     expect(mockUpdateTag).not.toHaveBeenCalled();
