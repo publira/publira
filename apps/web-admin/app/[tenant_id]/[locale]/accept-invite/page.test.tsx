@@ -56,7 +56,7 @@ const GOOGLE_CLIENT = {
 const renderPage = (searchParams: Record<string, string> = {}) =>
   renderServerComponent(
     <AcceptInvitePage
-      params={Promise.resolve({ tenant_id: "TENANT001" })}
+      params={Promise.resolve({ locale: "en", tenant_id: "TENANT001" })}
       searchParams={Promise.resolve({ token: "a".repeat(64), ...searchParams })}
     />
   );

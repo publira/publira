@@ -30,17 +30,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("admin.auth.login.title") };
 };
 
-interface LoginPageProps {
-  params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{
-    invited?: string;
-    next?: string;
-    notice?: string;
-    provider?: string;
-    reason?: string;
-    reset?: string;
-  }>;
-}
+type LoginPageProps = PageProps<"/[tenant_id]/[locale]/login">;
 
 const LoginPageFallback = () => (
   <AuthScreen.Body>

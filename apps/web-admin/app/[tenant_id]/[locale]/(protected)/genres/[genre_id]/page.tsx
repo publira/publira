@@ -36,15 +36,7 @@ import { GenreNamesForm } from "../_components/genre-names-form";
 import { GenreTabNav } from "../_components/genre-tab-nav";
 import { uploadGenreEyeCatchAspectImageAction } from "../_lib/actions";
 
-interface EditGenrePageProps {
-  params: Promise<{
-    genre_id: string;
-    tenant_id: string;
-  }>;
-  searchParams: Promise<{
-    tab?: string;
-  }>;
-}
+type EditGenrePageProps = PageProps<"/[tenant_id]/[locale]/genres/[genre_id]">;
 
 const editGenreParamsSchema = z.object({
   genre_id: routeParamString(),

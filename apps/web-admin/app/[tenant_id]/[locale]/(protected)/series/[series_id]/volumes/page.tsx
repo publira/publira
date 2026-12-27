@@ -50,12 +50,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id", "series_id");
 
-interface SeriesVolumesPageProps {
-  params: Promise<{
-    series_id: string;
-    tenant_id: string;
-  }>;
-}
+type SeriesVolumesPageProps =
+  PageProps<"/[tenant_id]/[locale]/series/[series_id]/volumes">;
 
 const seriesVolumesParamsSchema = z.object({
   series_id: routeParamString(),
@@ -76,14 +72,18 @@ const resolveSeriesPublicId = async (
   return parsedParams.series_id;
 };
 
-const SeriesVolumesTabs = async ({ params }: SeriesVolumesPageProps) => (
+const SeriesVolumesTabs = async ({
+  params,
+}: Pick<SeriesVolumesPageProps, "params">) => (
   <SeriesTabNav
     current="volumes"
     seriesId={await resolveSeriesPublicId(params)}
   />
 );
 
-const SeriesVolumesData = async ({ params }: SeriesVolumesPageProps) => {
+const SeriesVolumesData = async ({
+  params,
+}: Pick<SeriesVolumesPageProps, "params">) => {
   const [seriesPublicId, tenantId] = await Promise.all([
     resolveSeriesPublicId(params),
     getTenantId(),

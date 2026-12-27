@@ -44,15 +44,8 @@ import {
   uploadCampaignBannerAspectImageAction,
 } from "../_lib/actions";
 
-interface EditCampaignBannerPageProps {
-  params: Promise<{
-    campaign_banner_id: string;
-    tenant_id: string;
-  }>;
-  searchParams: Promise<{
-    tab?: string;
-  }>;
-}
+type EditCampaignBannerPageProps =
+  PageProps<"/[tenant_id]/[locale]/campaign-banners/[campaign_banner_id]">;
 
 const editCampaignBannerParamsSchema = z.object({
   campaign_banner_id: routeParamString(),

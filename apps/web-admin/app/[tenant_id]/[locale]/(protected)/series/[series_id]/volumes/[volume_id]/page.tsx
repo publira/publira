@@ -57,13 +57,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id", "series_id", "volume_id");
 
-interface EditVolumePageProps {
-  params: Promise<{
-    series_id: string;
-    tenant_id: string;
-    volume_id: string;
-  }>;
-}
+type EditVolumePageProps =
+  PageProps<"/[tenant_id]/[locale]/series/[series_id]/volumes/[volume_id]">;
 
 const editVolumeParamsSchema = z.object({
   series_id: routeParamString(),
@@ -113,7 +108,9 @@ const VolumeLoadError = ({
   </SectionError.Root>
 );
 
-const EditVolumeBackLink = async ({ params }: EditVolumePageProps) => {
+const EditVolumeBackLink = async ({
+  params,
+}: Pick<EditVolumePageProps, "params">) => {
   const { series_id: seriesPublicId } = await resolveParams(params);
 
   return (
@@ -126,7 +123,9 @@ const EditVolumeBackLink = async ({ params }: EditVolumePageProps) => {
   );
 };
 
-const EditVolumeData = async ({ params }: EditVolumePageProps) => {
+const EditVolumeData = async ({
+  params,
+}: Pick<EditVolumePageProps, "params">) => {
   const [{ series_id: seriesPublicId, volume_id: volumePublicId }, tenantId] =
     await Promise.all([resolveParams(params), getTenantId()]);
 

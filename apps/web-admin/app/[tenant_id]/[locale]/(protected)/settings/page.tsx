@@ -9,7 +9,6 @@ import {
   SkeletonLine,
 } from "@publira/ui-components/skeleton";
 import { searchParamEnum } from "@publira/utils/search-params";
-import type { SearchParamValue } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -68,9 +67,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("admin.settings.basic_title") };
 };
 
-interface SettingsPageProps {
-  searchParams: Promise<{ locale?: SearchParamValue }>;
-}
+type SettingsPageProps = PageProps<"/[tenant_id]/[locale]/settings">;
 
 /**
  * The language whose copy the **Public site display** card edits. Absent, or
@@ -87,7 +84,7 @@ const readSiteSettingsTabs = async ({
   localesPromise,
   searchParams,
   tenantId,
-}: SettingsPageProps & {
+}: Pick<SettingsPageProps, "searchParams"> & {
   locale: Locale;
   localesPromise: Promise<GetTenantLocalesResult>;
   tenantId: string;
@@ -230,7 +227,9 @@ const taxSettingsFormState = (result: TenantTaxSettingsResult) =>
     ? { initialSettings: result.settings }
     : { loadErrorMessage: result.message };
 
-const SettingsForms = async ({ searchParams }: SettingsPageProps) => {
+const SettingsForms = async ({
+  searchParams,
+}: Pick<SettingsPageProps, "searchParams">) => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
   const canEditPromise = isSignedInTenantAdmin(tenantId);
   const localesPromise = getTenantLocales(tenantId, locale);

@@ -15,7 +15,6 @@ import {
   routeParamString,
 } from "@publira/utils/route-params";
 import { searchParamEnum } from "@publira/utils/search-params";
-import type { SearchParamValue } from "@publira/utils/search-params";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -98,16 +97,8 @@ const EditSeriesFormSkeleton = () => (
   </div>
 );
 
-interface EditSeriesPageProps {
-  params: Promise<{
-    series_id: string;
-    tenant_id: string;
-  }>;
-  searchParams: Promise<{
-    locale?: SearchParamValue;
-    tab?: string;
-  }>;
-}
+type EditSeriesPageProps =
+  PageProps<"/[tenant_id]/[locale]/series/[series_id]">;
 
 const editSeriesParamsSchema = z.object({
   series_id: routeParamString(),

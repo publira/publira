@@ -27,10 +27,8 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t("admin.auth.forgot_password.title") };
 };
 
-interface ForgotPasswordPageProps {
-  params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{ requested?: string }>;
-}
+type ForgotPasswordPageProps =
+  PageProps<"/[tenant_id]/[locale]/forgot-password">;
 
 const ForgotPasswordFallback = () => (
   <AuthScreen.Body>
