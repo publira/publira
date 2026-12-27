@@ -1,7 +1,7 @@
 import { TENANT_URL_SCHEME_ENV } from "@publira/cookie-name/tenant-url-scheme";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getTenantDomainCandidates } from "./request-host";
+import { getTenantHost } from "./request-host";
 import { tenantOrigin } from "./tenant-origin";
 
 afterEach(() => {
@@ -70,7 +70,7 @@ describe("tenantOrigin", () => {
   ])("names the host a request for %j is matched on", (domain) => {
     vi.stubEnv(TENANT_URL_SCHEME_ENV, "");
 
-    const [host] = getTenantDomainCandidates(new Headers({ Host: domain }));
+    const host = getTenantHost(new Headers({ Host: domain }));
 
     expect(tenantOrigin(domain)).toBe(`https://${host}`);
   });

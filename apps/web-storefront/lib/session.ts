@@ -1,5 +1,5 @@
 import { readHostCookie } from "@publira/cookie-name";
-import { getTenantDomainCandidates } from "@publira/utils/request-host";
+import { getTenantHost } from "@publira/utils/request-host";
 import {
   decryptSessionPayload,
   isSessionExpired,
@@ -30,9 +30,7 @@ const resolveTenantByDomain = createTenantResolver(apiClient);
  */
 const resolveHostTenantId = async (): Promise<string> => {
   try {
-    const tenant = await resolveTenantByDomain(
-      getTenantDomainCandidates(await headers())
-    );
+    const tenant = await resolveTenantByDomain(getTenantHost(await headers()));
 
     return tenant === null || tenant === SUSPENDED_TENANT
       ? ""

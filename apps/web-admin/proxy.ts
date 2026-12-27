@@ -7,7 +7,7 @@ import {
 } from "@publira/locale/console-locale";
 import { isHealthProbePath } from "@publira/utils/health";
 import { RETURN_TO_HEADER_NAME } from "@publira/utils/login-path";
-import { getTenantDomainCandidates } from "@publira/utils/request-host";
+import { getTenantHost } from "@publira/utils/request-host";
 import { applyResolvedLocaleCookie } from "@publira/utils/resolved-locale";
 import { applyStrictTransportSecurity } from "@publira/utils/strict-transport-security";
 import {
@@ -120,9 +120,7 @@ const routeRequest = async (request: NextRequest) => {
   let defaultLocale: Locale | null;
 
   try {
-    const routing = await resolveTenantRouting(
-      getTenantDomainCandidates(request.headers)
-    );
+    const routing = await resolveTenantRouting(getTenantHost(request.headers));
 
     if (routing === SUSPENDED_TENANT) {
       return suspendedConsoleResponse(request);

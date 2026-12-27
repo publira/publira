@@ -6,7 +6,7 @@ import {
   getClientRateKey,
 } from "@publira/utils/client-address";
 import { isHealthProbePath } from "@publira/utils/health";
-import { getTenantDomainCandidates } from "@publira/utils/request-host";
+import { getTenantHost } from "@publira/utils/request-host";
 import { applyResolvedLocaleCookie } from "@publira/utils/resolved-locale";
 import { applyStrictTransportSecurity } from "@publira/utils/strict-transport-security";
 import {
@@ -238,9 +238,7 @@ const resolveTenant = async (
   let tenant: ResolvedTenant | typeof SUSPENDED_TENANT | null;
 
   try {
-    tenant = await resolveTenantByDomain(
-      getTenantDomainCandidates(request.headers)
-    );
+    tenant = await resolveTenantByDomain(getTenantHost(request.headers));
   } catch {
     return { response: serviceUnavailableResponse() };
   }

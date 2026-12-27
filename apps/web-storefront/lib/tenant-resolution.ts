@@ -70,8 +70,8 @@ export const tenantSiteCacheTag = (tenantId: string): string =>
   `tenant:${tenantId.trim()}:site`;
 
 /**
- * The tenant each set of Host candidates resolves to, held per instance for
- * the proxy, where no `"use cache"` runs.
+ * The tenant each Host resolves to, held per instance for the proxy, where no
+ * `"use cache"` runs.
  *
  * The locales ride on the answer, so a held tenant is read again once its
  * `tenant:<id>:site` tag — which the admin API revalidates when the languages
@@ -102,12 +102,10 @@ export const createTenantResolver = (
     ttl: options?.ttl ?? 300_000,
   });
 
-  const readTenant = async (
-    domainCandidates: readonly string[]
-  ): Promise<ResolvedTenant | null> => {
+  const readTenant = async (host: string): Promise<ResolvedTenant | null> => {
     try {
       const response = await publicApiClient.domain.getTenantByDomain({
-        domains: [...domainCandidates],
+        domains: [host],
       });
 
       const tenantId = response.tenantId?.trim() || null;
@@ -135,13 +133,13 @@ export const createTenantResolver = (
   };
 
   return async function resolveTenant(
-    domainCandidates: readonly string[]
+    host: string | null
   ): Promise<ResolvedTenant | typeof SUSPENDED_TENANT | null> {
-    if (domainCandidates.length === 0) {
+    if (!host) {
       return null;
     }
 
-    return await cache.get(domainCandidates.join("\0"), {
+    return await cache.get(host, {
       onFailure: (error, held) => {
         if (isTenantSuspendedRpcError(error)) {
           return SUSPENDED_TENANT;
@@ -155,7 +153,7 @@ export const createTenantResolver = (
 
         throw error;
       },
-      read: () => readTenant(domainCandidates),
+      read: () => readTenant(host),
     });
   };
 };

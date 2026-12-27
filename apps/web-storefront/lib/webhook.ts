@@ -4,7 +4,7 @@ import {
   isRpcError,
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
-import { getTenantDomainCandidates } from "@publira/utils/request-host";
+import { getTenantHost } from "@publira/utils/request-host";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -69,9 +69,7 @@ export const resolveWebhookTenantId = async (
   let tenant: ResolvedTenant | typeof SUSPENDED_TENANT | null;
 
   try {
-    tenant = await resolveTenantByDomain(
-      getTenantDomainCandidates(request.headers)
-    );
+    tenant = await resolveTenantByDomain(getTenantHost(request.headers));
   } catch (error) {
     rethrowUnclassifiedRpcError(error);
 
