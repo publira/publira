@@ -61,65 +61,67 @@ export const PagePublishForm = ({
       />
       <input name="version_id" type="hidden" value={version.id} />
       {asksReadersToAgree ? (
-        <ConfirmDialog.Root>
-          <ConfirmDialog.Trigger
-            disabled={disabled}
-            render={
-              <Button
-                className="justify-self-start"
-                type="button"
-                variant="outline"
-              />
-            }
-          >
-            {label}
-          </ConfirmDialog.Trigger>
-          <ConfirmDialog.Content>
-            <ConfirmDialog.Header>
-              <ConfirmDialog.Title>
-                <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-                  <Message
-                    message="admin.pages.workspace.publish_agreement.title"
-                    values={{ version: `v${version.versionNumber}` }}
-                  />
-                </Suspense>
-              </ConfirmDialog.Title>
-              <ConfirmDialog.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                  <Message message="admin.pages.workspace.publish_agreement.description" />
-                </Suspense>
-              </ConfirmDialog.Description>
-            </ConfirmDialog.Header>
-            {/* Three buttons do not fit the dialog's width in a row, so they stack, the choice that asks on top. */}
-            <ConfirmDialog.Footer className="sm:flex-col-reverse">
-              <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ConfirmDialog.Cancel>
-                  <Message message="admin.common.cancel" />
-                </ConfirmDialog.Cancel>
-              </Suspense>
-              <Suspense fallback={<SkeletonButton className="w-36" />}>
-                <ConfirmDialog.Action
-                  form={formId}
-                  name="require_agreement"
-                  value="0"
+        <ActionForm.Fieldset className="contents">
+          <ConfirmDialog.Root>
+            <ConfirmDialog.Trigger
+              disabled={disabled}
+              render={
+                <Button
+                  className="justify-self-start"
+                  type="button"
                   variant="outline"
-                >
-                  <Message message="admin.pages.workspace.publish_agreement.correction" />
-                </ConfirmDialog.Action>
-              </Suspense>
-              <Suspense fallback={<SkeletonButton className="w-48" />}>
-                <ConfirmDialog.Action
-                  form={formId}
-                  name="require_agreement"
-                  value="1"
-                  variant="default"
-                >
-                  <Message message="admin.pages.workspace.publish_agreement.require" />
-                </ConfirmDialog.Action>
-              </Suspense>
-            </ConfirmDialog.Footer>
-          </ConfirmDialog.Content>
-        </ConfirmDialog.Root>
+                />
+              }
+            >
+              {label}
+            </ConfirmDialog.Trigger>
+            <ConfirmDialog.Content>
+              <ConfirmDialog.Header>
+                <ConfirmDialog.Title>
+                  <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+                    <Message
+                      message="admin.pages.workspace.publish_agreement.title"
+                      values={{ version: `v${version.versionNumber}` }}
+                    />
+                  </Suspense>
+                </ConfirmDialog.Title>
+                <ConfirmDialog.Description>
+                  <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                    <Message message="admin.pages.workspace.publish_agreement.description" />
+                  </Suspense>
+                </ConfirmDialog.Description>
+              </ConfirmDialog.Header>
+              {/* Three buttons do not fit the dialog's width in a row, so they stack, the choice that asks on top. */}
+              <ConfirmDialog.Footer className="sm:flex-col-reverse">
+                <Suspense fallback={<SkeletonButton className="w-20" />}>
+                  <ConfirmDialog.Cancel>
+                    <Message message="admin.common.cancel" />
+                  </ConfirmDialog.Cancel>
+                </Suspense>
+                <Suspense fallback={<SkeletonButton className="w-36" />}>
+                  <ConfirmDialog.Action
+                    form={formId}
+                    name="require_agreement"
+                    value="0"
+                    variant="outline"
+                  >
+                    <Message message="admin.pages.workspace.publish_agreement.correction" />
+                  </ConfirmDialog.Action>
+                </Suspense>
+                <Suspense fallback={<SkeletonButton className="w-48" />}>
+                  <ConfirmDialog.Action
+                    form={formId}
+                    name="require_agreement"
+                    value="1"
+                    variant="default"
+                  >
+                    <Message message="admin.pages.workspace.publish_agreement.require" />
+                  </ConfirmDialog.Action>
+                </Suspense>
+              </ConfirmDialog.Footer>
+            </ConfirmDialog.Content>
+          </ConfirmDialog.Root>
+        </ActionForm.Fieldset>
       ) : (
         <ActionForm.Submit
           className="justify-self-start"
