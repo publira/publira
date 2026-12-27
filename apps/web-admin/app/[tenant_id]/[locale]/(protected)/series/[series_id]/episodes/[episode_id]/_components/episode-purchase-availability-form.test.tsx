@@ -16,6 +16,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EpisodePurchaseAvailabilityForm } from "./episode-purchase-availability-form";
 
+const target = {
+  episodeId: "EP001-ID",
+  episodePublicId: "EP001",
+  seriesPublicId: "SERIES001",
+  tenantId: "TENANT001",
+};
+
 const translate = bindMessages(sharedCatalog("en"), "en");
 
 vi.mock("#components/client-message", () => ({
@@ -50,10 +57,7 @@ const renderForm = (
   render(
     <EpisodePurchaseAvailabilityForm
       action={action}
-      episodeId="EP001-ID"
-      episodePublicId="EP001"
-      seriesPublicId="SERIES001"
-      tenantId="TENANT001"
+      target={target}
       {...props}
     />
   );
@@ -122,12 +126,9 @@ describe("EpisodePurchaseAvailabilityForm", () => {
     render(
       <EpisodePurchaseAvailabilityForm
         action={() => save.promise}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
         initialPurchaseAvailability="web"
         seriesPurchaseAvailability="all"
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
       />
     );
     const field = screen.getByRole("combobox", { name: "Sold on" });

@@ -2,6 +2,16 @@ import type { CreatorCreditSource } from "@publira/api-client/admin/types";
 
 import type { EpisodeDeletionReference } from "#lib/episode";
 
+/** The episode a form on its screen changes. */
+export interface EpisodeTarget {
+  /** The internal ID the Action acts on. */
+  episodeId: string;
+  /** The ID in the screen's URL, which the Action redirects back to. */
+  episodePublicId: string;
+  seriesPublicId: string;
+  tenantId: string;
+}
+
 export interface EpisodeCreatorCredit {
   creatorId: string;
   roleId: string;

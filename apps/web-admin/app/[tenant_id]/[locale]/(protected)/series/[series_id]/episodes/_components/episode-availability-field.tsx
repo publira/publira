@@ -2,11 +2,9 @@
 
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
-import { Select } from "@publira/ui-components/select";
-import type { SelectProps } from "@publira/ui-components/select";
 import { useCallback, useState } from "react";
 
-import { ClientMessage, useClientMessages } from "#components/client-message";
+import { ClientMessage } from "#components/client-message";
 import {
   episodeShownOn,
   isEpisodeAvailabilityOverride,
@@ -16,46 +14,7 @@ import type {
   SurfaceAvailabilityValue,
 } from "#lib/surface-availability";
 
-/**
- * The first option names what the series is shown on, and says only that it
- * follows the series when that read failed.
- */
-const EpisodeAvailabilitySelect = ({
-  seriesAvailability,
-  ...props
-}: Omit<SelectProps, "items"> & {
-  seriesAvailability?: SurfaceAvailabilityValue;
-}) => {
-  const t = useClientMessages();
-
-  let followSeries = t("admin.series.episodes.availability.follow_series");
-
-  if (seriesAvailability === "all") {
-    followSeries = t("admin.series.episodes.availability.follow_series_value", {
-      availability: t("admin.series.availability.all"),
-    });
-  } else if (seriesAvailability === "web") {
-    followSeries = t("admin.series.episodes.availability.follow_series_value", {
-      availability: t("admin.series.availability.web"),
-    });
-  } else if (seriesAvailability === "app") {
-    followSeries = t("admin.series.episodes.availability.follow_series_value", {
-      availability: t("admin.series.availability.app"),
-    });
-  }
-
-  return (
-    <Select
-      {...props}
-      items={[
-        { label: followSeries, value: "" },
-        { label: t("admin.series.availability.all"), value: "all" },
-        { label: t("admin.series.availability.web"), value: "web" },
-        { label: t("admin.series.availability.app"), value: "app" },
-      ]}
-    />
-  );
-};
+import { EpisodeSurfaceSelect } from "./episode-surface-select";
 
 /** The empty value is the episode following its series. */
 export const EpisodeAvailabilityField = ({
@@ -88,9 +47,9 @@ export const EpisodeAvailabilityField = ({
         <ClientMessage message="admin.series.episodes.availability.label" />
       </Field.Label>
       <Field.Content>
-        <EpisodeAvailabilitySelect
+        <EpisodeSurfaceSelect
           onValueChange={handleValueChange}
-          seriesAvailability={seriesAvailability}
+          seriesValue={seriesAvailability}
           value={value}
         />
         <input name="availability" type="hidden" value={value} />

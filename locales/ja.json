@@ -2843,13 +2843,15 @@
             "share_invalid": "取り分は0から100までのパーセントで、小数点以下2桁まで入力してください。"
           }
         },
+        "surface_select": {
+          "follow_series": "作品の設定に従う",
+          "follow_series_value": "作品の設定に従う ({$availability})"
+        },
         "availability": {
           "title": "表示先",
           "description": "読者がこのエピソードを見つけられる場所です。作品に従う値は、作品の設定を変えるとそれに合わせて変わります。",
           "error": "表示先を表示できませんでした",
           "label": "表示先",
-          "follow_series": "作品の設定に従う",
-          "follow_series_value": "作品の設定に従う ({$availability})",
           "field_description": "エピソードは作品が表示される場所にだけ表示されます。作品の設定を狭めることはできますが、広げることはできません。",
           "shown_nowhere": "作品がその場所に表示されないため、このエピソードはどこにも表示されません。",
           "update": "表示先を更新",
@@ -2861,8 +2863,6 @@
           "description": "読者がこのエピソードを購入できる場所です。作品に従う値は、作品またはテナントの設定を変えるとそれに合わせて変わります。",
           "error": "このエピソードの販売先を表示できませんでした",
           "label": "販売先",
-          "follow_series": "作品の設定に従う",
-          "follow_series_value": "作品の設定に従う ({$availability})",
           "field_description": "表示先と違い、作品が販売していない場所でもエピソード単位で販売できます。",
           "update": "販売先を更新",
           "updated": "エピソードの販売先を更新しました。",

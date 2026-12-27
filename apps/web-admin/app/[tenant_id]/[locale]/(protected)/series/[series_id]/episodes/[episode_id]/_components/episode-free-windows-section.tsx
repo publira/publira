@@ -14,7 +14,11 @@ import type { EpisodeFreeWindowItem } from "#lib/episode-free-window";
 import { scheduledPeriodStatus } from "#lib/scheduled-period";
 import type { ScheduledPeriodStatus } from "#lib/scheduled-period";
 
-import type { EpisodeEditActionState } from "../episode-edit-types";
+import type {
+  EpisodeEditActionState,
+  EpisodeTarget,
+} from "../episode-edit-types";
+import { EpisodeTargetFields } from "./episode-target-fields";
 import * as ScheduledPeriodDeleteDialog from "./scheduled-period-delete-dialog";
 
 interface EpisodeFreeWindowsSectionProps {
@@ -26,14 +30,11 @@ interface EpisodeFreeWindowsSectionProps {
     prevState: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>;
-  episodeId: string;
-  episodePublicId: string;
   freeWindows: readonly EpisodeFreeWindowItem[];
   locale: Locale;
   /** The moment each window's standing is read against. */
   now: Temporal.Instant;
-  seriesPublicId: string;
-  tenantId: string;
+  target: EpisodeTarget;
   /**
    * The tenant's zone, `null` when it could not be read: the list then shows
    * the stored dates in the display fallback, and the form closes its dates.
@@ -118,13 +119,10 @@ const FreeWindowPeriod = ({
 export const EpisodeFreeWindowsSection = ({
   createAction,
   deleteAction,
-  episodeId,
-  episodePublicId,
   freeWindows,
   locale,
   now,
-  seriesPublicId,
-  tenantId,
+  target,
   timeZone,
 }: EpisodeFreeWindowsSectionProps) => (
   <ConsoleSection.Root>
@@ -179,7 +177,7 @@ export const EpisodeFreeWindowsSection = ({
                 action={deleteAction}
                 fieldName="free_window_id"
                 periodId={window.id}
-                tenantId={tenantId}
+                tenantId={target.tenantId}
               >
                 <Suspense
                   fallback={<SkeletonButton className="w-18" size="sm" />}
@@ -226,10 +224,7 @@ export const EpisodeFreeWindowsSection = ({
     )}
 
     <ActionForm.Root action={createAction} className="grid gap-4">
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="series_public_id" type="hidden" value={seriesPublicId} />
-      <input name="episode_id" type="hidden" value={episodeId} />
-      <input name="episode_public_id" type="hidden" value={episodePublicId} />
+      <EpisodeTargetFields target={target} />
 
       <ActionForm.Fieldset className="grid gap-4 sm:grid-cols-2">
         <Field.Root>

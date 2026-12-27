@@ -6,11 +6,11 @@ import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
-import * as Toast from "@publira/ui-components/toast";
 import { useState } from "react";
 
 import { useClientMessages } from "#components/client-message";
 import { InstantInput } from "#components/instant-input";
+import { SettledToast } from "#components/settled-toast";
 import { maxPriceInputValue, priceInputStep } from "#lib/price";
 import { useTenantId } from "#lib/use-tenant-id";
 
@@ -28,29 +28,6 @@ interface EpisodeCampaignPricesDialogProps {
   timeZone: string | null;
 }
 
-/**
- * Raises the success as a toast, clears the list's checks, and closes the
- * dialog it sits in. The checks were made for the save that just landed, so
- * every bulk action on the list lets go of them once it succeeds.
- */
-const CampaignPricesSettled = ({
-  onSucceeded,
-}: {
-  onSucceeded: () => void;
-}) => {
-  const { add } = Toast.useManager();
-  const { clear } = useEpisodeSelection();
-  ActionForm.useSettled((state) => {
-    if (state?.ok) {
-      add({ title: state.message, type: "success" });
-      clear();
-      onSucceeded();
-    }
-  });
-
-  return null;
-};
-
 const EpisodeCampaignPricesForm = ({
   action,
   currency,
@@ -60,7 +37,7 @@ const EpisodeCampaignPricesForm = ({
 }: EpisodeCampaignPricesDialogProps & { onSucceeded: () => void }) => {
   const t = useClientMessages();
   const tenantId = useTenantId();
-  const { selectedIds } = useEpisodeSelection();
+  const { clear, selectedIds } = useEpisodeSelection();
   const selectedCount = selectedIds.size;
 
   return (
@@ -73,7 +50,14 @@ const EpisodeCampaignPricesForm = ({
         value={JSON.stringify([...selectedIds])}
       />
       <input name="price_currency" type="hidden" value={currency} />
-      <CampaignPricesSettled onSucceeded={onSucceeded} />
+      <SettledToast
+        // The checks were made for the save that just landed, so every bulk
+        // action on the list lets go of them once it succeeds.
+        onSucceeded={() => {
+          clear();
+          onSucceeded();
+        }}
+      />
 
       <p className="text-sm">
         {selectedCount > 0

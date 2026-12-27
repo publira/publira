@@ -19,6 +19,13 @@ import type { EpisodeFreeWindowItem } from "#lib/episode-free-window";
 
 import { EpisodeFreeWindowsSection } from "./episode-free-windows-section";
 
+const target = {
+  episodeId: "018f0e6a-3000-7000-8000-000000000001",
+  episodePublicId: "EPISODE001",
+  seriesPublicId: "SERIES001",
+  tenantId: "TENANT001",
+};
+
 const render = (ui: ReactNode) =>
   renderBase(ui, {
     wrapper: ({ children }) => (
@@ -69,13 +76,10 @@ const renderSection = (freeWindows: readonly EpisodeFreeWindowItem[]) =>
     <EpisodeFreeWindowsSection
       createAction={() => Promise.resolve(null)}
       deleteAction={() => Promise.resolve(null)}
-      episodeId="018f0e6a-3000-7000-8000-000000000001"
-      episodePublicId="EPISODE001"
       freeWindows={freeWindows}
       locale="en"
       now={Temporal.Instant.from("2026-10-11T00:00:00Z")}
-      seriesPublicId="SERIES001"
-      tenantId="TENANT001"
+      target={target}
       timeZone="UTC"
     />
   );

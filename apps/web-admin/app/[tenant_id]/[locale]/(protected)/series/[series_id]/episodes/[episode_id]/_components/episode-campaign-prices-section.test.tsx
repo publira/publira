@@ -13,6 +13,13 @@ import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider"
 
 import { EpisodeCampaignPricesSection } from "./episode-campaign-prices-section";
 
+const target = {
+  episodeId: "018f0e6a-3000-7000-8000-000000000001",
+  episodePublicId: "EPISODE001",
+  seriesPublicId: "SERIES001",
+  tenantId: "TENANT001",
+};
+
 const render = (ui: ReactNode) =>
   renderBase(ui, {
     wrapper: ({ children }) => (
@@ -55,13 +62,10 @@ describe("EpisodeCampaignPricesSection", () => {
         createAction={() => Promise.resolve(null)}
         currency="JPY"
         deleteAction={() => Promise.resolve(null)}
-        episodeId="018f0e6a-3000-7000-8000-000000000001"
         episodePrice={100}
-        episodePublicId="EPISODE001"
         locale="en"
         now={Temporal.Instant.from("2026-10-11T00:00:00Z")}
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
         timeZone="UTC"
       />
     );

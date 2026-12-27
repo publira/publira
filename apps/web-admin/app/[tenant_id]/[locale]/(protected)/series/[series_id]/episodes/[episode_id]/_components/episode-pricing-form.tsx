@@ -15,6 +15,8 @@ import {
 
 import * as EpisodePrice from "../../_components/episode-price-fields";
 import { EpisodeRentalFields } from "../../_components/episode-rental-fields";
+import type { EpisodeTarget } from "../episode-edit-types";
+import { EpisodeTargetFields } from "./episode-target-fields";
 
 interface EpisodePricingFormProps {
   action: (
@@ -23,8 +25,6 @@ interface EpisodePricingFormProps {
   ) => Promise<ActionForm.State>;
   /** ISO 4217 code of the currency the price is entered in, the tenant's. */
   currency: string;
-  episodeId: string;
-  episodePublicId: string;
   /**
    * The price the episode is sold at. Seeded once per mount, like
    * `initialReadingPeriodHours`: the page keys this form by both, so a saved
@@ -49,23 +49,19 @@ interface EpisodePricingFormProps {
    * Absent when they could not be read.
    */
   pageCount?: number;
-  seriesPublicId: string;
-  tenantId: string;
+  target: EpisodeTarget;
 }
 
 export const EpisodePricingForm = ({
   action,
   currency,
-  episodeId,
-  episodePublicId,
   initialPreviewPageCount,
   initialPrice,
   initialReadingPeriodHours,
   initialRentalPeriodHours,
   initialRentalPrice,
   pageCount,
-  seriesPublicId,
-  tenantId,
+  target,
 }: EpisodePricingFormProps) => (
   <ConsoleSection.Root>
     <ConsoleSection.Header>
@@ -83,10 +79,7 @@ export const EpisodePricingForm = ({
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
     <ActionForm.Root action={action} className="grid gap-4">
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="series_public_id" type="hidden" value={seriesPublicId} />
-      <input name="episode_id" type="hidden" value={episodeId} />
-      <input name="episode_public_id" type="hidden" value={episodePublicId} />
+      <EpisodeTargetFields target={target} />
 
       <ActionForm.Fieldset className="grid gap-4">
         <EpisodePrice.Root initialPrice={initialPrice}>

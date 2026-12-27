@@ -30,21 +30,19 @@ afterEach(() => {
   cleanup();
 });
 
+const target = {
+  episodeId: "EP001-ID",
+  episodePublicId: "EP001",
+  seriesPublicId: "SERIES001",
+  tenantId: "TENANT001",
+};
+
 const renderForm = (
   action: (
     state: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>
-) =>
-  render(
-    <EpisodeReviewDecisionForm
-      action={action}
-      episodeId="EP001-ID"
-      episodePublicId="EP001"
-      seriesPublicId="SERIES001"
-      tenantId="TENANT001"
-    />
-  );
+) => render(<EpisodeReviewDecisionForm action={action} target={target} />);
 
 describe("EpisodeReviewDecisionForm", () => {
   it.each([

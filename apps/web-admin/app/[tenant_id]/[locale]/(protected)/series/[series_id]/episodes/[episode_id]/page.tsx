@@ -121,6 +121,7 @@ import {
   updateEpisodeTitleAction,
   uploadEpisodeEyeCatchAspectImageAction,
 } from "./_lib/actions";
+import type { EpisodeTarget } from "./episode-edit-types";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, canWrite] = await Promise.all([getMessages(), canWriteCatalogue()]);
@@ -162,6 +163,17 @@ interface EditEpisodeContext {
   seriesId: string;
   tenantId: string;
 }
+
+/** The episode a form changes, from the URL and the ID the API reads it by. */
+const toEpisodeTarget = (
+  { episodeId, seriesId, tenantId }: EditEpisodeContext,
+  id: string
+): EpisodeTarget => ({
+  episodeId: id,
+  episodePublicId: episodeId,
+  seriesPublicId: seriesId,
+  tenantId,
+});
 
 const resolveEditEpisodeContext = async (
   params: EditEpisodePageProps["params"]
@@ -409,14 +421,11 @@ const EpisodeTitleSection = async ({
         context.episodeId,
         shownLocale ?? ""
       )}
-      episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
       initialTitle={title}
       // A key per translation and title, so a saved change, or another
       // language's tab, remounts the field with what it holds.
       key={`${context.episodeId}:title:${shownLocale ?? ""}:${title}`}
-      seriesPublicId={context.seriesId}
-      tenantId={context.tenantId}
+      target={toEpisodeTarget(context, episodeResult.episode.id)}
       translated={translation !== undefined}
       translationLocale={shownLocale}
     >
@@ -430,10 +439,7 @@ const EpisodeTitleSection = async ({
           {translation && translations.length > 1 ? (
             <EpisodeTranslationDeleteButton
               action={deleteEpisodeTranslationAction}
-              episodeId={episodeResult.episode.id}
-              episodePublicId={context.episodeId}
-              seriesPublicId={context.seriesId}
-              tenantId={context.tenantId}
+              target={toEpisodeTarget(context, episodeResult.episode.id)}
               translationLocale={translation.locale}
             />
           ) : null}
@@ -507,8 +513,6 @@ const EpisodePricingSection = async ({ params }: EditEpisodeSectionProps) => {
     <EpisodePricingForm
       action={updateEpisodePricingAction}
       currency={currency}
-      episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
       initialPreviewPageCount={previewPageCount}
       initialPrice={price}
       initialReadingPeriodHours={readingPeriodHours}
@@ -516,8 +520,7 @@ const EpisodePricingSection = async ({ params }: EditEpisodeSectionProps) => {
       initialRentalPrice={rentalPrice}
       key={`${context.episodeId}:pricing:${currency}:${price}:${readingPeriodHours}:${rentalPrice}:${initialRentalPeriodHours}:${previewPageCount}`}
       pageCount={imagesResult.ok ? imagesResult.images.length : undefined}
-      seriesPublicId={context.seriesId}
-      tenantId={context.tenantId}
+      target={toEpisodeTarget(context, episodeResult.episode.id)}
     />
   );
 };
@@ -638,24 +641,18 @@ const EpisodeScheduleSection = async ({ params }: EditEpisodeSectionProps) => {
   return (
     <EpisodeScheduleForm
       action={updateEpisodeScheduleAction}
-      episodeId={episode.id}
-      episodePublicId={context.episodeId}
       key={`${context.episodeId}:schedule:${episode.scheduledAt}:${timeZone ?? ""}`}
       reviewRequired={reviewRequired}
       scheduledAt={episode.scheduledAt}
-      seriesPublicId={context.seriesId}
-      tenantId={context.tenantId}
+      target={toEpisodeTarget(context, episode.id)}
       timeZone={timeZone}
     >
       {awaitsSubmission ? (
         <TenantEditorOnly>
           <EpisodeReviewSubmitForm
             action={submitEpisodeForReviewAction}
-            episodeId={episode.id}
-            episodePublicId={context.episodeId}
             returned={episode.reviewState === "returned"}
-            seriesPublicId={context.seriesId}
-            tenantId={context.tenantId}
+            target={toEpisodeTarget(context, episode.id)}
           />
         </TenantEditorOnly>
       ) : null}
@@ -721,10 +718,7 @@ const EpisodeReviewSectionData = async ({
         <TenantAdminOnly>
           <EpisodeReviewDecisionForm
             action={decideEpisodeReviewAction}
-            episodeId={episode.id}
-            episodePublicId={context.episodeId}
-            seriesPublicId={context.seriesId}
-            tenantId={context.tenantId}
+            target={toEpisodeTarget(context, episode.id)}
           />
         </TenantAdminOnly>
       ) : null}
@@ -756,15 +750,12 @@ const EpisodeAvailabilitySection = async ({
   return (
     <EpisodeAvailabilityForm
       action={updateEpisodeAvailabilityAction}
-      episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
       initialAvailability={episodeResult.episode.availability}
       key={`${context.episodeId}:${episodeResult.episode.availability}`}
       seriesAvailability={
         seriesResult.ok ? seriesResult.series.availability : undefined
       }
-      seriesPublicId={context.seriesId}
-      tenantId={context.tenantId}
+      target={toEpisodeTarget(context, episodeResult.episode.id)}
     />
   );
 };
@@ -799,11 +790,8 @@ const EpisodePurchaseAvailabilitySection = async ({
   return (
     <EpisodePurchaseAvailabilityForm
       action={updateEpisodePurchaseAvailabilityAction}
-      episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
       initialPurchaseAvailability={episodeResult.purchaseAvailability}
       key={`${context.episodeId}:purchase:${episodeResult.purchaseAvailability}`}
-      seriesPublicId={context.seriesId}
       seriesPurchaseAvailability={
         seriesResult.ok && purchaseSettingsResult.ok
           ? resolvePurchaseAvailability(
@@ -812,7 +800,7 @@ const EpisodePurchaseAvailabilitySection = async ({
             )
           : undefined
       }
-      tenantId={context.tenantId}
+      target={toEpisodeTarget(context, episodeResult.episode.id)}
     />
   );
 };
@@ -861,14 +849,11 @@ const EpisodeFreeWindowsSectionData = async ({
     <EpisodeFreeWindowsSection
       createAction={createEpisodeFreeWindowAction}
       deleteAction={deleteEpisodeFreeWindowAction}
-      episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
       freeWindows={freeWindowsResult.freeWindows}
       key={`${context.episodeId}:free-windows:${timeZone ?? ""}:${freeWindowsResult.freeWindows.map(({ id }) => id).join(",")}`}
       locale={context.locale}
       now={Temporal.Now.instant()}
-      seriesPublicId={context.seriesId}
-      tenantId={context.tenantId}
+      target={toEpisodeTarget(context, episodeResult.episode.id)}
       timeZone={timeZone}
     />
   );
@@ -939,14 +924,11 @@ const EpisodeCampaignPricesSectionData = async ({
       createAction={createEpisodeCampaignPriceAction}
       currency={currency}
       deleteAction={deleteEpisodeCampaignPriceAction}
-      episodeId={episodeResult.episode.id}
       episodePrice={episodeResult.episode.price}
-      episodePublicId={context.episodeId}
       key={`${context.episodeId}:campaign:${currency}:${timeZone ?? ""}:${campaignPricesResult.campaignPrices.map(({ id }) => id).join(",")}`}
       locale={context.locale}
       now={Temporal.Now.instant()}
-      seriesPublicId={context.seriesId}
-      tenantId={context.tenantId}
+      target={toEpisodeTarget(context, episodeResult.episode.id)}
       timeZone={timeZone}
     />
   );
@@ -1000,8 +982,6 @@ const EpisodeCreditsSection = async ({ params }: EditEpisodeSectionProps) => {
       creatorsErrorMessage={
         creatorsResult.ok ? undefined : creatorsResult.message
       }
-      episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
       initialCredits={creditsResult.credits}
       key={`${context.episodeId}:credits:${creditsResult.credits
         .map(
@@ -1009,9 +989,8 @@ const EpisodeCreditsSection = async ({ params }: EditEpisodeSectionProps) => {
             `${creatorId}/${roleId}/${shareBps}/${source}`
         )
         .join(",")}`}
-      seriesPublicId={context.seriesId}
       sharesLocked={sharesLocked}
-      tenantId={tenantId}
+      target={toEpisodeTarget(context, episodeResult.episode.id)}
     />
   );
 };
@@ -1177,14 +1156,11 @@ const EpisodeReadingLayoutSection = async ({
   return (
     <EpisodeReadingLayoutForm
       action={updateEpisodeLayoutAction}
-      episodeId={episodeResult.episode.id}
-      episodePublicId={context.episodeId}
       initialLayout={episodeResult.layout}
       key={`${context.episodeId}:${episodeResult.layout.readingDirection}:${episodeResult.layout.spreadStartIndex ?? ""}`}
       pageCount={imagesResult.ok ? imagesResult.images.length : undefined}
       seriesLayout={seriesResult.ok ? seriesResult.readingLayout : undefined}
-      seriesPublicId={context.seriesId}
-      tenantId={context.tenantId}
+      target={toEpisodeTarget(context, episodeResult.episode.id)}
     />
   );
 };
@@ -1360,13 +1336,10 @@ const EpisodeDeleteSection = async ({ params }: EditEpisodeSectionProps) => {
         <ConsoleSection.Actions>
           <EpisodeDeleteDialog
             action={deleteEpisodeAction}
-            episodeId={episodeResult.episode.id}
-            episodePublicId={context.episodeId}
             // A rename remounts the dialog with the title it now has to match.
             key={`${context.episodeId}:delete:${episodeResult.episode.title}`}
             seriesId={seriesResult.series.id}
-            seriesPublicId={context.seriesId}
-            tenantId={context.tenantId}
+            target={toEpisodeTarget(context, episodeResult.episode.id)}
             title={episodeResult.episode.title}
           />
         </ConsoleSection.Actions>

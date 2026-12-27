@@ -6,15 +6,15 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 
+import type { EpisodeTarget } from "../episode-edit-types";
+import { EpisodeTargetFields } from "./episode-target-fields";
+
 interface EpisodeReviewDecisionFormProps {
   action: (
     prevState: ActionForm.State,
     formData: FormData
   ) => Promise<ActionForm.State>;
-  episodeId: string;
-  episodePublicId: string;
-  seriesPublicId: string;
-  tenantId: string;
+  target: EpisodeTarget;
 }
 
 /**
@@ -23,19 +23,13 @@ interface EpisodeReviewDecisionFormProps {
  */
 export const EpisodeReviewDecisionForm = ({
   action,
-  episodeId,
-  episodePublicId,
-  seriesPublicId,
-  tenantId,
+  target,
 }: EpisodeReviewDecisionFormProps) => (
   <ActionForm.Root
     action={action}
     className="grid gap-4 border-t border-border pt-4"
   >
-    <input name="tenant_id" type="hidden" value={tenantId} />
-    <input name="series_public_id" type="hidden" value={seriesPublicId} />
-    <input name="episode_id" type="hidden" value={episodeId} />
-    <input name="episode_public_id" type="hidden" value={episodePublicId} />
+    <EpisodeTargetFields target={target} />
 
     <ActionForm.Fieldset className="grid gap-4">
       <Field.Root>

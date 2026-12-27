@@ -7,11 +7,11 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { RadioGroup } from "@publira/ui-components/radio-group";
-import * as Toast from "@publira/ui-components/toast";
 import { useState } from "react";
 
 import { useClientMessages } from "#components/client-message";
 import { InstantInput } from "#components/instant-input";
+import { SettledToast } from "#components/settled-toast";
 import { useTenantId } from "#lib/use-tenant-id";
 
 import type { FreeWindowTarget } from "../_lib/free-window-target";
@@ -34,25 +34,6 @@ interface EpisodeFreeWindowsDialogProps {
 const isFreeWindowTarget = (value: unknown): value is FreeWindowTarget =>
   FREE_WINDOW_TARGETS.some((target) => target === value);
 
-/**
- * Raises the success as a toast, clears the list's checks, and closes the
- * dialog it sits in. The checks were made for the save that just landed, so
- * every bulk action on the list lets go of them once it succeeds.
- */
-const FreeWindowsSettled = ({ onSucceeded }: { onSucceeded: () => void }) => {
-  const { add } = Toast.useManager();
-  const { clear } = useEpisodeSelection();
-  ActionForm.useSettled((state) => {
-    if (state?.ok) {
-      add({ title: state.message, type: "success" });
-      clear();
-      onSucceeded();
-    }
-  });
-
-  return null;
-};
-
 const EpisodeFreeWindowsForm = ({
   action,
   onSucceeded,
@@ -61,7 +42,7 @@ const EpisodeFreeWindowsForm = ({
 }: EpisodeFreeWindowsDialogProps & { onSucceeded: () => void }) => {
   const t = useClientMessages();
   const tenantId = useTenantId();
-  const { selectedIds } = useEpisodeSelection();
+  const { clear, selectedIds } = useEpisodeSelection();
   const selectedCount = selectedIds.size;
 
   // The form is remounted each time the dialog opens, so this reads the
@@ -80,7 +61,14 @@ const EpisodeFreeWindowsForm = ({
         type="hidden"
         value={JSON.stringify([...selectedIds])}
       />
-      <FreeWindowsSettled onSucceeded={onSucceeded} />
+      <SettledToast
+        // The checks were made for the save that just landed, so every bulk
+        // action on the list lets go of them once it succeeds.
+        onSucceeded={() => {
+          clear();
+          onSucceeded();
+        }}
+      />
 
       <ActionForm.Fieldset className="grid gap-4">
         <Field.Root>

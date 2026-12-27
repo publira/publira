@@ -20,6 +20,13 @@ import { EpisodeForm } from "../../_components/episode-form";
 import type { EpisodeEditActionState } from "../episode-edit-types";
 import { EpisodeScheduleForm } from "./episode-schedule-form";
 
+const target = {
+  episodeId: "EP001-ID",
+  episodePublicId: "EP001",
+  seriesPublicId: "SERIES001",
+  tenantId: "TENANT001",
+};
+
 const render = (ui: ReactNode) =>
   renderBase(ui, {
     wrapper: ({ children }) => (
@@ -57,12 +64,9 @@ describe("EpisodeScheduleForm", () => {
       render(
         <EpisodeScheduleForm
           action={action}
-          episodeId="EP001-ID"
-          episodePublicId="EP001"
           reviewRequired={reviewRequired}
           scheduledAt="2030-01-01T01:00:00Z"
-          seriesPublicId="SERIES001"
-          tenantId="TENANT001"
+          target={target}
           timeZone="UTC"
         />
       );
@@ -77,11 +81,8 @@ describe("EpisodeScheduleForm", () => {
     render(
       <EpisodeScheduleForm
         action={action}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
         scheduledAt="2030-01-01T01:00:00Z"
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
         timeZone="Asia/Seoul"
       />
     );
@@ -103,11 +104,8 @@ describe("EpisodeScheduleForm", () => {
     render(
       <EpisodeScheduleForm
         action={action}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
         scheduledAt=""
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
         timeZone="Asia/Seoul"
       />
     );
@@ -128,10 +126,7 @@ describe("EpisodeScheduleForm", () => {
     render(
       <EpisodeScheduleForm
         action={action}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
         timeZone="Asia/Seoul"
       />
     );
@@ -160,11 +155,8 @@ describe("EpisodeScheduleForm", () => {
         {createForm}
         <EpisodeScheduleForm
           action={action}
-          episodeId="EP001-ID"
-          episodePublicId="EP001"
           scheduledAt="2030-01-01T01:00:00Z"
-          seriesPublicId="SERIES001"
-          tenantId="TENANT001"
+          target={target}
           timeZone="Asia/Seoul"
         />
       </>
@@ -191,10 +183,7 @@ describe("EpisodeScheduleForm", () => {
     render(
       <EpisodeScheduleForm
         action={pendingAction}
-        episodeId="EP001-ID"
-        episodePublicId="EP001"
-        seriesPublicId="SERIES001"
-        tenantId="TENANT001"
+        target={target}
         timeZone="UTC"
       />
     );

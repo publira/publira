@@ -10,11 +10,17 @@ import * as Toast from "@publira/ui-components/toast";
  * A form beside those on the same screen, or beside saves that redirect to a
  * flash toast, answers this way too, so the screen reports success one way.
  */
-export const SettledToast = () => {
+export const SettledToast = ({
+  onSucceeded,
+}: {
+  /** What else a success does, such as closing the dialog the form sits in. */
+  onSucceeded?: () => void;
+}) => {
   const { add } = Toast.useManager();
   ActionForm.useSettled((state) => {
     if (state?.ok) {
       add({ title: state.message, type: "success" });
+      onSucceeded?.();
     }
   });
 

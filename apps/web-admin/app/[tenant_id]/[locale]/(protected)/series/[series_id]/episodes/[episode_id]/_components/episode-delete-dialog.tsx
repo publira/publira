@@ -6,18 +6,19 @@ import { ClientMessage } from "#components/client-message";
 import * as DeleteDialog from "#components/delete-dialog";
 import type { EpisodeDeletionReference } from "#lib/episode";
 
-import type { EpisodeDeleteActionState } from "../episode-edit-types";
+import type {
+  EpisodeDeleteActionState,
+  EpisodeTarget,
+} from "../episode-edit-types";
+import { EpisodeTargetFields } from "./episode-target-fields";
 
 interface EpisodeDeleteDialogProps {
   action: (
     prevState: EpisodeDeleteActionState,
     formData: FormData
   ) => Promise<EpisodeDeleteActionState>;
-  episodeId: string;
-  episodePublicId: string;
   seriesId: string;
-  seriesPublicId: string;
-  tenantId: string;
+  target: EpisodeTarget;
   /** The episode's saved title, which the typed confirmation has to equal. */
   title: string;
 }
@@ -58,11 +59,8 @@ const ReferenceLink = ({
  */
 export const EpisodeDeleteDialog = ({
   action,
-  episodeId,
-  episodePublicId,
   seriesId,
-  seriesPublicId,
-  tenantId,
+  target,
   title,
 }: EpisodeDeleteDialogProps) => (
   <DeleteDialog.Root isConfirmed={(typed) => typed === title}>
@@ -72,15 +70,8 @@ export const EpisodeDeleteDialog = ({
     <DeleteDialog.Form action={action}>
       {({ state }) => (
         <>
-          <input name="tenant_id" type="hidden" value={tenantId} />
-          <input name="episode_id" type="hidden" value={episodeId} />
-          <input
-            name="episode_public_id"
-            type="hidden"
-            value={episodePublicId}
-          />
+          <EpisodeTargetFields target={target} />
           <input name="series_id" type="hidden" value={seriesId} />
-          <input name="series_public_id" type="hidden" value={seriesPublicId} />
 
           <DeleteDialog.Header>
             <DeleteDialog.Title>
@@ -106,7 +97,7 @@ export const EpisodeDeleteDialog = ({
           <DeleteDialog.Refusal>
             {state?.reference ? (
               <ReferenceLink
-                episodeId={episodeId}
+                episodeId={target.episodeId}
                 reference={state.reference}
                 seriesId={seriesId}
               />

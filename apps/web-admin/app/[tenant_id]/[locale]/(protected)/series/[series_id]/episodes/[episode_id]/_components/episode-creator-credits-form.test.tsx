@@ -67,6 +67,13 @@ vi.mock("@publira/ui-components/combobox", () => ({
   ),
 }));
 
+const target = {
+  episodeId: "EP001-ID",
+  episodePublicId: "EP001",
+  seriesPublicId: "SERIES001",
+  tenantId: "TENANT001",
+};
+
 const guestCredit: EpisodeCreatorCredit = {
   creatorId: "CREATOR001",
   roleId: "ROLE001",
@@ -117,12 +124,9 @@ const creditsForm = (
     action={action}
     creatorRoles={creatorRoles}
     creators={creators}
-    episodeId="EP001-ID"
-    episodePublicId="EP001"
     initialCredits={initialCredits}
-    seriesPublicId="SERIES001"
     sharesLocked={sharesLocked}
-    tenantId="TENANT001"
+    target={target}
     {...lists}
   />
 );

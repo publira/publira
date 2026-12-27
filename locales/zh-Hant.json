@@ -2843,13 +2843,15 @@
             "share_invalid": "請以0到100的百分比輸入每項分潤，最多保留兩位小數。"
           }
         },
+        "surface_select": {
+          "follow_series": "沿用作品設定",
+          "follow_series_value": "沿用作品設定（{$availability}）"
+        },
         "availability": {
           "title": "顯示位置",
           "description": "讀者可以找到該章節的位置。沿用作品設定的值會隨作品設定的變更而變化。",
           "error": "無法顯示該章節的顯示位置",
           "label": "顯示位置",
-          "follow_series": "沿用作品設定",
-          "follow_series_value": "沿用作品設定（{$availability}）",
           "field_description": "章節僅在作品顯示的位置顯示，因此可以縮小作品的設定，但不能擴大。",
           "shown_nowhere": "作品不在該位置顯示，因此該章節不會在任何位置顯示。",
           "update": "更新顯示位置",
@@ -2861,8 +2863,6 @@
           "description": "讀者可以購買該章節的位置。沿用作品設定的值會隨作品或租戶設定的變更而變化。",
           "error": "無法顯示該章節的販售位置",
           "label": "販售位置",
-          "follow_series": "沿用作品設定",
-          "follow_series_value": "沿用作品設定（{$availability}）",
           "field_description": "與顯示位置不同，章節可以在作品未販售的位置單獨販售。",
           "update": "更新販售位置",
           "updated": "章節的販售位置已更新。",
