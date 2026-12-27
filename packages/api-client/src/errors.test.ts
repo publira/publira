@@ -9,12 +9,14 @@ import {
   isAccountSuspendedRpcError,
   isExpectedNullableRpcError,
   isMissingResourceRpcError,
+  isRejectedRequestRpcError,
   isRpcError,
   isLegalPageAgreementRequiredRpcError,
   isSignUpClosedRpcError,
   isTenantSuspendedRpcError,
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
+  rethrowUnclassifiedRpcError,
   rpcErrorCode,
   rpcErrorDisposition,
   RPC_FIELD_VIOLATION_REASON,
@@ -136,7 +138,7 @@ describe("isRpcError", () => {
 });
 
 describe("rpcErrorDisposition", () => {
-  it.each([
+  const dispositions = [
     [Code.NotFound, "not-found"],
     [Code.PermissionDenied, "forbidden"],
     [Code.Unauthenticated, "unauthenticated"],
@@ -147,9 +149,25 @@ describe("rpcErrorDisposition", () => {
     [Code.FailedPrecondition, "precondition"],
     [Code.ResourceExhausted, "rate-limited"],
     [Code.Unavailable, "unavailable"],
+    [Code.Canceled, "unavailable"],
+    [Code.DeadlineExceeded, "unavailable"],
     [Code.Internal, "unexpected"],
-  ])("Code %s is %s", (code, expected) => {
+    [Code.DataLoss, "unexpected"],
+    [Code.Unimplemented, "unexpected"],
+    [Code.Unknown, "unexpected"],
+  ] as const;
+
+  it.each(dispositions)("Code %s is %s", (code, expected) => {
     expect(rpcErrorDisposition(new ConnectError("x", code))).toBe(expected);
+  });
+
+  it("the table above lists every Code", () => {
+    // A numeric enum also holds its names as values.
+    const codes = Object.values(Code).filter((value) =>
+      Number.isInteger(value)
+    );
+
+    expect(new Set(dispositions.map(([code]) => code))).toEqual(new Set(codes));
   });
 
   it("an error that did not come from an RPC is unexpected", () => {
@@ -190,6 +208,41 @@ describe("shared policy", () => {
       isExpectedNullableRpcError(new ConnectError("x", Code.AlreadyExists))
     ).toBe(false);
     expect(isExpectedNullableRpcError(new Error("boom"))).toBe(false);
+  });
+});
+
+describe("isRejectedRequestRpcError", () => {
+  it.each([
+    Code.NotFound,
+    Code.PermissionDenied,
+    Code.Unauthenticated,
+    Code.InvalidArgument,
+    Code.OutOfRange,
+    Code.AlreadyExists,
+    Code.Aborted,
+    Code.FailedPrecondition,
+    Code.ResourceExhausted,
+  ])("Code %s is a rejected request", (code) => {
+    expect(isRejectedRequestRpcError(new ConnectError("x", code))).toBe(true);
+  });
+
+  it.each([
+    Code.Unavailable,
+    Code.Canceled,
+    Code.DeadlineExceeded,
+    Code.Internal,
+    Code.DataLoss,
+    Code.Unimplemented,
+    Code.Unknown,
+  ])("Code %s is not a rejected request", (code) => {
+    expect(isRejectedRequestRpcError(new ConnectError("x", code))).toBe(false);
+  });
+
+  it("an error that did not come from an RPC is not a rejected request", () => {
+    expect(isRejectedRequestRpcError(new TypeError("boom"))).toBe(false);
+    expect(
+      isRejectedRequestRpcError(new Error("[not_found] looks like connect"))
+    ).toBe(false);
   });
 });
 
@@ -458,6 +511,53 @@ describe("rethrowUnauthenticatedRpcError", () => {
     ).not.toThrow();
     expect(() =>
       rethrowUnauthenticatedRpcError(new Error("boom"))
+    ).not.toThrow();
+  });
+});
+
+describe("rethrowUnclassifiedRpcError", () => {
+  it.each([
+    ["Internal", new ConnectError("x", Code.Internal)],
+    ["DataLoss", new ConnectError("x", Code.DataLoss)],
+    ["Unimplemented", new ConnectError("x", Code.Unimplemented)],
+    ["Unknown", new ConnectError("x", Code.Unknown)],
+    ["an error that did not come from an RPC", new TypeError("boom")],
+    [
+      "an error that only imitates the prefix",
+      new Error("[not_found] looks like connect"),
+    ],
+    [
+      "an error re-created at a cache boundary in development",
+      rehydratedConnectError("[not_found] no such series"),
+    ],
+  ])("rethrows %s as it was caught", (_name, cause) => {
+    let thrown: unknown;
+
+    try {
+      rethrowUnclassifiedRpcError(cause);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(cause);
+  });
+
+  it.each([
+    Code.NotFound,
+    Code.PermissionDenied,
+    Code.Unauthenticated,
+    Code.InvalidArgument,
+    Code.OutOfRange,
+    Code.AlreadyExists,
+    Code.Aborted,
+    Code.FailedPrecondition,
+    Code.ResourceExhausted,
+    Code.Unavailable,
+    Code.Canceled,
+    Code.DeadlineExceeded,
+  ])("leaves Code %s to the caller", (code) => {
+    expect(() =>
+      rethrowUnclassifiedRpcError(new ConnectError("x", code))
     ).not.toThrow();
   });
 });
