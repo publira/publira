@@ -49,6 +49,35 @@ An upgrade runs `db migrate` and `db roles` while the processes of the release b
 
 No lint covers this. A drop is right when the release before no longer reads what it removes, which no diff shows, so it is the author's judgement and the reviewer's; the `release` skill checks the up migrations for drops, renames, and columns that hide rows from readers once more before a release is cut.
 
+## Columns that recur across tables
+
+A new table, and a column added to an existing one, spells these the same way every time:
+
+| Concept | Name | Type and constraint |
+| --- | --- | --- |
+| Where staff put a row in a list, for a row with an `id` of its own | `display_order` | `integer NOT NULL`, no default |
+| Where a row comes in its parent's list, for a row with no `id`, such as a link table's | `position` | `integer NOT NULL`, no default, and a `CHECK` that refuses a negative |
+| A currency | `currency`, or a name ending in `_currency` | `character(3)` with `CHECK (currency ~ '^[A-Z]{3}$')` |
+| The outside service a row is held with, such as a payment provider | `provider` | `text` |
+| An id that service issued | `provider_<what it names>_id`, such as `provider_payment_id` | `text`, in a table that also has `provider` |
+| The public ID of a tenant's row | `public_id` | `character varying(12) NOT NULL`, `UNIQUE (tenant_id, public_id)` |
+| The public ID of a row no tenant owns | `public_id` | `character varying(12) NOT NULL`, `UNIQUE (public_id)` |
+
+- **An order has no default.** A default of `0` puts a row whose insert forgot the order at the top of the list, tied with every other such row. A list in `display_order` breaks ties by `id`. A column added to an existing table still takes a default, or allows `NULL`, for as long as the previous release inserts without it.
+- **An id is named for its role, not for the service.** A column named for Stripe has to be renamed before another provider's id can go in it. The exception is a row that holds the ids of several services at once, as `subscription_plans` does in `app_store_product_id` and `google_play_product_id`, where the service is what tells the columns apart. A sale through an app store is recorded under `store` and `store_*_id` instead, as on `purchases`, where no row has both a `provider` and a `store`.
+- **A tenant's `public_id` is unique within the tenant.** The queries that look one up name the tenant already, as [A query on a tenant's table names the tenant](#a-query-on-a-tenants-table-names-the-tenant) requires, and the unique index serves them. A table an `AcrossTenants` query looks up by `public_id` alone, as `GetUserByPublicIDAcrossTenants` does `users`, takes `UNIQUE (public_id)`, or that query can match rows of several tenants. Either constraint has a name ending in `_public_id_key`, which is how `server/internal/publicid` recognizes a collision to retry.
+
+These columns predate the rule and are not a precedent. One of them is brought in line by a migration that has to change it anyway, over two releases as [A migration leaves the previous release working](#a-migration-leaves-the-previous-release-working) describes, and leaves this list with it:
+
+- **Order:** `episodes.order_index`, `volumes.order_index`, `tenant_coin_packs.sort_order`, and `creator_roles.display_priority` for `display_order`; `series_creators.display_order` and `episode_creators.display_order` for `position`. These two, `episode_images`, `genres`, `creator_roles`, and `tenant_coin_packs` default the order to `0`.
+- **Currency:** `text` in `subscription_plans`, `subscription_payments`, and `payment_reconciliation_findings`.
+- **Provider:** `character varying(32)` in `payment_checkouts`, `tenant_payment_providers`, `tenant_inbound_email_config`, `tenant_mail_event_config`, and `platform_mail_event_config`.
+- **Provider ids:** `payment_checkouts.checkout_id` and `payment_id`, `promotion_code_checkout_holds.checkout_id`, and every `stripe_*` column of `subscriptions`, `subscription_payments`, `subscription_checkouts`, and `subscription_plans`, which are renamed when a second web provider sells subscriptions.
+- **Store:** `subscriptions` names the app store in `provider`, beside its `store_*_id` columns.
+- **`public_id`:** unique across tenants in `labels`, `creators`, `series`, `episodes`, `genres`, and `creator_roles`. The wider constraint breaks no query, so it stays.
+
+No check covers this; it is enforced by review.
+
 ## A foreign key a deletion acts on has an index
 
 Deleting a parent row makes PostgreSQL find the rows that reference it, by the foreign key's columns, while the parent row stays locked. A foreign key declared `ON DELETE CASCADE`, `SET NULL`, or `SET DEFAULT` therefore has an index on the referencing table whose leading columns are its referencing columns, with or without `tenant_id` before them: an index that leads with `tenant_id` alone leaves every row of the tenant to scan, and so does one that is partial on anything but the referencing column being set. A nullable reference gets an index partial on `IS NOT NULL`, as `idx_users_tenant_id_icon_image_id` is.
