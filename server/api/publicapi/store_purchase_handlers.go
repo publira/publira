@@ -639,11 +639,6 @@ func createStorePurchase(ctx context.Context, txq *dbmodels.Queries, intent dbmo
 		})
 	}
 	// A tip's intent has no reading period, so its purchase never expires.
-	var expiresAt sql.NullTime
-	if hours := intent.ReadingPeriodHours.Int32; intent.ReadingPeriodHours.Valid && hours > 0 {
-		now := time.Now().UTC()
-		expiresAt = sql.NullTime{Time: now.AddDate(0, 0, int(hours/24)).Add(time.Duration(hours%24) * time.Hour), Valid: true}
-	}
 	return txq.CreateStorePurchase(ctx, dbmodels.CreateStorePurchaseParams{
 		ID:                 purchaseID,
 		TenantID:           intent.TenantID,
@@ -651,7 +646,7 @@ func createStorePurchase(ctx context.Context, txq *dbmodels.Queries, intent dbmo
 		EpisodeID:          intent.EpisodeID.UUID,
 		PriceAtPurchase:    intent.Price,
 		Currency:           intent.Currency,
-		ExpiresAt:          expiresAt,
+		ExpiresAt:          paymentrecord.ReadingPeriodExpiry(intent.ReadingPeriodHours.Int32, time.Now().UTC()),
 		Store:              transaction.store,
 		StoreTransactionID: transaction.transactionID,
 		IsTest:             transaction.isTest,

@@ -511,41 +511,11 @@ func (s *apiServer) PayEpisodeWithCoins(
 		return res, err
 	}
 
-	episode, err := s.queriesFor(ctx).GetPurchasableEpisodeForTenant(ctx, dbmodels.GetPurchasableEpisodeForTenantParams{
-		TenantID: tenant.ID,
-		ID:       episodeID,
-		Surface:  surface,
-		Locale:   readerLocale,
-	})
+	sale, err := s.resolveEpisodeSale(ctx, tenant.ID, user.ID, episodeID, surface, kind, readerLocale)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, connect.NewError(connect.CodeNotFound, "episode not found")
-		}
-		return nil, s.internalDBError(ctx, "failed to get purchasable episode", err, "tenant_id", tenant.ID.String(), "episode_id", episodeID.String())
-	}
-	if episode.Price <= 0 {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "free episodes are not paid for")
-	}
-	price, readingPeriodHours := episode.Price, episode.ReadingPeriodHours.Int32
-	if kind == paymentprovider.KindPurchase && episode.CampaignPrice.Valid {
-		price = episode.CampaignPrice.Int32
-	}
-	if kind == paymentprovider.KindRental {
-		if !episode.RentalPrice.Valid || !episode.RentalPeriodHours.Valid {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "episode is not rented")
-		}
-		price, readingPeriodHours = episode.RentalPrice.Int32, episode.RentalPeriodHours.Int32
-	}
-	soldHere, err := protomapper.PurchasableOn(episode.PurchaseAvailability, surface)
-	if err != nil {
-		return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	if !soldHere {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, "episode is not sold on this surface")
-	}
-	if err := s.refuseCreditedReader(ctx, tenant.ID, user.ID, episode.ID); err != nil {
 		return nil, err
 	}
+	episode := sale.episode
 
 	tx, err := s.beginTenantTx(ctx)
 	if err != nil {
@@ -575,27 +545,15 @@ func (s *apiServer) PayEpisodeWithCoins(
 	if !settings.Enabled || !settings.CoinUnitAmount.Valid {
 		return nil, coinsUnavailableError()
 	}
-	coinPrice := coinPriceOf(price, settings.CoinUnitAmount.Int32)
+	coinPrice := coinPriceOf(sale.price, settings.CoinUnitAmount.Int32)
 	if coinPrice != req.Coins {
 		return nil, rpcerrors.NewErrorInfoErrorWithMetadata(connect.CodeFailedPrecondition, errCoinPriceChanged, rpcerrors.ReasonCoinPriceChanged,
 			map[string]string{rpcerrors.MetadataCoinPrice: strconv.Itoa(int(coinPrice))})
 	}
 
-	held, err := q.GetActiveEpisodePurchaseKinds(ctx, dbmodels.GetActiveEpisodePurchaseKindsParams{
-		TenantID:  tenant.ID,
-		UserID:    user.ID,
-		EpisodeID: episode.ID,
-	})
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to check purchase status", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
+	if err := s.refuseHeldEpisode(ctx, q, tenant.ID, user.ID, episode.ID, kind); err != nil {
+		return nil, err
 	}
-	if held.HoldsPurchase {
-		return nil, connect.NewError(connect.CodeAlreadyExists, "episode is already purchased")
-	}
-	if kind == paymentprovider.KindRental && held.HoldsRental {
-		return nil, connect.NewError(connect.CodeAlreadyExists, "episode is already rented")
-	}
-
 	currency, err := s.tenantCurrency(ctx, q, tenant.ID)
 	if err != nil {
 		return nil, err
@@ -630,7 +588,7 @@ func (s *apiServer) PayEpisodeWithCoins(
 		TenantID:  tenant.ID,
 		UserID:    user.ID,
 		EpisodeID: episode.ID,
-		ExpiresAt: paymentrecord.ReadingPeriodExpiry(readingPeriodHours, time.Now().UTC()),
+		ExpiresAt: paymentrecord.ReadingPeriodExpiry(sale.readingPeriodHours, time.Now().UTC()),
 		Price:     int32(salePrice),
 		SpendID:   spendID,
 		Currency:  currency,

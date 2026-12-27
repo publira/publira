@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -149,13 +148,9 @@ func (s *apiServer) StartSubscriptionCheckout(
 	if err := s.chargeReaderAction(ctx, actionStartSubscriptionCheckout, tenant.ID, user.ID); err != nil {
 		return nil, err
 	}
-	origin, err := s.tenantURLScheme.Site(tenant)
-	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "subscription checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
-	}
+	origin, err := s.checkoutOrigin(ctx, tenant)
 	if err != nil {
-		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
+		return nil, err
 	}
 	subscriptions, credentials, err := s.loadSubscriptionProvider(ctx, tenant.ID, req.Provider)
 	if err != nil {
@@ -215,14 +210,15 @@ func (s *apiServer) StartSubscriptionCheckout(
 		return nil, s.internalDBError(ctx, "failed to read the reader's Stripe customer", err, "tenant_id", tenant.ID.String())
 	}
 
+	client, sold := checkoutClient{origin: origin}, checkoutReturn{kind: returnFromSubscription}
 	request := paymentprovider.SubscriptionCheckoutRequest{
 		TenantID:   tenant.ID,
 		ReaderID:   user.ID,
 		PlanID:     plan.ID,
 		PriceID:    plan.StripePriceID,
 		CustomerID: customerID,
-		SuccessURL: subscriptionReturnURL(origin, "my", "success"),
-		CancelURL:  subscriptionReturnURL(origin, "plans", "cancelled"),
+		SuccessURL: checkoutReturnURL(client, sold, checkoutStatusSuccess),
+		CancelURL:  checkoutReturnURL(client, sold, checkoutStatusCancelled),
 	}
 	request.IdempotencyKey, err = subscriptionCheckoutIdempotencyKey(request, previous.StripeCheckoutSessionID)
 	if err != nil {
@@ -412,15 +408,6 @@ func subscriptionCheckoutIdempotencyKey(req paymentprovider.SubscriptionCheckout
 	}
 	sum := sha256.Sum256(encoded)
 	return fmt.Sprintf("subscription-checkout:%s:%s:%s:%x", req.TenantID, req.ReaderID, req.PlanID, sum[:16]), nil
-}
-
-func subscriptionReturnURL(base *url.URL, page, status string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", page)
-	query := url.Values{}
-	query.Set("subscription", status)
-	result.RawQuery = query.Encode()
-	return result.String()
 }
 
 func (s *apiServer) GetMySubscription(

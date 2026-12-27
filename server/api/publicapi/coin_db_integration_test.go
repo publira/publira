@@ -584,6 +584,44 @@ func TestDBPayEpisodeWithCoinsSpendsOnceUnderConcurrentRequests(t *testing.T) {
 	}
 }
 
+// A client that sends one payment several times at once is answered with the
+// purchase it made every time: whichever attempt pays, the others find that
+// payment rather than being refused as buying an episode they already hold.
+func TestDBPayEpisodeWithCoinsAnswersEveryConcurrentRequestOfOneKey(t *testing.T) {
+	t.Parallel()
+
+	f := newCoinFixture(t)
+	f.grant(t, 100, 30*24*time.Hour)
+
+	const requests = 8
+	type answer struct {
+		purchaseID string
+		err        error
+	}
+	answers := make(chan answer, requests)
+	for range requests {
+		go func() {
+			res, err := f.pay(t, publiratypesv1.PurchaseKind_PURCHASE_KIND_PURCHASE, 30, "one-key")
+			answers <- answer{purchaseID: res.GetPurchase().GetId(), err: err}
+		}()
+	}
+	purchases := map[string]bool{}
+	for range requests {
+		got := <-answers
+		if got.err != nil {
+			t.Errorf("PayEpisodeWithCoins: %v, want the payment the key made", got.err)
+			continue
+		}
+		purchases[got.purchaseID] = true
+	}
+	if len(purchases) != 1 {
+		t.Fatalf("payments answered %d purchases, want 1", len(purchases))
+	}
+	if got := f.balance(t).GetCoins(); got != 70 {
+		t.Fatalf("balance = %d, want 70: spent once", got)
+	}
+}
+
 // Coins were bought with money, so every payment PayEpisodeWithCoins refuses
 // leaves the payer's coins and purchases as they were, whichever check
 // refuses it.

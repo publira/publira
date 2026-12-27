@@ -2,15 +2,8 @@ package publicapi
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"net/http"
-	"net/url"
 	"slices"
-	"strings"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -20,38 +13,18 @@ import (
 	"github.com/publira/publira/server/internal/apitime"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/locale"
-	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/pagination"
 	"github.com/publira/publira/server/internal/paymentprovider"
-	"github.com/publira/publira/server/internal/paymentprovider/stripe"
-	"github.com/publira/publira/server/internal/paymentrecord"
-	"github.com/publira/publira/server/internal/paymentsettings"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
-	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 const (
 	defaultPurchasePageSize = int32(20)
 	maxPurchasePageSize     = int32(100)
-
-	maxPaymentWebhookPayload = 64 << 10
 )
-
-// checkoutSurface resolves the surface a checkout is started from. New
-// callers name it directly; older callers are mapped from the deprecated
-// client field for the duration of the compatibility window.
-func checkoutSurface(surface *publiratypesv1.ClientSurface, client publirav1.StartEpisodeCheckoutRequest_Client) (string, error) {
-	if surface != nil {
-		return callingSurface(*surface)
-	}
-	if client == publirav1.StartEpisodeCheckoutRequest_CLIENT_MOBILE {
-		return callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_APP)
-	}
-	return callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB)
-}
 
 func (s *apiServer) StartEpisodeCheckout(
 	ctx context.Context,
@@ -75,57 +48,38 @@ func (s *apiServer) StartEpisodeCheckout(
 	}
 
 	promotionCode := promotionCodeOf(req.PromotionCode)
-	if err := s.chargeReaderAction(ctx, actionStartPurchaseCheckout, tenant.ID, user.ID); err != nil {
-		return nil, err
-	}
-	if err := s.chargePromotionCodeAttempt(ctx, tenant.ID, user.ID, promotionCode); err != nil {
-		return nil, err
-	}
-	if surface == "app" {
-		if err := s.refuseCheckoutForStoreRoute(ctx, tenant.ID); err != nil {
-			return nil, err
-		}
-	}
-	origin, err := s.tenantURLScheme.Site(tenant)
-	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
-	}
-	if err != nil {
-		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
-	}
-	provider, checkoutCurrency, credentials, err := s.loadCheckoutProvider(ctx, tenant.ID, req.Provider)
-	if err != nil {
-		return nil, err
-	}
-	readerLocale, err := readerLocaleOf(req.Locale, tenant)
+	prepared, err := s.prepareCheckout(ctx, checkoutStart{
+		tenant:        tenant,
+		user:          user,
+		action:        actionStartPurchaseCheckout,
+		surface:       surface,
+		promotionCode: promotionCode,
+		provider:      req.Provider,
+		locale:        req.Locale,
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	// The checkout page names the episode in the reader's language.
-	sale, err := s.resolveEpisodeSale(ctx, tenant.ID, user.ID, episodeID, surface, kind, readerLocale)
+	sale, err := s.resolveEpisodeSale(ctx, tenant.ID, user.ID, episodeID, surface, kind, prepared.readerLocale)
 	if err != nil {
 		return nil, err
 	}
+	if err := s.refuseHeldEpisode(ctx, s.queriesFor(ctx), tenant.ID, user.ID, episodeID, kind); err != nil {
+		return nil, err
+	}
 	episode, price, readingPeriodHours := sale.episode, sale.price, sale.readingPeriodHours
+	promoted := promotionSale{episodeID: episode.ID, kind: kind, price: price}
 	var applied appliedPromotionCode
 	if promotionCode != "" {
-		if applied, err = s.applyPromotionCode(ctx, s.queriesFor(ctx), tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}); err != nil {
+		if applied, err = s.applyPromotionCode(ctx, s.queriesFor(ctx), tenant.ID, user.ID, promotionCode, promoted); err != nil {
 			return nil, err
 		}
 	}
 
-	successURL := purchaseReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "success")
-	cancelURL := purchaseReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "cancelled")
-	if surface == "app" {
-		locale, err := locale.Resolve(tenant.DefaultLocale)
-		if err != nil {
-			return nil, s.internalError(ctx, "tenant default locale is not a supported locale", err, "tenant_id", tenant.ID.String())
-		}
-		successURL = mobilePurchaseReturnURL(origin, locale, episode.PublicID, "success")
-		cancelURL = mobilePurchaseReturnURL(origin, locale, episode.PublicID, "cancelled")
-	}
+	sold := checkoutReturn{kind: returnFromEpisode, seriesPublicID: episode.SeriesPublicID, episodePublicID: episode.PublicID}
+	successURL := checkoutReturnURL(prepared.client, sold, checkoutStatusSuccess)
 	// A code that takes the whole price off leaves nothing for a provider to
 	// charge, so the purchase is recorded here and the reader is sent where a
 	// paid checkout would have returned them.
@@ -135,7 +89,7 @@ func (s *apiServer) StartEpisodeCheckout(
 			kind:               kind,
 			listPrice:          price,
 			readingPeriodHours: readingPeriodHours,
-			currency:           checkoutCurrency,
+			currency:           prepared.currency,
 		}); err != nil {
 			return nil, err
 		}
@@ -144,7 +98,7 @@ func (s *apiServer) StartEpisodeCheckout(
 
 	lineItemName := episode.Title
 	if kind == paymentprovider.KindRental {
-		code, err := locale.Resolve(readerLocale)
+		code, err := locale.Resolve(prepared.readerLocale)
 		if err != nil {
 			return nil, s.internalError(ctx, "reader locale is not a supported locale", err, "tenant_id", tenant.ID.String())
 		}
@@ -153,54 +107,21 @@ func (s *apiServer) StartEpisodeCheckout(
 			return nil, s.internalError(ctx, "failed to name the rental line item", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 		}
 	}
-	checkout := paymentprovider.CheckoutRequest{
+	checkoutURL, err := s.startPromotedCheckout(ctx, prepared, promotionCode, applied, promoted, paymentprovider.CheckoutRequest{
 		Purchase: paymentprovider.Purchase{
 			TenantID:           tenant.ID,
 			ReaderID:           user.ID,
 			EpisodeID:          episode.ID,
 			Kind:               kind,
 			Price:              price,
-			Currency:           checkoutCurrency,
+			Currency:           prepared.currency,
 			ReadingPeriodHours: readingPeriodHours,
 		},
 		LineItemName: lineItemName,
 		SuccessURL:   successURL,
-		CancelURL:    cancelURL,
-	}
-	applied.discount(&checkout)
-	expiredCheckoutID, err := s.queriesFor(ctx).GetExpiredCheckoutID(ctx, dbmodels.GetExpiredCheckoutIDParams{
-		TenantID:  tenant.ID,
-		UserID:    user.ID,
-		EpisodeID: episode.ID,
+		CancelURL:    checkoutReturnURL(prepared.client, sold, checkoutStatusCancelled),
 	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's expired checkout", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	paidCheckoutID, err := s.queriesFor(ctx).GetLastPaidCheckoutID(ctx, dbmodels.GetLastPaidCheckoutIDParams{
-		TenantID:  tenant.ID,
-		UserID:    user.ID,
-		EpisodeID: episode.ID,
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's last paid checkout", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	// The code is held for the sale before the provider is asked, since the
-	// reader can pay as soon as it answers, and let go of again if the
-	// checkout does not start.
-	held := heldPromotionCode{release: func(context.Context) {}}
-	if applied.id != uuid.Nil {
-		if held, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}, checkoutHoldLifetime(provider)); err != nil {
-			return nil, err
-		}
-		if _, identified := provider.(paymentprovider.CheckoutWithIDStarter); identified {
-			checkout.PromotionCodeHoldAttemptID = held.attemptID
-		}
-	}
-	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
-		return checkoutIdempotencyKey(checkout, expiredCheckoutID, paidCheckoutID)
-	}, nil, "failed to start a checkout with the payment provider", "episode_id", episode.ID.String())
 	if err != nil {
-		held.release(ctx)
 		return nil, err
 	}
 	return &publirav1.StartEpisodeCheckoutResponse{CheckoutUrl: checkoutURL}, nil
@@ -216,158 +137,6 @@ func rentalLineItemName(code, episodeTitle string, rentalPeriodHours int32) (str
 		"episode_title": episodeTitle,
 		"hours":         int(rentalPeriodHours),
 	})
-}
-
-// checkoutIdempotencyKey names one reader's checkout of one episode, of one
-// volume, or of one pack, by everything the request sends, so a retried request reuses the provider's
-// checkout. A provider refuses a key it has seen sent with other parameters, or
-// answers with the checkout it made for them, and any of those parameters can
-// change between two attempts of the same reader: an editor can change the
-// episode's price, reading period, or title, and the return URLs differ
-// between the storefront and the app. The key therefore covers the whole
-// request rather than a list of its fields, which a field added later would
-// not be on.
-//
-// A provider also keeps answering a key with its checkout after that checkout
-// has expired, for as long as it remembers the key, which would send a reader
-// who comes back later to a checkout they can no longer pay. The key therefore
-// names expiredCheckoutID too, the reader's last checkout of the episode the
-// provider reported expired, so each expiry moves the next attempt onto a new
-// checkout. Empty is a reader who has let none expire.
-//
-// The same holds for a checkout the reader paid: once the purchase it made
-// stops opening the episode — a rental or a reading period running out — the
-// reader may buy again with the very request they paid with before, and the
-// provider would answer it with the completed checkout. The key therefore
-// names paidCheckoutID as well, the checkout of the reader's latest purchase
-// of the episode, so each payment moves the next attempt onto a new checkout.
-// Empty is a reader who has paid for none.
-//
-// A provider that declares [paymentprovider.Declaration.StoredCheckouts] need
-// report no expiry, so the key of its checkout is the one
-// [apiServer.nextCheckoutKey] arrives at from this one, which takes a checkout
-// past its lifetime for one that expired, and [apiServer.startNextCheckout]
-// moves on from one the provider answers as expired when it is started.
-func checkoutIdempotencyKey(req paymentprovider.CheckoutRequest, expiredCheckoutID, paidCheckoutID string) (string, error) {
-	sum, err := checkoutRequestDigest(req, expiredCheckoutID, paidCheckoutID, nil)
-	if err != nil {
-		return "", err
-	}
-	purchase := req.Purchase
-	if purchase.CoinPackID != uuid.Nil {
-		return fmt.Sprintf("coin-pack-checkout:%s:%s:%s:%x", purchase.TenantID, purchase.ReaderID, purchase.CoinPackID, sum), nil
-	}
-	if purchase.VolumeID != uuid.Nil {
-		return fmt.Sprintf("volume-checkout:%s:%s:%s:%x", purchase.TenantID, purchase.ReaderID, purchase.VolumeID, sum), nil
-	}
-	return fmt.Sprintf("episode-checkout:%s:%s:%s:%x", purchase.TenantID, purchase.ReaderID, purchase.EpisodeID, sum), nil
-}
-
-// checkoutRequestDigest is the part of an idempotency key that names the
-// request, the expired checkout, and the paid one, and terms, which a caller
-// that writes down more about the sale than the request carries passes. A nil
-// terms leaves the encoding as it was before terms existed, so the key of an
-// episode's or a volume's checkout does not change.
-func checkoutRequestDigest(req paymentprovider.CheckoutRequest, expiredCheckoutID, paidCheckoutID string, terms any) ([]byte, error) {
-	req.IdempotencyKey = ""
-	encoded, err := json.Marshal(struct {
-		Request           paymentprovider.CheckoutRequest
-		ExpiredCheckoutID string
-		PaidCheckoutID    string
-		Terms             any `json:",omitempty"`
-	}{req, expiredCheckoutID, paidCheckoutID, terms})
-	if err != nil {
-		return nil, fmt.Errorf("encode checkout request: %w", err)
-	}
-	sum := sha256.Sum256(encoded)
-	return sum[:16], nil
-}
-
-// nextCheckoutKey answers the idempotency key of the reader's next checkout
-// through provider, which key builds from the reader's last checkout that can
-// no longer be paid, starting from expiredCheckoutID, the last one the
-// provider reported expired, or the error the RPC answers, logged with
-// keyvals.
-//
-// A provider that declares [paymentprovider.Declaration.StoredCheckouts] may
-// report no expiry, and answers a checkout id it has seen with the checkout it
-// made for it, expired or not, so the key would keep naming a checkout the
-// reader can no longer pay. Such a checkout is taken for expired once
-// [paymentprovider.Declaration.CheckoutLifetime] has passed since it was
-// first started, the earliest the provider could have made it. A retry may be
-// what made it, so it may still be payable for a while, but bounding it by
-// its last start instead would let a reader who keeps retrying a checkout
-// that ran out be sent back to it every time. The key is then built again
-// from that checkout, and from the next one in turn, until it names one not
-// yet started or still within its lifetime. A provider's report of the expiry
-// leads to the same key, so a report arriving after the reader has moved on
-// sends them nowhere else. Every other provider reports its expiries, and its
-// key is the one key builds first.
-func (s *apiServer) nextCheckoutKey(
-	ctx context.Context,
-	provider paymentprovider.Provider,
-	tenantID uuid.UUID,
-	expiredCheckoutID string,
-	key func(expiredCheckoutID string) (string, error),
-	keyvals ...any,
-) (string, error) {
-	declaration := provider.Declaration()
-	for {
-		idempotencyKey, err := key(expiredCheckoutID)
-		if err != nil {
-			args := append([]any{"tenant_id", tenantID.String()}, keyvals...)
-			return "", s.internalError(ctx, "failed to build the checkout idempotency key", err, args...)
-		}
-		if !declaration.StoredCheckouts {
-			return idempotencyKey, nil
-		}
-		checkoutID := paymentprovider.StoredCheckoutID(idempotencyKey)
-		lapsed, err := s.queriesFor(ctx).IsPaymentCheckoutLapsed(ctx, dbmodels.IsPaymentCheckoutLapsedParams{
-			LifetimeSeconds: declaration.CheckoutLifetime.Seconds(),
-			TenantID:        tenantID,
-			Provider:        declaration.ID,
-			CheckoutID:      checkoutID,
-		})
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && !lapsed) {
-			return idempotencyKey, nil
-		}
-		if err != nil {
-			args := append([]any{"tenant_id", tenantID.String(), "provider", declaration.ID, "checkout_id", checkoutID}, keyvals...)
-			return "", s.internalDBError(ctx, "failed to read whether a checkout has lapsed", err, args...)
-		}
-		expiredCheckoutID = checkoutID
-	}
-}
-
-// refuseCheckoutForStoreRoute answers failed_precondition for a tenant whose
-// app sells through the store: that app may not send a reader to the external
-// checkout, whatever an out-of-date build asks for.
-func (s *apiServer) refuseCheckoutForStoreRoute(ctx context.Context, tenantID uuid.UUID) error {
-	route, err := s.appPurchaseRoute(ctx, tenantID)
-	if err != nil {
-		return err
-	}
-	if route == paymentsettings.RouteStore {
-		return connect.NewError(connect.CodeFailedPrecondition, "the app sells through the store")
-	}
-	return nil
-}
-
-// appPurchaseRoute answers how the tenant's app sells. A tenant that saved no
-// settings sells through the external checkout.
-func (s *apiServer) appPurchaseRoute(ctx context.Context, tenantID uuid.UUID) (string, error) {
-	stored, err := s.queriesFor(ctx).GetTenantAppPurchaseRoute(ctx, tenantID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return paymentsettings.RouteExternalCheckout, nil
-		}
-		return "", s.internalDBError(ctx, "failed to get tenant app purchase route", err, "tenant_id", tenantID.String())
-	}
-	route, err := paymentsettings.ResolveAppPurchaseRoute(stored)
-	if err != nil {
-		return "", s.internalError(ctx, "tenant app purchase route is not a supported value", err, "tenant_id", tenantID.String())
-	}
-	return route, nil
 }
 
 type purchasePageRow struct {
@@ -702,583 +471,4 @@ func (s *apiServer) ListMyPurchases(
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 
 	return res, nil
-}
-
-func purchaseReturnURL(base *url.URL, seriesPublicID, episodePublicID, checkout string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", "series", seriesPublicID, "episodes", episodePublicID)
-	query := result.Query()
-	query.Set("checkout", checkout)
-	result.RawQuery = query.Encode()
-	return result.String()
-}
-
-func mobilePurchaseReturnURL(base *url.URL, locale, episodePublicID, status string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", locale, "checkout", "return")
-	query := result.Query()
-	query.Set("episode", episodePublicID)
-	query.Set("status", status)
-	result.RawQuery = query.Encode()
-	return result.String()
-}
-
-func (s *apiServer) ProcessPaymentWebhook(
-	ctx context.Context,
-	req *publirav1.ProcessPaymentWebhookRequest,
-) (*publirav1.ProcessPaymentWebhookResponse, error) {
-	providerID := strings.TrimSpace(req.Provider)
-	registered, ok := s.paymentProviders.Lookup(providerID)
-	if !ok {
-		return nil, connect.NewError(connect.CodeNotFound, "payment provider not found")
-	}
-	tenant, err := s.tenantByContext(ctx, req.Tenant)
-	if err != nil {
-		return nil, err
-	}
-	// A notification nothing signs is one anybody could have sent, and the
-	// provider reads it back from its API on the tenant's credentials, so
-	// the client that sends it spends an allowance first.
-	unsigned := registered.Declaration().SignatureHeader == ""
-	if unsigned {
-		if err := s.chargeTenantClientAction(ctx, actionPaymentWebhookFromClient, tenant.ID); err != nil {
-			return nil, err
-		}
-	}
-	// A provider the tenant retired still reports on what it already took.
-	provider, credentials, err := s.loadPaymentProvider(ctx, tenant.ID, providerID)
-	if err != nil {
-		return nil, err
-	}
-	if len(req.Payload) == 0 || len(req.Payload) > maxPaymentWebhookPayload {
-		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("invalid payment webhook payload"), rpcerrors.ReasonPaymentWebhookInvalidPayload)
-	}
-	if unsigned {
-		if err := s.holdUnsignedNotification(ctx, tenant.ID, provider, req.Payload); err != nil {
-			return nil, err
-		}
-	}
-	headers := make(http.Header, len(req.Headers))
-	for name, value := range req.Headers {
-		headers.Set(name, value)
-	}
-	event, err := provider.ParseNotification(ctx, req.Payload, headers, credentials)
-	switch {
-	case errors.Is(err, paymentprovider.ErrInvalidSignature):
-		s.logger.WarnContext(ctx, "invalid payment webhook signature", "tenant_id", tenant.ID.String(), "provider", providerID)
-		return nil, rpcerrors.NewErrorInfoError(connect.CodeUnauthenticated, errors.New("invalid payment webhook signature"), rpcerrors.ReasonPaymentWebhookInvalidSignature)
-	case errors.Is(err, paymentprovider.ErrMalformedNotification):
-		s.logger.WarnContext(ctx, "malformed payment webhook", "tenant_id", tenant.ID.String(), "provider", providerID, "error", err)
-		return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("invalid payment webhook"), rpcerrors.ReasonPaymentWebhookMalformedNotification)
-	case err != nil:
-		return nil, s.internalError(ctx, "payment webhook could not be processed", err, "tenant_id", tenant.ID.String(), "provider", providerID)
-	}
-
-	switch event := event.(type) {
-	case paymentprovider.Refunded:
-		if err := s.payments(ctx).RecordRefund(ctx, tenant.ID, provider, credentials, event); err != nil {
-			return nil, err
-		}
-	case paymentprovider.RefundFailed:
-		if err := s.payments(ctx).RecordFailedRefund(ctx, tenant.ID, provider.Declaration().ID, event); err != nil {
-			return nil, err
-		}
-	case paymentprovider.Disputed:
-		if err := s.recordDispute(ctx, s.queriesFor(ctx), tenant.ID, provider.Declaration().ID, event); err != nil {
-			return nil, err
-		}
-	case paymentprovider.DisputeLost:
-		if err := s.recordLostDispute(ctx, s.queriesFor(ctx), tenant.ID, provider.Declaration().ID, event); err != nil {
-			return nil, err
-		}
-	case paymentprovider.CheckoutExpired:
-		if err := s.payments(ctx).RecordCheckoutExpiry(ctx, tenant.ID, provider, event); err != nil {
-			return nil, err
-		}
-	case paymentprovider.CheckoutPaymentPending:
-		if event.Purchase.TenantID != tenant.ID {
-			return nil, rpcerrors.NewErrorInfoError(connect.CodeInvalidArgument, errors.New("checkout tenant does not match webhook path"), rpcerrors.ReasonPaymentWebhookCheckoutTenantMismatch)
-		}
-		if err := s.bindPromotionCodeCheckout(ctx, event.CheckoutID, event.Purchase, uuid.Nil); err != nil {
-			return nil, s.internalDBError(ctx, "failed to hold a promotion code for a pending payment", err, "event_id", event.ID, "checkout_id", event.CheckoutID)
-		}
-	case paymentprovider.PurchaseCompleted:
-		if err := s.payments(ctx).RecordCompletedCheckout(ctx, tenant.ID, provider, credentials, event); err != nil {
-			return nil, err
-		}
-	case paymentprovider.CheckoutAuthorized:
-		if err := s.recordAuthorizedCheckout(ctx, tenant.ID, provider, credentials, event); err != nil {
-			return nil, err
-		}
-	case paymentprovider.SubscriptionChanged:
-		subscriptions, err := s.subscriptionReporter(ctx, tenant.ID, provider, event)
-		if err != nil {
-			return nil, err
-		}
-		if err := s.recordSubscription(ctx, tenant.ID, subscriptions, credentials, event, nil); err != nil {
-			return nil, err
-		}
-	case paymentprovider.SubscriptionPaid:
-		subscriptions, err := s.subscriptionReporter(ctx, tenant.ID, provider, event)
-		if err != nil {
-			return nil, err
-		}
-		if err := s.recordSubscriptionPayment(ctx, tenant.ID, subscriptions, credentials, event); err != nil {
-			return nil, err
-		}
-	case paymentprovider.SubscriptionPaymentFailed:
-		subscriptions, err := s.subscriptionReporter(ctx, tenant.ID, provider, event)
-		if err != nil {
-			return nil, err
-		}
-		if err := s.recordSubscriptionPaymentFailure(ctx, tenant.ID, subscriptions, credentials, event); err != nil {
-			return nil, err
-		}
-	}
-	return &publirav1.ProcessPaymentWebhookResponse{}, nil
-}
-
-// holdUnsignedNotification answers the error the webhook answers for a
-// notification of a provider that signs none, before the provider reads
-// anything of it from its API, when it names nothing of the tenant's through
-// the provider: neither a checkout the tenant started, nor a payment a
-// purchase recorded or a checkout kept as its completion, nor, while some
-// checkout of the tenant's can still be paid and keeps no payment, any
-// payment at all. Such a notification is answered as one whose signature does
-// not verify, as the provider answers a payment its API does not hold under
-// the tenant's credentials, so the answer says nothing of which of the
-// tenant's checkouts exist. A notification the provider reads nothing for,
-// one it ignores or cannot read, is left to it.
-func (s *apiServer) holdUnsignedNotification(ctx context.Context, tenantID uuid.UUID, provider paymentprovider.Provider, payload []byte) error {
-	// NewRegistry admits no provider that signs nothing and is not one.
-	subject, reads := provider.(paymentprovider.UnsignedNotifier).NotificationSubject(payload)
-	if !reads {
-		return nil
-	}
-	declaration := provider.Declaration()
-	queries := s.queriesFor(ctx)
-	keyvals := []any{"tenant_id", tenantID.String(), "provider", declaration.ID, "checkout_id", subject.CheckoutID, "payment_id", subject.PaymentID}
-	var (
-		known bool
-		err   error
-	)
-	switch {
-	case subject.CheckoutID != "":
-		known, err = queries.PaymentCheckoutStarted(ctx, dbmodels.PaymentCheckoutStartedParams{
-			TenantID:   tenantID,
-			Provider:   declaration.ID,
-			CheckoutID: subject.CheckoutID,
-		})
-	case subject.PaymentID != "":
-		known, err = queries.ProviderPaymentMayBeTenants(ctx, dbmodels.ProviderPaymentMayBeTenantsParams{
-			TenantID:        tenantID,
-			Provider:        declaration.ID,
-			PaymentID:       subject.PaymentID,
-			LifetimeSeconds: declaration.CheckoutLifetime.Seconds(),
-		})
-	}
-	if err != nil {
-		return s.internalDBError(ctx, "failed to read the checkout an unsigned payment notification names", err, keyvals...)
-	}
-	if !known {
-		s.logger.WarnContext(ctx, "an unsigned payment notification names nothing the tenant knows", keyvals...)
-		return connect.NewError(connect.CodeUnauthenticated, "invalid payment webhook signature")
-	}
-	return nil
-}
-
-func (s *apiServer) recordDispute(
-	ctx context.Context,
-	queries Querier,
-	tenantID uuid.UUID,
-	providerID string,
-	event paymentprovider.Disputed,
-) error {
-	purchase, err := queries.RecordDisputeOnPurchase(ctx, dbmodels.RecordDisputeOnPurchaseParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: event.PaymentID,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		// Under the lock recordSubscriptionPayment takes, as a refund that
-		// matches no purchase is. An open dispute of a subscription payment
-		// changes the payment not at all: the subscription follows Stripe.
-		return s.payments(ctx).WithPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries dbmodels.Querier) error {
-			paymentID, err := queries.GetSubscriptionPaymentIDByPaymentIntent(ctx, dbmodels.GetSubscriptionPaymentIDByPaymentIntentParams{
-				TenantID:              tenantID,
-				Provider:              providerID,
-				StripePaymentIntentID: event.PaymentID,
-			})
-			if err == nil {
-				lost, err := s.applyHeldDisputeToSubscriptionPayment(ctx, queries, tenantID, providerID, event.PaymentID)
-				if err != nil {
-					return s.internalDBError(ctx, "failed to apply a held dispute to a subscription payment", err, "event_id", event.ID, "payment_id", event.PaymentID)
-				}
-				if !lost {
-					s.logger.InfoContext(ctx, "an open dispute of a subscription payment changes nothing",
-						"tenant_id", tenantID.String(),
-						"event_id", event.ID,
-						"subscription_payment_id", paymentID,
-						"payment_id", event.PaymentID,
-					)
-				}
-				return nil
-			}
-			if !errors.Is(err, sql.ErrNoRows) {
-				return s.internalDBError(ctx, "failed to match a dispute to a subscription payment", err, "event_id", event.ID, "payment_id", event.PaymentID)
-			}
-			// Held for the same reason a refund is: the notification that
-			// records the purchase or the subscription payment may still be on
-			// its way.
-			if err := queries.HoldUnappliedDispute(ctx, dbmodels.HoldUnappliedDisputeParams{
-				TenantID:          tenantID,
-				Provider:          providerID,
-				ProviderPaymentID: event.PaymentID,
-			}); err != nil {
-				return s.internalDBError(ctx, "failed to hold an unmatched dispute", err, "event_id", event.ID, "payment_id", event.PaymentID)
-			}
-			s.logger.WarnContext(ctx, "dispute matches no payment yet and is held",
-				"tenant_id", tenantID.String(),
-				"event_id", event.ID,
-				"payment_id", event.PaymentID,
-			)
-			return nil
-		})
-	}
-	if err != nil {
-		return s.internalDBError(ctx, "failed to record dispute", err, "event_id", event.ID, "payment_id", event.PaymentID)
-	}
-	s.logger.InfoContext(ctx, "revoked a disputed purchase",
-		"tenant_id", tenantID.String(),
-		"event_id", event.ID,
-		"purchase_id", purchase.ID,
-		"revocation_reason", purchase.RevocationReason.String,
-	)
-	// A dispute closes a pack's coins at once, as it closes an episode: the
-	// reader's bank holds the money, whatever the dispute later decides.
-	return s.payments(ctx).RevokeCoinPackGrant(ctx, purchase)
-}
-
-// recordLostDispute writes down that the reader's bank returned the money of a
-// disputed payment to them, which takes the purchase off royalty statements.
-func (s *apiServer) recordLostDispute(
-	ctx context.Context,
-	queries Querier,
-	tenantID uuid.UUID,
-	providerID string,
-	event paymentprovider.DisputeLost,
-) error {
-	purchase, err := queries.RecordLostDisputeOnPurchase(ctx, dbmodels.RecordLostDisputeOnPurchaseParams{
-		TenantID:          tenantID,
-		Provider:          providerID,
-		ProviderPaymentID: event.PaymentID,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		// Under the lock recordSubscriptionPayment takes, as an open dispute
-		// that matches no purchase is.
-		return s.payments(ctx).WithPaymentLock(ctx, tenantID, providerID, event.PaymentID, func(queries dbmodels.Querier) error {
-			payment, err := queries.RecordLostDisputeOnSubscriptionPayment(ctx, dbmodels.RecordLostDisputeOnSubscriptionPaymentParams{
-				TenantID:              tenantID,
-				Provider:              providerID,
-				StripePaymentIntentID: event.PaymentID,
-			})
-			if err == nil {
-				if err := queries.ReleaseUnappliedDispute(ctx, dbmodels.ReleaseUnappliedDisputeParams{
-					TenantID:          tenantID,
-					Provider:          providerID,
-					ProviderPaymentID: event.PaymentID,
-				}); err != nil {
-					return s.internalDBError(ctx, "failed to release a held dispute of a subscription payment", err, "event_id", event.ID, "payment_id", event.PaymentID)
-				}
-				s.logger.InfoContext(ctx, "recorded a lost dispute on a subscription payment",
-					"tenant_id", tenantID.String(),
-					"event_id", event.ID,
-					"subscription_payment_id", payment.ID,
-					"payment_id", event.PaymentID,
-				)
-				return nil
-			}
-			if !errors.Is(err, sql.ErrNoRows) {
-				return s.internalDBError(ctx, "failed to record a lost dispute on a subscription payment", err, "event_id", event.ID, "payment_id", event.PaymentID)
-			}
-			// Held as an open dispute is, and for the same reason.
-			if err := queries.HoldUnappliedDispute(ctx, dbmodels.HoldUnappliedDisputeParams{
-				TenantID:          tenantID,
-				Provider:          providerID,
-				ProviderPaymentID: event.PaymentID,
-				Lost:              true,
-			}); err != nil {
-				return s.internalDBError(ctx, "failed to hold an unmatched lost dispute", err, "event_id", event.ID, "payment_id", event.PaymentID)
-			}
-			s.logger.WarnContext(ctx, "lost dispute matches no payment yet and is held",
-				"tenant_id", tenantID.String(),
-				"event_id", event.ID,
-				"payment_id", event.PaymentID,
-			)
-			return nil
-		})
-	}
-	if err != nil {
-		return s.internalDBError(ctx, "failed to record a lost dispute", err, "event_id", event.ID, "payment_id", event.PaymentID)
-	}
-	s.logger.InfoContext(ctx, "recorded a lost dispute on a purchase",
-		"tenant_id", tenantID.String(),
-		"event_id", event.ID,
-		"purchase_id", purchase.ID,
-		"revocation_reason", purchase.RevocationReason.String,
-	)
-	return s.payments(ctx).RevokeCoinPackGrant(ctx, purchase)
-}
-
-func paymentsNotConfiguredError() error {
-	return connect.NewError(connect.CodeFailedPrecondition, "payments are not configured")
-}
-
-func (s *apiServer) paymentStore(ctx context.Context) *paymentsettings.Store {
-	return paymentsettings.New(s.queriesFor(ctx), s.encryptor, s.paymentProviders, nil, s.logger)
-}
-
-// payments answers the recorder of what a payment provider reports, on the
-// request's tenant-scoped connection.
-func (s *apiServer) payments(ctx context.Context) *paymentrecord.Recorder {
-	return paymentrecord.New(s.queriesFor(ctx), s.beginTenantTx, s.logger)
-}
-
-// tenantCurrency answers the currency the tenant sells in, read through
-// queries so that a caller inside a transaction reads it there.
-func (s *apiServer) tenantCurrency(ctx context.Context, queries Querier, tenantID uuid.UUID) (string, error) {
-	currency, err := paymentsettings.TenantCurrency(ctx, queries, tenantID)
-	if err != nil {
-		return "", s.internalDBError(ctx, "failed to read the tenant currency", err, "tenant_id", tenantID.String())
-	}
-	return currency, nil
-}
-
-// loadCheckoutProvider answers the provider a checkout is sent to, with its
-// credentials and the tenant currency it charges in: the one requested names,
-// or, when the request names none, the one provider the tenant sells through.
-// A provider the tenant does not sell through, and an empty request while it
-// sells through more than one, are invalid_argument; a tenant that sells
-// through none, or a provider whose credentials do not open, is
-// failed_precondition.
-func (s *apiServer) loadCheckoutProvider(ctx context.Context, tenantID uuid.UUID, requested string) (paymentprovider.Provider, string, paymentprovider.Credentials, error) {
-	store := s.paymentStore(ctx)
-	held, err := store.Held(ctx, tenantID)
-	if err != nil {
-		return nil, "", nil, s.internalDBError(ctx, "failed to list the tenant payment providers", err, "tenant_id", tenantID.String())
-	}
-	var selling, named []string
-	for _, config := range held {
-		if _, ok := s.paymentProviders.Lookup(config.Provider); !ok || config.Retired {
-			continue
-		}
-		named = append(named, config.Provider)
-		if config.Sells() {
-			selling = append(selling, config.Provider)
-		}
-	}
-	chosen := strings.TrimSpace(requested)
-	switch {
-	case chosen == "" && len(selling) == 1:
-		chosen = selling[0]
-	case chosen == "" && len(selling) == 0:
-		s.logger.WarnContext(ctx, "tenant payment settings are unavailable", "tenant_id", tenantID.String())
-		return nil, "", nil, paymentsNotConfiguredError()
-	case chosen == "":
-		return nil, "", nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the tenant takes payments through more than one provider, so a checkout names one"), "provider")
-	case !slices.Contains(named, chosen):
-		return nil, "", nil, rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("the tenant takes no payments through the provider"), "provider")
-	case !slices.Contains(selling, chosen):
-		s.logger.WarnContext(ctx, "tenant payment settings are unavailable", "tenant_id", tenantID.String(), "provider", chosen)
-		return nil, "", nil, paymentsNotConfiguredError()
-	}
-	provider, credentials, err := s.loadPaymentProvider(ctx, tenantID, chosen)
-	if err != nil {
-		return nil, "", nil, err
-	}
-	currency, err := store.Currency(ctx, tenantID)
-	if err != nil {
-		return nil, "", nil, s.internalDBError(ctx, "failed to read the tenant currency", err, "tenant_id", tenantID.String())
-	}
-	return provider, currency, credentials, nil
-}
-
-// loadPaymentProvider answers the provider the tenant holds under providerID,
-// retired or not, with its credentials, or failed_precondition when the
-// tenant does not hold it or it cannot take payments.
-func (s *apiServer) loadPaymentProvider(ctx context.Context, tenantID uuid.UUID, providerID string) (paymentprovider.Provider, paymentprovider.Credentials, error) {
-	config, credentials, err := s.paymentStore(ctx).LoadProvider(ctx, tenantID, providerID)
-	if err != nil {
-		if paymentsettings.IsUnavailable(err) {
-			s.logger.WarnContext(ctx, "tenant payment settings are unavailable",
-				"tenant_id", tenantID.String(),
-				"provider", providerID,
-				"error", err,
-			)
-			return nil, nil, paymentsNotConfiguredError()
-		}
-		return nil, nil, s.internalDBError(ctx, "failed to load tenant payment settings", err, "tenant_id", tenantID.String())
-	}
-	provider, ok := s.paymentProviders.Lookup(config.Provider)
-	if !ok {
-		return nil, nil, paymentsNotConfiguredError()
-	}
-	return provider, credentials, nil
-}
-
-// errStartedCheckoutExpired is what [apiServer.startCheckout] answers for a
-// checkout the provider answered [paymentprovider.ErrCheckoutExpired] for,
-// once the expiry is recorded, so that [apiServer.startNextCheckout] starts
-// the next one.
-var errStartedCheckoutExpired = errors.New("the payment provider answered the checkout as expired")
-
-// startNextCheckout starts the reader's next checkout through provider and
-// answers the URL the reader pays at, or the error the RPC answers, logging a
-// failure of the provider's as message with keyvals. The checkout is started
-// under the idempotency key [apiServer.nextCheckoutKey] arrives at from
-// expiredCheckoutID with key, after prepare, when it is not nil, has written
-// down under that key what checkout sells beyond what it carries, as a
-// checkout of the rest of a series writes down its bundle.
-//
-// A provider that declares [paymentprovider.Declaration.StoredCheckouts] may
-// set how long its checkouts can be paid on a clock of its own, shorter than
-// [paymentprovider.Declaration.CheckoutLifetime], and notify no expiry, so the
-// key may name a checkout that ran out. The provider answers that one with
-// [paymentprovider.ErrCheckoutExpired], which [apiServer.startCheckout]
-// records as the provider's [paymentprovider.CheckoutExpired] would be
-// recorded, and the checkout is started once more under the key that moves
-// on from it, the one the reader's next attempt would arrive at, so the reader
-// is sent to a checkout they can pay rather than answered an error. It is
-// started once more and no further: a checkout the provider is handed for the
-// first time cannot have run out, so a provider that answers the next one as
-// expired as well is answering one started before too, and the RPC answers
-// unavailable rather than walk on through however many there are. That
-// expiry is recorded as well, so the reader's next attempt moves on from it.
-func (s *apiServer) startNextCheckout(
-	ctx context.Context,
-	provider paymentprovider.Provider,
-	credentials paymentprovider.Credentials,
-	checkout paymentprovider.CheckoutRequest,
-	expiredCheckoutID string,
-	key func(expiredCheckoutID string) (string, error),
-	prepare func(*paymentprovider.CheckoutRequest) error,
-	message string,
-	keyvals ...any,
-) (string, error) {
-	for restarted := false; ; restarted = true {
-		idempotencyKey, err := s.nextCheckoutKey(ctx, provider, checkout.Purchase.TenantID, expiredCheckoutID, key, keyvals...)
-		if err != nil {
-			return "", err
-		}
-		checkout.IdempotencyKey = idempotencyKey
-		if prepare != nil {
-			if err := prepare(&checkout); err != nil {
-				return "", err
-			}
-		}
-		checkoutURL, err := s.startCheckout(ctx, provider, credentials, checkout, message, keyvals...)
-		if !errors.Is(err, errStartedCheckoutExpired) {
-			return checkoutURL, err
-		}
-		if restarted {
-			args := append([]any{"error", err, "tenant_id", checkout.Purchase.TenantID.String(), "provider", provider.Declaration().ID}, keyvals...)
-			s.logger.ErrorContext(ctx, message, args...)
-			return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")
-		}
-		expiredCheckoutID = paymentprovider.StoredCheckoutID(idempotencyKey)
-	}
-}
-
-// startCheckout starts checkout through provider and answers the URL the
-// reader pays at, or the error the RPC answers, logging a failure of the
-// provider's as message with keyvals. A provider that declares
-// [paymentprovider.Declaration.StoredCheckouts] cannot carry the purchase to
-// its notification, so the purchase is written down first, under the id the
-// checkout is started with, for the notification to find it by: before the
-// provider is asked, since the reader can pay as soon as it answers. A
-// [paymentprovider.CheckoutFollower] may notify the payment only once, so the
-// worker is set to read it back as well, at the same point and for the same
-// reason. What the checkout shows the reader and where it returns them is
-// written down beside the purchase, for the storefront page that runs the
-// script of a [paymentprovider.BrowserCheckout], which the checkout is
-// started on and which reads it back. A checkout such a provider answers as
-// expired is recorded as its [paymentprovider.CheckoutExpired] would be, and
-// answered as errStartedCheckoutExpired, which [apiServer.startNextCheckout]
-// moves on from.
-func (s *apiServer) startCheckout(
-	ctx context.Context,
-	provider paymentprovider.Provider,
-	credentials paymentprovider.Credentials,
-	checkout paymentprovider.CheckoutRequest,
-	message string,
-	keyvals ...any,
-) (string, error) {
-	tenantID, providerID := checkout.Purchase.TenantID, provider.Declaration().ID
-	if provider.Declaration().StoredCheckouts {
-		checkout.CheckoutID = paymentprovider.StoredCheckoutID(checkout.IdempotencyKey)
-		if _, browser := provider.(paymentprovider.BrowserCheckout); browser {
-			pageURL, err := browserCheckoutPageURL(checkout.SuccessURL, providerID, checkout.CheckoutID)
-			if err != nil {
-				return "", s.internalError(ctx, "failed to name the page of a checkout", err, "tenant_id", tenantID.String(), "provider", providerID)
-			}
-			checkout.PageURL = pageURL
-		}
-		purchase, err := json.Marshal(checkout.Purchase)
-		if err != nil {
-			return "", s.internalError(ctx, "failed to encode the purchase of a checkout", err, "tenant_id", tenantID.String(), "provider", providerID)
-		}
-		request, err := json.Marshal(storedCheckoutRequest{
-			LineItemName: checkout.LineItemName,
-			LineItems:    checkout.LineItems,
-			Discount:     checkout.Discount,
-			SuccessURL:   checkout.SuccessURL,
-			CancelURL:    checkout.CancelURL,
-		})
-		if err != nil {
-			return "", s.internalError(ctx, "failed to encode the request of a checkout", err, "tenant_id", tenantID.String(), "provider", providerID)
-		}
-		requestJSON := json.RawMessage(request)
-		if err := s.queriesFor(ctx).RecordPaymentCheckout(ctx, dbmodels.RecordPaymentCheckoutParams{
-			TenantID:   tenantID,
-			Provider:   providerID,
-			CheckoutID: checkout.CheckoutID,
-			Purchase:   purchase,
-			Request:    &requestJSON,
-		}); err != nil {
-			return "", s.internalDBError(ctx, "failed to record the purchase of a checkout", err, "tenant_id", tenantID.String(), "provider", providerID)
-		}
-		if _, follows := provider.(paymentprovider.CheckoutFollower); follows {
-			if err := outbox.QueuePaymentCheckoutFollow(ctx, s.queriesFor(ctx), tenantID, providerID, checkout.CheckoutID); err != nil {
-				return "", s.internalDBError(ctx, "failed to queue the reading back of a checkout", err, "tenant_id", tenantID.String(), "provider", providerID)
-			}
-		}
-	}
-	var checkoutURL string
-	var err error
-	if starter, identified := provider.(paymentprovider.CheckoutWithIDStarter); providerID == stripe.ID && identified && checkout.PromotionCodeHoldAttemptID != uuid.Nil {
-		var checkoutID string
-		checkoutURL, checkoutID, err = starter.StartCheckoutWithID(ctx, credentials, checkout)
-		if err == nil && checkoutID == "" {
-			err = errors.New("payment provider returned a checkout without an ID")
-		}
-		if err == nil {
-			if err := s.bindPromotionCodeCheckout(ctx, checkoutID, checkout.Purchase, checkout.PromotionCodeHoldAttemptID); err != nil {
-				return "", s.internalDBError(ctx, "failed to bind a promotion code to its checkout", err, "tenant_id", tenantID.String(), "provider", providerID)
-			}
-		}
-	} else {
-		checkoutURL, err = provider.StartCheckout(ctx, credentials, checkout)
-	}
-	if provider.Declaration().StoredCheckouts && errors.Is(err, paymentprovider.ErrCheckoutExpired) {
-		if err := s.payments(ctx).RecordExpiredCheckout(ctx, tenantID, providerID, paymentprovider.CheckoutExpired{CheckoutID: checkout.CheckoutID, Purchase: checkout.Purchase}); err != nil {
-			return "", s.internalDBError(ctx, "failed to record an expired checkout", err, "tenant_id", tenantID.String(), "provider", providerID, "checkout_id", checkout.CheckoutID)
-		}
-		return "", errStartedCheckoutExpired
-	}
-	if err != nil {
-		args := append([]any{"error", err, "tenant_id", tenantID.String(), "provider", providerID}, keyvals...)
-		s.logger.ErrorContext(ctx, message, args...)
-		return "", connect.NewError(connect.CodeUnavailable, "failed to start checkout")
-	}
-	return checkoutURL, nil
 }

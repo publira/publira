@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"net/url"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -16,7 +15,6 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
-	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 // maxSeriesRemainderEpisodes is the most episodes one checkout of the rest of
@@ -154,31 +152,18 @@ func (s *apiServer) StartSeriesRemainderCheckout(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.chargeReaderAction(ctx, actionStartSeriesRemainderCheckout, tenant.ID, user.ID); err != nil {
-		return nil, err
-	}
-	if surface == "app" {
-		if err := s.refuseCheckoutForStoreRoute(ctx, tenant.ID); err != nil {
-			return nil, err
-		}
-	}
-	origin, err := s.tenantURLScheme.Site(tenant)
-	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
-	}
-	if err != nil {
-		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
-	}
-	provider, checkoutCurrency, credentials, err := s.loadCheckoutProvider(ctx, tenant.ID, req.Provider)
+	prepared, err := s.prepareCheckout(ctx, checkoutStart{
+		tenant:   tenant,
+		user:     user,
+		action:   actionStartSeriesRemainderCheckout,
+		surface:  surface,
+		provider: req.Provider,
+		locale:   req.Locale,
+	})
 	if err != nil {
 		return nil, err
 	}
-	readerLocale, err := readerLocaleOf(req.Locale, tenant)
-	if err != nil {
-		return nil, err
-	}
-	code, err := locale.Resolve(readerLocale)
+	code, err := locale.Resolve(prepared.readerLocale)
 	if err != nil {
 		return nil, s.internalError(ctx, "reader locale is not a supported locale", err, "tenant_id", tenant.ID.String())
 	}
@@ -198,7 +183,7 @@ func (s *apiServer) StartSeriesRemainderCheckout(
 	// The checkout page names each episode in the reader's language.
 	rows, err := queries.ListSeriesRemainderEpisodes(ctx, dbmodels.ListSeriesRemainderEpisodesParams{
 		UserID:   uuid.NullUUID{UUID: user.ID, Valid: true},
-		Locale:   readerLocale,
+		Locale:   prepared.readerLocale,
 		TenantID: tenant.ID,
 		SeriesID: series.ID,
 		Surface:  surface,
@@ -216,27 +201,18 @@ func (s *apiServer) StartSeriesRemainderCheckout(
 		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error())
 	}
 
-	successURL := seriesRemainderReturnURL(origin, series.PublicID, "success")
-	cancelURL := seriesRemainderReturnURL(origin, series.PublicID, "cancelled")
-	if surface == "app" {
-		appLocale, err := locale.Resolve(tenant.DefaultLocale)
-		if err != nil {
-			return nil, s.internalError(ctx, "tenant default locale is not a supported locale", err, "tenant_id", tenant.ID.String())
-		}
-		successURL = mobileSeriesRemainderReturnURL(origin, appLocale, series.PublicID, "success")
-		cancelURL = mobileSeriesRemainderReturnURL(origin, appLocale, series.PublicID, "cancelled")
-	}
+	sold := checkoutReturn{kind: returnFromSeriesRemainder, seriesPublicID: series.PublicID}
 	checkout := paymentprovider.CheckoutRequest{
 		Purchase: paymentprovider.Purchase{
 			TenantID: tenant.ID,
 			ReaderID: user.ID,
 			Kind:     paymentprovider.KindPurchase,
 			Price:    sale.price,
-			Currency: checkoutCurrency,
+			Currency: prepared.currency,
 		},
 		LineItems:  make([]paymentprovider.LineItem, len(sale.episodes)),
-		SuccessURL: successURL,
-		CancelURL:  cancelURL,
+		SuccessURL: checkoutReturnURL(prepared.client, sold, checkoutStatusSuccess),
+		CancelURL:  checkoutReturnURL(prepared.client, sold, checkoutStatusCancelled),
 	}
 	for i, episode := range sale.episodes {
 		checkout.LineItems[i] = paymentprovider.LineItem{
@@ -253,25 +229,9 @@ func (s *apiServer) StartSeriesRemainderCheckout(
 		checkout.Discount = &paymentprovider.Discount{Name: name, Amount: sale.listPrice - sale.price}
 	}
 
-	expiredCheckoutID, err := queries.GetExpiredSeriesBundleCheckoutID(ctx, dbmodels.GetExpiredSeriesBundleCheckoutIDParams{
-		TenantID: tenant.ID,
-		UserID:   user.ID,
-		SeriesID: series.ID,
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's expired remainder checkout", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
-	}
-	paidCheckoutID, err := queries.GetLastPaidSeriesBundleCheckoutID(ctx, dbmodels.GetLastPaidSeriesBundleCheckoutIDParams{
-		TenantID: tenant.ID,
-		UserID:   user.ID,
-		SeriesID: series.ID,
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's last paid remainder checkout", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
-	}
 	// The key is made before the bundle is written down, so it names the
 	// sale rather than the row, and the row is found again by it.
-	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
+	checkoutURL, err := s.startPreparedCheckout(ctx, prepared, checkoutItem{seriesID: series.ID}, checkout, func(expiredCheckoutID, paidCheckoutID string) (string, error) {
 		return seriesRemainderIdempotencyKey(checkout, series.ID, sale, expiredCheckoutID, paidCheckoutID)
 	}, func(req *paymentprovider.CheckoutRequest) error {
 		var err error
@@ -280,7 +240,7 @@ func (s *apiServer) StartSeriesRemainderCheckout(
 			return s.internalDBError(ctx, "failed to write down the series bundle", err, "tenant_id", tenant.ID.String(), "series_id", series.ID.String())
 		}
 		return nil
-	}, "failed to start a checkout with the payment provider", "series_id", series.ID.String())
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -345,29 +305,4 @@ func (s *apiServer) writeSeriesBundle(ctx context.Context, queries Querier, tena
 		TenantID:       tenantID,
 		IdempotencyKey: idempotencyKey,
 	})
-}
-
-// seriesRemainderReturnURL is where the storefront takes the reader back to
-// after a checkout of the rest of a series: the series page.
-func seriesRemainderReturnURL(base *url.URL, seriesPublicID, checkout string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", "series", seriesPublicID)
-	query := result.Query()
-	query.Set("checkout", checkout)
-	query.Set("remainder", "1")
-	result.RawQuery = query.Encode()
-	return result.String()
-}
-
-// mobileSeriesRemainderReturnURL is the app's return link after a checkout of
-// the rest of a series, which names the series the app opens.
-func mobileSeriesRemainderReturnURL(base *url.URL, locale, seriesPublicID, status string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", locale, "checkout", "return")
-	query := result.Query()
-	query.Set("series", seriesPublicID)
-	query.Set("remainder", "1")
-	query.Set("status", status)
-	result.RawQuery = query.Encode()
-	return result.String()
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/url"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -17,12 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/storeproduct"
-	"github.com/publira/publira/server/internal/tenantorigin"
 )
-
-// coinsPath is the storefront page a checkout of a pack returns the reader to
-// when it was started for no episode.
-const coinsPath = "/my/coins"
 
 var errCoinPacksNotSelling = errors.New("the tenant is not selling coin packs")
 
@@ -83,26 +77,18 @@ func (s *apiServer) StartCoinPackCheckout(
 	if err != nil {
 		return nil, err
 	}
-	if err := s.chargeReaderAction(ctx, actionStartPurchaseCheckout, tenant.ID, user.ID); err != nil {
-		return nil, err
-	}
-	readerLocale, err := readerLocaleOf(req.Locale, tenant)
+	prepared, err := s.prepareCheckout(ctx, checkoutStart{
+		tenant:   tenant,
+		user:     user,
+		action:   actionStartPurchaseCheckout,
+		surface:  surface,
+		provider: req.Provider,
+		locale:   req.Locale,
+	})
 	if err != nil {
 		return nil, err
 	}
-	offer, err := s.requireCoinPackSale(ctx, tenant.ID, readerLocale)
-	if err != nil {
-		return nil, err
-	}
-	origin, err := s.tenantURLScheme.Site(tenant)
-	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
-	}
-	if err != nil {
-		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
-	}
-	provider, checkoutCurrency, credentials, err := s.loadCheckoutProvider(ctx, tenant.ID, req.Provider)
+	offer, err := s.requireCoinPackSale(ctx, tenant.ID, prepared.readerLocale)
 	if err != nil {
 		return nil, err
 	}
@@ -111,10 +97,9 @@ func (s *apiServer) StartCoinPackCheckout(
 		return nil, err
 	}
 
-	queries := s.queriesFor(ctx)
-	returnPath := coinsPath
+	sold := checkoutReturn{kind: returnFromCoinPack, packPublicID: pack.PublicID}
 	if returnEpisodeID != uuid.Nil {
-		episode, err := queries.GetCoinPackCheckoutReturnEpisode(ctx, dbmodels.GetCoinPackCheckoutReturnEpisodeParams{
+		episode, err := s.queriesFor(ctx).GetCoinPackCheckoutReturnEpisode(ctx, dbmodels.GetCoinPackCheckoutReturnEpisodeParams{
 			TenantID: tenant.ID,
 			ID:       returnEpisodeID,
 			Surface:  surface,
@@ -125,9 +110,9 @@ func (s *apiServer) StartCoinPackCheckout(
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to get the episode a coin pack checkout returns to", err, "tenant_id", tenant.ID.String(), "episode_id", returnEpisodeID.String())
 		}
-		returnPath, _ = url.JoinPath("/", "series", episode.SeriesPublicID, "episodes", episode.PublicID)
+		sold.seriesPublicID, sold.episodePublicID = episode.SeriesPublicID, episode.PublicID
 	}
-	code, err := locale.Resolve(readerLocale)
+	code, err := locale.Resolve(prepared.readerLocale)
 	if err != nil {
 		return nil, s.internalError(ctx, "reader locale is not a supported locale", err, "tenant_id", tenant.ID.String())
 	}
@@ -145,31 +130,13 @@ func (s *apiServer) StartCoinPackCheckout(
 			CoinExpiryDays: offer.settings.ExpiryDays.Int32,
 			Kind:           paymentprovider.KindPurchase,
 			Price:          pack.Price,
-			Currency:       checkoutCurrency,
+			Currency:       prepared.currency,
 		},
 		LineItemName: lineItemName,
-		SuccessURL:   coinPackReturnURL(origin, returnPath, pack.PublicID, "success"),
-		CancelURL:    coinPackReturnURL(origin, returnPath, pack.PublicID, "cancelled"),
+		SuccessURL:   checkoutReturnURL(prepared.client, sold, checkoutStatusSuccess),
+		CancelURL:    checkoutReturnURL(prepared.client, sold, checkoutStatusCancelled),
 	}
-	expiredCheckoutID, err := queries.GetExpiredCoinPackCheckoutID(ctx, dbmodels.GetExpiredCoinPackCheckoutIDParams{
-		TenantID:   tenant.ID,
-		UserID:     user.ID,
-		CoinPackID: pack.ID,
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's expired coin pack checkout", err, "tenant_id", tenant.ID.String(), "coin_pack_id", pack.ID.String())
-	}
-	paidCheckoutID, err := queries.GetLastPaidCoinPackCheckoutID(ctx, dbmodels.GetLastPaidCoinPackCheckoutIDParams{
-		TenantID:   tenant.ID,
-		UserID:     user.ID,
-		CoinPackID: pack.ID,
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's last paid coin pack checkout", err, "tenant_id", tenant.ID.String(), "coin_pack_id", pack.ID.String())
-	}
-	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
-		return checkoutIdempotencyKey(checkout, expiredCheckoutID, paidCheckoutID)
-	}, nil, "failed to start a checkout with the payment provider", "coin_pack_id", pack.ID.String())
+	checkoutURL, err := s.startPreparedCheckout(ctx, prepared, checkoutItem{coinPackID: pack.ID}, checkout, checkoutKeyOf(checkout), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -186,19 +153,6 @@ func coinPackLineItemName(code, coinName string, coins, bonusCoins int32) (strin
 		"bonus":     int(bonusCoins),
 		"coin_name": coinName,
 	})
-}
-
-// coinPackReturnURL is where the storefront takes the reader back to after a
-// checkout of a pack: path, the episode they were short of coins for or the
-// coins page, naming the pack bought.
-func coinPackReturnURL(base *url.URL, path, packPublicID, checkout string) string {
-	result := *base
-	result.Path = path
-	query := result.Query()
-	query.Set("checkout", checkout)
-	query.Set("coin_pack", packPublicID)
-	result.RawQuery = query.Encode()
-	return result.String()
 }
 
 // startStoreCoinPackPurchase opens the reader's intent to buy a pack through
