@@ -31,13 +31,3 @@ export interface AccessTicketItem {
   userName: string;
   userPublicId: string;
 }
-
-export type IssueAccessTicketActionState = {
-  message: string;
-  ok: boolean;
-} | null;
-
-export type RevokeAccessTicketActionState = {
-  message: string;
-  ok: boolean;
-} | null;

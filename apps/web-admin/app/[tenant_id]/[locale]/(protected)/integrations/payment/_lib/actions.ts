@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { toProviderCredentialUpdates } from "@publira/utils/provider-credential-form";
@@ -59,7 +60,6 @@ import {
 import type { TipAmountsResult } from "#lib/tenant-tip-settings-shared";
 
 import type {
-  TenantPaymentProviderRemoveFormState,
   TenantPaymentSettingsFormState,
   TenantPurchaseSettingsFormState,
   TenantStorePaymentSettingsFormState,
@@ -230,9 +230,9 @@ const removePaymentProviderSchema = async (locale: Locale) => {
  * before once nothing it sold in the last year can still be refunded.
  */
 export const removeTenantPaymentProviderAction = async (
-  _prevState: TenantPaymentProviderRemoveFormState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantPaymentProviderRemoveFormState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 

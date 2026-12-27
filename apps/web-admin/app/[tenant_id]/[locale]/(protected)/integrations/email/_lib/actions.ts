@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { toProviderCredentialUpdates } from "@publira/utils/provider-credential-form";
@@ -50,7 +51,6 @@ import {
 import type {
   TenantEmailSettingsFormState,
   TenantInboundEmailSettingsFormState,
-  TenantMailEventSettingsFormState,
   TenantSmtpTestFormState,
 } from "../email-types";
 
@@ -381,10 +381,14 @@ const tenantMailEventSettingsSchema = async (locale: Locale) => {
   });
 };
 
+/**
+ * Its `fieldErrors` are keyed by `credential_<field name>`, the name each
+ * credential posts as.
+ */
 export const updateTenantMailEventSettingsAction = async (
-  _prevState: TenantMailEventSettingsFormState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantMailEventSettingsFormState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 

@@ -11,19 +11,16 @@ import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
 import * as SubmitGate from "#components/submit-gate";
 import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
-import type {
-  IssueAccessTicketActionState,
-  TicketSeriesOption,
-} from "#lib/access-ticket-shared";
+import type { TicketSeriesOption } from "#lib/access-ticket-shared";
 import { getMessages } from "#lib/get-messages";
 
 import * as TicketTarget from "./access-ticket-target";
 
 interface TicketFormProps {
   action: (
-    prevState: IssueAccessTicketActionState,
+    prevState: ActionForm.State,
     formData: FormData
-  ) => Promise<IssueAccessTicketActionState>;
+  ) => Promise<ActionForm.State>;
   /**
    * Rendered inside the form, ahead of its fields: what the screen adds to
    * the submission, such as what happens once the ticket is issued.

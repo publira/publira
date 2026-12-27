@@ -8,10 +8,7 @@ import {
   registerPasskey,
   usePasskeyCeremony,
 } from "#components/passkey-ceremony";
-import type {
-  MfaEnrollmentConfirmState,
-  MfaVerifyState,
-} from "#lib/mfa-action-state";
+import type { MfaEnrollmentConfirmState } from "#lib/mfa-action-state";
 
 import {
   beginPasskeyRegistrationAction,
@@ -25,7 +22,7 @@ import {
  * leaves `/mfa` from the Action, so the form only ever shows a failure.
  */
 export const PasskeyVerifyForm = ({ children }: { children: ReactNode }) => {
-  const verify = usePasskeyCeremony<MfaVerifyState>(
+  const verify = usePasskeyCeremony<ActionForm.State>(
     beginPasskeyVerificationAction,
     authenticatePasskey,
     finishPasskeyVerificationAction

@@ -1,5 +1,6 @@
 "use server";
 
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { refresh } from "next/cache";
@@ -16,8 +17,6 @@ import { getMessagesFor } from "#lib/messages";
 import { closeRoyaltyStatement, previewRoyaltyStatement } from "#lib/royalties";
 import { royaltyPeriodSchema } from "#lib/royalty-period";
 
-import type { CloseRoyaltyStatementActionState } from "../royalty-types";
-
 /**
  * Closes the month the form names, then opens its statement. The fields are
  * hidden, so a failure to parse them is not something the operator can correct
@@ -30,9 +29,9 @@ import type { CloseRoyaltyStatementActionState } from "../royalty-types";
  * with the figures as they are now, for the operator to confirm afresh.
  */
 export const closeRoyaltyStatementAction = async (
-  _prevState: CloseRoyaltyStatementActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<CloseRoyaltyStatementActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);

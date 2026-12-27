@@ -4,6 +4,7 @@ import { bindMessages, getLocaleLabel } from "@publira/i18n";
 import type { Locale, MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -16,18 +17,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
-import type { TenantLocalesActionState } from "../settings-types";
 import { TenantLocalesForm } from "./tenant-locales-form";
 
 /** The answer the mocked Action gives, and the form it was submitted. */
 interface PendingSubmission {
-  current: PromiseWithResolvers<TenantLocalesActionState>;
+  current: PromiseWithResolvers<ActionForm.State>;
   formData?: FormData;
 }
 
 const { refresh, save } = vi.hoisted(() => {
   const submission: PendingSubmission = {
-    current: Promise.withResolvers<TenantLocalesActionState>(),
+    current: Promise.withResolvers<ActionForm.State>(),
   };
 
   return { refresh: vi.fn(), save: submission };
@@ -38,10 +38,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("../_lib/actions", () => ({
-  updateTenantLocalesAction: (
-    _state: TenantLocalesActionState,
-    formData: FormData
-  ) => {
+  updateTenantLocalesAction: (_state: ActionForm.State, formData: FormData) => {
     save.formData = formData;
 
     return save.current.promise;
@@ -70,7 +67,7 @@ afterEach(() => {
   refresh.mockClear();
   // A submission left in flight would hold back the next test's transitions.
   save.current.resolve(null);
-  save.current = Promise.withResolvers<TenantLocalesActionState>();
+  save.current = Promise.withResolvers<ActionForm.State>();
   save.formData = undefined;
 });
 
