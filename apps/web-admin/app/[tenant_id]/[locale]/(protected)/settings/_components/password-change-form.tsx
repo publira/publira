@@ -84,7 +84,7 @@ export const PasswordChangeForm = ({ tenantId }: PasswordChangeFormProps) => (
                 </PasswordInput.Toggle>
               </Suspense>
             </PasswordInput.Root>
-            <ActionForm.FieldError name="currentPassword" />
+            <ActionForm.FieldError name="current_password" />
           </Field.Content>
         </Field.Root>
 
@@ -116,7 +116,7 @@ export const PasswordChangeForm = ({ tenantId }: PasswordChangeFormProps) => (
                 />
               </Suspense>
             </Field.Description>
-            <ActionForm.FieldError name="newPassword" />
+            <ActionForm.FieldError name="new_password" />
           </Field.Content>
         </Field.Root>
 
@@ -140,7 +140,7 @@ export const PasswordChangeForm = ({ tenantId }: PasswordChangeFormProps) => (
                 </PasswordInput.Toggle>
               </Suspense>
             </PasswordInput.Root>
-            <ActionForm.FieldError name="confirmPassword" />
+            <ActionForm.FieldError name="confirm_password" />
           </Field.Content>
         </Field.Root>
       </ActionForm.Fieldset>

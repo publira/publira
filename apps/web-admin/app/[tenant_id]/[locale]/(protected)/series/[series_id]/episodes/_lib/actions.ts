@@ -47,8 +47,10 @@ import {
   parseCampaignPrice,
   parseTenantPrice,
   rawPriceFormSchema,
+  refusedPrice,
 } from "#lib/price-action";
 import { PURCHASE_AVAILABILITY_OVERRIDES } from "#lib/purchase-availability";
+import { refusedField, refusedForm } from "#lib/refused-form";
 import { toScheduledPeriod } from "#lib/scheduled-period";
 import { EPISODE_AVAILABILITY_OVERRIDES } from "#lib/surface-availability";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
@@ -121,17 +123,15 @@ const reorderEpisodesSchema = async (locale: Locale) => {
   });
 };
 
-/** A step of the create Action that stops it with a form message. */
-interface CreateFailure {
+/** A step of the create Action that stops it, with what the form then shows. */
+const toCreateFailure = (refusal: {
+  fieldErrors?: Partial<Record<string, string>>;
   message: string;
-  mode: "create";
-  ok: false;
-}
-
-const toCreateFailure = (message: string): CreateFailure => ({
-  message,
-  mode: "create",
-  ok: false,
+}) => ({
+  fieldErrors: refusal.fieldErrors,
+  message: refusal.message,
+  mode: "create" as const,
+  ok: false as const,
 });
 
 const toScheduledAt = async (
@@ -154,7 +154,9 @@ const toScheduledAt = async (
   ]);
 
   if (!timeZone) {
-    return toCreateFailure(t("admin.common.time_zone_unavailable.save"));
+    return toCreateFailure({
+      message: t("admin.common.time_zone_unavailable.save"),
+    });
   }
 
   const value = toInstantIsoString(publishAtRaw, timeZone);
@@ -162,7 +164,11 @@ const toScheduledAt = async (
 
   if (!parsed) {
     return toCreateFailure(
-      t("admin.series.episodes.validation.publish_at_invalid")
+      refusedField(
+        "publish_at",
+        t("admin.series.episodes.validation.publish_at_invalid"),
+        locale
+      )
     );
   }
 
@@ -179,26 +185,31 @@ export const createEpisodeAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await createEpisodeSchema(locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      afterCreate: { kind: "value", name: "after_create" },
-      availability: "value",
-      previewPageCount: { kind: "value", name: "preview_page_count" },
-      price: "value",
-      priceCurrency: { kind: "value", name: "price_currency" },
-      publishAt: { kind: "value", name: "publish_at" },
-      purchaseAvailability: { kind: "value", name: "purchase_availability" },
-      readingPeriodHours: { kind: "value", name: "reading_period_hours" },
-      rentalPeriodHours: { kind: "value", name: "rental_period_hours" },
-      rentalPrice: { kind: "value", name: "rental_price" },
-      seriesId: { kind: "value", name: "series_id" },
-      seriesPublicId: { kind: "value", name: "series_public_id" },
-      title: "value",
-    })
-  );
+  const fields = {
+    afterCreate: { kind: "value", name: "after_create" },
+    availability: "value",
+    previewPageCount: { kind: "value", name: "preview_page_count" },
+    price: "value",
+    priceCurrency: { kind: "value", name: "price_currency" },
+    publishAt: { kind: "value", name: "publish_at" },
+    purchaseAvailability: { kind: "value", name: "purchase_availability" },
+    readingPeriodHours: { kind: "value", name: "reading_period_hours" },
+    rentalPeriodHours: { kind: "value", name: "rental_period_hours" },
+    rentalPrice: { kind: "value", name: "rental_price" },
+    seriesId: { kind: "value", name: "series_id" },
+    seriesPublicId: { kind: "value", name: "series_public_id" },
+    title: "value",
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return toCreateFailure(toFormErrorMessage(parsed.error, { locale }));
+    return toCreateFailure(
+      refusedForm(parsed.error, fields, {
+        hidden: ["seriesId", "seriesPublicId"],
+        locale,
+      })
+    );
   }
 
   const price = await parseTenantPrice(
@@ -209,7 +220,7 @@ export const createEpisodeAction = async (
   );
 
   if (!price.ok) {
-    return toCreateFailure(price.message);
+    return toCreateFailure(refusedPrice(price, "price", locale));
   }
 
   const rental = await parseEpisodeRental(
@@ -223,7 +234,7 @@ export const createEpisodeAction = async (
   );
 
   if (!rental.ok) {
-    return toCreateFailure(rental.message);
+    return toCreateFailure(refusedField(rental.field, rental.message, locale));
   }
 
   const scheduledAt = await toScheduledAt(
@@ -262,7 +273,7 @@ export const createEpisodeAction = async (
   );
 
   if (!result.ok) {
-    return toCreateFailure(result.message);
+    return toCreateFailure(result);
   }
 
   updateTag(episodesCacheTag(tenantId));
@@ -528,26 +539,26 @@ export const bulkEditEpisodeCreditsAction = async (
     bulkEditEpisodeCreditsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      creatorId: { kind: "value", name: "creator_id" },
-      episodeIds: { kind: "value", name: "episode_ids" },
-      fromCreatorId: { kind: "value", name: "from_creator_id" },
-      fromRoleId: { kind: "value", name: "from_role_id" },
-      operation: "value",
-      roleId: { kind: "value", name: "role_id" },
-      seriesId: { kind: "value", name: "series_id" },
-      share: "value",
-      toCreatorId: { kind: "value", name: "to_creator_id" },
-      toRoleId: { kind: "value", name: "to_role_id" },
-    })
-  );
+  const fields = {
+    creatorId: { kind: "value", name: "creator_id" },
+    episodeIds: { kind: "value", name: "episode_ids" },
+    fromCreatorId: { kind: "value", name: "from_creator_id" },
+    fromRoleId: { kind: "value", name: "from_role_id" },
+    operation: "value",
+    roleId: { kind: "value", name: "role_id" },
+    seriesId: { kind: "value", name: "series_id" },
+    share: "value",
+    toCreatorId: { kind: "value", name: "to_creator_id" },
+    toRoleId: { kind: "value", name: "to_role_id" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["episodeIds", "operation", "seriesId"],
+      locale,
+    });
   }
 
   await verifyAdminSession(tenantId);
@@ -665,19 +676,22 @@ export const createSeriesFreeWindowsAction = async (
     createSeriesFreeWindowsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      endsAt: { kind: "value", name: "ends_at" },
-      episodeIds: { kind: "value", name: "episode_ids" },
-      firstCount: { kind: "value", name: "first_count" },
-      seriesId: { kind: "value", name: "series_id" },
-      startsAt: { kind: "value", name: "starts_at" },
-      target: "value",
-    })
-  );
+  const fields = {
+    endsAt: { kind: "value", name: "ends_at" },
+    episodeIds: { kind: "value", name: "episode_ids" },
+    firstCount: { kind: "value", name: "first_count" },
+    seriesId: { kind: "value", name: "series_id" },
+    startsAt: { kind: "value", name: "starts_at" },
+    target: "value",
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["episodeIds", "seriesId", "target"],
+      locale,
+    });
   }
 
   const { seriesId } = parsed.data;
@@ -796,19 +810,22 @@ export const createSeriesCampaignPricesAction = async (
     createSeriesCampaignPricesSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      endsAt: { kind: "value", name: "ends_at" },
-      episodeIds: { kind: "value", name: "episode_ids" },
-      price: "value",
-      priceCurrency: { kind: "value", name: "price_currency" },
-      seriesId: { kind: "value", name: "series_id" },
-      startsAt: { kind: "value", name: "starts_at" },
-    })
-  );
+  const fields = {
+    endsAt: { kind: "value", name: "ends_at" },
+    episodeIds: { kind: "value", name: "episode_ids" },
+    price: "value",
+    priceCurrency: { kind: "value", name: "price_currency" },
+    seriesId: { kind: "value", name: "series_id" },
+    startsAt: { kind: "value", name: "starts_at" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["episodeIds", "seriesId"],
+      locale,
+    });
   }
 
   const { seriesId } = parsed.data;
@@ -827,7 +844,7 @@ export const createSeriesCampaignPricesAction = async (
   const price = await parseCampaignPrice(parsed.data, tenantId, locale);
 
   if (!price.ok) {
-    return price;
+    return refusedPrice(price, "price", locale);
   }
 
   const listed = await listAllEpisodesForTenant({ seriesId, tenantId }, locale);

@@ -109,7 +109,7 @@ export const TenantPurchaseSettingsForm = ({
                     <Message message="admin.settings.purchase.availability_description" />
                   </Suspense>
                 </Field.Description>
-                <ActionForm.FieldError name="purchaseAvailability" />
+                <ActionForm.FieldError name="purchase_availability" />
               </Field.Content>
             </Field.Root>
 
@@ -127,7 +127,7 @@ export const TenantPurchaseSettingsForm = ({
                   placeholder="https://apps.apple.com/app/id…"
                   type="text"
                 />
-                <ActionForm.FieldError name="appStoreUrl" />
+                <ActionForm.FieldError name="app_store_url" />
               </Field.Content>
             </Field.Root>
 
@@ -150,7 +150,7 @@ export const TenantPurchaseSettingsForm = ({
                     <Message message="admin.settings.purchase.store_url_description" />
                   </Suspense>
                 </Field.Description>
-                <ActionForm.FieldError name="googlePlayUrl" />
+                <ActionForm.FieldError name="google_play_url" />
               </Field.Content>
             </Field.Root>
           </ActionForm.Fieldset>

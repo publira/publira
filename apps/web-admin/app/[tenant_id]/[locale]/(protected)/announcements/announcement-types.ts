@@ -95,11 +95,21 @@ export type ListAnnouncementsResult = CursorPageTokens &
   );
 
 /**
- * What a refused announcement says about one field: `deliverAt`, `audience`
- * for the set of conditions, or `audience.<type>` for one condition's inputs,
- * the names `ActionForm.FieldError` shows each under.
+ * What a refused announcement says about one field, under the name it posts by,
+ * but for the two that are posted more than once: `audience` is the set of
+ * conditions and `audience.<type>` one condition's inputs, and
+ * {@link translationFieldName} names a language's title and body.
  */
 export type AnnouncementFieldErrors = Partial<Record<string, string>>;
+
+/**
+ * The key of a language's title or body in {@link AnnouncementFieldErrors},
+ * whose `locale` is absent or empty for the tenant's default language.
+ */
+export const translationFieldName = (
+  field: "body" | "title",
+  locale?: string
+): string => (locale ? `${field}.${locale}` : field);
 
 export type CreateAnnouncementActionState =
   ActionForm.State<AnnouncementFieldErrors>;

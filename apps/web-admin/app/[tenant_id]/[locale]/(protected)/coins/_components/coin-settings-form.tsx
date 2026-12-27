@@ -162,7 +162,7 @@ export const CoinSettingsForm = ({
                     />
                   </Suspense>
                 </Field.Description>
-                <ActionForm.FieldError name="coinUnitAmount" />
+                <ActionForm.FieldError name="coin_unit_amount" />
               </Field.Content>
             </Field.Root>
 
@@ -189,7 +189,7 @@ export const CoinSettingsForm = ({
                     />
                   </Suspense>
                 </Field.Description>
-                <ActionForm.FieldError name="expiryDays" />
+                <ActionForm.FieldError name="expiry_days" />
               </Field.Content>
             </Field.Root>
           </div>
@@ -223,7 +223,7 @@ export const CoinSettingsForm = ({
                   name="issuer_name"
                   type="text"
                 />
-                <ActionForm.FieldError name="issuerName" />
+                <ActionForm.FieldError name="issuer_name" />
               </Field.Content>
             </Field.Root>
 
@@ -247,7 +247,7 @@ export const CoinSettingsForm = ({
                     <Message message="admin.coins.settings.terms_url_description" />
                   </Suspense>
                 </Field.Description>
-                <ActionForm.FieldError name="termsUrl" />
+                <ActionForm.FieldError name="terms_url" />
               </Field.Content>
             </Field.Root>
 

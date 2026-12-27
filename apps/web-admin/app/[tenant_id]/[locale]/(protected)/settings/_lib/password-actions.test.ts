@@ -142,7 +142,10 @@ describe("changePasswordAction", () => {
 
     await expect(
       changePasswordAction(null, passwordFormData())
-    ).resolves.toEqual(refusal);
+    ).resolves.toEqual({
+      ...refusal,
+      fieldErrors: { current_password: refusal.fieldErrors.currentPassword },
+    });
 
     expect(mockWriteAdminSessionCookie).not.toHaveBeenCalled();
     expect(mockClearStepUpCookie).not.toHaveBeenCalled();
@@ -152,23 +155,23 @@ describe("changePasswordAction", () => {
     [
       "a blank current password",
       { current_password: "" },
-      { currentPassword: "Enter your password." },
+      { current_password: "Enter your password." },
     ],
     [
       "a new password that is too short",
       { confirm_password: "short", new_password: "short" },
-      { newPassword: "Enter a password of at least 8 characters." },
+      { new_password: "Enter a password of at least 8 characters." },
     ],
     [
       "a new password that is too long",
       { confirm_password: "a".repeat(73), new_password: "a".repeat(73) },
-      { newPassword: "This password is too long. Enter a shorter one." },
+      { new_password: "This password is too long. Enter a shorter one." },
     ],
     [
       "a confirmation that does not match",
       { confirm_password: "another-password" },
       {
-        confirmPassword:
+        confirm_password:
           "The passwords do not match. Enter the same password in both fields.",
       },
     ],
@@ -179,7 +182,7 @@ describe("changePasswordAction", () => {
         new_password: "current-password",
       },
       {
-        newPassword:
+        new_password:
           "Enter a new password that is different from your current one.",
       },
     ],

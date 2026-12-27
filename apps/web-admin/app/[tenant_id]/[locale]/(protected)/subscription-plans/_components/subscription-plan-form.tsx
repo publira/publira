@@ -83,6 +83,7 @@ export const SubscriptionPlanForm = async ({
               required
               type="text"
             />
+            <ActionForm.FieldError name="name" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.subscription_plans.form.name_description" />
@@ -104,6 +105,7 @@ export const SubscriptionPlanForm = async ({
               name="description"
               rows={4}
             />
+            <ActionForm.FieldError name="description" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.subscription_plans.form.description_description" />
@@ -128,6 +130,7 @@ export const SubscriptionPlanForm = async ({
               spellCheck={false}
               type="text"
             />
+            <ActionForm.FieldError name="stripe_price_id" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.subscription_plans.form.price_description" />
@@ -151,7 +154,7 @@ export const SubscriptionPlanForm = async ({
               spellCheck={false}
               type="text"
             />
-            <ActionForm.FieldError name="appStoreProductId" />
+            <ActionForm.FieldError name="app_store_product_id" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.subscription_plans.form.app_store_product_id_description" />
@@ -175,7 +178,7 @@ export const SubscriptionPlanForm = async ({
               spellCheck={false}
               type="text"
             />
-            <ActionForm.FieldError name="googlePlayProductId" />
+            <ActionForm.FieldError name="google_play_product_id" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.subscription_plans.form.google_play_product_id_description" />
@@ -251,6 +254,7 @@ export const SubscriptionPlanForm = async ({
                   },
                 ]}
               />
+              <ActionForm.FieldError name="scope" />
             </Field.Content>
           </Field.Root>
 
@@ -268,6 +272,7 @@ export const SubscriptionPlanForm = async ({
                   </FormMessage>
                 ) : null}
                 <SubscriptionPlanScope.LabelPicker labels={labels} />
+                <ActionForm.FieldError name="label_ids" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                     <Message message="admin.subscription_plans.form.labels_description" />
@@ -291,6 +296,7 @@ export const SubscriptionPlanForm = async ({
                   </FormMessage>
                 ) : null}
                 <SubscriptionPlanScope.SeriesPicker series={series} />
+                <ActionForm.FieldError name="series_ids" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                     <Message message="admin.subscription_plans.form.series_description" />

@@ -47,7 +47,10 @@ describe("toCampaignBannerWindow", () => {
         now
       )
     ).resolves.toEqual({
-      message: "The end has to come after the start and still be ahead.",
+      fieldErrors: {
+        ends_at: "The end has to come after the start and still be ahead.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
   });
@@ -83,7 +86,8 @@ describe("toCampaignBannerWindow", () => {
         now
       )
     ).resolves.toEqual({
-      message: "Enter when the banner stops showing.",
+      fieldErrors: { ends_at: "Enter when the banner stops showing." },
+      message: "Please check the information you entered.",
       ok: false,
     });
   });

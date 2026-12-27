@@ -23,7 +23,7 @@ The package that provides the shared frontend utilities.
 | `@publira/utils/bounded-body` | `readBoundedBody`, a request body read no further than a bound the Route Handler gives |
 | `@publira/utils/password` | `PASSWORD_MIN_LENGTH` and `PASSWORD_MAX_BYTES`, the length the API holds a password being set to, and `isPasswordTooShort` / `isPasswordTooLong`, which count it the way the server does: code points for the minimum, UTF-8 bytes for the maximum |
 | `@publira/utils/enum-table` | `findEnumValue`, the app value a generated proto enum stands for, looked up in the table the app converts that value to the enum with |
-| `@publira/utils/field-errors` | `toFieldErrors` / `toFormErrorMessage` / `validationErrorMessage(locale)`, which map a `safeParse` failure into a Server Action's ActionState shape |
+| `@publira/utils/field-errors` | `toFieldErrors` / `toSubmittedFieldErrors` / `toFormErrorMessage` / `validationErrorMessage(locale)`, which map a `safeParse` failure into a Server Action's ActionState shape |
 | `@publira/utils/cached-read` | `cachedReadFailure` / `dropFailedCacheEntry`, which return a failed `"use cache"` read as a value and keep that failure out of the cache, and `CachedRead` / `settleCachedRead` for a session's read, which reports a session the API rejected as a value and answers every other failure |
 | `@publira/utils/same-origin-request` | `isSameOriginRequest` and `assertSameOrigin`, the check that a form or a request came from the host it was sent to. Each app imports it through its `lib/csrf.ts`. Reads the environment and the request's headers, so it is outside the barrel |
 | `@publira/utils/login-path` | `createLoginPaths`, an app's login URLs with a return path that never leaves the site, under the parameter name the app gives, and `RETURN_TO_HEADER_NAME`, the request header a console's `proxy.ts` records that path in |
@@ -223,21 +223,23 @@ A real example: [web-storefront's series detail page](../../apps/web-storefront/
 ```ts
 import {
   toFieldErrors,
+  toSubmittedFieldErrors,
   validationErrorMessage,
 } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 
-const parsed = seriesSchema.safeParse(
-  toFormDataInput(formData, {
-    creatorPublicIds: { kind: "values", name: "creator_public_ids" },
-    eyeCatchImage: { kind: "file", name: "eye_catch_image" },
-    title: "value",
-  })
-);
+const fields = {
+  creatorPublicIds: { kind: "values", name: "creator_public_ids" },
+  eyeCatchImage: { kind: "file", name: "eye_catch_image" },
+  title: "value",
+} as const;
+
+const parsed = seriesSchema.safeParse(toFormDataInput(formData, fields));
 
 if (!parsed.success) {
   return {
-    fieldErrors: toFieldErrors(parsed.error),
+    // Keyed by the names the form posts: `eye_catch_image`, not `eyeCatchImage`.
+    fieldErrors: toSubmittedFieldErrors(toFieldErrors(parsed.error), fields),
     message: validationErrorMessage(locale),
     ok: false,
   };

@@ -2,6 +2,7 @@
 
 import { getLocaleLabel, getLocales, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { Select } from "@publira/ui-components/select";
@@ -75,6 +76,7 @@ export const TenantLocalesFields = ({
             placeholder={t("admin.settings.locales.placeholder")}
             value={defaultLocale ?? null}
           />
+          <ActionForm.FieldError name="default_locale" />
           <Field.Description>
             {t("admin.settings.locales.default_description")}
           </Field.Description>
@@ -118,6 +120,7 @@ export const TenantLocalesFields = ({
             );
           })}
         </ul>
+        <ActionForm.FieldError className="mt-2" name="supported_locales" />
         <p
           className="mt-2 text-xs text-muted-foreground"
           id={supportedDescriptionId}

@@ -94,15 +94,12 @@ const SeriesFreeRuleEnabledField = ({
 const SeriesFreeRuleNumberControl = ({
   children,
   defaultValue,
-  fieldErrorName,
   max,
   min,
   name,
 }: {
   children: ReactNode;
   defaultValue: number;
-  /** The key the Action reports a refused value of this field under. */
-  fieldErrorName: string;
   max: number;
   min: number;
   name: string;
@@ -118,7 +115,7 @@ const SeriesFreeRuleNumberControl = ({
       step={1}
       type="number"
     />
-    <ActionForm.FieldError name={fieldErrorName} />
+    <ActionForm.FieldError name={name} />
     {children}
   </Field.Content>
 );

@@ -5,6 +5,7 @@ import { isFormText } from "./form-schemas";
 import { getMessagesFor } from "./messages";
 import { priceFormSchema } from "./price";
 import { getTenantCurrency } from "./public-api";
+import { refusedField } from "./refused-form";
 
 /**
  * A raw form value that a price schema reads once the currency is known, so a
@@ -15,13 +16,19 @@ export const rawPriceFormSchema = z.preprocess(
   z.string()
 );
 
+export interface TenantPriceRefusal {
+  message: string;
+  ok: false;
+  /** The number typed, or the currency it would be read in, which no field on the form changes. */
+  reason: "currency" | "value";
+}
+
 export type TenantPriceResult =
   /**
    * `currency` is the one the price was read in, which the write sends along
    * for the API to check it against the tenant's again.
    */
-  | { ok: true; value: number; currency: string }
-  | { ok: false; message: string };
+  { ok: true; value: number; currency: string } | TenantPriceRefusal;
 
 /**
  * A price an Action took for `tenantId`, read in the currency the tenant sells
@@ -53,6 +60,7 @@ export const parseTenantPrice = async (
     return {
       message: t("admin.series.episodes.currency_unavailable"),
       ok: false,
+      reason: "currency",
     };
   }
 
@@ -60,6 +68,7 @@ export const parseTenantPrice = async (
     return {
       message: t("admin.series.episodes.currency_changed"),
       ok: false,
+      reason: "currency",
     };
   }
 
@@ -70,7 +79,7 @@ export const parseTenantPrice = async (
 
   return parsed.success
     ? { currency, ok: true, value: parsed.data }
-    : { message, ok: false };
+    : { message, ok: false, reason: "value" };
 };
 
 /**
@@ -99,8 +108,21 @@ export const parseCampaignPrice = async (
   );
 
   if (parsed.ok && parsed.value <= 0) {
-    return { message: invalidMessage, ok: false };
+    return { message: invalidMessage, ok: false, reason: "value" };
   }
 
   return parsed;
 };
+
+/**
+ * The form state for a price {@link parseTenantPrice} refused: beside the field
+ * posted as `name`, unless it is the currency that is wrong.
+ */
+export const refusedPrice = (
+  { message, reason }: TenantPriceRefusal,
+  name: string,
+  locale: Locale
+) =>
+  reason === "value"
+    ? refusedField(name, message, locale)
+    : { message, ok: false as const };

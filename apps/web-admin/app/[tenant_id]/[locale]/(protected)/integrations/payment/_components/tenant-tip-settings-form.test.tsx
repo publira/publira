@@ -215,7 +215,7 @@ describe("TenantTipSettingsForm", () => {
     fireEvent.click(submitButton());
     save.current.resolve({
       fieldErrors: {
-        tipAmounts: "Enter at least one tip amount to take tips.",
+        tip_amounts: "Enter at least one tip amount to take tips.",
       },
       message: "Please check the information you entered.",
       ok: false,

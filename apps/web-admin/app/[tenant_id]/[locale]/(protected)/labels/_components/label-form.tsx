@@ -54,6 +54,7 @@ export const LabelForm = async ({
               required
               type="text"
             />
+            <ActionForm.FieldError name="name" />
           </Field.Content>
         </Field.Root>
 
@@ -70,6 +71,7 @@ export const LabelForm = async ({
                 name="eye_catch_image"
                 type="file"
               />
+              <ActionForm.FieldError name="eye_catch_image" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                   <Message message="admin.labels.form.eye_catch_description" />

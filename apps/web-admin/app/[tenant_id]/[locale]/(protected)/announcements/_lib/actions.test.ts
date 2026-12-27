@@ -166,7 +166,11 @@ describe("createAnnouncementAction", () => {
       ])
     );
 
-    expect(state).toEqual({ message: "The title is required.", ok: false });
+    expect(state).toEqual({
+      fieldErrors: { title: "The title is required." },
+      message: "The title is required.",
+      ok: false,
+    });
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
   });
 
@@ -178,24 +182,30 @@ describe("createAnnouncementAction", () => {
       announcementFormData([{ body: "", locale: "", title: "Maintenance" }])
     );
 
-    expect(state).toEqual({ message: "The body is required.", ok: false });
+    expect(state).toEqual({
+      fieldErrors: { body: "The body is required." },
+      message: "The body is required.",
+      ok: false,
+    });
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
   });
 
   it.each([
     [
       "a title",
+      "title",
       { body: "Down from 22:00.", locale: "", title: "t".repeat(121) },
       "The title must be 120 characters or fewer.",
     ],
     [
       "a body",
+      "body",
       { body: "b".repeat(2001), locale: "", title: "Maintenance" },
       "The body must be 2,000 characters or fewer.",
     ],
   ])(
     "refuses %s one character over its limit as too long, not as missing",
-    async (_label, tab, message) => {
+    async (_label, field, tab, message) => {
       const { createAnnouncementAction } = await import("./actions");
 
       const state = await createAnnouncementAction(
@@ -203,7 +213,11 @@ describe("createAnnouncementAction", () => {
         announcementFormData([tab])
       );
 
-      expect(state).toEqual({ message, ok: false });
+      expect(state).toEqual({
+        message,
+        fieldErrors: { [field]: message },
+        ok: false,
+      });
       expect(mockCreateAnnouncement).not.toHaveBeenCalled();
     }
   );
@@ -220,6 +234,10 @@ describe("createAnnouncementAction", () => {
     );
 
     expect(state).toEqual({
+      fieldErrors: {
+        "body.ja":
+          "Enter both a title and a body in 日本語, or leave both empty.",
+      },
       message: "Enter both a title and a body in 日本語, or leave both empty.",
       ok: false,
     });
@@ -244,7 +262,8 @@ describe("createAnnouncementAction", () => {
       const state = await createAnnouncementAction(null, formData);
 
       expect(state).toEqual({
-        message: "The link must start with / or http(s)://.",
+        fieldErrors: { link_url: "The link must start with / or http(s)://." },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockCreateAnnouncement).not.toHaveBeenCalled();
@@ -263,6 +282,7 @@ describe("createAnnouncementAction", () => {
     );
 
     expect(state).toEqual({
+      fieldErrors: { "title.xx": "Choose a supported language." },
       message: "Choose a supported language.",
       ok: false,
     });
@@ -376,7 +396,7 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
       fieldErrors: {
         [`audience.${type}`]: "Enter a number of days from 1 to 3650.",
       },
-      message: "Enter a number of days from 1 to 3650.",
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
@@ -392,7 +412,7 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
 
     expect(state).toEqual({
       fieldErrors: { audience: "Each condition can be used only once." },
-      message: "Each condition can be used only once.",
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
@@ -487,9 +507,9 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
 
     expect(state).toEqual({
       fieldErrors: {
-        deliverAt: "The announcement has to go out at a time in the future.",
+        deliver_at: "The announcement has to go out at a time in the future.",
       },
-      message: "The announcement has to go out at a time in the future.",
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();
@@ -509,7 +529,10 @@ describe("createAnnouncementAction with an audience and a delivery time", () => 
     const state = await createAnnouncementAction(null, formData);
 
     expect(state).toEqual({
-      message: "The banner has to stop after the announcement goes out.",
+      fieldErrors: {
+        pinned_until: "The banner has to stop after the announcement goes out.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateAnnouncement).not.toHaveBeenCalled();

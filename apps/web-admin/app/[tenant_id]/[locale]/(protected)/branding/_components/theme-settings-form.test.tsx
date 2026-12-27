@@ -238,7 +238,7 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
   it("keeps the selected tab when the save fails", async () => {
     await renderForm(() =>
       Promise.resolve({
-        fieldErrors: { primaryColor: "Enter a color as #RRGGBB." },
+        fieldErrors: { primary_color: "Enter a color as #RRGGBB." },
         message: "Could not save the theme. Please try again later.",
         ok: false,
       })

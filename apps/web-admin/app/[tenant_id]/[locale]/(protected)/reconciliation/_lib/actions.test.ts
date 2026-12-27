@@ -100,36 +100,47 @@ describe("startPaymentReconciliationAction", () => {
   it.each([
     [
       "a missing start",
+      "start_date",
       { end_date: "2026-10-31", start_date: "" },
       "Choose the first day of the period.",
     ],
     [
       "a day that is not on the calendar",
+      "end_date",
       { end_date: "2026-02-30", start_date: "2026-02-01" },
       "Choose the last day of the period.",
     ],
     [
       "a reversed period",
+      "end_date",
       { end_date: "2026-09-30", start_date: "2026-10-01" },
       "The start of the period is after its end. Choose a start on or before the end.",
     ],
     [
       "367 days",
+      "end_date",
       { end_date: "2026-01-02", start_date: "2025-01-01" },
       "A period covers at most 366 days. Choose a shorter one.",
     ],
-  ])("refuses %s without asking the API", async (_label, fields, message) => {
-    const { startPaymentReconciliationAction } = await import("./actions");
+  ])(
+    "refuses %s without asking the API",
+    async (_label, field, fields, message) => {
+      const { startPaymentReconciliationAction } = await import("./actions");
 
-    const result = await startPaymentReconciliationAction(
-      null,
-      formData(fields)
-    );
+      const result = await startPaymentReconciliationAction(
+        null,
+        formData(fields)
+      );
 
-    expect(result).toEqual({ message, ok: false });
-    expect(mockStart).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({
+        fieldErrors: { [field]: message },
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+      expect(mockStart).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
 
   it("passes the API's refusal through", async () => {
     mockStart.mockResolvedValueOnce({

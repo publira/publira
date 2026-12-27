@@ -4,7 +4,7 @@ import { getLocales } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { encodePath, toInstantIsoString } from "@publira/utils";
-import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import type { FormDataFieldSpec } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
@@ -43,6 +43,8 @@ import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { purchasesCacheTag } from "#lib/purchase";
 import { PURCHASE_AVAILABILITY_OVERRIDES } from "#lib/purchase-availability";
 import { READING_DIRECTIONS } from "#lib/reading-layout";
+import { refusedField, refusedForm } from "#lib/refused-form";
+import type { RefusedForm } from "#lib/refused-form";
 import {
   createSeries,
   deleteSeries,
@@ -267,7 +269,7 @@ const resolvePublishedAt = async (
   tenantId: string,
   locale: Locale
 ): Promise<
-  { ok: true; publishedAt: string } | ReturnType<typeof toFailure>
+  { ok: true; publishedAt: string } | RefusedForm | ReturnType<typeof toFailure>
 > => {
   if (!publishedAtRaw) {
     return { ok: true, publishedAt: "" };
@@ -285,7 +287,11 @@ const resolvePublishedAt = async (
   const publishedAt = toInstantIsoString(publishedAtRaw, timeZone);
 
   if (publishedAtRaw.length > 0 && publishedAt.length === 0) {
-    return toFailure(t("admin.series.validation.published_at_invalid"));
+    return refusedField(
+      "published_at",
+      t("admin.series.validation.published_at_invalid"),
+      locale
+    );
   }
 
   return { ok: true, publishedAt };
@@ -301,7 +307,7 @@ export const createSeriesAction = async (
   const parsed = schema.safeParse(toFormDataInput(formData, seriesFormFields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, seriesFormFields, { locale });
   }
 
   const schedule = await resolvePublishedAt(
@@ -365,17 +371,20 @@ export const updateSeriesAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await seriesUpdateSchema(locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      ...seriesFormFields,
-      expectedRevision: { kind: "value", name: "expected_revision" },
-      id: { kind: "value", name: "series_id" },
-      translationLocale: { kind: "value", name: "translation_locale" },
-    })
-  );
+  const fields = {
+    ...seriesFormFields,
+    expectedRevision: { kind: "value", name: "expected_revision" },
+    id: { kind: "value", name: "series_id" },
+    translationLocale: { kind: "value", name: "translation_locale" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, fields, {
+      hidden: ["id", "expectedRevision", "translationLocale"],
+      locale,
+    });
   }
 
   const schedule = await resolvePublishedAt(
@@ -763,19 +772,14 @@ const saveSeriesFreeRule = async <Input extends SeriesFreeRuleInput>(
 ): Promise<ActionForm.State> => {
   const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, inputSchema] = await Promise.all([
-    getMessagesFor(locale),
-    schema(locale),
-  ]);
-
+  const inputSchema = await schema(locale);
   const parsed = inputSchema.safeParse(toFormDataInput(formData, formFields));
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, formFields, {
+      hidden: ["seriesId", "seriesPublicId"],
+      locale,
+    });
   }
 
   const { seriesPublicId, ...input } = parsed.data;

@@ -55,6 +55,7 @@ export const ApiKeyCreateForm = async ({
               required
               type="text"
             />
+            <ActionForm.FieldError name="name" />
           </Field.Content>
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-3 w-64" />}>
@@ -114,6 +115,7 @@ export const ApiKeyCreateForm = async ({
               </Suspense>
             </Field.Description>
           </Field.Root>
+          <ActionForm.FieldError name="scopes" />
         </fieldset>
       </ActionForm.Fieldset>
 

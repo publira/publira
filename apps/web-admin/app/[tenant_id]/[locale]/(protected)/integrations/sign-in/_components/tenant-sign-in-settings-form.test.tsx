@@ -451,7 +451,7 @@ describe("TenantSignInSettingsForm", () => {
 
     action.current = vi.fn((): Promise<ActionForm.State> =>
       Promise.resolve({
-        fieldErrors: { iosClientId: refusal },
+        fieldErrors: { google_ios_client_id: refusal },
         message: "Please check the information you entered.",
         ok: false,
       })

@@ -443,6 +443,41 @@ describe("EpisodeCreditsRangeForm", () => {
   // The Action carries the operation, the credit, and the selection the form
   // held when it was submitted, so a change made while it is in flight would
   // not be the edit that gets applied.
+  it("shows a refusal beside the author, the role, and the share it is about", async () => {
+    render({
+      action: () =>
+        Promise.resolve({
+          fieldErrors: {
+            creator_id: "Refused author.",
+            role_id: "Refused role.",
+            share: "Refused share.",
+          },
+          message: "Refused.",
+          ok: false,
+        }),
+      initialSelectedIds: ["EP01-ID"],
+    });
+
+    fireEvent.click(screen.getByRole("radio", { name: /Set share/u }));
+
+    const [author] = authorPickers();
+    const share = screen.getByRole("textbox", { name: /^Share/u });
+
+    if (!author) {
+      throw new Error("set-share offers an author picker");
+    }
+
+    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+    fireEvent.change(share, { target: { value: "25" } });
+    fireEvent.click(applyButton());
+
+    expect(await screen.findByText("Refused share.")).toBeDefined();
+    expect(screen.getByText("Refused author.")).toBeDefined();
+    expect(screen.getByText("Refused role.")).toBeDefined();
+    expect(author.getAttribute("aria-invalid")).toBe("true");
+    expect(share.getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("closes the operation, the credit, and the selection while the edit is in flight", async () => {
     // Never resolved: the assertions are about the window the edit is open in.
     const edit = Promise.withResolvers<BulkEditEpisodeCreditsActionState>();

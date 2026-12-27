@@ -377,6 +377,9 @@ describe("series actions", () => {
     const result = await updateSeriesAction(null, basicsFormAt("-1"));
 
     expect(result).toEqual({
+      fieldErrors: {
+        expected_revision: "Reload the page and make the change again.",
+      },
       message: "Reload the page and make the change again.",
       ok: false,
     });
@@ -536,7 +539,10 @@ describe("series actions", () => {
     const result = await updateSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "The publication date and time is invalid.",
+      fieldErrors: {
+        published_at: "The publication date and time is invalid.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateSeries).not.toHaveBeenCalled();
@@ -698,7 +704,8 @@ describe("series actions", () => {
     const result = await createSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "A series can carry at most 20 tags.",
+      fieldErrors: { tag_names: "A series can carry at most 20 tags." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -754,7 +761,10 @@ describe("series actions", () => {
     const result = await createSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "Select how comments on this series are published.",
+      fieldErrors: {
+        comment_mode: "Select how comments on this series are published.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -809,7 +819,8 @@ describe("series actions", () => {
     const result = await createSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "Choose where the series is shown.",
+      fieldErrors: { availability: "Choose where the series is shown." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -992,7 +1003,11 @@ describe("series actions", () => {
     const result = await createSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "Choose where the series is sold, or follow the tenant setting.",
+      fieldErrors: {
+        purchase_availability:
+          "Choose where the series is sold, or follow the tenant setting.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1053,7 +1068,8 @@ describe("series actions", () => {
     const result = await updateSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "Select a reading direction.",
+      fieldErrors: { reading_direction: "Select a reading direction." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateSeries).not.toHaveBeenCalled();
@@ -1080,8 +1096,11 @@ describe("series actions", () => {
       const result = await createSeriesAction(null, formData);
 
       expect(result).toEqual({
-        message:
-          "Enter the page spreads start at as a whole number of 1 or more.",
+        fieldErrors: {
+          spread_start_page:
+            "Enter the page spreads start at as a whole number of 1 or more.",
+        },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1188,7 +1207,10 @@ describe("series actions", () => {
     const result = await createSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "Every author credit needs an author and a role.",
+      fieldErrors: {
+        creator_credits: "Every author credit needs an author and a role.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1246,7 +1268,8 @@ describe("series actions", () => {
     const result = await createSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "Select a serialization status.",
+      fieldErrors: { status: "Select a serialization status." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1304,7 +1327,11 @@ describe("series actions", () => {
     const result = await createSeriesAction(null, formData);
 
     expect(result).toEqual({
-      message: "Bundle discount must be a whole number from 0 to 99.",
+      fieldErrors: {
+        bundle_discount_percent:
+          "Bundle discount must be a whole number from 0 to 99.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeries).not.toHaveBeenCalled();
@@ -1398,36 +1425,31 @@ describe("updateSeriesWaitFreeSettingsAction", () => {
     [
       "recharge_hours",
       "0",
-      "rechargeHours",
       "Enter the hours until the next ticket as a whole number from 1 to 8,760.",
     ],
     [
       "recharge_hours",
       "8761",
-      "rechargeHours",
       "Enter the hours until the next ticket as a whole number from 1 to 8,760.",
     ],
     [
       "access_hours",
       "",
-      "accessHours",
       "Enter the hours an episode stays open as a whole number from 1 to 8,760.",
     ],
     [
       "access_hours",
       "1.5",
-      "accessHours",
       "Enter the hours an episode stays open as a whole number from 1 to 8,760.",
     ],
     [
       "excluded_latest_count",
       "-1",
-      "excludedLatestCount",
       "Enter the number of newest episodes as a whole number, 0 or more.",
     ],
   ])(
     "refuses %s=%j next to the field without calling the API",
-    async (name, value, field, message) => {
+    async (name, value, message) => {
       const { updateSeriesWaitFreeSettingsAction } = await import("./actions");
 
       const result = await updateSeriesWaitFreeSettingsAction(
@@ -1436,7 +1458,7 @@ describe("updateSeriesWaitFreeSettingsAction", () => {
       );
 
       expect(result).toEqual({
-        fieldErrors: { [field]: message },
+        fieldErrors: { [name]: message },
         message: "Please check the information you entered.",
         ok: false,
       });
@@ -1552,36 +1574,31 @@ describe("updateSeriesFreeAfterSettingsAction", () => {
     [
       "days_after_publication",
       "0",
-      "daysAfterPublication",
       "Enter the days after publication as a whole number from 1 to 3,650.",
     ],
     [
       "days_after_publication",
       "3651",
-      "daysAfterPublication",
       "Enter the days after publication as a whole number from 1 to 3,650.",
     ],
     [
       "days_after_publication",
       "",
-      "daysAfterPublication",
       "Enter the days after publication as a whole number from 1 to 3,650.",
     ],
     [
       "excluded_latest_count",
       "-1",
-      "excludedLatestCount",
       "Enter the number of newest episodes that stay priced as a whole number, 0 or more.",
     ],
     [
       "excluded_latest_count",
       "1.5",
-      "excludedLatestCount",
       "Enter the number of newest episodes that stay priced as a whole number, 0 or more.",
     ],
   ])(
     "refuses %s=%j next to the field without calling the API",
-    async (name, value, field, message) => {
+    async (name, value, message) => {
       const { updateSeriesFreeAfterSettingsAction } = await import("./actions");
 
       const result = await updateSeriesFreeAfterSettingsAction(
@@ -1590,7 +1607,7 @@ describe("updateSeriesFreeAfterSettingsAction", () => {
       );
 
       expect(result).toEqual({
-        fieldErrors: { [field]: message },
+        fieldErrors: { [name]: message },
         message: "Please check the information you entered.",
         ok: false,
       });
@@ -1696,6 +1713,7 @@ describe("a series' title and synopsis per language", () => {
     const result = await updateSeriesAction(null, basicsForm("xx"));
 
     expect(result).toEqual({
+      fieldErrors: { translation_locale: "Choose a supported language." },
       message: "Choose a supported language.",
       ok: false,
     });
@@ -1986,6 +2004,16 @@ const oversizedImage = () => {
   return file;
 };
 
+/** The image is one of the form's several inputs. */
+const besideTheImage = (message: string) => ({
+  fieldErrors: { eye_catch_image: message },
+  message: "Please check the information you entered.",
+  ok: false,
+});
+
+/** The image is all the form asks for. */
+const inTheMessage = (message: string) => ({ message, ok: false });
+
 describe("the series cover upload", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1998,6 +2026,7 @@ describe("the series cover upload", () => {
     {
       name: "createSeriesAction",
       api: mockCreateSeries,
+      refused: besideTheImage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.createSeriesAction(
           null,
@@ -2007,6 +2036,7 @@ describe("the series cover upload", () => {
     {
       name: "updateSeriesAction",
       api: mockUpdateSeries,
+      refused: besideTheImage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.updateSeriesAction(
           null,
@@ -2016,6 +2046,7 @@ describe("the series cover upload", () => {
     {
       name: "updateSeriesEyeCatchAction",
       api: mockSaveSeriesEyeCatchImage,
+      refused: inTheMessage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.updateSeriesEyeCatchAction(
           null,
@@ -2025,6 +2056,7 @@ describe("the series cover upload", () => {
     {
       name: "uploadSeriesEyeCatchAspectImageAction",
       api: mockUploadSeriesEyeCatchAspectImage,
+      refused: inTheMessage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.uploadSeriesEyeCatchAspectImageAction(
           null,
@@ -2035,16 +2067,13 @@ describe("the series cover upload", () => {
 
   it.each(uploads)(
     "$name refuses an image over 10MB without reading it or calling the API",
-    async ({ api, run }) => {
+    async ({ api, refused, run }) => {
       const file = oversizedImage();
       const arrayBuffer = vi.spyOn(file, "arrayBuffer");
 
       const result = await run(await import("./actions"), file);
 
-      expect(result).toMatchObject({
-        message: "The image must be 10MB or smaller.",
-        ok: false,
-      });
+      expect(result).toEqual(refused("The image must be 10MB or smaller."));
       expect(arrayBuffer).not.toHaveBeenCalled();
       expect(api).not.toHaveBeenCalled();
     }
@@ -2052,17 +2081,14 @@ describe("the series cover upload", () => {
 
   it.each(uploads)(
     "$name refuses a format other than JPEG, PNG, or WebP without calling the API",
-    async ({ api, run }) => {
+    async ({ api, refused, run }) => {
       const file = new File(["<svg></svg>"], "image.svg", {
         type: "image/svg+xml",
       });
 
       const result = await run(await import("./actions"), file);
 
-      expect(result).toMatchObject({
-        message: "Select a JPEG, PNG, or WebP image.",
-        ok: false,
-      });
+      expect(result).toEqual(refused("Select a JPEG, PNG, or WebP image."));
       expect(api).not.toHaveBeenCalled();
     }
   );

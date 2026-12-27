@@ -104,6 +104,7 @@ export const TenantLegalPagesForm = ({
                     </LegalPage.WhileSelected>
                   ) : null}
                 </LegalPage.Root>
+                <ActionForm.FieldError name="terms_page_id" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                     <Message message="admin.settings.legal_pages.terms_description" />
@@ -151,6 +152,7 @@ export const TenantLegalPagesForm = ({
                     </LegalPage.WhileSelected>
                   ) : null}
                 </LegalPage.Root>
+                <ActionForm.FieldError name="privacy_page_id" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                     <Message message="admin.settings.legal_pages.privacy_description" />

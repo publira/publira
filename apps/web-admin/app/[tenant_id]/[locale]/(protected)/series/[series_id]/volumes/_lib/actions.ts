@@ -26,9 +26,15 @@ import {
 import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
-import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
+import {
+  parseTenantPrice,
+  rawPriceFormSchema,
+  refusedPrice,
+} from "#lib/price-action";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { purchasesCacheTag } from "#lib/purchase";
+import { refusedField, refusedForm } from "#lib/refused-form";
+import type { RefusedForm } from "#lib/refused-form";
 import { parseReorderForm } from "#lib/reorder-form";
 import type { ReorderResult } from "#lib/reorder-form";
 import {
@@ -111,7 +117,9 @@ const parseVolumePrice = async (
   input: { price: string; priceCurrency: string; tenantId: string },
   locale: Locale
 ): Promise<
-  { currency: string; ok: true; value: number } | { message: string; ok: false }
+  | { currency: string; ok: true; value: number }
+  | RefusedForm
+  | { message: string; ok: false }
 > => {
   const parsed = await parseTenantPrice(
     input.price,
@@ -121,16 +129,17 @@ const parseVolumePrice = async (
   );
 
   if (!parsed.ok) {
-    return parsed;
+    return refusedPrice(parsed, "price", locale);
   }
 
   if (parsed.value <= 0) {
     const t = await getMessagesFor(locale);
 
-    return {
-      message: t("admin.series.volumes.validation.price_invalid"),
-      ok: false,
-    };
+    return refusedField(
+      "price",
+      t("admin.series.volumes.validation.price_invalid"),
+      locale
+    );
   }
 
   return parsed;
@@ -153,6 +162,12 @@ export const createVolumeAction = async (
     detailsFieldsSchema(locale),
   ]);
 
+  const fields = {
+    ...seriesFormFields,
+    ...detailsFormFields,
+    seriesPublicId: { kind: "value", name: "series_public_id" },
+  } as const;
+
   const parsed = base
     .extend({
       ...details.shape,
@@ -160,23 +175,20 @@ export const createVolumeAction = async (
         t("admin.series.volumes.validation.series_missing")
       ),
     })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...seriesFormFields,
-        ...detailsFormFields,
-        seriesPublicId: { kind: "value", name: "series_public_id" },
-      })
-    );
+    .safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["seriesId", "seriesPublicId"],
+      locale,
+    });
   }
 
   const { seriesId, seriesPublicId, title } = parsed.data;
   const price = await parseVolumePrice({ ...parsed.data, tenantId }, locale);
 
   if (!price.ok) {
-    return { message: price.message, ok: false };
+    return price;
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -216,22 +228,27 @@ export const updateVolumeAction = async (
     detailsFieldsSchema(locale),
   ]);
 
-  const parsed = base.extend(details.shape).safeParse(
-    toFormDataInput(formData, {
-      ...volumeFormFields,
-      ...detailsFormFields,
-    })
-  );
+  const fields = {
+    ...volumeFormFields,
+    ...detailsFormFields,
+  } as const;
+
+  const parsed = base
+    .extend(details.shape)
+    .safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["id", "seriesId"],
+      locale,
+    });
   }
 
   const { id, seriesId, title } = parsed.data;
   const price = await parseVolumePrice({ ...parsed.data, tenantId }, locale);
 
   if (!price.ok) {
-    return { message: price.message, ok: false };
+    return price;
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -480,10 +497,8 @@ export const setVolumeBookstoreLinksAction = async (
     }
   }
 
-  const [firstFieldError] = Object.values(fieldErrors);
-
-  if (firstFieldError) {
-    return { fieldErrors, message: firstFieldError, ok: false };
+  if (Object.keys(fieldErrors).length > 0) {
+    return { fieldErrors, message: t("errors.validation"), ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>

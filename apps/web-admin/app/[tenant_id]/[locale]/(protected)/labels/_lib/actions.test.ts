@@ -362,7 +362,8 @@ describe("label actions", () => {
     const result = await updateLabelAction(null, formData);
 
     expect(result).toEqual({
-      message: "Label name must be 255 characters or fewer.",
+      fieldErrors: { name: "Label name must be 255 characters or fewer." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateLabel).not.toHaveBeenCalled();
@@ -534,6 +535,16 @@ const oversizedImage = () => {
   return file;
 };
 
+/** The image is one of the form's several inputs. */
+const besideTheImage = (message: string) => ({
+  fieldErrors: { eye_catch_image: message },
+  message: "Please check the information you entered.",
+  ok: false,
+});
+
+/** The image is all the form asks for. */
+const inTheMessage = (message: string) => ({ message, ok: false });
+
 describe("the label eye-catch upload", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -545,6 +556,7 @@ describe("the label eye-catch upload", () => {
     {
       name: "createLabelAction",
       api: mockCreateLabel,
+      refused: besideTheImage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.createLabelAction(
           null,
@@ -554,6 +566,7 @@ describe("the label eye-catch upload", () => {
     {
       name: "updateLabelEyeCatchAction",
       api: mockSaveLabelEyeCatchImage,
+      refused: inTheMessage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.updateLabelEyeCatchAction(
           null,
@@ -563,6 +576,7 @@ describe("the label eye-catch upload", () => {
     {
       name: "uploadLabelEyeCatchAspectImageAction",
       api: mockUploadLabelEyeCatchAspectImage,
+      refused: inTheMessage,
       run: async (actions: typeof import("./actions"), file: File) =>
         await actions.uploadLabelEyeCatchAspectImageAction(
           null,
@@ -573,16 +587,13 @@ describe("the label eye-catch upload", () => {
 
   it.each(uploads)(
     "$name refuses an image over 10MB without reading it or calling the API",
-    async ({ api, run }) => {
+    async ({ api, refused, run }) => {
       const file = oversizedImage();
       const arrayBuffer = vi.spyOn(file, "arrayBuffer");
 
       const result = await run(await import("./actions"), file);
 
-      expect(result).toMatchObject({
-        message: "The image must be 10MB or smaller.",
-        ok: false,
-      });
+      expect(result).toEqual(refused("The image must be 10MB or smaller."));
       expect(arrayBuffer).not.toHaveBeenCalled();
       expect(api).not.toHaveBeenCalled();
     }
@@ -590,17 +601,14 @@ describe("the label eye-catch upload", () => {
 
   it.each(uploads)(
     "$name refuses a format other than JPEG, PNG, or WebP without calling the API",
-    async ({ api, run }) => {
+    async ({ api, refused, run }) => {
       const file = new File(["<svg></svg>"], "image.svg", {
         type: "image/svg+xml",
       });
 
       const result = await run(await import("./actions"), file);
 
-      expect(result).toMatchObject({
-        message: "Select a JPEG, PNG, or WebP image.",
-        ok: false,
-      });
+      expect(result).toEqual(refused("Select a JPEG, PNG, or WebP image."));
       expect(api).not.toHaveBeenCalled();
     }
   );

@@ -1,3 +1,4 @@
+import * as ActionForm from "@publira/ui-components/action-form";
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
@@ -59,6 +60,7 @@ export const WebhookEndpointFields = ({
           spellCheck={false}
           type="text"
         />
+        <ActionForm.FieldError name="url" />
       </Field.Content>
       <Field.Description>
         <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
@@ -114,6 +116,7 @@ export const WebhookEndpointFields = ({
           </Field.Description>
         </Field.Root>
       ))}
+      <ActionForm.FieldError name="event_types" />
     </fieldset>
 
     <Field.Root className="grid-cols-[auto_1fr] items-start gap-x-3">

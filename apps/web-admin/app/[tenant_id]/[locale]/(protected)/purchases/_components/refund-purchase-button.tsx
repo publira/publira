@@ -119,6 +119,7 @@ export const RefundPurchaseButton = ({
                       </Field.Label>
                       <Field.Content>
                         <RefundDraft.AmountInput formId={formId} />
+                        <ActionForm.FieldError name="amount" />
                       </Field.Content>
                       <Field.Description>
                         <Suspense
@@ -161,6 +162,7 @@ export const RefundPurchaseButton = ({
                     </Field.Label>
                     <Field.Content>
                       <RefundDraft.Textarea formId={formId} />
+                      <ActionForm.FieldError name="reason" />
                     </Field.Content>
                     <Field.Description>
                       <Suspense

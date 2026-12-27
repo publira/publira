@@ -4,9 +4,10 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { renameGenreAction } from "../_lib/actions";
 import type { GenreListItem } from "../genre-types";
 import { GenreNamesForm } from "./genre-names-form";
 
@@ -120,5 +121,28 @@ describe("GenreNamesForm", () => {
         "Could not load the site's languages, so only the name in the default language can be edited for now. Reload the page later to edit the names in the other languages."
       )
     ).not.toBeNull();
+  });
+
+  it("shows a refused name beside the language it is in", async () => {
+    vi.mocked(renameGenreAction).mockResolvedValueOnce({
+      fieldErrors: { "name.en": "Refused name." },
+      message: "Refused.",
+      ok: false,
+    });
+
+    render(
+      <GenreNamesForm
+        genre={genre}
+        namePlaceholder="Example: Fantasy"
+        tenantId="TENANT001"
+        tenantLocales={{ defaultLocale: "ja", supportedLocales: ["ja", "en"] }}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Refused name.")).toBeDefined();
+    expect(nameField("English").getAttribute("aria-invalid")).toBe("true");
+    expect(nameField("日本語").getAttribute("aria-invalid")).not.toBe("true");
   });
 });

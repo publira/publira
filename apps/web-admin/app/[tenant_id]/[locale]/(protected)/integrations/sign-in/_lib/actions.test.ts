@@ -247,13 +247,13 @@ describe("updateTenantSignInSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        keyId: "Enter the Key ID to offer Sign in with Apple.",
-        privateKey:
+        apple_key_id: "Enter the Key ID to offer Sign in with Apple.",
+        apple_private_key:
           "Choose or paste the private key to offer Sign in with Apple.",
-        microsoftClientId:
+        microsoft_client_id:
           "Enter the application (client) ID to offer Sign in with Microsoft.",
-        teamId: "Enter the Team ID to offer Sign in with Apple.",
-        webClientId:
+        apple_team_id: "Enter the Team ID to offer Sign in with Apple.",
+        google_web_client_id:
           "Enter at least one client ID to offer Sign in with Google.",
       },
       message: VALIDATION,
@@ -279,15 +279,15 @@ describe("updateTenantSignInSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        iosClientId:
+        google_ios_client_id:
           "Enter a client ID ending in .apps.googleusercontent.com, as the Google Cloud console shows it.",
-        keyId:
+        apple_key_id:
           "Enter the Key ID as ten capital letters and digits, such as 2X9R4HXF34.",
-        microsoftClientId:
+        microsoft_client_id:
           "Enter the application (client) ID as the Microsoft Entra admin center shows it, such as 11111111-2222-3333-4444-555555555555.",
-        servicesId:
+        apple_services_id:
           "Enter the Services ID as two or more dot-separated parts of letters, digits, and hyphens, such as com.example.web.",
-        teamId:
+        apple_team_id:
           "Enter the Team ID as ten capital letters and digits, such as ABCDE12345.",
       },
       message: VALIDATION,
@@ -332,7 +332,7 @@ describe("updateTenantSignInSettingsAction", () => {
     );
 
     expect(result).toEqual({
-      fieldErrors: { privateKey: "That is too large to be a key." },
+      fieldErrors: { apple_private_key: "That is too large to be a key." },
       message: VALIDATION,
       ok: false,
     });
@@ -351,7 +351,8 @@ describe("updateTenantSignInSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        microsoftClientSecret: "That is too large to be a client secret.",
+        credential_microsoft_client_secret:
+          "That is too large to be a client secret.",
       },
       message: VALIDATION,
       ok: false,
@@ -387,7 +388,10 @@ describe("updateTenantSignInSettingsAction", () => {
       signInFormData({ apple_private_key: "not a key" })
     );
 
-    expect(result).toEqual(refused);
+    expect(result).toEqual({
+      ...refused,
+      fieldErrors: { apple_private_key: refused.fieldErrors.privateKey },
+    });
     expect(mockUpdateTag).not.toHaveBeenCalled();
   });
 });

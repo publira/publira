@@ -23,8 +23,8 @@ interface CodeFieldContextValue {
   value: string;
   /** Why the value cannot be saved, once the operator has left the field. */
   error: string | undefined;
-  /** The key of the Action's `fieldErrors` the field's refusal comes under. */
-  service: SiteVerificationService;
+  /** The name the code posts as, which the Action's refusal of it comes under. */
+  name: string;
   setValue: (value: string) => void;
   /** Called as the operator leaves the field. */
   leave: () => void;
@@ -50,17 +50,19 @@ const useCodeField = (): CodeFieldContextValue => {
 const CodeField = ({
   children,
   initialValue,
+  name,
   service,
 }: {
   children: ReactNode;
   initialValue: string;
+  name: string;
   service: SiteVerificationService;
 }) => {
   const t = useClientMessages();
   const [value, setValue] = useState(initialValue);
   const [touched, setTouched] = useState(false);
   const state = ActionForm.useState<SettledState>();
-  const refused = state?.ok === false && state.fieldErrors?.[service];
+  const refused = state?.ok === false && state.fieldErrors?.[name];
 
   const result = parseSiteVerificationCode(service, value);
 
@@ -81,11 +83,11 @@ const CodeField = ({
         setTouched(true);
       },
       error,
-      service,
+      name,
       setValue,
       value,
     }),
-    [error, service, value]
+    [error, name, service, value]
   );
 
   return (
@@ -97,8 +99,8 @@ const CodeField = ({
   );
 };
 
-const CodeInput = ({ name }: { name: string }) => {
-  const { leave, setValue, value } = useCodeField();
+const CodeInput = () => {
+  const { leave, name, setValue, value } = useCodeField();
 
   return (
     <Input
@@ -120,10 +122,10 @@ const CodeInput = ({ name }: { name: string }) => {
  * it, so one message is never shown twice.
  */
 const CodeError = () => {
-  const { error, service } = useCodeField();
+  const { error, name } = useCodeField();
 
   return error === undefined ? (
-    <ActionForm.FieldError name={service} />
+    <ActionForm.FieldError name={name} />
   ) : (
     <FormMessage variant="destructive">{error}</FormMessage>
   );
@@ -142,12 +144,16 @@ export const TenantSiteVerificationFields = ({
 
   return (
     <>
-      <CodeField initialValue={saved.google} service="google">
+      <CodeField
+        initialValue={saved.google}
+        name="google_site_verification"
+        service="google"
+      >
         <Field.Label>
           <ClientMessage message="admin.settings.site_verification.google_label" />
         </Field.Label>
         <Field.Content>
-          <CodeInput name="google_site_verification" />
+          <CodeInput />
           <CodeError />
           <Field.Description>
             <ClientMessage message="admin.settings.site_verification.google_description" />
@@ -155,12 +161,16 @@ export const TenantSiteVerificationFields = ({
         </Field.Content>
       </CodeField>
 
-      <CodeField initialValue={saved.bing} service="bing">
+      <CodeField
+        initialValue={saved.bing}
+        name="bing_site_verification"
+        service="bing"
+      >
         <Field.Label>
           <ClientMessage message="admin.settings.site_verification.bing_label" />
         </Field.Label>
         <Field.Content>
-          <CodeInput name="bing_site_verification" />
+          <CodeInput />
           <CodeError />
           <Field.Description>
             <ClientMessage message="admin.settings.site_verification.bing_description" />

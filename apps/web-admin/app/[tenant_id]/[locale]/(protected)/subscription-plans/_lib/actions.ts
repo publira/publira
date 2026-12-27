@@ -3,7 +3,10 @@
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { encodePath } from "@publira/utils";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
+import {
+  toFormErrorMessage,
+  toSubmittedFieldErrors,
+} from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -21,13 +24,17 @@ import {
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
+import { refusedForm } from "#lib/refused-form";
 import {
   createSubscriptionPlan,
   deleteSubscriptionPlan,
   subscriptionPlansCacheTag,
   updateSubscriptionPlan,
 } from "#lib/subscription-plan";
-import type { SubscriptionPlanFields } from "#lib/subscription-plan";
+import type {
+  SubscriptionPlanFieldErrors,
+  SubscriptionPlanFields,
+} from "#lib/subscription-plan";
 import {
   SUBSCRIPTION_PLAN_DESCRIPTION_MAX_LENGTH,
   SUBSCRIPTION_PLAN_MAX_TARGETS,
@@ -125,6 +132,20 @@ const planFormFields = {
   stripePriceId: { kind: "value", name: "stripe_price_id" },
 } as const;
 
+/** A refusal of the API's, with a refused store product ID on its field. */
+const refusedPlan = ({
+  fieldErrors,
+  message,
+}: {
+  fieldErrors?: SubscriptionPlanFieldErrors;
+  message: string;
+}): ActionForm.State => ({
+  message,
+  fieldErrors:
+    fieldErrors && toSubmittedFieldErrors(fieldErrors, planFormFields),
+  ok: false,
+});
+
 /** Creates the plan the new screen submitted and opens it. */
 export const createSubscriptionPlanAction = async (
   _prevState: ActionForm.State,
@@ -143,16 +164,15 @@ export const createSubscriptionPlanAction = async (
     .safeParse(toFormDataInput(formData, planFormFields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, planFormFields, { locale });
   }
 
   const result = await withAdminSessionReauth(() =>
     createSubscriptionPlan({ ...parsed.data, tenantId }, locale)
   );
 
-  // A refused store product ID comes back as the error on its field.
   if (!result.ok) {
-    return result;
+    return refusedPlan(result);
   }
 
   updateTag(subscriptionPlansCacheTag(tenantId));
@@ -177,18 +197,18 @@ export const updateSubscriptionPlanAction = async (
     idSchema(locale),
   ]);
 
+  const fields = {
+    ...planFormFields,
+    id: { kind: "value", name: "subscription_plan_id" },
+  } as const;
+
   const parsed = schema
     .extend({ id })
     .superRefine(requireScopeTargets(t))
-    .safeParse(
-      toFormDataInput(formData, {
-        ...planFormFields,
-        id: { kind: "value", name: "subscription_plan_id" },
-      })
-    );
+    .safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, { hidden: ["id"], locale });
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -196,7 +216,7 @@ export const updateSubscriptionPlanAction = async (
   );
 
   if (!result.ok) {
-    return result;
+    return refusedPlan(result);
   }
 
   updateTag(subscriptionPlansCacheTag(tenantId));

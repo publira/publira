@@ -69,7 +69,6 @@ export const SeriesWaitFreeForm = ({
           </Field.Label>
           <SeriesFreeRule.NumberControl
             defaultValue={initialSettings.rechargeHours}
-            fieldErrorName="rechargeHours"
             max={MAX_WAIT_FREE_HOURS}
             min={1}
             name="recharge_hours"
@@ -93,7 +92,6 @@ export const SeriesWaitFreeForm = ({
           </Field.Label>
           <SeriesFreeRule.NumberControl
             defaultValue={initialSettings.accessHours}
-            fieldErrorName="accessHours"
             max={MAX_WAIT_FREE_HOURS}
             min={1}
             name="access_hours"
@@ -117,7 +115,6 @@ export const SeriesWaitFreeForm = ({
           </Field.Label>
           <SeriesFreeRule.NumberControl
             defaultValue={initialSettings.excludedLatestCount}
-            fieldErrorName="excludedLatestCount"
             max={MAX_INT32}
             min={0}
             name="excluded_latest_count"

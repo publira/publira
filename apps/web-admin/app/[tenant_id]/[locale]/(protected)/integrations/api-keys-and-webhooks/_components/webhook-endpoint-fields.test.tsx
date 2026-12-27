@@ -5,6 +5,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import * as ActionForm from "@publira/ui-components/action-form";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -68,6 +69,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const noSave = () => Promise.resolve(null);
+
 /** The fields of a saved endpoint, in the form the card posts them from. */
 const renderEndpointForm = (
   defaultEventTypes: Parameters<
@@ -75,7 +78,7 @@ const renderEndpointForm = (
   >[0]["defaultEventTypes"]
 ) => {
   render(
-    <form aria-label="Endpoint">
+    <ActionForm.Root action={noSave}>
       <input name="tenant_id" type="hidden" value={TENANT_ID} />
       <input name="endpoint_id" type="hidden" value={ENDPOINT_ID} />
       <WebhookEndpointFields
@@ -84,14 +87,22 @@ const renderEndpointForm = (
         defaultUrl="https://hooks.example.com/v1"
         unknownEventTypes={[UNKNOWN_EVENT_TYPE]}
       />
-    </form>
+    </ActionForm.Root>
   );
 
-  fireEvent.change(screen.getByRole("textbox", { name: /^URL/u }), {
+  const url = screen.getByRole<HTMLInputElement>("textbox", {
+    name: /^URL/u,
+  });
+
+  fireEvent.change(url, {
     target: { value: "https://hooks.example.com/v2" },
   });
 
-  return screen.getByRole<HTMLFormElement>("form", { name: "Endpoint" });
+  if (!url.form) {
+    throw new Error("the fields should sit in a form");
+  }
+
+  return url.form;
 };
 
 describe("WebhookEndpointFields", () => {

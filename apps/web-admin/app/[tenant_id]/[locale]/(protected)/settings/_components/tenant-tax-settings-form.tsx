@@ -121,7 +121,7 @@ export const TenantTaxSettingsForm = ({
                   ) : null}
                 </Suspense>
               }
-              errorName="taxRateBps"
+              errorName="tax_rate"
               label={
                 <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
                   <Message message="admin.settings.tax.rate_label" />
@@ -143,7 +143,7 @@ export const TenantTaxSettingsForm = ({
                   <Message message="admin.settings.tax.withholding_description" />
                 </Suspense>
               }
-              errorName="withholdingRateBps"
+              errorName="withholding_rate"
               label={
                 <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
                   <Message message="admin.settings.tax.withholding_label" />
@@ -168,7 +168,7 @@ export const TenantTaxSettingsForm = ({
                   />
                 </Suspense>
               }
-              errorName="invoiceLegalName"
+              errorName="invoice_legal_name"
               label={
                 <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
                   <Message message="admin.settings.tax.legal_name_label" />
@@ -191,7 +191,7 @@ export const TenantTaxSettingsForm = ({
                   />
                 </Suspense>
               }
-              errorName="invoiceRegistrationNumber"
+              errorName="invoice_registration_number"
               label={
                 <Suspense fallback={<SkeletonLine className="h-4 w-32" />}>
                   <Message message="admin.settings.tax.registration_number_label" />

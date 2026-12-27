@@ -3,7 +3,10 @@
 import { getLocales, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
+import {
+  toFormErrorMessage,
+  validationErrorMessage,
+} from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
@@ -33,6 +36,7 @@ import {
 } from "#lib/genre";
 import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
+import type { RefusedForm } from "#lib/refused-form";
 import { parseReorderForm } from "#lib/reorder-form";
 import type { ReorderResult } from "#lib/reorder-form";
 
@@ -89,9 +93,7 @@ interface PostedGenreName {
 const parseGenreNames = async (
   formData: FormData,
   locale: Locale
-): Promise<
-  { ok: true; names: PostedGenreName[] } | { ok: false; message: string }
-> => {
+): Promise<{ ok: true; names: PostedGenreName[] } | RefusedForm> => {
   const read = (name: string): string => {
     const value = formData.get(name);
 
@@ -120,17 +122,18 @@ const parseGenreNames = async (
   const savedNameSchema = optionalTrimmedString();
 
   const names: PostedGenreName[] = [];
+  const fieldErrors: Partial<Record<string, string>> = {};
 
   for (const { required, translationLocale } of fields) {
+    const field = nameField(translationLocale);
+
     const parsed = (required ? requiredName : optionalName).safeParse(
-      read(nameField(translationLocale))
+      read(field)
     );
 
     if (!parsed.success) {
-      return {
-        message: toFormErrorMessage(parsed.error, { locale }),
-        ok: false,
-      };
+      fieldErrors[field] = toFormErrorMessage(parsed.error, { locale });
+      continue;
     }
 
     names.push({
@@ -142,6 +145,10 @@ const parseGenreNames = async (
           .data ?? "",
       translationLocale,
     });
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    return { fieldErrors, message: validationErrorMessage(locale), ok: false };
   }
 
   return { names, ok: true };

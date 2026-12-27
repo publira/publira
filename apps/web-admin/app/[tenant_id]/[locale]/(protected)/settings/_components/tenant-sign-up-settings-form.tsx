@@ -96,7 +96,7 @@ export const TenantSignUpSettingsForm = ({
                   name="closed_message"
                   rows={4}
                 />
-                <ActionForm.FieldError name="closedMessage" />
+                <ActionForm.FieldError name="closed_message" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                     <Message

@@ -104,7 +104,7 @@ describe("TenantPurchaseSettingsForm", () => {
     const refuse = vi.fn((): Promise<TenantPurchaseSettingsFormState> =>
       Promise.resolve({
         fieldErrors: {
-          googlePlayUrl:
+          google_play_url:
             "Enter the Google Play address as an https:// URL, or leave it empty.",
         },
         message: "Please check the information you entered.",

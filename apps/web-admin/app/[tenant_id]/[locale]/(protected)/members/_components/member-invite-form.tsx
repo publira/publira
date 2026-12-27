@@ -35,6 +35,7 @@ export const MemberInviteForm = ({ tenantId }: { tenantId: string }) => (
         </Field.Label>
         <Field.Content>
           <Input autoComplete="off" name="email" required type="email" />
+          <ActionForm.FieldError name="email" />
         </Field.Content>
       </Field.Root>
       <Field.Root>
@@ -49,6 +50,7 @@ export const MemberInviteForm = ({ tenantId }: { tenantId: string }) => (
             items={memberRoleItems}
             name="role"
           />
+          <ActionForm.FieldError name="role" />
         </Field.Content>
       </Field.Root>
     </ActionForm.Fieldset>

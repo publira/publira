@@ -149,7 +149,7 @@ describe("RoyaltyCloseSettingsForm", () => {
     save.current = vi.fn((): Promise<RoyaltyCloseSettingsFormState> =>
       Promise.resolve({
         fieldErrors: {
-          autoCloseDay:
+          auto_close_day:
             "Choose the day of the following month on which to close.",
         },
         message: "Please check the highlighted fields.",

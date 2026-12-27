@@ -153,7 +153,11 @@ describe("createGenreAction", () => {
       namesFormData({ en: "  ", ja: "Fantaji" })
     );
 
-    expect(result).toEqual({ message: "Genre name is required.", ok: false });
+    expect(result).toEqual({
+      fieldErrors: { "name.en": "Genre name is required." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockCreateGenre).not.toHaveBeenCalled();
     expect(mockSaveGenreNames).not.toHaveBeenCalled();
   });
@@ -222,7 +226,11 @@ describe("renameGenreAction", () => {
       namesFormData({ en: "", ja: "Fantaji" }, { en: "Fantasy", ja: "Fantaji" })
     );
 
-    expect(result).toEqual({ message: "Genre name is required.", ok: false });
+    expect(result).toEqual({
+      fieldErrors: { "name.en": "Genre name is required." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockSaveGenreNames).not.toHaveBeenCalled();
   });
 

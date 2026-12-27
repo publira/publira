@@ -320,6 +320,7 @@ export const PageWorkspace = ({
                       required
                       type="text"
                     />
+                    <ActionForm.FieldError name="title" />
                   </Field.Content>
                 </Field.Root>
               </div>
@@ -354,6 +355,7 @@ export const PageWorkspace = ({
                 </Field.Label>
                 <Field.Content>
                   <PageDraft.Editor />
+                  <ActionForm.FieldError name="content_markdown" />
                   <Field.Description>
                     <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                       <Message message="admin.pages.workspace.body_description" />

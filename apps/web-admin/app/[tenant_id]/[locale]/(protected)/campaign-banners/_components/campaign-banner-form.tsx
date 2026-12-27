@@ -77,6 +77,7 @@ export const CampaignBannerForm = async ({
                 required
                 type="file"
               />
+              <ActionForm.FieldError name="eye_catch_image" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                   <Message message="admin.campaign_banners.form.image_description" />
@@ -102,6 +103,7 @@ export const CampaignBannerForm = async ({
               )}
               type="text"
             />
+            <ActionForm.FieldError name="alt_text" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.campaign_banners.form.alt_text_description" />
@@ -130,6 +132,7 @@ export const CampaignBannerForm = async ({
               required
               type="text"
             />
+            <ActionForm.FieldError name="link_url" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.campaign_banners.form.link_description" />
@@ -153,6 +156,7 @@ export const CampaignBannerForm = async ({
                 step={60}
                 timeZone={timeZone}
               />
+              <ActionForm.FieldError name="starts_at" />
             </Field.Content>
           </Field.Root>
           <Field.Root>
@@ -169,6 +173,7 @@ export const CampaignBannerForm = async ({
                 step={60}
                 timeZone={timeZone}
               />
+              <ActionForm.FieldError name="ends_at" />
             </Field.Content>
           </Field.Root>
         </div>

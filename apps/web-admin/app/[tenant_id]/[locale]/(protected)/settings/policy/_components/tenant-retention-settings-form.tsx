@@ -70,6 +70,7 @@ const RetentionPeriodFields = ({
               period="withdrawnCommentDays"
               step={1}
             />
+            <ActionForm.FieldError name="withdrawn_comment_days" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -110,6 +111,7 @@ const RetentionPeriodFields = ({
               period="contentEventDays"
               step={1}
             />
+            <ActionForm.FieldError name="content_event_days" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -152,6 +154,7 @@ const RetentionPeriodFields = ({
               period="dailyRankingSnapshotDays"
               step={1}
             />
+            <ActionForm.FieldError name="daily_ranking_snapshot_days" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>
@@ -194,6 +197,7 @@ const RetentionPeriodFields = ({
               period="weeklyRankingSnapshotDays"
               step={1}
             />
+            <ActionForm.FieldError name="weekly_ranking_snapshot_days" />
           </Field.Content>
         </Field.Root>
       </PolicyOverride.Values>

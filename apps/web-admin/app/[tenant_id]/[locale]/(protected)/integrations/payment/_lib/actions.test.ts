@@ -402,7 +402,7 @@ describe("saving a payment provider", () => {
 
     expect(result).toEqual({
       fieldErrors: { provider: "Choose a payment provider." },
-      message: "Please check the information you entered.",
+      message: "Choose a payment provider.",
       ok: false,
     });
     expect(mockGetPaymentProvider).not.toHaveBeenCalled();
@@ -704,9 +704,9 @@ describe("updateTenantPurchaseSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        appStoreUrl:
+        app_store_url:
           "Enter the App Store address as an https:// URL, or leave it empty.",
-        googlePlayUrl:
+        google_play_url:
           "Enter the Google Play address as an https:// URL, or leave it empty.",
       },
       message: "Please check the information you entered.",
@@ -732,7 +732,7 @@ describe("updateTenantPurchaseSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        purchaseAvailability: "Choose where episodes are sold.",
+        purchase_availability: "Choose where episodes are sold.",
       },
       message: "Please check the information you entered.",
       ok: false,
@@ -868,7 +868,7 @@ describe("updateTenantTipSettingsAction", () => {
       );
 
       expect(result).toEqual({
-        fieldErrors: { tipAmounts: message },
+        fieldErrors: { tip_amounts: message },
         message: "Please check the information you entered.",
         ok: false,
       });
@@ -911,7 +911,7 @@ describe("updateTenantTipSettingsAction", () => {
     );
 
     expect(result).toEqual({
-      fieldErrors: { tipAmounts: "Check Tip amounts." },
+      fieldErrors: { tip_amounts: "Check Tip amounts." },
       message: "Check Tip amounts.",
       ok: false,
     });
@@ -1135,10 +1135,10 @@ describe("updateTenantStorePaymentSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        issuerId: "Enter the issuer ID.",
-        keyId: "Enter the key ID.",
-        privateKey: "Choose or paste the private key.",
-        serviceAccountKey: "Choose or paste the service account key.",
+        issuer_id: "Enter the issuer ID.",
+        key_id: "Enter the key ID.",
+        private_key: "Choose or paste the private key.",
+        service_account_key: "Choose or paste the service account key.",
       },
       message: "Please check the information you entered.",
       ok: false,
@@ -1173,7 +1173,7 @@ describe("updateTenantStorePaymentSettingsAction", () => {
     );
 
     expect(result).toEqual({
-      fieldErrors: { privateKey: "That is too large to be a key." },
+      fieldErrors: { private_key: "That is too large to be a key." },
       message: "Please check the information you entered.",
       ok: false,
     });
@@ -1237,7 +1237,7 @@ describe("updateTenantStorePaymentSettingsAction", () => {
       );
 
       expect(result).toEqual({
-        fieldErrors: { serviceAccountKey: expected },
+        fieldErrors: { service_account_key: expected },
         message: "Please check the information you entered.",
         ok: false,
       });
@@ -1265,7 +1265,7 @@ describe("updateTenantStorePaymentSettingsAction", () => {
 
     expect(result).toEqual({
       fieldErrors: {
-        appPurchaseRoute:
+        app_purchase_route:
           "The app can sell through the store only once the App Store or Google Play is ready: turned on, with its key, and with its app named under App links.",
       },
       message: "Please check the information you entered.",

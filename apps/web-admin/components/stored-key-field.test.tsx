@@ -27,7 +27,7 @@ const REFUSAL = "This is not a private key.";
 
 const refuse = (): Promise<ActionForm.State> =>
   Promise.resolve({
-    fieldErrors: { signingKey: REFUSAL },
+    fieldErrors: { signing_key: REFUSAL },
     message: "Please check the information you entered.",
     ok: false,
   });
@@ -39,7 +39,6 @@ const renderField = ({ configured }: { configured: boolean }) => {
         <StoredKeyField.Root
           accept=".p8"
           configured={configured}
-          fieldError="signingKey"
           hint={configured ? "••••••••wIBAQQg" : ""}
           name="signing_key"
         >

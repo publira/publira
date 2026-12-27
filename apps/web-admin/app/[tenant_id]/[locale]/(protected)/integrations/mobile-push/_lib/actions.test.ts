@@ -133,7 +133,10 @@ describe("saveFcmCredentialsAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Select the service account key file.",
+      fieldErrors: {
+        service_account_file: "Select the service account key file.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockSaveTenantFcmCredentials).not.toHaveBeenCalled();
@@ -148,8 +151,11 @@ describe("saveFcmCredentialsAction", () => {
     );
 
     expect(result).toEqual({
-      message:
-        "That is not JSON. Use the JSON key file downloaded for the service account.",
+      fieldErrors: {
+        service_account_file:
+          "That is not JSON. Use the JSON key file downloaded for the service account.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockSaveTenantFcmCredentials).not.toHaveBeenCalled();
@@ -166,8 +172,11 @@ describe("saveFcmCredentialsAction", () => {
     );
 
     expect(result).toEqual({
-      message:
-        "That is too large to be a service account key. Use the JSON key file downloaded for the service account.",
+      fieldErrors: {
+        service_account_file:
+          "That is too large to be a service account key. Use the JSON key file downloaded for the service account.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockSaveTenantFcmCredentials).not.toHaveBeenCalled();
@@ -185,9 +194,10 @@ describe("saveFcmCredentialsAction", () => {
     );
 
     expect(result?.ok).toBe(false);
-    expect(result?.message).toBe(
-      "That is not a service account key. Use the JSON key file downloaded for the service account."
-    );
+    expect(result?.fieldErrors).toEqual({
+      service_account_file:
+        "That is not a service account key. Use the JSON key file downloaded for the service account.",
+    });
     expect(mockSaveTenantFcmCredentials).not.toHaveBeenCalled();
   });
 
@@ -203,8 +213,11 @@ describe("saveFcmCredentialsAction", () => {
     );
 
     expect(result).toEqual({
-      message:
-        'The key belongs to the Firebase project "other-app", not "example-app". Upload a key from the project the mobile app is built with, or correct the project ID.',
+      fieldErrors: {
+        project_id:
+          'The key belongs to the Firebase project "other-app", not "example-app". Upload a key from the project the mobile app is built with, or correct the project ID.',
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(result?.message).not.toContain(PRIVATE_KEY);

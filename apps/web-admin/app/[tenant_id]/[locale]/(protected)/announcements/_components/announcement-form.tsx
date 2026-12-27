@@ -16,6 +16,7 @@ import type { TenantLocales } from "#lib/tenant-locales";
 import {
   ANNOUNCEMENT_BODY_MAX_LENGTH,
   ANNOUNCEMENT_TITLE_MAX_LENGTH,
+  translationFieldName,
 } from "../announcement-types";
 import type {
   AnnouncementItem,
@@ -103,6 +104,7 @@ const AnnouncementTranslationFields = ({
             required={required}
             type="text"
           />
+          <ActionForm.FieldError name={translationFieldName("title", locale)} />
         </Field.Content>
       </Field.Root>
 
@@ -121,6 +123,7 @@ const AnnouncementTranslationFields = ({
             required={required}
             rows={5}
           />
+          <ActionForm.FieldError name={translationFieldName("body", locale)} />
         </Field.Content>
       </Field.Root>
     </>
@@ -288,6 +291,7 @@ export const AnnouncementForm = async ({
                   placeholder={t("admin.announcements.form.link_placeholder")}
                   type="text"
                 />
+                <ActionForm.FieldError name="link_url" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                     <Message message="admin.announcements.form.link_description" />
@@ -362,6 +366,7 @@ export const AnnouncementForm = async ({
                       step={60}
                       timeZone={timeZone}
                     />
+                    <ActionForm.FieldError name="pinned_until" />
                     {timeZone ? (
                       <Field.Description>
                         <Suspense
@@ -404,7 +409,7 @@ export const AnnouncementForm = async ({
                 ) : (
                   <TimeZoneUnavailableMessage />
                 )}
-                <ActionForm.FieldError name="deliverAt" />
+                <ActionForm.FieldError name="deliver_at" />
               </Field.Content>
             </Field.Root>
           </ActionForm.Fieldset>

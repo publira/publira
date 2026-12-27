@@ -1,3 +1,4 @@
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
@@ -38,6 +39,7 @@ export const PublishAtInput = ({
         step={60}
         timeZone={timeZone}
       />
+      <ActionForm.FieldError name="publish_at" />
       {timeZone ? (
         <Field.Description>{children}</Field.Description>
       ) : (

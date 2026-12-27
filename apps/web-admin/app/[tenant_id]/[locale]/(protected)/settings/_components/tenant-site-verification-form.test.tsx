@@ -253,7 +253,7 @@ describe("TenantSiteVerificationForm", () => {
       expect(save.formData).toBeDefined();
     });
     save.current.resolve({
-      fieldErrors: { bing: INVALID },
+      fieldErrors: { bing_site_verification: INVALID },
       message: INVALID,
       ok: false,
     });

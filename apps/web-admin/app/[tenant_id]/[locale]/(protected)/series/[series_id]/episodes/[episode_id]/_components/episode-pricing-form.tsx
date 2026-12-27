@@ -99,6 +99,7 @@ export const EpisodePricingForm = ({
                 step={priceInputStep(currency)}
                 type="number"
               />
+              <ActionForm.FieldError name="price" />
               <input name="price_currency" type="hidden" value={currency} />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -126,6 +127,7 @@ export const EpisodePricingForm = ({
                 required
                 type="number"
               />
+              <ActionForm.FieldError name="reading_period_hours" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                   <Message message="admin.series.episodes.pricing.reading_period_description" />

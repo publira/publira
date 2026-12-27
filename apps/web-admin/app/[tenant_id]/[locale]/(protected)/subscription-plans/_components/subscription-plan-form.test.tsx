@@ -175,7 +175,7 @@ describe("SubscriptionPlanForm", () => {
       action: () =>
         Promise.resolve({
           fieldErrors: {
-            appStoreProductId:
+            app_store_product_id:
               "Another plan is already sold as this App Store product.",
           },
           message: "Please check the information you entered.",

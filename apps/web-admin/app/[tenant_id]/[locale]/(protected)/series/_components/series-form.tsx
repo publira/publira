@@ -189,6 +189,7 @@ const LabelField = ({
       ) : null}
 
       <SeriesLabelCombobox initialValue={initialValue} labels={labels} />
+      <ActionForm.FieldError name="label_id" />
 
       {/* An empty list that was read successfully is a tenant with no
           labels yet, which has to make one before it can save a series. */}
@@ -284,6 +285,7 @@ const PublishedAtField = ({
         name="published_at"
         timeZone={timeZone}
       />
+      <ActionForm.FieldError name="published_at" />
       {timeZone ? (
         <Field.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
@@ -381,6 +383,7 @@ export const SeriesForm = ({
                   required
                   type="text"
                 />
+                <ActionForm.FieldError name="title" />
                 {translationLocale ? (
                   <Field.Description>
                     <Suspense
@@ -411,6 +414,7 @@ export const SeriesForm = ({
                   required
                   type="number"
                 />
+                <ActionForm.FieldError name="reading_period_hours" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.reading_period_description" />
@@ -434,6 +438,7 @@ export const SeriesForm = ({
                   required
                   type="number"
                 />
+                <ActionForm.FieldError name="rental_period_hours" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.rental_period_description" />
@@ -457,6 +462,7 @@ export const SeriesForm = ({
                   required
                   type="number"
                 />
+                <ActionForm.FieldError name="bundle_discount_percent" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.bundle_discount_description" />
@@ -479,6 +485,7 @@ export const SeriesForm = ({
                   required
                   rows={5}
                 />
+                <ActionForm.FieldError name="synopsis" />
               </Field.Content>
             </Field.Root>
 
@@ -506,6 +513,7 @@ export const SeriesForm = ({
                 initialCredits={values.creatorCredits}
                 sharesLocked={creditSharesLocked}
               />
+              <ActionForm.FieldError name="creator_credits" />
               <p className="text-xs text-muted-foreground">
                 <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
                   <Message message="admin.series.form.creators_description" />
@@ -543,6 +551,7 @@ export const SeriesForm = ({
               </Field.Label>
               <Field.Content>
                 <SeriesAvailabilitySelect initialValue={values.availability} />
+                <ActionForm.FieldError name="availability" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.availability_description" />
@@ -562,6 +571,7 @@ export const SeriesForm = ({
                   initialValue={initialPurchaseAvailability ?? ""}
                   tenantPurchaseAvailability={tenantPurchaseAvailability}
                 />
+                <ActionForm.FieldError name="purchase_availability" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.purchase_availability_description" />
@@ -578,6 +588,7 @@ export const SeriesForm = ({
               </Field.Label>
               <Field.Content>
                 <SeriesStatusSelect initialValue={values.status} />
+                <ActionForm.FieldError name="status" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.status_description" />
@@ -593,6 +604,7 @@ export const SeriesForm = ({
                 </Suspense>
               </SeriesSchedule.Legend>
               <SeriesSchedule.Weekdays />
+              <ActionForm.FieldError name="schedule_weekdays" />
               <p className="text-xs text-muted-foreground">
                 <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
                   <Message message="admin.series.form.schedule_description" />
@@ -615,6 +627,7 @@ export const SeriesForm = ({
               </Field.Label>
               <Field.Content>
                 <SeriesAgeRatingSelect initialValue={values.ageRating} />
+                <ActionForm.FieldError name="age_rating" />
                 {/* What each rating means, so the choice is made from the form
                   rather than from the guide. */}
                 <ul className="grid gap-1 text-xs text-muted-foreground">
@@ -671,6 +684,7 @@ export const SeriesForm = ({
                   genres={genres}
                   initialValue={values.genreIds}
                 />
+                <ActionForm.FieldError name="genre_ids" />
 
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
@@ -697,6 +711,7 @@ export const SeriesForm = ({
                   initialValue={values.tagNames}
                   suggestions={tagSuggestions}
                 />
+                <ActionForm.FieldError name="tag_names" />
 
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
@@ -720,6 +735,7 @@ export const SeriesForm = ({
                   initialValue={initialCommentMode ?? ""}
                   tenantCommentMode={tenantCommentMode}
                 />
+                <ActionForm.FieldError name="comment_mode" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.comment_mode_description" />
@@ -741,6 +757,7 @@ export const SeriesForm = ({
                     DEFAULT_READING_DIRECTION
                   }
                 />
+                <ActionForm.FieldError name="reading_direction" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.reading_direction_description" />
@@ -770,6 +787,7 @@ export const SeriesForm = ({
                   step={1}
                   type="number"
                 />
+                <ActionForm.FieldError name="spread_start_page" />
                 <Field.Description>
                   <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                     <Message message="admin.series.form.spread_start_description" />
@@ -804,6 +822,7 @@ export const SeriesForm = ({
                       </SeriesEyeCatch.PreviewEmpty>
                     </SeriesEyeCatch.Preview>
                   </SeriesEyeCatch.Root>
+                  <ActionForm.FieldError name="eye_catch_image" />
                   <Field.Description>
                     <Suspense
                       fallback={<SkeletonLine className="h-4 w-full" />}

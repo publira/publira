@@ -36,6 +36,7 @@ import {
   unpublishPage,
   updatePage,
 } from "#lib/page";
+import { refusedField, refusedForm } from "#lib/refused-form";
 import { TENANT_LEGAL_PAGES_SECTION_ID } from "#lib/tenant-legal-pages-shared";
 import { findTenantLocales } from "#lib/tenant-locales";
 
@@ -161,18 +162,23 @@ export const createPageAction = async (
 
   const t = await getMessagesFor(locale);
 
+  const fields = {
+    contentMarkdown: { kind: "value", name: "content_markdown" },
+    displayInFooter: { kind: "value", name: "display_in_footer" },
+    slug: "value",
+    title: "value",
+    translationLocale: { kind: "value", name: "translation_locale" },
+  } as const;
+
   const parsed = createPageSchema(t).safeParse(
-    toFormDataInput(formData, {
-      contentMarkdown: { kind: "value", name: "content_markdown" },
-      displayInFooter: { kind: "value", name: "display_in_footer" },
-      slug: "value",
-      title: "value",
-      translationLocale: { kind: "value", name: "translation_locale" },
-    })
+    toFormDataInput(formData, fields)
   );
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, fields, {
+      hidden: ["translationLocale"],
+      locale,
+    });
   }
 
   // The page starts in the default language, which the site always offers;
@@ -203,11 +209,7 @@ export const createPageAction = async (
 
   if (!result.ok) {
     return result.field === "slug"
-      ? {
-          fieldErrors: { slug: result.message },
-          message: t("errors.validation"),
-          ok: false,
-        }
+      ? refusedField("slug", result.message, locale)
       : toFailure(result.message);
   }
 
@@ -259,26 +261,29 @@ export const savePageAction = async (
 
   const t = await getMessagesFor(locale);
 
-  const parsed = savePageSchema(t).safeParse(
-    toFormDataInput(formData, {
-      ...pageFormFields,
-      contentMarkdown: { kind: "value", name: "content_markdown" },
-      displayInFooter: { kind: "value", name: "display_in_footer" },
-      initialContentMarkdown: {
-        kind: "value",
-        name: "initial_content_markdown",
-      },
-      initialDisplayInFooter: {
-        kind: "value",
-        name: "initial_display_in_footer",
-      },
-      initialTitle: { kind: "value", name: "initial_title" },
-      title: "value",
-    })
-  );
+  const fields = {
+    ...pageFormFields,
+    contentMarkdown: { kind: "value", name: "content_markdown" },
+    displayInFooter: { kind: "value", name: "display_in_footer" },
+    initialContentMarkdown: {
+      kind: "value",
+      name: "initial_content_markdown",
+    },
+    initialDisplayInFooter: {
+      kind: "value",
+      name: "initial_display_in_footer",
+    },
+    initialTitle: { kind: "value", name: "initial_title" },
+    title: "value",
+  } as const;
+
+  const parsed = savePageSchema(t).safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, fields, {
+      hidden: ["pageId", "translationLocale"],
+      locale,
+    });
   }
 
   const titleChanged = parsed.data.title !== parsed.data.initialTitle;

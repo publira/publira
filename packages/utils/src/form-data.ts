@@ -63,6 +63,12 @@ export type FormDataInput<T extends Record<string, FormDataFieldSpec>> = {
 const isFieldKind = (spec: FormDataFieldSpec): spec is FormDataFieldKind =>
   typeof spec === "string";
 
+/** The name the form posts the field declared as `spec` under `key` by. */
+export const submittedFieldName = (
+  key: string,
+  spec: FormDataFieldSpec
+): string => (isFieldKind(spec) ? key : spec.name);
+
 const toFile = (entry: FormDataEntryValue | null): File | undefined =>
   entry instanceof File && entry.size > 0 ? entry : undefined;
 

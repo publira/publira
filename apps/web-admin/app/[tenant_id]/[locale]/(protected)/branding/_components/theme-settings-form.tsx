@@ -48,7 +48,7 @@ const ThemeColorControl = ({
   <Field.Content>
     <ThemeSettings.ColorInput field={field} name={name} />
     {children}
-    <ActionForm.FieldError name={field} />
+    <ActionForm.FieldError name={name} />
   </Field.Content>
 );
 
@@ -791,7 +791,7 @@ export const ThemeSettingsForm = ({
                           <Message message="admin.settings.theme.typefaces.serif.description" />
                         </Suspense>
                       </Field.Description>
-                      <ActionForm.FieldError name="serifFontFamily" />
+                      <ActionForm.FieldError name="serif_font_family" />
                     </Field.Content>
                   </Field.Root>
                   <Field.Root>
@@ -817,7 +817,7 @@ export const ThemeSettingsForm = ({
                           <Message message="admin.settings.theme.typefaces.sans.description" />
                         </Suspense>
                       </Field.Description>
-                      <ActionForm.FieldError name="sansFontFamily" />
+                      <ActionForm.FieldError name="sans_font_family" />
                     </Field.Content>
                   </Field.Root>
                 </div>

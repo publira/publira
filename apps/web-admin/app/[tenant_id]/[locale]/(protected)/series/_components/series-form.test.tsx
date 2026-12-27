@@ -794,6 +794,72 @@ const submittedControls = async () => [
 // The Action carries what the form held when it was submitted, so any change
 // made while it is in flight would sit in the form under the success message
 // unsaved.
+it("shows what was refused of every field the form posts", async () => {
+  // The names the Action reads the form by, which are what it refuses under.
+  const names = [
+    "age_rating",
+    "availability",
+    "bundle_discount_percent",
+    "comment_mode",
+    "creator_credits",
+    "eye_catch_image",
+    "genre_ids",
+    "label_id",
+    "published_at",
+    "purchase_availability",
+    "reading_direction",
+    "reading_period_hours",
+    "rental_period_hours",
+    "schedule_weekdays",
+    "spread_start_page",
+    "status",
+    "synopsis",
+    "tag_names",
+    "title",
+  ];
+
+  const refuse = () =>
+    Promise.resolve({
+      fieldErrors: Object.fromEntries(
+        names.map((name) => [name, `Refused ${name}.`])
+      ),
+      message: "Refused.",
+      ok: false,
+    });
+
+  render(
+    <SeriesForm
+      action={refuse}
+      creatorRoles={creatorRoles}
+      creators={creators}
+      genres={genres}
+      labels={labels}
+      mode="create"
+      synopsisPlaceholder="Synopsis"
+      tagSuggestions={tagSuggestions}
+      tenantId="TENANT001"
+      timeZone="UTC"
+      titlePlaceholder="Title"
+    />
+  );
+
+  const { form } = screen.getByRole<HTMLInputElement>("textbox", {
+    name: /^Title/u,
+  });
+
+  if (!form) {
+    throw new Error("the title should sit in the form");
+  }
+
+  // Submitted past the browser's own checks, which would hold a blank form.
+  fireEvent.submit(form);
+
+  expect(await screen.findByText("Refused title.")).toBeDefined();
+  expect(
+    names.filter((name) => screen.queryByText(`Refused ${name}.`) === null)
+  ).toEqual([]);
+});
+
 it("closes every field while the save is in flight", async () => {
   // Never resolved: the assertions are about the window the save is open in.
   const save = Promise.withResolvers<ActionForm.State>();

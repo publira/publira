@@ -1,6 +1,7 @@
 "use server";
 
 import type * as ActionForm from "@publira/ui-components/action-form";
+import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
@@ -16,10 +17,6 @@ import {
   notificationsCacheTag,
 } from "#lib/notification";
 
-const markOneSchema = z.object({
-  notificationId: requiredRecordId(),
-});
-
 export const markNotificationAsReadAction = async (
   _prevState: ActionForm.State,
   formData: FormData
@@ -28,17 +25,16 @@ export const markNotificationAsReadAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
-  const parsed = markOneSchema.safeParse(
-    toFormDataInput(formData, {
-      notificationId: { kind: "value", name: "notification_id" },
-    })
-  );
+  const parsed = z
+    .object({ notificationId: requiredRecordId(t("errors.validation")) })
+    .safeParse(
+      toFormDataInput(formData, {
+        notificationId: { kind: "value", name: "notification_id" },
+      })
+    );
 
   if (!parsed.success) {
-    return {
-      message: t("errors.validation"),
-      ok: false,
-    };
+    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
   const result = await withAdminSessionReauth(() =>

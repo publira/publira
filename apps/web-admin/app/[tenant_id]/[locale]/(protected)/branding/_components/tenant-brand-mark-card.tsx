@@ -296,6 +296,7 @@ export const TenantBrandMarkCard = async ({
                               name="image"
                               type="file"
                             />
+                            <ActionForm.FieldError name="image" />
                             <Field.Description>
                               <Suspense
                                 fallback={

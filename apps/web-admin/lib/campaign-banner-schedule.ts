@@ -2,6 +2,8 @@ import type { Locale } from "@publira/i18n";
 import { parseInstant, toInstantIsoString } from "@publira/utils";
 
 import { getMessagesFor } from "./messages";
+import { refusedField } from "./refused-form";
+import type { RefusedForm } from "./refused-form";
 
 /**
  * The longest link the API stores, which is what a browser keeps in its
@@ -18,7 +20,8 @@ export const CAMPAIGN_BANNER_ALT_TEXT_MAX_LENGTH = 255;
 
 export type CampaignBannerWindowResult =
   | { ok: true; startsAt: string; endsAt: string }
-  | { ok: false; message: string };
+  /** What the form answers, the refused field's message beside it. */
+  | RefusedForm<"ends_at" | "starts_at">;
 
 /**
  * The window a banner form posted, as the two instants the API takes.
@@ -43,30 +46,33 @@ export const toCampaignBannerWindow = async (
   const start = parseInstant(startsAt);
 
   if (!start) {
-    return {
-      message: t("admin.campaign_banners.validation.starts_at_invalid"),
-      ok: false,
-    };
+    return refusedField(
+      "starts_at",
+      t("admin.campaign_banners.validation.starts_at_invalid"),
+      locale
+    );
   }
 
   const endsAt = toInstantIsoString(input.endsAt, options.timeZone);
   const end = parseInstant(endsAt);
 
   if (!end) {
-    return {
-      message: t("admin.campaign_banners.validation.ends_at_invalid"),
-      ok: false,
-    };
+    return refusedField(
+      "ends_at",
+      t("admin.campaign_banners.validation.ends_at_invalid"),
+      locale
+    );
   }
 
   if (
     Temporal.Instant.compare(end, start) <= 0 ||
     (options.requireFutureEnd && Temporal.Instant.compare(end, now) <= 0)
   ) {
-    return {
-      message: t("admin.campaign_banners.validation.period_invalid"),
-      ok: false,
-    };
+    return refusedField(
+      "ends_at",
+      t("admin.campaign_banners.validation.period_invalid"),
+      locale
+    );
   }
 
   return { endsAt, startsAt, ok: true };

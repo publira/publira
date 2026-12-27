@@ -1,3 +1,4 @@
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
@@ -53,6 +54,7 @@ export const EpisodeRentalFields = ({
           step={priceInputStep(currency)}
           type="number"
         />
+        <ActionForm.FieldError name="rental_price" />
         <Field.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
             <Message
@@ -80,6 +82,7 @@ export const EpisodeRentalFields = ({
           name="rental_period_hours"
           type="number"
         />
+        <ActionForm.FieldError name="rental_period_hours" />
         <Field.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
             <Message message="admin.series.episodes.form.rental_period_description" />

@@ -1,3 +1,4 @@
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
@@ -41,6 +42,7 @@ export const VolumeDetailsFields = ({
           name="title"
           required
         />
+        <ActionForm.FieldError name="title" />
       </Field.Content>
     </Field.Root>
 
@@ -64,6 +66,7 @@ export const VolumeDetailsFields = ({
           step={priceInputStep(currency)}
           type="number"
         />
+        <ActionForm.FieldError name="price" />
         <input name="price_currency" type="hidden" value={currency} />
         <Field.Description>
           <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>

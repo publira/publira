@@ -1,5 +1,6 @@
 "use client";
 
+import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { useCallback, useState } from "react";
 
@@ -42,6 +43,7 @@ export const EpisodePurchaseAvailabilityField = ({
           seriesValue={seriesPurchaseAvailability}
           value={value}
         />
+        <ActionForm.FieldError name="purchase_availability" />
         <input name="purchase_availability" type="hidden" value={value} />
         <Field.Description>
           <ClientMessage message="admin.series.episodes.purchase_availability.field_description" />

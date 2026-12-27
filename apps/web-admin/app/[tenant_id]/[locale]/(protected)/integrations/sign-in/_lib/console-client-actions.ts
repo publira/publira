@@ -14,6 +14,7 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
+import { refusedForm } from "#lib/refused-form";
 import { consoleSignInProvidersCacheTag } from "#lib/sign-in-providers";
 import {
   saveTenantConsoleSignInSettings,
@@ -84,7 +85,10 @@ export const saveConsoleGoogleClientAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, googleClientFormFields, {
+      hidden: ["revision"],
+      locale,
+    });
   }
 
   const { clientId, revision } = parsed.data;
@@ -110,7 +114,10 @@ export const saveConsoleMicrosoftClientAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, microsoftClientFormFields, {
+      hidden: ["revision"],
+      locale,
+    });
   }
 
   const { clientId, directoryId, revision } = parsed.data;

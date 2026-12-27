@@ -4,7 +4,10 @@ import { getLocales } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { isValidTimeZone } from "@publira/utils";
-import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
+import {
+  toFormErrorMessage,
+  toSubmittedFieldErrors,
+} from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
@@ -24,6 +27,7 @@ import { genresCacheTag } from "#lib/genre";
 import { getMessagesFor } from "#lib/messages";
 import { tenantSiteCacheTag } from "#lib/public-api";
 import { purchasesCacheTag } from "#lib/purchase";
+import { refusedForm } from "#lib/refused-form";
 import { seriesListCacheTag } from "#lib/series";
 import {
   tenantSiteSettingsCacheTag,
@@ -356,20 +360,20 @@ export const updateSiteSettingsAction = async (
     siteSettingsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      copyrightText: { kind: "value", name: "copyright_text" },
-      siteDescription: { kind: "value", name: "site_description" },
-      siteTagline: { kind: "value", name: "site_tagline" },
-      translationLocale: { kind: "value", name: "translation_locale" },
-    })
-  );
+  const fields = {
+    copyrightText: { kind: "value", name: "copyright_text" },
+    siteDescription: { kind: "value", name: "site_description" },
+    siteTagline: { kind: "value", name: "site_tagline" },
+    translationLocale: { kind: "value", name: "translation_locale" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["translationLocale"],
+      locale,
+    });
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -452,19 +456,15 @@ export const updateTenantLocalesAction = async (
     tenantLocalesSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      defaultLocale: { kind: "value", name: "default_locale" },
-      supportedLocales: { kind: "values", name: "supported_locales" },
-    })
-  );
+  const fields = {
+    defaultLocale: { kind: "value", name: "default_locale" },
+    supportedLocales: { kind: "values", name: "supported_locales" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    // The two controls answer for one setting, so the message is the form's.
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { defaultLocale, supportedLocales } = parsed.data;
@@ -514,21 +514,18 @@ export const updateTenantCommentSettingsAction = async (
     tenantCommentSettingsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      autoHideReportThreshold: {
-        kind: "value",
-        name: "auto_hide_report_threshold",
-      },
-      commentMode: { kind: "value", name: "comment_mode" },
-    })
-  );
+  const fields = {
+    autoHideReportThreshold: {
+      kind: "value",
+      name: "auto_hide_report_threshold",
+    },
+    commentMode: { kind: "value", name: "comment_mode" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { autoHideReportThreshold, commentMode } = parsed.data;
@@ -617,21 +614,20 @@ export const updateTenantCreatorPageSettingsAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
+  const fields = {
+    creatorPagesEnabled: { kind: "value", name: "creator_pages_enabled" },
+    creatorPagesShowSales: {
+      kind: "value",
+      name: "creator_pages_show_sales",
+    },
+  } as const;
+
   const parsed = tenantCreatorPageSettingsSchema.safeParse(
-    toFormDataInput(formData, {
-      creatorPagesEnabled: { kind: "value", name: "creator_pages_enabled" },
-      creatorPagesShowSales: {
-        kind: "value",
-        name: "creator_pages_show_sales",
-      },
-    })
+    toFormDataInput(formData, fields)
   );
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { creatorPagesEnabled, creatorPagesShowSales } = parsed.data;
@@ -722,18 +718,15 @@ export const updateTenantLegalPagesAction = async (
     tenantLegalPagesSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      privacyPageId: { kind: "value", name: "privacy_page_id" },
-      termsPageId: { kind: "value", name: "terms_page_id" },
-    })
-  );
+  const fields = {
+    privacyPageId: { kind: "value", name: "privacy_page_id" },
+    termsPageId: { kind: "value", name: "terms_page_id" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { privacyPageId, termsPageId } = parsed.data;
@@ -771,25 +764,19 @@ export const updateTenantEmailRejectionAction = async (
     tenantEmailRejectionSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      entries: "values",
-      rejectDisposableDomains: {
-        kind: "value",
-        name: "reject_disposable_domains",
-      },
-      revision: { kind: "value", name: "revision" },
-    })
-  );
+  const fields = {
+    entries: "values",
+    rejectDisposableDomains: {
+      kind: "value",
+      name: "reject_disposable_domains",
+    },
+    revision: { kind: "value", name: "revision" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    const fieldErrors = toFieldErrors(parsed.error);
-
-    return {
-      fieldErrors: { entries: fieldErrors.entries },
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { hidden: ["revision"], locale });
   }
 
   const { entries, rejectDisposableDomains, revision } = parsed.data;
@@ -836,25 +823,16 @@ export const updateTenantCrawlerSettingsAction = async (
     tenantCrawlerSettingsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      excludedPaths: { kind: "values", name: "excluded_paths" },
-      excludedUserAgents: { kind: "values", name: "excluded_user_agents" },
-      revision: { kind: "value", name: "revision" },
-    })
-  );
+  const fields = {
+    excludedPaths: { kind: "values", name: "excluded_paths" },
+    excludedUserAgents: { kind: "values", name: "excluded_user_agents" },
+    revision: { kind: "value", name: "revision" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    const fieldErrors = toFieldErrors(parsed.error);
-
-    return {
-      fieldErrors: {
-        excludedPaths: fieldErrors.excludedPaths,
-        excludedUserAgents: fieldErrors.excludedUserAgents,
-      },
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { hidden: ["revision"], locale });
   }
 
   const { excludedPaths, excludedUserAgents, revision } = parsed.data;
@@ -873,7 +851,9 @@ export const updateTenantCrawlerSettingsAction = async (
 
   if (!result.ok) {
     return {
-      fieldErrors: result.fieldErrors,
+      fieldErrors:
+        result.fieldErrors &&
+        toSubmittedFieldErrors(result.fieldErrors, fields),
       message: result.message,
       ok: false,
     };
@@ -929,21 +909,15 @@ export const updateTenantSiteVerificationAction = async (
     tenantSiteVerificationSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      bing: { kind: "value", name: "bing_site_verification" },
-      google: { kind: "value", name: "google_site_verification" },
-    })
-  );
+  const fields = {
+    bing: { kind: "value", name: "bing_site_verification" },
+    google: { kind: "value", name: "google_site_verification" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    const fieldErrors = toFieldErrors(parsed.error);
-
-    return {
-      fieldErrors: { bing: fieldErrors.bing, google: fieldErrors.google },
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { bing, google } = parsed.data;
@@ -954,7 +928,9 @@ export const updateTenantSiteVerificationAction = async (
 
   if (!result.ok) {
     return {
-      fieldErrors: result.fieldErrors,
+      fieldErrors:
+        result.fieldErrors &&
+        toSubmittedFieldErrors(result.fieldErrors, fields),
       message: result.message,
       ok: false,
     };
@@ -1006,21 +982,15 @@ export const updateTenantSignUpSettingsAction = async (
     tenantSignUpSettingsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      closedMessage: { kind: "value", name: "closed_message" },
-      signUpOpen: { kind: "value", name: "sign_up_open" },
-    })
-  );
+  const fields = {
+    closedMessage: { kind: "value", name: "closed_message" },
+    signUpOpen: { kind: "value", name: "sign_up_open" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    const fieldErrors = toFieldErrors(parsed.error);
-
-    return {
-      fieldErrors: { closedMessage: fieldErrors.closedMessage },
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { closedMessage, signUpOpen } = parsed.data;
@@ -1032,7 +1002,7 @@ export const updateTenantSignUpSettingsAction = async (
   if (!result.ok) {
     return {
       fieldErrors: result.closedMessageError
-        ? { closedMessage: result.closedMessageError }
+        ? { closed_message: result.closedMessageError }
         : undefined,
       message: result.message,
       ok: false,
@@ -1142,31 +1112,20 @@ export const updateTenantTaxSettingsAction = async (
     tenantTaxSettingsSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      invoiceLegalName: { kind: "value", name: "invoice_legal_name" },
-      invoiceRegistrationNumber: {
-        kind: "value",
-        name: "invoice_registration_number",
-      },
-      taxRateBps: { kind: "value", name: "tax_rate" },
-      withholdingRateBps: { kind: "value", name: "withholding_rate" },
-    })
-  );
+  const fields = {
+    invoiceLegalName: { kind: "value", name: "invoice_legal_name" },
+    invoiceRegistrationNumber: {
+      kind: "value",
+      name: "invoice_registration_number",
+    },
+    taxRateBps: { kind: "value", name: "tax_rate" },
+    withholdingRateBps: { kind: "value", name: "withholding_rate" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    const fieldErrors = toFieldErrors(parsed.error);
-
-    return {
-      fieldErrors: {
-        invoiceLegalName: fieldErrors.invoiceLegalName,
-        invoiceRegistrationNumber: fieldErrors.invoiceRegistrationNumber,
-        taxRateBps: fieldErrors.taxRateBps,
-        withholdingRateBps: fieldErrors.withholdingRateBps,
-      },
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -1175,7 +1134,9 @@ export const updateTenantTaxSettingsAction = async (
 
   if (!result.ok) {
     return {
-      fieldErrors: result.fieldErrors,
+      fieldErrors:
+        result.fieldErrors &&
+        toSubmittedFieldErrors(result.fieldErrors, fields),
       message: result.message,
       ok: false,
     };
@@ -1199,12 +1160,15 @@ export const updateTenantTaxSettingsAction = async (
 const emailChangeSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
-  const required = t("admin.settings.email_change.all_fields_required");
-  const email = z.string({ error: required }).trim().min(1, required);
+  const emailRequired = t("admin.auth.fields.email_required");
+  const passwordRequired = t("admin.auth.fields.password_required");
+  const email = z.string({ error: emailRequired }).trim().min(1, emailRequired);
 
   return z.object({
     currentEmail: email,
-    currentPassword: z.string({ error: required }).min(1, required),
+    currentPassword: z
+      .string({ error: passwordRequired })
+      .min(1, passwordRequired),
     newEmail: email,
   });
 };
@@ -1221,19 +1185,16 @@ export const requestEmailChangeAction = async (
     emailChangeSchema(locale),
   ]);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      currentEmail: { kind: "value", name: "current_email" },
-      currentPassword: { kind: "value", name: "current_password" },
-      newEmail: { kind: "value", name: "new_email" },
-    })
-  );
+  const fields = {
+    currentEmail: { kind: "value", name: "current_email" },
+    currentPassword: { kind: "value", name: "current_password" },
+    newEmail: { kind: "value", name: "new_email" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const { currentEmail, currentPassword, newEmail } = parsed.data;

@@ -58,6 +58,7 @@ export const PageForm = async ({
               required
               type="text"
             />
+            <ActionForm.FieldError name="title" />
             {defaultLocale ? (
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -99,6 +100,7 @@ export const PageForm = async ({
               defaultValue=""
               name="content_markdown"
             />
+            <ActionForm.FieldError name="content_markdown" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.pages.form.body_description" />

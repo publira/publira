@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   toFieldErrors,
   toFormErrorMessage,
+  toSubmittedFieldErrors,
   validationErrorMessage,
 } from "./field-errors";
 
@@ -55,6 +56,32 @@ describe("toFieldErrors", () => {
     }
 
     expect(toFieldErrors(parsed.error)).toEqual({ code: "Must start with #." });
+  });
+});
+
+describe("toSubmittedFieldErrors", () => {
+  it("names each error by the field the form posted", () => {
+    expect(
+      toSubmittedFieldErrors(
+        { eyeCatchImage: "Too large.", title: "Title is required." },
+        {
+          eyeCatchImage: { kind: "file", name: "eye_catch_image" },
+          title: "value",
+        }
+      )
+    ).toEqual({
+      eye_catch_image: "Too large.",
+      title: "Title is required.",
+    });
+  });
+
+  it("keeps a key the fields do not declare", () => {
+    expect(
+      toSubmittedFieldErrors(
+        { "links.0.url": "Enter a URL." },
+        { title: "value" }
+      )
+    ).toEqual({ "links.0.url": "Enter a URL." });
   });
 });
 

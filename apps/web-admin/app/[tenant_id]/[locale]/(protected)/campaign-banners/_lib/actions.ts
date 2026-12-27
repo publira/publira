@@ -37,6 +37,7 @@ import {
 } from "#lib/form-schemas";
 import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
+import { refusedField, refusedForm } from "#lib/refused-form";
 import { parseReorderForm } from "#lib/reorder-form";
 import type { ReorderResult } from "#lib/reorder-form";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
@@ -104,16 +105,17 @@ export const createCampaignBannerAction = async (
   const parsed = schema.safeParse(toFormDataInput(formData, bannerFormFields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, bannerFormFields, { locale });
   }
 
   const { altText, image, linkUrl, published } = parsed.data;
 
   if (!image) {
-    return {
-      message: t("admin.campaign_banners.validation.image_required"),
-      ok: false,
-    };
+    return refusedField(
+      "eye_catch_image",
+      t("admin.campaign_banners.validation.image_required"),
+      locale
+    );
   }
 
   const timeZone = await readTenantTimeZone(tenantId);
@@ -129,7 +131,7 @@ export const createCampaignBannerAction = async (
   );
 
   if (!window.ok) {
-    return { message: window.message, ok: false };
+    return window;
   }
 
   const result = await withAdminSessionReauth(async () => {
@@ -198,15 +200,17 @@ export const updateCampaignBannerAction = async (
     idSchema(locale),
   ]);
 
-  const parsed = baseSchema.extend({ id }).safeParse(
-    toFormDataInput(formData, {
-      ...bannerFormFields,
-      id: rowFormFields.id,
-    })
-  );
+  const fields = {
+    ...bannerFormFields,
+    id: rowFormFields.id,
+  } as const;
+
+  const parsed = baseSchema
+    .extend({ id })
+    .safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, { hidden: ["id"], locale });
   }
 
   const { altText, linkUrl, published } = parsed.data;
@@ -224,7 +228,7 @@ export const updateCampaignBannerAction = async (
   );
 
   if (!window.ok) {
-    return { message: window.message, ok: false };
+    return window;
   }
 
   const result = await withAdminSessionReauth(() =>

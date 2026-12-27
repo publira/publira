@@ -61,6 +61,7 @@ const AppLinksFields = ({
               spellCheck={false}
               type="text"
             />
+            <ActionForm.FieldError name="android_application_id" />
           </Field.Content>
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
@@ -86,6 +87,7 @@ const AppLinksFields = ({
               rows={5}
               spellCheck={false}
             />
+            <ActionForm.FieldError name="android_fingerprints" />
           </Field.Content>
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
@@ -132,6 +134,7 @@ const AppLinksFields = ({
               spellCheck={false}
               type="text"
             />
+            <ActionForm.FieldError name="ios_team_id" />
           </Field.Content>
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>
@@ -157,6 +160,7 @@ const AppLinksFields = ({
               spellCheck={false}
               type="text"
             />
+            <ActionForm.FieldError name="ios_bundle_identifier" />
           </Field.Content>
           <Field.Description>
             <Suspense fallback={<SkeletonLine className="h-3 w-72" />}>

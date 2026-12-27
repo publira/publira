@@ -97,6 +97,7 @@ export const EpisodeReadingLayoutForm = ({
                 initialValue={initialLayout.readingDirection}
                 seriesDirection={seriesLayout?.readingDirection}
               />
+              <ActionForm.FieldError name="reading_direction" />
             </Field.Content>
           </Field.Root>
 
@@ -146,6 +147,7 @@ export const EpisodeReadingLayoutForm = ({
                     step={1}
                     type="number"
                   />
+                  <ActionForm.FieldError name="spread_start_page" />
                   {pageCount === undefined ? null : (
                     <Field.Description>
                       <Suspense

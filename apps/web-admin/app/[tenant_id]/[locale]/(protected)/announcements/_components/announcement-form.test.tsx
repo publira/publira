@@ -191,6 +191,41 @@ const bannerCheckbox = () =>
   screen.getByRole("checkbox", { name: "Show as a site banner" });
 
 describe("AnnouncementForm", () => {
+  it("shows a refused translation in the tab of its language", async () => {
+    await renderForm({
+      action: () =>
+        Promise.resolve({
+          fieldErrors: {
+            "body.ja": "Refused Japanese body.",
+            title: "Refused title.",
+          },
+          message: "Refused.",
+          ok: false,
+        }),
+    });
+    fillIn();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Deliver the announcement" })
+    );
+
+    const title = screen.getByRole("textbox", { name: /Title/u });
+    const refusal = await screen.findByText("Refused title.");
+
+    expect(title.getAttribute("aria-invalid")).toBe("true");
+    expect(title.closest('[role="tabpanel"]')?.contains(refusal)).toBe(true);
+
+    fireEvent.click(screen.getByRole("tab", { name: /日本語/u }));
+
+    const body = screen.getByRole("textbox", { name: /Body/u });
+
+    expect(body.getAttribute("aria-invalid")).toBe("true");
+    expect(
+      body
+        .closest('[role="tabpanel"]')
+        ?.contains(screen.getByText("Refused Japanese body."))
+    ).toBe(true);
+  });
+
   // The Action carries what the form held when it was submitted, so a change
   // made while it is in flight would not be the announcement that goes out.
   it("closes every field while the delivery is in flight", async () => {

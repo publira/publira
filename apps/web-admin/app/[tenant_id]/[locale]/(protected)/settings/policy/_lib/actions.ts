@@ -1,7 +1,6 @@
 "use server";
 
 import type * as ActionForm from "@publira/ui-components/action-form";
-import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 
@@ -9,6 +8,7 @@ import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { getMessagesFor } from "#lib/messages";
+import { refusedForm } from "#lib/refused-form";
 import {
   tenantCommunityLimitsCacheTag,
   updateTenantCommunityLimitSettings,
@@ -42,7 +42,10 @@ export const updateTenantCommunityLimitsAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, communityLimitsFormFields, {
+      hidden: ["revision"],
+      locale,
+    });
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -80,7 +83,10 @@ export const updateTenantRetentionSettingsAction = async (
   );
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, retentionSettingsFormFields, {
+      hidden: ["revision"],
+      locale,
+    });
   }
 
   const result = await withAdminSessionReauth(() =>

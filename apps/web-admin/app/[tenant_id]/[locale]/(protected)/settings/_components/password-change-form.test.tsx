@@ -54,9 +54,9 @@ afterEach(cleanup);
 
 describe("PasswordChangeForm", () => {
   it.each([
-    ["currentPassword", 0],
-    ["newPassword", 1],
-    ["confirmPassword", 2],
+    ["current_password", 0],
+    ["new_password", 1],
+    ["confirm_password", 2],
   ])("shows a refusal of %s on its own field", async (name, index) => {
     render(<PasswordChangeForm tenantId="TENANT001" />);
 

@@ -2,7 +2,6 @@
 
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { plainDateOrNull } from "@publira/utils";
-import { toFieldErrors } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -14,6 +13,7 @@ import { requiredPlainDate } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { startPaymentReconciliation } from "#lib/payment-reconciliation";
+import { refusedForm } from "#lib/refused-form";
 
 import { reconciliationPeriodProblem } from "./period";
 
@@ -75,23 +75,17 @@ export const startPaymentReconciliationAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
+  const fields = {
+    endDate: { kind: "value", name: "end_date" },
+    startDate: { kind: "value", name: "start_date" },
+  } as const;
+
   const parsed = startReconciliationSchema(t).safeParse(
-    toFormDataInput(formData, {
-      endDate: { kind: "value", name: "end_date" },
-      startDate: { kind: "value", name: "start_date" },
-    })
+    toFormDataInput(formData, fields)
   );
 
   if (!parsed.success) {
-    const fieldErrors = toFieldErrors(parsed.error);
-
-    // Every field sits in one row, so the first thing wrong with it is the
-    // one message the form shows.
-    return {
-      message:
-        fieldErrors.startDate ?? fieldErrors.endDate ?? t("errors.validation"),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, { locale });
   }
 
   const result = await withAdminSessionReauth(() =>

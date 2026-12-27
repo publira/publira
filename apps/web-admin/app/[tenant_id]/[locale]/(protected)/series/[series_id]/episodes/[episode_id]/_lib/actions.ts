@@ -4,7 +4,7 @@ import { getLocales } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type * as ActionForm from "@publira/ui-components/action-form";
 import { encodePath, parseInstant, toInstantIsoString } from "@publira/utils";
-import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
+import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -73,11 +73,13 @@ import {
   parseCampaignPrice,
   parseTenantPrice,
   rawPriceFormSchema,
+  refusedPrice,
 } from "#lib/price-action";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { purchasesCacheTag } from "#lib/purchase";
 import { PURCHASE_AVAILABILITY_OVERRIDES } from "#lib/purchase-availability";
 import { READING_DIRECTIONS } from "#lib/reading-layout";
+import { refusedField, refusedForm } from "#lib/refused-form";
 import { toScheduledPeriod } from "#lib/scheduled-period";
 import { EPISODE_AVAILABILITY_OVERRIDES } from "#lib/surface-availability";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
@@ -421,20 +423,19 @@ export const decideEpisodeReviewAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await reviewDecisionFormSchema(locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      ...hiddenFormFields,
-      comment: { kind: "value", name: "comment" },
-      decision: { kind: "value", name: "decision" },
-    })
-  );
+  const fields = {
+    ...hiddenFormFields,
+    comment: { kind: "value", name: "comment" },
+    decision: { kind: "value", name: "decision" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["episodeId", "episodePublicId", "seriesPublicId", "decision"],
+      locale,
+    });
   }
 
   const mismatch = await confirmEpisodeTarget(
@@ -758,20 +759,23 @@ export const updateEpisodePricingAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await pricingFormSchema(locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      ...hiddenFormFields,
-      previewPageCount: { kind: "value", name: "preview_page_count" },
-      price: "value",
-      priceCurrency: { kind: "value", name: "price_currency" },
-      readingPeriodHours: { kind: "value", name: "reading_period_hours" },
-      rentalPeriodHours: { kind: "value", name: "rental_period_hours" },
-      rentalPrice: { kind: "value", name: "rental_price" },
-    })
-  );
+  const fields = {
+    ...hiddenFormFields,
+    previewPageCount: { kind: "value", name: "preview_page_count" },
+    price: "value",
+    priceCurrency: { kind: "value", name: "price_currency" },
+    readingPeriodHours: { kind: "value", name: "reading_period_hours" },
+    rentalPeriodHours: { kind: "value", name: "rental_period_hours" },
+    rentalPrice: { kind: "value", name: "rental_price" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["episodeId", "episodePublicId", "seriesPublicId"],
+      locale,
+    });
   }
 
   const {
@@ -803,7 +807,7 @@ export const updateEpisodePricingAction = async (
   );
 
   if (!parsedPrice.ok) {
-    return { message: parsedPrice.message, ok: false };
+    return refusedPrice(parsedPrice, "price", locale);
   }
 
   const rental = await parseEpisodeRental(
@@ -817,7 +821,7 @@ export const updateEpisodePricingAction = async (
   );
 
   if (!rental.ok) {
-    return { message: rental.message, ok: false };
+    return refusedField(rental.field, rental.message, locale);
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -1015,23 +1019,26 @@ export const updateEpisodeLayoutAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await layoutFormSchema(locale);
 
-  const input = toFormDataInput(formData, {
+  const fields = {
     ...hiddenFormFields,
     readingDirection: { kind: "value", name: "reading_direction" },
-    spreadStartPage: { kind: "value", name: "spread_start_page" },
-    spreadStartSource: { kind: "value", name: "spread_start_source" },
+    // The page is the one part of the spread start that can be typed wrong.
+    spreadStart: { kind: "value", name: "spread_start_page" },
+  } as const;
+
+  const { spreadStart: page, ...input } = toFormDataInput(formData, fields);
+
+  const { source } = toFormDataInput(formData, {
+    source: { kind: "value", name: "spread_start_source" },
   });
 
-  const parsed = schema.safeParse({
-    ...input,
-    spreadStart: {
-      page: input.spreadStartPage,
-      source: input.spreadStartSource,
-    },
-  });
+  const parsed = schema.safeParse({ ...input, spreadStart: { page, source } });
 
   if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
+    return refusedForm(parsed.error, fields, {
+      hidden: ["episodeId", "episodePublicId", "seriesPublicId"],
+      locale,
+    });
   }
 
   const {
@@ -1391,16 +1398,19 @@ export const createEpisodeFreeWindowAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await freeWindowFormSchema(locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      ...hiddenFormFields,
-      endsAt: { kind: "value", name: "ends_at" },
-      startsAt: { kind: "value", name: "starts_at" },
-    })
-  );
+  const fields = {
+    ...hiddenFormFields,
+    endsAt: { kind: "value", name: "ends_at" },
+    startsAt: { kind: "value", name: "starts_at" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, fields, {
+      hidden: ["episodeId", "episodePublicId", "seriesPublicId"],
+      locale,
+    });
   }
 
   const { episodeId, episodePublicId, seriesPublicId } = parsed.data;
@@ -1412,7 +1422,7 @@ export const createEpisodeFreeWindowAction = async (
   );
 
   if (!period.ok) {
-    return toFailure(period.message);
+    return period;
   }
 
   const mismatch = await confirmEpisodeTarget(
@@ -1495,18 +1505,21 @@ export const createEpisodeCampaignPriceAction = async (
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await campaignPriceFormSchema(locale);
 
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      ...hiddenFormFields,
-      endsAt: { kind: "value", name: "ends_at" },
-      price: "value",
-      priceCurrency: { kind: "value", name: "price_currency" },
-      startsAt: { kind: "value", name: "starts_at" },
-    })
-  );
+  const fields = {
+    ...hiddenFormFields,
+    endsAt: { kind: "value", name: "ends_at" },
+    price: "value",
+    priceCurrency: { kind: "value", name: "price_currency" },
+    startsAt: { kind: "value", name: "starts_at" },
+  } as const;
+
+  const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return toFailure(toFormErrorMessage(parsed.error, { locale }));
+    return refusedForm(parsed.error, fields, {
+      hidden: ["episodeId", "episodePublicId", "seriesPublicId"],
+      locale,
+    });
   }
 
   const { episodeId, episodePublicId, seriesPublicId } = parsed.data;
@@ -1518,7 +1531,7 @@ export const createEpisodeCampaignPriceAction = async (
   );
 
   if (!period.ok) {
-    return toFailure(period.message);
+    return period;
   }
 
   const mismatch = await confirmEpisodeTarget(
@@ -1533,7 +1546,7 @@ export const createEpisodeCampaignPriceAction = async (
   const price = await parseCampaignPrice(parsed.data, tenantId, locale);
 
   if (!price.ok) {
-    return toFailure(price.message);
+    return refusedPrice(price, "price", locale);
   }
 
   // Whether the price undercuts the episode's own is left to the API, which

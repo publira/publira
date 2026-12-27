@@ -17,7 +17,6 @@ const StoredKeyField = ({
   accept,
   children,
   configured,
-  fieldError,
   hint,
   name,
 }: {
@@ -26,8 +25,6 @@ const StoredKeyField = ({
   children: ReactNode;
   /** Whether a key is stored, which offers going back to it. */
   configured: boolean;
-  /** The key of `fieldErrors` the Action answers a refused key under. */
-  fieldError: string;
   /** The stored key's mask, which is all it is ever shown as. */
   hint: string;
   name: string;
@@ -35,7 +32,6 @@ const StoredKeyField = ({
   <SecretKey.Root
     accept={accept}
     configured={configured}
-    fieldError={fieldError}
     hint={hint}
     name={name}
   >

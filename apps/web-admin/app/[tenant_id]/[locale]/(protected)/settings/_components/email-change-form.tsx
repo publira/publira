@@ -81,6 +81,7 @@ export const EmailChangeForm = ({ tenantId }: EmailChangeFormProps) => (
               required
               type="email"
             />
+            <ActionForm.FieldError name="current_email" />
           </Field.Content>
         </Field.Root>
 
@@ -98,6 +99,7 @@ export const EmailChangeForm = ({ tenantId }: EmailChangeFormProps) => (
               required
               type="email"
             />
+            <ActionForm.FieldError name="new_email" />
           </Field.Content>
         </Field.Root>
 
@@ -121,6 +123,7 @@ export const EmailChangeForm = ({ tenantId }: EmailChangeFormProps) => (
                 </PasswordInput.Toggle>
               </Suspense>
             </PasswordInput.Root>
+            <ActionForm.FieldError name="current_password" />
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
                 <Message message="admin.settings.email_change.password_description" />

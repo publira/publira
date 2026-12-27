@@ -10,7 +10,6 @@ import type { ReactNode } from "react";
 
 interface SecretKeyContextValue {
   accept: string;
-  fieldError: string;
   hint: string;
   mode: SecretFormMode;
   name: string;
@@ -38,7 +37,6 @@ const SecretKey = ({
   accept,
   children,
   configured,
-  fieldError,
   hint,
   name,
 }: {
@@ -46,8 +44,6 @@ const SecretKey = ({
   accept: string;
   children: ReactNode;
   configured: boolean;
-  /** The key of `fieldErrors` {@link SecretKeyFieldError} reads. */
-  fieldError: string;
   hint: string;
   name: string;
 }) => {
@@ -56,8 +52,8 @@ const SecretKey = ({
   );
 
   const context = useMemo(
-    () => ({ accept, fieldError, hint, mode, name, setMode }),
-    [accept, fieldError, hint, mode, name]
+    () => ({ accept, hint, mode, name, setMode }),
+    [accept, hint, mode, name]
   );
 
   return (
@@ -136,9 +132,9 @@ const SecretKeyText = () => {
 
 /** What a refused submission says about the key. */
 const SecretKeyFieldError = () => {
-  const { fieldError } = useSecretKey();
+  const { name } = useSecretKey();
 
-  return <ActionForm.FieldError name={fieldError} />;
+  return <ActionForm.FieldError name={name} />;
 };
 
 export {

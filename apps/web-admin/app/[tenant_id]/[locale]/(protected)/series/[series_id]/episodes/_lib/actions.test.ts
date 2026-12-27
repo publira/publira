@@ -342,7 +342,10 @@ describe("episode create actions", () => {
     const result = await createEpisodeAction(null, formData);
 
     expect(result).toEqual({
-      message: "Preview pages must be a whole number, 0 or more.",
+      fieldErrors: {
+        preview_page_count: "Preview pages must be a whole number, 0 or more.",
+      },
+      message: "Please check the information you entered.",
       mode: "create",
       ok: false,
     });
@@ -359,8 +362,11 @@ describe("episode create actions", () => {
     const result = await createEpisodeAction(null, formData);
 
     expect(result).toEqual({
-      message:
-        "Rental price must be lower than the price. A free episode cannot be rented.",
+      fieldErrors: {
+        rental_price:
+          "Rental price must be lower than the price. A free episode cannot be rented.",
+      },
+      message: "Please check the information you entered.",
       mode: "create",
       ok: false,
     });
@@ -409,7 +415,11 @@ describe("episode create actions", () => {
     const result = await createEpisodeAction(null, formData);
 
     expect(result).toEqual({
-      message: "Choose where the episode is shown, or follow the series.",
+      fieldErrors: {
+        availability:
+          "Choose where the episode is shown, or follow the series.",
+      },
+      message: "Please check the information you entered.",
       mode: "create",
       ok: false,
     });
@@ -442,7 +452,11 @@ describe("episode create actions", () => {
     const result = await createEpisodeAction(null, formData);
 
     expect(result).toEqual({
-      message: "Choose where the episode is sold, or follow the series.",
+      fieldErrors: {
+        purchase_availability:
+          "Choose where the episode is sold, or follow the series.",
+      },
+      message: "Please check the information you entered.",
       mode: "create",
       ok: false,
     });
@@ -769,7 +783,8 @@ describe("bulkEditEpisodeCreditsAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Choose an author and a role.",
+      fieldErrors: { [blank]: "Choose an author and a role." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
@@ -786,7 +801,11 @@ describe("bulkEditEpisodeCreditsAction", () => {
     );
 
     expect(result).toEqual({
-      message: "The replacement has to name a different author or role.",
+      fieldErrors: {
+        to_creator_id:
+          "The replacement has to name a different author or role.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
@@ -803,6 +822,7 @@ describe("bulkEditEpisodeCreditsAction", () => {
       );
 
       expect(result).toEqual({
+        fieldErrors: { operation: "Choose an operation." },
         message: "Choose an operation.",
         ok: false,
       });
@@ -821,8 +841,11 @@ describe("bulkEditEpisodeCreditsAction", () => {
       );
 
       expect(result).toEqual({
-        message:
-          "Enter each share as a percentage from 0 to 100, with up to two decimal places.",
+        fieldErrors: {
+          share:
+            "Enter each share as a percentage from 0 to 100, with up to two decimal places.",
+        },
+        message: "Please check the information you entered.",
         ok: false,
       });
       expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
@@ -1149,7 +1172,10 @@ describe("createSeriesFreeWindowsAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Enter a number of episodes from 1 to 1,000.",
+      fieldErrors: {
+        first_count: "Enter a number of episodes from 1 to 1,000.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
   });
@@ -1302,8 +1328,11 @@ describe("createSeriesCampaignPricesAction", () => {
     );
 
     expect(result).toEqual({
-      message:
-        "Campaign price must be more than 0, with no more decimal places than the currency has.",
+      fieldErrors: {
+        price:
+          "Campaign price must be more than 0, with no more decimal places than the currency has.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();
@@ -1321,7 +1350,11 @@ describe("createSeriesCampaignPricesAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Enter an end that is after the start and still in the future.",
+      fieldErrors: {
+        ends_at:
+          "Enter an end that is after the start and still in the future.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateSeriesCampaignPrices).not.toHaveBeenCalled();

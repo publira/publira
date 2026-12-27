@@ -8,7 +8,12 @@ import { priceFormSchema } from "./price";
 export type EpisodeRentalResult =
   /** Both 0 for an episode that is not rented. */
   | { ok: true; rentalPrice: number; rentalPeriodHours: number }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      /** The name of the field to fix, as the form posts it. */
+      field: "rental_period_hours" | "rental_price";
+    };
 
 /**
  * The rental a form states beside the permanent copy's `price`, read in the
@@ -44,6 +49,7 @@ export const parseEpisodeRental = async (
 
   if (!rentalPrice.success || rentalPrice.data <= 0) {
     return {
+      field: "rental_price",
       message: t("admin.series.episodes.validation.rental_price_invalid"),
       ok: false,
     };
@@ -51,6 +57,7 @@ export const parseEpisodeRental = async (
 
   if (rentalPrice.data >= input.price) {
     return {
+      field: "rental_price",
       message: t("admin.series.episodes.validation.rental_price_not_cheaper"),
       ok: false,
     };
@@ -65,6 +72,7 @@ export const parseEpisodeRental = async (
 
   if (!rentalPeriodHours.success) {
     return {
+      field: "rental_period_hours",
       message: t("admin.series.episodes.validation.rental_period_invalid"),
       ok: false,
     };

@@ -249,7 +249,7 @@ describe("GoogleTagForm", () => {
 
     save.current = vi.fn(() =>
       Promise.resolve<ActionForm.State>({
-        fieldErrors: { ga4MeasurementId: refusal },
+        fieldErrors: { ga4_measurement_id: refusal },
         message: "Please check the information you entered.",
         ok: false,
       })

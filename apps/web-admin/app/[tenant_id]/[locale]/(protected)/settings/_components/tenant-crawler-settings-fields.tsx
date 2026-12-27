@@ -135,7 +135,7 @@ const CrawlerPathsMessage = () => {
 
   return (
     <EntryList.Message>
-      {state?.ok === false ? state.fieldErrors?.excludedPaths : undefined}
+      {state?.ok === false ? state.fieldErrors?.excluded_paths : undefined}
     </EntryList.Message>
   );
 };
@@ -178,7 +178,7 @@ export const TenantCrawlerSettingsFields = ({
   };
 
   const crawlersError =
-    state?.ok === false ? state.fieldErrors?.excludedUserAgents : undefined;
+    state?.ok === false ? state.fieldErrors?.excluded_user_agents : undefined;
 
   const groups = CRAWLER_PURPOSES.flatMap((purpose) => {
     const crawlers =

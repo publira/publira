@@ -140,7 +140,8 @@ describe("createTenantAdminInvitationAction", () => {
     );
 
     expect(result).toEqual({
-      message: "Check the email address format.",
+      fieldErrors: { email: "Check the email address format." },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockCreateInvitation).not.toHaveBeenCalled();
@@ -154,7 +155,11 @@ describe("createTenantAdminInvitationAction", () => {
       formData({ email: "owner@example.com", role: "tenant_owner" })
     );
 
-    expect(result).toEqual({ message: "Choose a role.", ok: false });
+    expect(result).toEqual({
+      fieldErrors: { role: "Choose a role." },
+      message: "Please check the information you entered.",
+      ok: false,
+    });
     expect(mockCreateInvitation).not.toHaveBeenCalled();
   });
 });

@@ -101,7 +101,13 @@ Good in-repo examples:
 
 Choose failure handling at the boundary:
 
-- **Server Actions:** use `safeParse` for user-correctable input and return the existing form / Action state with a form message and field errors. Do not throw for an ordinary validation error.
+- **Server Actions:** use `safeParse` for user-correctable input and return the existing form / Action state. Which of its two shapes a refusal takes follows from the form, not from how many fields failed:
+  - A form with two or more visible inputs returns `{ fieldErrors, message, ok: false }`. Each key of `fieldErrors` is the `name` the form posts that field by (`eye_catch_image`, not the schema's `eyeCatchImage`), and an `ActionForm.FieldError` with the same `name` sits beside the control, so a reader of either file finds the other by searching for one string. `toSubmittedFieldErrors` in `@publira/utils/field-errors` renames the schema's keys; in `web-admin`, `refusedForm` and `refusedField` in [`lib/refused-form.ts`](web-admin/lib/refused-form.ts) build the whole state.
+  - A row Action that validates only hidden fields (delete, reorder, mark read), and a form with a single visible input, returns `{ message, ok: false }` with `toFormErrorMessage`: there is no second control the message could be about.
+  - A hidden field a form of the first kind also posts, such as a record's id, has no control to stand beside, so what is wrong with it is said in `message`.
+
+  Do not throw for an ordinary validation error.
+
 - **`searchParams`:** normalize optional filter, sort, and pagination values to explicit safe defaults when the page still has a meaningful default view. Call `notFound()` when an invalid value makes the requested URL/resource meaningless instead of silently showing different content.
 - **Dynamic segments and Route Handler bodies:** reject an invalid resource identifier with `notFound()` where existence must not be disclosed; return the handler's documented 4xx response for an invalid request body.
 
@@ -112,7 +118,7 @@ The normalization every boundary needs lives in `@publira/utils`, so a screen wr
 | `searchParams` | `@publira/utils/search-params`: `searchParamString` / `searchParamEnum` / `searchParamNumber` / `searchParamBoolean` / `searchParamDate`, and `searchParamCursorToken` for every list's cursor token |
 | Dynamic segments | `@publira/utils/route-params`: `routeParamString` / `routeParamStringArray` / `parseRouteParams` — compose a schema for the whole `params` object, then `notFound()` when parse returns `null` |
 | `FormData` | `@publira/utils/form-data`: `toFormDataInput(formData, fields)`, declaring each field as `value` / `values` / `file` / `files` |
-| `safeParse` failure → Action state | `@publira/utils/field-errors`: `toFieldErrors`, `toFormErrorMessage`, `validationErrorMessage` |
+| `safeParse` failure → Action state | `@publira/utils/field-errors`: `toFieldErrors`, `toSubmittedFieldErrors`, `toFormErrorMessage`, `validationErrorMessage` |
 
 The `searchParams` factories encode the failure decision above in one place: passing `fallback` gives a schema that never fails and resolves to that explicit safe default, and omitting it gives a schema that reports an issue so the page can `notFound()`. The `routeParamString` / `routeParamStringArray` factories have no fallback: a failed parse is `notFound()`, the same outcome as a missing record. Do not re-add a local `z.preprocess` that only trims and length-checks — extend the shared schema instead, and keep genuinely screen-specific rules (which action values exist, which sort keys a table has) at the call site.
 

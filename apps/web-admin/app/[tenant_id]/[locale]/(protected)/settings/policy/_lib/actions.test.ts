@@ -301,8 +301,11 @@ describe("updateTenantRetentionSettingsAction", () => {
     );
 
     expect(result).toEqual({
-      message:
-        "Enter a whole number of days from 30 through 36500 for Content events. Recommendations and statistics are built from content events, so they are kept for at least 30 days.",
+      fieldErrors: {
+        content_event_days:
+          "Enter a whole number of days from 30 through 36500 for Content events. Recommendations and statistics are built from content events, so they are kept for at least 30 days.",
+      },
+      message: "Please check the information you entered.",
       ok: false,
     });
     expect(mockUpdateTenantRetentionSettings).not.toHaveBeenCalled();
