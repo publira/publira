@@ -64,7 +64,7 @@ const operatorDetailParamsSchema = z.object({
 
 const OperatorDetailSkeleton = () => (
   <ConsolePage.Content>
-    <div className="grid gap-10 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,1fr)]">
+    <div className="grid gap-10 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,1fr)] xl:items-start">
       <ConsoleSection.Root>
         <SkeletonLine className="h-5 w-28" />
         <Skeleton className="h-16" />
@@ -278,7 +278,7 @@ const OperatorDetailContent = async ({
         </ConsolePage.Actions>
       </ConsolePage.Header>
       <ConsolePage.Content>
-        <div className="grid gap-10 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,1fr)]">
+        <div className="grid gap-10 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,1fr)] xl:items-start">
           <ConsoleSection.Root>
             <ConsoleSection.Header>
               <ConsoleSection.Heading>
