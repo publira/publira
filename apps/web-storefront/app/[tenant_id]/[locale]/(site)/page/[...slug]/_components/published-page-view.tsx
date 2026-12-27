@@ -1,9 +1,10 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
-import { MarkdownContent } from "#components/markdown-content";
 import { Message } from "#components/message";
 import type { PublishedPage } from "#lib/pages";
+
+import { MarkdownContent } from "./markdown-content";
 
 export const PublishedPageContent = ({
   fallbackLanguage,

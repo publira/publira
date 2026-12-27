@@ -2,13 +2,12 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import * as EpisodeReaction from "#components/episode-reaction";
+import { LocaleField } from "#components/locale-field";
 import { Message } from "#components/message";
 import { loginHref } from "#lib/auth-shared";
 import { getMyEpisodeRating } from "#lib/episode-rating";
 import { getLocale } from "#lib/locale";
-
-import * as EpisodeReaction from "./episode-reaction";
-import { LocaleField } from "./locale-field";
 
 /**
  * Member-specific reaction island. The surrounding episode body stays on the

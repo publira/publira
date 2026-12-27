@@ -507,6 +507,12 @@ A component that only one route renders goes in that route's own `_components/`,
 
 Where a component sits is what says how far a change to it reaches. Putting a single-use component in `#components/` claims an audience it does not have, so the next reader has to search for the call sites before touching it; putting a shared one under a route hides it from the routes that should have reused it. Move a component up when its second call site appears, not in anticipation of one.
 
+Three kinds stay in `#components/` with a single call site:
+
+- a context provider a layout mounts, such as `StorefrontMessagesProvider` or `AdminToastProvider`: the components that read its context are here
+- a console's shell, `AdminLayout` or `PlatformLayout`: every signed-in route renders inside it
+- a part that only another component of `#components/` renders, such as the console's navigation: it sits beside the component it is part of
+
 No lint covers this.
 
 ## A layout is named after the segment it governs

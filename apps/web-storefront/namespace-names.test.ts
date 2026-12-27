@@ -4,6 +4,7 @@ import type { FunctionComponent } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import * as CampaignBannerCarousel from "./app/[tenant_id]/[locale]/(site)/_components/campaign-banner-carousel";
+import * as LocaleSwitcher from "./app/[tenant_id]/[locale]/(site)/_components/locale-switcher";
 import * as WeeklySchedule from "./app/[tenant_id]/[locale]/(site)/_components/weekly-schedule";
 import * as PasskeyConfirmation from "./app/[tenant_id]/[locale]/(site)/settings/_components/passkey-confirmation";
 import * as PasskeyAddition from "./app/[tenant_id]/[locale]/(site)/settings/security/_components/passkey-addition";
@@ -12,7 +13,6 @@ import * as EpisodeReaction from "./components/episode-reaction";
 import * as ErrorScreen from "./components/error-screen";
 import * as FollowButton from "./components/follow-button";
 import * as ListPagination from "./components/list-pagination";
-import * as LocaleSwitcher from "./components/locale-switcher";
 import * as NotificationBell from "./components/notification-bell";
 import * as SeriesShelf from "./components/series-shelf";
 

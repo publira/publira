@@ -40,7 +40,6 @@ import {
   RelatedSeriesSkeleton,
 } from "#components/related-series";
 import { SectionErrorBoundary } from "#components/section-error-boundary";
-import { SeriesRating, MySeriesRating } from "#components/series-rating";
 import { ShareControl } from "#components/share-control";
 import { ShareMenuSkeleton } from "#components/share-menu";
 import { adultContentMetadata } from "#lib/age-rating";
@@ -77,6 +76,7 @@ import {
 } from "./_components/episode-read-state";
 import { EpisodeReadStateErrorCatch } from "./_components/episode-read-state-error-catch";
 import { SeriesCheckoutNotice } from "./_components/series-checkout-notice";
+import { SeriesRating, MySeriesRating } from "./_components/series-rating";
 import {
   ReadingActionLink,
   SeriesReadingAction,

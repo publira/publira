@@ -7,8 +7,8 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import * as NotificationBell from "#components/notification-bell";
 
-import * as NotificationBell from "./notification-bell";
 import { NotificationBellErrorCatch } from "./notification-bell-error-catch";
 
 const NotificationBellErrorFallback = ({ moreHref }: { moreHref: string }) => (

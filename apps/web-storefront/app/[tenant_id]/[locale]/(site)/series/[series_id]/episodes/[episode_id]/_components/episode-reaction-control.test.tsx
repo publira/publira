@@ -39,12 +39,12 @@ vi.mock("#lib/episode-rating-actions", () => ({
 }));
 
 // `null` is what the provider answers while the tenant cannot be read.
-vi.mock("./locale-context", () => ({
+vi.mock("#components/locale-context", () => ({
   useLocale: () => "en",
   useTenantDefaultLocale: () => null,
 }));
 
-vi.mock("./client-message", () => ({
+vi.mock("#components/client-message", () => ({
   useClientMessages: () => bindMessages(sharedCatalog("en"), "en"),
 }));
 

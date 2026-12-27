@@ -53,7 +53,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
-vi.mock("./client-message", () => ({
+vi.mock("#components/client-message", () => ({
   ClientMessage: ({ message }: { message: StorefrontClientMessageKey }) =>
     bindMessages(sharedCatalog("en"), "en")(message),
   useClientMessages: () => bindMessages(sharedCatalog("en"), "en"),
@@ -63,7 +63,7 @@ const { mockUseTenantSupportedLocales } = vi.hoisted(() => ({
   mockUseTenantSupportedLocales: vi.fn(),
 }));
 
-vi.mock("./locale-context", () => ({
+vi.mock("#components/locale-context", () => ({
   useLocale: () => "en",
   useTenantDefaultLocale: () => "ja",
   useTenantSupportedLocales: mockUseTenantSupportedLocales,

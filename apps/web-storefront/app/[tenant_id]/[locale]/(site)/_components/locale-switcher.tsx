@@ -11,19 +11,18 @@ import { cn } from "@publira/utils";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { ClientMessage, useClientMessages } from "#components/client-message";
+import {
+  useLocale,
+  useTenantDefaultLocale,
+  useTenantSupportedLocales,
+} from "#components/locale-context";
 import {
   CONTACT_REFERENCE_PARAM,
   CONTACT_SENT_PATH,
   contactSentPath,
 } from "#lib/contact-paths";
 import { toBarePathname, withLocalePrefix } from "#lib/locale-path";
-
-import { ClientMessage, useClientMessages } from "./client-message";
-import {
-  useLocale,
-  useTenantDefaultLocale,
-  useTenantSupportedLocales,
-} from "./locale-context";
 
 /**
  * Same footprint as the rendered control, so the header does not shift. The

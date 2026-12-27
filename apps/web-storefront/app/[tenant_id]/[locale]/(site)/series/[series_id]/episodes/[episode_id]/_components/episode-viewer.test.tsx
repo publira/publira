@@ -87,7 +87,7 @@ vi.mock("./episode-comic-viewer", () => ({
 
 // Each of these reads the reader's own session or the episode's comments,
 // which their own tests cover; none of them speaks of the series running out.
-vi.mock("#components/episode-reaction-control", () => ({
+vi.mock("./episode-reaction-control", () => ({
   EpisodeReactionControl: () => null,
 }));
 
