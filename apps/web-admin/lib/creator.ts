@@ -692,7 +692,8 @@ const listCreatorCreditsForSession = async (
 
 /**
  * One page of the series and episode credits naming an Author, read with the
- * operator's session: the service credential is not admitted on this RPC.
+ * operator's session: the previous release's server refuses the service
+ * credential on this RPC.
  */
 export const listCreatorCredits = async (
   input: {

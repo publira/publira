@@ -232,8 +232,9 @@ const listVolumesForSession = async (
  * The API caps a series at 100 volumes and answers them in one response,
  * which is also what lets a reorder post the whole order it was showing.
  *
- * Read with the operator's session: the API admits no service credential on
- * `ListVolumes`, so the read stays private to the operator.
+ * Read with the operator's session, so the read stays private to the operator:
+ * the previous release's server refuses the service credential on
+ * `ListVolumes`.
  */
 export const listVolumes = async (
   input: { seriesId: string; tenantId: string },
