@@ -631,9 +631,10 @@ func (q *Queries) ListMyFollowUpdatesDesc(ctx context.Context, arg ListMyFollowU
 	return items, nil
 }
 
-const ListPublishedCreatorFollowTargetPublicIDsByIDs = `-- name: ListPublishedCreatorFollowTargetPublicIDsByIDs :many
+const ListPublishedCreatorFollowTargetsByIDs = `-- name: ListPublishedCreatorFollowTargetsByIDs :many
 SELECT c.id,
-    c.public_id
+    c.public_id,
+    c.name
 FROM creators c
 WHERE c.tenant_id = $1
     AND c.id = ANY($2::uuid [])
@@ -653,27 +654,28 @@ WHERE c.tenant_id = $1
     )
 `
 
-type ListPublishedCreatorFollowTargetPublicIDsByIDsParams struct {
+type ListPublishedCreatorFollowTargetsByIDsParams struct {
 	TenantID uuid.UUID   `json:"tenant_id"`
 	Ids      []uuid.UUID `json:"ids"`
 	Surface  string      `json:"surface"`
 }
 
-type ListPublishedCreatorFollowTargetPublicIDsByIDsRow struct {
+type ListPublishedCreatorFollowTargetsByIDsRow struct {
 	ID       uuid.UUID `json:"id"`
 	PublicID string    `json:"public_id"`
+	Name     string    `json:"name"`
 }
 
-func (q *Queries) ListPublishedCreatorFollowTargetPublicIDsByIDs(ctx context.Context, arg ListPublishedCreatorFollowTargetPublicIDsByIDsParams) ([]ListPublishedCreatorFollowTargetPublicIDsByIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPublishedCreatorFollowTargetPublicIDsByIDs, arg.TenantID, pq.Array(arg.Ids), arg.Surface)
+func (q *Queries) ListPublishedCreatorFollowTargetsByIDs(ctx context.Context, arg ListPublishedCreatorFollowTargetsByIDsParams) ([]ListPublishedCreatorFollowTargetsByIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedCreatorFollowTargetsByIDs, arg.TenantID, pq.Array(arg.Ids), arg.Surface)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListPublishedCreatorFollowTargetPublicIDsByIDsRow
+	var items []ListPublishedCreatorFollowTargetsByIDsRow
 	for rows.Next() {
-		var i ListPublishedCreatorFollowTargetPublicIDsByIDsRow
-		if err := rows.Scan(&i.ID, &i.PublicID); err != nil {
+		var i ListPublishedCreatorFollowTargetsByIDsRow
+		if err := rows.Scan(&i.ID, &i.PublicID, &i.Name); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -687,43 +689,59 @@ func (q *Queries) ListPublishedCreatorFollowTargetPublicIDsByIDs(ctx context.Con
 	return items, nil
 }
 
-const ListPublishedEpisodeFollowTargetPublicIDsByIDs = `-- name: ListPublishedEpisodeFollowTargetPublicIDsByIDs :many
+const ListPublishedEpisodeFollowTargetsByIDs = `-- name: ListPublishedEpisodeFollowTargetsByIDs :many
 SELECT e.id,
-    e.public_id
+    e.public_id,
+    et.title,
+    et.locale AS title_locale
 FROM episodes e
-WHERE e.tenant_id = $1
-    AND e.id = ANY($2::uuid [])
+    CROSS JOIN LATERAL episode_translation_for(e.id, $1::text) et
+WHERE e.tenant_id = $2
+    AND e.id = ANY($3::uuid [])
     AND EXISTS (
         SELECT 1
         FROM published_episode_surfaces pes
         WHERE pes.episode_id = e.id
-            AND pes.surface = $3::text
+            AND pes.surface = $4::text
     )
 `
 
-type ListPublishedEpisodeFollowTargetPublicIDsByIDsParams struct {
+type ListPublishedEpisodeFollowTargetsByIDsParams struct {
+	Locale   string      `json:"locale"`
 	TenantID uuid.UUID   `json:"tenant_id"`
 	Ids      []uuid.UUID `json:"ids"`
 	Surface  string      `json:"surface"`
 }
 
-type ListPublishedEpisodeFollowTargetPublicIDsByIDsRow struct {
-	ID       uuid.UUID `json:"id"`
-	PublicID string    `json:"public_id"`
+type ListPublishedEpisodeFollowTargetsByIDsRow struct {
+	ID          uuid.UUID `json:"id"`
+	PublicID    string    `json:"public_id"`
+	Title       string    `json:"title"`
+	TitleLocale string    `json:"title_locale"`
 }
 
 // These projections are used only while constructing the public Follow API
 // response. The follow relations and their cursor queries remain UUID-only.
-func (q *Queries) ListPublishedEpisodeFollowTargetPublicIDsByIDs(ctx context.Context, arg ListPublishedEpisodeFollowTargetPublicIDsByIDsParams) ([]ListPublishedEpisodeFollowTargetPublicIDsByIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPublishedEpisodeFollowTargetPublicIDsByIDs, arg.TenantID, pq.Array(arg.Ids), arg.Surface)
+func (q *Queries) ListPublishedEpisodeFollowTargetsByIDs(ctx context.Context, arg ListPublishedEpisodeFollowTargetsByIDsParams) ([]ListPublishedEpisodeFollowTargetsByIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedEpisodeFollowTargetsByIDs,
+		arg.Locale,
+		arg.TenantID,
+		pq.Array(arg.Ids),
+		arg.Surface,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListPublishedEpisodeFollowTargetPublicIDsByIDsRow
+	var items []ListPublishedEpisodeFollowTargetsByIDsRow
 	for rows.Next() {
-		var i ListPublishedEpisodeFollowTargetPublicIDsByIDsRow
-		if err := rows.Scan(&i.ID, &i.PublicID); err != nil {
+		var i ListPublishedEpisodeFollowTargetsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PublicID,
+			&i.Title,
+			&i.TitleLocale,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -818,41 +836,57 @@ func (q *Queries) ListPublishedEpisodeSurfacesByPublicID(ctx context.Context, ar
 	return items, nil
 }
 
-const ListPublishedSeriesFollowTargetPublicIDsByIDs = `-- name: ListPublishedSeriesFollowTargetPublicIDsByIDs :many
+const ListPublishedSeriesFollowTargetsByIDs = `-- name: ListPublishedSeriesFollowTargetsByIDs :many
 SELECT s.id,
-    s.public_id
+    s.public_id,
+    tr.title,
+    tr.locale AS title_locale
 FROM series s
-WHERE s.tenant_id = $1
-    AND s.id = ANY($2::uuid [])
+    CROSS JOIN LATERAL series_translation_for(s.id, $1::text) tr
+WHERE s.tenant_id = $2
+    AND s.id = ANY($3::uuid [])
     AND EXISTS (
         SELECT 1
         FROM published_series_surfaces pss
         WHERE pss.series_id = s.id
-            AND pss.surface = $3::text
+            AND pss.surface = $4::text
     )
 `
 
-type ListPublishedSeriesFollowTargetPublicIDsByIDsParams struct {
+type ListPublishedSeriesFollowTargetsByIDsParams struct {
+	Locale   string      `json:"locale"`
 	TenantID uuid.UUID   `json:"tenant_id"`
 	Ids      []uuid.UUID `json:"ids"`
 	Surface  string      `json:"surface"`
 }
 
-type ListPublishedSeriesFollowTargetPublicIDsByIDsRow struct {
-	ID       uuid.UUID `json:"id"`
-	PublicID string    `json:"public_id"`
+type ListPublishedSeriesFollowTargetsByIDsRow struct {
+	ID          uuid.UUID `json:"id"`
+	PublicID    string    `json:"public_id"`
+	Title       string    `json:"title"`
+	TitleLocale string    `json:"title_locale"`
 }
 
-func (q *Queries) ListPublishedSeriesFollowTargetPublicIDsByIDs(ctx context.Context, arg ListPublishedSeriesFollowTargetPublicIDsByIDsParams) ([]ListPublishedSeriesFollowTargetPublicIDsByIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPublishedSeriesFollowTargetPublicIDsByIDs, arg.TenantID, pq.Array(arg.Ids), arg.Surface)
+func (q *Queries) ListPublishedSeriesFollowTargetsByIDs(ctx context.Context, arg ListPublishedSeriesFollowTargetsByIDsParams) ([]ListPublishedSeriesFollowTargetsByIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedSeriesFollowTargetsByIDs,
+		arg.Locale,
+		arg.TenantID,
+		pq.Array(arg.Ids),
+		arg.Surface,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListPublishedSeriesFollowTargetPublicIDsByIDsRow
+	var items []ListPublishedSeriesFollowTargetsByIDsRow
 	for rows.Next() {
-		var i ListPublishedSeriesFollowTargetPublicIDsByIDsRow
-		if err := rows.Scan(&i.ID, &i.PublicID); err != nil {
+		var i ListPublishedSeriesFollowTargetsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PublicID,
+			&i.Title,
+			&i.TitleLocale,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

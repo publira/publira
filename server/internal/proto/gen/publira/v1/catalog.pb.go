@@ -6765,8 +6765,16 @@ type MyFollow struct {
 	TargetPublicId string           `protobuf:"bytes,2,opt,name=target_public_id,json=targetPublicId,proto3" json:"target_public_id,omitempty"`
 	FollowedAt     string           `protobuf:"bytes,3,opt,name=followed_at,json=followedAt,proto3" json:"followed_at,omitempty"`
 	TargetId       string           `protobuf:"bytes,4,opt,name=target_id,json=targetId,proto3" json:"target_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The title of the series or the episode, in the translation for the
+	// request's locale, else the tenant's default locale's, else the oldest one,
+	// or the name of the Author. A server that predates the field leaves it
+	// empty.
+	TargetName string `protobuf:"bytes,5,opt,name=target_name,json=targetName,proto3" json:"target_name,omitempty"`
+	// The locale of the translation `target_name` comes from, which can differ
+	// from the one asked for. Empty for an Author, whose name is not translated.
+	TargetNameLocale string `protobuf:"bytes,6,opt,name=target_name_locale,json=targetNameLocale,proto3" json:"target_name_locale,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *MyFollow) Reset() {
@@ -6827,6 +6835,20 @@ func (x *MyFollow) GetTargetId() string {
 	return ""
 }
 
+func (x *MyFollow) GetTargetName() string {
+	if x != nil {
+		return x.TargetName
+	}
+	return ""
+}
+
+func (x *MyFollow) GetTargetNameLocale() string {
+	if x != nil {
+		return x.TargetNameLocale
+	}
+	return ""
+}
+
 // Cursor pagination. Field shape and token rules: proto/README.md.
 type ListMyFollowsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
@@ -6836,7 +6858,10 @@ type ListMyFollowsRequest struct {
 	// Opaque token from a previous response. Empty for the first page.
 	Token string `protobuf:"bytes,3,opt,name=token,proto3" json:"token,omitempty"`
 	// The client making the read. Unspecified is answered as the web storefront.
-	Surface       v1.ClientSurface `protobuf:"varint,4,opt,name=surface,proto3,enum=publira.types.v1.ClientSurface" json:"surface,omitempty"`
+	Surface v1.ClientSurface `protobuf:"varint,4,opt,name=surface,proto3,enum=publira.types.v1.ClientSurface" json:"surface,omitempty"`
+	// The reader's locale, which picks the translation every series and episode
+	// is named in. Empty means the tenant's default locale.
+	Locale        string `protobuf:"bytes,5,opt,name=locale,proto3" json:"locale,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6897,6 +6922,13 @@ func (x *ListMyFollowsRequest) GetSurface() v1.ClientSurface {
 		return x.Surface
 	}
 	return v1.ClientSurface(0)
+}
+
+func (x *ListMyFollowsRequest) GetLocale() string {
+	if x != nil {
+		return x.Locale
+	}
+	return ""
 }
 
 type ListMyFollowsResponse struct {
@@ -11022,19 +11054,23 @@ const file_publira_v1_catalog_proto_rawDesc = "" +
 	"\x06target\x18\x02 \x01(\v2\x18.publira.v1.FollowTargetR\x06target\x129\n" +
 	"\asurface\x18\x03 \x01(\x0e2\x1f.publira.types.v1.ClientSurfaceR\asurface\"5\n" +
 	"\x10UnfollowResponse\x12!\n" +
-	"\fis_following\x18\x01 \x01(\bR\visFollowing\"\xb1\x01\n" +
+	"\fis_following\x18\x01 \x01(\bR\visFollowing\"\x80\x02\n" +
 	"\bMyFollow\x12=\n" +
 	"\vtarget_type\x18\x01 \x01(\x0e2\x1c.publira.v1.FollowTargetTypeR\n" +
 	"targetType\x12(\n" +
 	"\x10target_public_id\x18\x02 \x01(\tR\x0etargetPublicId\x12\x1f\n" +
 	"\vfollowed_at\x18\x03 \x01(\tR\n" +
 	"followedAt\x12\x1b\n" +
-	"\ttarget_id\x18\x04 \x01(\tR\btargetId\"\xb6\x01\n" +
+	"\ttarget_id\x18\x04 \x01(\tR\btargetId\x12\x1f\n" +
+	"\vtarget_name\x18\x05 \x01(\tR\n" +
+	"targetName\x12,\n" +
+	"\x12target_name_locale\x18\x06 \x01(\tR\x10targetNameLocale\"\xce\x01\n" +
 	"\x14ListMyFollowsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +
 	"\x05token\x18\x03 \x01(\tR\x05token\x129\n" +
-	"\asurface\x18\x04 \x01(\x0e2\x1f.publira.types.v1.ClientSurfaceR\asurface\"\x8d\x01\n" +
+	"\asurface\x18\x04 \x01(\x0e2\x1f.publira.types.v1.ClientSurfaceR\asurface\x12\x16\n" +
+	"\x06locale\x18\x05 \x01(\tR\x06locale\"\x8d\x01\n" +
 	"\x15ListMyFollowsResponse\x12.\n" +
 	"\afollows\x18\x01 \x03(\v2\x14.publira.v1.MyFollowR\afollows\x12%\n" +
 	"\x0eprevious_token\x18\x02 \x01(\tR\rpreviousToken\x12\x1d\n" +

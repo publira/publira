@@ -91,12 +91,12 @@ class _FollowsListState extends State<FollowsList> {
 
   /// What each row is called, read from the public catalog.
   ///
-  /// `ListMyFollows` answers with public ids alone, so every row costs a
-  /// catalog read of its own; they are asked for together rather than one
-  /// after the next. The reads name the target without going through what the
-  /// device keeps, because a reader who follows a series has not opened it. A
-  /// read that failed leaves the row named by its public id, which is still a
-  /// row the reader can unfollow.
+  /// A [MyFollow] carries ids alone, so every row costs a catalog read of its
+  /// own; they are asked for together rather than one after the next. The reads
+  /// name the target without going through what the device keeps, because a
+  /// reader who follows a series has not opened it. A read that failed leaves
+  /// the row named by its public id, which is still a row the reader can
+  /// unfollow.
   Future<List<_FollowedTarget>> _resolveNames(
     CatalogRepository catalog,
     String locale,

@@ -8381,12 +8381,16 @@ class MyFollow extends $pb.GeneratedMessage {
     $core.String? targetPublicId,
     $core.String? followedAt,
     $core.String? targetId,
+    $core.String? targetName,
+    $core.String? targetNameLocale,
   }) {
     final result = MyFollow._();
     if (targetType != null) result.targetType = targetType;
     if (targetPublicId != null) result.targetPublicId = targetPublicId;
     if (followedAt != null) result.followedAt = followedAt;
     if (targetId != null) result.targetId = targetId;
+    if (targetName != null) result.targetName = targetName;
+    if (targetNameLocale != null) result.targetNameLocale = targetNameLocale;
     return result;
   }
 
@@ -8408,6 +8412,8 @@ class MyFollow extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'targetPublicId')
     ..aOS(3, _omitFieldNames ? '' : 'followedAt')
     ..aOS(4, _omitFieldNames ? '' : 'targetId')
+    ..aOS(5, _omitFieldNames ? '' : 'targetName')
+    ..aOS(6, _omitFieldNames ? '' : 'targetNameLocale')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8466,6 +8472,30 @@ class MyFollow extends $pb.GeneratedMessage {
   $core.bool hasTargetId() => $_has(3);
   @$pb.TagNumber(4)
   void clearTargetId() => $_clearField(4);
+
+  /// The title of the series or the episode, in the translation for the
+  /// request's locale, else the tenant's default locale's, else the oldest one,
+  /// or the name of the Author. A server that predates the field leaves it
+  /// empty.
+  @$pb.TagNumber(5)
+  $core.String get targetName => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set targetName($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTargetName() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTargetName() => $_clearField(5);
+
+  /// The locale of the translation `target_name` comes from, which can differ
+  /// from the one asked for. Empty for an Author, whose name is not translated.
+  @$pb.TagNumber(6)
+  $core.String get targetNameLocale => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set targetNameLocale($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTargetNameLocale() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTargetNameLocale() => $_clearField(6);
 }
 
 /// Cursor pagination. Field shape and token rules: proto/README.md.
@@ -8475,12 +8505,14 @@ class ListMyFollowsRequest extends $pb.GeneratedMessage {
     $core.int? limit,
     $core.String? token,
     $0.ClientSurface? surface,
+    $core.String? locale,
   }) {
     final result = ListMyFollowsRequest._();
     if (tenant != null) result.tenant = tenant;
     if (limit != null) result.limit = limit;
     if (token != null) result.token = token;
     if (surface != null) result.surface = surface;
+    if (locale != null) result.locale = locale;
     return result;
   }
 
@@ -8503,6 +8535,7 @@ class ListMyFollowsRequest extends $pb.GeneratedMessage {
     ..aOS(3, _omitFieldNames ? '' : 'token')
     ..aE<$0.ClientSurface>(4, _omitFieldNames ? '' : 'surface',
         enumValues: $0.ClientSurface.values)
+    ..aOS(5, _omitFieldNames ? '' : 'locale')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8568,6 +8601,17 @@ class ListMyFollowsRequest extends $pb.GeneratedMessage {
   $core.bool hasSurface() => $_has(3);
   @$pb.TagNumber(4)
   void clearSurface() => $_clearField(4);
+
+  /// The reader's locale, which picks the translation every series and episode
+  /// is named in. Empty means the tenant's default locale.
+  @$pb.TagNumber(5)
+  $core.String get locale => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set locale($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLocale() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLocale() => $_clearField(5);
 }
 
 class ListMyFollowsResponse extends $pb.GeneratedMessage {

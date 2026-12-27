@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"maps"
 	"testing"
 	"time"
 
@@ -173,6 +174,73 @@ func TestDBFollowServiceListsOnlyPublicTargetsWithCursor(t *testing.T) {
 	}
 	if len(back.Follows) != 1 || back.Follows[0].TargetPublicId != creator.PublicID {
 		t.Fatalf("previous page = %#v, want creator follow", back.Follows)
+	}
+}
+
+func TestDBListMyFollowsNamesEachTargetInTheReadersLocale(t *testing.T) {
+	t.Parallel()
+
+	env := newPublicDBEnv(t)
+	tenant := env.seedTenant(t, "TENANTFOLN", "follow-n.example.com", "Follow N")
+	member := env.PG.SeedProvenEndUser(t, tenant.ID, "MEMBERFOLN", "member-follow-n@example.com", "Member N")
+	translated := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLN1", Title: "Hoshi no Toshokan", Published: true})
+	env.PG.SeedSeriesTranslation(t, tenant.ID, translated.ID, "en", "Starlit Library", "")
+	untranslated := env.PG.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "SERIESFOLN2", Title: "Umi no Tegami", Published: true})
+	episode := env.PG.SeedEpisode(t, tenant.ID, translated.ID, testutil.EpisodeSeed{PublicID: "EPISODEFOLN", Title: "Daiichiya", Status: testutil.EpisodeStatusPublished})
+	env.PG.SeedEpisodeTranslation(t, tenant.ID, episode.ID, "en", "The First Night")
+	creator := env.PG.SeedCreator(t, tenant.ID, testutil.CreatorSeed{PublicID: "CREATORFOLN1", Name: "Public creator"})
+	env.PG.SeedSeriesCreator(t, tenant.ID, translated.ID, creator.ID, "")
+
+	client := env.followClient()
+	ctx := testutil.WithBearer(context.Background(), tokenFor(t, tenant, member))
+	for _, target := range []*publirav1.FollowTarget{
+		seriesFollowTarget(translated.ID.String()),
+		seriesFollowTarget(untranslated.ID.String()),
+		episodeFollowTarget(episode.ID.String()),
+		creatorFollowTarget(creator.ID.String()),
+	} {
+		if _, err := client.Follow(ctx, &publirav1.FollowRequest{Tenant: tenantContext(tenant), Target: target}); err != nil {
+			t.Fatalf("Follow %v: %v", target.Type, err)
+		}
+	}
+
+	type targetName struct{ name, locale string }
+	for _, tc := range []struct {
+		name   string
+		locale string
+		want   map[string]targetName
+	}{
+		{"a translated locale", "en", map[string]targetName{
+			translated.PublicID:   {"Starlit Library", "en"},
+			untranslated.PublicID: {"Umi no Tegami", "ja"},
+			episode.PublicID:      {"The First Night", "en"},
+			creator.PublicID:      {"Public creator", ""},
+		}},
+		{"no locale", "", map[string]targetName{
+			translated.PublicID:   {"Hoshi no Toshokan", "ja"},
+			untranslated.PublicID: {"Umi no Tegami", "ja"},
+			episode.PublicID:      {"Daiichiya", "ja"},
+			creator.PublicID:      {"Public creator", ""},
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			response, err := client.ListMyFollows(ctx, &publirav1.ListMyFollowsRequest{Tenant: tenantContext(tenant), Locale: tc.locale})
+			if err != nil {
+				t.Fatalf("ListMyFollows: %v", err)
+			}
+			got := make(map[string]targetName, len(response.Follows))
+			for _, follow := range response.Follows {
+				got[follow.TargetPublicId] = targetName{follow.TargetName, follow.TargetNameLocale}
+			}
+			if !maps.Equal(got, tc.want) {
+				t.Fatalf("names = %v, want %v", got, tc.want)
+			}
+		})
+	}
+
+	_, err := client.ListMyFollows(ctx, &publirav1.ListMyFollowsRequest{Tenant: tenantContext(tenant), Locale: "xx"})
+	if connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("ListMyFollows in an unsupported locale code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
 	}
 }
 

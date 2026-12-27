@@ -185,12 +185,12 @@ abstract class CatalogRepository {
   /// What the series [publicId] is called, or `null` when it is missing,
   /// unpublished, or not in this tenant (same 404 policy as [getSeries]).
   ///
-  /// `ListMyFollows` answers with public ids alone, so a row of what a reader
-  /// follows is named by a read of its own. It is a name rather than the
-  /// series because the reader has not opened the series: reading one through
-  /// [getSeries] writes it to the device, and a series the API has stopped
-  /// publishing takes the episodes saved under it away, which is not for a
-  /// list of names to do.
+  /// The app reads only the ids of what `ListMyFollows` answers, so a row of
+  /// what a reader follows is named by a read of its own. It is a name rather
+  /// than the series because the reader has not opened the series: reading one
+  /// through [getSeries] writes it to the device, and a series the API has
+  /// stopped publishing takes the episodes saved under it away, which is not
+  /// for a list of names to do.
   /// Throws [CatalogFailure] on a transport or unexpected server error.
   Future<SeriesTitle?> getSeriesTitle(
     String publicId, {

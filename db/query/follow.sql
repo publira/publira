@@ -220,10 +220,13 @@ LIMIT sqlc.arg('limit');
 
 -- These projections are used only while constructing the public Follow API
 -- response. The follow relations and their cursor queries remain UUID-only.
--- name: ListPublishedEpisodeFollowTargetPublicIDsByIDs :many
+-- name: ListPublishedEpisodeFollowTargetsByIDs :many
 SELECT e.id,
-    e.public_id
+    e.public_id,
+    et.title,
+    et.locale AS title_locale
 FROM episodes e
+    CROSS JOIN LATERAL episode_translation_for(e.id, sqlc.arg('locale')::text) et
 WHERE e.tenant_id = sqlc.arg('tenant_id')
     AND e.id = ANY(sqlc.arg('ids')::uuid [])
     AND EXISTS (
@@ -233,9 +236,10 @@ WHERE e.tenant_id = sqlc.arg('tenant_id')
             AND pes.surface = sqlc.arg('surface')::text
     );
 
--- name: ListPublishedCreatorFollowTargetPublicIDsByIDs :many
+-- name: ListPublishedCreatorFollowTargetsByIDs :many
 SELECT c.id,
-    c.public_id
+    c.public_id,
+    c.name
 FROM creators c
 WHERE c.tenant_id = sqlc.arg('tenant_id')
     AND c.id = ANY(sqlc.arg('ids')::uuid [])
@@ -254,10 +258,13 @@ WHERE c.tenant_id = sqlc.arg('tenant_id')
             )
     );
 
--- name: ListPublishedSeriesFollowTargetPublicIDsByIDs :many
+-- name: ListPublishedSeriesFollowTargetsByIDs :many
 SELECT s.id,
-    s.public_id
+    s.public_id,
+    tr.title,
+    tr.locale AS title_locale
 FROM series s
+    CROSS JOIN LATERAL series_translation_for(s.id, sqlc.arg('locale')::text) tr
 WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND s.id = ANY(sqlc.arg('ids')::uuid [])
     AND EXISTS (
