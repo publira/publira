@@ -155,7 +155,7 @@
       description: "Image references annotated with `// renovate: datasource=docker` in the Go test helpers.",
       managerFilePatterns: ["server/internal/testutil/*.go"],
       matchStrings: [
-        '//\\s*renovate:\\s*datasource=(?<datasource>docker)\\s+\\w+\\s*=\\s*"(?<depName>[^":@\\s]+):(?<currentValue>[^"@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})"',
+        '//\\s*renovate:\\s*datasource=(?<datasource>docker)\\s+(?:const\\s+)?\\w+\\s*=\\s*"(?<depName>[^":@\\s]+):(?<currentValue>[^"@\\s]+)@(?<currentDigest>sha256:[0-9a-f]{64})"',
       ],
     },
   ],
