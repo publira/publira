@@ -243,10 +243,11 @@ export const ImageCropFrame = ({
       {frame ? (
         <div className="pointer-events-none absolute inset-0">
           {/* Its ring reaches past every edge of the image, and dims what the
-              cut leaves out. */}
+              cut leaves out. The white edge is a border so that it stays under
+              focus: the outline's colour alone is lost on a dimmed image. */}
           <button
             aria-label={t("admin.image_crop.move")}
-            className="pointer-events-auto absolute cursor-grab touch-none ring-[9999px] ring-black/50 outline-2 outline-white focus-visible:outline-4 focus-visible:outline-blue-400 active:cursor-grabbing"
+            className="pointer-events-auto absolute cursor-grab touch-none border-2 border-white ring-[9999px] ring-black/50 focus-visible:outline-4 focus-visible:outline-ring active:cursor-grabbing"
             onKeyDown={handleFrameKeyDown}
             onLostPointerCapture={endDrag}
             onPointerCancel={endDrag}
@@ -266,7 +267,7 @@ export const ImageCropFrame = ({
             <button
               aria-label={cornerLabel(corner)}
               className={cn(
-                "pointer-events-auto absolute size-4 -translate-x-1/2 -translate-y-1/2 touch-none rounded-full border-2 border-white bg-blue-500 focus-visible:outline-4 focus-visible:outline-blue-400",
+                "pointer-events-auto absolute size-4 -translate-x-1/2 -translate-y-1/2 touch-none rounded-full border-2 border-white bg-primary focus-visible:outline-4 focus-visible:outline-ring",
                 corner === "ne" || corner === "sw"
                   ? "cursor-nesw-resize"
                   : "cursor-nwse-resize"
