@@ -8,6 +8,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/emailrejection"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/signin"
 	"github.com/publira/publira/server/internal/testutil"
@@ -262,6 +263,25 @@ func TestDBTenantSettingSavesAreAuditedOncePerChange(t *testing.T) {
 				_, err := updateDBTenantSiteVerification(env, tenant, &publiraadminv1.TenantSiteVerification{
 					GoogleSiteVerification: "AbC-123_xyzGoogleCode",
 				})
+				return err
+			},
+		},
+		{
+			name: "community limits", action: "tenant_community_limits_updated", targetType: "tenant_community_limits",
+			save: func() error {
+				_, err := updateCommunityLimits(env, tenant, &publiraadminv1.TenantCommunityLimitOverrides{
+					CommentPost:                   &publiraplatformv1.MinuteDayLimit{PerMinute: 4, PerDay: 41},
+					DuplicateCommentWindowMinutes: new(int32(43)),
+				}, getCommunityLimits(t, env, tenant).Revision)
+				return err
+			},
+		},
+		{
+			name: "retention periods", action: "tenant_retention_updated", targetType: "tenant_retention",
+			save: func() error {
+				_, err := updateRetention(env, tenant, &publiraadminv1.TenantRetentionOverrides{
+					WithdrawnCommentDays: new(int32(7)),
+				}, getRetention(t, env, tenant).Revision)
 				return err
 			},
 		},

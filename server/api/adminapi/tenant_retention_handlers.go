@@ -92,11 +92,11 @@ func (s *adminServer) GetTenantRetentionSettings(
 }
 
 // writeTenantRetention locks the tenant's row, compares its revision with the
-// one the request states, and writes only when they match. The audit entry
-// commits with the write, so a change to how long the tenant's data is kept
-// never goes unrecorded. The platform defaults the response reports are read
-// in the same transaction, so a failed read cannot report a committed save as
-// an error.
+// one the request states, and writes only when they match and an override
+// differs from the stored one. The audit entry commits with the write, so a
+// change to how long the tenant's data is kept never goes unrecorded. The
+// platform defaults the response reports are read in the same transaction, so a
+// failed read cannot report a committed save as an error.
 func (s *adminServer) writeTenantRetention(
 	ctx context.Context,
 	tenant dbmodels.Tenant,
@@ -111,33 +111,35 @@ func (s *adminServer) writeTenantRetention(
 	defer tx.Rollback() //nolint:errcheck
 
 	txq := dbmodels.New(tx)
-	var updated dbmodels.TenantRetentionSetting
+	// A tenant that has saved nothing locks no row, and current stays the zero
+	// one: no override, at revision zero.
 	current, err := txq.LockTenantRetentionSettings(ctx, tenant.ID)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		// Any revision but zero was read from a row that has since been
-		// deleted, and creating one would resurrect values nobody confirmed.
-		if expectedRevision != 0 {
-			return retention.Settings{}, connect.NewError(connect.CodeFailedPrecondition, errTenantRetentionConflict.Error()).WithCause(errTenantRetentionConflict)
-		}
-		updated, err = txq.InsertTenantRetentionSettings(ctx, overrides.TenantSettingsInsertParams(tenant.ID))
-		if err != nil {
-			// Two first saves both find nothing to lock; the primary key
-			// settles which one wins.
-			if dberr.IsUniqueViolation(err) {
-				return retention.Settings{}, connect.NewError(connect.CodeFailedPrecondition, errTenantRetentionConflict.Error()).WithCause(errTenantRetentionConflict)
-			}
-			return retention.Settings{}, s.internalDBError(ctx, "failed to create retention settings", err, "tenant_id", tenant.ID.String())
-		}
-	case err != nil:
+	stored := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return retention.Settings{}, s.internalDBError(ctx, "failed to lock retention settings", err, "tenant_id", tenant.ID.String())
-	default:
-		if expectedRevision != current.Revision {
+	}
+	// With no row, any revision but zero was read from one that has since been
+	// deleted, and creating one would resurrect values nobody confirmed.
+	if expectedRevision != current.Revision {
+		return retention.Settings{}, connect.NewError(connect.CodeFailedPrecondition, errTenantRetentionConflict.Error()).WithCause(errTenantRetentionConflict)
+	}
+	saved := current
+	if overrides.TenantSettingsParams(tenant.ID) != retention.FromTenantSettings(current).TenantSettingsParams(tenant.ID) {
+		if stored {
+			saved, err = txq.UpdateTenantRetentionSettings(ctx, overrides.TenantSettingsParams(tenant.ID))
+		} else {
+			saved, err = txq.InsertTenantRetentionSettings(ctx, overrides.TenantSettingsInsertParams(tenant.ID))
+		}
+		// Two first saves both find nothing to lock; the primary key settles
+		// which one wins.
+		if dberr.IsUniqueViolation(err) {
 			return retention.Settings{}, connect.NewError(connect.CodeFailedPrecondition, errTenantRetentionConflict.Error()).WithCause(errTenantRetentionConflict)
 		}
-		updated, err = txq.UpdateTenantRetentionSettings(ctx, overrides.TenantSettingsParams(tenant.ID))
 		if err != nil {
-			return retention.Settings{}, s.internalDBError(ctx, "failed to update retention settings", err, "tenant_id", tenant.ID.String())
+			return retention.Settings{}, s.internalDBError(ctx, "failed to save retention settings", err, "tenant_id", tenant.ID.String())
+		}
+		if err := auditlog.WriteTenant(ctx, txq, s.logger, audit); err != nil {
+			return retention.Settings{}, s.internalDBError(ctx, "failed to audit retention settings", err, "tenant_id", tenant.ID.String())
 		}
 	}
 
@@ -145,16 +147,13 @@ func (s *adminServer) writeTenantRetention(
 	if err != nil {
 		return retention.Settings{}, s.internalDBError(ctx, "failed to read retention defaults", err, "tenant_id", tenant.ID.String())
 	}
-	if err := auditlog.WriteTenant(ctx, txq, s.logger, audit); err != nil {
-		return retention.Settings{}, s.internalDBError(ctx, "failed to audit retention settings", err, "tenant_id", tenant.ID.String())
-	}
 	if err := tx.Commit(); err != nil {
 		return retention.Settings{}, s.internalDBError(ctx, "failed to commit retention settings", err, "tenant_id", tenant.ID.String())
 	}
 	return retention.Settings{
-		Overrides: retention.FromTenantSettings(updated),
+		Overrides: retention.FromTenantSettings(saved),
 		Defaults:  defaults,
-		Revision:  updated.Revision,
+		Revision:  saved.Revision,
 	}, nil
 }
 

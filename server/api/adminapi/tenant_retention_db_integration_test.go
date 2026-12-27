@@ -88,12 +88,31 @@ func TestDBTenantRetentionSettings(t *testing.T) {
 		t.Fatalf("effective after a platform save = %+v, want the platform defaults %+v", got, platformDefaults)
 	}
 
+	countAudits := func() int {
+		t.Helper()
+		return env.countRows(t, "SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'tenant_retention_updated' AND target_id = $2",
+			tenant.Tenant.ID, tenant.Tenant.PublicID)
+	}
+
+	// A first save that sets no override has nothing to store.
+	saved, err := updateRetention(env, tenant, &publiraadminv1.TenantRetentionOverrides{}, 0)
+	if err != nil {
+		t.Fatalf("first save with no override: %v", err)
+	}
+	if saved.Revision != 0 || periodsFromProto(saved.Effective) != platformDefaults || getRetention(t, env, tenant).Revision != 0 {
+		t.Fatalf("first save with no override = %+v, want the platform defaults at revision 0 and no stored row", saved)
+	}
+	if got := countAudits(); got != 0 {
+		t.Fatalf("audit entries after a first save with no override = %d, want 0", got)
+	}
+
 	// An override may be shorter or longer than the platform default, and the
 	// periods left unset keep following it.
-	saved, err := updateRetention(env, tenant, &publiraadminv1.TenantRetentionOverrides{
+	overrides := &publiraadminv1.TenantRetentionOverrides{
 		WithdrawnCommentDays: new(int32(7)),
 		ContentEventDays:     new(int32(400)),
-	}, 0)
+	}
+	saved, err = updateRetention(env, tenant, overrides, 0)
 	if err != nil {
 		t.Fatalf("UpdateTenantRetentionSettings: %v", err)
 	}
@@ -107,9 +126,20 @@ func TestDBTenantRetentionSettings(t *testing.T) {
 	if got := periodsFromProto(getRetention(t, env, tenant).Effective); got != want {
 		t.Fatalf("effective after the save = %+v, want %+v", got, want)
 	}
-	if got := env.countRows(t, "SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'tenant_retention_updated' AND target_id = $2",
-		tenant.Tenant.ID, tenant.Tenant.PublicID); got != 1 {
+	if got := countAudits(); got != 1 {
 		t.Fatalf("audit entries = %d, want 1", got)
+	}
+
+	// Saving the stored values again leaves the row at the revision it has.
+	saved, err = updateRetention(env, tenant, overrides, 1)
+	if err != nil {
+		t.Fatalf("unchanged save: %v", err)
+	}
+	if saved.Revision != 1 || periodsFromProto(saved.Effective) != want || getRetention(t, env, tenant).Revision != 1 {
+		t.Fatalf("unchanged save = %+v, want revision 1 and effective %+v", saved, want)
+	}
+	if got := countAudits(); got != 1 {
+		t.Fatalf("audit entries after an unchanged save = %d, want 1", got)
 	}
 
 	// Another tenant sees none of it.
@@ -120,6 +150,9 @@ func TestDBTenantRetentionSettings(t *testing.T) {
 	// A save based on a revision the row has moved past is refused.
 	if _, err := updateRetention(env, tenant, &publiraadminv1.TenantRetentionOverrides{WithdrawnCommentDays: new(int32(9))}, 0); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("stale save error = %v, want failed_precondition", err)
+	}
+	if _, err := updateRetention(env, tenant, overrides, 0); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("stale save of the stored values error = %v, want failed_precondition", err)
 	}
 	if _, err := updateRetention(env, other, &publiraadminv1.TenantRetentionOverrides{}, 3); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("save against a missing row error = %v, want failed_precondition", err)

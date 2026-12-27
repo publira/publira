@@ -211,28 +211,32 @@ func (s *adminServer) UpdateTenantCommunityLimitSettings(ctx context.Context, re
 	}
 	defer tx.Rollback() //nolint:errcheck
 	txq := dbmodels.New(tx)
+	// A tenant that has saved nothing locks no row, and current stays the zero
+	// one: no override, at revision zero.
 	current, err := txq.LockTenantCommunityLimitOverrides(ctx, tenant.ID)
-	var updated dbmodels.TenantCommunityLimitOverride
-	p := communityOverridesParams(tenant.ID, req.Overrides)
-	if errors.Is(err, sql.ErrNoRows) {
-		if req.ExpectedRevision != 0 {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errTenantCommunityLimitConflict.Error()).WithCause(errTenantCommunityLimitConflict)
-		}
-		updated, err = txq.InsertTenantCommunityLimitOverrides(ctx, communityOverridesInsertParams(p))
-	} else if err == nil {
-		if current.Revision != req.ExpectedRevision {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errTenantCommunityLimitConflict.Error()).WithCause(errTenantCommunityLimitConflict)
-		}
-		updated, err = txq.UpdateTenantCommunityLimitOverrides(ctx, p)
+	stored := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, s.internalDBError(ctx, "failed to lock tenant community limits", err)
 	}
-	if dberr.IsUniqueViolation(err) {
+	if current.Revision != req.ExpectedRevision {
 		return nil, connect.NewError(connect.CodeFailedPrecondition, errTenantCommunityLimitConflict.Error()).WithCause(errTenantCommunityLimitConflict)
 	}
-	if err != nil {
-		return nil, s.internalDBError(ctx, "failed to save tenant community limits", err)
-	}
-	if err = auditlog.WriteTenant(ctx, txq, s.logger, auditlog.TenantEntry{TenantID: tenant.ID, ActorUserID: session.User.ID, ActorRole: session.Role, Action: "tenant_community_limits_updated", TargetType: "tenant_community_limits", TargetID: tenant.PublicID, Outcome: auditlog.OutcomeSuccess, ClientIP: clientip.FromContext(ctx)}); err != nil {
-		return nil, s.internalDBError(ctx, "failed to audit tenant community limits", err)
+	saved := current
+	if p := communityOverridesParams(tenant.ID, req.Overrides); p != communityOverridesParams(tenant.ID, communityOverridesFromRow(current)) {
+		if stored {
+			saved, err = txq.UpdateTenantCommunityLimitOverrides(ctx, p)
+		} else {
+			saved, err = txq.InsertTenantCommunityLimitOverrides(ctx, communityOverridesInsertParams(p))
+		}
+		if dberr.IsUniqueViolation(err) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errTenantCommunityLimitConflict.Error()).WithCause(errTenantCommunityLimitConflict)
+		}
+		if err != nil {
+			return nil, s.internalDBError(ctx, "failed to save tenant community limits", err)
+		}
+		if err = auditlog.WriteTenant(ctx, txq, s.logger, auditlog.TenantEntry{TenantID: tenant.ID, ActorUserID: session.User.ID, ActorRole: session.Role, Action: "tenant_community_limits_updated", TargetType: "tenant_community_limits", TargetID: tenant.PublicID, Outcome: auditlog.OutcomeSuccess, ClientIP: clientip.FromContext(ctx)}); err != nil {
+			return nil, s.internalDBError(ctx, "failed to audit tenant community limits", err)
+		}
 	}
 	if err = tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit tenant community limits", err)
@@ -242,6 +246,6 @@ func (s *adminServer) UpdateTenantCommunityLimitSettings(ctx context.Context, re
 		return nil, s.internalDBError(ctx, "failed to read platform policy", err)
 	}
 	defaults := communityDefaults(policy.Community)
-	overrides := communityOverridesFromRow(updated)
-	return &publiraadminv1.UpdateTenantCommunityLimitSettingsResponse{Overrides: overrides, PlatformDefaults: defaults, Effective: effectiveCommunityLimits(defaults, overrides), Revision: updated.Revision}, nil
+	overrides := communityOverridesFromRow(saved)
+	return &publiraadminv1.UpdateTenantCommunityLimitSettingsResponse{Overrides: overrides, PlatformDefaults: defaults, Effective: effectiveCommunityLimits(defaults, overrides), Revision: saved.Revision}, nil
 }
