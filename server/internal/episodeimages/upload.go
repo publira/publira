@@ -110,13 +110,13 @@ type UploadRequest struct {
 	ArchiveType     string
 	// WritePage, when set, writes each page: it runs insert in a transaction,
 	// on that transaction's context and querier, and commits it with whatever
-	// else it writes there, such as the audit entry saying who stored the
-	// page, so the page and that entry commit together or not at all. The
-	// first page's transaction is also where whatever has to change before
-	// the new pages can be seen changes, such as taking back the approval of
-	// an episode waiting to be published, so an upload that stores no page
-	// leaves it as it was. An error it returns ends the upload. Without it
-	// the rows are written on Service.Queries.
+	// else it writes there. The first page's transaction is where what the
+	// upload owes once is written, such as the audit entry saying who made it,
+	// and where whatever has to change before the new pages can be seen
+	// changes, such as taking back the approval of an episode waiting to be
+	// published, so an upload that stores no page leaves no entry and the
+	// approval as it was. An error it returns ends the upload. Without it the
+	// rows are written on Service.Queries.
 	WritePage func(ctx context.Context, page PageTarget, insert func(txCtx context.Context, q PageWriter) error) error
 }
 

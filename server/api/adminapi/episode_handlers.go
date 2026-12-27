@@ -843,9 +843,11 @@ func (s *adminServer) UploadEpisodeImages(
 		ArchiveData:     req.ArchiveData,
 		ArchiveFilename: req.ArchiveFilename,
 		ArchiveType:     req.ArchiveContentType,
-		// Each page's rows commit with the entry saying who stored the page.
-		// The new pages are no longer what was approved, so the first page's
-		// transaction also takes the approval back, holding the listing while
+		// The first page's rows commit with the entry saying who uploaded, which
+		// stands for the whole upload: an archive of a thousand pages is one
+		// entry, and an upload that fails part way still has the entry for the
+		// pages it stored. The new pages are no longer what was approved, so the
+		// same transaction also takes the approval back, holding the listing while
 		// it reads whether the episode is published: the scheduled publication
 		// job must not find the episode approved with pages nobody reviewed,
 		// and an upload that stores no page leaves the approval standing.
@@ -875,6 +877,9 @@ func (s *adminServer) UploadEpisodeImages(
 				}
 				if err := insert(txCtx, q); err != nil {
 					return nil, err
+				}
+				if !page.First {
+					return nil, nil
 				}
 				sessionCtx, ok := rpcmiddleware.SessionContextFromContext(txCtx)
 				if !ok {

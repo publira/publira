@@ -212,7 +212,7 @@ func TestDBACatalogWriteKeyPutsAnEpisodeInUnderItsName(t *testing.T) {
 	for action, want := range map[string]int{
 		"series_created":         1,
 		"episode_created":        1,
-		"episode_image_uploaded": 2,
+		"episode_image_uploaded": 1,
 		"episode_updated":        1,
 	} {
 		if got := byKey[action]; got < want {
