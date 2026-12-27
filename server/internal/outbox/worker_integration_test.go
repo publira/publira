@@ -83,6 +83,44 @@ func TestWorkerMarksDeadAfterMaxAttempts(t *testing.T) {
 	waitMetric(t, ctx, "dead", &w.Metrics().Dead, 1)
 }
 
+// A failure no retry can mend, such as a mail refused for good, is given up on
+// at once, however much of the retry budget is left.
+func TestWorkerMarksAPermanentFailureDeadOnItsFirstAttempt(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "OUTBOXWK001", "outbox-worker.example.com", "Outbox Worker Tenant")
+	queries := dbmodels.New(pg.DB)
+	event := insertUnknownTypeEvent(t, ctx, queries, tenant.ID, "test:permanent")
+
+	const reason = "the payload names no recipient"
+	var calls atomic.Int64
+	handlers := outbox.NewRegistry()
+	handlers.Register(unknownEventType, func(context.Context, dbmodels.OutboxEvent) error {
+		calls.Add(1)
+		return outbox.Permanent(errors.New(reason))
+	})
+	w := startTestWorker(t, pg.DB, outbox.Config{Handlers: handlers, MaxAttempts: 3})
+
+	got := waitStatus(t, ctx, queries, event.ID, outbox.StatusDead)
+	if got.Attempts != 1 {
+		t.Fatalf("attempts = %d, want 1", got.Attempts)
+	}
+	if got.LastError.String != reason {
+		t.Fatalf("last_error = %q, want %q", got.LastError.String, reason)
+	}
+	waitMetric(t, ctx, "dead", &w.Metrics().Dead, 1)
+	if n := calls.Load(); n != 1 {
+		t.Fatalf("handler ran %d times, want 1", n)
+	}
+	if n := w.Metrics().Retry.Load(); n != 0 {
+		t.Fatalf("retry metric = %d, want 0", n)
+	}
+}
+
 // A worker of the release before an upgrade meets the event types only the new
 // release writes. It leaves such an event pending for the new release's worker,
 // running beside it, rather than marking it dead, and charges it no attempt.
