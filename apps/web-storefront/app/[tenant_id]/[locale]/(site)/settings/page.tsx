@@ -20,6 +20,7 @@ import {
   getTenantReaderIconChoice,
   offersReaderIconField,
 } from "#lib/reader-icon-policy";
+import { SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import {
   getTenantAgeVerification,
   getTenantDisplayTimeZone,
@@ -39,8 +40,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("storefront.settings.tab_basic") };
 };
-
-const SETTINGS_RETURN_TO = "/settings";
 
 /**
  * The Route Handler that streams the reader's archive. It sits outside the

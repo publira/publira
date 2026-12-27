@@ -29,6 +29,7 @@ import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { readPendingPasskeyRegistration } from "#lib/pending-passkey-registration";
+import { SECURITY_SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import {
   SIGN_IN_PROVIDER_NAMES,
   SIGN_IN_PROVIDERS,
@@ -67,7 +68,6 @@ import {
   deletePasskeyWithPasskeyAction,
   discardPendingPasskeyRegistrationAction,
 } from "./_lib/passkey-actions";
-import { SECURITY_SETTINGS_RETURN_TO } from "./_lib/security-path";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();

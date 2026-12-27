@@ -6,7 +6,12 @@ import { isLoginNotice, NOTICE_PARAM_NAME } from "./login-notice";
 import type { LoginNotice } from "./login-notice";
 import { rpcNotice } from "./rpc-notice";
 import { isSettingsNotice, settingsNoticePath } from "./settings-notice";
-import type { SettingsNotice, SettingsScreen } from "./settings-notice";
+import type { SettingsNotice } from "./settings-notice";
+import {
+  SECURITY_SETTINGS_RETURN_TO,
+  SETTINGS_RETURN_TO,
+} from "./settings-paths";
+import type { SettingsScreen } from "./settings-paths";
 import type { SignInProvider } from "./sign-in-provider";
 import type { SignInIntent } from "./social-sign-in";
 import { tenantLocalePath } from "./tenant-locale-path";
@@ -23,13 +28,13 @@ export const CONFIRMING_SCREENS: Record<
   Exclude<SignInIntent, "login">,
   SettingsScreen
 > = {
-  delete: "/settings",
-  email_change: "/settings/security",
-  identity_unlink: "/settings/security",
-  link: "/settings/security",
-  mfa_disable: "/settings/security",
-  passkey_add: "/settings/security",
-  passkey_remove: "/settings/security",
+  delete: SETTINGS_RETURN_TO,
+  email_change: SECURITY_SETTINGS_RETURN_TO,
+  identity_unlink: SECURITY_SETTINGS_RETURN_TO,
+  link: SECURITY_SETTINGS_RETURN_TO,
+  mfa_disable: SECURITY_SETTINGS_RETURN_TO,
+  passkey_add: SECURITY_SETTINGS_RETURN_TO,
+  passkey_remove: SECURITY_SETTINGS_RETURN_TO,
 };
 
 /**

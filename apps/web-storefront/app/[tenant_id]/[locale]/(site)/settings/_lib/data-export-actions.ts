@@ -13,12 +13,10 @@ import { assertSameOrigin } from "#lib/csrf";
 import { requestMyDataExport } from "#lib/data-export";
 import type { DataExportRequestOutcome } from "#lib/data-export";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
-import { withLocalePrefix } from "#lib/locale-path";
 import { rpcDispositionNotice } from "#lib/rpc-notice";
-import { settingsNoticePath, settingsNoticeQuery } from "#lib/settings-notice";
-import type { SettingsNotice, SettingsScreen } from "#lib/settings-notice";
-
-const SETTINGS_RETURN_TO = "/settings" satisfies SettingsScreen;
+import { settingsNoticePath } from "#lib/settings-notice";
+import type { SettingsNotice } from "#lib/settings-notice";
+import { SETTINGS_RETURN_TO } from "#lib/settings-paths";
 
 const requestDataExportFormSchema = z.object({
   locale: localeFormSchema,
@@ -64,19 +62,17 @@ export const requestDataExportAction = async (
   );
 
   // The form carries nothing a reader types, so a field that fails is one the
-  // client tampered with. A tenant ID that failed names no tenant to read the
-  // default locale of, so the locale prefix is kept, which the proxy drops
-  // again where it names the default.
+  // client tampered with. The locale has been read by now, which leaves the
+  // tenant ID as the field that failed.
   if (!parsed.success) {
-    const query = settingsNoticeQuery("data_export_request_failed");
-
-    redirect(
-      withLocalePrefix(
-        submittedLocale,
-        null,
-        `${SETTINGS_RETURN_TO}?${query.toString()}`
-      )
+    const errorPath = await settingsNoticePath(
+      submittedLocale,
+      null,
+      SETTINGS_RETURN_TO,
+      "data_export_request_failed"
     );
+
+    redirect(errorPath);
   }
 
   const { locale, tenantId } = parsed.data;

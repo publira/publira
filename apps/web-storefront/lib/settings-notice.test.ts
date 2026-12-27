@@ -7,9 +7,13 @@ import {
   isSettingsNotice,
   passwordFieldNotice,
   settingsFormNotice,
-  settingsNoticeQuery,
+  settingsNoticePath,
   settingsNoticeTone,
 } from "./settings-notice";
+import {
+  SECURITY_SETTINGS_RETURN_TO,
+  SETTINGS_RETURN_TO,
+} from "./settings-paths";
 
 describe("isSettingsNotice", () => {
   it("accepts a code and refuses anything else", () => {
@@ -34,14 +38,22 @@ describe("settingsNoticeTone", () => {
   });
 });
 
-describe("settingsNoticeQuery", () => {
-  it("carries the code, and the provider only when there is one", () => {
-    expect(settingsNoticeQuery("profile_updated").toString()).toBe(
-      "notice=profile_updated"
+describe("settingsNoticePath", () => {
+  it("carries the code, and the provider only when there is one", async () => {
+    await expect(
+      settingsNoticePath("en", null, SETTINGS_RETURN_TO, "profile_updated")
+    ).resolves.toBe("/en/settings?notice=profile_updated");
+    await expect(
+      settingsNoticePath(
+        "en",
+        null,
+        SECURITY_SETTINGS_RETURN_TO,
+        "linked_account_linked",
+        "apple"
+      )
+    ).resolves.toBe(
+      "/en/settings/security?notice=linked_account_linked&provider=apple"
     );
-    expect(
-      settingsNoticeQuery("linked_account_linked", "apple").toString()
-    ).toBe("notice=linked_account_linked&provider=apple");
   });
 });
 

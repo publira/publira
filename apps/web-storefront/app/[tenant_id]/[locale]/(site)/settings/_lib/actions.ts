@@ -28,10 +28,8 @@ import { NOTICE_PARAM_NAME } from "#lib/login-notice";
 import { getMessagesFor } from "#lib/messages";
 import type { StorefrontMessageAccessor } from "#lib/messages";
 import { settingsFormNotice, settingsNoticePath } from "#lib/settings-notice";
-import type { SettingsScreen } from "#lib/settings-notice";
+import { SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
-
-const SETTINGS_RETURN_TO = "/settings" satisfies SettingsScreen;
 
 const updateProfileFormSchema = async (locale: Locale) => {
   const [t, birthDate, tenantId] = await Promise.all([
