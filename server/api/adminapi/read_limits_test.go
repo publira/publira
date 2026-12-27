@@ -155,6 +155,22 @@ func TestReadLimitsAdmitTheLargestDocumentedUpload(t *testing.T) {
 		publiraadminv1connect.TenantThemeServiceUploadTenantSignInImageProcedure: &publiraadminv1.UploadTenantSignInImageRequest{
 			Tenant: tenant, ImageData: image(imageproc.SignInImageMaxBytes),
 		},
+		publiraadminv1connect.TenantBrandMarkServiceUploadTenantBrandMarkProcedure: &publiraadminv1.UploadTenantBrandMarkRequest{
+			Tenant: tenant, ImageData: image(imageproc.LogoMaxBytes),
+		},
+		publiraadminv1connect.TenantSettingsServiceUploadReaderIconPresetProcedure: &publiraadminv1.UploadReaderIconPresetRequest{
+			Tenant: tenant, IconData: image(imageproc.UserIconMaxBytes),
+		},
+	}
+	for procedure := range readLimits {
+		// The one procedure with a bound of its own that carries no upload;
+		// TestReadLimitsAdmitTheLongestEpisodeText covers it.
+		if procedure == publiraadminv1connect.AdminSeriesServiceUpdateEpisodeTextProcedure {
+			continue
+		}
+		if _, ok := uploads[procedure]; !ok {
+			t.Errorf("%s is in readLimits with no upload here: add its request with the largest image it is documented to take", procedure)
+		}
 	}
 	encodings := map[string]func(*testing.T, http.Handler, string, proto.Message) connect.Code{
 		"binary": testutil.RequestCode,
