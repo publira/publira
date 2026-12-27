@@ -87,7 +87,7 @@ func TestCatalogListRecommendedSeriesLeadsWithTheRanking(t *testing.T) {
 	// dropped by the same scan that orders the rest. The fourth id is the
 	// over-fetched one that says another page exists.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDsAsc)).
-		WithArgs(nil, nil, false, nil, int32(4), rankingItemsJSON(rankedFirst, rankedSecond), tenantID, "web").
+		WithArgs(rankingItemsJSON(rankedFirst, rankedSecond), tenantID, "web", nil, nil, false, nil, int32(4)).
 		WillReturnRows(recommendedSeriesIDRows(
 			rankedID{id: rankedFirst, rank: 1},
 			rankedID{id: rankedSecond, rank: 2},
@@ -147,7 +147,7 @@ func TestCatalogListRecommendedSeriesPagesPastTheRanking(t *testing.T) {
 	expectTenantScope(mock, tenantID, now)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(ranked))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDsAsc)).
-		WithArgs(boundary, unrankedSortRank, false, sqlmock.AnyArg(), int32(3), rankingItemsJSON(ranked), tenantID, "web").
+		WithArgs(rankingItemsJSON(ranked), tenantID, "web", boundary, unrankedSortRank, false, sqlmock.AnyArg(), int32(3)).
 		WillReturnRows(recommendedSeriesIDRows(rankedID{id: older, rank: unrankedSortRank}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
 		WithArgs("web", "ja", tenantID, sqlmock.AnyArg()).
@@ -192,7 +192,7 @@ func TestCatalogListRecommendedSeriesFallsBackToNewArrivals(t *testing.T) {
 	// An empty items array leaves every series unranked, which is the
 	// newest-first list.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDsAsc)).
-		WithArgs(nil, nil, false, nil, int32(3), []byte("[]"), tenantID, "web").
+		WithArgs([]byte("[]"), tenantID, "web", nil, nil, false, nil, int32(3)).
 		WillReturnRows(recommendedSeriesIDRows(rankedID{id: seriesID, rank: unrankedSortRank}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
 		WithArgs("web", "ja", tenantID, sqlmock.AnyArg()).
@@ -226,7 +226,7 @@ func TestCatalogListRecommendedSeriesFallsBackWhenTheSnapshotIsMalformed(t *test
 	// storefront gets the same series in publication order rather than a 500.
 	expectRankingSnapshotLookup(mock, tenantID, now, []byte(`{"broken":true}`))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDsAsc)).
-		WithArgs(nil, nil, false, nil, int32(3), []byte("[]"), tenantID, "web").
+		WithArgs([]byte("[]"), tenantID, "web", nil, nil, false, nil, int32(3)).
 		WillReturnRows(recommendedSeriesIDRows(rankedID{id: seriesID, rank: unrankedSortRank}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
 		WithArgs("web", "ja", tenantID, sqlmock.AnyArg()).
@@ -265,7 +265,7 @@ func TestCatalogListRecommendedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON(boundary))
 	// Everything past the boundary was unpublished after the token was issued.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDsAsc)).
-		WithArgs(boundary, int32(1), false, sqlmock.AnyArg(), int32(3), sqlmock.AnyArg(), tenantID, "web").
+		WithArgs(sqlmock.AnyArg(), tenantID, "web", boundary, int32(1), false, sqlmock.AnyArg(), int32(3)).
 		WillReturnRows(recommendedSeriesIDRows())
 
 	client := publirav1connect.NewCatalogServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

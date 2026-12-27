@@ -300,15 +300,15 @@ func TestDBAdminRevenueTotalsAndDaysScanOnlyTheIndexes(t *testing.T) {
 		t.Fatalf("vacuum purchases: %v", err)
 	}
 
-	args := []any{f.admin.Tenant.ID, env.PG.TenantCurrency(t, f.admin.Tenant.ID), royaltyZoneName,
-		time.Date(2026, time.January, 10, 0, 0, 0, 0, time.UTC), time.Date(2026, time.January, 13, 0, 0, 0, 0, time.UTC)}
+	args := []any{f.admin.Tenant.ID, env.PG.TenantCurrency(t, f.admin.Tenant.ID),
+		time.Date(2026, time.January, 10, 0, 0, 0, 0, time.UTC), royaltyZoneName, time.Date(2026, time.January, 13, 0, 0, 0, 0, time.UTC)}
 	for name, query := range map[string]struct {
 		sql  string
 		args []any
 	}{
 		"GetRevenueTotals": {dbmodels.GetRevenueTotals, args},
-		// ListRevenueByDay binds the period first.
-		"ListRevenueByDay": {dbmodels.ListRevenueByDay, []any{args[3], args[4], args[2], args[0], args[1]}},
+		// ListRevenueByDay binds the time zone first and the period last.
+		"ListRevenueByDay": {dbmodels.ListRevenueByDay, []any{args[3], args[0], args[1], args[2], args[4]}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			tx, err := env.PG.DB.BeginTx(ctx, nil)

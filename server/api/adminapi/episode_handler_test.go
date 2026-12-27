@@ -535,7 +535,7 @@ func TestReorderEpisodesRollsBackWhenUpdateFails(t *testing.T) {
 		ids[1], "EP002", 2,
 	))
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.ReorderEpisodesForTenantAndSeries)).
-		WithArgs(tenantID, testSeriesID, pq.Array([]uuid.UUID{episodeTestID(2), episodeTestID(1)})).
+		WithArgs(pq.Array([]uuid.UUID{episodeTestID(2), episodeTestID(1)}), tenantID, testSeriesID).
 		WillReturnError(errors.New("order update failed"))
 	mock.ExpectRollback()
 

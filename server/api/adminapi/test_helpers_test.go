@@ -604,7 +604,7 @@ func expectListEpisodesBySeries(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UU
 
 func expectReorderEpisodes(mock sqlmock.Sqlmock, tenantID, seriesID uuid.UUID, order ...uuid.UUID) {
 	mock.ExpectExec(regexp.QuoteMeta(dbmodels.ReorderEpisodesForTenantAndSeries)).
-		WithArgs(tenantID, seriesID, pq.Array(order)).
+		WithArgs(pq.Array(order), tenantID, seriesID).
 		WillReturnResult(sqlmock.NewResult(0, int64(len(order))))
 }
 

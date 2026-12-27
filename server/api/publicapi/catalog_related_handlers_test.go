@@ -76,7 +76,7 @@ func TestCatalogListRelatedSeriesLeadsWithTheScoredRows(t *testing.T) {
 	// to the query untouched. The fourth id is the over-fetched one that says
 	// another page exists.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDsDesc)).
-		WithArgs(nil, nil, nil, false, nil, int32(4), tenantID, subjectID, rankingItemsJSON(unrelated), "web").
+		WithArgs(tenantID, subjectID, rankingItemsJSON(unrelated), "web", nil, nil, nil, false, nil, int32(4)).
 		WillReturnRows(relatedSeriesIDRows(
 			scoredID{id: sameCreator, score: 3, sortRank: unrankedSortRank},
 			scoredID{id: sameLabel, score: 2, sortRank: unrankedSortRank},
@@ -125,7 +125,7 @@ func TestCatalogListRelatedSeriesDefaultsToTheStripSize(t *testing.T) {
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDsDesc)).
-		WithArgs(nil, nil, nil, false, nil, defaultRelatedSeriesPageSize+1, tenantID, subjectID, rankingItemsJSON(), "web").
+		WithArgs(tenantID, subjectID, rankingItemsJSON(), "web", nil, nil, nil, false, nil, defaultRelatedSeriesPageSize+1).
 		WillReturnRows(relatedSeriesIDRows())
 
 	resp, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{
@@ -166,16 +166,16 @@ func TestCatalogListRelatedSeriesPagesOnTheScoreAndTheRank(t *testing.T) {
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDsDesc)).
 		WithArgs(
+			tenantID,
+			subjectID,
+			rankingItemsJSON(),
+			"web",
 			boundary,
 			int32(2),
 			unrankedSortRank,
 			false,
 			publishedAt,
-			int32(2),
-			tenantID,
-			subjectID,
-			rankingItemsJSON(),
-			"web").
+			int32(2)).
 		WillReturnRows(relatedSeriesIDRows(scoredID{id: next, score: 2, sortRank: unrankedSortRank}))
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListActiveSeriesByIDs)).
 		WithArgs("web", "ja", tenantID, sqlmock.AnyArg()).
@@ -292,7 +292,7 @@ func TestCatalogListRelatedSeriesRecoversFromAnEmptyPage(t *testing.T) {
 	expectSubjectSeriesLookup(mock, tenantID, subjectID)
 	expectRankingSnapshotLookup(mock, tenantID, now, rankingItemsJSON())
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRelatedSeriesIDsDesc)).
-		WithArgs(boundary, int32(3), int32(1), false, now, int32(2), tenantID, subjectID, rankingItemsJSON(), "web").
+		WithArgs(tenantID, subjectID, rankingItemsJSON(), "web", boundary, int32(3), int32(1), false, now, int32(2)).
 		WillReturnRows(relatedSeriesIDRows())
 
 	resp, err := listRelatedSeries(t, testServer, &publirav1.ListRelatedSeriesRequest{

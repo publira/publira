@@ -91,12 +91,12 @@ func TestListEpisodeReadThroughReturnsCountsAndTotals(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeReadThroughDesc)).
 		WithArgs(
 			tenantID,
+			sqlmock.AnyArg(),
+			sqlmock.AnyArg(),
 			uuid.NullUUID{},
 			false,
 			sql.NullInt64{},
 			int32(21),
-			sqlmock.AnyArg(),
-			sqlmock.AnyArg(),
 		).
 		WillReturnRows(episodeReadThroughColumns().
 			AddRow(firstEpisodeID, int64(7), int64(20), "EPISODE1", "First", seriesID, "SERIES1", "Series One").
@@ -154,7 +154,7 @@ func TestListEpisodeReadThroughPagesOnTheCompletionKeyset(t *testing.T) {
 			AddRow(int64(7), int64(20)))
 	// Over-fetching by one is what tells the handler another page exists.
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeReadThroughDesc)).
-		WithArgs(tenantID, uuid.NullUUID{}, false, sql.NullInt64{}, int32(2), sqlmock.AnyArg(), sqlmock.AnyArg()).
+		WithArgs(tenantID, sqlmock.AnyArg(), sqlmock.AnyArg(), uuid.NullUUID{}, false, sql.NullInt64{}, int32(2)).
 		WillReturnRows(episodeReadThroughColumns().
 			AddRow(boundaryID, int64(5), int64(12), "EPISODE1", "First", uuid.Must(uuid.NewV7()), "SERIES1", "Series One").
 			AddRow(uuid.Must(uuid.NewV7()), int64(2), int64(8), "EPISODE2", "Second", uuid.Must(uuid.NewV7()), "SERIES1", "Series One"))
@@ -203,12 +203,12 @@ func TestListEpisodeReadThroughRecoversFromAnEmptyPage(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListEpisodeReadThroughDesc)).
 		WithArgs(
 			tenantID,
+			sqlmock.AnyArg(),
+			sqlmock.AnyArg(),
 			uuid.NullUUID{UUID: boundaryID, Valid: true},
 			false,
 			sql.NullInt64{Int64: 5, Valid: true},
 			int32(21),
-			sqlmock.AnyArg(),
-			sqlmock.AnyArg(),
 		).
 		WillReturnRows(episodeReadThroughColumns())
 

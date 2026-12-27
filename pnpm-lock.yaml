@@ -372,8 +372,8 @@ importers:
         specifier: gh-release:mvdan/sh@3.15.0
         version: gh-release:mvdan/sh@3.15.0
       sqlc:
-        specifier: gh-release:sqlc-dev/sqlc@1.31.1
-        version: gh-release:sqlc-dev/sqlc@1.31.1
+        specifier: gh-release:sqlc-dev/sqlc@1.32.0
+        version: gh-release:sqlc-dev/sqlc@1.32.0
       trivy:
         specifier: gh-release:aquasecurity/trivy@0.77.0
         version: gh-release:aquasecurity/trivy@0.77.0
@@ -6794,7 +6794,7 @@ packages:
   space-separated-tokens@2.0.2:
     resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
 
-  sqlc@gh-release:sqlc-dev/sqlc@1.31.1:
+  sqlc@gh-release:sqlc-dev/sqlc@1.32.0:
     resolution:
       type: variations
       variants:
@@ -6802,9 +6802,9 @@ packages:
             archive: tarball
             bin:
               sqlc: sqlc
-            integrity: sha256-SXrk/N+mTFsMMR/+TCvZkeQ5keguU2d5LteLwtyic1Q=
+            integrity: sha256-Xn1dCxNie5K1f3Qqf/7sO8v1X/vZnX3ztw20o4VG/ZE=
             type: binary
-            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_linux_amd64.tar.gz
+            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.32.0/sqlc_1.32.0_linux_amd64.tar.gz
           targets:
             - cpu: x64
               os: linux
@@ -6815,9 +6815,9 @@ packages:
             archive: tarball
             bin:
               sqlc: sqlc
-            integrity: sha256-t8riR3QNDFGh5ldHnlstIeb+9Cj1lmgqAbxVv0q4oj0=
+            integrity: sha256-7n1R5cYf5dyKVdhreDxbxKmp9lN8AiI4AiH7nFGCXFs=
             type: binary
-            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_linux_arm64.tar.gz
+            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.32.0/sqlc_1.32.0_linux_arm64.tar.gz
           targets:
             - cpu: arm64
               os: linux
@@ -6828,9 +6828,9 @@ packages:
             archive: tarball
             bin:
               sqlc: sqlc
-            integrity: sha256-xa92dy43hdIWY6YmlwVrOD8HYpl5sb0luThy5z29UZs=
+            integrity: sha256-VRYXYdg95nKgqwcgc8CVd0fcwX7WnW6faWqyxCqT1Zc=
             type: binary
-            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_darwin_amd64.tar.gz
+            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.32.0/sqlc_1.32.0_darwin_amd64.tar.gz
           targets:
             - cpu: x64
               os: darwin
@@ -6838,13 +6838,13 @@ packages:
             archive: tarball
             bin:
               sqlc: sqlc
-            integrity: sha256-IWAhWMmesfK64Zemar+xlB0enlCyMSW7GTNJxrGsxx4=
+            integrity: sha256-JKrdwvyJ9R0EHRJLKhGUG4i2bd7DE2DWFrK4ESwfL4g=
             type: binary
-            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_darwin_arm64.tar.gz
+            url: https://github.com/sqlc-dev/sqlc/releases/download/v1.32.0/sqlc_1.32.0_darwin_arm64.tar.gz
           targets:
             - cpu: arm64
               os: darwin
-    version: 1.31.1
+    version: 1.32.0
     hasBin: true
 
   std-env@4.3.0:
@@ -12031,7 +12031,7 @@ snapshots:
 
   space-separated-tokens@2.0.2: {}
 
-  sqlc@gh-release:sqlc-dev/sqlc@1.31.1: {}
+  sqlc@gh-release:sqlc-dev/sqlc@1.32.0: {}
 
   std-env@4.3.0: {}
 
