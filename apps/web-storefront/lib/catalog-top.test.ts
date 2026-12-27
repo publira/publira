@@ -27,6 +27,7 @@ const { mockResolveAccessToken } = vi.hoisted(() => ({
 const {
   mockGetSeriesDetail,
   mockListMyRecommendedSeries,
+  mockListPublishedEpisodes,
   mockListPublishedLabels,
   mockListPublishedSeries,
   mockListRankedSeries,
@@ -34,6 +35,7 @@ const {
 } = vi.hoisted(() => ({
   mockGetSeriesDetail: vi.fn(),
   mockListMyRecommendedSeries: vi.fn(),
+  mockListPublishedEpisodes: vi.fn(),
   mockListPublishedLabels: vi.fn(),
   mockListPublishedSeries: vi.fn(),
   mockListRankedSeries: vi.fn(),
@@ -60,6 +62,7 @@ vi.mock("./catalog", async (importOriginal) => {
     ...original,
     getSeriesDetail: mockGetSeriesDetail,
     listMyRecommendedSeries: mockListMyRecommendedSeries,
+    listPublishedEpisodes: mockListPublishedEpisodes,
     listPublishedLabels: mockListPublishedLabels,
     listPublishedSeries: mockListPublishedSeries,
     listRankedSeries: mockListRankedSeries,
@@ -148,77 +151,54 @@ const eyeCatch = (url: string) => [
   },
 ];
 
+/** Newest first, as the server answers, with two episodes of one series. */
+const newestEpisodes = [
+  { episode: detailSeries2.episodes[0], series: seriesFixture[1] },
+  { episode: detailSeries1.episodes[1], series: seriesFixture[0] },
+  { episode: detailSeries1.episodes[0], series: seriesFixture[0] },
+];
+
 /**
- * Thirteen series published a day apart, where only the oldest has released
- * an episode lately: the list is answered in the order asked for, so a read
- * of the newest series would leave that episode out of both shelves.
+ * Thirteen series, where only the oldest has released an episode lately. The
+ * mock answers as the server does: the newest episodes of all of them, up to
+ * the limit asked for.
  */
 const longRunningCatalogue = () => {
-  const series = Array.from({ length: 13 }, (_, index) => {
+  const episodes = Array.from({ length: 13 }, (_, index) => {
     const day = String(index + 1).padStart(2, "0");
-    const publicId = `SERIES_${day}`;
 
     return {
-      item: {
-        publicId,
+      episode: {
+        orderIndex: 1,
+        price: 0,
+        publicId: `EP_SERIES_${day}`,
+        publishedAt:
+          index === 0 ? "2026-04-01T00:00:00Z" : `2026-03-${day}T12:00:00Z`,
+        status: "published",
+        title: "Episode 1",
+      },
+      series: {
         credits: [],
         labelName: "",
+        publicId: `SERIES_${day}`,
         synopsis: "",
         title: `Series ${day}`,
       },
-      latestEpisodeAt:
-        index === 0 ? "2026-04-01T00:00:00Z" : `2026-03-${day}T12:00:00Z`,
-      publishedAt: `2026-03-${day}T00:00:00Z`,
     };
-  });
-
-  mockListPublishedSeries.mockImplementation(
-    (
-      _tenantId: string,
-      { limit, order = "newest" }: { limit: number; order?: string }
-    ) => {
-      const key = order === "updated" ? "latestEpisodeAt" : "publishedAt";
-
-      return Promise.resolve({
-        ok: true,
-        value: {
-          nextToken: "",
-          previousToken: "",
-          series: series
-            .toSorted((left, right) => right[key].localeCompare(left[key]))
-            .slice(0, limit)
-            .map(({ item }) => item),
-        },
-      });
-    }
+  }).toSorted((left, right) =>
+    right.episode.publishedAt.localeCompare(left.episode.publishedAt)
   );
-  mockGetSeriesDetail.mockImplementation(
-    (_tenantId: string, seriesId: string) => {
-      const entry = series.find(({ item }) => item.publicId === seriesId);
 
-      return Promise.resolve({
-        ok: true,
-        value: entry && {
-          episodes: [
-            {
-              orderIndex: 1,
-              price: 0,
-              publicId: `EP_${seriesId}`,
-              publishedAt: entry.latestEpisodeAt,
-              status: "published",
-              title: "Episode 1",
-            },
-          ],
-          series: { ...entry.item, readingPeriodHours: 0 },
-        },
-      });
-    }
+  mockListPublishedEpisodes.mockImplementation(
+    (_tenantId: string, { limit }: { limit: number }) =>
+      Promise.resolve({ ok: true, value: episodes.slice(0, limit) })
   );
 };
 
 describe("catalog-top section loaders", () => {
   beforeEach(() => {
     mockGetSeriesDetail.mockReset();
+    mockListPublishedEpisodes.mockReset();
     mockListPublishedLabels.mockReset();
     mockListPublishedCreators.mockReset();
     mockListPublishedSeries.mockReset();
@@ -649,79 +629,86 @@ describe("catalog-top section loaders", () => {
     });
   });
 
-  it("getCatalogTopNewEpisodes returns in descending order of publication date", async () => {
-    mockListPublishedSeries.mockResolvedValue({
+  it("getCatalogTopNewEpisodes shows several new episodes of one series", async () => {
+    mockListPublishedEpisodes.mockResolvedValue({
       ok: true,
-      value: { nextToken: "", previousToken: "", series: seriesFixture },
+      value: newestEpisodes,
     });
-    mockGetSeriesDetail.mockImplementation(
-      (_tenantId: string, seriesId: string) => {
-        if (seriesId === "SERIES_1") {
-          return Promise.resolve({ ok: true, value: detailSeries1 });
-        }
-
-        return Promise.resolve({ ok: true, value: detailSeries2 });
-      }
-    );
 
     const result = await getCatalogTopNewEpisodes("TENANT_001", {
-      detailFetchLimit: 4,
       locale: "en",
       maxNewEpisodes: 4,
     });
 
-    expect(result.ok && result.value.map((item) => item.episodeId)).toEqual([
-      "EP_2_1",
-      "EP_1_2",
-      "EP_1_1",
-    ]);
+    expect(mockListPublishedEpisodes).toHaveBeenCalledWith("TENANT_001", {
+      limit: 4,
+      locale: "en",
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        {
+          episodeId: "EP_2_1",
+          episodeOrderIndex: 1,
+          episodeTitle: "Episode 1",
+          publishedAt: "2026-03-20T00:00:00Z",
+          seriesId: "SERIES_2",
+          seriesTitle: "Series 2",
+        },
+        {
+          episodeId: "EP_1_2",
+          episodeOrderIndex: 2,
+          episodeTitle: "Episode 2",
+          publishedAt: "2026-03-15T00:00:00Z",
+          seriesId: "SERIES_1",
+          seriesTitle: "Series 1",
+        },
+        {
+          episodeId: "EP_1_1",
+          episodeOrderIndex: 1,
+          episodeTitle: "Episode 1",
+          publishedAt: "2026-03-01T00:00:00Z",
+          seriesId: "SERIES_1",
+          seriesTitle: "Series 1",
+        },
+      ],
+    });
   });
 
-  it("getCatalogTopNewEpisodes carries the end of a free reading period open on an episode", async () => {
-    mockListPublishedSeries.mockResolvedValue({
+  it("getCatalogTopNewEpisodes carries the end of a free reading period and the series' age rating", async () => {
+    mockListPublishedEpisodes.mockResolvedValue({
       ok: true,
-      value: { nextToken: "", previousToken: "", series: seriesFixture },
+      value: [
+        {
+          episode: {
+            ...detailSeries1.episodes[1],
+            freeUntil: "2026-10-11T14:59:00Z",
+            price: 300,
+          },
+          series: { ...seriesFixture[0], ageRating: "r15" },
+        },
+        newestEpisodes[0],
+      ],
     });
-    mockGetSeriesDetail.mockImplementation(
-      (_tenantId: string, seriesId: string) => {
-        if (seriesId === "SERIES_1") {
-          return Promise.resolve({
-            ok: true,
-            value: {
-              ...detailSeries1,
-              episodes: detailSeries1.episodes.map((episode) =>
-                episode.publicId === "EP_1_2"
-                  ? {
-                      ...episode,
-                      freeUntil: "2026-10-11T14:59:00Z",
-                      price: 300,
-                    }
-                  : episode
-              ),
-            },
-          });
-        }
-
-        return Promise.resolve({ ok: true, value: detailSeries2 });
-      }
-    );
 
     const result = await getCatalogTopNewEpisodes("TENANT_001", {
-      detailFetchLimit: 4,
       locale: "en",
-      maxNewEpisodes: 4,
     });
 
     expect(
       result.ok &&
-        result.value.map(({ episodeId, freeUntil }) => ({
+        result.value.map(({ ageRating, episodeId, freeUntil }) => ({
+          ageRating,
           episodeId,
           freeUntil,
         }))
     ).toEqual([
-      { episodeId: "EP_2_1", freeUntil: undefined },
-      { episodeId: "EP_1_2", freeUntil: "2026-10-11T14:59:00Z" },
-      { episodeId: "EP_1_1", freeUntil: undefined },
+      {
+        ageRating: "r15",
+        episodeId: "EP_1_2",
+        freeUntil: "2026-10-11T14:59:00Z",
+      },
+      { ageRating: undefined, episodeId: "EP_2_1", freeUntil: undefined },
     ]);
   });
 
@@ -732,41 +719,24 @@ describe("catalog-top section loaders", () => {
       "/images/episode-eye-catches/EP_1_2/landscape/640"
     );
 
-    mockListPublishedSeries.mockResolvedValue({
-      ok: true,
-      value: {
-        nextToken: "",
-        previousToken: "",
-        series: [
-          { ...seriesFixture[0], eyeCatchImageVariants: seriesCover },
-          seriesFixture[1],
-        ],
-      },
-    });
-    mockGetSeriesDetail.mockImplementation(
-      (_tenantId: string, seriesId: string) => {
-        if (seriesId === "SERIES_1") {
-          return Promise.resolve({
-            ok: true,
-            value: {
-              ...detailSeries1,
-              episodes: detailSeries1.episodes.map((episode) =>
-                episode.publicId === "EP_1_2"
-                  ? { ...episode, eyeCatchImageVariants: episodeCover }
-                  : episode
-              ),
-            },
-          });
-        }
+    const series = { ...seriesFixture[0], eyeCatchImageVariants: seriesCover };
 
-        return Promise.resolve({ ok: true, value: detailSeries2 });
-      }
-    );
+    mockListPublishedEpisodes.mockResolvedValue({
+      ok: true,
+      value: [
+        {
+          series,
+          episode: {
+            ...detailSeries1.episodes[1],
+            eyeCatchImageVariants: episodeCover,
+          },
+        },
+        { series, episode: detailSeries1.episodes[0] },
+      ],
+    });
 
     const result = await getCatalogTopNewEpisodes("TENANT_001", {
-      detailFetchLimit: 4,
       locale: "en",
-      maxNewEpisodes: 4,
     });
 
     expect(
@@ -776,37 +746,59 @@ describe("catalog-top section loaders", () => {
           eyeCatchImageVariants,
         }))
     ).toEqual([
-      { episodeId: "EP_2_1", eyeCatchImageVariants: undefined },
       { episodeId: "EP_1_2", eyeCatchImageVariants: episodeCover },
       { episodeId: "EP_1_1", eyeCatchImageVariants: seriesCover },
     ]);
   });
 
-  it("getCatalogTopUpdatedSeries returns the latest episodes in order of update", async () => {
-    mockListPublishedSeries.mockResolvedValue({
-      ok: true,
-      value: { nextToken: "", previousToken: "", series: seriesFixture },
-    });
-    mockGetSeriesDetail.mockImplementation(
-      (_tenantId: string, seriesId: string) => {
-        if (seriesId === "SERIES_1") {
-          return Promise.resolve({ ok: true, value: detailSeries1 });
-        }
+  it("getCatalogTopUpdatedSeries asks for the latest episode of each series and draws the series' own eye-catch", async () => {
+    const seriesCover = eyeCatch("/images/series/SERIES_2/landscape/640");
 
-        return Promise.resolve({ ok: true, value: detailSeries2 });
-      }
-    );
+    mockListPublishedEpisodes.mockResolvedValue({
+      ok: true,
+      value: [
+        {
+          episode: {
+            ...detailSeries2.episodes[0],
+            eyeCatchImageVariants: eyeCatch(
+              "/images/episode-eye-catches/EP_2_1/landscape/640"
+            ),
+          },
+          series: {
+            ...seriesFixture[1],
+            ageRating: "r18",
+            eyeCatchImageVariants: seriesCover,
+          },
+        },
+      ],
+    });
 
     const result = await getCatalogTopUpdatedSeries("TENANT_001", {
-      detailFetchLimit: 4,
       locale: "en",
       maxUpdatedSeries: 4,
     });
 
-    expect(result.ok && result.value.map((item) => item.seriesId)).toEqual([
-      "SERIES_2",
-      "SERIES_1",
-    ]);
+    expect(mockListPublishedEpisodes).toHaveBeenCalledWith("TENANT_001", {
+      latestPerSeries: true,
+      limit: 4,
+      locale: "en",
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        {
+          ageRating: "r18",
+          credits: seriesFixture[1]?.credits,
+          eyeCatchImageVariants: seriesCover,
+          latestEpisodeId: "EP_2_1",
+          latestEpisodeOrderIndex: 1,
+          latestEpisodeTitle: "Episode 1",
+          latestPublishedAt: "2026-03-20T00:00:00Z",
+          seriesId: "SERIES_2",
+          seriesTitle: "Series 2",
+        },
+      ],
+    });
   });
 
   it("getCatalogTopNewEpisodes finds a new episode of the oldest of thirteen series", async () => {
@@ -824,6 +816,7 @@ describe("catalog-top section loaders", () => {
       "EP_SERIES_10",
       "EP_SERIES_09",
     ]);
+    expect(mockGetSeriesDetail).not.toHaveBeenCalled();
   });
 
   it("getCatalogTopUpdatedSeries finds the oldest of thirteen series when it updates", async () => {
@@ -841,6 +834,7 @@ describe("catalog-top section loaders", () => {
       "SERIES_10",
       "SERIES_09",
     ]);
+    expect(mockGetSeriesDetail).not.toHaveBeenCalled();
   });
 
   it("getCatalogTopFeaturedLabels / Creators returns public list", async () => {
@@ -926,118 +920,18 @@ describe("catalog-top section loaders", () => {
    * The reads below never throw, so a failure has to travel as a value —
    * a section that could not be built must not look like an empty one.
    */
-  it("If retrieving the series list fails, the section also returns failure.", async () => {
-    mockListPublishedSeries.mockResolvedValue({
+  it.each([
+    ["getCatalogTopNewEpisodes", getCatalogTopNewEpisodes],
+    ["getCatalogTopUpdatedSeries", getCatalogTopUpdatedSeries],
+  ])("%s reports a failed episode read", async (_name, load) => {
+    mockListPublishedEpisodes.mockResolvedValue({
       message: "Could not connect to the server. Please try again later.",
       ok: false,
     });
 
-    await expect(
-      getCatalogTopNewEpisodes("TENANT_001", {
-        locale: "en",
-        maxNewEpisodes: 6,
-      })
-    ).resolves.toEqual({
+    await expect(load("TENANT_001", { locale: "en" })).resolves.toEqual({
       message: "Could not connect to the server. Please try again later.",
       ok: false,
-    });
-  });
-
-  it("If retrieving series details fails, the section also returns failure.", async () => {
-    mockListPublishedSeries.mockResolvedValue({
-      ok: true,
-      value: { nextToken: "", previousToken: "", series: seriesFixture },
-    });
-    mockGetSeriesDetail.mockResolvedValue({
-      message: "Could not load the series. Please try again later.",
-      ok: false,
-    });
-
-    await expect(
-      getCatalogTopUpdatedSeries("TENANT_001", {
-        locale: "en",
-        maxUpdatedSeries: 6,
-      })
-    ).resolves.toEqual({
-      message: "Could not load the series. Please try again later.",
-      ok: false,
-    });
-  });
-
-  it("Exclude series with null details (e.g. unpublished) and continue", async () => {
-    mockListPublishedSeries.mockResolvedValue({
-      ok: true,
-      value: {
-        nextToken: "",
-        previousToken: "",
-        series: [
-          {
-            credits: [],
-            labelName: "",
-            publicId: "SERIES_1",
-            synopsis: "",
-            title: "Series 1",
-          },
-          {
-            credits: [],
-            labelName: "",
-            publicId: "SERIES_2",
-            synopsis: "",
-            title: "Series 2",
-          },
-        ],
-      },
-    });
-    mockGetSeriesDetail.mockImplementation(
-      (_tenantId: string, seriesId: string) => {
-        if (seriesId === "SERIES_1") {
-          return Promise.resolve({ ok: true, value: null });
-        }
-
-        return Promise.resolve({
-          ok: true,
-          value: {
-            episodes: [
-              {
-                orderIndex: 1,
-                price: 0,
-                publicId: "EP_2_1",
-                publishedAt: "2026-03-20T00:00:00Z",
-                status: "published",
-                title: "Episode 1",
-              },
-            ],
-            series: {
-              credits: [],
-              labelName: "",
-              publicId: "SERIES_2",
-              readingPeriodHours: 0,
-              synopsis: "",
-              title: "Series 2",
-            },
-          },
-        });
-      }
-    );
-
-    const options = {
-      detailFetchLimit: 10,
-      locale: "en",
-      maxNewEpisodes: 10,
-      maxUpdatedSeries: 10,
-    } as const;
-
-    await expect(
-      getCatalogTopNewEpisodes("TENANT_001", options)
-    ).resolves.toEqual({
-      ok: true,
-      value: [expect.objectContaining({ episodeId: "EP_2_1" })],
-    });
-    await expect(
-      getCatalogTopUpdatedSeries("TENANT_001", options)
-    ).resolves.toEqual({
-      ok: true,
-      value: [expect.objectContaining({ seriesId: "SERIES_2" })],
     });
   });
 
@@ -1148,6 +1042,7 @@ describe("catalog-top cache tags", () => {
     for (const mock of [
       mockGetSeriesDetail,
       mockListPublishedCreators,
+      mockListPublishedEpisodes,
       mockListPublishedLabels,
       mockListPublishedSeries,
       mockListRecommendedSeries,
