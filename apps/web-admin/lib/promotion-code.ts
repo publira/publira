@@ -170,9 +170,7 @@ const mapTarget = (code: RawPromotionCode): PromotionCodeTarget => {
     : { kind: "catalog" };
 };
 
-export const mapPromotionCode = (
-  code: RawPromotionCode
-): PromotionCodeItem => ({
+const mapPromotionCode = (code: RawPromotionCode): PromotionCodeItem => ({
   code: code.code,
   createdAt: code.createdAt,
   discount:
@@ -210,7 +208,7 @@ type RawPromotionCodeRedemption = Pick<
   | "title"
 >;
 
-export const mapRedemption = (
+const mapRedemption = (
   redemption: RawPromotionCodeRedemption
 ): PromotionCodeRedemptionItem => ({
   currency: redemption.currency,

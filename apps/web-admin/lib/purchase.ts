@@ -232,7 +232,7 @@ const mapPurchasedItem = (item: RawPurchase): PurchasedItem => {
   };
 };
 
-export const mapPurchase = (item: RawPurchase): PurchaseItem => ({
+const mapPurchase = (item: RawPurchase): PurchaseItem => ({
   currency: item.currency,
   expiresAt: item.expiresAt,
   id: item.id,

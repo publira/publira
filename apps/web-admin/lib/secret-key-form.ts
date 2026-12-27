@@ -54,10 +54,17 @@ const hasNewSecretKey = (key: SecretKeyInput): boolean =>
 export const hasSecretKey = (key: SecretKeyInput): boolean =>
   hasNewSecretKey(key) || (key.configured && key.mode !== "clear");
 
+/** A change to one stored secret; `value` is empty unless the mode replaces it. */
+export interface SecretKeyUpdate {
+  /** A `SecretUpdateMode` value. */
+  mode: number;
+  value: string;
+}
+
 /** The key as the API's `SecretUpdateMode` and value. */
 export const toSecretKeyUpdate = async (
   key: SecretKeyInput
-): Promise<{ mode: number; value: string }> => {
+): Promise<SecretKeyUpdate> => {
   const value =
     key.mode === "replace"
       ? (key.file ? await key.file.text() : key.text).trim()

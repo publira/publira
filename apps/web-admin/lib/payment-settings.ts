@@ -17,6 +17,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import type { ProviderCredentialUpdate } from "@publira/utils/provider-credential-form";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -44,22 +45,6 @@ export type {
   TenantPaymentProviderSettings,
   TenantPaymentProviders,
 } from "./payment-settings-shared";
-
-/** A change to one credential field; `value` is read only on a replace. */
-export interface PaymentCredentialFieldUpdate {
-  name: string;
-  mode: number;
-  value: string;
-}
-
-export interface UpsertTenantPaymentProviderInput {
-  tenantId: string;
-  provider: string;
-  enabled: boolean;
-  fields: PaymentCredentialFieldUpdate[];
-  /** The currency to sell in; empty keeps the stored one. */
-  currency: string;
-}
 
 export type TenantPaymentProvidersResult =
   | { ok: true; held: TenantPaymentProviders }
@@ -387,7 +372,14 @@ export const getPaymentProvider = async (
 
 /** Adds `input.provider` beside the others, or saves the one the tenant holds. */
 export const upsertTenantPaymentProvider = async (
-  input: UpsertTenantPaymentProviderInput,
+  input: {
+    tenantId: string;
+    provider: string;
+    enabled: boolean;
+    fields: ProviderCredentialUpdate[];
+    /** The currency to sell in; empty keeps the stored one. */
+    currency: string;
+  },
   locale: Locale
 ): Promise<TenantPaymentProvidersResult> => {
   const [t, sessionId] = await Promise.all([
