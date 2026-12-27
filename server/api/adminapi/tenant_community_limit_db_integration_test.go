@@ -90,7 +90,20 @@ func TestDBTenantCommunityLimitSettings(t *testing.T) {
 	}
 	assertUnsaved(t, tenant)
 
-	saved, err := updateCommunityLimits(env, tenant, overrides, 0)
+	// A first save that sets no override has nothing to store.
+	saved, err := updateCommunityLimits(env, tenant, &publiraadminv1.TenantCommunityLimitOverrides{}, 0)
+	if err != nil {
+		t.Fatalf("first save with no override: %v", err)
+	}
+	if saved.Revision != 0 || !proto.Equal(saved.Overrides, &publiraadminv1.TenantCommunityLimitOverrides{}) || !proto.Equal(saved.Effective, defaults) {
+		t.Fatalf("first save with no override = %+v, want the defaults at revision 0", saved)
+	}
+	assertUnsaved(t, tenant)
+	if got := env.countCommunityLimitAudits(t, tenant); got != 0 {
+		t.Fatalf("audit entries after a first save with no override = %d, want 0", got)
+	}
+
+	saved, err = updateCommunityLimits(env, tenant, overrides, 0)
 	if err != nil {
 		t.Fatalf("first save: %v", err)
 	}
@@ -112,9 +125,25 @@ func TestDBTenantCommunityLimitSettings(t *testing.T) {
 	// Another tenant sees none of it.
 	assertUnsaved(t, other)
 
+	// Saving the stored values again leaves the row at the revision it has.
+	saved, err = updateCommunityLimits(env, tenant, overrides, 1)
+	if err != nil {
+		t.Fatalf("unchanged save: %v", err)
+	}
+	if saved.Revision != 1 || !proto.Equal(saved.Overrides, overrides) || !proto.Equal(saved.Effective, effective) {
+		t.Fatalf("unchanged save = %+v, want overrides %+v at revision 1", saved, overrides)
+	}
+	assertStored(t, 1, overrides, effective)
+	if got := env.countCommunityLimitAudits(t, tenant); got != 1 {
+		t.Fatalf("audit entries after an unchanged save = %d, want 1", got)
+	}
+
 	for name, revision := range map[string]int64{"behind": 0, "ahead": 2} {
 		if _, err := updateCommunityLimits(env, tenant, &publiraadminv1.TenantCommunityLimitOverrides{}, revision); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 			t.Fatalf("save at a revision %s the row's error = %v, want failed_precondition", name, err)
+		}
+		if _, err := updateCommunityLimits(env, tenant, overrides, revision); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+			t.Fatalf("save of the stored values at a revision %s the row's error = %v, want failed_precondition", name, err)
 		}
 	}
 	if _, err := updateCommunityLimits(env, tenant, overrides, -1); connect.CodeOf(err) != connect.CodeInvalidArgument {
