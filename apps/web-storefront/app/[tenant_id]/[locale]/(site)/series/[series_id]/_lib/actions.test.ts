@@ -10,12 +10,16 @@ import {
 import { ClientSurface } from "@publira/api-client/public/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "#lib/auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockGetTenantSiteInfo,
   mockPreviewPromotionCode,
   mockRedirect,
-  mockRedirectToLogin,
   mockRequirePublicSession,
   mockStartSeriesRemainderCheckout,
   mockStartVolumeCheckout,
@@ -27,16 +31,21 @@ const {
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
-  mockRedirectToLogin: vi.fn((locale: string, returnTo: string) => {
-    throw new Error(`NEXT_REDIRECT:/${locale}/login?returnTo=${returnTo}`);
-  }),
   mockRequirePublicSession: vi.fn(),
   mockStartSeriesRemainderCheckout: vi.fn(),
   mockStartVolumeCheckout: vi.fn(),
   mockUpdateTag: vi.fn(),
 }));
 
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("#lib/auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -54,17 +63,24 @@ vi.mock("#lib/api-client", () => ({
 }));
 
 vi.mock("#lib/auth-session", () => ({
-  redirectToLogin: mockRedirectToLogin,
   requirePublicSession: mockRequirePublicSession,
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("#lib/tenant", () => ({ getTenantSiteInfo: mockGetTenantSiteInfo }));
+vi.mock("#lib/session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("#lib/tenant", () => ({
+  getTenantDefaultLocale: () => "en",
+  getTenantSiteInfo: mockGetTenantSiteInfo,
+}));
 
 vi.mock("#lib/tenant-locale-path", () => ({
-  tenantLocalePath: (_tenantId: string, locale: string, path: string) =>
-    Promise.resolve(`/${locale}${path}`),
+  tenantLocalePath: (_tenantId: string | null, locale: string, path: string) =>
+    Promise.resolve(`/${locale}${path === "/" ? "" : path}`),
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -132,7 +148,7 @@ describe("startVolumeCheckoutAction", () => {
     data.set("seriesPublicId", "../settings");
 
     await expect(startVolumeCheckoutAction(data)).rejects.toThrow(
-      /^NEXT_REDIRECT:\/$/u
+      new Error("NEXT_REDIRECT:/en")
     );
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
@@ -222,14 +238,14 @@ describe("startVolumeCheckoutAction", () => {
     );
   });
 
-  it("Start no checkout for a volume the form does not name", async () => {
+  it("Start no checkout for a volume the form does not name and say so on the series page", async () => {
     const form = volumeForm();
     form.set("volumeId", "VOLUME_001");
 
     const { startVolumeCheckoutAction } = await import("./actions");
 
     await expect(startVolumeCheckoutAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/"
+      new Error("NEXT_REDIRECT:/en/series/SeriesAAAAA1?checkout=error")
     );
     expect(mockStartVolumeCheckout).not.toHaveBeenCalled();
   });
@@ -272,14 +288,13 @@ describe("startVolumeCheckoutAction", () => {
   );
 
   it("Send a reader whose session was rejected to sign in and come back to the series", async () => {
-    mockStartVolumeCheckout.mockRejectedValueOnce(
-      new ConnectError("expired", Code.Unauthenticated)
-    );
+    mockStartVolumeCheckout.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { startVolumeCheckoutAction } = await import("./actions");
 
     await expect(startVolumeCheckoutAction(volumeForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1"
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1&reason=session_revoked"
     );
   });
 
@@ -320,6 +335,19 @@ describe("startVolumeCheckoutAction", () => {
 });
 
 describe("startSeriesRemainderCheckoutAction", () => {
+  it("Start no checkout for a series the form does not name and say so on its page", async () => {
+    const form = remainderForm();
+    form.set("seriesId", "SERIES_001");
+
+    const { startSeriesRemainderCheckoutAction } = await import("./actions");
+
+    await expect(startSeriesRemainderCheckoutAction(form)).rejects.toThrow(
+      new Error("NEXT_REDIRECT:/ja/series/SeriesAAAAA1?checkout=error")
+    );
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockStartSeriesRemainderCheckout).not.toHaveBeenCalled();
+  });
+
   it("Start the checkout of the rest of the series in the reader's language", async () => {
     mockStartSeriesRemainderCheckout.mockResolvedValueOnce({
       checkoutUrl: "https://checkout.stripe.test/remainder",
@@ -412,6 +440,19 @@ describe("startSeriesRemainderCheckoutAction", () => {
 
 describe("applyVolumePromotionCodeAction", () => {
   const otherVolumeId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+  it("Quote nothing for a form that names no volume and return to the series page", async () => {
+    const { applyVolumePromotionCodeAction } = await import("./actions");
+
+    await expect(
+      applyVolumePromotionCodeAction(
+        { kind: "none" },
+        volumeCodeForm("SPRING10")
+      )
+    ).rejects.toThrow(new Error("NEXT_REDIRECT:/en/series/SeriesAAAAA1"));
+    expect(mockRequirePublicSession).not.toHaveBeenCalled();
+    expect(mockPreviewPromotionCode).not.toHaveBeenCalled();
+  });
 
   it("Quote every volume in one call", async () => {
     mockPreviewPromotionCode.mockResolvedValueOnce({
@@ -517,9 +558,8 @@ describe("applyVolumePromotionCodeAction", () => {
   });
 
   it("Send a reader whose session ended to sign in", async () => {
-    mockPreviewPromotionCode.mockRejectedValueOnce(
-      new ConnectError("session expired", Code.Unauthenticated)
-    );
+    mockPreviewPromotionCode.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { applyVolumePromotionCodeAction } = await import("./actions");
 
@@ -528,7 +568,9 @@ describe("applyVolumePromotionCodeAction", () => {
         { kind: "none" },
         volumeCodeForm("SPRING10", volumeId)
       )
-    ).rejects.toThrow("NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1");
+    ).rejects.toThrow(
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1&reason=session_revoked"
+    );
   });
 });
 

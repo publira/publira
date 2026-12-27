@@ -1,11 +1,15 @@
 import { Code, ConnectError } from "@publira/api-client/errors";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  endedSessionError,
+  runRealSessionReauthOnce,
+} from "./auth-session.testing";
+
 const {
   mockAssertSameOrigin,
   mockGetTenantSiteInfo,
   mockRedirect,
-  mockRedirectToLogin,
   mockRequirePublicSession,
   mockStartCoinPackCheckout,
 } = vi.hoisted(() => ({
@@ -14,12 +18,17 @@ const {
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
-  mockRedirectToLogin: vi.fn((locale: string, returnTo: string) => {
-    throw new Error(`NEXT_REDIRECT:/${locale}/login?returnTo=${returnTo}`);
-  }),
   mockRequirePublicSession: vi.fn(),
   mockStartCoinPackCheckout: vi.fn(),
 }));
+
+const mockWithPublicSessionReauth = await vi.hoisted(async () => {
+  const { createSessionReauthMock } = await import("./auth-session.testing");
+
+  return createSessionReauthMock();
+});
+
+vi.mock("next/headers", () => ({ cookies: () => ({ get: vi.fn() }) }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
@@ -31,17 +40,24 @@ vi.mock("./api-client", () => ({
 }));
 
 vi.mock("./auth-session", () => ({
-  redirectToLogin: mockRedirectToLogin,
   requirePublicSession: mockRequirePublicSession,
+  withPublicSessionReauth: mockWithPublicSessionReauth,
 }));
 
 vi.mock("./csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
-vi.mock("./tenant", () => ({ getTenantSiteInfo: mockGetTenantSiteInfo }));
+vi.mock("./session", () => ({
+  resolveAccessToken: () => Promise.resolve("access-token"),
+}));
+
+vi.mock("./tenant", () => ({
+  getTenantDefaultLocale: () => "en",
+  getTenantSiteInfo: mockGetTenantSiteInfo,
+}));
 
 vi.mock("./tenant-locale-path", () => ({
-  tenantLocalePath: (_tenantId: string, locale: string, path: string) =>
-    Promise.resolve(`/${locale}${path}`),
+  tenantLocalePath: (_tenantId: string | null, locale: string, path: string) =>
+    Promise.resolve(`/${locale}${path === "/" ? "" : path}`),
 }));
 
 const tenantId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -132,6 +148,29 @@ describe("startCoinPackCheckoutAction", () => {
     });
   });
 
+  it.each([
+    ["their coins", packForm, "/en/my/coins?checkout=error"],
+    [
+      "the gate",
+      gatePackForm,
+      "/en/series/SeriesAAAAA1/episodes/EpisodeAAAA1?coins=pack_error",
+    ],
+  ])(
+    "Start nothing for a pack the form does not name and say so at %s",
+    async (_, toForm, path) => {
+      const form = toForm();
+      form.set("coinPackId", "PACK_001");
+
+      const { startCoinPackCheckoutAction } = await import("./coin-actions");
+
+      await expect(startCoinPackCheckoutAction(form)).rejects.toThrow(
+        new Error(`NEXT_REDIRECT:${path}`)
+      );
+      expect(mockRequirePublicSession).not.toHaveBeenCalled();
+      expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
+    }
+  );
+
   it("Start nothing for a gate form that names half an episode", async () => {
     const form = packForm();
     form.set("episodeId", episodeId);
@@ -139,7 +178,7 @@ describe("startCoinPackCheckoutAction", () => {
     const { startCoinPackCheckoutAction } = await import("./coin-actions");
 
     await expect(startCoinPackCheckoutAction(form)).rejects.toThrow(
-      "NEXT_REDIRECT:/"
+      new Error("NEXT_REDIRECT:/en/my/coins?checkout=error")
     );
     expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
   });
@@ -194,7 +233,7 @@ describe("startCoinPackCheckoutAction", () => {
       data.set(field, "../settings");
 
       await expect(startCoinPackCheckoutAction(data)).rejects.toThrow(
-        /^NEXT_REDIRECT:\/$/u
+        new Error("NEXT_REDIRECT:/en/my/coins?checkout=error")
       );
       expect(mockRequirePublicSession).not.toHaveBeenCalled();
       expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
@@ -214,14 +253,13 @@ describe("startCoinPackCheckoutAction", () => {
   });
 
   it("Send a reader whose session was rejected to sign in again", async () => {
-    mockStartCoinPackCheckout.mockRejectedValueOnce(
-      new ConnectError("expired", Code.Unauthenticated)
-    );
+    mockStartCoinPackCheckout.mockRejectedValueOnce(endedSessionError());
+    await runRealSessionReauthOnce(mockWithPublicSessionReauth);
 
     const { startCoinPackCheckoutAction } = await import("./coin-actions");
 
     await expect(startCoinPackCheckoutAction(gatePackForm())).rejects.toThrow(
-      "NEXT_REDIRECT:/en/login?returnTo=/series/SeriesAAAAA1/episodes/EpisodeAAAA1"
+      "NEXT_REDIRECT:/login?returnTo=%2Fseries%2FSeriesAAAAA1%2Fepisodes%2FEpisodeAAAA1&reason=session_revoked"
     );
   });
 });
@@ -248,7 +286,7 @@ describe("a request from another origin", () => {
     );
     expect(mockRequirePublicSession).not.toHaveBeenCalled();
     expect(mockStartCoinPackCheckout).not.toHaveBeenCalled();
-    expect(mockRedirectToLogin).not.toHaveBeenCalled();
+    expect(mockWithPublicSessionReauth).not.toHaveBeenCalled();
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
