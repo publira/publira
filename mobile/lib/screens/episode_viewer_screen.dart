@@ -13,6 +13,7 @@ import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
 import 'package:publira/catalog/creator_credits.dart';
 import 'package:publira/catalog/free_until_badge.dart';
+import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/catalog/window_end_timer.dart';
 import 'package:publira/coins/coin_gate_section.dart';
 import 'package:publira/coins/coin_repository.dart';
@@ -625,57 +626,18 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return FutureBuilder<_OpenEpisode?>(
+    return OneOffReadBuilder<_OpenEpisode>(
       future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return _shell(
-            title: messages.viewerTitle,
-            body: const Center(
-              key: ValueKey('episode-viewer-loading'),
-              child: CircularProgressIndicator(color: Colors.white),
-            ),
-          );
-        }
-        if (snapshot.hasError) {
-          return _shell(
-            title: messages.viewerTitle,
-            body: CatalogMessage(
-              key: const ValueKey('episode-viewer-error'),
-              message: catalogFailureCopy(
-                messages,
-                snapshot.error,
-                messages.viewerLoadFailed,
-                notSaved: messages.viewerOfflineNotSaved,
-                saveExpired: messages.viewerSaveExpired,
-              ),
-              color: Colors.white,
-              actionStyle: filledButtonOnBlack,
-              actionLabel: messages.commonRetry,
-              onAction: _reload,
-              failure: snapshot.error,
-            ),
-          );
-        }
-        final open = snapshot.data;
-        if (open == null) {
-          return _shell(
-            title: messages.viewerTitle,
-            body: CatalogMessage(
-              key: const ValueKey('episode-not-found'),
-              message: messages.viewerNotFound(id: widget.episodeId),
-              color: Colors.white,
-              actionLabel: messages.viewerBackToSeries,
-              onAction: () =>
-                  context.goInTab(AppRoutes.seriesDetailPath(widget.seriesId)),
-            ),
-          );
-        }
+      builder: (context, read) {
+        final detail = switch (read) {
+          OneOffReadLoaded(:final value) => value.detail,
+          _ => null,
+        };
         return _shell(
-          title: open.detail.episode.title,
-          titleLocale: open.detail.episode.textLocale,
-          credits: open.detail.creators,
-          share: LinkScope.maybeOf(context)?.share == null
+          title: detail?.episode.title ?? messages.viewerTitle,
+          titleLocale: detail?.episode.textLocale,
+          credits: detail?.creators ?? const [],
+          share: detail == null || LinkScope.maybeOf(context)?.share == null
               ? null
               : ShareAction(
                   key: const ValueKey('episode-share'),
@@ -683,24 +645,47 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
                     widget.seriesId,
                     widget.episodeId,
                   ),
-                  title: open.detail.episode.title,
-                  workTitle: open.detail.seriesTitle,
-                  credits: open.detail.creators,
+                  title: detail.episode.title,
+                  workTitle: detail.seriesTitle,
+                  credits: detail.creators,
                 ),
-          // A reader the tenant's age rule stops is told so first: a rating
-          // they declared here would not open the pages for them.
-          body: open.detail.access == EpisodeAccess.ageRestricted
-              ? _ageRestricted(messages, open)
-              : AgeRatingGate(
-                  rating: open.detail.ageRating,
-                  seriesTitle: open.detail.seriesTitle,
-                  provenRating: open.provenRating,
-                  child: ContentViewRecorder(
-                    kind: ContentViewKind.episode,
-                    targetId: open.detail.episode.internalId,
-                    child: _body(messages, open),
+          body: OneOffReadBody(
+            read: read,
+            sectionKey: 'episode-viewer',
+            color: Colors.white,
+            retryStyle: filledButtonOnBlack,
+            notFound: CatalogMessage(
+              key: const ValueKey('episode-not-found'),
+              message: messages.viewerNotFound(id: widget.episodeId),
+              color: Colors.white,
+              actionLabel: messages.viewerBackToSeries,
+              onAction: () =>
+                  context.goInTab(AppRoutes.seriesDetailPath(widget.seriesId)),
+            ),
+            failureCopy: (failure) => catalogFailureCopy(
+              messages,
+              failure,
+              messages.viewerLoadFailed,
+              notSaved: messages.viewerOfflineNotSaved,
+              saveExpired: messages.viewerSaveExpired,
+            ),
+            onRetry: _reload,
+            // A reader the tenant's age rule stops is told so first: a rating
+            // they declared here would not open the pages for them.
+            builder: (context, open) =>
+                open.detail.access == EpisodeAccess.ageRestricted
+                ? _ageRestricted(messages, open)
+                : AgeRatingGate(
+                    rating: open.detail.ageRating,
+                    seriesTitle: open.detail.seriesTitle,
+                    provenRating: open.provenRating,
+                    child: ContentViewRecorder(
+                      kind: ContentViewKind.episode,
+                      targetId: open.detail.episode.internalId,
+                      child: _body(messages, open),
+                    ),
                   ),
-                ),
+          ),
         );
       },
     );

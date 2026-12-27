@@ -471,6 +471,20 @@ void main() {
       );
     });
 
+    testWidgets('a failure nothing expected offers a retry too', (
+      tester,
+    ) async {
+      purchases.seriesFailure = const FormatException('not a series');
+      incoming.initialUri = returnLink('success');
+      await pumpApp(tester, session: fakeSession);
+      await pumpUntilFound(
+        tester,
+        find.byKey(const ValueKey('checkout-return-error')),
+      );
+
+      expect(find.widgetWithText(FilledButton, 'Retry'), findsOneWidget);
+    });
+
     testWidgets('an unreachable API offers a retry', (tester) async {
       purchases.seriesFailure = const PurchaseFailure(
         PurchaseFailureKind.network,

@@ -16,6 +16,7 @@ import 'package:publira/catalog/episode_cover.dart';
 import 'package:publira/catalog/eye_catch.dart';
 import 'package:publira/catalog/eye_catch_cover.dart';
 import 'package:publira/catalog/free_until_badge.dart';
+import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/catalog/window_end_timer.dart';
 import 'package:publira/content_views/content_view_recorder.dart';
 import 'package:publira/content_views/content_view_repository.dart';
@@ -129,75 +130,57 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return FutureBuilder<_OpenSeries?>(
+    return OneOffReadBuilder<_OpenSeries>(
       future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return Scaffold(
-            appBar: AppBar(title: AutospacedText(messages.seriesTitle)),
-            body: const Center(
-              key: ValueKey('series-detail-loading'),
-              child: CircularProgressIndicator(),
+      builder: (context, read) {
+        final series = switch (read) {
+          OneOffReadLoaded(:final value) => value.detail.series,
+          _ => null,
+        };
+        return Scaffold(
+          appBar: AppBar(
+            title: AutospacedText(
+              series?.title ?? messages.seriesTitle,
+              locale: series?.textLocale,
             ),
-          );
-        }
-        if (snapshot.hasError) {
-          return Scaffold(
-            appBar: AppBar(title: AutospacedText(messages.seriesTitle)),
-            body: CatalogMessage(
-              key: const ValueKey('series-detail-error'),
-              message: catalogFailureCopy(
-                messages,
-                snapshot.error,
-                messages.seriesLoadFailed,
-                notSaved: messages.seriesOfflineNotSaved,
-              ),
-              actionLabel: messages.commonRetry,
-              onAction: _reload,
-              failure: snapshot.error,
-            ),
-          );
-        }
-        final open = snapshot.data;
-        if (open == null) {
-          return Scaffold(
-            appBar: AppBar(title: AutospacedText(messages.seriesTitle)),
-            body: CatalogMessage(
+            actions: [
+              if (series != null && LinkScope.maybeOf(context)?.share != null)
+                ShareAction(
+                  key: const ValueKey('series-share'),
+                  path: AppRoutes.seriesDetailPath(series.id),
+                  title: series.title,
+                  credits: series.creators,
+                ),
+            ],
+          ),
+          body: OneOffReadBody(
+            read: read,
+            sectionKey: 'series-detail',
+            notFound: CatalogMessage(
               key: const ValueKey('series-not-found'),
               message: messages.seriesNotFound(id: widget.seriesId),
               actionLabel: messages.commonBackToCatalog,
               onAction: () => context.go(AppRoutes.catalog),
             ),
-          );
-        }
-        final detail = open.detail;
-        return Scaffold(
-          appBar: AppBar(
-            title: AutospacedText(
-              detail.series.title,
-              locale: detail.series.textLocale,
+            failureCopy: (failure) => catalogFailureCopy(
+              messages,
+              failure,
+              messages.seriesLoadFailed,
+              notSaved: messages.seriesOfflineNotSaved,
             ),
-            actions: [
-              if (LinkScope.maybeOf(context)?.share != null)
-                ShareAction(
-                  key: const ValueKey('series-share'),
-                  path: AppRoutes.seriesDetailPath(detail.series.id),
-                  title: detail.series.title,
-                  credits: detail.series.creators,
+            onRetry: _reload,
+            builder: (context, open) => AgeRatingGate(
+              rating: open.detail.series.ageRating,
+              seriesTitle: open.detail.series.title,
+              provenRating: open.provenRating,
+              child: ContentViewRecorder(
+                kind: ContentViewKind.series,
+                targetId: open.detail.series.internalId,
+                child: _SeriesDetailBody(
+                  detail: open.detail,
+                  checkout: widget.checkout,
+                  onReloadCatalog: _reload,
                 ),
-            ],
-          ),
-          body: AgeRatingGate(
-            rating: detail.series.ageRating,
-            seriesTitle: detail.series.title,
-            provenRating: open.provenRating,
-            child: ContentViewRecorder(
-              kind: ContentViewKind.series,
-              targetId: detail.series.internalId,
-              child: _SeriesDetailBody(
-                detail: detail,
-                checkout: widget.checkout,
-                onReloadCatalog: _reload,
               ),
             ),
           ),

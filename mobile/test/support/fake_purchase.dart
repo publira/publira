@@ -138,7 +138,7 @@ class FakePurchaseRepository implements PurchaseRepository {
   Map<String, String> seriesByEpisode;
 
   /// Thrown by [seriesOfEpisode], standing in for an API that cannot answer.
-  PurchaseFailure? seriesFailure;
+  Object? seriesFailure;
 
   /// Held open by a test that needs a lookup of [seriesOfEpisode] in flight.
   Completer<void>? seriesGate;
