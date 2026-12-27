@@ -7,15 +7,11 @@ import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/reader_age.dart';
 import 'package:publira/catalog/age_rating_gate.dart';
-import 'package:publira/catalog/campaign_price_note.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
-import 'package:publira/catalog/creator_credits.dart';
-import 'package:publira/catalog/free_until_badge.dart';
 import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/catalog/window_end_timer.dart';
-import 'package:publira/coins/coin_gate_section.dart';
 import 'package:publira/coins/coin_repository.dart';
 import 'package:publira/coins/coin_shop.dart';
 import 'package:publira/comments/comment_failure.dart';
@@ -26,12 +22,10 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/links/app_link.dart';
 import 'package:publira/links/link_scope.dart';
 import 'package:publira/models/episode_detail.dart';
-import 'package:publira/models/my_purchase.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/offline/offline_library.dart';
 import 'package:publira/offline/offline_scope.dart';
-import 'package:publira/purchase/buy_episode_button.dart';
 import 'package:publira/purchase/payment_lock.dart';
 import 'package:publira/purchase/promotion_code.dart';
 import 'package:publira/purchase/purchase_failure.dart';
@@ -42,9 +36,12 @@ import 'package:publira/purchase/store_subscriber.dart';
 import 'package:publira/purchase/subscription_offer.dart';
 import 'package:publira/purchase/subscription_plans_sheet.dart';
 import 'package:publira/router.dart';
+import 'package:publira/screens/episode_viewer/episode_age_gate.dart';
+import 'package:publira/screens/episode_viewer/episode_gate.dart';
+import 'package:publira/screens/episode_viewer/episode_locked_gate.dart';
+import 'package:publira/screens/episode_viewer/episode_viewer_scaffold.dart';
 import 'package:publira/typography/autospaced_text.dart';
 import 'package:publira/viewer/episode_end_panel.dart';
-import 'package:publira/viewer/episode_gate_frame.dart';
 import 'package:publira/viewer/episode_read_recorder.dart';
 import 'package:publira/viewer/episode_reader.dart';
 import 'package:publira/viewer/filled_button_on_black.dart';
@@ -633,7 +630,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
           OneOffReadLoaded(:final value) => value.detail,
           _ => null,
         };
-        return _shell(
+        return EpisodeViewerScaffold(
           title: detail?.episode.title ?? messages.viewerTitle,
           titleLocale: detail?.episode.textLocale,
           credits: detail?.creators ?? const [],
@@ -674,7 +671,12 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
             // they declared here would not open the pages for them.
             builder: (context, open) =>
                 open.detail.access == EpisodeAccess.ageRestricted
-                ? _ageRestricted(messages, open)
+                ? EpisodeAgeGate(
+                    seriesId: widget.seriesId,
+                    detail: open.detail,
+                    readerHasBirthDate: open.readerHasBirthDate,
+                    onAddBirthDate: _addBirthDate,
+                  )
                 : AgeRatingGate(
                     rating: open.detail.ageRating,
                     seriesTitle: open.detail.seriesTitle,
@@ -694,13 +696,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   Widget _body(AppMessages messages, _OpenEpisode open) {
     final detail = open.detail;
     if (detail.access == EpisodeAccess.locked) {
-      return _locked(
-        messages,
-        detail,
-        open.waitFree,
-        plans: open.plans,
-        coins: open.coins,
-      );
+      return _locked(messages, open);
     }
     if (detail.images.isEmpty) {
       return CatalogMessage(
@@ -765,37 +761,19 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   }
 
   /// What stands where the pages would be while the episode is not the
-  /// reader's: its blurred opening pages, and over them why, the
-  /// wait-for-free ticket, the purchase, and the plans that open it where the
-  /// series and the tenant offer them, and the nearest later episode the
-  /// reader could read instead.
-  ///
-  /// The plans are offered where a plan the tenant sells opens the episode:
-  /// on the site in the browser where the tenant sells through its web
-  /// checkout, and in a sheet of the app where it sells through the store,
-  /// which lists the plans the store sells. An app on the store route sends
-  /// nobody to the site for one.
-  ///
-  /// The tenant's coins are offered on the store route alone, and lead where
-  /// the reader's coins pay for the episode: the purchase stands beside them
-  /// in outline then.
+  /// reader's.
   ///
   /// An episode that opens its first pages as a preview shows them first, and
   /// the gate is the screen after the last of them, saying the preview has
   /// ended: the reader meets it where the free part stops.
-  Widget _locked(
-    AppMessages messages,
-    EpisodeDetail detail,
-    WaitFreeOffer? waitFree, {
-    required List<SubscriptionPlan> plans,
-    CoinGateOffer? coins,
-  }) {
-    final signedIn = AuthScope.of(context).isSignedIn;
+  Widget _locked(AppMessages messages, _OpenEpisode open) {
+    final detail = open.detail;
     // The browser reported the payment and the API has not recorded it yet.
-    if (signedIn && widget.checkout == CheckoutOutcome.success) {
-      return _gate(
-        detail,
+    if (widget.checkout == CheckoutOutcome.success &&
+        AuthScope.of(context).isSignedIn) {
+      return EpisodeGate(
         key: const ValueKey('episode-purchase-confirming'),
+        detail: detail,
         message: messages.purchaseConfirming,
         actions: [
           OutlinedButton(
@@ -806,236 +784,39 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         ],
       );
     }
-    final sold =
-        _terms.acceptsPayments &&
-        detail.episode.price > 0 &&
-        PurchaseScope.maybeOf(context) != null;
-    // The app must not steer the reader to an outside checkout, so it names
-    // the website without linking to it.
-    final soldOnWeb =
-        sold && detail.episode.purchaseSurface == EpisodePurchaseSurface.web;
-    void onStorePurchase() => context.pushReplacementInTab(
+    final gate = EpisodeLockedGate(
+      seriesId: widget.seriesId,
+      detail: detail,
+      terms: _terms,
+      waitFree: open.waitFree,
+      plans: open.plans,
+      coins: open.coins,
+      cancelled: widget.checkout == CheckoutOutcome.cancelled,
+      promotion: _promotion,
+      lock: _paymentLock,
+      onPromotionChanged: (promotion) => setState(() {
+        _promotion = promotion;
+      }),
+      onReload: _reload,
+      onStorePurchase: _confirmPurchase,
+      onOpenEpisode: _open,
+      onOpenSitePlans: (site) => unawaited(_openPlans(site)),
+      onOpenStorePlans: (subscriber, plans) =>
+          unawaited(_openStorePlans(subscriber, plans)),
+    );
+    return detail.previewPages.isEmpty ? gate : _preview(detail, gate);
+  }
+
+  /// Opens this episode as a checkout the browser reported paid does, for a
+  /// payment the store took, which the server has yet to confirm.
+  void _confirmPurchase() {
+    context.pushReplacementInTab(
       AppRoutes.episodeViewerPath(
         widget.seriesId,
         widget.episodeId,
         checkout: CheckoutOutcome.success,
       ),
     );
-    final campaign = detail.episode.campaignAt(DateTime.now());
-    final basePrice = campaign?.price ?? detail.episode.price;
-    final coinSection = coins != null && CoinGateSection.shows(coins)
-        ? CoinGateSection(
-            offer: coins,
-            episodeInternalId: detail.episode.internalId,
-            rentalPeriodHours: detail.episode.rentalPeriodHours,
-            onOpened: _reload,
-            onChanged: _reload,
-            lock: _paymentLock,
-          )
-        : null;
-    final buySale = PromotionCodeSale.episode(detail.episode.internalId);
-    final buyQuote = _promotion.quoteOf(buySale);
-    final storeProductId = _terms.sellsInStore
-        ? episodeStoreProductId(detail.episode.storeProductId, basePrice)
-        : null;
-    final buy = sold && !soldOnWeb
-        ? BuyEpisodeButton(
-            episodeId: widget.episodeId,
-            episodeInternalId: detail.episode.internalId,
-            price: buyQuote?.price ?? basePrice,
-            listPrice: buyQuote?.listPrice,
-            storeProductId: storeProductId == null || buyQuote == null
-                ? storeProductId
-                : episodeStoreProductId(
-                    buyQuote.storeProductId,
-                    buyQuote.price,
-                  ),
-            storeListProductId: buyQuote == null ? '' : storeProductId ?? '',
-            promotionCode: _promotion.codeFor(buySale),
-            onPromotionCodeRefused: _refusePromotionCode,
-            currency: _terms.currency,
-            taxIncluded: _terms.taxIncluded,
-            onAlreadyPurchased: _reload,
-            onStorePurchase: onStorePurchase,
-            outlined: coins is CoinOffer && coins.leads,
-            lock: _paymentLock,
-          )
-        : null;
-    // A rented episode is offered both ways, each naming what it costs, since
-    // the choice is between those two prices.
-    final rentSale = PromotionCodeSale.episode(
-      detail.episode.internalId,
-      kind: PurchaseKind.rental,
-    );
-    final rentQuote = _promotion.quoteOf(rentSale);
-    final rent = buy != null && _terms.sellsOnWeb && detail.episode.isRented
-        ? BuyEpisodeButton(
-            episodeId: widget.episodeId,
-            episodeInternalId: detail.episode.internalId,
-            price: rentQuote?.price ?? detail.episode.rentalPrice,
-            listPrice: rentQuote?.listPrice,
-            promotionCode: _promotion.codeFor(rentSale),
-            onPromotionCodeRefused: _refusePromotionCode,
-            rentalPeriodHours: detail.episode.rentalPeriodHours,
-            currency: _terms.currency!,
-            taxIncluded: _terms.taxIncluded,
-            onAlreadyPurchased: _reload,
-            onStorePurchase: onStorePurchase,
-            lock: _paymentLock,
-          )
-        : null;
-    final promotionCodeField =
-        buy != null && signedIn && _terms.acceptsPromotionCodes
-        ? PromotionCodeField(
-            sales: [buySale, if (rent != null) rentSale],
-            store: _terms.sellsInStore,
-            state: _promotion,
-            onChanged: (state) => setState(() {
-              _promotion = state;
-            }),
-            lock: _paymentLock,
-          )
-        : null;
-    // A ready ticket opens the body for nothing, so the gate leads with it
-    // rather than with why the body is closed, which a reader holding the
-    // ticket would read as a refusal. A checkout the reader just cancelled is
-    // still said first, with the ticket under it.
-    final ticketLeads =
-        waitFree is WaitFreeReady &&
-        widget.checkout != CheckoutOutcome.cancelled;
-    final String message;
-    if (waitFree is WaitFreeReady && ticketLeads) {
-      message = waitFreeReadyMessage(messages, waitFree, DateTime.now());
-    } else if (widget.checkout == CheckoutOutcome.cancelled) {
-      message = messages.purchaseCancelled;
-    } else if (soldOnWeb) {
-      message = signedIn
-          ? messages.viewerLockedSoldOnWeb
-          : messages.viewerLockedSoldOnWebSignedOut;
-    } else if (signedIn) {
-      message = messages.viewerLocked;
-    } else {
-      message = messages.viewerLockedSignedOut;
-    }
-    // A ready ticket opens the body for nothing, so it comes before the
-    // purchase that opens it for a price.
-    final ticket = waitFree is WaitFreeReady
-        ? UseWaitFreeTicketButton(
-            episodeInternalId: detail.episode.internalId,
-            onOpened: _reload,
-            onRefused: _reload,
-          )
-        : null;
-    final site = LinkScope.maybeOf(context)?.site;
-    final subscriber = PurchaseScope.maybeOf(context)?.storeSubscriber;
-    final storePlans = subscriber == null
-        ? const <SubscriptionPlan>[]
-        : [
-            for (final plan in plans)
-              if (plan.productIdIn(subscriber.store).isNotEmpty) plan,
-          ];
-    final VoidCallback? onSeePlans;
-    if (!_terms.acceptsPayments || PurchaseScope.maybeOf(context) == null) {
-      onSeePlans = null;
-    } else if (_terms.sellsOnWeb) {
-      onSeePlans = plans.isNotEmpty && site != null
-          ? () => unawaited(_openPlans(site))
-          : null;
-    } else {
-      onSeePlans = subscriber != null && storePlans.isNotEmpty
-          ? () => unawaited(_openStorePlans(subscriber, storePlans))
-          : null;
-    }
-    final seePlans = onSeePlans == null
-        ? null
-        : ListenableBuilder(
-            listenable: _paymentLock,
-            builder: (context, _) => OutlinedButton(
-              key: const ValueKey('episode-see-plans'),
-              onPressed: _paymentLock.held ? null : onSeePlans,
-              child: AutospacedText(messages.purchaseSeePlans),
-            ),
-          );
-    final Widget? accessAction;
-    if (buy != null) {
-      accessAction = buy;
-    } else if (!signedIn) {
-      accessAction = FilledButton(
-        onPressed: () => context.pushInTab(AppRoutes.signIn),
-        child: AutospacedText(messages.commonSignIn),
-      );
-    } else {
-      accessAction = null;
-    }
-    // The free episode is a way around this one rather than into it, so it is
-    // a link under the actions rather than a third button beside them.
-    final nextFree = detail.nextFreeEpisode;
-    final afterPreview = detail.previewPages.isNotEmpty;
-    final gate = _gate(
-      detail,
-      key: const ValueKey('episode-locked'),
-      afterPreview: afterPreview,
-      badge: buy == null || campaign == null
-          ? null
-          : CampaignPriceNote(
-              key: const ValueKey('episode-campaign'),
-              price: detail.episode.price,
-              currency: _terms.sellsInStore ? null : _terms.currency,
-              endsAt: campaign.endsAt,
-              alignment: WrapAlignment.center,
-            ),
-      title: ticketLeads
-          ? messages.viewerWaitFreeReadyTitle
-          : afterPreview
-          ? messages.viewerPreviewEndedTitle
-          : messages.viewerLockedTitle,
-      message: message,
-      notice: switch ((waitFree, coinSection)) {
-        (_, final coinSection?) when ticketLeads => coinSection,
-        (_, null) when ticketLeads => null,
-        (null, null) => null,
-        (final waitFree?, null) => WaitFreeNotice(
-          offer: waitFree,
-          onRecharged: _reload,
-        ),
-        (null, final coinSection?) => coinSection,
-        (final waitFree?, final coinSection?) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            WaitFreeNotice(offer: waitFree, onRecharged: _reload),
-            const SizedBox(height: 16),
-            coinSection,
-          ],
-        ),
-      },
-      actions: [
-        ?ticket,
-        ?accessAction,
-        ?rent,
-        ?promotionCodeField,
-        ?seePlans,
-        _backToSeries(messages),
-      ],
-      footer: nextFree == null
-          ? null
-          : TextButton(
-              key: const ValueKey('episode-next-free'),
-              onPressed: () => _open(nextFree),
-              child: AutospacedText(
-                messages.viewerNextFreeEpisode(number: nextFree.orderIndex),
-                textAlign: TextAlign.center,
-              ),
-            ),
-    );
-    return afterPreview ? _preview(detail, gate) : gate;
-  }
-
-  /// Puts the buttons back at their prices and says why, for a code that
-  /// stopped working between being quoted and being used.
-  void _refusePromotionCode(PurchaseFailureKind reason) {
-    setState(() {
-      _promotion = RefusedPromotionCode(code: _promotion.code, reason: reason);
-    });
   }
 
   /// [detail]'s preview pages in the reader, with [gate] as the screen after
@@ -1064,83 +845,6 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
         onNextEpisode: next == null ? null : () => _open(next),
         onPreviousEpisode: previous == null ? null : () => _open(previous),
       ),
-    );
-  }
-
-  /// What stands where the pages would be when the tenant makes a reader
-  /// prove an age for this series and they have not: the blurred opening
-  /// pages, with the age gate over them.
-  ///
-  /// Its three states are the three things that can be missing: the session,
-  /// the birth date, or the years themselves. Unlike a locked episode it offers
-  /// no free one to read instead: the rule covers the whole series, so every
-  /// episode of it is closed the same way.
-  Widget _ageRestricted(AppMessages messages, _OpenEpisode open) {
-    final String message;
-    final Widget? ageAction;
-    if (!AuthScope.of(context).isSignedIn) {
-      message = messages.viewerAgeRestrictedGuest;
-      ageAction = FilledButton(
-        onPressed: () => context.pushInTab(AppRoutes.signIn),
-        child: AutospacedText(messages.commonSignIn),
-      );
-    } else if (open.readerHasBirthDate) {
-      message = messages.viewerAgeRestrictedTooYoung;
-      ageAction = null;
-    } else {
-      message = messages.viewerAgeRestrictedNoBirthDate;
-      ageAction = FilledButton(
-        onPressed: _addBirthDate,
-        child: AutospacedText(messages.viewerAgeRestrictedAddBirthDate),
-      );
-    }
-    // A reader who can still prove their age is told the episode is free
-    // for now, since proving it in time is what reads it for nothing. One the
-    // rule stops for good is not offered what they cannot take.
-    final freeUntil = open.detail.episode.isFreeAt(DateTime.now())
-        ? open.detail.episode.freeUntil
-        : null;
-    return _gate(
-      open.detail,
-      key: const ValueKey('episode-age-restricted'),
-      badge: freeUntil == null || open.readerHasBirthDate
-          ? null
-          : FreeUntilBadge(
-              key: const ValueKey('episode-free-until'),
-              freeUntil: freeUntil,
-            ),
-      title: messages.viewerAgeRestrictedTitle,
-      message: message,
-      actions: [?ageAction, _backToSeries(messages)],
-    );
-  }
-
-  /// A gate drawn over [detail]'s blurred opening pages, or, [afterPreview],
-  /// on the reader's dark screen past the preview pages, where the reader has
-  /// just seen those pages whole and the controls are drawn over its bottom.
-  Widget _gate(
-    EpisodeDetail detail, {
-    required Key key,
-    required String message,
-    bool afterPreview = false,
-    Widget? badge,
-    String? title,
-    Widget? notice,
-    List<Widget> actions = const [],
-    Widget? footer,
-  }) {
-    return EpisodeGateFrame(
-      key: key,
-      previewImages: afterPreview ? const [] : detail.previewImages,
-      previewHeaders: detail.previewImageRequestHeaders,
-      readingDirection: detail.readingDirection,
-      bottomInset: afterPreview ? readerControlsClearance : 0,
-      badge: badge,
-      title: title,
-      message: message,
-      notice: notice,
-      actions: actions,
-      footer: footer,
     );
   }
 
@@ -1214,13 +918,7 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
     switch (result) {
       case StoreSubscriptionOutcome.subscribed ||
           StoreSubscriptionOutcome.pending:
-        context.pushReplacementInTab(
-          AppRoutes.episodeViewerPath(
-            widget.seriesId,
-            widget.episodeId,
-            checkout: CheckoutOutcome.success,
-          ),
-        );
+        _confirmPurchase();
       case PurchaseFailure(:final kind):
         switch (kind) {
           case PurchaseFailureKind.sessionExpired:
@@ -1258,15 +956,6 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
     }
   }
 
-  Widget _backToSeries(AppMessages messages) {
-    return OutlinedButton(
-      key: const ValueKey('episode-gate-series'),
-      onPressed: () =>
-          context.goInTab(AppRoutes.seriesDetailPath(widget.seriesId)),
-      child: AutospacedText(messages.viewerBackToSeries),
-    );
-  }
-
   /// Opens the account tab, where the date is recorded, and reads the episode
   /// again once the reader comes back to this one.
   void _addBirthDate() {
@@ -1291,52 +980,6 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
   void _open(EpisodeNeighbor episode) {
     context.pushReplacementInTab(
       AppRoutes.episodeViewerPath(widget.seriesId, episode.id),
-    );
-  }
-
-  /// The reader is dark so a page carries the screen; every state of this
-  /// route shares that shell to keep the transition from one to the next from
-  /// flashing.
-  Widget _shell({
-    required String title,
-    required Widget body,
-    Locale? titleLocale,
-    List<SeriesCreator> credits = const [],
-    Widget? share,
-  }) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        // The episode's own credits under its title, never the series': an
-        // artist who took over part way through is on the episodes they drew.
-        title: credits.isEmpty
-            ? AutospacedText(title, locale: titleLocale)
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AutospacedText(
-                    title,
-                    locale: titleLocale,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  CreatorCredits(
-                    key: const ValueKey('episode-credits'),
-                    credits: credits,
-                    style: Theme.of(context).textTheme.bodySmall,
-                    roleColor: Colors.white70,
-                    nameColor: Colors.white,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        actions: [?share],
-      ),
-      body: body,
     );
   }
 }
