@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -153,7 +153,11 @@ export const ReaderPurchases = async ({
             {purchases.map((purchase) => (
               <Table.Row key={purchase.id}>
                 <Table.Cell className="tabular-nums">
-                  {formatDateTime(purchase.purchasedAt, { locale, timeZone })}
+                  {formatDateTime(purchase.purchasedAt, {
+                    fallback: MISSING_VALUE,
+                    locale,
+                    timeZone,
+                  })}
                 </Table.Cell>
                 <Table.Cell>
                   <div className="grid gap-0.5">

@@ -1,5 +1,4 @@
 import type { Locale } from "@publira/i18n";
-import { formatDateTime } from "@publira/utils";
 
 import type {
   PageDeletionReference,
@@ -8,16 +7,6 @@ import type {
 } from "#lib/page";
 import { buildQueryString } from "#lib/query-string";
 import { translationEditPath } from "#lib/translation-locales";
-
-/**
- * Unparseable values fall through as-is so a malformed API response stays
- * visible instead of turning into a placeholder.
- */
-export const formatPageDateTime = (
-  value: string,
-  locale: Locale,
-  timeZone: string
-): string => (value ? formatDateTime(value, { locale, timeZone }) : "-");
 
 /**
  * Canonical page slug for create/update forms and display.

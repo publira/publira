@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
@@ -163,14 +163,14 @@ const InvitationTable = ({
           </Table.Cell>
           <Table.Cell>
             {formatDateTime(invitation.createdAt, {
-              fallback: "-",
+              fallback: MISSING_VALUE,
               locale,
               timeZone,
             })}
           </Table.Cell>
           <Table.Cell>
             {formatDateTime(invitation.expiresAt, {
-              fallback: "-",
+              fallback: MISSING_VALUE,
               locale,
               timeZone,
             })}

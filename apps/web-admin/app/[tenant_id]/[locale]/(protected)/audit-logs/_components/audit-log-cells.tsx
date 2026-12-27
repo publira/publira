@@ -4,7 +4,7 @@ import type { Locale } from "@publira/i18n";
 import { Badge } from "@publira/ui-components/badge";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -1591,7 +1591,7 @@ export const AuditLogDateCell = ({
   timeZone,
 }: AuditLogDateCellProps) => (
   <Table.Cell className="text-sm text-muted-foreground">
-    {formatDateTime(createdAt, { fallback: "-", locale, timeZone })}
+    {formatDateTime(createdAt, { fallback: MISSING_VALUE, locale, timeZone })}
   </Table.Cell>
 );
 

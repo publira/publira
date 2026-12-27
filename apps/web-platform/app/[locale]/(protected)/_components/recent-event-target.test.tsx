@@ -95,6 +95,6 @@ describe("RecentEventTarget", () => {
   it("shows a dash when the event names no target at all", () => {
     const { container } = renderTarget({ eventType: "something_new" });
 
-    expect(container.textContent).toBe("-");
+    expect(container.textContent).toBe("—");
   });
 });

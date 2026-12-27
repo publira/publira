@@ -2,6 +2,7 @@ import type { Locale } from "@publira/i18n";
 import {
   currencyFractionDigits,
   formatPrice,
+  MISSING_VALUE,
   toMajorUnitDecimal,
 } from "@publira/utils";
 import { z } from "zod";
@@ -38,7 +39,7 @@ export const formatTenantAmount = (
         currency: options.currency,
         locale: options.locale,
       })
-    : "-";
+    : MISSING_VALUE;
 
 /**
  * The value a price input shows for an amount the API sends, an integer in the

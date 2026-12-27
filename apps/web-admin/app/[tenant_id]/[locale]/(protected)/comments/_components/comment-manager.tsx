@@ -5,7 +5,12 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDateTime, parseInstant } from "@publira/utils";
+import {
+  encodePath,
+  formatDateTime,
+  MISSING_VALUE,
+  parseInstant,
+} from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -44,14 +49,6 @@ type CommentManagerProps = CursorPageHrefs & {
   tenantId: string;
   timeZone: string;
 };
-
-// Absolute API timestamp → tenant display zone. `formatDateTime` falls back to
-// the raw value when it cannot be parsed, so only the empty case is special.
-export const formatCommentDateTime = (
-  value: string,
-  locale: Locale,
-  timeZone: string
-): string => (value ? formatDateTime(value, { locale, timeZone }) : "—");
 
 /**
  * Whole days between today and the purge deadline, counted in the tenant's
@@ -93,7 +90,12 @@ const PurgeNotice = ({
   locale: Locale;
   timeZone: string;
 }) => {
-  const at = formatCommentDateTime(comment.purgeDueAt, locale, timeZone);
+  const at = formatDateTime(comment.purgeDueAt, {
+    fallback: MISSING_VALUE,
+    locale,
+    timeZone,
+  });
+
   const days = daysUntilPurge(comment.purgeDueAt, timeZone);
 
   if (days === null || days <= 0) {
@@ -144,7 +146,11 @@ export const CommentStateNotes = ({
             <Message
               message="admin.comments.hidden_at"
               values={{
-                at: formatCommentDateTime(comment.hiddenAt, locale, timeZone),
+                at: formatDateTime(comment.hiddenAt, {
+                  fallback: MISSING_VALUE,
+                  locale,
+                  timeZone,
+                }),
               }}
             />
           </Suspense>
@@ -161,11 +167,11 @@ export const CommentStateNotes = ({
             <Message
               message="admin.comments.withdrawn_by_author"
               values={{
-                at: formatCommentDateTime(
-                  comment.withdrawnAt,
+                at: formatDateTime(comment.withdrawnAt, {
+                  fallback: MISSING_VALUE,
                   locale,
-                  timeZone
-                ),
+                  timeZone,
+                }),
               }}
             />
           </Suspense>
@@ -389,7 +395,11 @@ const CommentListBody = ({
               </div>
             </Table.Cell>
             <Table.Cell>
-              {formatCommentDateTime(comment.createdAt, locale, timeZone)}
+              {formatDateTime(comment.createdAt, {
+                fallback: MISSING_VALUE,
+                locale,
+                timeZone,
+              })}
             </Table.Cell>
             {canModerate ? (
               <Table.Cell>

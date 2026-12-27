@@ -7,7 +7,7 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDate } from "@publira/utils";
+import { encodePath, formatDate, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -174,7 +174,11 @@ const MemberTable = ({
             <MemberStatusBadge status={member.status} />
           </Table.Cell>
           <Table.Cell>
-            {formatDate(member.createdAt, { fallback: "-", locale, timeZone })}
+            {formatDate(member.createdAt, {
+              fallback: MISSING_VALUE,
+              locale,
+              timeZone,
+            })}
           </Table.Cell>
           <Table.Cell>
             <MemberRemoveButton

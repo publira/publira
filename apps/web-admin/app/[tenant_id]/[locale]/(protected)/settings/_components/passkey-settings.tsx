@@ -6,7 +6,7 @@ import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import type { FormatDateTimeOptions } from "@publira/utils";
 import { Suspense, useId } from "react";
 
@@ -416,7 +416,7 @@ export const PasskeySettings = ({
         <ul className="divide-y divide-border border-y border-border">
           {passkeys.map((passkey) => (
             <PasskeyRow
-              dates={{ fallback: "-", locale, timeZone }}
+              dates={{ fallback: MISSING_VALUE, locale, timeZone }}
               factors={factors}
               key={passkey.id}
               passkey={passkey}

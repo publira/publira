@@ -1,6 +1,4 @@
-import type { Locale } from "@publira/i18n";
 import type { BadgeTone } from "@publira/ui-components/badge";
-import { formatDateTime } from "@publira/utils";
 
 import { Message } from "#components/message";
 
@@ -44,11 +42,3 @@ export const ticketStatusTone = (status: string): BadgeTone => {
     }
   }
 };
-
-// Absolute API timestamp → tenant display zone. `formatDateTime` falls back to
-// the raw value when it cannot be parsed, so only the empty case is special.
-export const formatTicketDateTime = (
-  value: string,
-  locale: Locale,
-  timeZone: string
-): string => (value ? formatDateTime(value, { locale, timeZone }) : "—");

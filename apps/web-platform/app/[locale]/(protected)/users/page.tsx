@@ -16,6 +16,7 @@ import {
   encodePath,
   endOfDayIsoString,
   formatDate,
+  MISSING_VALUE,
   startOfDayIsoString,
 } from "@publira/utils";
 import type { Metadata } from "next";
@@ -473,7 +474,7 @@ const UsersTableSection = async ({
             </Table.Cell>
             <Table.Cell>
               {formatDate(user.createdAt, {
-                fallback: t("platform.common.unset"),
+                fallback: MISSING_VALUE,
                 locale,
                 timeZone,
               })}
@@ -624,7 +625,7 @@ const UsersContent = async ({
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
               {pendingTenantPick
-                ? "-"
+                ? MISSING_VALUE
                 : await buildSummaryText(result.users.length, locale)}
             </p>
             <PaginationControls

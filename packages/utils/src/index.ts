@@ -58,6 +58,8 @@ export {
   type FormatDurationOptions,
 } from "./format-duration";
 
+export { MISSING_VALUE } from "./missing-value";
+
 export { formatList, type FormatListOptions } from "./format-list";
 
 export {

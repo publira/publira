@@ -1,7 +1,7 @@
 import type { Locale } from "@publira/i18n";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -77,7 +77,7 @@ export const RecentEventRows = ({
         </Table.Cell>
         <Table.Cell>
           {formatDateTime(event.at, {
-            fallback: "-",
+            fallback: MISSING_VALUE,
             locale,
             timeZone,
           })}

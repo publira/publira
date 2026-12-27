@@ -6,7 +6,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatCount, formatDateTime } from "@publira/utils";
+import { formatCount, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -39,14 +39,6 @@ type AnnouncementManagerProps = CursorPageHrefs & {
   timeZone: string;
 };
 
-// Absolute API timestamp → tenant display zone. `formatDateTime` falls back to
-// the raw value when it cannot be parsed, so only the empty case is special.
-const formatAnnouncementDateTime = (
-  value: string,
-  locale: Locale,
-  timeZone: string
-): string => (value ? formatDateTime(value, { locale, timeZone }) : "—");
-
 /**
  * A count of readers once the announcement has gone out, and a dash while it is
  * scheduled: 0 then would read as an announcement nobody was sent.
@@ -55,7 +47,8 @@ const readerCountOf = (
   announcement: AnnouncementItem,
   value: bigint,
   locale: Locale
-): string => (announcement.deliveredAt ? formatCount(value, { locale }) : "—");
+): string =>
+  announcement.deliveredAt ? formatCount(value, { locale }) : MISSING_VALUE;
 
 /**
  * Whether the site is showing this announcement as a banner, and until when.
@@ -77,11 +70,11 @@ const BannerStateLabel = ({
     <Message
       message="admin.announcements.banner_showing_until"
       values={{
-        until: formatAnnouncementDateTime(
-          announcement.pinnedUntil,
+        until: formatDateTime(announcement.pinnedUntil, {
+          fallback: MISSING_VALUE,
           locale,
-          timeZone
-        ),
+          timeZone,
+        }),
       }}
     />
   );
@@ -132,11 +125,11 @@ const StatusLabel = ({
       <Message
         message="admin.announcements.status.delivered"
         values={{
-          at: formatAnnouncementDateTime(
-            announcement.deliveredAt,
+          at: formatDateTime(announcement.deliveredAt, {
+            fallback: MISSING_VALUE,
             locale,
-            timeZone
-          ),
+            timeZone,
+          }),
         }}
       />
     );
@@ -146,11 +139,11 @@ const StatusLabel = ({
     <Message
       message="admin.announcements.status.scheduled"
       values={{
-        at: formatAnnouncementDateTime(
-          announcement.deliverAt,
+        at: formatDateTime(announcement.deliverAt, {
+          fallback: MISSING_VALUE,
           locale,
-          timeZone
-        ),
+          timeZone,
+        }),
       }}
     />
   );
@@ -216,7 +209,7 @@ const BannerCell = ({
   timeZone: string;
 }) => {
   if (!announcement.pinned) {
-    return "—";
+    return MISSING_VALUE;
   }
 
   return (
@@ -253,7 +246,7 @@ const BannerCell = ({
 /** The languages one announcement was written in, each named in itself. */
 const TranslatedLocales = ({ locales }: { locales: readonly Locale[] }) => {
   if (locales.length === 0) {
-    return "—";
+    return MISSING_VALUE;
   }
 
   return (
@@ -390,11 +383,11 @@ const AnnouncementListBody = ({
         {announcements.map((announcement) => (
           <Table.Row key={announcement.id}>
             <Table.Cell>
-              {formatAnnouncementDateTime(
-                announcement.createdAt,
+              {formatDateTime(announcement.createdAt, {
+                fallback: MISSING_VALUE,
                 locale,
-                timeZone
-              )}
+                timeZone,
+              })}
             </Table.Cell>
             <Table.Cell className="font-medium">
               {announcement.title}
@@ -440,7 +433,7 @@ const AnnouncementListBody = ({
                 timeZone={timeZone}
               />
             </Table.Cell>
-            <Table.Cell>{announcement.linkUrl || "—"}</Table.Cell>
+            <Table.Cell>{announcement.linkUrl || MISSING_VALUE}</Table.Cell>
           </Table.Row>
         ))}
       </Table.Body>

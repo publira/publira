@@ -8,6 +8,7 @@ import {
   formatDate,
   formatDateTime,
   formatPlainDate,
+  MISSING_VALUE,
 } from "@publira/utils";
 import { Suspense } from "react";
 
@@ -225,9 +226,11 @@ export const ReaderAccount = async ({
           </Suspense>
         </dt>
         <dd className={cn(valueClassName, "tabular-nums")}>
-          {reader.createdAt
-            ? formatDate(reader.createdAt, { locale, timeZone })
-            : "—"}
+          {formatDate(reader.createdAt, {
+            fallback: MISSING_VALUE,
+            locale,
+            timeZone,
+          })}
         </dd>
 
         <dt className={labelClassName}>
