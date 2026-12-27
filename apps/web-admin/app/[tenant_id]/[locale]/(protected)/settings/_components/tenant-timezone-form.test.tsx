@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -16,11 +17,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
-import type { TenantTimezoneActionState } from "../settings-types";
 import { TenantTimezoneForm } from "./tenant-timezone-form";
 
 const { save } = vi.hoisted(() => ({
-  save: { current: Promise.withResolvers<TenantTimezoneActionState>() },
+  save: { current: Promise.withResolvers<ActionForm.State>() },
 }));
 
 vi.mock("../_lib/actions", () => ({
@@ -46,7 +46,7 @@ const render = (ui: ReactNode) =>
 
 afterEach(() => {
   cleanup();
-  save.current = Promise.withResolvers<TenantTimezoneActionState>();
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 describe("TenantTimezoneForm", () => {

@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import {
@@ -40,10 +41,6 @@ import {
 
 import type {
   DarkThemeSettingsActionState,
-  TenantBrandMarkActionState,
-  TenantIconActionState,
-  TenantLogoActionState,
-  TenantSignInImageActionState,
   ThemeSettingsActionState,
   ThemeSettingsFieldErrors,
 } from "../branding-types";
@@ -453,9 +450,9 @@ export const deleteTenantDarkThemeAction = async (
 };
 
 export const updateTenantIconAction = async (
-  _prevState: TenantIconActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantIconActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -519,9 +516,9 @@ export const updateTenantIconAction = async (
 };
 
 export const updateTenantLogoAction = async (
-  _prevState: TenantLogoActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantLogoActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -585,9 +582,9 @@ export const updateTenantLogoAction = async (
 };
 
 export const updateTenantSignInImageAction = async (
-  _prevState: TenantSignInImageActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantSignInImageActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -651,9 +648,9 @@ export const updateTenantSignInImageAction = async (
 };
 
 export const updateTenantBrandMarkAction = async (
-  _prevState: TenantBrandMarkActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantBrandMarkActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 

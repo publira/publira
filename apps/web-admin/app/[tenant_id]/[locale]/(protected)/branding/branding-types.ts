@@ -1,3 +1,4 @@
+import type * as ActionForm from "@publira/ui-components/action-form";
 import type {
   TenantTheme,
   TenantThemeColors,
@@ -39,16 +40,8 @@ export type ThemeSettingsFieldErrors = Partial<
 >;
 
 export type ThemeSettingsActionState =
-  | {
-      ok: true;
-      message: string;
-      theme: TenantTheme;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: ThemeSettingsFieldErrors;
-    }
+  | (ActionForm.Result<ThemeSettingsFieldErrors> &
+      ({ ok: true; theme: TenantTheme } | { ok: false }))
   | null;
 
 /**
@@ -56,58 +49,6 @@ export type ThemeSettingsActionState =
  * once the tenant has none, which is what a delete leaves.
  */
 export type DarkThemeSettingsActionState =
-  | {
-      ok: true;
-      message: string;
-      darkTheme: TenantThemeColors | null;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: ThemeSettingsFieldErrors;
-    }
-  | null;
-
-export type TenantIconActionState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-    }
-  | null;
-
-export type TenantLogoActionState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-    }
-  | null;
-
-export type TenantSignInImageActionState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-    }
-  | null;
-
-export type TenantBrandMarkActionState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-    }
+  | (ActionForm.Result<ThemeSettingsFieldErrors> &
+      ({ ok: true; darkTheme: TenantThemeColors | null } | { ok: false }))
   | null;

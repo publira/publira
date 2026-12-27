@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { formatDateTime } from "@publira/utils";
 import {
   cleanup,
@@ -18,7 +19,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TenantBrandMark } from "#lib/brand-marks";
 
 import { BRAND_MARK_GUIDELINE_URLS } from "../_lib/brand-mark-guidelines";
-import type { TenantBrandMarkActionState } from "../branding-types";
 import { TenantBrandMarkCard } from "./tenant-brand-mark-card";
 
 const { save } = vi.hoisted(() => {
@@ -27,16 +27,13 @@ const { save } = vi.hoisted(() => {
   return {
     save: {
       calls,
-      current: Promise.withResolvers<TenantBrandMarkActionState>(),
+      current: Promise.withResolvers<ActionForm.State>(),
     },
   };
 });
 
 vi.mock("../_lib/actions", () => ({
-  updateTenantBrandMarkAction: (
-    _state: TenantBrandMarkActionState,
-    data: FormData
-  ) => {
+  updateTenantBrandMarkAction: (_state: ActionForm.State, data: FormData) => {
     save.calls.push(data);
 
     return save.current.promise;
@@ -108,7 +105,7 @@ afterEach(() => {
   cleanup();
   // A submission left in flight would hold back the next test's transitions.
   save.current.resolve(null);
-  save.current = Promise.withResolvers<TenantBrandMarkActionState>();
+  save.current = Promise.withResolvers<ActionForm.State>();
   save.calls = [];
 });
 

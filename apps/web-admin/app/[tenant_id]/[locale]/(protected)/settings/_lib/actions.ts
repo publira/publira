@@ -2,6 +2,7 @@
 
 import { getLocales } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { isValidTimeZone } from "@publira/utils";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -103,20 +104,11 @@ import {
 import { updateTenantTimezone } from "#lib/tenant-timezone";
 
 import type {
-  EmailChangeActionState,
-  SiteSettingsActionState,
-  TenantAgeVerificationActionState,
-  TenantCommentSettingsActionState,
   TenantCrawlerSettingsActionState,
-  TenantCreatorPageSettingsActionState,
   TenantEmailRejectionActionState,
-  TenantEpisodeReviewSettingsActionState,
-  TenantLegalPagesActionState,
-  TenantLocalesActionState,
   TenantSignUpSettingsActionState,
   TenantSiteVerificationActionState,
   TenantTaxSettingsActionState,
-  TenantTimezoneActionState,
 } from "../settings-types";
 
 /**
@@ -353,9 +345,9 @@ const siteSettingsSchema = async (locale: Locale) => {
 };
 
 export const updateSiteSettingsAction = async (
-  _prevState: SiteSettingsActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<SiteSettingsActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -400,9 +392,9 @@ export const updateSiteSettingsAction = async (
 };
 
 export const updateTenantTimezoneAction = async (
-  _prevState: TenantTimezoneActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantTimezoneActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -449,9 +441,9 @@ export const updateTenantTimezoneAction = async (
 };
 
 export const updateTenantLocalesAction = async (
-  _prevState: TenantLocalesActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantLocalesActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -511,9 +503,9 @@ export const updateTenantLocalesAction = async (
 };
 
 export const updateTenantCommentSettingsAction = async (
-  _prevState: TenantCommentSettingsActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantCommentSettingsActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -567,9 +559,9 @@ export const updateTenantCommentSettingsAction = async (
 };
 
 export const updateTenantEpisodeReviewSettingsAction = async (
-  _prevState: TenantEpisodeReviewSettingsActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantEpisodeReviewSettingsActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
@@ -618,9 +610,9 @@ export const updateTenantEpisodeReviewSettingsAction = async (
 };
 
 export const updateTenantCreatorPageSettingsAction = async (
-  _prevState: TenantCreatorPageSettingsActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantCreatorPageSettingsActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
@@ -670,9 +662,9 @@ export const updateTenantCreatorPageSettingsAction = async (
 };
 
 export const updateTenantAgeVerificationAction = async (
-  _prevState: TenantAgeVerificationActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantAgeVerificationActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -719,9 +711,9 @@ export const updateTenantAgeVerificationAction = async (
 };
 
 export const updateTenantLegalPagesAction = async (
-  _prevState: TenantLegalPagesActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantLegalPagesActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
@@ -1218,9 +1210,9 @@ const emailChangeSchema = async (locale: Locale) => {
 };
 
 export const requestEmailChangeAction = async (
-  _prevState: EmailChangeActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<EmailChangeActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 

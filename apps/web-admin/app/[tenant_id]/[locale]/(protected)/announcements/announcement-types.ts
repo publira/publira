@@ -1,4 +1,5 @@
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 
 import type { CursorPageTokens } from "#lib/cursor-page";
 
@@ -101,16 +102,7 @@ export type ListAnnouncementsResult = CursorPageTokens &
 export type AnnouncementFieldErrors = Partial<Record<string, string>>;
 
 export type CreateAnnouncementActionState =
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: AnnouncementFieldErrors;
-    }
-  | {
-      ok: true;
-      message: string;
-    }
-  | null;
+  ActionForm.State<AnnouncementFieldErrors>;
 
 /** One language's title and body of an announcement being written. */
 export interface AnnouncementTranslationInput {

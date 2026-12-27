@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toQrCodePath } from "@publira/ui-components/qr-code";
 import { redirect } from "next/navigation";
 
@@ -25,7 +26,6 @@ import type { AdminPasskeyCeremonyStartResult } from "#lib/mfa";
 import type {
   MfaEnrollmentConfirmState,
   MfaEnrollmentStartState,
-  MfaVerifyState,
   PasskeyCeremonyStartState,
 } from "#lib/mfa-action-state";
 import {
@@ -144,10 +144,14 @@ const storeSession = async (
   }
 };
 
+/**
+ * Answers a success only for a recovery code, with how many are left. A code
+ * from the authenticator finishes the login outright and redirects.
+ */
 export const verifyMfaAction = async (
-  _prevState: MfaVerifyState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<MfaVerifyState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const challenge = await requireChallenge(tenantId, "verify");
@@ -231,7 +235,7 @@ export const beginPasskeyVerificationAction = async (
  */
 export const finishPasskeyVerificationAction = async (
   formData: FormData
-): Promise<MfaVerifyState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const challenge = await requireChallenge(tenantId, "verify");

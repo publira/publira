@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -14,18 +15,17 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { TenantEpisodeReviewSettingsActionState } from "../settings-types";
 import { TenantEpisodeReviewSettingsForm } from "./tenant-episode-review-settings-form";
 
 /** The answer the mocked Action gives, and the form it was submitted. */
 interface PendingSubmission {
-  current: PromiseWithResolvers<TenantEpisodeReviewSettingsActionState>;
+  current: PromiseWithResolvers<ActionForm.State>;
   formData?: FormData;
 }
 
 const { save } = vi.hoisted(() => {
   const submission: PendingSubmission = {
-    current: Promise.withResolvers<TenantEpisodeReviewSettingsActionState>(),
+    current: Promise.withResolvers<ActionForm.State>(),
   };
 
   return { save: submission };
@@ -33,7 +33,7 @@ const { save } = vi.hoisted(() => {
 
 vi.mock("../_lib/actions", () => ({
   updateTenantEpisodeReviewSettingsAction: (
-    _state: TenantEpisodeReviewSettingsActionState,
+    _state: ActionForm.State,
     formData: FormData
   ) => {
     save.formData = formData;
@@ -69,8 +69,7 @@ afterEach(() => {
   cleanup();
   // A submission left in flight would hold back the next test's transitions.
   save.current.resolve(null);
-  save.current =
-    Promise.withResolvers<TenantEpisodeReviewSettingsActionState>();
+  save.current = Promise.withResolvers<ActionForm.State>();
   save.formData = undefined;
 });
 

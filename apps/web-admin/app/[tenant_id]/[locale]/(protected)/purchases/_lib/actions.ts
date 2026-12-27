@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { formatPrice } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -23,8 +24,6 @@ import {
   isReauthenticationRequired,
   withReauthentication,
 } from "#lib/reauthentication";
-
-import type { RefundPurchaseActionState } from "../purchase-types";
 
 const refundPurchaseSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -86,9 +85,9 @@ const refundAmountSchema = async (locale: Locale) => {
  * refunded one.
  */
 export const refundPurchaseAction = async (
-  _prevState: RefundPurchaseActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<RefundPurchaseActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await refundPurchaseSchema(locale);

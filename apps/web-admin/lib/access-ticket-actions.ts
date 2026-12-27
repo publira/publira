@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { parseInstant } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
@@ -20,11 +21,7 @@ import { listAllEpisodesForTenant } from "#lib/episode";
 import { optionalTrimmedString, requiredRecordId } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 
-import type {
-  IssueAccessTicketActionState,
-  ListTicketEpisodeOptionsResult,
-  RevokeAccessTicketActionState,
-} from "./access-ticket-shared";
+import type { ListTicketEpisodeOptionsResult } from "./access-ticket-shared";
 
 const issueTicketSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -112,7 +109,7 @@ const existingTicketMessage = async (
  */
 const issueTicketFromForm = async (
   formData: FormData
-): Promise<{ locale: Locale } | { state: IssueAccessTicketActionState }> => {
+): Promise<{ locale: Locale } | { state: ActionForm.State }> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await issueTicketSchema(locale);
@@ -180,9 +177,9 @@ const issueTicketFromForm = async (
 };
 
 export const issueAccessTicketAction = async (
-  _prevState: IssueAccessTicketActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<IssueAccessTicketActionState> => {
+): Promise<ActionForm.State> => {
   const outcome = await issueTicketFromForm(formData);
 
   if ("state" in outcome) {
@@ -198,9 +195,9 @@ export const issueAccessTicketAction = async (
  * state rather than by a redirect to the ticket list.
  */
 export const issueAccessTicketInPlaceAction = async (
-  _prevState: IssueAccessTicketActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<IssueAccessTicketActionState> => {
+): Promise<ActionForm.State> => {
   const outcome = await issueTicketFromForm(formData);
 
   if ("state" in outcome) {
@@ -262,9 +259,9 @@ export const listEpisodeOptionsAction = async (
 };
 
 export const revokeAccessTicketAction = async (
-  _prevState: RevokeAccessTicketActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<RevokeAccessTicketActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 

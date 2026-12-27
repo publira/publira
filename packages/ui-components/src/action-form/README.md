@@ -177,6 +177,17 @@ import * as ActionForm from "@publira/ui-components/action-form";
 
 A module that needs only the types, such as a Server Action, imports the namespace as a type: `import type * as ActionForm from "@publira/ui-components/action-form"`, then `ActionForm.State`, `ActionForm.Result`, and `ActionForm.FieldErrors`.
 
+`ActionForm.State` and `ActionForm.Result` take the names of the fields a refusal may speak about, any name when left out. An Action that returns more intersects `ActionForm.Result` with it:
+
+```ts
+type InviteState = ActionForm.State<{ email?: string }>;
+
+type SaveProfileState =
+  | (ActionForm.Result<{ name?: string }> &
+      ({ ok: true; profile: Profile } | { ok: false }))
+  | null;
+```
+
 ## Props
 
 | Prop | Type | Default | Description |

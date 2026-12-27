@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import type {
   AuthenticationResponseJSON,
   StartAuthenticationOpts,
@@ -13,10 +14,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
-import type {
-  MfaVerifyState,
-  PasskeyCeremonyStartState,
-} from "#lib/mfa-action-state";
+import type { PasskeyCeremonyStartState } from "#lib/mfa-action-state";
 import type { MfaMethodName } from "#lib/mfa-challenge";
 
 import { MfaVerifyForm } from "./mfa-verify-form";
@@ -32,7 +30,7 @@ const {
   beginPasskey:
     vi.fn<(formData: FormData) => Promise<PasskeyCeremonyStartState>>(),
   browserSupportsWebAuthn: vi.fn<() => boolean>(),
-  finishPasskey: vi.fn<(formData: FormData) => Promise<MfaVerifyState>>(),
+  finishPasskey: vi.fn<(formData: FormData) => Promise<ActionForm.State>>(),
   redirect: vi.fn<(path: string) => never>(),
   startAuthentication:
     vi.fn<
@@ -43,9 +41,9 @@ const {
   verify:
     vi.fn<
       (
-        previousState: MfaVerifyState,
+        previousState: ActionForm.State,
         formData: FormData
-      ) => Promise<MfaVerifyState>
+      ) => Promise<ActionForm.State>
     >(),
 }));
 
