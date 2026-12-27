@@ -12,7 +12,8 @@ import type {
   CommentItem,
   CommentReportItem,
   CommentReportStatus,
-} from "../comment-types";
+} from "#lib/comment-shared";
+
 import { CommentReportQueue } from "./comment-report-queue";
 
 vi.mock("#components/message", () => ({
@@ -34,7 +35,7 @@ vi.mock("next/link", () => ({
 // The three controls a row can carry are forms with a Server Action behind
 // them, so what is checked here is which of them one report offers, not what
 // they do.
-vi.mock("./comment-action-button", () => ({
+vi.mock("#components/comment-action-button", () => ({
   CommentActionButton: ({
     action,
     commentId,
@@ -44,7 +45,7 @@ vi.mock("./comment-action-button", () => ({
   }) => <button type="button">{`${action} ${commentId}`}</button>,
 }));
 
-vi.mock("./comment-reason-dialog", () => ({
+vi.mock("#components/comment-reason-dialog", () => ({
   CommentReasonDialog: ({
     action,
     commentId,

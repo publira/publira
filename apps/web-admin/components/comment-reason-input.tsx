@@ -1,8 +1,7 @@
 import { Textarea } from "@publira/ui-components/textarea";
 
+import { COMMENT_REASON_MAX_LENGTH } from "#lib/comment-shared";
 import { getMessages } from "#lib/get-messages";
-
-import { COMMENT_REASON_MAX_LENGTH } from "../comment-types";
 
 interface CommentReasonInputProps {
   formId: string;

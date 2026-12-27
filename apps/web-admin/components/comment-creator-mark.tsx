@@ -5,8 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-
-import type { CommentCreator } from "../app/[tenant_id]/[locale]/(protected)/comments/comment-types";
+import type { CommentCreator } from "#lib/comment-shared";
 
 /**
  * Marks a comment written by a creator the episode credits, under the name the

@@ -3,7 +3,7 @@
 import * as ActionForm from "@publira/ui-components/action-form";
 import { FormMessageRegion } from "@publira/ui-components/form-message";
 
-import type { CommentModerationState } from "../comment-types";
+import type { CommentModerationState } from "#lib/comment-shared";
 
 /**
  * The refusal that kept the reason dialog open, shown in the dialog: the

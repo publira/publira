@@ -5,7 +5,7 @@ import * as Dialog from "@publira/ui-components/dialog";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import type { CommentModerationState } from "../comment-types";
+import type { CommentModerationState } from "#lib/comment-shared";
 
 /**
  * The reason dialog's root, open until the Action answers in a way that ends

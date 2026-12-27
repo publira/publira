@@ -9,14 +9,13 @@ import {
 } from "@publira/ui-components/skeleton";
 import { Suspense, useId } from "react";
 
+import { CommentMovedToast } from "#components/comment-moved-toast";
+import { CommentReasonDialogRoot } from "#components/comment-reason-dialog-root";
+import { CommentReasonInput } from "#components/comment-reason-input";
+import { CommentReasonRefusal } from "#components/comment-reason-refusal";
 import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
-
-import { hideCommentAction, purgeCommentAction } from "../_lib/actions";
-import { CommentMovedToast } from "./comment-moved-toast";
-import { CommentReasonDialogRoot } from "./comment-reason-dialog-root";
-import { CommentReasonInput } from "./comment-reason-input";
-import { CommentReasonRefusal } from "./comment-reason-refusal";
+import { hideCommentAction, purgeCommentAction } from "#lib/comment-actions";
 
 /**
  * The two moderation actions that take a written reason.

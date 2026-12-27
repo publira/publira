@@ -19,6 +19,7 @@ import {
   redirectToLoginIfSessionRejected,
 } from "#lib/auth-session";
 import { listCommentReports, listComments } from "#lib/comment";
+import { COMMENT_REPORT_STATUSES } from "#lib/comment-shared";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import {
@@ -35,7 +36,6 @@ import { CommentReportQueue } from "./_components/comment-report-queue";
 import type { CommentReportStatusOption } from "./_components/comment-report-queue";
 import { commentScreenQuery, parseCommentFilters } from "./_lib/search-params";
 import type { CommentFilters } from "./_lib/search-params";
-import { COMMENT_REPORT_STATUSES } from "./comment-types";
 
 type CommentsPageProps = PageProps<"/[tenant_id]/[locale]/comments">;
 

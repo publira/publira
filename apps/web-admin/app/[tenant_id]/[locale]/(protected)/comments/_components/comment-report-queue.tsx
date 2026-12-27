@@ -10,27 +10,30 @@ import { encodePath, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { CommentActionButton } from "#components/comment-action-button";
 import { CommentCreatorMark } from "#components/comment-creator-mark";
+import { CommentReasonDialog } from "#components/comment-reason-dialog";
+import {
+  CommentStatusMessage,
+  commentStatusTone,
+} from "#components/comment-status-label";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
+import type {
+  CommentReportItem,
+  CommentReportStatus,
+} from "#lib/comment-shared";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
 
-import type { CommentReportItem, CommentReportStatus } from "../comment-types";
-import { CommentActionButton } from "./comment-action-button";
-import { CommentReasonDialog } from "./comment-reason-dialog";
 import { CommentReportDecisionButton } from "./comment-report-decision-button";
 import {
   CommentReportReasonMessage,
   CommentReportStatusMessage,
   commentReportStatusTone,
 } from "./comment-report-labels";
-import {
-  CommentStatusMessage,
-  commentStatusTone,
-} from "./comment-status-label";
 
 /**
  * One state the queue can be narrowed to, and where the link that does it

@@ -5,15 +5,15 @@ import { Select } from "@publira/ui-components/select";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import { commentStatusLabel } from "#components/comment-status-label";
 import { Message } from "#components/message";
 import { SeriesEpisodeFilterFields } from "#components/series-episode-filter-fields";
+import { COMMENT_STATUSES } from "#lib/comment-shared";
 import type { SeriesEpisodeFilterTarget } from "#lib/list-filter-target";
 import { getMessagesFor } from "#lib/messages";
 
 import { commentFiltersResetQuery } from "../_lib/search-params";
 import type { CommentFilters } from "../_lib/search-params";
-import { COMMENT_STATUSES } from "../comment-types";
-import { commentStatusLabel } from "./comment-status-label";
 
 interface CommentFilterFormProps {
   filters: CommentFilters;

@@ -14,10 +14,8 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import {
-  COMMENT_REPORT_STATUSES,
-  COMMENT_STATUSES,
-} from "../app/[tenant_id]/[locale]/(protected)/comments/comment-types";
+import { apiClient, withSessionHeaders } from "./api-client";
+import { COMMENT_REPORT_STATUSES, COMMENT_STATUSES } from "./comment-shared";
 import type {
   CommentCreator,
   CommentHiddenReason,
@@ -30,8 +28,7 @@ import type {
   CountPendingCommentsResult,
   ListCommentReportsResult,
   ListCommentsResult,
-} from "../app/[tenant_id]/[locale]/(protected)/comments/comment-types";
-import { apiClient, withSessionHeaders } from "./api-client";
+} from "./comment-shared";
 import type { CursorPageOptions } from "./cursor-page";
 import {
   cursorPageRequest,

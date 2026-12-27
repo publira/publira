@@ -6,9 +6,8 @@ import {
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
+import { COMMENT_REPORT_STATUSES, COMMENT_STATUSES } from "#lib/comment-shared";
 import { buildQueryString } from "#lib/query-string";
-
-import { COMMENT_REPORT_STATUSES, COMMENT_STATUSES } from "../comment-types";
 
 interface ParseCommentFiltersInput {
   episode?: SearchParamValue;
