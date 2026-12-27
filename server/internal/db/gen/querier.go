@@ -311,9 +311,25 @@ type Querier interface {
 	// with a future publication time is is_published at once, so published_at
 	// leaves it out until that time, as the reader-facing queries do.
 	CountPublishedSeriesForTenant(ctx context.Context, tenantID uuid.UUID) (int32, error)
-	// The ranking snapshots (server/internal/contentranking): building one
-	// window's leaderboard from content_daily_stats, and purging the periods past
-	// their retention.
+	// The ranking snapshots: building one window's leaderboard from
+	// content_daily_stats and purging the periods past their retention, both for
+	// server/internal/contentranking, and the reads of a snapshot and of the
+	// series it ranks.
+	//
+	// Expected plans of the reads (an empty table may still seq-scan; SET
+	// enable_seqscan = off in the integration test confirms the index is
+	// eligible):
+	//   GetLatestContentRankingSnapshot
+	//     -> idx_content_ranking_snapshots_unique or
+	//        idx_content_ranking_snapshots_tenant_leaderboard_computed for the
+	//        scan, then a sort by period (see the note there)
+	//   GetContentRankingSnapshotByID
+	//     -> content_ranking_snapshots_pkey
+	//   ListLatestContentRankingSnapshots
+	//     -> idx_content_ranking_snapshots_tenant_leaderboard_computed for the scan,
+	//        then a sort by period (see the note there)
+	//   ListRankedSeriesIDsAsc / ListRankedSeriesIDsDesc
+	//     -> no index; expands one snapshot's items (see the note there)
 	//
 	// A leaderboard is narrowed by three optional conditions, each of which NULL
 	// lifts. genre_id admits only a published series of that genre. surface admits
@@ -2188,8 +2204,7 @@ type Querier interface {
 	GiveUpWebhookDelivery(ctx context.Context, arg GiveUpWebhookDeliveryParams) error
 	// A signed-in reader's own recommendation list, ordered from the features the
 	// daily batch writes for them. The tenant-wide list every reader shares stays
-	// with the other engagement reads in engagement.sql; this file is the half
-	// that reads one reader.
+	// in series_recommendation.sql; this file is the half that reads one reader.
 	//
 	// Expected plans:
 	//   HasUserRecommendFeatures
@@ -2254,34 +2269,15 @@ type Querier interface {
 	// as a build on the primary would have left them: their events went with the
 	// account.
 	InsertCopiedUserRecommendFeatures(ctx context.Context, arg InsertCopiedUserRecommendFeaturesParams) (int64, error)
-	// Engagement queries: the content_events log and the projections that file into
-	// it, the read-through report, the reads of the ranking snapshots, and the
-	// ranked, recommended, and related series lists. The jobs that rebuild and
-	// purge the tables behind them have theirs in content_stats.sql,
-	// content_ranking.sql, recommend_features.sql, and content_event_purge.sql.
+	// The content_events log: the views and ratings a reader's request files into
+	// it, and the projections that file a purchase, a completed read, or a comment
+	// from the table that is the source of truth for it. content_stats.sql counts
+	// the log per day, and content_event_purge.sql deletes it past its retention.
 	//
-	// Expected plans (empty table may still seq-scan; SET enable_seqscan = off
-	// in the integration test to confirm the index is eligible):
-	//   GetLatestContentRankingSnapshot
-	//     -> idx_content_ranking_snapshots_unique or
-	//        idx_content_ranking_snapshots_tenant_leaderboard_computed for the
-	//        scan, then a sort by period (see the note there)
-	//   GetContentRankingSnapshotByID
-	//     -> content_ranking_snapshots_pkey
-	//   ListLatestContentRankingSnapshots
-	//     -> idx_content_ranking_snapshots_tenant_leaderboard_computed for the scan,
-	//        then a sort by period (see the note there)
-	//   ListRankedSeriesIDsAsc / ListRankedSeriesIDsDesc
-	//     -> no index; expands one snapshot's items (see the note there)
+	// Expected plan (an empty table may still seq-scan; SET enable_seqscan = off
+	// in the integration test confirms the index is eligible):
 	//   InsertDebouncedEpisodeViewEvent
 	//     -> idx_content_events_episode_view_debounce
-	//   ListRecommendedSeriesIDsAsc / ListRecommendedSeriesIDsDesc
-	//     -> no index; sorts one tenant's published series (see the note there)
-	//   ListRelatedSeriesIDsDesc / ListRelatedSeriesIDsAsc
-	//     -> no index; scores one tenant's published series (see the note there)
-	//   ListEpisodeReadThroughDesc / ListEpisodeReadThroughAsc
-	//     -> idx_content_daily_stats_tenant_date for the window, then a sort on the
-	//        aggregate it groups (see the note there)
 	// Fixed 30-minute epoch bucket. Same actor + episode + bucket is a no-op.
 	// :one returns no rows on conflict (same as CreateNotification).
 	InsertDebouncedEpisodeViewEvent(ctx context.Context, arg InsertDebouncedEpisodeViewEventParams) (ContentEvent, error)
@@ -2503,12 +2499,9 @@ type Querier interface {
 	// on a value this query never sorted by points at the wrong page.
 	ListActiveSeriesIDsByLatestEpisodeAtDesc(ctx context.Context, arg ListActiveSeriesIDsByLatestEpisodeAtDescParams) ([]ListActiveSeriesIDsByLatestEpisodeAtDescRow, error)
 	ListActiveSeriesIDsByPublishedAtAsc(ctx context.Context, arg ListActiveSeriesIDsByPublishedAtAscParams) ([]ListActiveSeriesIDsByPublishedAtAscRow, error)
-	// The published series list, in every shape the storefront reads it: the whole
-	// catalogue, one creator's, one label's, and the SQL search backend's keyword
-	// search. They are apart from series.sql because they are one aggregate of
-	// their own — six stage-one scans and the display query they all feed — and
-	// keeping them next to the writes and the admin lists put both past the size
-	// at which a file stops reading as a unit.
+	// The published series list, as the storefront reads the whole catalogue and
+	// as the SQL search backend answers a keyword search. The published series of
+	// one creator are in creator.sql, and those of one label in label.sql.
 	//
 	// The cursor pagination of the published series list runs in two stages.
 	//
@@ -2527,8 +2520,8 @@ type Querier interface {
 	// series ahead of the LIMIT. Backward calls the query of the reversed order,
 	// and the caller sorts the rows back.
 	//
-	// Stage two is ListActiveSeriesByIDs, which builds the display data for the
-	// ids stage one settled on.
+	// Stage two is ListActiveSeriesByIDs in published_series_display.sql, which
+	// builds the display data for the ids stage one settled on.
 	//
 	// Every stage-one query carries the same five filters, because a filter
 	// narrows the list rather than ordering it and the token is bound to the set
@@ -2971,6 +2964,15 @@ type Querier interface {
 	// ListEpisodeReadThroughDesc walked the other way, to build a previous page.
 	// The order it describes is the same one.
 	ListEpisodeReadThroughAsc(ctx context.Context, arg ListEpisodeReadThroughAscParams) ([]ListEpisodeReadThroughAscRow, error)
+	// The console's read-through report: how many of the members who opened an
+	// episode finished it, over a range of the tenant's days, from the
+	// content_daily_stats rows content_stats.sql rebuilds.
+	//
+	// Expected plan (an empty table may still seq-scan; SET enable_seqscan = off
+	// in the integration test confirms the index is eligible):
+	//   ListEpisodeReadThroughDesc / ListEpisodeReadThroughAsc
+	//     -> idx_content_daily_stats_tenant_date for the window, then a sort on the
+	//        aggregate it groups (see the note there)
 	// The read-through report the console shows, over a closed range of stat
 	// dates, which are the tenant's own calendar days. Both halves of the rate
 	// come from the same cohort: complete_count is the members who finished the
@@ -3218,6 +3220,10 @@ type Querier interface {
 	// cursor rules: proto/README.md.
 	ListMyFollowUpdatesDesc(ctx context.Context, arg ListMyFollowUpdatesDescParams) ([]ListMyFollowUpdatesDescRow, error)
 	ListMyPurchasesAsc(ctx context.Context, arg ListMyPurchasesAscParams) ([]ListMyPurchasesAscRow, error)
+	// The purchases a tenant has recorded, as they are read back: the reader's
+	// library, the console's list, and the receipt. Each way of buying records its
+	// purchases in a file of its own, such as payment.sql for the episode and
+	// store_purchase.sql for the app stores.
 	// The reader's library, newest purchase first: each purchase of an episode,
 	// and each purchase of a volume, of a series bundle, or of a pack of coins as
 	// one row of its own.
@@ -3754,6 +3760,16 @@ type Querier interface {
 	// dashboard.
 	ListRecentEpisodesForDashboard(ctx context.Context, arg ListRecentEpisodesForDashboardParams) ([]ListRecentEpisodesForDashboardRow, error)
 	ListRecentPlatformEventsAcrossTenants(ctx context.Context, limit int32) ([]ListRecentPlatformEventsAcrossTenantsRow, error)
+	// The series lists the storefront recommends to every reader alike: the
+	// tenant-wide recommendation list and the "more like this" strip under one
+	// series, both ordered with a ranking snapshot content_ranking.sql reads. The
+	// list ordered for one signed-in reader is in reader_recommendation.sql.
+	//
+	// Expected plans:
+	//   ListRecommendedSeriesIDsAsc / ListRecommendedSeriesIDsDesc
+	//     -> no index; sorts one tenant's published series (see the note there)
+	//   ListRelatedSeriesIDsDesc / ListRelatedSeriesIDsAsc
+	//     -> no index; scores one tenant's published series (see the note there)
 	// The keyset scan behind the storefront recommendation list. It takes one
 	// ranking snapshot's items as they are stored and puts the ranked series first,
 	// then every other published series newest first.
@@ -4235,8 +4251,8 @@ type Querier interface {
 	// flips ASC rows back into display order. The status filter names the status
 	// the platform API answers, where a tenant marked for deletion is 'deleting'
 	// rather than the 'suspended' its row keeps. The name filter matches the
-	// characters given, as the member searches in user.sql do, so a % or _ in it
-	// is not a wildcard. NULL leaves either filter out.
+	// characters given, as the member searches in tenant_member.sql do, so a % or
+	// _ in it is not a wildcard. NULL leaves either filter out.
 	// cursor rules: proto/README.md.
 	ListTenantsDesc(ctx context.Context, arg ListTenantsDescParams) ([]Tenant, error)
 	// The tenants waiting to be erased, the longest waiting first.

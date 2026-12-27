@@ -1,7 +1,6 @@
 -- A signed-in reader's own recommendation list, ordered from the features the
 -- daily batch writes for them. The tenant-wide list every reader shares stays
--- with the other engagement reads in engagement.sql; this file is the half
--- that reads one reader.
+-- in series_recommendation.sql; this file is the half that reads one reader.
 --
 -- Expected plans:
 --   HasUserRecommendFeatures

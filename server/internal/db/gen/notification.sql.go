@@ -46,25 +46,6 @@ func (q *Queries) CountUnreadNotificationsForUser(ctx context.Context, arg Count
 	return unread_count, err
 }
 
-const CountUnreadPlatformNotificationsForUser = `-- name: CountUnreadPlatformNotificationsForUser :one
-SELECT COUNT(*)::int AS unread_count
-FROM platform_notifications n
-WHERE n.platform_user_id = $1
-    AND NOT EXISTS (
-        SELECT 1
-        FROM platform_notification_reads nr
-        WHERE nr.platform_notification_id = n.id
-            AND nr.platform_user_id = $1
-    )
-`
-
-func (q *Queries) CountUnreadPlatformNotificationsForUser(ctx context.Context, platformUserID uuid.UUID) (int32, error) {
-	row := q.db.QueryRowContext(ctx, CountUnreadPlatformNotificationsForUser, platformUserID)
-	var unread_count int32
-	err := row.Scan(&unread_count)
-	return unread_count, err
-}
-
 const CreateNotification = `-- name: CreateNotification :exec
 INSERT INTO notifications (
     id,
@@ -186,53 +167,6 @@ func (q *Queries) CreateNotificationsForRecipients(ctx context.Context, arg Crea
 		pq.Array(arg.Payloads),
 	)
 	return err
-}
-
-const CreatePlatformNotification = `-- name: CreatePlatformNotification :one
-INSERT INTO platform_notifications (
-    id,
-    platform_user_id,
-    notification_type,
-    subject_key,
-    payload
-)
-VALUES (
-    $1,
-    $2,
-    $3,
-    $4,
-    $5
-)
-ON CONFLICT (platform_user_id, notification_type, subject_key) DO NOTHING
-RETURNING id, platform_user_id, notification_type, subject_key, payload, created_at
-`
-
-type CreatePlatformNotificationParams struct {
-	ID               uuid.UUID       `json:"id"`
-	PlatformUserID   uuid.UUID       `json:"platform_user_id"`
-	NotificationType string          `json:"notification_type"`
-	SubjectKey       string          `json:"subject_key"`
-	Payload          json.RawMessage `json:"payload"`
-}
-
-func (q *Queries) CreatePlatformNotification(ctx context.Context, arg CreatePlatformNotificationParams) (PlatformNotification, error) {
-	row := q.db.QueryRowContext(ctx, CreatePlatformNotification,
-		arg.ID,
-		arg.PlatformUserID,
-		arg.NotificationType,
-		arg.SubjectKey,
-		arg.Payload,
-	)
-	var i PlatformNotification
-	err := row.Scan(
-		&i.ID,
-		&i.PlatformUserID,
-		&i.NotificationType,
-		&i.SubjectKey,
-		&i.Payload,
-		&i.CreatedAt,
-	)
-	return i, err
 }
 
 const CreateStaffNotification = `-- name: CreateStaffNotification :exec
@@ -754,178 +688,6 @@ func (q *Queries) ListNotificationsForUserDesc(ctx context.Context, arg ListNoti
 	return items, nil
 }
 
-const ListPlatformNotificationsForUserAsc = `-- name: ListPlatformNotificationsForUserAsc :many
-SELECT
-    n.id,
-    n.platform_user_id,
-    n.notification_type,
-    n.subject_key,
-    n.payload,
-    n.created_at,
-    (nr.platform_notification_id IS NOT NULL)::bool AS is_read,
-    nr.read_at
-FROM platform_notifications n
-    LEFT JOIN platform_notification_reads nr ON nr.platform_notification_id = n.id
-    AND nr.platform_user_id = $1
-WHERE n.platform_user_id = $1
-    AND (
-        $2::uuid IS NULL
-        OR (
-            $3::boolean
-            AND (n.created_at, n.id) >= ($4::timestamptz, $2::uuid)
-        )
-        OR (
-            NOT $3::boolean
-            AND (n.created_at, n.id) > ($4::timestamptz, $2::uuid)
-        )
-    )
-ORDER BY n.created_at ASC, n.id ASC
-LIMIT $5
-`
-
-type ListPlatformNotificationsForUserAscParams struct {
-	PlatformUserID  uuid.UUID     `json:"platform_user_id"`
-	CursorID        uuid.NullUUID `json:"cursor_id"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	Limit           int32         `json:"limit"`
-}
-
-type ListPlatformNotificationsForUserAscRow struct {
-	ID               uuid.UUID       `json:"id"`
-	PlatformUserID   uuid.UUID       `json:"platform_user_id"`
-	NotificationType string          `json:"notification_type"`
-	SubjectKey       string          `json:"subject_key"`
-	Payload          json.RawMessage `json:"payload"`
-	CreatedAt        time.Time       `json:"created_at"`
-	IsRead           bool            `json:"is_read"`
-	ReadAt           sql.NullTime    `json:"read_at"`
-}
-
-func (q *Queries) ListPlatformNotificationsForUserAsc(ctx context.Context, arg ListPlatformNotificationsForUserAscParams) ([]ListPlatformNotificationsForUserAscRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPlatformNotificationsForUserAsc,
-		arg.PlatformUserID,
-		arg.CursorID,
-		arg.CursorInclusive,
-		arg.CursorCreatedAt,
-		arg.Limit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListPlatformNotificationsForUserAscRow
-	for rows.Next() {
-		var i ListPlatformNotificationsForUserAscRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.PlatformUserID,
-			&i.NotificationType,
-			&i.SubjectKey,
-			&i.Payload,
-			&i.CreatedAt,
-			&i.IsRead,
-			&i.ReadAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const ListPlatformNotificationsForUserDesc = `-- name: ListPlatformNotificationsForUserDesc :many
-SELECT
-    n.id,
-    n.platform_user_id,
-    n.notification_type,
-    n.subject_key,
-    n.payload,
-    n.created_at,
-    (nr.platform_notification_id IS NOT NULL)::bool AS is_read,
-    nr.read_at
-FROM platform_notifications n
-    LEFT JOIN platform_notification_reads nr ON nr.platform_notification_id = n.id
-    AND nr.platform_user_id = $1
-WHERE n.platform_user_id = $1
-    AND (
-        $2::uuid IS NULL
-        OR (
-            $3::boolean
-            AND (n.created_at, n.id) <= ($4::timestamptz, $2::uuid)
-        )
-        OR (
-            NOT $3::boolean
-            AND (n.created_at, n.id) < ($4::timestamptz, $2::uuid)
-        )
-    )
-ORDER BY n.created_at DESC, n.id DESC
-LIMIT $5
-`
-
-type ListPlatformNotificationsForUserDescParams struct {
-	PlatformUserID  uuid.UUID     `json:"platform_user_id"`
-	CursorID        uuid.NullUUID `json:"cursor_id"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	Limit           int32         `json:"limit"`
-}
-
-type ListPlatformNotificationsForUserDescRow struct {
-	ID               uuid.UUID       `json:"id"`
-	PlatformUserID   uuid.UUID       `json:"platform_user_id"`
-	NotificationType string          `json:"notification_type"`
-	SubjectKey       string          `json:"subject_key"`
-	Payload          json.RawMessage `json:"payload"`
-	CreatedAt        time.Time       `json:"created_at"`
-	IsRead           bool            `json:"is_read"`
-	ReadAt           sql.NullTime    `json:"read_at"`
-}
-
-func (q *Queries) ListPlatformNotificationsForUserDesc(ctx context.Context, arg ListPlatformNotificationsForUserDescParams) ([]ListPlatformNotificationsForUserDescRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListPlatformNotificationsForUserDesc,
-		arg.PlatformUserID,
-		arg.CursorID,
-		arg.CursorInclusive,
-		arg.CursorCreatedAt,
-		arg.Limit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListPlatformNotificationsForUserDescRow
-	for rows.Next() {
-		var i ListPlatformNotificationsForUserDescRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.PlatformUserID,
-			&i.NotificationType,
-			&i.SubjectKey,
-			&i.Payload,
-			&i.CreatedAt,
-			&i.IsRead,
-			&i.ReadAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const MarkAllNotificationsAsRead = `-- name: MarkAllNotificationsAsRead :execrows
 INSERT INTO notification_reads (notification_id, user_id, tenant_id, read_at)
 SELECT n.id, $1, n.tenant_id, NOW()
@@ -954,28 +716,6 @@ type MarkAllNotificationsAsReadParams struct {
 
 func (q *Queries) MarkAllNotificationsAsRead(ctx context.Context, arg MarkAllNotificationsAsReadParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, MarkAllNotificationsAsRead, arg.UserID, arg.TenantID, arg.Surface)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const MarkAllPlatformNotificationsAsRead = `-- name: MarkAllPlatformNotificationsAsRead :execrows
-INSERT INTO platform_notification_reads (platform_notification_id, platform_user_id, read_at)
-SELECT n.id, $1, NOW()
-FROM platform_notifications n
-WHERE n.platform_user_id = $1
-    AND NOT EXISTS (
-        SELECT 1
-        FROM platform_notification_reads nr
-        WHERE nr.platform_notification_id = n.id
-            AND nr.platform_user_id = $1
-    )
-ON CONFLICT (platform_notification_id, platform_user_id) DO NOTHING
-`
-
-func (q *Queries) MarkAllPlatformNotificationsAsRead(ctx context.Context, platformUserID uuid.UUID) (int64, error) {
-	result, err := q.db.ExecContext(ctx, MarkAllPlatformNotificationsAsRead, platformUserID)
 	if err != nil {
 		return 0, err
 	}
@@ -1030,27 +770,4 @@ type MarkNotificationEmailedParams struct {
 func (q *Queries) MarkNotificationEmailed(ctx context.Context, arg MarkNotificationEmailedParams) error {
 	_, err := q.db.ExecContext(ctx, MarkNotificationEmailed, arg.TenantID, arg.ID)
 	return err
-}
-
-const MarkPlatformNotificationAsRead = `-- name: MarkPlatformNotificationAsRead :one
-INSERT INTO platform_notification_reads (platform_notification_id, platform_user_id, read_at)
-SELECT n.id, $1, NOW()
-FROM platform_notifications n
-WHERE n.id = $2
-    AND n.platform_user_id = $1
-ON CONFLICT (platform_notification_id, platform_user_id) DO UPDATE
-SET read_at = platform_notification_reads.read_at
-RETURNING platform_notification_id, platform_user_id, read_at
-`
-
-type MarkPlatformNotificationAsReadParams struct {
-	PlatformUserID uuid.UUID `json:"platform_user_id"`
-	ID             uuid.UUID `json:"id"`
-}
-
-func (q *Queries) MarkPlatformNotificationAsRead(ctx context.Context, arg MarkPlatformNotificationAsReadParams) (PlatformNotificationRead, error) {
-	row := q.db.QueryRowContext(ctx, MarkPlatformNotificationAsRead, arg.PlatformUserID, arg.ID)
-	var i PlatformNotificationRead
-	err := row.Scan(&i.PlatformNotificationID, &i.PlatformUserID, &i.ReadAt)
-	return i, err
 }

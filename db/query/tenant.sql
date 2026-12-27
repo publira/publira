@@ -3,8 +3,8 @@
 -- flips ASC rows back into display order. The status filter names the status
 -- the platform API answers, where a tenant marked for deletion is 'deleting'
 -- rather than the 'suspended' its row keeps. The name filter matches the
--- characters given, as the member searches in user.sql do, so a % or _ in it
--- is not a wildcard. NULL leaves either filter out.
+-- characters given, as the member searches in tenant_member.sql do, so a % or
+-- _ in it is not a wildcard. NULL leaves either filter out.
 -- cursor rules: proto/README.md.
 -- name: ListTenantsDesc :many
 SELECT *

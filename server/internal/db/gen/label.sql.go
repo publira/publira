@@ -1102,6 +1102,165 @@ func (q *Queries) ListPublishedLabelsDesc(ctx context.Context, arg ListPublished
 	return items, nil
 }
 
+const ListPublishedSeriesIDsByLabelTitleAsc = `-- name: ListPublishedSeriesIDsByLabelTitleAsc :many
+SELECT s.id
+FROM series s
+    CROSS JOIN LATERAL series_translation_for(s.id, $1::text) tr
+WHERE s.label_id = $2::uuid
+    AND s.tenant_id = $3
+    AND EXISTS (
+        SELECT 1
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $4::text
+    )
+    AND (
+        $5::uuid IS NULL
+        OR (
+            $6::boolean
+            AND (tr.title, s.id) >= (
+                $7::text,
+                $5::uuid
+            )
+        )
+        OR (
+            NOT $6::boolean
+            AND (tr.title, s.id) > (
+                $7::text,
+                $5::uuid
+            )
+        )
+    )
+ORDER BY tr.title ASC,
+    s.id ASC
+LIMIT $8
+`
+
+type ListPublishedSeriesIDsByLabelTitleAscParams struct {
+	Locale          string         `json:"locale"`
+	LabelID         uuid.UUID      `json:"label_id"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
+	Surface         string         `json:"surface"`
+	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorTitle     sql.NullString `json:"cursor_title"`
+	Limit           int32          `json:"limit"`
+}
+
+// The related series of a label detail page. A keyset scan on title + id.
+// Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by label_id.
+// Backward calls ListPublishedSeriesIDsByLabelTitleDesc, and the caller
+// sorts the rows back.
+func (q *Queries) ListPublishedSeriesIDsByLabelTitleAsc(ctx context.Context, arg ListPublishedSeriesIDsByLabelTitleAscParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedSeriesIDsByLabelTitleAsc,
+		arg.Locale,
+		arg.LabelID,
+		arg.TenantID,
+		arg.Surface,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorTitle,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListPublishedSeriesIDsByLabelTitleDesc = `-- name: ListPublishedSeriesIDsByLabelTitleDesc :many
+SELECT s.id
+FROM series s
+    CROSS JOIN LATERAL series_translation_for(s.id, $1::text) tr
+WHERE s.label_id = $2::uuid
+    AND s.tenant_id = $3
+    AND EXISTS (
+        SELECT 1
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $4::text
+    )
+    AND (
+        $5::uuid IS NULL
+        OR (
+            $6::boolean
+            AND (tr.title, s.id) <= (
+                $7::text,
+                $5::uuid
+            )
+        )
+        OR (
+            NOT $6::boolean
+            AND (tr.title, s.id) < (
+                $7::text,
+                $5::uuid
+            )
+        )
+    )
+ORDER BY tr.title DESC,
+    s.id DESC
+LIMIT $8
+`
+
+type ListPublishedSeriesIDsByLabelTitleDescParams struct {
+	Locale          string         `json:"locale"`
+	LabelID         uuid.UUID      `json:"label_id"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
+	Surface         string         `json:"surface"`
+	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorTitle     sql.NullString `json:"cursor_title"`
+	Limit           int32          `json:"limit"`
+}
+
+// The backward direction of ListPublishedSeriesIDsByLabelTitleAsc.
+func (q *Queries) ListPublishedSeriesIDsByLabelTitleDesc(ctx context.Context, arg ListPublishedSeriesIDsByLabelTitleDescParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedSeriesIDsByLabelTitleDesc,
+		arg.Locale,
+		arg.LabelID,
+		arg.TenantID,
+		arg.Surface,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorTitle,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const LockLabelByIDForTenant = `-- name: LockLabelByIDForTenant :one
 SELECT id
 FROM labels

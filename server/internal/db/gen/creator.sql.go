@@ -1130,6 +1130,167 @@ func (q *Queries) ListPublishedCreatorsBySearchNameDesc(ctx context.Context, arg
 	return items, nil
 }
 
+const ListPublishedSeriesIDsByCreatorTitleAsc = `-- name: ListPublishedSeriesIDsByCreatorTitleAsc :many
+SELECT s.id
+FROM series s
+    CROSS JOIN LATERAL series_translation_for(s.id, $1::text) tr
+    JOIN series_creators sc ON sc.series_id = s.id
+WHERE sc.creator_id = $2
+    AND s.tenant_id = $3
+    AND EXISTS (
+        SELECT 1
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $4::text
+    )
+    AND (
+        $5::uuid IS NULL
+        OR (
+            $6::boolean
+            AND (tr.title, s.id) >= (
+                $7::text,
+                $5::uuid
+            )
+        )
+        OR (
+            NOT $6::boolean
+            AND (tr.title, s.id) > (
+                $7::text,
+                $5::uuid
+            )
+        )
+    )
+ORDER BY tr.title ASC,
+    s.id ASC
+LIMIT $8
+`
+
+type ListPublishedSeriesIDsByCreatorTitleAscParams struct {
+	Locale          string         `json:"locale"`
+	CreatorID       uuid.UUID      `json:"creator_id"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
+	Surface         string         `json:"surface"`
+	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorTitle     sql.NullString `json:"cursor_title"`
+	Limit           int32          `json:"limit"`
+}
+
+// The related series of a creator detail page. A keyset scan on title + id.
+// Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by creator.
+// Backward calls ListPublishedSeriesIDsByCreatorTitleDesc, and the caller
+// sorts the rows back.
+func (q *Queries) ListPublishedSeriesIDsByCreatorTitleAsc(ctx context.Context, arg ListPublishedSeriesIDsByCreatorTitleAscParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedSeriesIDsByCreatorTitleAsc,
+		arg.Locale,
+		arg.CreatorID,
+		arg.TenantID,
+		arg.Surface,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorTitle,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListPublishedSeriesIDsByCreatorTitleDesc = `-- name: ListPublishedSeriesIDsByCreatorTitleDesc :many
+SELECT s.id
+FROM series s
+    CROSS JOIN LATERAL series_translation_for(s.id, $1::text) tr
+    JOIN series_creators sc ON sc.series_id = s.id
+WHERE sc.creator_id = $2
+    AND s.tenant_id = $3
+    AND EXISTS (
+        SELECT 1
+        FROM published_series_surfaces pss
+        WHERE pss.series_id = s.id
+            AND pss.surface = $4::text
+    )
+    AND (
+        $5::uuid IS NULL
+        OR (
+            $6::boolean
+            AND (tr.title, s.id) <= (
+                $7::text,
+                $5::uuid
+            )
+        )
+        OR (
+            NOT $6::boolean
+            AND (tr.title, s.id) < (
+                $7::text,
+                $5::uuid
+            )
+        )
+    )
+ORDER BY tr.title DESC,
+    s.id DESC
+LIMIT $8
+`
+
+type ListPublishedSeriesIDsByCreatorTitleDescParams struct {
+	Locale          string         `json:"locale"`
+	CreatorID       uuid.UUID      `json:"creator_id"`
+	TenantID        uuid.UUID      `json:"tenant_id"`
+	Surface         string         `json:"surface"`
+	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorTitle     sql.NullString `json:"cursor_title"`
+	Limit           int32          `json:"limit"`
+}
+
+// The backward direction of ListPublishedSeriesIDsByCreatorTitleAsc.
+func (q *Queries) ListPublishedSeriesIDsByCreatorTitleDesc(ctx context.Context, arg ListPublishedSeriesIDsByCreatorTitleDescParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, ListPublishedSeriesIDsByCreatorTitleDesc,
+		arg.Locale,
+		arg.CreatorID,
+		arg.TenantID,
+		arg.Surface,
+		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorTitle,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const LockCreatorByIDForTenant = `-- name: LockCreatorByIDForTenant :one
 SELECT id
 FROM creators
