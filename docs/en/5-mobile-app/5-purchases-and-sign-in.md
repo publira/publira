@@ -75,7 +75,7 @@ In **Play Console**:
 
 Turn on **Use the App Store** and **Use Google Play**, choose **In-app purchase** as how the app sells episodes, and choose **Save the in-app purchase settings**. The console allows that choice only once a store is ready: turned on, with its key, and with its app named under **App links**.
 
-The [server reference](https://github.com/publira/publira/blob/main/server/README.md) describes how a purchase is verified with each store and how refunds are applied.
+The [public API definition](https://github.com/publira/publira/blob/main/proto/publira/v1/catalog.proto) describes how a purchase is verified with each store and how refunds are applied.
 
 ### Testing a purchase
 

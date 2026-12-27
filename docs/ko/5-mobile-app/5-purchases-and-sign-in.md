@@ -76,7 +76,7 @@ App Store와 Google Play에는 각각 앱이 디지털 콘텐츠를 판매하는
 
 **App Store 사용**과 **Google Play 사용**을 켜고, 앱의 판매 방식으로 **인앱 결제**를 선택한 뒤 **인앱 결제 설정 저장**을 선택합니다. 콘솔은 스토어가 준비된 뒤에만, 즉 스토어가 켜져 있고 키가 있으며 그 앱이 **앱 링크**에 지정되어 있을 때만 이 선택을 허용합니다.
 
-각 스토어에서 구매를 검증하는 방법과 환불을 적용하는 방법은 [서버 레퍼런스](https://github.com/publira/publira/blob/main/server/README.md)에서 설명합니다.
+각 스토어에서 구매를 검증하는 방법과 환불을 적용하는 방법은 [공개 API 정의](https://github.com/publira/publira/blob/main/proto/publira/v1/catalog.proto)에서 설명합니다.
 
 ### 구매 테스트하기
 

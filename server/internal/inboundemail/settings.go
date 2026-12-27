@@ -115,7 +115,9 @@ func (c PublicConfig) Field(name string) (FieldState, bool) {
 // ReplyAddress answers the address a reader's reply to an answer is sent to
 // once the settings are ready: the message's own address on the inbound
 // domain, so the reply names its message whatever headers the reader's mail
-// client keeps.
+// client keeps. It is built from the public id and not from the reference the
+// reader quotes to staff, so a reader who passes the reference on gives nobody
+// a way to write into the exchange.
 func (c PublicConfig) ReplyAddress(messagePublicID string) string {
 	return replyLocalPart + "+" + messagePublicID + "@" + c.Domain
 }

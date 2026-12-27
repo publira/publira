@@ -118,6 +118,24 @@ const sesPost = () => ({
   },
 });
 
+/** A whole mail posted with `curl`, the envelope recipient named beside it. */
+const mimePost = () => ({
+  body: [
+    "From: Alex Reader <alex.reader@example.net>",
+    "To: support@comics.example.com",
+    "Subject: Re: About my purchase",
+    "Content-Type: text/plain; charset=UTF-8",
+    "",
+    "Thanks, the episode opens now.",
+    "",
+  ].join("\r\n"),
+  headers: {
+    authorization: "Basic aW5ib3VuZDptaW1lX3Rva2Vu",
+    "content-type": "message/rfc822",
+    "x-envelope-to": "contact+7Hn3QzW9kPfa@reply.example.com",
+  },
+});
+
 const post = (
   provider: string,
   { body, headers }: { body: BodyInit; headers: Record<string, string> }
@@ -221,6 +239,23 @@ describe("forwardInboundEmailWebhook", () => {
       headers,
       payload: new TextEncoder().encode(body),
       provider: "ses",
+      tenant: { tenantId: TENANT_ID },
+    });
+  });
+
+  it("forwards a raw MIME post with its body, basic auth, and envelope recipient intact", async () => {
+    const { body, headers } = mimePost();
+
+    const response = await forwardInboundEmailWebhook(
+      post("mime", { body, headers }),
+      { provider: "mime", tenantId: TENANT_ID }
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockProcessInboundEmailWebhook).toHaveBeenCalledWith({
+      headers,
+      payload: new TextEncoder().encode(body),
+      provider: "mime",
       tenant: { tenantId: TENANT_ID },
     });
   });
