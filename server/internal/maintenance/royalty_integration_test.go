@@ -3,6 +3,7 @@ package maintenance
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -210,6 +211,108 @@ func TestRoyaltyStatementCloseLeavesAMonthJustEndedToTheNextPass(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 	assertClosedPeriods(t, pg.DB, tenant, "2026-06", "2026-08")
+}
+
+// A tenant whose close fails on its second month keeps the month after it open
+// too, so no month is settled ahead of an earlier one. The tenants on either
+// side of it are closed, the pass reports the failure as that tenant's, and the
+// next pass closes both months it left.
+func TestRoyaltyStatementCloseStopsATenantAtTheMonthThatFailed(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	ctx := context.Background()
+
+	since := time.Date(2026, time.June, 15, 9, 0, 0, 0, royaltySeoul)
+	before := seedRoyaltyTenant(t, pg, "ROYALTYBFOR1")
+	setAutomaticClose(t, pg.DB, before, 5, since)
+	failing := seedRoyaltyTenant(t, pg, "ROYALTYFAIL1")
+	setAutomaticClose(t, pg.DB, failing, 5, since)
+	after := seedRoyaltyTenant(t, pg, "ROYALTYAFTR1")
+	setAutomaticClose(t, pg.DB, after, 5, since)
+	if _, err := pg.DB.ExecContext(ctx, fmt.Sprintf(`
+		CREATE FUNCTION refuse_july() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			RAISE EXCEPTION 'July is refused';
+		END $$;
+		CREATE TRIGGER refuse_july BEFORE INSERT ON royalty_statements
+			FOR EACH ROW WHEN (NEW.tenant_id = '%s' AND NEW.period = '2026-07-01')
+			EXECUTE FUNCTION refuse_july();
+	`, failing)); err != nil {
+		t.Fatalf("refuse July of the failing tenant: %v", err)
+	}
+
+	job := RoyaltyStatementClose{}
+	deps := Deps{DB: pg.OpenContentStatsDB(t), Logger: discardLogger()}
+	now := time.Date(2026, time.September, 5, 12, 0, 0, 0, royaltySeoul)
+	err := job.run(ctx, deps, now)
+	if err == nil {
+		t.Fatal("a pass with a failed month returned no error, want one")
+	}
+	if want := fmt.Sprintf("tenant %s: close 2026-07: ", failing); !strings.HasPrefix(err.Error(), want) || !strings.Contains(err.Error(), "July is refused") {
+		t.Fatalf("run error = %q, want the refusal of July after %q", err, want)
+	}
+	for _, healthy := range []uuid.UUID{before, after} {
+		if strings.Contains(err.Error(), healthy.String()) {
+			t.Fatalf("run error = %q, want nothing about tenant %s", err, healthy)
+		}
+		assertClosedPeriods(t, pg.DB, healthy, "2026-06", "2026-07", "2026-08")
+	}
+	assertClosedPeriods(t, pg.DB, failing, "2026-06")
+
+	if _, err := pg.DB.ExecContext(ctx, "DROP TRIGGER refuse_july ON royalty_statements"); err != nil {
+		t.Fatalf("accept July again: %v", err)
+	}
+	if err := job.run(ctx, deps, now); err != nil {
+		t.Fatalf("run after the failure: %v", err)
+	}
+	assertClosedPeriods(t, pg.DB, failing, "2026-06", "2026-07", "2026-08")
+}
+
+// A month someone closes by hand while the pass is running, after the pass
+// listed the closed ones, is passed over: it stays as it was closed, the month
+// after it is closed, and the pass succeeds. The trigger closes July in the
+// transaction that closes June, which is always between the two.
+func TestRoyaltyStatementClosePassesOverAMonthClosedByHandMeanwhile(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	ctx := context.Background()
+
+	tenant := seedRoyaltyTenant(t, pg, "ROYALTYHAND1")
+	setAutomaticClose(t, pg.DB, tenant, 5, time.Date(2026, time.June, 15, 9, 0, 0, 0, royaltySeoul))
+	admin := pg.SeedTenantAdmin(t, tenant, "ROYALTYHAD01", "admin@royaltyhand1.example.com", "Admin")
+	if _, err := pg.DB.ExecContext(ctx, fmt.Sprintf(`
+		CREATE FUNCTION close_july_by_hand() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			INSERT INTO royalty_statements (id, tenant_id, period, time_zone, starts_at, ends_at, closed_by_user_id, currency, total_gross, total_refunded, total_adjustment, total_payout)
+			VALUES (gen_random_uuid(), NEW.tenant_id, '2026-07-01', NEW.time_zone, NEW.ends_at, NEW.ends_at + interval '31 days', '%s', NEW.currency, 0, 0, 0, 0);
+			RETURN NULL;
+		END $$;
+		CREATE TRIGGER close_july_by_hand AFTER INSERT ON royalty_statements
+			FOR EACH ROW WHEN (NEW.period = '2026-06-01')
+			EXECUTE FUNCTION close_july_by_hand();
+	`, admin.ID)); err != nil {
+		t.Fatalf("close July by hand once June is closed: %v", err)
+	}
+
+	deps := Deps{DB: pg.OpenContentStatsDB(t), Logger: discardLogger()}
+	if err := (RoyaltyStatementClose{}).run(ctx, deps, time.Date(2026, time.September, 5, 12, 0, 0, 0, royaltySeoul)); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	assertClosedPeriods(t, pg.DB, tenant, "2026-06", "2026-07", "2026-08")
+
+	if got := countRows(t, pg.DB,
+		"SELECT count(*) FROM royalty_statements WHERE tenant_id = $1 AND period = '2026-07-01' AND closed_by_user_id = $2", tenant, admin.ID,
+	); got != 1 {
+		t.Fatalf("July statements closed by the admin = %d, want 1", got)
+	}
+	// The pass records the months it closed, and July is not one of them.
+	if got := countRows(t, pg.DB,
+		"SELECT count(*) FROM audit_logs WHERE tenant_id = $1 AND action = 'royalty_statement_closed'", tenant,
+	); got != 2 {
+		t.Fatalf("audit entries of the pass = %d, want 2", got)
+	}
 }
 
 // Row-level security would hide every tenant's config from a role that does not

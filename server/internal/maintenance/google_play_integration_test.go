@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"errors"
 	"strconv"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/googleplay"
 	"github.com/publira/publira/server/internal/googleplay/googleplaytest"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	"github.com/publira/publira/server/internal/secretcrypto"
@@ -139,5 +141,79 @@ func TestGooglePlayVoidedPurchaseSyncTakesBackRefundedPurchases(t *testing.T) {
 	since := play.VoidedRequests[0].Get("startTime")
 	if want := now.Add(-30*24*time.Hour + voidedPurchaseWindowMargin).UnixMilli(); since != strconv.FormatInt(want, 10) {
 		t.Fatalf("startTime = %s, want %d", since, want)
+	}
+}
+
+// failingVoidedReads is a GooglePlayReader that answers err for the voided
+// purchases of packageName and reads every other app's.
+type failingVoidedReads struct {
+	GooglePlayReader
+	packageName string
+	err         error
+}
+
+func (r failingVoidedReads) ListVoidedPurchases(ctx context.Context, serviceAccountKey []byte, packageName string, since, until time.Time) ([]googleplay.VoidedPurchase, error) {
+	if packageName == r.packageName {
+		return nil, r.err
+	}
+	return r.GooglePlayReader.ListVoidedPurchases(ctx, serviceAccountKey, packageName, since, until)
+}
+
+// A tenant whose voided purchases Google Play refuses to list, and one whose
+// key no longer opens, each fail alone: the tenants on either side of them have
+// their refunds taken, and the pass reports both failures.
+func TestGooglePlayVoidedPurchaseSyncCarriesOnPastATenantThatFails(t *testing.T) {
+	t.Parallel()
+
+	pg := testutil.StartIsolatedPostgres(t)
+	encryptor := newVoidedSyncEncryptor(t)
+	lostKey, err := secretcrypto.NewManager(map[string][]byte{"k1": bytes.Repeat([]byte{4}, 32)}, "k1")
+	if err != nil {
+		t.Fatalf("NewManager: %v", err)
+	}
+	now := time.Now()
+
+	before := seedPlayTenant(t, pg, encryptor, "PLAYBFORTEN1", "com.example.before", "before-token", true)
+	refused := seedPlayTenant(t, pg, encryptor, "PLAYREFUSED1", "com.example.refused", "refused-token", true)
+	sealed := seedPlayTenant(t, pg, lostKey, "PLAYSEALEDT1", "com.example.sealed", "sealed-token", true)
+	after := seedPlayTenant(t, pg, encryptor, "PLAYAFTRTEN1", "com.example.after", "after-token", true)
+
+	play := googleplaytest.NewServer(t)
+	play.Void(t, "com.example.before", "before-token", now.Add(-time.Hour))
+	play.Void(t, "com.example.refused", "refused-token", now.Add(-time.Hour))
+	play.Void(t, "com.example.sealed", "sealed-token", now.Add(-time.Hour))
+	play.Void(t, "com.example.after", "after-token", now.Add(-time.Hour))
+
+	errRefused := errors.New("the app is not this account's")
+	deps := Deps{
+		DB:         pg.OpenContentStatsDB(t),
+		Secrets:    encryptor,
+		GooglePlay: failingVoidedReads{GooglePlayReader: play.Client(), packageName: "com.example.refused", err: errRefused},
+		Logger:     discardLogger(),
+	}
+	err = GooglePlayVoidedPurchaseSync{}.run(context.Background(), deps, now)
+	if !errors.Is(err, errRefused) {
+		t.Fatalf("run error = %v, want %v", err, errRefused)
+	}
+	for _, want := range []string{
+		"tenant " + refused.String() + ": list voided purchases: ",
+		"tenant " + sealed.String() + ": load google play credentials: ",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("run error = %q, want it to report %q", err, want)
+		}
+	}
+
+	if !refundedAt(t, pg.DB, before, "before-token").Valid {
+		t.Fatal("the tenant before the failures did not have its voided purchase refunded")
+	}
+	if !refundedAt(t, pg.DB, after, "after-token").Valid {
+		t.Fatal("the tenant after the failures did not have its voided purchase refunded")
+	}
+	if refundedAt(t, pg.DB, refused, "refused-token").Valid {
+		t.Fatal("a tenant whose voided purchases were not listed had its purchase refunded")
+	}
+	if refundedAt(t, pg.DB, sealed, "sealed-token").Valid {
+		t.Fatal("a tenant whose key does not open had its purchase refunded")
 	}
 }
