@@ -4,9 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/url"
 	"slices"
-	"strconv"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -19,7 +17,6 @@ import (
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/storeproduct"
-	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 // tenantTipAmounts answers the amounts the tenant takes tips in, empty while
@@ -88,36 +85,22 @@ func (s *apiServer) StartTipCheckout(
 	}
 	// A tip asks the tenant's provider for a checkout as a purchase does, so it
 	// spends the same allowance.
-	if err := s.chargeReaderAction(ctx, actionStartPurchaseCheckout, tenant.ID, user.ID); err != nil {
-		return nil, err
-	}
-	if surface == "app" {
-		if err := s.refuseCheckoutForStoreRoute(ctx, tenant.ID); err != nil {
-			return nil, err
-		}
-	}
-	origin, err := s.tenantURLScheme.Site(tenant)
-	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "tip checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
-	}
-	if err != nil {
-		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
-	}
-	readerLocale, err := readerLocaleOf(req.Locale, tenant)
+	prepared, err := s.prepareCheckout(ctx, checkoutStart{
+		tenant:   tenant,
+		user:     user,
+		action:   actionStartPurchaseCheckout,
+		surface:  surface,
+		provider: req.Provider,
+		locale:   req.Locale,
+	})
 	if err != nil {
 		return nil, err
 	}
-	episode, err := s.tippableEpisode(ctx, tenant.ID, user.ID, episodeID, req.Amount, surface, readerLocale)
+	episode, err := s.tippableEpisode(ctx, tenant.ID, user.ID, episodeID, req.Amount, surface, prepared.readerLocale)
 	if err != nil {
 		return nil, err
 	}
-	provider, checkoutCurrency, credentials, err := s.loadCheckoutProvider(ctx, tenant.ID, req.Provider)
-	if err != nil {
-		return nil, err
-	}
-
-	code, err := locale.Resolve(readerLocale)
+	code, err := locale.Resolve(prepared.readerLocale)
 	if err != nil {
 		return nil, s.internalError(ctx, "reader locale is not a supported locale", err, "tenant_id", tenant.ID.String())
 	}
@@ -125,17 +108,7 @@ func (s *apiServer) StartTipCheckout(
 	if err != nil {
 		return nil, s.internalError(ctx, "failed to name the tip line item", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 	}
-	amount := strconv.FormatInt(int64(req.Amount), 10)
-	successURL := tipReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "success")
-	cancelURL := tipReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "cancelled")
-	if surface == "app" {
-		appLocale, err := locale.Resolve(tenant.DefaultLocale)
-		if err != nil {
-			return nil, s.internalError(ctx, "tenant default locale is not a supported locale", err, "tenant_id", tenant.ID.String())
-		}
-		successURL = mobileTipReturnURL(origin, appLocale, episode.PublicID, amount, "success")
-		cancelURL = mobileTipReturnURL(origin, appLocale, episode.PublicID, amount, "cancelled")
-	}
+	sold := checkoutReturn{kind: returnFromTip, seriesPublicID: episode.SeriesPublicID, episodePublicID: episode.PublicID, tipAmount: req.Amount}
 	checkout := paymentprovider.CheckoutRequest{
 		Purchase: paymentprovider.Purchase{
 			TenantID:  tenant.ID,
@@ -143,63 +116,20 @@ func (s *apiServer) StartTipCheckout(
 			EpisodeID: episode.ID,
 			Kind:      paymentprovider.KindTip,
 			Price:     req.Amount,
-			Currency:  checkoutCurrency,
+			Currency:  prepared.currency,
 		},
 		LineItemName: lineItemName,
-		SuccessURL:   successURL,
-		CancelURL:    cancelURL,
+		SuccessURL:   checkoutReturnURL(prepared.client, sold, checkoutStatusSuccess),
+		CancelURL:    checkoutReturnURL(prepared.client, sold, checkoutStatusCancelled),
 	}
 	// A tip is keyed by the episode's checkouts as a purchase of it is, so a
 	// tip just paid, or one let expire, starts the next tip afresh, while a
 	// tip of the same amount asked for again reuses the checkout still open.
-	queries := s.queriesFor(ctx)
-	expiredCheckoutID, err := queries.GetExpiredCheckoutID(ctx, dbmodels.GetExpiredCheckoutIDParams{
-		TenantID:  tenant.ID,
-		UserID:    user.ID,
-		EpisodeID: episode.ID,
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's expired checkout", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	paidCheckoutID, err := queries.GetLastPaidCheckoutID(ctx, dbmodels.GetLastPaidCheckoutIDParams{
-		TenantID:  tenant.ID,
-		UserID:    user.ID,
-		EpisodeID: episode.ID,
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's last paid checkout", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
-		return checkoutIdempotencyKey(checkout, expiredCheckoutID, paidCheckoutID)
-	}, nil, "failed to start a tip checkout with the payment provider", "episode_id", episode.ID.String())
+	checkoutURL, err := s.startPreparedCheckout(ctx, prepared, checkoutItem{episodeID: episode.ID}, checkout, checkoutKeyOf(checkout), nil)
 	if err != nil {
 		return nil, err
 	}
 	return &publirav1.StartTipCheckoutResponse{CheckoutUrl: checkoutURL}, nil
-}
-
-// tipReturnURL is where the storefront takes the reader back to after a
-// checkout of a tip: the episode they tipped, with how the checkout ended.
-func tipReturnURL(base *url.URL, seriesPublicID, episodePublicID, status string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", "series", seriesPublicID, "episodes", episodePublicID)
-	query := result.Query()
-	query.Set("tip", status)
-	result.RawQuery = query.Encode()
-	return result.String()
-}
-
-// mobileTipReturnURL is the app's return link after a checkout of a tip, which
-// names the episode and the amount given.
-func mobileTipReturnURL(base *url.URL, locale, episodePublicID, amount, status string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", locale, "checkout", "return")
-	query := result.Query()
-	query.Set("episode", episodePublicID)
-	query.Set("tip", amount)
-	query.Set("status", status)
-	result.RawQuery = query.Encode()
-	return result.String()
 }
 
 func (s *apiServer) StartStoreTip(

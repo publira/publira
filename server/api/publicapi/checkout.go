@@ -7,17 +7,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/locale"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/paymentprovider"
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 // checkoutSurface resolves the surface a checkout is started from. New
@@ -31,6 +34,230 @@ func checkoutSurface(surface *publiratypesv1.ClientSurface, client publirav1.Sta
 		return callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_APP)
 	}
 	return callingSurface(publiratypesv1.ClientSurface_CLIENT_SURFACE_WEB)
+}
+
+// checkoutStart is what a checkout RPC has read from its request once it knows
+// its session: everything the checkouts share, whatever they sell. The RPC
+// checks the fields that name the sale itself, so that a request it cannot
+// read spends none of the reader's allowance.
+type checkoutStart struct {
+	tenant dbmodels.Tenant
+	user   dbmodels.User
+	// action is the allowance the checkout spends.
+	action  readerAction
+	surface string
+	// promotionCode is empty for a checkout that carries no code, or takes
+	// none.
+	promotionCode string
+	// provider and locale are as the request names them, empty for neither.
+	provider string
+	locale   string
+}
+
+// preparedCheckout is what a checkout is started with, whatever it sells.
+type preparedCheckout struct {
+	tenant   dbmodels.Tenant
+	readerID uuid.UUID
+	client   checkoutClient
+	provider paymentprovider.Provider
+	// currency is the tenant's, which the provider charges in.
+	currency    string
+	credentials paymentprovider.Credentials
+	// readerLocale is the language the checkout page names the sale in.
+	readerLocale string
+}
+
+// prepareCheckout spends the reader's allowance and answers what a checkout is
+// started with, or refuses one the tenant cannot sell from the surface,
+// whatever it is of. Every checkout goes through it before it reads what it
+// sells, so a rule about starting one holds for all of them.
+func (s *apiServer) prepareCheckout(ctx context.Context, start checkoutStart) (preparedCheckout, error) {
+	tenant := start.tenant
+	if err := s.chargeReaderAction(ctx, start.action, tenant.ID, start.user.ID); err != nil {
+		return preparedCheckout{}, err
+	}
+	if err := s.chargePromotionCodeAttempt(ctx, tenant.ID, start.user.ID, start.promotionCode); err != nil {
+		return preparedCheckout{}, err
+	}
+	if start.surface == "app" {
+		if err := s.refuseCheckoutForStoreRoute(ctx, tenant.ID); err != nil {
+			return preparedCheckout{}, err
+		}
+	}
+	origin, err := s.checkoutOrigin(ctx, tenant)
+	if err != nil {
+		return preparedCheckout{}, err
+	}
+	provider, currency, credentials, err := s.loadCheckoutProvider(ctx, tenant.ID, start.provider)
+	if err != nil {
+		return preparedCheckout{}, err
+	}
+	readerLocale, err := readerLocaleOf(start.locale, tenant)
+	if err != nil {
+		return preparedCheckout{}, err
+	}
+	client := checkoutClient{origin: origin}
+	if start.surface == "app" {
+		client.appLocale, err = locale.Resolve(tenant.DefaultLocale)
+		if err != nil {
+			return preparedCheckout{}, s.internalError(ctx, "tenant default locale is not a supported locale", err, "tenant_id", tenant.ID.String())
+		}
+	}
+	return preparedCheckout{
+		tenant:       tenant,
+		readerID:     start.user.ID,
+		client:       client,
+		provider:     provider,
+		currency:     currency,
+		credentials:  credentials,
+		readerLocale: readerLocale,
+	}, nil
+}
+
+// checkoutOrigin answers the origin of the tenant's site, which a checkout
+// returns the reader to, or failed_precondition for a tenant with no domain.
+func (s *apiServer) checkoutOrigin(ctx context.Context, tenant dbmodels.Tenant) (*url.URL, error) {
+	origin, err := s.tenantURLScheme.Site(tenant)
+	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
+		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
+	}
+	if err != nil {
+		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
+	}
+	return origin, nil
+}
+
+// checkoutItem is what a checkout sells: one of an episode, a volume, a coin
+// pack, or the rest of a series. The reader's earlier checkouts of it decide
+// which checkout the next one is.
+type checkoutItem struct {
+	episodeID  uuid.UUID
+	volumeID   uuid.UUID
+	coinPackID uuid.UUID
+	seriesID   uuid.UUID
+}
+
+// logAttrs names the item in a log line.
+func (i checkoutItem) logAttrs() []any {
+	switch {
+	case i.volumeID != uuid.Nil:
+		return []any{"volume_id", i.volumeID.String()}
+	case i.coinPackID != uuid.Nil:
+		return []any{"coin_pack_id", i.coinPackID.String()}
+	case i.seriesID != uuid.Nil:
+		return []any{"series_id", i.seriesID.String()}
+	default:
+		return []any{"episode_id", i.episodeID.String()}
+	}
+}
+
+// lastCheckoutIDs answers the reader's last checkout of item the provider
+// reported expired, and the one that made their latest purchase of it, each
+// empty for none.
+func (s *apiServer) lastCheckoutIDs(ctx context.Context, tenantID, readerID uuid.UUID, item checkoutItem) (expired, paid string, err error) {
+	queries := s.queriesFor(ctx)
+	var readExpired, readPaid func() (string, error)
+	switch {
+	case item.volumeID != uuid.Nil:
+		params := dbmodels.GetExpiredVolumeCheckoutIDParams{TenantID: tenantID, UserID: readerID, VolumeID: item.volumeID}
+		readExpired = func() (string, error) { return queries.GetExpiredVolumeCheckoutID(ctx, params) }
+		readPaid = func() (string, error) {
+			return queries.GetLastPaidVolumeCheckoutID(ctx, dbmodels.GetLastPaidVolumeCheckoutIDParams(params))
+		}
+	case item.coinPackID != uuid.Nil:
+		params := dbmodels.GetExpiredCoinPackCheckoutIDParams{TenantID: tenantID, UserID: readerID, CoinPackID: item.coinPackID}
+		readExpired = func() (string, error) { return queries.GetExpiredCoinPackCheckoutID(ctx, params) }
+		readPaid = func() (string, error) {
+			return queries.GetLastPaidCoinPackCheckoutID(ctx, dbmodels.GetLastPaidCoinPackCheckoutIDParams(params))
+		}
+	case item.seriesID != uuid.Nil:
+		params := dbmodels.GetExpiredSeriesBundleCheckoutIDParams{TenantID: tenantID, UserID: readerID, SeriesID: item.seriesID}
+		readExpired = func() (string, error) { return queries.GetExpiredSeriesBundleCheckoutID(ctx, params) }
+		readPaid = func() (string, error) {
+			return queries.GetLastPaidSeriesBundleCheckoutID(ctx, dbmodels.GetLastPaidSeriesBundleCheckoutIDParams(params))
+		}
+	default:
+		params := dbmodels.GetExpiredCheckoutIDParams{TenantID: tenantID, UserID: readerID, EpisodeID: item.episodeID}
+		readExpired = func() (string, error) { return queries.GetExpiredCheckoutID(ctx, params) }
+		readPaid = func() (string, error) {
+			return queries.GetLastPaidCheckoutID(ctx, dbmodels.GetLastPaidCheckoutIDParams(params))
+		}
+	}
+	keyvals := append([]any{"tenant_id", tenantID.String()}, item.logAttrs()...)
+	if expired, err = readExpired(); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", "", s.internalDBError(ctx, "failed to read the reader's expired checkout", err, keyvals...)
+	}
+	if paid, err = readPaid(); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", "", s.internalDBError(ctx, "failed to read the reader's last paid checkout", err, keyvals...)
+	}
+	return expired, paid, nil
+}
+
+// checkoutKey builds the idempotency key of a checkout from the reader's last
+// checkout of the same item that expired and the last they paid.
+type checkoutKey func(expiredCheckoutID, paidCheckoutID string) (string, error)
+
+// checkoutKeyOf is the key of a checkout whose request carries everything
+// about its sale, which is every one but the rest of a series.
+func checkoutKeyOf(checkout paymentprovider.CheckoutRequest) checkoutKey {
+	return func(expiredCheckoutID, paidCheckoutID string) (string, error) {
+		return checkoutIdempotencyKey(checkout, expiredCheckoutID, paidCheckoutID)
+	}
+}
+
+// startPreparedCheckout starts checkout, which sells item, and answers the URL
+// the reader pays at. key names it, and prepare is what
+// [apiServer.startNextCheckout] runs under each key, nil for nothing.
+func (s *apiServer) startPreparedCheckout(
+	ctx context.Context,
+	prepared preparedCheckout,
+	item checkoutItem,
+	checkout paymentprovider.CheckoutRequest,
+	key checkoutKey,
+	prepare func(*paymentprovider.CheckoutRequest) error,
+) (string, error) {
+	expiredCheckoutID, paidCheckoutID, err := s.lastCheckoutIDs(ctx, prepared.tenant.ID, prepared.readerID, item)
+	if err != nil {
+		return "", err
+	}
+	keyvals := append(item.logAttrs(), "kind", string(checkout.Purchase.Kind))
+	return s.startNextCheckout(ctx, prepared.provider, prepared.credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
+		return key(expiredCheckoutID, paidCheckoutID)
+	}, prepare, "failed to start a checkout with the payment provider", keyvals...)
+}
+
+// startPromotedCheckout starts checkout of sale, an episode's or a volume's,
+// with applied taken off its price. The zero applied is no code.
+func (s *apiServer) startPromotedCheckout(
+	ctx context.Context,
+	prepared preparedCheckout,
+	code string,
+	applied appliedPromotionCode,
+	sale promotionSale,
+	checkout paymentprovider.CheckoutRequest,
+) (string, error) {
+	applied.discount(&checkout)
+	// The code is held for the sale before the provider is asked, since the
+	// reader can pay as soon as it answers, and let go of again if the
+	// checkout does not start.
+	held := heldPromotionCode{release: func(context.Context) {}}
+	if applied.id != uuid.Nil {
+		var err error
+		if held, err = s.holdPromotionCode(ctx, prepared.tenant.ID, prepared.readerID, code, sale, checkoutHoldLifetime(prepared.provider)); err != nil {
+			return "", err
+		}
+		if _, identified := prepared.provider.(paymentprovider.CheckoutWithIDStarter); identified {
+			checkout.PromotionCodeHoldAttemptID = held.attemptID
+		}
+	}
+	item := checkoutItem{episodeID: sale.episodeID, volumeID: sale.volumeID}
+	checkoutURL, err := s.startPreparedCheckout(ctx, prepared, item, checkout, checkoutKeyOf(checkout), nil)
+	if err != nil {
+		held.release(ctx)
+		return "", err
+	}
+	return checkoutURL, nil
 }
 
 // refuseCheckoutForStoreRoute answers failed_precondition for a tenant whose

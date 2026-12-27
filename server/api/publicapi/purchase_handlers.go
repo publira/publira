@@ -3,8 +3,6 @@ package publicapi
 import (
 	"context"
 	"database/sql"
-	"errors"
-	"net/url"
 	"slices"
 	"time"
 
@@ -21,7 +19,6 @@ import (
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
-	"github.com/publira/publira/server/internal/tenantorigin"
 )
 
 const (
@@ -51,57 +48,38 @@ func (s *apiServer) StartEpisodeCheckout(
 	}
 
 	promotionCode := promotionCodeOf(req.PromotionCode)
-	if err := s.chargeReaderAction(ctx, actionStartPurchaseCheckout, tenant.ID, user.ID); err != nil {
-		return nil, err
-	}
-	if err := s.chargePromotionCodeAttempt(ctx, tenant.ID, user.ID, promotionCode); err != nil {
-		return nil, err
-	}
-	if surface == "app" {
-		if err := s.refuseCheckoutForStoreRoute(ctx, tenant.ID); err != nil {
-			return nil, err
-		}
-	}
-	origin, err := s.tenantURLScheme.Site(tenant)
-	if errors.Is(err, tenantorigin.ErrDomainNotConfigured) {
-		s.logger.WarnContext(ctx, "checkout refused because tenant domain is not configured", "tenant_id", tenant.ID.String())
-		return nil, connect.NewError(connect.CodeFailedPrecondition, err.Error()).WithCause(err)
-	}
-	if err != nil {
-		return nil, s.internalError(ctx, "failed to build the tenant site origin", err, "tenant_id", tenant.ID.String())
-	}
-	provider, checkoutCurrency, credentials, err := s.loadCheckoutProvider(ctx, tenant.ID, req.Provider)
-	if err != nil {
-		return nil, err
-	}
-	readerLocale, err := readerLocaleOf(req.Locale, tenant)
+	prepared, err := s.prepareCheckout(ctx, checkoutStart{
+		tenant:        tenant,
+		user:          user,
+		action:        actionStartPurchaseCheckout,
+		surface:       surface,
+		promotionCode: promotionCode,
+		provider:      req.Provider,
+		locale:        req.Locale,
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	// The checkout page names the episode in the reader's language.
-	sale, err := s.resolveEpisodeSale(ctx, tenant.ID, user.ID, episodeID, surface, kind, readerLocale)
+	sale, err := s.resolveEpisodeSale(ctx, tenant.ID, user.ID, episodeID, surface, kind, prepared.readerLocale)
 	if err != nil {
 		return nil, err
 	}
+	if err := s.refuseHeldEpisode(ctx, s.queriesFor(ctx), tenant.ID, user.ID, episodeID, kind); err != nil {
+		return nil, err
+	}
 	episode, price, readingPeriodHours := sale.episode, sale.price, sale.readingPeriodHours
+	promoted := promotionSale{episodeID: episode.ID, kind: kind, price: price}
 	var applied appliedPromotionCode
 	if promotionCode != "" {
-		if applied, err = s.applyPromotionCode(ctx, s.queriesFor(ctx), tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}); err != nil {
+		if applied, err = s.applyPromotionCode(ctx, s.queriesFor(ctx), tenant.ID, user.ID, promotionCode, promoted); err != nil {
 			return nil, err
 		}
 	}
 
-	successURL := purchaseReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "success")
-	cancelURL := purchaseReturnURL(origin, episode.SeriesPublicID, episode.PublicID, "cancelled")
-	if surface == "app" {
-		locale, err := locale.Resolve(tenant.DefaultLocale)
-		if err != nil {
-			return nil, s.internalError(ctx, "tenant default locale is not a supported locale", err, "tenant_id", tenant.ID.String())
-		}
-		successURL = mobilePurchaseReturnURL(origin, locale, episode.PublicID, "success")
-		cancelURL = mobilePurchaseReturnURL(origin, locale, episode.PublicID, "cancelled")
-	}
+	sold := checkoutReturn{kind: returnFromEpisode, seriesPublicID: episode.SeriesPublicID, episodePublicID: episode.PublicID}
+	successURL := checkoutReturnURL(prepared.client, sold, checkoutStatusSuccess)
 	// A code that takes the whole price off leaves nothing for a provider to
 	// charge, so the purchase is recorded here and the reader is sent where a
 	// paid checkout would have returned them.
@@ -111,7 +89,7 @@ func (s *apiServer) StartEpisodeCheckout(
 			kind:               kind,
 			listPrice:          price,
 			readingPeriodHours: readingPeriodHours,
-			currency:           checkoutCurrency,
+			currency:           prepared.currency,
 		}); err != nil {
 			return nil, err
 		}
@@ -120,7 +98,7 @@ func (s *apiServer) StartEpisodeCheckout(
 
 	lineItemName := episode.Title
 	if kind == paymentprovider.KindRental {
-		code, err := locale.Resolve(readerLocale)
+		code, err := locale.Resolve(prepared.readerLocale)
 		if err != nil {
 			return nil, s.internalError(ctx, "reader locale is not a supported locale", err, "tenant_id", tenant.ID.String())
 		}
@@ -129,54 +107,21 @@ func (s *apiServer) StartEpisodeCheckout(
 			return nil, s.internalError(ctx, "failed to name the rental line item", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
 		}
 	}
-	checkout := paymentprovider.CheckoutRequest{
+	checkoutURL, err := s.startPromotedCheckout(ctx, prepared, promotionCode, applied, promoted, paymentprovider.CheckoutRequest{
 		Purchase: paymentprovider.Purchase{
 			TenantID:           tenant.ID,
 			ReaderID:           user.ID,
 			EpisodeID:          episode.ID,
 			Kind:               kind,
 			Price:              price,
-			Currency:           checkoutCurrency,
+			Currency:           prepared.currency,
 			ReadingPeriodHours: readingPeriodHours,
 		},
 		LineItemName: lineItemName,
 		SuccessURL:   successURL,
-		CancelURL:    cancelURL,
-	}
-	applied.discount(&checkout)
-	expiredCheckoutID, err := s.queriesFor(ctx).GetExpiredCheckoutID(ctx, dbmodels.GetExpiredCheckoutIDParams{
-		TenantID:  tenant.ID,
-		UserID:    user.ID,
-		EpisodeID: episode.ID,
+		CancelURL:    checkoutReturnURL(prepared.client, sold, checkoutStatusCancelled),
 	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's expired checkout", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	paidCheckoutID, err := s.queriesFor(ctx).GetLastPaidCheckoutID(ctx, dbmodels.GetLastPaidCheckoutIDParams{
-		TenantID:  tenant.ID,
-		UserID:    user.ID,
-		EpisodeID: episode.ID,
-	})
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, s.internalDBError(ctx, "failed to read the reader's last paid checkout", err, "tenant_id", tenant.ID.String(), "episode_id", episode.ID.String())
-	}
-	// The code is held for the sale before the provider is asked, since the
-	// reader can pay as soon as it answers, and let go of again if the
-	// checkout does not start.
-	held := heldPromotionCode{release: func(context.Context) {}}
-	if applied.id != uuid.Nil {
-		if held, err = s.holdPromotionCode(ctx, tenant.ID, user.ID, promotionCode, promotionSale{episodeID: episode.ID, kind: kind, price: price}, checkoutHoldLifetime(provider)); err != nil {
-			return nil, err
-		}
-		if _, identified := provider.(paymentprovider.CheckoutWithIDStarter); identified {
-			checkout.PromotionCodeHoldAttemptID = held.attemptID
-		}
-	}
-	checkoutURL, err := s.startNextCheckout(ctx, provider, credentials, checkout, expiredCheckoutID, func(expiredCheckoutID string) (string, error) {
-		return checkoutIdempotencyKey(checkout, expiredCheckoutID, paidCheckoutID)
-	}, nil, "failed to start a checkout with the payment provider", "episode_id", episode.ID.String())
 	if err != nil {
-		held.release(ctx)
 		return nil, err
 	}
 	return &publirav1.StartEpisodeCheckoutResponse{CheckoutUrl: checkoutURL}, nil
@@ -526,23 +471,4 @@ func (s *apiServer) ListMyPurchases(
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 
 	return res, nil
-}
-
-func purchaseReturnURL(base *url.URL, seriesPublicID, episodePublicID, checkout string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", "series", seriesPublicID, "episodes", episodePublicID)
-	query := result.Query()
-	query.Set("checkout", checkout)
-	result.RawQuery = query.Encode()
-	return result.String()
-}
-
-func mobilePurchaseReturnURL(base *url.URL, locale, episodePublicID, status string) string {
-	result := *base
-	result.Path, _ = url.JoinPath("/", locale, "checkout", "return")
-	query := result.Query()
-	query.Set("episode", episodePublicID)
-	query.Set("status", status)
-	result.RawQuery = query.Encode()
-	return result.String()
 }

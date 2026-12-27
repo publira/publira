@@ -169,7 +169,11 @@ type episodeSale struct {
 }
 
 // resolveEpisodeSale answers the sale of kind of an episode surface sells to
-// the reader, or refuses it as a checkout of it is refused.
+// the reader, at the price in force, or refuses it, whatever the reader pays
+// with. Whether they hold the episode already is left to
+// [apiServer.refuseHeldEpisode], which a payment with coins asks only under its
+// lock: asked before, it would refuse a request sent again while its first
+// attempt was committing, which is answered with that attempt's purchase.
 func (s *apiServer) resolveEpisodeSale(ctx context.Context, tenantID, userID, episodeID uuid.UUID, surface string, kind paymentprovider.Kind, locale string) (episodeSale, error) {
 	episode, err := s.queriesFor(ctx).GetPurchasableEpisodeForTenant(ctx, dbmodels.GetPurchasableEpisodeForTenantParams{
 		TenantID: tenantID,
@@ -184,11 +188,11 @@ func (s *apiServer) resolveEpisodeSale(ctx context.Context, tenantID, userID, ep
 		return episodeSale{}, s.internalDBError(ctx, "failed to get purchasable episode", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
 	}
 	if episode.Price <= 0 {
-		return episodeSale{}, connect.NewError(connect.CodeFailedPrecondition, "free episodes do not require checkout")
+		return episodeSale{}, connect.NewError(connect.CodeFailedPrecondition, "free episodes are not sold")
 	}
 	price, readingPeriodHours := episode.Price, episode.ReadingPeriodHours.Int32
 	// A campaign cuts the price of the permanent copy alone; the rental keeps
-	// its own. The price charged is the one in force now, which the checkout
+	// its own. The price charged is the one in force now, which a checkout
 	// carries to the notification that confirms it, so a campaign ending
 	// before the reader pays does not change what they are charged.
 	if kind == paymentprovider.KindPurchase && episode.CampaignPrice.Valid {
@@ -208,9 +212,6 @@ func (s *apiServer) resolveEpisodeSale(ctx context.Context, tenantID, userID, ep
 		return episodeSale{}, connect.NewError(connect.CodeFailedPrecondition, "episode is not sold on this surface")
 	}
 	if err := s.refuseCreditedReader(ctx, tenantID, userID, episode.ID); err != nil {
-		return episodeSale{}, err
-	}
-	if err := s.refuseHeldEpisode(ctx, s.queriesFor(ctx), tenantID, userID, episode.ID, kind); err != nil {
 		return episodeSale{}, err
 	}
 	return episodeSale{episode: episode, price: price, readingPeriodHours: readingPeriodHours}, nil
@@ -294,41 +295,16 @@ func (s *apiServer) resolveStoreEpisodeSale(ctx context.Context, tenantID, userI
 	if err != nil {
 		return episodeSale{}, err
 	}
-	episode, err := s.queriesFor(ctx).GetPurchasableEpisodeForTenant(ctx, dbmodels.GetPurchasableEpisodeForTenantParams{
-		TenantID: tenantID,
-		ID:       episodeID,
-		Surface:  surface,
-	})
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return episodeSale{}, connect.NewError(connect.CodeNotFound, "episode not found")
-		}
-		return episodeSale{}, s.internalDBError(ctx, "failed to get purchasable episode", err, "tenant_id", tenantID.String(), "episode_id", episodeID.String())
-	}
-	if episode.Price <= 0 {
-		return episodeSale{}, connect.NewError(connect.CodeFailedPrecondition, "free episodes are not sold")
-	}
-	soldHere, err := protomapper.PurchasableOn(episode.PurchaseAvailability, surface)
-	if err != nil {
-		return episodeSale{}, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenantID.String(), "episode_id", episode.ID.String())
-	}
-	if !soldHere {
-		return episodeSale{}, connect.NewError(connect.CodeFailedPrecondition, "episode is not sold in the app")
-	}
-	if err := s.refuseCreditedReader(ctx, tenantID, userID, episode.ID); err != nil {
-		return episodeSale{}, err
-	}
 	// A store sells the permanent copy alone, which an active rental does not
-	// stand in the way of.
-	if err := s.refuseHeldEpisode(ctx, s.queriesFor(ctx), tenantID, userID, episode.ID, paymentprovider.KindPurchase); err != nil {
+	// stand in the way of, and is told no title, so any locale serves.
+	sale, err := s.resolveEpisodeSale(ctx, tenantID, userID, episodeID, surface, paymentprovider.KindPurchase, "")
+	if err != nil {
 		return episodeSale{}, err
 	}
-	// The campaign open now sets the price, as it does at the web checkout.
-	price := episode.Price
-	if episode.CampaignPrice.Valid {
-		price = episode.CampaignPrice.Int32
+	if err := s.refuseHeldEpisode(ctx, s.queriesFor(ctx), tenantID, userID, sale.episode.ID, paymentprovider.KindPurchase); err != nil {
+		return episodeSale{}, err
 	}
-	return episodeSale{episode: episode, price: price, readingPeriodHours: episode.ReadingPeriodHours.Int32}, nil
+	return sale, nil
 }
 
 // requireStoreProduct refuses a discounted price the tenant's store sells no
@@ -720,6 +696,9 @@ func (s *apiServer) quoteSale(ctx context.Context, tenant dbmodels.Tenant, userI
 	default:
 		var episode episodeSale
 		episode, err = s.resolveEpisodeSale(ctx, tenant.ID, userID, sale.episodeID, surface, sale.kind, tenant.DefaultLocale)
+		if err == nil {
+			err = s.refuseHeldEpisode(ctx, s.queriesFor(ctx), tenant.ID, userID, episode.episode.ID, sale.kind)
+		}
 		resolved = promotionSale{episodeID: episode.episode.ID, kind: sale.kind, price: episode.price}
 	}
 	if err != nil {
