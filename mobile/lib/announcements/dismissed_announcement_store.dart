@@ -1,3 +1,6 @@
+/// @docImport 'package:publira/config.dart';
+library;
+
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -42,6 +45,8 @@ Future<Directory> _applicationSupportRoot() => getApplicationSupportDirectory();
 ///
 /// The device rather than the account carries it, so a reader who never
 /// signed in can close the banner too.
+///
+/// The id is kept with no tenant host, as [AppConfig.tenantHost] explains.
 class FileDismissedAnnouncementStore implements DismissedAnnouncementStore {
   const FileDismissedAnnouncementStore({this._root = _applicationSupportRoot});
 

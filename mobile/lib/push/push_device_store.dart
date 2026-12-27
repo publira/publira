@@ -1,3 +1,6 @@
+/// @docImport 'package:publira/config.dart';
+library;
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -42,6 +45,9 @@ abstract class PushDeviceStore {
 /// fails halfway cannot pair a value with the wrong type. Releases before the
 /// move to installation IDs stored a bare registration token under a key of
 /// its own, which is read as one while nothing has been written over it.
+///
+/// The registration is kept with no tenant host, as [AppConfig.tenantHost]
+/// explains.
 class SecurePushDeviceStore implements PushDeviceStore {
   const SecurePushDeviceStore({this.storage = credentialStorage});
 
