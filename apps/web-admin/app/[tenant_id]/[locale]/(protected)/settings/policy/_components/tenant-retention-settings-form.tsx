@@ -1,11 +1,11 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 import {
@@ -315,20 +315,20 @@ export const TenantRetentionSettingsForm = ({
 
                 <RetentionShortening.WhenShortened>
                   <ActionForm.Fieldset disabled={fieldsDisabled}>
-                    <ConfirmDialog.Root>
+                    <ConfirmButton.Dialog form={FORM_ID}>
                       <RetentionShortening.ConfirmTrigger>
                         {submitLabel}
                       </RetentionShortening.ConfirmTrigger>
-                      <ConfirmDialog.Content>
-                        <ConfirmDialog.Header>
-                          <ConfirmDialog.Title>
+                      <ConfirmButton.Content>
+                        <ConfirmButton.Header>
+                          <ConfirmButton.Title>
                             <Suspense
                               fallback={<SkeletonLine className="h-5 w-48" />}
                             >
                               <Message message="admin.settings.policy.retention.confirm_title" />
                             </Suspense>
-                          </ConfirmDialog.Title>
-                          <ConfirmDialog.Description>
+                          </ConfirmButton.Title>
+                          <ConfirmButton.Description>
                             <Suspense
                               fallback={<SkeletonLine className="h-4 w-72" />}
                             >
@@ -378,26 +378,19 @@ export const TenantRetentionSettingsForm = ({
                                 </Suspense>
                               </span>
                             </RetentionShortening.WhenShortened>
-                          </ConfirmDialog.Description>
-                        </ConfirmDialog.Header>
-                        <ConfirmDialog.Footer>
-                          <Suspense
-                            fallback={<SkeletonButton className="w-20" />}
-                          >
-                            <ConfirmDialog.Cancel>
-                              <Message message="admin.common.cancel" />
-                            </ConfirmDialog.Cancel>
-                          </Suspense>
+                          </ConfirmButton.Description>
+                        </ConfirmButton.Header>
+                        <ConfirmButton.Footer>
                           <Suspense
                             fallback={<SkeletonButton className="w-32" />}
                           >
-                            <ConfirmDialog.Action form={FORM_ID}>
+                            <ConfirmButton.Action>
                               <Message message="admin.settings.policy.retention.confirm_action" />
-                            </ConfirmDialog.Action>
+                            </ConfirmButton.Action>
                           </Suspense>
-                        </ConfirmDialog.Footer>
-                      </ConfirmDialog.Content>
-                    </ConfirmDialog.Root>
+                        </ConfirmButton.Footer>
+                      </ConfirmButton.Content>
+                    </ConfirmButton.Dialog>
                   </ActionForm.Fieldset>
                 </RetentionShortening.WhenShortened>
               </div>

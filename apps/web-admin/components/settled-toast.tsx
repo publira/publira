@@ -9,6 +9,8 @@ import * as Toast from "@publira/ui-components/toast";
  * sits next to, so a message left under the form would describe what is gone.
  * A form beside those on the same screen, or beside saves that redirect to a
  * flash toast, answers this way too, so the screen reports success one way.
+ * An Action whose success the screen it re-renders already says answers an
+ * empty message, which raises none.
  */
 export const SettledToast = ({
   onSucceeded,
@@ -19,7 +21,10 @@ export const SettledToast = ({
   const { add } = Toast.useManager();
   ActionForm.useSettled((state) => {
     if (state?.ok) {
-      add({ title: state.message, type: "success" });
+      if (state.message) {
+        add({ title: state.message, type: "success" });
+      }
+
       onSucceeded?.();
     }
   });

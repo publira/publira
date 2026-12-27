@@ -40,7 +40,7 @@ Every part takes the props of the Base UI part it is named after. `Dialog.Trigge
 
 Escape and `Dialog.Close` close a dialog, and a press on the backdrop does not. `disablePointerDismissal={false}` on `Dialog.Root` lets it.
 
-A dialog opened from inside a [`Drawer`](../drawer) goes above it with `className="z-50"` on `Dialog.Backdrop` and `className="z-60"` on `Dialog.Popup`.
+A dialog opened from inside a [`Drawer`](../drawer) goes above it with `className="z-50"` on `Dialog.Backdrop` and `className="z-60"` on `Dialog.Popup`. [`ConfirmDialog`](../confirm-dialog) needs neither.
 
 This package is shared by apps that resolve their locale in different ways, so it words nothing of its own.
 

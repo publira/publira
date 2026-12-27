@@ -1,7 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
@@ -10,6 +9,7 @@ import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import type { FormatDateTimeOptions } from "@publira/utils";
 import { Suspense, useId } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { SettledToast } from "#components/settled-toast";
 import type { AdminPasskey } from "#lib/mfa";
@@ -165,51 +165,42 @@ const PasskeyRemoveButton = ({
       <input name="tenant_id" type="hidden" value={tenantId} />
       <input name="passkey_id" type="hidden" value={passkeyId} />
       <MfaSettingsOutcome.Report />
-      <ActionForm.Fieldset className="grid">
-        <ConfirmDialog.Root>
-          <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
-            <ConfirmDialog.Trigger
-              render={<Button size="sm" type="button" variant="destructive" />}
-            >
-              <ActionForm.Idle>
-                <Message message="admin.settings.mfa.passkey_remove" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.settings.mfa.passkey_removing" />
-              </ActionForm.Pending>
-            </ConfirmDialog.Trigger>
-          </Suspense>
-          <ConfirmDialog.Content>
-            <ConfirmDialog.Header>
-              <ConfirmDialog.Title>
-                <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
-                  <Message message="admin.settings.mfa.passkey_remove_confirm_title" />
-                </Suspense>
-              </ConfirmDialog.Title>
-              <ConfirmDialog.Description>
-                <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
-                  <Message message="admin.settings.mfa.passkey_remove_confirm_description" />
-                </Suspense>
-              </ConfirmDialog.Description>
-            </ConfirmDialog.Header>
-            <div className="mt-4">
-              <MfaConfirmationField factors={factors} form={formId} />
-            </div>
-            <ConfirmDialog.Footer>
-              <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ConfirmDialog.Cancel>
-                  <Message message="admin.common.cancel" />
-                </ConfirmDialog.Cancel>
+      <ConfirmButton.Dialog form={formId}>
+        <Suspense fallback={<SkeletonButton className="w-18" size="sm" />}>
+          <ConfirmButton.Trigger size="sm">
+            <ActionForm.Idle>
+              <Message message="admin.settings.mfa.passkey_remove" />
+            </ActionForm.Idle>
+            <ActionForm.Pending>
+              <Message message="admin.settings.mfa.passkey_removing" />
+            </ActionForm.Pending>
+          </ConfirmButton.Trigger>
+        </Suspense>
+        <ConfirmButton.Content>
+          <ConfirmButton.Header>
+            <ConfirmButton.Title>
+              <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
+                <Message message="admin.settings.mfa.passkey_remove_confirm_title" />
               </Suspense>
-              <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ConfirmDialog.Action form={formId}>
-                  <Message message="admin.settings.mfa.passkey_remove_confirm_action" />
-                </ConfirmDialog.Action>
+            </ConfirmButton.Title>
+            <ConfirmButton.Description>
+              <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
+                <Message message="admin.settings.mfa.passkey_remove_confirm_description" />
               </Suspense>
-            </ConfirmDialog.Footer>
-          </ConfirmDialog.Content>
-        </ConfirmDialog.Root>
-      </ActionForm.Fieldset>
+            </ConfirmButton.Description>
+          </ConfirmButton.Header>
+          <div className="mt-4">
+            <MfaConfirmationField factors={factors} form={formId} />
+          </div>
+          <ConfirmButton.Footer>
+            <Suspense fallback={<SkeletonButton className="w-20" />}>
+              <ConfirmButton.Action>
+                <Message message="admin.settings.mfa.passkey_remove_confirm_action" />
+              </ConfirmButton.Action>
+            </Suspense>
+          </ConfirmButton.Footer>
+        </ConfirmButton.Content>
+      </ConfirmButton.Dialog>
     </MfaConfirmedForm>
   );
 };

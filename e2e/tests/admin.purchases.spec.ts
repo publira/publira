@@ -42,8 +42,6 @@ const signIn = (page: Page, path = PURCHASES_PATH) =>
 
 const rows = (page: Page) => page.getByRole("table").getByRole("row");
 
-// The name is the whole title. A substring would also match the refund
-// confirmation, "Refund this purchase?", while that dialog is still closing.
 const drawer = (page: Page) =>
   page.getByRole("dialog", { exact: true, name: "Purchase" });
 
@@ -334,7 +332,7 @@ test.describe("Purchases", () => {
       .getByRole("button", { exact: true, name: "Refund" })
       .click();
 
-    const confirmation = page.getByRole("dialog", {
+    const confirmation = page.getByRole("alertdialog", {
       name: "Refund this purchase?",
     });
 

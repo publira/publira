@@ -1,18 +1,17 @@
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import { SkeletonButton } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 
 import { closeRoyaltyStatementAction } from "../_lib/actions";
 
 interface CloseStatementButtonProps {
   /**
-   * The confirmation's `ConfirmDialog.Title`, naming the month, and its
-   * `ConfirmDialog.Description`, stating the total payout the close fixes.
+   * The confirmation's `ConfirmButton.Title`, naming the month, and its
+   * `ConfirmButton.Description`, stating the total payout the close fixes.
    */
   children: ReactNode;
   /**
@@ -35,47 +34,33 @@ export const CloseStatementButton = ({
   payout,
   period,
   tenantId,
-}: CloseStatementButtonProps) => {
-  const formId = `close-royalty-statement-${period}`;
-
-  return (
-    <ActionForm.Root
-      action={closeRoyaltyStatementAction}
-      className="grid justify-items-start gap-2"
-      id={formId}
-    >
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="period" type="hidden" value={period} />
-      <input name="payout" type="hidden" value={String(payout)} />
-      <ActionForm.Fieldset>
-        <ConfirmDialog.Root>
-          <Suspense fallback={<SkeletonButton className="w-32" />}>
-            <ConfirmDialog.Trigger render={<Button type="button" />}>
-              <ActionForm.Idle>
-                <Message message="admin.royalties.close.button" />
-              </ActionForm.Idle>
-              <ActionForm.Pending>
-                <Message message="admin.royalties.close.closing" />
-              </ActionForm.Pending>
-            </ConfirmDialog.Trigger>
-          </Suspense>
-          <ConfirmDialog.Content>
-            <ConfirmDialog.Header>{children}</ConfirmDialog.Header>
-            <ConfirmDialog.Footer>
-              <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ConfirmDialog.Cancel>
-                  <Message message="admin.common.cancel" />
-                </ConfirmDialog.Cancel>
-              </Suspense>
-              <Suspense fallback={<SkeletonButton className="w-20" />}>
-                <ConfirmDialog.Action form={formId}>
-                  <Message message="admin.royalties.close.confirm_action" />
-                </ConfirmDialog.Action>
-              </Suspense>
-            </ConfirmDialog.Footer>
-          </ConfirmDialog.Content>
-        </ConfirmDialog.Root>
-      </ActionForm.Fieldset>
-    </ActionForm.Root>
-  );
-};
+}: CloseStatementButtonProps) => (
+  <ConfirmButton.Root
+    action={closeRoyaltyStatementAction}
+    className="justify-items-start gap-2"
+  >
+    <input name="tenant_id" type="hidden" value={tenantId} />
+    <input name="period" type="hidden" value={period} />
+    <input name="payout" type="hidden" value={String(payout)} />
+    <Suspense fallback={<SkeletonButton className="w-32" />}>
+      <ConfirmButton.Trigger variant="default">
+        <ActionForm.Idle>
+          <Message message="admin.royalties.close.button" />
+        </ActionForm.Idle>
+        <ActionForm.Pending>
+          <Message message="admin.royalties.close.closing" />
+        </ActionForm.Pending>
+      </ConfirmButton.Trigger>
+    </Suspense>
+    <ConfirmButton.Content>
+      <ConfirmButton.Header>{children}</ConfirmButton.Header>
+      <ConfirmButton.Footer>
+        <Suspense fallback={<SkeletonButton className="w-20" />}>
+          <ConfirmButton.Action>
+            <Message message="admin.royalties.close.confirm_action" />
+          </ConfirmButton.Action>
+        </Suspense>
+      </ConfirmButton.Footer>
+    </ConfirmButton.Content>
+  </ConfirmButton.Root>
+);

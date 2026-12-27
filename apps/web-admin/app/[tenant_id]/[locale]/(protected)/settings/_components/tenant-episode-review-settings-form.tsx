@@ -1,12 +1,11 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
-import { Button } from "@publira/ui-components/button";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 
@@ -127,95 +126,75 @@ export const TenantEpisodeReviewSettingsForm = ({
 
               <EpisodeReviewSwitch.WhenChanging change="turnOn">
                 <ActionForm.Fieldset disabled={fieldsDisabled}>
-                  <ConfirmDialog.Root>
-                    <ConfirmDialog.Trigger render={<Button type="button" />}>
+                  <ConfirmButton.Dialog form={FORM_ID}>
+                    <ConfirmButton.Trigger variant="default">
                       {submitLabel}
-                    </ConfirmDialog.Trigger>
-                    <ConfirmDialog.Content>
-                      <ConfirmDialog.Header>
-                        <ConfirmDialog.Title>
+                    </ConfirmButton.Trigger>
+                    <ConfirmButton.Content>
+                      <ConfirmButton.Header>
+                        <ConfirmButton.Title>
                           <Suspense
                             fallback={<SkeletonLine className="h-5 w-48" />}
                           >
                             <Message message="admin.settings.episode_review.confirm_on_title" />
                           </Suspense>
-                        </ConfirmDialog.Title>
-                        <ConfirmDialog.Description>
+                        </ConfirmButton.Title>
+                        <ConfirmButton.Description>
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-72" />}
                           >
                             <Message message="admin.settings.episode_review.confirm_on_description" />
                           </Suspense>
-                        </ConfirmDialog.Description>
-                      </ConfirmDialog.Header>
-                      <ConfirmDialog.Footer>
-                        <Suspense
-                          fallback={<SkeletonButton className="w-20" />}
-                        >
-                          <ConfirmDialog.Cancel>
-                            <Message message="admin.common.cancel" />
-                          </ConfirmDialog.Cancel>
-                        </Suspense>
+                        </ConfirmButton.Description>
+                      </ConfirmButton.Header>
+                      <ConfirmButton.Footer>
                         <Suspense
                           fallback={<SkeletonButton className="w-32" />}
                         >
-                          <ConfirmDialog.Action
-                            form={FORM_ID}
-                            variant="default"
-                          >
+                          <ConfirmButton.Action variant="default">
                             <Message message="admin.settings.episode_review.confirm_on_action" />
-                          </ConfirmDialog.Action>
+                          </ConfirmButton.Action>
                         </Suspense>
-                      </ConfirmDialog.Footer>
-                    </ConfirmDialog.Content>
-                  </ConfirmDialog.Root>
+                      </ConfirmButton.Footer>
+                    </ConfirmButton.Content>
+                  </ConfirmButton.Dialog>
                 </ActionForm.Fieldset>
               </EpisodeReviewSwitch.WhenChanging>
 
               <EpisodeReviewSwitch.WhenChanging change="turnOff">
                 <ActionForm.Fieldset disabled={fieldsDisabled}>
-                  <ConfirmDialog.Root>
-                    <ConfirmDialog.Trigger render={<Button type="button" />}>
+                  <ConfirmButton.Dialog form={FORM_ID}>
+                    <ConfirmButton.Trigger variant="default">
                       {submitLabel}
-                    </ConfirmDialog.Trigger>
-                    <ConfirmDialog.Content>
-                      <ConfirmDialog.Header>
-                        <ConfirmDialog.Title>
+                    </ConfirmButton.Trigger>
+                    <ConfirmButton.Content>
+                      <ConfirmButton.Header>
+                        <ConfirmButton.Title>
                           <Suspense
                             fallback={<SkeletonLine className="h-5 w-48" />}
                           >
                             <Message message="admin.settings.episode_review.confirm_off_title" />
                           </Suspense>
-                        </ConfirmDialog.Title>
-                        <ConfirmDialog.Description>
+                        </ConfirmButton.Title>
+                        <ConfirmButton.Description>
                           <Suspense
                             fallback={<SkeletonLine className="h-4 w-72" />}
                           >
                             <Message message="admin.settings.episode_review.confirm_off_description" />
                           </Suspense>
-                        </ConfirmDialog.Description>
-                      </ConfirmDialog.Header>
-                      <ConfirmDialog.Footer>
-                        <Suspense
-                          fallback={<SkeletonButton className="w-20" />}
-                        >
-                          <ConfirmDialog.Cancel>
-                            <Message message="admin.common.cancel" />
-                          </ConfirmDialog.Cancel>
-                        </Suspense>
+                        </ConfirmButton.Description>
+                      </ConfirmButton.Header>
+                      <ConfirmButton.Footer>
                         <Suspense
                           fallback={<SkeletonButton className="w-32" />}
                         >
-                          <ConfirmDialog.Action
-                            form={FORM_ID}
-                            variant="default"
-                          >
+                          <ConfirmButton.Action variant="default">
                             <Message message="admin.settings.episode_review.confirm_off_action" />
-                          </ConfirmDialog.Action>
+                          </ConfirmButton.Action>
                         </Suspense>
-                      </ConfirmDialog.Footer>
-                    </ConfirmDialog.Content>
-                  </ConfirmDialog.Root>
+                      </ConfirmButton.Footer>
+                    </ConfirmButton.Content>
+                  </ConfirmButton.Dialog>
                 </ActionForm.Fieldset>
               </EpisodeReviewSwitch.WhenChanging>
             </div>

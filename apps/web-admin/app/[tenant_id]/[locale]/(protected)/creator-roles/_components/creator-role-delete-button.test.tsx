@@ -5,7 +5,6 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import * as Toast from "@publira/ui-components/toast";
 import {
   act,
   cleanup,
@@ -16,6 +15,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 
 import { CreatorRoleDeleteButton } from "./creator-role-delete-button";
 
@@ -52,17 +53,13 @@ const creatorRole = { id: "ROLE001", name: "Original Author" };
 const renderButton = async () => {
   await act(() => {
     render(
-      <Toast.Provider>
+      <AdminPageTestProvider>
         <CreatorRoleDeleteButton
           id={creatorRole.id}
           name={creatorRole.name}
           tenantId="TENANT001"
         />
-        <Toast.Viewport />
-        <Toast.Stack aria-label="Action results">
-          <Toast.Close aria-label="Close" />
-        </Toast.Stack>
-      </Toast.Provider>
+      </AdminPageTestProvider>
     );
   });
   await screen.findByRole("button", { name: "Delete" });

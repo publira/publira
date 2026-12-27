@@ -2,7 +2,6 @@ import type { Locale } from "@publira/i18n";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { Button } from "@publira/ui-components/button";
 import * as Card from "@publira/ui-components/card";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as Dialog from "@publira/ui-components/dialog";
 import * as Field from "@publira/ui-components/field";
 import { Input } from "@publira/ui-components/input";
@@ -11,6 +10,7 @@ import { formatDateTime } from "@publira/utils";
 import Image from "next/image";
 import { Suspense } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import type { BrandMarkKind, TenantBrandMark } from "#lib/brand-marks";
 import { getMessages } from "#lib/get-messages";
@@ -335,53 +335,40 @@ export const TenantBrandMarkCard = async ({
             </Dialog.Root>
 
             {mark ? (
-              <ConfirmDialog.Root>
+              <ConfirmButton.Dialog form={formId}>
                 <Suspense
                   fallback={<SkeletonButton className="w-18" size="sm" />}
                 >
-                  <ConfirmDialog.Trigger
-                    render={
-                      <Button size="sm" type="button" variant="outline" />
-                    }
-                  >
+                  <ConfirmButton.Trigger size="sm">
                     <Message message="admin.settings.delete" />
-                  </ConfirmDialog.Trigger>
+                  </ConfirmButton.Trigger>
                 </Suspense>
-                <ConfirmDialog.Content>
-                  <ConfirmDialog.Header>
-                    <ConfirmDialog.Title>
+                <ConfirmButton.Content>
+                  <ConfirmButton.Header>
+                    <ConfirmButton.Title>
                       <Suspense
                         fallback={<SkeletonLine className="h-5 w-48" />}
                       >
                         <Message message="admin.settings.brand_marks.delete_title" />
                       </Suspense>
-                    </ConfirmDialog.Title>
-                    <ConfirmDialog.Description>
+                    </ConfirmButton.Title>
+                    <ConfirmButton.Description>
                       <Suspense
                         fallback={<SkeletonLine className="h-4 w-72" />}
                       >
                         <Message message="admin.settings.brand_marks.delete_description" />
                       </Suspense>
-                    </ConfirmDialog.Description>
-                  </ConfirmDialog.Header>
-                  <ConfirmDialog.Footer>
+                    </ConfirmButton.Description>
+                  </ConfirmButton.Header>
+                  <ConfirmButton.Footer>
                     <Suspense fallback={<SkeletonButton className="w-20" />}>
-                      <ConfirmDialog.Cancel>
-                        <Message message="admin.common.cancel" />
-                      </ConfirmDialog.Cancel>
-                    </Suspense>
-                    <Suspense fallback={<SkeletonButton className="w-20" />}>
-                      <ConfirmDialog.Action
-                        form={formId}
-                        name="intent"
-                        value="delete"
-                      >
+                      <ConfirmButton.Action name="intent" value="delete">
                         <Message message="admin.settings.delete_action" />
-                      </ConfirmDialog.Action>
+                      </ConfirmButton.Action>
                     </Suspense>
-                  </ConfirmDialog.Footer>
-                </ConfirmDialog.Content>
-              </ConfirmDialog.Root>
+                  </ConfirmButton.Footer>
+                </ConfirmButton.Content>
+              </ConfirmButton.Dialog>
             ) : null}
           </ActionForm.Fieldset>
         </ActionForm.Root>

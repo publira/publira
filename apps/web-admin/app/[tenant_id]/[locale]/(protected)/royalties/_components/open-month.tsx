@@ -1,7 +1,6 @@
 import type { Locale } from "@publira/i18n";
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { LinkButton } from "@publira/ui-components/button";
-import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import {
@@ -12,6 +11,7 @@ import {
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { Message } from "#components/message";
 import { formatTenantAmount } from "#lib/price";
 import type { RoyaltyTotals } from "#lib/royalties";
@@ -105,15 +105,15 @@ const CloseStatus = ({
             period={period}
             tenantId={tenantId}
           >
-            <ConfirmDialog.Title>
+            <ConfirmButton.Title>
               <Suspense fallback={<SkeletonLine className="h-5 w-40" />}>
                 <Message
                   message="admin.royalties.close.confirm_title"
                   values={{ period: periodLabel }}
                 />
               </Suspense>
-            </ConfirmDialog.Title>
-            <ConfirmDialog.Description>
+            </ConfirmButton.Title>
+            <ConfirmButton.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
                 <Message
                   message="admin.royalties.close.confirm_description"
@@ -125,7 +125,7 @@ const CloseStatus = ({
                   }}
                 />
               </Suspense>
-            </ConfirmDialog.Description>
+            </ConfirmButton.Description>
           </CloseStatementButton>
         </div>
       );

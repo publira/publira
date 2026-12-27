@@ -15,6 +15,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 import type { TenantBrandingImageKind } from "#lib/tenant-branding-image";
 
 import { TenantBrandingImageForm } from "./tenant-branding-image-form";
@@ -116,7 +117,8 @@ describe.each(cards)(
   ({ current, file: fileLabel, kind, size, submit, unset }) => {
     const renderForm = async (image: typeof storedImage | null) =>
       render(
-        await TenantBrandingImageForm({ image, kind, tenantId: "TENANT001" })
+        await TenantBrandingImageForm({ image, kind, tenantId: "TENANT001" }),
+        { wrapper: AdminPageTestProvider }
       );
 
     it("previews the saved image and offers to remove it", async () => {

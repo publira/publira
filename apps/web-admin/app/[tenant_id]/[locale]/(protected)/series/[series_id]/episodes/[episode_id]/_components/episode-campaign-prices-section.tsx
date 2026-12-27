@@ -8,6 +8,7 @@ import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { DEFAULT_TIME_ZONE, formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
+import * as ConfirmButton from "#components/confirm-button";
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
 import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
@@ -25,7 +26,6 @@ import type {
   EpisodeTarget,
 } from "../episode-edit-types";
 import { EpisodeTargetFields } from "./episode-target-fields";
-import * as ScheduledPeriodDeleteDialog from "./scheduled-period-delete-dialog";
 
 interface EpisodeCampaignPricesSectionProps {
   campaignPrices: readonly EpisodeCampaignPriceItem[];
@@ -159,46 +159,47 @@ export const EpisodeCampaignPricesSection = ({
                 status={scheduledPeriodStatus(campaign, now)}
               />
             </div>
-            <ScheduledPeriodDeleteDialog.Root
-              action={deleteAction}
-              fieldName="campaign_price_id"
-              periodId={campaign.id}
-              tenantId={target.tenantId}
-            >
+            <ConfirmButton.Root action={deleteAction}>
+              <input name="tenant_id" type="hidden" value={target.tenantId} />
+              <input
+                name="campaign_price_id"
+                type="hidden"
+                value={campaign.id}
+              />
               <Suspense
                 fallback={<SkeletonButton className="w-18" size="sm" />}
               >
-                <ScheduledPeriodDeleteDialog.Trigger>
+                <ConfirmButton.Trigger size="sm">
                   <ActionForm.Idle>
                     <Message message="admin.series.episodes.campaign_prices.delete" />
                   </ActionForm.Idle>
                   <ActionForm.Pending>
                     <Message message="admin.series.episodes.campaign_prices.deleting" />
                   </ActionForm.Pending>
-                </ScheduledPeriodDeleteDialog.Trigger>
+                </ConfirmButton.Trigger>
               </Suspense>
-              <ScheduledPeriodDeleteDialog.Content>
-                <ScheduledPeriodDeleteDialog.Header>
-                  <ScheduledPeriodDeleteDialog.Title>
+              <ConfirmButton.Content>
+                <ConfirmButton.Header>
+                  <ConfirmButton.Title>
                     <Suspense fallback={<SkeletonLine className="h-5 w-48" />}>
                       <Message message="admin.series.episodes.campaign_prices.delete_confirm_title" />
                     </Suspense>
-                  </ScheduledPeriodDeleteDialog.Title>
-                  <ScheduledPeriodDeleteDialog.Description>
+                  </ConfirmButton.Title>
+                  <ConfirmButton.Description>
                     <Suspense fallback={<SkeletonLine className="h-4 w-72" />}>
                       <Message message="admin.series.episodes.campaign_prices.delete_confirm_description" />
                     </Suspense>
-                  </ScheduledPeriodDeleteDialog.Description>
-                </ScheduledPeriodDeleteDialog.Header>
-                <ScheduledPeriodDeleteDialog.Footer>
+                  </ConfirmButton.Description>
+                </ConfirmButton.Header>
+                <ConfirmButton.Footer>
                   <Suspense fallback={<SkeletonButton className="w-20" />}>
-                    <ScheduledPeriodDeleteDialog.Action>
+                    <ConfirmButton.Action>
                       <Message message="admin.series.episodes.campaign_prices.delete_confirm_action" />
-                    </ScheduledPeriodDeleteDialog.Action>
+                    </ConfirmButton.Action>
                   </Suspense>
-                </ScheduledPeriodDeleteDialog.Footer>
-              </ScheduledPeriodDeleteDialog.Content>
-            </ScheduledPeriodDeleteDialog.Root>
+                </ConfirmButton.Footer>
+              </ConfirmButton.Content>
+            </ConfirmButton.Root>
           </li>
         ))}
       </ul>

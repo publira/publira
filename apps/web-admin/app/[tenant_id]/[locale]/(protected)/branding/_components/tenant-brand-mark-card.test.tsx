@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 import type { TenantBrandMark } from "#lib/brand-marks";
 
 import { BRAND_MARK_GUIDELINE_URLS } from "../_lib/brand-mark-guidelines";
@@ -92,7 +93,8 @@ const renderCard = async (mark: TenantBrandMark | null) =>
       locale: "en",
       tenantId: "TENANT001",
       timeZone: "UTC",
-    })
+    }),
+    { wrapper: AdminPageTestProvider }
   );
 
 const openUploadDialog = async (name: string) => {

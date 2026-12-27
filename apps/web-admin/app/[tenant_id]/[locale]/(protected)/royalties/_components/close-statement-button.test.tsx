@@ -17,6 +17,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+
 import { CloseStatementButton } from "./close-statement-button";
 
 const close =
@@ -58,7 +60,8 @@ const renderButton = async () => {
         <ConfirmDialog.Description>
           The payout to authors, ¥2,500 in total, will be fixed in a statement.
         </ConfirmDialog.Description>
-      </CloseStatementButton>
+      </CloseStatementButton>,
+      { wrapper: AdminPageTestProvider }
     );
   });
   await screen.findByRole("button", { name: "Close month" });
