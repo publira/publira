@@ -1,9 +1,6 @@
 import * as ConsoleSection from "@publira/layouts/admin/console-section";
-import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
-import { Input } from "@publira/ui-components/input";
-import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
-import { Switch } from "@publira/ui-components/switch";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -11,20 +8,18 @@ import { MAX_INT32 } from "#lib/int32";
 import { MAX_FREE_AFTER_DAYS } from "#lib/series-free-after-shared";
 import type { SeriesFreeAfterSettings } from "#lib/series-free-after-shared";
 
-interface SeriesFreeAfterFormProps {
-  action: (
-    prevState: ActionForm.State,
-    formData: FormData
-  ) => Promise<ActionForm.State>;
+import * as SeriesFreeRule from "./series-free-rule";
+
+interface SeriesFreeAfterFormProps extends Omit<
+  SeriesFreeRule.FormProps,
+  "children"
+> {
   /**
    * The rule as stored, or the API's defaults for a series nobody configured.
-   * Seeded once per mount: the page keys this form by it, so a saved change
+   * Seeded once per mount: the section keys this form by it, so a saved change
    * remounts it.
    */
   initialSettings: SeriesFreeAfterSettings;
-  seriesId: string;
-  seriesPublicId: string;
-  tenantId: string;
 }
 
 /**
@@ -34,11 +29,8 @@ interface SeriesFreeAfterFormProps {
  * on.
  */
 export const SeriesFreeAfterForm = ({
-  action,
   initialSettings,
-  seriesId,
-  seriesPublicId,
-  tenantId,
+  ...formProps
 }: SeriesFreeAfterFormProps) => (
   <ConsoleSection.Root>
     <ConsoleSection.Header>
@@ -55,18 +47,9 @@ export const SeriesFreeAfterForm = ({
         </ConsoleSection.Description>
       </ConsoleSection.Heading>
     </ConsoleSection.Header>
-    <ActionForm.Root action={action} className="grid gap-4">
-      <input name="tenant_id" type="hidden" value={tenantId} />
-      <input name="series_id" type="hidden" value={seriesId} />
-      <input name="series_public_id" type="hidden" value={seriesPublicId} />
-
-      <ActionForm.Fieldset className="grid gap-4">
-        <Field.Root className="grid-cols-[auto_1fr] items-start gap-x-3">
-          <Switch
-            className="row-span-2 mt-0.5"
-            defaultChecked={initialSettings.enabled}
-            name="enabled"
-          />
+    <SeriesFreeRule.Form {...formProps}>
+      <SeriesFreeRule.Fields>
+        <SeriesFreeRule.EnabledField defaultChecked={initialSettings.enabled}>
           <Field.Label>
             <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
               <Message message="admin.series.free_after.enabled" />
@@ -77,7 +60,7 @@ export const SeriesFreeAfterForm = ({
               <Message message="admin.series.free_after.enabled_description" />
             </Suspense>
           </Field.Description>
-        </Field.Root>
+        </SeriesFreeRule.EnabledField>
 
         <Field.Root>
           <Field.Label required>
@@ -85,18 +68,13 @@ export const SeriesFreeAfterForm = ({
               <Message message="admin.series.free_after.days_after_publication" />
             </Suspense>
           </Field.Label>
-          <Field.Content>
-            <Input
-              className="sm:max-w-40"
-              defaultValue={initialSettings.daysAfterPublication}
-              max={MAX_FREE_AFTER_DAYS}
-              min={1}
-              name="days_after_publication"
-              required
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="daysAfterPublication" />
+          <SeriesFreeRule.NumberControl
+            defaultValue={initialSettings.daysAfterPublication}
+            fieldErrorName="daysAfterPublication"
+            max={MAX_FREE_AFTER_DAYS}
+            min={1}
+            name="days_after_publication"
+          >
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                 <Message
@@ -105,7 +83,7 @@ export const SeriesFreeAfterForm = ({
                 />
               </Suspense>
             </Field.Description>
-          </Field.Content>
+          </SeriesFreeRule.NumberControl>
         </Field.Root>
 
         <Field.Root>
@@ -114,26 +92,21 @@ export const SeriesFreeAfterForm = ({
               <Message message="admin.series.free_after.excluded_latest_count" />
             </Suspense>
           </Field.Label>
-          <Field.Content>
-            <Input
-              className="sm:max-w-40"
-              defaultValue={initialSettings.excludedLatestCount}
-              max={MAX_INT32}
-              min={0}
-              name="excluded_latest_count"
-              required
-              step={1}
-              type="number"
-            />
-            <ActionForm.FieldError name="excludedLatestCount" />
+          <SeriesFreeRule.NumberControl
+            defaultValue={initialSettings.excludedLatestCount}
+            fieldErrorName="excludedLatestCount"
+            max={MAX_INT32}
+            min={0}
+            name="excluded_latest_count"
+          >
             <Field.Description>
               <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
                 <Message message="admin.series.free_after.excluded_latest_count_description" />
               </Suspense>
             </Field.Description>
-          </Field.Content>
+          </SeriesFreeRule.NumberControl>
         </Field.Root>
-      </ActionForm.Fieldset>
+      </SeriesFreeRule.Fields>
 
       <p className="text-xs text-muted-foreground">
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
@@ -141,18 +114,9 @@ export const SeriesFreeAfterForm = ({
         </Suspense>
       </p>
 
-      <div className="mt-2 flex justify-end gap-2">
-        <Suspense fallback={<SkeletonButton className="w-40" />}>
-          <ActionForm.Submit>
-            <ActionForm.Idle>
-              <Message message="admin.series.free_after.submit" />
-            </ActionForm.Idle>
-            <ActionForm.Pending>
-              <Message message="admin.series.form.submitting" />
-            </ActionForm.Pending>
-          </ActionForm.Submit>
-        </Suspense>
-      </div>
-    </ActionForm.Root>
+      <SeriesFreeRule.Submit>
+        <Message message="admin.series.free_after.submit" />
+      </SeriesFreeRule.Submit>
+    </SeriesFreeRule.Form>
   </ConsoleSection.Root>
 );

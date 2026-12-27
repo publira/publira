@@ -41,6 +41,7 @@ import { getTenantId } from "#lib/tenant-id";
 import { getTenantPurchaseSettings } from "#lib/tenant-purchase-settings";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
+import { SeriesLoadError } from "../../../_components/series-load-error";
 import { EpisodeForm } from "../_components/episode-form";
 import { SeriesTitle } from "../_components/series-title";
 import { createEpisodeAction } from "../_lib/actions";
@@ -141,18 +142,7 @@ const NewEpisodeFormData = async ({
       notFound();
     }
 
-    return (
-      <SectionError.Root>
-        <SectionError.Heading>
-          <SectionError.Title>
-            <Message message="admin.series.detail_error" />
-          </SectionError.Title>
-          <SectionError.Description>
-            {seriesResult.message}
-          </SectionError.Description>
-        </SectionError.Heading>
-      </SectionError.Root>
-    );
+    return <SeriesLoadError message={seriesResult.message} />;
   }
 
   // A price entered in no currency is a number nobody can read, so the form

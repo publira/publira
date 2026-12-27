@@ -6,6 +6,7 @@ import type * as ActionForm from "@publira/ui-components/action-form";
 import { encodePath, toInstantIsoString } from "@publira/utils";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
+import type { FormDataFieldSpec } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -726,6 +727,74 @@ export const uploadSeriesEyeCatchAspectImageAction = async (
   });
 };
 
+/** The fields the forms of both free-reading rules post. */
+const seriesFreeRuleFormFields = {
+  enabled: { kind: "value", name: "enabled" },
+  excludedLatestCount: { kind: "value", name: "excluded_latest_count" },
+  seriesId: { kind: "value", name: "series_id" },
+  seriesPublicId: { kind: "value", name: "series_public_id" },
+} as const;
+
+interface SeriesFreeRuleInput {
+  seriesId: string;
+  seriesPublicId: string;
+}
+
+interface SeriesFreeRule<Input extends SeriesFreeRuleInput> {
+  /**
+   * What the save leaves stale: the rule itself, and whatever the API changes
+   * along with it.
+   */
+  cacheTags: (tenantId: string, seriesId: string) => readonly string[];
+  formFields: Record<keyof Input, FormDataFieldSpec>;
+  save: (
+    input: Omit<Input, "seriesPublicId"> & { tenantId: string },
+    locale: Locale
+  ) => Promise<{ ok: true } | { message: string; ok: false }>;
+  schema: (locale: Locale) => Promise<z.ZodType<Input>>;
+  /** The search parameter the series screen shows its saved notice for. */
+  updatedParam: string;
+}
+
+/** Saves one of the series' free-reading rules from the form that posted it. */
+const saveSeriesFreeRule = async <Input extends SeriesFreeRuleInput>(
+  formData: FormData,
+  { cacheTags, formFields, save, schema, updatedParam }: SeriesFreeRule<Input>
+): Promise<ActionForm.State> => {
+  const { locale, tenantId } = await getActionContext(formData);
+
+  const [t, inputSchema] = await Promise.all([
+    getMessagesFor(locale),
+    schema(locale),
+  ]);
+
+  const parsed = inputSchema.safeParse(toFormDataInput(formData, formFields));
+
+  if (!parsed.success) {
+    return {
+      fieldErrors: toFieldErrors(parsed.error),
+      message: t("errors.validation"),
+      ok: false,
+    };
+  }
+
+  const { seriesPublicId, ...input } = parsed.data;
+
+  const result = await withAdminSessionReauth(() =>
+    save({ ...input, tenantId }, locale)
+  );
+
+  if (!result.ok) {
+    return { message: result.message, ok: false };
+  }
+
+  for (const tag of cacheTags(tenantId, parsed.data.seriesId)) {
+    updateTag(tag);
+  }
+
+  redirect(`${encodePath("series", seriesPublicId)}?${updatedParam}=1`);
+};
+
 const waitFreeSettingsSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
   const hoursOptions = { max: MAX_WAIT_FREE_HOURS, min: 1 };
@@ -751,12 +820,9 @@ const waitFreeSettingsSchema = async (locale: Locale) => {
 };
 
 const waitFreeSettingsFormFields = {
+  ...seriesFreeRuleFormFields,
   accessHours: { kind: "value", name: "access_hours" },
-  enabled: { kind: "value", name: "enabled" },
-  excludedLatestCount: { kind: "value", name: "excluded_latest_count" },
   rechargeHours: { kind: "value", name: "recharge_hours" },
-  seriesId: { kind: "value", name: "series_id" },
-  seriesPublicId: { kind: "value", name: "series_public_id" },
 } as const;
 
 export const updateSeriesWaitFreeSettingsAction = async (
@@ -764,38 +830,16 @@ export const updateSeriesWaitFreeSettingsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    waitFreeSettingsSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, waitFreeSettingsFormFields)
-  );
-
-  if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
-  }
-
-  const { seriesId, seriesPublicId, ...settings } = parsed.data;
-
-  const result = await withAdminSessionReauth(() =>
-    updateSeriesWaitFreeSettings({ ...settings, seriesId, tenantId }, locale)
-  );
-
-  if (!result.ok) {
-    return { message: result.message, ok: false };
-  }
-
-  updateTag(seriesWaitFreeSettingsCacheTag(tenantId, seriesId));
-
-  redirect(`${encodePath("series", seriesPublicId)}?wait_free_updated=1`);
+  return saveSeriesFreeRule(formData, {
+    cacheTags: (tenantId, seriesId) => [
+      seriesWaitFreeSettingsCacheTag(tenantId, seriesId),
+    ],
+    formFields: waitFreeSettingsFormFields,
+    save: updateSeriesWaitFreeSettings,
+    schema: waitFreeSettingsSchema,
+    updatedParam: "wait_free_updated",
+  });
 };
 
 const freeAfterSettingsSchema = async (locale: Locale) => {
@@ -819,11 +863,8 @@ const freeAfterSettingsSchema = async (locale: Locale) => {
 };
 
 const freeAfterSettingsFormFields = {
+  ...seriesFreeRuleFormFields,
   daysAfterPublication: { kind: "value", name: "days_after_publication" },
-  enabled: { kind: "value", name: "enabled" },
-  excludedLatestCount: { kind: "value", name: "excluded_latest_count" },
-  seriesId: { kind: "value", name: "series_id" },
-  seriesPublicId: { kind: "value", name: "series_public_id" },
 } as const;
 
 export const updateSeriesFreeAfterSettingsAction = async (
@@ -831,39 +872,17 @@ export const updateSeriesFreeAfterSettingsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    freeAfterSettingsSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, freeAfterSettingsFormFields)
-  );
-
-  if (!parsed.success) {
-    return {
-      fieldErrors: toFieldErrors(parsed.error),
-      message: t("errors.validation"),
-      ok: false,
-    };
-  }
-
-  const { seriesId, seriesPublicId, ...settings } = parsed.data;
-
-  const result = await withAdminSessionReauth(() =>
-    updateSeriesFreeAfterSettings({ ...settings, seriesId, tenantId }, locale)
-  );
-
-  if (!result.ok) {
-    return { message: result.message, ok: false };
-  }
-
-  updateTag(seriesFreeAfterSettingsCacheTag(tenantId, seriesId));
-  // The save removes at once the periods the rule no longer covers, which the
-  // episode screens list.
-  updateTag(episodeFreeWindowsCacheTag(tenantId));
-
-  redirect(`${encodePath("series", seriesPublicId)}?free_after_updated=1`);
+  return saveSeriesFreeRule(formData, {
+    cacheTags: (tenantId, seriesId) => [
+      seriesFreeAfterSettingsCacheTag(tenantId, seriesId),
+      // The save removes at once the periods the rule no longer covers, which
+      // the episode screens list.
+      episodeFreeWindowsCacheTag(tenantId),
+    ],
+    formFields: freeAfterSettingsFormFields,
+    save: updateSeriesFreeAfterSettings,
+    schema: freeAfterSettingsSchema,
+    updatedParam: "free_after_updated",
+  });
 };

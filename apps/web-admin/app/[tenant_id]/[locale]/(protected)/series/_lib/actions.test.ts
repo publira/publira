@@ -1364,9 +1364,9 @@ describe("updateSeriesWaitFreeSettingsAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:series-wait-free:${SERIES_ID}`
-    );
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [`tenant:${TENANT_ID}:series-wait-free:${SERIES_ID}`],
+    ]);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1?wait_free_updated=1"
     );
@@ -1517,13 +1517,11 @@ describe("updateSeriesFreeAfterSettingsAction", () => {
       },
       "en"
     );
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:series-free-after:${SERIES_ID}`
-    );
     // The save removes the periods the rule no longer covers.
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:episode-free-windows`
-    );
+    expect(mockUpdateTag.mock.calls).toEqual([
+      [`tenant:${TENANT_ID}:series-free-after:${SERIES_ID}`],
+      [`tenant:${TENANT_ID}:episode-free-windows`],
+    ]);
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1?free_after_updated=1"
     );
