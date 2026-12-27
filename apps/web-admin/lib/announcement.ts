@@ -6,12 +6,12 @@ import type { AnnouncementAudience } from "@publira/api-client/admin/announcemen
 import type { AdminAnnouncement } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  isMissingResourceRpcError,
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
-import { forEachPageWithToken } from "@publira/api-client/pagination";
 import { getLocales, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
@@ -413,35 +413,27 @@ const getAnnouncementForSession = async (
   }
 
   try {
-    let found: AnnouncementItem | null = null;
-
-    await forEachPageWithToken(
-      async (token, limit) => {
-        const response = await apiClient.announcement.listAnnouncements(
-          { limit, token, tenant: { tenantId } },
-          withSessionHeaders(sessionId)
-        );
-
-        return {
-          items: response.announcements ?? [],
-          nextToken: response.nextToken ?? "",
-        };
-      },
-      (items) => {
-        const item = items.find(({ id }) => id === announcementId);
-
-        if (!item) {
-          return true;
-        }
-
-        found = mapAnnouncement(item);
-
-        return false;
-      }
+    const { announcement } = await apiClient.announcement.getAnnouncement(
+      { announcementId, tenant: { tenantId } },
+      withSessionHeaders(sessionId)
     );
 
-    return { announcement: found, ok: true };
+    if (!announcement) {
+      dropFailedCacheEntry();
+
+      return {
+        message: t("admin.announcements.list_failed"),
+        ok: false,
+        requiresSignIn: false,
+      };
+    }
+
+    return { announcement: mapAnnouncement(announcement), ok: true };
   } catch (error) {
+    if (isMissingResourceRpcError(error)) {
+      return { announcement: null, ok: true };
+    }
+
     dropFailedCacheEntry();
 
     return {
@@ -459,13 +451,7 @@ const getAnnouncementForSession = async (
 
 /**
  * One announcement of the tenant, for the screen it is edited on; `null` when
- * the tenant has none by that id.
- *
- * The API reads announcements only as a list, so this walks the list from its
- * newest page and stops at the page that holds it. A scheduled announcement,
- * the one kind that is edited, was written recently and sits on the first
- * pages. An announcement past the walk's budget reads as missing rather than
- * as a failure.
+ * the tenant has none by that id, or the caller may not see it.
  */
 export const getAnnouncement = async (
   input: { tenantId: string; announcementId: string },
