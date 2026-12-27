@@ -247,31 +247,6 @@ describe("episode actions", () => {
     });
   });
 
-  it("refuses a save whose URL names a different episode than its ID", async () => {
-    mockGetEpisode.mockResolvedValueOnce({
-      episode: {
-        id: "018f0e6a-4000-7000-8000-000000000002",
-        publicId: "SeedEPSDAAA1",
-      },
-      ok: true,
-    });
-
-    const { updateEpisodeLayoutAction } = await import("./actions");
-
-    const result = await updateEpisodeLayoutAction(
-      { message: "", ok: false },
-      layoutFormData({ reading_direction: "", spread_start_source: "series" })
-    );
-
-    expect(result).toEqual({
-      message: "Episode ID is missing.",
-      ok: false,
-    });
-    expect(mockUpdateEpisodeLayout).not.toHaveBeenCalled();
-    expect(mockRedirect).not.toHaveBeenCalled();
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
-  });
-
   it("updating the layout sends the page the episode states as an index", async () => {
     mockUpdateEpisodeLayout.mockResolvedValueOnce({ ok: true });
 
@@ -2358,27 +2333,6 @@ describe("deleteEpisodeAction", () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it("refuses an episode the URL does not name", async () => {
-    mockGetEpisode.mockResolvedValueOnce({
-      episode: {
-        id: "018f0e6a-4000-7000-8000-000000000002",
-        publicId: "SeedEPSDAAA1",
-        title: "Chapter 1",
-      },
-      ok: true,
-    });
-
-    const { deleteEpisodeAction } = await import("./actions");
-
-    const result = await deleteEpisodeAction(
-      null,
-      deleteEpisodeFormData("Chapter 1")
-    );
-
-    expect(result).toEqual({ message: "Episode ID is missing.", ok: false });
-    expect(mockDeleteEpisode).not.toHaveBeenCalled();
-  });
-
   it("keeps a refusal and the list it points to in the dialog", async () => {
     mockDeleteEpisode.mockResolvedValueOnce({
       message: "This episode cannot be deleted.",
@@ -2572,6 +2526,81 @@ describe("a write the request may not make", () => {
   });
 });
 
+/**
+ * The Actions that write to the episode ID the form carries only once the
+ * episode its URL names has been read and has that ID.
+ */
+const episodeTargetWrites = [
+  "updateEpisodeScheduleAction",
+  "submitEpisodeForReviewAction",
+  "decideEpisodeReviewAction",
+  "updateEpisodeTitleAction",
+  "deleteEpisodeTranslationAction",
+  "deleteEpisodeAction",
+  "updateEpisodePricingAction",
+  "updateEpisodeAvailabilityAction",
+  "updateEpisodePurchaseAvailabilityAction",
+  "updateEpisodeLayoutAction",
+  "replaceEpisodeCreditsAction",
+  "createEpisodeFreeWindowAction",
+  "createEpisodeCampaignPriceAction",
+] as const;
+
+describe("a write whose URL does not name the episode its ID addresses", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockReadTenantTimeZone.mockResolvedValue("UTC");
+    mockGetAccessToken.mockResolvedValue("session-token");
+  });
+
+  const reads = [
+    {
+      answer: {
+        episode: {
+          id: "018f0e6a-4000-7000-8000-000000000002",
+          publicId: "SeedEPSDAAA1",
+          title: "Episode title",
+        },
+        ok: true,
+      },
+      message: "Episode ID is missing.",
+      read: "the URL names another episode",
+    },
+    {
+      answer: { notFound: true, ok: false },
+      message: "Episode ID is missing.",
+      read: "the URL names no episode",
+    },
+    {
+      answer: { message: "The episode could not be read.", ok: false },
+      message: "The episode could not be read.",
+      read: "the episode cannot be read",
+    },
+  ];
+
+  describe.each(reads)("when $read", ({ answer, message }) => {
+    it.each(episodeTargetWrites)("%s is refused", async (name) => {
+      mockGetEpisode.mockResolvedValue(answer);
+      const actions = await import("./actions");
+
+      const result = await actions[name](null, everyFieldFormData());
+
+      expect(result).toEqual({ message, ok: false });
+      expect(mockGetEpisode).toHaveBeenCalledExactlyOnceWith(
+        {
+          publicId: "SeedEPSDAAA1",
+          seriesPublicId: "SeedSERSAAA1",
+          tenantId: TENANT_ID,
+        },
+        "en"
+      );
+      expectNothingSent();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    });
+  });
+});
+
 describe("an operator the tenant turns away", () => {
   const loginRedirect = new Error("NEXT_REDIRECT");
 
@@ -2585,49 +2614,38 @@ describe("an operator the tenant turns away", () => {
 
   // The tenant is the one the form posted, and the episode it names is read
   // with the service credential, which answers for any tenant.
-  it.each([
-    "updateEpisodeScheduleAction",
-    "submitEpisodeForReviewAction",
-    "decideEpisodeReviewAction",
-    "updateEpisodeTitleAction",
-    "deleteEpisodeTranslationAction",
-    "deleteEpisodeAction",
-    "updateEpisodePricingAction",
-    "updateEpisodeAvailabilityAction",
-    "updateEpisodePurchaseAvailabilityAction",
-    "updateEpisodeLayoutAction",
-    "replaceEpisodeCreditsAction",
-    "createEpisodeFreeWindowAction",
-    "createEpisodeCampaignPriceAction",
-  ] as const)("%s reads and writes nothing for the tenant", async (name) => {
-    const actions = await import("./actions");
+  it.each(episodeTargetWrites)(
+    "%s reads and writes nothing for the tenant",
+    async (name) => {
+      const actions = await import("./actions");
 
-    await expect(actions[name](null, everyFieldFormData())).rejects.toBe(
-      loginRedirect
-    );
+      await expect(actions[name](null, everyFieldFormData())).rejects.toBe(
+        loginRedirect
+      );
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
+      expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
 
-    for (const call of [
-      mockGetEpisode,
-      mockUpdateEpisodePublishSchedule,
-      mockSubmitEpisodeForReview,
-      mockApproveEpisode,
-      mockReturnEpisode,
-      mockUpdateEpisodeTitle,
-      mockDeleteEpisodeTranslation,
-      mockDeleteEpisode,
-      mockUpdateEpisodePricing,
-      mockUpdateEpisodeAvailability,
-      mockUpdateEpisodePurchaseAvailability,
-      mockUpdateEpisodeLayout,
-      mockReplaceEpisodeCredits,
-      mockCreateEpisodeFreeWindow,
-      mockCreateEpisodeCampaignPrice,
-      mockUpdateTag,
-      mockRedirect,
-    ]) {
-      expect(call).not.toHaveBeenCalled();
+      for (const call of [
+        mockGetEpisode,
+        mockUpdateEpisodePublishSchedule,
+        mockSubmitEpisodeForReview,
+        mockApproveEpisode,
+        mockReturnEpisode,
+        mockUpdateEpisodeTitle,
+        mockDeleteEpisodeTranslation,
+        mockDeleteEpisode,
+        mockUpdateEpisodePricing,
+        mockUpdateEpisodeAvailability,
+        mockUpdateEpisodePurchaseAvailability,
+        mockUpdateEpisodeLayout,
+        mockReplaceEpisodeCredits,
+        mockCreateEpisodeFreeWindow,
+        mockCreateEpisodeCampaignPrice,
+        mockUpdateTag,
+        mockRedirect,
+      ]) {
+        expect(call).not.toHaveBeenCalled();
+      }
     }
-  });
+  );
 });
