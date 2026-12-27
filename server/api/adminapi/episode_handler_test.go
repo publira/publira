@@ -711,7 +711,6 @@ func TestUploadEpisodeImagesSuccess(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), tenantID, image2ID, "w1", "s3", sqlmock.AnyArg(), "image/jpeg", storedPageSize(t, oneByOneJPEG), int32(1), int32(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "episode_image_id", "label", "storage_provider", "object_key", "content_type", "file_size_bytes", "width", "height", "created_at", "tenant_id"}).
 			AddRow(uuid.Must(uuid.NewV7()), image2ID, "w1", "s3", "obj-2", "image/jpeg", storedPageSize(t, oneByOneJPEG), int32(1), int32(1), now, tenantID))
-	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))
@@ -1131,7 +1130,6 @@ func TestUploadEpisodeImagesArchiveSuccess(t *testing.T) {
 		WithArgs(sqlmock.AnyArg(), tenantID, image2ID, "w1", "s3", sqlmock.AnyArg(), "image/jpeg", storedPageSize(t, oneByOneJPEG), int32(1), int32(1)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "episode_image_id", "label", "storage_provider", "object_key", "content_type", "file_size_bytes", "width", "height", "created_at", "tenant_id"}).
 			AddRow(uuid.Must(uuid.NewV7()), image2ID, "w1", "s3", "obj-2", "image/jpeg", storedPageSize(t, oneByOneJPEG), int32(1), int32(1), now, tenantID))
-	expectAdminAuditLogInsert(mock)
 	mock.ExpectCommit()
 
 	client := publiraadminv1connect.NewAdminSeriesServiceClient(connect.NewClient(connecthttp.NewTransport(testServer.Client(), testServer.URL)))

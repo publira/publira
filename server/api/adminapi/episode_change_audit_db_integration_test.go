@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/internal/creatorroles"
@@ -220,6 +221,52 @@ func TestDBEpisodeWritesWriteTheirEntryWithTheChange(t *testing.T) {
 	f.env.wantChangeAuditEntry(t, f.admin, "episode_credits_replaced", f.episodes["ReplaceEpisodeCredits"].PublicID)
 	f.env.wantChangeAuditEntry(t, f.admin, "episode_credits_bulk_edited", f.series.PublicID)
 	f.env.wantReorderAuditEntry(t, f.admin, "episodes_reordered", "series", f.series.PublicID)
+}
+
+// An upload is one entry however many pages it stores, and the entry is there
+// exactly when a page is: an upload that fails part way keeps the one for the
+// pages before the failure, and one that stores nothing files none.
+func TestDBAnEpisodePageUploadWritesOneEntry(t *testing.T) {
+	t.Parallel()
+
+	env := newChangeAuditDBEnv(t)
+	admin := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAADMIN01", "admin@tenant-a.example.com")
+	series := env.PG.SeedSeries(t, admin.Tenant.ID, testutil.SeriesSeed{PublicID: "SERIES01", Title: "Series"})
+	page := func(data []byte) *publiraadminv1.EpisodeImageUpload {
+		return &publiraadminv1.EpisodeImageUpload{Filename: "page.png", ContentType: "image/png", Data: data}
+	}
+	for index, tc := range []struct {
+		name        string
+		images      []*publiraadminv1.EpisodeImageUpload
+		wantCode    connect.Code
+		wantPages   int
+		wantEntries int
+	}{
+		{"every page is stored", []*publiraadminv1.EpisodeImageUpload{page(oneByOnePNG), page(oneByOnePNG), page(oneByOnePNG)}, 0, 3, 1},
+		{"a later page is refused", []*publiraadminv1.EpisodeImageUpload{page(oneByOnePNG), page(oneByOnePNG), page(nil)}, connect.CodeInvalidArgument, 2, 1},
+		{"the first page is refused", []*publiraadminv1.EpisodeImageUpload{page(nil), page(oneByOnePNG)}, connect.CodeInvalidArgument, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			episode := env.PG.SeedEpisode(t, admin.Tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "EPISODE" + string(rune('A'+index))})
+			_, err := env.seriesClient().UploadEpisodeImages(testutil.WithBearer(context.Background(), admin.token()), &publiraadminv1.UploadEpisodeImagesRequest{
+				Tenant:    admin.tenantContext(),
+				EpisodeId: episode.ID.String(),
+				Images:    tc.images,
+			})
+			if tc.wantCode == 0 && err != nil {
+				t.Fatalf("UploadEpisodeImages: %v", err)
+			}
+			if tc.wantCode != 0 && connect.CodeOf(err) != tc.wantCode {
+				t.Fatalf("UploadEpisodeImages = %v, want %v", err, tc.wantCode)
+			}
+			if got := env.countRows(t, "SELECT count(*) FROM episode_images WHERE episode_id = $1", episode.ID); got != tc.wantPages {
+				t.Errorf("pages stored = %d, want %d", got, tc.wantPages)
+			}
+			if got := env.changeAuditEntries(t, admin, "episode_image_uploaded", episode.PublicID); got != tc.wantEntries {
+				t.Errorf("episode_image_uploaded entries = %d, want %d", got, tc.wantEntries)
+			}
+		})
+	}
 }
 
 func TestDBPublishingAnEpisodeWritesItsPublicationAction(t *testing.T) {
