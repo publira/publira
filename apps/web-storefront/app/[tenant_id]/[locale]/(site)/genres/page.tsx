@@ -1,7 +1,6 @@
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -21,9 +20,6 @@ import { GenreTiles, GenreTilesSkeleton } from "./_components/genre-tiles";
 
 /** Two rows of tiles on a desktop while the read comes back. */
 const GENRE_SKELETON_COUNT = 8;
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, alternates, site] = await Promise.all([

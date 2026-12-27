@@ -34,6 +34,10 @@ import "../../globals.css";
  * there is no tenant whose setting could be read at build time — and the
  * narrowing happens per request instead: `proxy.ts` redirects a prefix the
  * tenant does not offer to the unprefixed URL before any shell is served.
+ *
+ * Every page below is prerendered from these entries, so only a page with a
+ * dynamic segment of its own declares `generateStaticParams`, to give that
+ * segment a value.
  */
 export const generateStaticParams = () =>
   generateLocaleStaticParams({

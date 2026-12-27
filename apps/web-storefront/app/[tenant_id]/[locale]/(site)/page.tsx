@@ -9,7 +9,6 @@ import {
 } from "@publira/ui-components/skeleton";
 import { formatDate, formatWeekdayName } from "@publira/utils";
 import type { CachedReadResult } from "@publira/utils/cached-read";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -108,9 +107,6 @@ const resolveUpdatedSeriesLinkIds = (
 
   return { latestEpisodeId, seriesId };
 };
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);

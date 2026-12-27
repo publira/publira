@@ -1,7 +1,6 @@
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
-import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
@@ -29,9 +28,6 @@ const CREATORS_PAGE_SIZE = 12;
 
 /** Enough rows to fill a phone screen while the read comes back. */
 const CREATORS_SKELETON_COUNT = 8;
-
-export const generateStaticParams = () =>
-  createPlaceholderStaticParams("tenant_id");
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, alternates, site] = await Promise.all([
