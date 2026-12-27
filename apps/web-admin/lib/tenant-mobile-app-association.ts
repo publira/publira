@@ -1,7 +1,4 @@
-import type {
-  TenantAndroidAppAssociation as RpcTenantAndroidAppAssociation,
-  TenantIosAppAssociation as RpcTenantIosAppAssociation,
-} from "@publira/api-client/admin/types";
+import type { TenantMobileAppAssociation as RpcTenantMobileAppAssociation } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
   isUnauthenticatedRpcError,
@@ -55,20 +52,14 @@ export const MAX_ANDROID_CERT_FINGERPRINTS = 10;
 export const tenantMobileAppAssociationCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "console-mobile-app-association");
 
-type RawTenantAndroidAppAssociation = Pick<
-  RpcTenantAndroidAppAssociation,
-  "applicationId" | "sha256CertFingerprints"
+type RawTenantMobileAppAssociation = Pick<
+  RpcTenantMobileAppAssociation,
+  "android" | "ios"
 >;
 
-type RawTenantIosAppAssociation = Pick<
-  RpcTenantIosAppAssociation,
-  "bundleIdentifier" | "teamId"
->;
-
-const toTenantMobileAppAssociation = (association?: {
-  android?: RawTenantAndroidAppAssociation;
-  ios?: RawTenantIosAppAssociation;
-}): TenantMobileAppAssociation => ({
+const toTenantMobileAppAssociation = (
+  association?: RawTenantMobileAppAssociation
+): TenantMobileAppAssociation => ({
   android: association?.android
     ? {
         applicationId: association.android.applicationId ?? "",

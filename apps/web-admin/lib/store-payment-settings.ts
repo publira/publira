@@ -1,6 +1,7 @@
 import type {
   TenantAppStorePaymentSettings as RpcTenantAppStorePaymentSettings,
   TenantGooglePlayPaymentSettings as RpcTenantGooglePlayPaymentSettings,
+  TenantStorePaymentSettings as RpcTenantStorePaymentSettings,
   TenantStoreProduct as RpcTenantStoreProduct,
 } from "@publira/api-client/admin/types";
 import { AppPurchaseRoute } from "@publira/api-client/admin/types";
@@ -147,6 +148,11 @@ type RawGooglePlay = Pick<
   | "serviceAccountKeyHint"
 >;
 
+type RawStorePaymentSettings = Pick<
+  RpcTenantStorePaymentSettings,
+  "appPurchaseRoute" | "appStore" | "googlePlay"
+>;
+
 type RawStoreProduct = Pick<
   RpcTenantStoreProduct,
   "coinPack" | "currency" | "episodeCount" | "price" | "productId" | "tip"
@@ -175,11 +181,9 @@ const toGooglePlay = (
   serviceAccountKeyHint: store?.serviceAccountKeyHint ?? "",
 });
 
-const toTenantStorePaymentSettings = (settings?: {
-  appPurchaseRoute?: AppPurchaseRoute;
-  appStore?: RawAppStore;
-  googlePlay?: RawGooglePlay;
-}): TenantStorePaymentSettings => ({
+const toTenantStorePaymentSettings = (
+  settings?: RawStorePaymentSettings
+): TenantStorePaymentSettings => ({
   appPurchaseRoute:
     settings?.appPurchaseRoute === AppPurchaseRoute.STORE
       ? "store"
