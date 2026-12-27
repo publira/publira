@@ -19,7 +19,6 @@ import { getTenantId } from "#lib/tenant-id";
 import { getTenantMobileAppAssociation } from "#lib/tenant-mobile-app-association";
 
 import { AppLinksForm } from "./_components/app-links-form";
-import { updateAppLinksAction } from "./_lib/actions";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getMessages();
@@ -49,7 +48,6 @@ const AppLinksSection = async () => {
 
   return (
     <AppLinksForm
-      action={updateAppLinksAction}
       association={result.ok ? result.association : undefined}
       loadErrorMessage={result.ok ? undefined : result.message}
       tenantId={tenantId}

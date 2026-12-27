@@ -3,7 +3,7 @@
 import { Checkbox } from "@publira/ui-components/checkbox";
 import * as Field from "@publira/ui-components/field";
 import type { ReactNode } from "react";
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, use, useMemo, useState } from "react";
 
 interface AppLinksPlatformState {
   enabled: boolean;
@@ -15,7 +15,7 @@ const AppLinksPlatformContext = createContext<AppLinksPlatformState | null>(
 );
 
 const useAppLinksPlatform = (): AppLinksPlatformState => {
-  const state = useContext(AppLinksPlatformContext);
+  const state = use(AppLinksPlatformContext);
 
   if (!state) {
     throw new Error(
