@@ -177,7 +177,7 @@ const filtersSchema = z.object({
 const filters = filtersSchema.parse(await searchParams);
 ```
 
-`searchParamStringArray()` is the multi-value form, and `searchParamBoolean()` reads a checkbox. `searchParamDate` checks calendar validity through `Temporal`.
+`searchParamBoolean()` reads a checkbox. `searchParamDate` checks calendar validity through `Temporal`.
 
 `searchParamCursorToken()` reads a list's cursor token (`token`, `members_token`, ...) and is the only schema for one: it takes no options, and anything the server could not have issued resolves to `""`, the first page.
 

@@ -25,9 +25,6 @@ export type SearchParamValue = string | string[] | undefined;
 /** Length bound applied to every string-ish query value unless overridden. */
 const DEFAULT_MAX_LENGTH = 255;
 
-/** Repeated query keys are filter lists, not bulk input. */
-const DEFAULT_MAX_ITEMS = 50;
-
 /**
  * Decimal integers and fractions only. `Number()` alone would also accept
  * `0x10`, `1e3`, `Infinity`, and whitespace, none of which a link in this app
@@ -73,17 +70,6 @@ export interface SearchParamStringOptions {
    * something the visitor never typed, and a truncated pagination token is
    * simply corrupt, so opt in only where cutting is the intended behavior.
    */
-  truncate?: boolean;
-}
-
-export interface SearchParamStringArrayOptions {
-  /** Returned when the value is absent or invalid. Omit to fail instead. */
-  fallback?: string[];
-  /** Maximum number of entries. Default: {@link DEFAULT_MAX_ITEMS}. */
-  maxItems?: number;
-  /** Maximum length of each entry, in UTF-16 code units. Default: {@link DEFAULT_MAX_LENGTH}. */
-  maxLength?: number;
-  /** Cut over-long entries and extra entries instead of rejecting them. Default `false`. */
   truncate?: boolean;
 }
 
@@ -287,44 +273,6 @@ export const searchParamCursorToken = (): z.ZodType<string, unknown> =>
 
       return isCursorToken(trimmed) ? trimmed : "";
     });
-
-/**
- * Repeated query key → trimmed, non-empty entries. A single `?tag=a` is read as
- * a one-entry list, so a caller never has to branch on the array shape.
- * Duplicates are preserved: de-duplicating is the consumer's decision.
- */
-export const searchParamStringArray = (
-  options?: SearchParamStringArrayOptions
-): z.ZodType<string[], unknown> => {
-  const maxLength = options?.maxLength ?? DEFAULT_MAX_LENGTH;
-  const maxItems = options?.maxItems ?? DEFAULT_MAX_ITEMS;
-  const truncate = options?.truncate ?? false;
-
-  const schema = z.preprocess(
-    (value): string[] | undefined => {
-      const entries = isString(value) ? [value] : value;
-
-      if (!Array.isArray(entries)) {
-        return undefined;
-      }
-
-      const normalized = entries.flatMap((entry) => {
-        if (!isString(entry)) {
-          return [];
-        }
-
-        const single = normalizeString(entry, maxLength, truncate);
-
-        return single === undefined ? [] : [single];
-      });
-
-      return truncate ? normalized.slice(0, maxItems) : normalized;
-    },
-    z.array(z.string().max(maxLength)).max(maxItems)
-  );
-
-  return withFallback(schema, options?.fallback);
-};
 
 /**
  * Query value restricted to a known set. `values` may be a set of options built
