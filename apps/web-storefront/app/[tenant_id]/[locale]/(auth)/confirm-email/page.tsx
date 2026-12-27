@@ -167,7 +167,9 @@ const ConfirmEmailPage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.confirm_email.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+          <Message message="storefront.auth.confirm_email.title" />
+        </Suspense>
       </AuthHeader>
 
       <Suspense fallback={<ConfirmationFallback />}>

@@ -149,7 +149,9 @@ const LegalPageAgreementPage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.agreement.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-72" />}>
+          <Message message="storefront.auth.agreement.title" />
+        </Suspense>
       </AuthHeader>
 
       <AuthScreen.Body>

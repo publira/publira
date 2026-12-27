@@ -199,7 +199,9 @@ const TwoStepPage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.two_step.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+          <Message message="storefront.auth.two_step.title" />
+        </Suspense>
       </AuthHeader>
 
       <Suspense fallback={<TwoStepFormSkeleton />}>

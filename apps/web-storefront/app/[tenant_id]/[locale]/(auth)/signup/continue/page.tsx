@@ -29,7 +29,9 @@ const ContinueSignUpPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.social.continue.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+          <Message message="storefront.auth.social.continue.title" />
+        </Suspense>
       </AuthHeader>
 
       <AuthScreen.Body>

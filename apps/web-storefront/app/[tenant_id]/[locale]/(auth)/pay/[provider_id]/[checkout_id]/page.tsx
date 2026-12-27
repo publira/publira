@@ -284,7 +284,9 @@ const PayPage = ({ params }: PayPageProps) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.pay.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-24" />}>
+          <Message message="storefront.pay.title" />
+        </Suspense>
       </AuthHeader>
 
       <AuthScreen.Body>

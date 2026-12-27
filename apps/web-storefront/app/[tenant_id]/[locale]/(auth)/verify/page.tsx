@@ -192,7 +192,9 @@ const VerifyPage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.verify.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-52" />}>
+          <Message message="storefront.auth.verify.title" />
+        </Suspense>
       </AuthHeader>
 
       <Suspense fallback={<VerificationFallback />}>

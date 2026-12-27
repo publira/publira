@@ -43,7 +43,9 @@ const ResendVerificationRequestedPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.resend_verification_requested.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+          <Message message="storefront.auth.resend_verification_requested.title" />
+        </Suspense>
       </AuthHeader>
 
       <AuthScreen.Body>

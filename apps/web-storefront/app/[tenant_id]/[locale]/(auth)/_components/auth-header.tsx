@@ -31,7 +31,8 @@ const TenantBrand = async () => {
  * screen's own name as the page's `<h1>`.
  *
  * `children` is that name, the message the screen's `<title>` is made of, so
- * the heading and the tab say the same thing.
+ * the heading and the tab say the same thing. The screen writes its
+ * `<Suspense>`, whose fallback is sized for that name.
  */
 export const AuthHeader = ({ children }: { children: ReactNode }) => (
   <AuthScreen.Header>
@@ -40,10 +41,6 @@ export const AuthHeader = ({ children }: { children: ReactNode }) => (
         <TenantBrand />
       </Suspense>
     </AuthScreen.Brand>
-    <AuthScreen.Title>
-      <Suspense fallback={<SkeletonLine className="h-8 w-48" />}>
-        {children}
-      </Suspense>
-    </AuthScreen.Title>
+    <AuthScreen.Title>{children}</AuthScreen.Title>
   </AuthScreen.Header>
 );

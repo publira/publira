@@ -201,7 +201,9 @@ const UnsubscribePage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.unsubscribe.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-64" />}>
+          <Message message="storefront.unsubscribe.title" />
+        </Suspense>
       </AuthHeader>
 
       <Suspense fallback={<UnsubscribeFallback />}>

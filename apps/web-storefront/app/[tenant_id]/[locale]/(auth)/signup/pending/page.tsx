@@ -39,7 +39,9 @@ const SignupPendingPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.signup_pending.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-48" />}>
+          <Message message="storefront.auth.signup_pending.title" />
+        </Suspense>
       </AuthHeader>
 
       <AuthScreen.Body>

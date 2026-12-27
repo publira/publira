@@ -38,7 +38,9 @@ const SignupPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.signup.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-20" />}>
+          <Message message="storefront.auth.signup.title" />
+        </Suspense>
       </AuthHeader>
 
       <Suspense fallback={<SignupFormSkeleton />}>

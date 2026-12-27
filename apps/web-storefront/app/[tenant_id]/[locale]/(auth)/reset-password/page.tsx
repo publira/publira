@@ -1,5 +1,7 @@
 import * as AuthScreen from "@publira/layouts/auth-screen";
+import { SkeletonLine } from "@publira/ui-components/skeleton";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import { getMessages } from "#lib/get-messages";
@@ -18,7 +20,9 @@ const ResetPasswordPage = () => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.reset_password.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-52" />}>
+          <Message message="storefront.auth.reset_password.title" />
+        </Suspense>
       </AuthHeader>
 
       <ResetPasswordForm />

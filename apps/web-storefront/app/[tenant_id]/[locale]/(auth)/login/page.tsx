@@ -224,7 +224,9 @@ const LoginPage = ({
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthHeader>
-        <Message message="storefront.auth.login.title" />
+        <Suspense fallback={<SkeletonLine className="h-7 w-20" />}>
+          <Message message="storefront.auth.login.title" />
+        </Suspense>
       </AuthHeader>
 
       <Suspense fallback={<LoginFormSkeleton />}>
