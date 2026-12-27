@@ -171,10 +171,7 @@ const ConfirmEmailHeader = async () => {
 const ConfirmationContent = async ({
   searchParams,
 }: {
-  searchParams: Promise<{
-    status?: string | string[];
-    token?: string | string[];
-  }>;
+  searchParams: PageProps<"/[tenant_id]/[locale]/confirm-email">["searchParams"];
 }) => {
   const { status, token } = parseConfirmEmailSearchParams(await searchParams);
 
@@ -191,13 +188,7 @@ const ConfirmationContent = async ({
 
 const ConfirmEmailPage = ({
   searchParams,
-}: {
-  params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{
-    status?: string | string[];
-    token?: string | string[];
-  }>;
-}) => (
+}: PageProps<"/[tenant_id]/[locale]/confirm-email">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>

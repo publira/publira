@@ -15,7 +15,6 @@ import { getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
 import { parseContactSentSearchParams } from "./_lib/search-params";
-import type { ContactSentPageSearchParams } from "./_lib/search-params";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const [t, alternates, site] = await Promise.all([
@@ -61,7 +60,7 @@ const ContactSentDescription = async () => {
 const ContactReference = async ({
   searchParams,
 }: {
-  searchParams: Promise<ContactSentPageSearchParams>;
+  searchParams: PageProps<"/[tenant_id]/[locale]/contact/sent">["searchParams"];
 }) => {
   const [t, { reference }] = await Promise.all([
     getMessages(),
@@ -90,9 +89,7 @@ const ContactReference = async ({
 /** Where the contact form lands once the API has accepted the message. */
 const ContactSentPage = ({
   searchParams,
-}: {
-  searchParams: Promise<ContactSentPageSearchParams>;
-}) => (
+}: PageProps<"/[tenant_id]/[locale]/contact/sent">) => (
   <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-10">
     <header className="space-y-2 border-b border-border/50 pb-6">
       <h1 className="text-2xl font-semibold">

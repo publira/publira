@@ -9,7 +9,7 @@ import { z } from "zod";
  */
 const CONTACT_REFERENCE_RE = /^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/u;
 
-export interface ContactSentPageSearchParams {
+interface ParseContactSentSearchParamsInput {
   reference?: SearchParamValue;
 }
 
@@ -25,5 +25,5 @@ const contactSentSearchParamsSchema = z.object({
 });
 
 export const parseContactSentSearchParams = (
-  input: ContactSentPageSearchParams
+  input: ParseContactSentSearchParamsInput
 ): ContactSentSearchParams => contactSentSearchParamsSchema.parse(input);

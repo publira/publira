@@ -196,10 +196,7 @@ const VerifyHeader = async () => {
 const VerificationContent = async ({
   searchParams,
 }: {
-  searchParams: Promise<{
-    status?: string | string[];
-    token?: string | string[];
-  }>;
+  searchParams: PageProps<"/[tenant_id]/[locale]/verify">["searchParams"];
 }) => {
   const { status, token } = parseVerifySearchParams(await searchParams);
 
@@ -216,13 +213,7 @@ const VerificationContent = async ({
 
 const VerifyPage = ({
   searchParams,
-}: {
-  params: Promise<{ tenant_id: string }>;
-  searchParams: Promise<{
-    status?: string | string[];
-    token?: string | string[];
-  }>;
-}) => (
+}: PageProps<"/[tenant_id]/[locale]/verify">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
       <AuthScreen.Header>
