@@ -732,7 +732,7 @@ func TestSendTestEmailBoundsTheImplicitTLSHandshakeByTheDialTimeout(t *testing.T
 		t.Fatalf("listener address = %T, want *net.TCPAddr", ln.Addr())
 	}
 	settings := emailsettings.SMTPSettings{
-		Host: addr.IP.String(), Port: int32(addr.Port), //nolint:gosec // a TCP port fits
+		Host: addr.IP.String(), Port: int32(addr.Port), // a TCP port fits
 		Encryption: "tls", FromAddress: "from@example.com", Platform: true,
 	}
 
@@ -771,7 +771,7 @@ func TestSendRenderedEmailGivesUpAtTheContextDeadline(t *testing.T) {
 	}()
 	addr := ln.Addr().(*net.TCPAddr)
 	settings := emailsettings.SMTPSettings{
-		Host: addr.IP.String(), Port: int32(addr.Port), //nolint:gosec // a TCP port fits
+		Host: addr.IP.String(), Port: int32(addr.Port), // a TCP port fits
 		Encryption: "none", FromAddress: "from@example.com", Platform: true,
 	}
 
@@ -816,7 +816,7 @@ func silentSMTPServer(t *testing.T) (emailsettings.SMTPSettings, <-chan net.Conn
 		t.Fatalf("listener address = %T, want *net.TCPAddr", ln.Addr())
 	}
 	return emailsettings.SMTPSettings{
-		Host: addr.IP.String(), Port: int32(addr.Port), //nolint:gosec // a TCP port fits
+		Host: addr.IP.String(), Port: int32(addr.Port), // a TCP port fits
 		Encryption: "none", FromAddress: "from@example.com", Platform: true,
 	}, accepted
 }

@@ -104,7 +104,6 @@ export const TableLoadingRow = ({
 }: TableLoadingRowProps): JSX.Element => (
   <>
     {Array.from({ length: rows }, (_, i) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: static loading placeholder
       <TableRow key={i} className="hover:bg-transparent">
         <TableCell className="py-3" colSpan={colSpan}>
           <div
@@ -134,7 +133,6 @@ export const TableSkeleton = ({
 }: TableSkeletonProps): JSX.Element => (
   <div className="divide-y divide-border border-t-2 border-border">
     {Array.from({ length: rows }, (_, index) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: static loading placeholder
       <div className="py-3" key={index}>
         <Skeleton className="h-5 w-full" />
       </div>

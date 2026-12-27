@@ -12,7 +12,7 @@ import (
 	"context"
 	"crypto"
 	"crypto/rsa"
-	"crypto/sha1" //nolint:gosec // SNS signs SignatureVersion 1 with SHA1withRSA.
+	"crypto/sha1" // SNS signs SignatureVersion 1 with SHA1withRSA.
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
@@ -172,7 +172,7 @@ func (r *Receiver) verify(ctx context.Context, m Message) error {
 	var digest hash.Hash
 	switch m.SignatureVersion {
 	case "1":
-		hashFunc, digest = crypto.SHA1, sha1.New() //nolint:gosec // SignatureVersion 1 is SHA1withRSA.
+		hashFunc, digest = crypto.SHA1, sha1.New() // SignatureVersion 1 is SHA1withRSA.
 	case "2":
 		hashFunc, digest = crypto.SHA256, sha256.New()
 	default:

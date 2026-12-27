@@ -25,6 +25,6 @@ export const LinkButton = ({
       ...props,
       className: cn(buttonVariants({ size, variant }), className),
     },
-    // eslint-disable-next-line jsx-a11y/anchor-has-content, jsx-a11y/anchor-is-valid
+    // oxlint-disable-next-line jsx-a11y/anchor-has-content, jsx-a11y/anchor-is-valid
     render: render ?? <a />,
   });
