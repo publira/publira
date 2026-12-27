@@ -423,7 +423,7 @@ export const getAnnouncement = async (
   announcementId: string,
   locale: Locale
 ): Promise<CachedReadResult<AnnouncementDetail | null>> => {
-  "use cache: remote";
+  "use cache";
 
   const parsed = announcementInputSchema.safeParse({
     announcementId,
@@ -646,7 +646,7 @@ export const getPinnedAnnouncement = async (
   tenantId: string,
   locale: Locale
 ): Promise<PinnedAnnouncement | null> => {
-  "use cache: remote";
+  "use cache";
 
   const normalizedTenantId = tenantId.trim();
 

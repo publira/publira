@@ -174,8 +174,7 @@ export const buildRobotsTxt = (
 export const getPublishedPageSlugs = async (
   tenantId: string
 ): Promise<CachedReadResult<string[]>> => {
-  // Shared public content: remote so multi-instance hosts share entries.
-  "use cache: remote";
+  "use cache";
 
   const normalizedTenantId = tenantId.trim();
   cacheTag(pagesCacheTag(normalizedTenantId));
@@ -210,8 +209,7 @@ export const tenantCrawlerSettingsCacheTag = (tenantId: string): string =>
 export const getCrawlerExclusions = async (
   tenantId: string
 ): Promise<CachedReadResult<CrawlerExclusions>> => {
-  // Shared public content: remote so multi-instance hosts share entries.
-  "use cache: remote";
+  "use cache";
 
   const normalizedTenantId = tenantId.trim();
   cacheTag(tenantCrawlerSettingsCacheTag(normalizedTenantId));

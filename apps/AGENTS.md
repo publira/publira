@@ -127,6 +127,8 @@ All apps wire shared Redis cache via `@publira/next-cache-handlers` in `next.con
 
 Keep **both** enabled. The package comes from npm through the catalog and is maintained in [publira/next-cache-handlers](https://github.com/publira/next-cache-handlers); a change to the handlers themselves goes there. Details and env (`PNCH_REDIS_URL`, `PNCH_CACHE_APP`): [the package README](https://www.npmjs.com/package/@publira/next-cache-handlers).
 
+A shared read is written `"use cache"`, not `"use cache: remote"`: every app points the `default` and `remote` entries of `cacheHandlers` at the same Redis handler, so instances share the entries of either.
+
 ## A cached read carries a tag, and every write clears it
 
 Every `"use cache"`, `"use cache: private"`, and `"use cache: remote"` function in `lib/` calls `cacheTag`, and every Server Action that changes what such a read returns calls `updateTag` for it before it returns or redirects. Four rules make that hold:

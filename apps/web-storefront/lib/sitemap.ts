@@ -337,8 +337,7 @@ export const getSitemapChunk = async (
   address: SitemapAddress,
   token: string
 ): Promise<CachedReadResult<SitemapChunk>> => {
-  // Shared public content: remote so multi-instance hosts share entries.
-  "use cache: remote";
+  "use cache";
 
   const normalizedTenantId = tenantId.trim();
   cacheTag(seriesListCacheTag(normalizedTenantId));
@@ -453,8 +452,7 @@ export const getSitemapFileTokens = async (
   tenantId: string,
   address: SitemapAddress
 ): Promise<CachedReadResult<string[]>> => {
-  // Shared public content: remote so multi-instance hosts share entries.
-  "use cache: remote";
+  "use cache";
 
   const normalizedTenantId = tenantId.trim();
   cacheTag(seriesListCacheTag(normalizedTenantId));
