@@ -47,7 +47,13 @@ afterEach(cleanup);
 const renderPage = async (reference?: string) => {
   render(
     await resolveServerTree(
-      ContactSentPage({ searchParams: Promise.resolve({ reference }) })
+      ContactSentPage({
+        params: Promise.resolve({
+          locale: "en",
+          tenant_id: "11111111-1111-4111-8111-111111111111",
+        }),
+        searchParams: Promise.resolve({ reference }),
+      })
     )
   );
 };
