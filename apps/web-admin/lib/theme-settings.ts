@@ -34,7 +34,11 @@ import { getAccessToken } from "./session";
 import type { SettingsRefusalCopy } from "./settings-error";
 import { settingsFailureMessage } from "./settings-error";
 import { toTenantBrandingImage } from "./tenant-branding-image";
-import type { TenantBrandingImage } from "./tenant-branding-image";
+import type {
+  TenantBrandingImage,
+  TenantBrandingImageKind,
+  TenantBrandingImages,
+} from "./tenant-branding-image";
 
 export interface UpdateTenantThemeSettingsInput extends TenantTheme {
   tenantId: string;
@@ -44,9 +48,7 @@ export type TenantThemeSettingsResult =
   | {
       ok: true;
       theme: TenantTheme;
-      icon: TenantBrandingImage | null;
-      logo: TenantBrandingImage | null;
-      signInImage: TenantBrandingImage | null;
+      images: TenantBrandingImages;
     }
   | {
       ok: false;
@@ -76,32 +78,13 @@ export type TenantDarkThemeSettingsResult =
       requiresSignIn?: boolean;
     };
 
-export type TenantIconResult =
-  | { ok: true; icon: TenantBrandingImage | null }
+export type TenantBrandingImageResult =
+  | { ok: true; image: TenantBrandingImage | null }
   | { ok: false; message: string };
 
-export type TenantLogoResult =
-  | { ok: true; logo: TenantBrandingImage | null }
-  | { ok: false; message: string };
-
-export type TenantSignInImageResult =
-  | { ok: true; signInImage: TenantBrandingImage | null }
-  | { ok: false; message: string };
-
-export interface UploadTenantIconInput {
+export interface UploadTenantBrandingImageInput {
   tenantId: string;
-  iconContentType: string;
-  iconData: Uint8Array;
-}
-
-export interface UploadTenantLogoInput {
-  tenantId: string;
-  logoContentType: string;
-  logoData: Uint8Array;
-}
-
-export interface UploadTenantSignInImageInput {
-  tenantId: string;
+  kind: TenantBrandingImageKind;
   imageContentType: string;
   imageData: Uint8Array;
 }
@@ -161,32 +144,136 @@ const lightThemeRefusals = (t: AdminMessageAccessor) =>
 const darkThemeRefusals = (t: AdminMessageAccessor) =>
   paletteRefusals("dark_theme", t);
 
-const brandingStorageRefusal = (t: AdminMessageAccessor) =>
-  ({
-    message: t("admin.errors.storage_not_configured"),
-    reason: RPC_ERROR_REASON.storageNotConfigured,
-  }) satisfies SettingsRefusalCopy;
+/** The generated `TenantTheme` fields the theme's images are read from. */
+type RawBrandingImages = Pick<
+  RpcTenantTheme,
+  | "iconImageUpdatedAt"
+  | "iconImageVariants"
+  | "logoImageUpdatedAt"
+  | "logoImageVariants"
+  | "signInImageUpdatedAt"
+  | "signInImageVariants"
+>;
 
-const iconRefusals = (t: AdminMessageAccessor) =>
-  [
-    { field: "icon_data", message: t("admin.settings.icon.rejected") },
-    brandingStorageRefusal(t),
-  ] satisfies readonly SettingsRefusalCopy[];
+type SessionCallOptions = ReturnType<typeof withSessionHeaders>;
 
-const logoRefusals = (t: AdminMessageAccessor) =>
-  [
-    { field: "logo_data", message: t("admin.settings.logo.rejected") },
-    brandingStorageRefusal(t),
-  ] satisfies readonly SettingsRefusalCopy[];
+interface BrandingImageRpcs {
+  /** What the operator is told when a write of this image fails. */
+  copy: (t: AdminMessageAccessor) => {
+    deleteFailed: string;
+    rejected: string;
+    uploadFailed: string;
+  };
+  /** The upload's request field a refused image is reported on. */
+  dataField: string;
+  fromTheme: (
+    theme: RawBrandingImages | undefined
+  ) => TenantBrandingImage | null;
+  remove: (
+    tenant: { tenantId: string },
+    options: SessionCallOptions
+  ) => Promise<{ theme?: RawBrandingImages }>;
+  upload: (
+    tenant: { tenantId: string },
+    image: { contentType: string; data: Uint8Array },
+    options: SessionCallOptions
+  ) => Promise<{ theme?: RawBrandingImages }>;
+}
 
-const signInImageRefusals = (t: AdminMessageAccessor) =>
+/**
+ * What differs between the theme's images on the way to the API. Each has RPCs
+ * of its own, and the theme they answer names each image's fields differently.
+ */
+const BRANDING_IMAGE_RPCS: Record<TenantBrandingImageKind, BrandingImageRpcs> =
+  {
+    icon: {
+      copy: (t) => ({
+        deleteFailed: t("admin.settings.icon.delete_failed"),
+        rejected: t("admin.settings.icon.rejected"),
+        uploadFailed: t("admin.settings.icon.upload_failed"),
+      }),
+      dataField: "icon_data",
+      fromTheme: (theme) =>
+        toTenantBrandingImage(
+          theme?.iconImageUpdatedAt,
+          theme?.iconImageVariants
+        ),
+      remove: (tenant, options) =>
+        apiClient.theme.deleteTenantIcon({ tenant }, options),
+      upload: (tenant, image, options) =>
+        apiClient.theme.uploadTenantIcon(
+          { iconContentType: image.contentType, iconData: image.data, tenant },
+          options
+        ),
+    },
+    logo: {
+      copy: (t) => ({
+        deleteFailed: t("admin.settings.logo.delete_failed"),
+        rejected: t("admin.settings.logo.rejected"),
+        uploadFailed: t("admin.settings.logo.upload_failed"),
+      }),
+      dataField: "logo_data",
+      fromTheme: (theme) =>
+        toTenantBrandingImage(
+          theme?.logoImageUpdatedAt,
+          theme?.logoImageVariants
+        ),
+      remove: (tenant, options) =>
+        apiClient.theme.deleteTenantLogo({ tenant }, options),
+      upload: (tenant, image, options) =>
+        apiClient.theme.uploadTenantLogo(
+          { logoContentType: image.contentType, logoData: image.data, tenant },
+          options
+        ),
+    },
+    sign_in_image: {
+      copy: (t) => ({
+        deleteFailed: t("admin.settings.sign_in_image.delete_failed"),
+        rejected: t("admin.settings.sign_in_image.rejected"),
+        uploadFailed: t("admin.settings.sign_in_image.upload_failed"),
+      }),
+      dataField: "image_data",
+      fromTheme: (theme) =>
+        toTenantBrandingImage(
+          theme?.signInImageUpdatedAt,
+          theme?.signInImageVariants
+        ),
+      remove: (tenant, options) =>
+        apiClient.theme.deleteTenantSignInImage({ tenant }, options),
+      upload: (tenant, image, options) =>
+        apiClient.theme.uploadTenantSignInImage(
+          {
+            imageContentType: image.contentType,
+            imageData: image.data,
+            tenant,
+          },
+          options
+        ),
+    },
+  };
+
+const brandingImageRefusals = (
+  kind: TenantBrandingImageKind,
+  t: AdminMessageAccessor
+) =>
   [
     {
-      field: "image_data",
-      message: t("admin.settings.sign_in_image.rejected"),
+      field: BRANDING_IMAGE_RPCS[kind].dataField,
+      message: BRANDING_IMAGE_RPCS[kind].copy(t).rejected,
     },
-    brandingStorageRefusal(t),
+    {
+      message: t("admin.errors.storage_not_configured"),
+      reason: RPC_ERROR_REASON.storageNotConfigured,
+    },
   ] satisfies readonly SettingsRefusalCopy[];
+
+const toTenantBrandingImages = (
+  theme: RawBrandingImages | undefined
+): TenantBrandingImages => ({
+  icon: BRANDING_IMAGE_RPCS.icon.fromTheme(theme),
+  logo: BRANDING_IMAGE_RPCS.logo.fromTheme(theme),
+  sign_in_image: BRANDING_IMAGE_RPCS.sign_in_image.fromTheme(theme),
+});
 
 const toTenantTheme = (
   theme?: Pick<RpcTenantTheme, keyof TenantTheme>
@@ -244,19 +331,8 @@ const getTenantThemeSettingsForSession = async (
     );
 
     return {
-      icon: toTenantBrandingImage(
-        response.theme?.iconImageUpdatedAt,
-        response.theme?.iconImageVariants
-      ),
-      logo: toTenantBrandingImage(
-        response.theme?.logoImageUpdatedAt,
-        response.theme?.logoImageVariants
-      ),
+      images: toTenantBrandingImages(response.theme),
       ok: true,
-      signInImage: toTenantBrandingImage(
-        response.theme?.signInImageUpdatedAt,
-        response.theme?.signInImageVariants
-      ),
       theme: toTenantTheme(response.theme),
     };
   } catch (error) {
@@ -299,7 +375,7 @@ export const getTenantThemeLogo = async (
   try {
     const result = await getTenantThemeSettings(tenantId, locale);
 
-    return result.ok ? result.logo : null;
+    return result.ok ? result.images.logo : null;
   } catch {
     return null;
   }
@@ -360,19 +436,8 @@ export const updateTenantThemeSettings = async (
     );
 
     return {
-      icon: toTenantBrandingImage(
-        response.theme?.iconImageUpdatedAt,
-        response.theme?.iconImageVariants
-      ),
-      logo: toTenantBrandingImage(
-        response.theme?.logoImageUpdatedAt,
-        response.theme?.logoImageVariants
-      ),
+      images: toTenantBrandingImages(response.theme),
       ok: true,
-      signInImage: toTenantBrandingImage(
-        response.theme?.signInImageUpdatedAt,
-        response.theme?.signInImageVariants
-      ),
       theme: toTenantTheme(response.theme),
     };
   } catch (error) {
@@ -527,10 +592,10 @@ export const deleteTenantDarkThemeSettings = async (
   }
 };
 
-export const uploadTenantIcon = async (
-  input: UploadTenantIconInput,
+export const uploadTenantBrandingImage = async (
+  input: UploadTenantBrandingImageInput,
   locale: Locale
-): Promise<TenantIconResult> => {
+): Promise<TenantBrandingImageResult> => {
   const [t, sessionId] = await Promise.all([
     getMessagesFor(locale),
     getAccessToken(),
@@ -542,23 +607,16 @@ export const uploadTenantIcon = async (
     return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
+  const { copy, fromTheme, upload } = BRANDING_IMAGE_RPCS[input.kind];
+
   try {
-    const response = await apiClient.theme.uploadTenantIcon(
-      {
-        iconContentType: input.iconContentType,
-        iconData: input.iconData,
-        tenant: { tenantId: normalizedTenantId },
-      },
+    const response = await upload(
+      { tenantId: normalizedTenantId },
+      { contentType: input.imageContentType, data: input.imageData },
       withSessionHeaders(sessionId)
     );
 
-    return {
-      icon: toTenantBrandingImage(
-        response.theme?.iconImageUpdatedAt,
-        response.theme?.iconImageVariants
-      ),
-      ok: true,
-    };
+    return { image: fromTheme(response.theme), ok: true };
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
@@ -566,19 +624,20 @@ export const uploadTenantIcon = async (
     return {
       message: settingsFailureMessage(
         error,
-        t("admin.settings.icon.upload_failed"),
+        copy(t).uploadFailed,
         locale,
-        iconRefusals(t)
+        brandingImageRefusals(input.kind, t)
       ),
       ok: false,
     };
   }
 };
 
-export const deleteTenantIcon = async (
+export const deleteTenantBrandingImage = async (
   tenantId: string,
+  kind: TenantBrandingImageKind,
   locale: Locale
-): Promise<TenantIconResult> => {
+): Promise<TenantBrandingImageResult> => {
   const [t, sessionId] = await Promise.all([
     getMessagesFor(locale),
     getAccessToken(),
@@ -590,19 +649,15 @@ export const deleteTenantIcon = async (
     return { message: t("errors.rpc.unauthenticated"), ok: false };
   }
 
+  const { copy, fromTheme, remove } = BRANDING_IMAGE_RPCS[kind];
+
   try {
-    const response = await apiClient.theme.deleteTenantIcon(
-      { tenant: { tenantId: normalizedTenantId } },
+    const response = await remove(
+      { tenantId: normalizedTenantId },
       withSessionHeaders(sessionId)
     );
 
-    return {
-      icon: toTenantBrandingImage(
-        response.theme?.iconImageUpdatedAt,
-        response.theme?.iconImageVariants
-      ),
-      ok: true,
-    };
+    return { image: fromTheme(response.theme), ok: true };
   } catch (error) {
     rethrowUnauthenticatedRpcError(error);
     rethrowUnclassifiedRpcError(error);
@@ -610,193 +665,9 @@ export const deleteTenantIcon = async (
     return {
       message: settingsFailureMessage(
         error,
-        t("admin.settings.icon.delete_failed"),
+        copy(t).deleteFailed,
         locale,
-        iconRefusals(t)
-      ),
-      ok: false,
-    };
-  }
-};
-
-export const uploadTenantLogo = async (
-  input: UploadTenantLogoInput,
-  locale: Locale
-): Promise<TenantLogoResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.theme.uploadTenantLogo(
-      {
-        logoContentType: input.logoContentType,
-        logoData: input.logoData,
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      logo: toTenantBrandingImage(
-        response.theme?.logoImageUpdatedAt,
-        response.theme?.logoImageVariants
-      ),
-      ok: true,
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.logo.upload_failed"),
-        locale,
-        logoRefusals(t)
-      ),
-      ok: false,
-    };
-  }
-};
-
-export const deleteTenantLogo = async (
-  tenantId: string,
-  locale: Locale
-): Promise<TenantLogoResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.theme.deleteTenantLogo(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      logo: toTenantBrandingImage(
-        response.theme?.logoImageUpdatedAt,
-        response.theme?.logoImageVariants
-      ),
-      ok: true,
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.logo.delete_failed"),
-        locale,
-        logoRefusals(t)
-      ),
-      ok: false,
-    };
-  }
-};
-
-export const uploadTenantSignInImage = async (
-  input: UploadTenantSignInImageInput,
-  locale: Locale
-): Promise<TenantSignInImageResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = input.tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.theme.uploadTenantSignInImage(
-      {
-        imageContentType: input.imageContentType,
-        imageData: input.imageData,
-        tenant: { tenantId: normalizedTenantId },
-      },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      ok: true,
-      signInImage: toTenantBrandingImage(
-        response.theme?.signInImageUpdatedAt,
-        response.theme?.signInImageVariants
-      ),
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.sign_in_image.upload_failed"),
-        locale,
-        signInImageRefusals(t)
-      ),
-      ok: false,
-    };
-  }
-};
-
-export const deleteTenantSignInImage = async (
-  tenantId: string,
-  locale: Locale
-): Promise<TenantSignInImageResult> => {
-  const [t, sessionId] = await Promise.all([
-    getMessagesFor(locale),
-    getAccessToken(),
-  ]);
-
-  const normalizedTenantId = tenantId.trim();
-
-  if (!normalizedTenantId || !sessionId) {
-    return { message: t("errors.rpc.unauthenticated"), ok: false };
-  }
-
-  try {
-    const response = await apiClient.theme.deleteTenantSignInImage(
-      { tenant: { tenantId: normalizedTenantId } },
-      withSessionHeaders(sessionId)
-    );
-
-    return {
-      ok: true,
-      signInImage: toTenantBrandingImage(
-        response.theme?.signInImageUpdatedAt,
-        response.theme?.signInImageVariants
-      ),
-    };
-  } catch (error) {
-    rethrowUnauthenticatedRpcError(error);
-    rethrowUnclassifiedRpcError(error);
-
-    return {
-      message: settingsFailureMessage(
-        error,
-        t("admin.settings.sign_in_image.delete_failed"),
-        locale,
-        signInImageRefusals(t)
+        brandingImageRefusals(kind, t)
       ),
       ok: false,
     };

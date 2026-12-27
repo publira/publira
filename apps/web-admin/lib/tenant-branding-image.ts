@@ -1,6 +1,16 @@
 import { toImageVariants } from "./image-variant";
 import type { ImageVariantItem, RawImageVariant } from "./image-variant";
 
+/** The images of the theme, in the order the branding screen lists them. */
+export const TENANT_BRANDING_IMAGE_KINDS = [
+  "logo",
+  "icon",
+  "sign_in_image",
+] as const;
+
+export type TenantBrandingImageKind =
+  (typeof TENANT_BRANDING_IMAGE_KINDS)[number];
+
 /**
  * The theme's icon, logo, and sign-in image arrive the way the eye-catch images
  * do — the image's `updated_at` plus its variants — rather than as a URL
@@ -11,6 +21,12 @@ export interface TenantBrandingImage {
   updatedAt: string;
   variants: ImageVariantItem[];
 }
+
+/** Each image of the theme, `null` for one the tenant has not uploaded. */
+export type TenantBrandingImages = Record<
+  TenantBrandingImageKind,
+  TenantBrandingImage | null
+>;
 
 /** `null` when the tenant has not uploaded this image. */
 export const toTenantBrandingImage = (

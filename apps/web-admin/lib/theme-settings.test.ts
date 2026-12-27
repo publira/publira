@@ -11,6 +11,7 @@ import {
   settingsFieldViolation,
   unstructuredSettingsError,
 } from "./settings-error.test-helpers";
+import type { TenantBrandingImageKind } from "./tenant-branding-image";
 
 const {
   mockCacheLife,
@@ -151,6 +152,194 @@ const darkColors = {
   foregroundColor: "#f5f5f2",
 };
 
+/** What is each branding image's own on the way to the API and back. */
+const brandingImages: {
+  deleteApi: typeof mockDeleteTenantIconApi;
+  deleteFailed: string;
+  kind: TenantBrandingImageKind;
+  /** The request `uploadTenantBrandingImage` has to build for this image. */
+  request: (data: Uint8Array) => Record<string, string | Uint8Array>;
+  rejected: string;
+  rejectedField: string;
+  /** The theme the API answers once the image is stored. */
+  theme: (stored: ReturnType<typeof storedImageResponse>) => object;
+  uploadApi: typeof mockUploadTenantIconApi;
+  uploadFailed: string;
+}[] = [
+  {
+    deleteApi: mockDeleteTenantIconApi,
+    deleteFailed: "Could not delete the icon. Please try again later.",
+    kind: "icon",
+    rejected:
+      "The image could not be read. Choose a JPEG, PNG, or WebP of at least 32×32px.",
+    rejectedField: "icon_data",
+    request: (data) => ({ iconContentType: "image/png", iconData: data }),
+    theme: (stored) => ({
+      iconImageUpdatedAt: stored.updatedAt,
+      iconImageVariants: stored.variants,
+    }),
+    uploadApi: mockUploadTenantIconApi,
+    uploadFailed: "Could not upload the icon. Please try again later.",
+  },
+  {
+    deleteApi: mockDeleteTenantLogoApi,
+    deleteFailed: "Could not delete the logo. Please try again later.",
+    kind: "logo",
+    rejected:
+      "The image could not be read. Choose a JPEG, PNG, or WebP of at least 32px on each side.",
+    rejectedField: "logo_data",
+    request: (data) => ({ logoContentType: "image/png", logoData: data }),
+    theme: (stored) => ({
+      logoImageUpdatedAt: stored.updatedAt,
+      logoImageVariants: stored.variants,
+    }),
+    uploadApi: mockUploadTenantLogoApi,
+    uploadFailed: "Could not upload the logo. Please try again later.",
+  },
+  {
+    deleteApi: mockDeleteTenantSignInImageApi,
+    deleteFailed: "Could not delete the sign-in image. Please try again later.",
+    kind: "sign_in_image",
+    rejected:
+      "The image could not be read. Choose a JPEG, PNG, or WebP whose shorter side is at least 512px.",
+    rejectedField: "image_data",
+    request: (data) => ({ imageContentType: "image/png", imageData: data }),
+    theme: (stored) => ({
+      signInImageUpdatedAt: stored.updatedAt,
+      signInImageVariants: stored.variants,
+    }),
+    uploadApi: mockUploadTenantSignInImageApi,
+    uploadFailed: "Could not upload the sign-in image. Please try again later.",
+  },
+];
+
+describe.each(brandingImages)("the $kind of the theme", (branding) => {
+  const { kind } = branding;
+  const stored = storedImageResponse("/images/tenants/stored-1", kind);
+
+  const upload = async (imageData = new Uint8Array([1, 2, 3])) => {
+    const { uploadTenantBrandingImage } = await import("./theme-settings");
+
+    return uploadTenantBrandingImage(
+      { imageData, kind, imageContentType: "image/png", tenantId: "TENANT001" },
+      "en"
+    );
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+    mockGetSessionId.mockResolvedValue("session-token");
+  });
+
+  it("is read with its variants when one is set", async () => {
+    mockGetTenantThemeApi.mockResolvedValueOnce({
+      theme: { ...fullTheme, ...branding.theme(stored) },
+    });
+
+    const { getTenantThemeSettings } = await import("./theme-settings");
+
+    await expect(getTenantThemeSettings("TENANT001", "en")).resolves.toEqual({
+      images: {
+        icon: null,
+        logo: null,
+        sign_in_image: null,
+        [kind]: storedImage("/images/tenants/stored-1", kind),
+      },
+      ok: true,
+      theme: fullTheme,
+    });
+  });
+
+  it("returns its variants once it is uploaded", async () => {
+    branding.uploadApi.mockResolvedValueOnce({
+      theme: { ...fullTheme, ...branding.theme(stored) },
+    });
+
+    const imageData = new Uint8Array([1, 2, 3]);
+
+    await expect(upload(imageData)).resolves.toEqual({
+      image: storedImage("/images/tenants/stored-1", kind),
+      ok: true,
+    });
+    expect(branding.uploadApi).toHaveBeenCalledWith(
+      { ...branding.request(imageData), tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("returns no variants once it is removed", async () => {
+    branding.deleteApi.mockResolvedValueOnce({ theme: fullTheme });
+
+    const { deleteTenantBrandingImage } = await import("./theme-settings");
+
+    await expect(
+      deleteTenantBrandingImage("TENANT001", kind, "en")
+    ).resolves.toEqual({ image: null, ok: true });
+    expect(branding.deleteApi).toHaveBeenCalledWith(
+      { tenant: { tenantId: "TENANT001" } },
+      { headers: { Authorization: "Bearer session-token" } }
+    );
+  });
+
+  it("words a rejected image with the size the screen asks for", async () => {
+    branding.uploadApi.mockRejectedValueOnce(
+      new ConnectError(
+        "the image is too small",
+        Code.InvalidArgument,
+        undefined,
+        [
+          {
+            desc: BadRequestSchema,
+            value: {
+              fieldViolations: [{ field: branding.rejectedField }],
+            },
+          },
+        ]
+      )
+    );
+
+    await expect(upload()).resolves.toEqual({
+      message: branding.rejected,
+      ok: false,
+    });
+  });
+
+  it("does not pass the untranslated server message through when the image is rejected", async () => {
+    branding.uploadApi.mockRejectedValueOnce(
+      new ConnectError("the image is too small", Code.InvalidArgument)
+    );
+
+    const result = await upload();
+
+    expect(result.ok).toBe(false);
+
+    if (!result.ok) {
+      expect(result.message).not.toContain("the image is too small");
+    }
+  });
+
+  it("says which image could not be written when the API refuses the state it is in", async () => {
+    const refusal = new ConnectError(
+      "precondition failed",
+      Code.FailedPrecondition
+    );
+
+    branding.uploadApi.mockRejectedValueOnce(refusal);
+    branding.deleteApi.mockRejectedValueOnce(refusal);
+
+    const { deleteTenantBrandingImage } = await import("./theme-settings");
+
+    await expect(upload()).resolves.toEqual({
+      message: branding.uploadFailed,
+      ok: false,
+    });
+    await expect(
+      deleteTenantBrandingImage("TENANT001", kind, "en")
+    ).resolves.toEqual({ message: branding.deleteFailed, ok: false });
+  });
+});
+
 describe("theme-settings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -182,10 +371,8 @@ describe("theme-settings", () => {
     const result = await getTenantThemeSettings("TENANT001", "en");
 
     expect(result).toEqual({
-      icon: null,
-      logo: null,
+      images: { icon: null, logo: null, sign_in_image: null },
       ok: true,
-      signInImage: null,
       theme: fullTheme,
     });
 
@@ -327,34 +514,9 @@ describe("theme-settings", () => {
     );
 
     expect(result).toEqual({
-      icon: null,
-      logo: null,
+      images: { icon: null, logo: null, sign_in_image: null },
       ok: true,
-      signInImage: null,
       theme: updatedTheme,
-    });
-  });
-
-  it("returns the variants of the icon as well when one is set", async () => {
-    const stored = storedImageResponse("/images/tenants/icon-1", "icon");
-    mockGetTenantThemeApi.mockResolvedValueOnce({
-      theme: {
-        ...fullTheme,
-        iconImageUpdatedAt: stored.updatedAt,
-        iconImageVariants: stored.variants,
-      },
-    });
-
-    const { getTenantThemeSettings } = await import("./theme-settings");
-
-    const result = await getTenantThemeSettings("TENANT001", "en");
-
-    expect(result).toEqual({
-      icon: storedImage("/images/tenants/icon-1", "icon"),
-      logo: null,
-      ok: true,
-      signInImage: null,
-      theme: fullTheme,
     });
   });
 
@@ -376,163 +538,10 @@ describe("theme-settings", () => {
     const result = await getTenantThemeSettings("TENANT001", "en");
 
     expect(result).toEqual({
-      icon: null,
-      logo: null,
+      images: { icon: null, logo: null, sign_in_image: null },
       ok: true,
-      signInImage: null,
       theme: fullTheme,
     });
-  });
-
-  it("returns the variants after saving once the icon is uploaded", async () => {
-    const stored = storedImageResponse("/images/tenants/icon-2", "icon");
-    mockUploadTenantIconApi.mockResolvedValueOnce({
-      theme: {
-        ...fullTheme,
-        iconImageUpdatedAt: stored.updatedAt,
-        iconImageVariants: stored.variants,
-      },
-    });
-
-    const { uploadTenantIcon } = await import("./theme-settings");
-
-    const iconData = new Uint8Array([1, 2, 3]);
-
-    const result = await uploadTenantIcon(
-      {
-        iconData,
-        iconContentType: "image/png",
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result).toEqual({
-      icon: storedImage("/images/tenants/icon-2", "icon"),
-      ok: true,
-    });
-    expect(mockUploadTenantIconApi).toHaveBeenCalledWith(
-      {
-        iconData,
-        iconContentType: "image/png",
-        tenant: { tenantId: "TENANT001" },
-      },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
-  });
-
-  it("returns no variants once the icon is removed", async () => {
-    mockDeleteTenantIconApi.mockResolvedValueOnce({ theme: fullTheme });
-
-    const { deleteTenantIcon } = await import("./theme-settings");
-
-    const result = await deleteTenantIcon("TENANT001", "en");
-
-    expect(result).toEqual({ icon: null, ok: true });
-    expect(mockDeleteTenantIconApi).toHaveBeenCalledWith(
-      { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
-  });
-
-  it("does not pass the untranslated server message through when the icon is rejected", async () => {
-    mockUploadTenantIconApi.mockRejectedValueOnce(
-      new ConnectError(
-        "icon image must be at least 32x32",
-        Code.InvalidArgument
-      )
-    );
-
-    const { uploadTenantIcon } = await import("./theme-settings");
-
-    const result = await uploadTenantIcon(
-      {
-        iconContentType: "image/png",
-        iconData: new Uint8Array([1]),
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result.ok).toBe(false);
-
-    if (!result.ok) {
-      expect(result.message).not.toContain("icon image must be at least");
-    }
-  });
-
-  it("returns the variants of the logo as well when one is set", async () => {
-    const stored = storedImageResponse("/images/tenants/logo-1", "logo");
-    mockGetTenantThemeApi.mockResolvedValueOnce({
-      theme: {
-        ...fullTheme,
-        logoImageUpdatedAt: stored.updatedAt,
-        logoImageVariants: stored.variants,
-      },
-    });
-
-    const { getTenantThemeSettings } = await import("./theme-settings");
-
-    const result = await getTenantThemeSettings("TENANT001", "en");
-
-    expect(result).toEqual({
-      icon: null,
-      logo: storedImage("/images/tenants/logo-1", "logo"),
-      ok: true,
-      signInImage: null,
-      theme: fullTheme,
-    });
-  });
-
-  it("returns the variants after saving once the logo is uploaded", async () => {
-    const stored = storedImageResponse("/images/tenants/logo-2", "logo");
-    mockUploadTenantLogoApi.mockResolvedValueOnce({
-      theme: {
-        ...fullTheme,
-        logoImageUpdatedAt: stored.updatedAt,
-        logoImageVariants: stored.variants,
-      },
-    });
-
-    const { uploadTenantLogo } = await import("./theme-settings");
-
-    const logoData = new Uint8Array([1, 2, 3]);
-
-    const result = await uploadTenantLogo(
-      {
-        logoData,
-        logoContentType: "image/png",
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result).toEqual({
-      logo: storedImage("/images/tenants/logo-2", "logo"),
-      ok: true,
-    });
-    expect(mockUploadTenantLogoApi).toHaveBeenCalledWith(
-      {
-        logoData,
-        logoContentType: "image/png",
-        tenant: { tenantId: "TENANT001" },
-      },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
-  });
-
-  it("returns no variants once the logo is removed", async () => {
-    mockDeleteTenantLogoApi.mockResolvedValueOnce({ theme: fullTheme });
-
-    const { deleteTenantLogo } = await import("./theme-settings");
-
-    const result = await deleteTenantLogo("TENANT001", "en");
-
-    expect(result).toEqual({ logo: null, ok: true });
-    expect(mockDeleteTenantLogoApi).toHaveBeenCalledWith(
-      { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
   });
 
   it("returns the variants of the shell logo when one is set", async () => {
@@ -570,138 +579,6 @@ describe("theme-settings", () => {
     await expect(getTenantThemeLogo("TENANT001", "en")).resolves.toBeNull();
   });
 
-  it("does not pass the untranslated server message through when the logo is rejected", async () => {
-    mockUploadTenantLogoApi.mockRejectedValueOnce(
-      new ConnectError(
-        "logo image must be at least 32x32",
-        Code.InvalidArgument
-      )
-    );
-
-    const { uploadTenantLogo } = await import("./theme-settings");
-
-    const result = await uploadTenantLogo(
-      {
-        logoContentType: "image/png",
-        logoData: new Uint8Array([1]),
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result.ok).toBe(false);
-
-    if (!result.ok) {
-      expect(result.message).not.toContain("logo image must be at least");
-    }
-  });
-
-  it("returns the variants of the sign-in image as well when one is set", async () => {
-    const stored = storedImageResponse("/images/tenants/sign-in-1", "sign_in");
-    mockGetTenantThemeApi.mockResolvedValueOnce({
-      theme: {
-        ...fullTheme,
-        signInImageUpdatedAt: stored.updatedAt,
-        signInImageVariants: stored.variants,
-      },
-    });
-
-    const { getTenantThemeSettings } = await import("./theme-settings");
-
-    const result = await getTenantThemeSettings("TENANT001", "en");
-
-    expect(result).toEqual({
-      icon: null,
-      logo: null,
-      ok: true,
-      signInImage: storedImage("/images/tenants/sign-in-1", "sign_in"),
-      theme: fullTheme,
-    });
-  });
-
-  it("returns the variants after saving once the sign-in image is uploaded", async () => {
-    const stored = storedImageResponse("/images/tenants/sign-in-2", "sign_in");
-    mockUploadTenantSignInImageApi.mockResolvedValueOnce({
-      theme: {
-        ...fullTheme,
-        signInImageUpdatedAt: stored.updatedAt,
-        signInImageVariants: stored.variants,
-      },
-    });
-
-    const { uploadTenantSignInImage } = await import("./theme-settings");
-
-    const imageData = new Uint8Array([1, 2, 3]);
-
-    const result = await uploadTenantSignInImage(
-      {
-        imageData,
-        imageContentType: "image/jpeg",
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result).toEqual({
-      ok: true,
-      signInImage: storedImage("/images/tenants/sign-in-2", "sign_in"),
-    });
-    expect(mockUploadTenantSignInImageApi).toHaveBeenCalledWith(
-      {
-        imageData,
-        imageContentType: "image/jpeg",
-        tenant: { tenantId: "TENANT001" },
-      },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
-  });
-
-  it("returns no variants once the sign-in image is removed", async () => {
-    mockDeleteTenantSignInImageApi.mockResolvedValueOnce({ theme: fullTheme });
-
-    const { deleteTenantSignInImage } = await import("./theme-settings");
-
-    const result = await deleteTenantSignInImage("TENANT001", "en");
-
-    expect(result).toEqual({ ok: true, signInImage: null });
-    expect(mockDeleteTenantSignInImageApi).toHaveBeenCalledWith(
-      { tenant: { tenantId: "TENANT001" } },
-      { headers: { Authorization: "Bearer session-token" } }
-    );
-  });
-
-  it("words a rejected sign-in image with the size the screen asks for", async () => {
-    mockUploadTenantSignInImageApi.mockRejectedValueOnce(
-      new ConnectError(
-        "sign-in image must be at least 512x512 after scaling to 2560px on its longest edge, got 600x300",
-        Code.InvalidArgument,
-        undefined,
-        [
-          {
-            desc: BadRequestSchema,
-            value: { fieldViolations: [{ field: "image_data" }] },
-          },
-        ]
-      )
-    );
-
-    const { uploadTenantSignInImage } = await import("./theme-settings");
-
-    const result = await uploadTenantSignInImage(
-      {
-        imageContentType: "image/png",
-        imageData: new Uint8Array([1]),
-        tenantId: "TENANT001",
-      },
-      "en"
-    );
-
-    expect(result).toEqual({
-      message:
-        "The image could not be read. Choose a JPEG, PNG, or WebP whose shorter side is at least 512px.",
-      ok: false,
-    });
-  });
   it("returns null for a tenant with no dark palette", async () => {
     mockGetTenantDarkThemeApi.mockResolvedValueOnce({});
 

@@ -102,10 +102,12 @@ const largestBrandingImage = async (): Promise<{
 
 const THEME_CSS_PATH = "/theme.css";
 
-const brandingForm = (page: Page, fileInputName: string): Locator =>
+type BrandingImageKind = "icon" | "logo" | "sign_in_image";
+
+const brandingForm = (page: Page, kind: BrandingImageKind): Locator =>
   page
     .locator("form")
-    .filter({ has: page.locator(`input[name="${fileInputName}"]`) });
+    .filter({ has: page.locator(`input[name="kind"][value="${kind}"]`) });
 
 const primaryColorField = (page: Page): Locator =>
   page.locator('input[name="primary_color"]');
@@ -339,10 +341,10 @@ const restoreSeedDarkPalette = async (page: Page): Promise<void> => {
 
 const deleteBrandingIfSet = async (
   page: Page,
-  fileInputName: string,
+  kind: BrandingImageKind,
   confirmation: string
 ): Promise<void> => {
-  const form = brandingForm(page, fileInputName);
+  const form = brandingForm(page, kind);
 
   const deleteButton = form.getByRole("button", {
     exact: true,
@@ -362,13 +364,13 @@ const deleteBrandingIfSet = async (
 
 const uploadBranding = async (
   page: Page,
-  fileInputName: string,
+  kind: BrandingImageKind,
   submitName: string,
   confirmation: string,
   file: Parameters<Locator["setInputFiles"]>[0] = BRANDING_FIXTURE
 ): Promise<void> => {
-  const form = brandingForm(page, fileInputName);
-  await form.locator(`input[name="${fileInputName}"]`).setInputFiles(file);
+  const form = brandingForm(page, kind);
+  await form.locator('input[name="image"]').setInputFiles(file);
   await form.getByRole("button", { name: submitName }).click();
   await expectStatus(form, confirmation, 60_000);
 };

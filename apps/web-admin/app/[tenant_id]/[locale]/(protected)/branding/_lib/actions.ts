@@ -22,21 +22,19 @@ import {
   uploadTenantBrandMark,
 } from "#lib/brand-marks";
 import { assertSameOrigin } from "#lib/csrf";
-import { imageUploadFileSchema } from "#lib/image-upload";
+import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
 import { tenantSiteCacheTag } from "#lib/public-api";
+import { TENANT_BRANDING_IMAGE_KINDS } from "#lib/tenant-branding-image";
+import type { TenantBrandingImageKind } from "#lib/tenant-branding-image";
 import {
+  deleteTenantBrandingImage,
   deleteTenantDarkThemeSettings,
-  deleteTenantIcon,
-  deleteTenantLogo,
-  deleteTenantSignInImage,
   tenantThemeCacheTag,
   updateTenantDarkThemeSettings,
   updateTenantThemeSettings,
-  uploadTenantIcon,
-  uploadTenantLogo,
-  uploadTenantSignInImage,
+  uploadTenantBrandingImage,
 } from "#lib/theme-settings";
 
 import type {
@@ -158,49 +156,48 @@ const themeColorLabels = (t: AdminMessageAccessor) =>
   }) satisfies Record<keyof TenantThemeColors, string>;
 
 /** Upload and delete share one Action, told apart by `intent`. */
-const tenantIconSchema = async (locale: Locale) => {
-  const imageFile = await imageUploadFileSchema(locale);
-
-  return z.discriminatedUnion("intent", [
-    z.object({
-      icon: imageFile,
-      intent: z.literal("upload"),
-    }),
-    z.object({
-      intent: z.literal("delete"),
-    }),
+const tenantBrandingImageSchema = async (locale: Locale) => {
+  const [t, imageFile] = await Promise.all([
+    getMessagesFor(locale),
+    imageUploadFileSchema(locale),
   ]);
-};
 
-/** Upload and delete share one Action, told apart by `intent`. */
-const tenantLogoSchema = async (locale: Locale) => {
-  const imageFile = await imageUploadFileSchema(locale);
-
-  return z.discriminatedUnion("intent", [
-    z.object({
-      intent: z.literal("upload"),
-      logo: imageFile,
-    }),
-    z.object({
-      intent: z.literal("delete"),
-    }),
-  ]);
-};
-
-/** Upload and delete share one Action, told apart by `intent`. */
-const tenantSignInImageSchema = async (locale: Locale) => {
-  const imageFile = await imageUploadFileSchema(locale);
+  const kind = z.enum(TENANT_BRANDING_IMAGE_KINDS, {
+    error: t("errors.validation"),
+  });
 
   return z.discriminatedUnion("intent", [
     z.object({
       image: imageFile,
       intent: z.literal("upload"),
+      kind,
     }),
     z.object({
       intent: z.literal("delete"),
+      kind,
     }),
   ]);
 };
+
+/** What the form says once each image was written. */
+const tenantBrandingImageNotices = (t: AdminMessageAccessor) =>
+  ({
+    icon: {
+      delete: t("admin.settings.icon.deleted"),
+      upload: t("admin.settings.icon.saved"),
+    },
+    logo: {
+      delete: t("admin.settings.logo.deleted"),
+      upload: t("admin.settings.logo.saved"),
+    },
+    sign_in_image: {
+      delete: t("admin.settings.sign_in_image.deleted"),
+      upload: t("admin.settings.sign_in_image.saved"),
+    },
+  }) satisfies Record<
+    TenantBrandingImageKind,
+    Record<"delete" | "upload", string>
+  >;
 
 /**
  * Upload and delete share one Action, told apart by `intent`. An upload carries
@@ -449,7 +446,7 @@ export const deleteTenantDarkThemeAction = async (
   };
 };
 
-export const updateTenantIconAction = async (
+export const updateTenantBrandingImageAction = async (
   _prevState: ActionForm.State,
   formData: FormData
 ): Promise<ActionForm.State> => {
@@ -458,13 +455,14 @@ export const updateTenantIconAction = async (
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
-    tenantIconSchema(locale),
+    tenantBrandingImageSchema(locale),
   ]);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
-      icon: { kind: "file", name: "icon" },
+      image: { kind: "file", name: "image" },
       intent: { kind: "value", name: "intent" },
+      kind: { kind: "value", name: "kind" },
     })
   );
 
@@ -477,20 +475,20 @@ export const updateTenantIconAction = async (
   }
 
   const input = parsed.data;
-  const isDelete = input.intent === "delete";
 
-  // The file is read into memory inside the callback, so an unauthorized caller
-  // never gets a 10MB upload buffered on its behalf.
   const result = await withAdminSessionReauth(async () => {
     if (input.intent === "delete") {
-      return deleteTenantIcon(tenantId, locale);
+      return deleteTenantBrandingImage(tenantId, input.kind, locale);
     }
 
-    return uploadTenantIcon(
+    const image = await readImageUpload(input.image);
+
+    return uploadTenantBrandingImage(
       {
-        iconContentType: input.icon.type,
-        iconData: new Uint8Array(await input.icon.arrayBuffer()),
         tenantId,
+        imageContentType: image.contentType,
+        imageData: image.data,
+        kind: input.kind,
       },
       locale
     );
@@ -508,141 +506,7 @@ export const updateTenantIconAction = async (
   updateTag(tenantThemeCacheTag(tenantId));
 
   return {
-    message: isDelete
-      ? t("admin.settings.icon.deleted")
-      : t("admin.settings.icon.saved"),
-    ok: true,
-  };
-};
-
-export const updateTenantLogoAction = async (
-  _prevState: ActionForm.State,
-  formData: FormData
-): Promise<ActionForm.State> => {
-  await assertSameOrigin();
-  const { locale, tenantId } = await getActionContext(formData);
-
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantLogoSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      intent: { kind: "value", name: "intent" },
-      logo: { kind: "file", name: "logo" },
-    })
-  );
-
-  if (!parsed.success) {
-    // One control, so the field message is the form message.
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
-  }
-
-  const input = parsed.data;
-  const isDelete = input.intent === "delete";
-
-  // The file is read into memory inside the callback, so an unauthorized caller
-  // never gets a 10MB upload buffered on its behalf.
-  const result = await withAdminSessionReauth(async () => {
-    if (input.intent === "delete") {
-      return deleteTenantLogo(tenantId, locale);
-    }
-
-    return uploadTenantLogo(
-      {
-        logoContentType: input.logo.type,
-        logoData: new Uint8Array(await input.logo.arrayBuffer()),
-        tenantId,
-      },
-      locale
-    );
-  });
-
-  if (!result.ok) {
-    return {
-      message: result.message,
-      ok: false,
-    };
-  }
-
-  // Refresh the public site's tenant read and this screen's own private cache.
-  updateTag(tenantSiteCacheTag(tenantId));
-  updateTag(tenantThemeCacheTag(tenantId));
-
-  return {
-    message: isDelete
-      ? t("admin.settings.logo.deleted")
-      : t("admin.settings.logo.saved"),
-    ok: true,
-  };
-};
-
-export const updateTenantSignInImageAction = async (
-  _prevState: ActionForm.State,
-  formData: FormData
-): Promise<ActionForm.State> => {
-  await assertSameOrigin();
-  const { locale, tenantId } = await getActionContext(formData);
-
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantSignInImageSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      image: { kind: "file", name: "sign_in_image" },
-      intent: { kind: "value", name: "intent" },
-    })
-  );
-
-  if (!parsed.success) {
-    // One control, so the field message is the form message.
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
-  }
-
-  const input = parsed.data;
-  const isDelete = input.intent === "delete";
-
-  // The file is read into memory inside the callback, so an unauthorized caller
-  // never gets a 10MB upload buffered on its behalf.
-  const result = await withAdminSessionReauth(async () => {
-    if (input.intent === "delete") {
-      return deleteTenantSignInImage(tenantId, locale);
-    }
-
-    return uploadTenantSignInImage(
-      {
-        imageContentType: input.image.type,
-        imageData: new Uint8Array(await input.image.arrayBuffer()),
-        tenantId,
-      },
-      locale
-    );
-  });
-
-  if (!result.ok) {
-    return {
-      message: result.message,
-      ok: false,
-    };
-  }
-
-  // Refresh the public site's tenant read and this screen's own private cache.
-  updateTag(tenantSiteCacheTag(tenantId));
-  updateTag(tenantThemeCacheTag(tenantId));
-
-  return {
-    message: isDelete
-      ? t("admin.settings.sign_in_image.deleted")
-      : t("admin.settings.sign_in_image.saved"),
+    message: tenantBrandingImageNotices(t)[input.kind][input.intent],
     ok: true,
   };
 };
