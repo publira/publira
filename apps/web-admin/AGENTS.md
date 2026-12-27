@@ -12,7 +12,7 @@ The Display language switcher in the console header is `components/locale-switch
 
 ## Reorderable lists: `#components/sortable-list`
 
-Every reorderable list is built from `#components/sortable-list`: `SortableList` around the rows, `SortableItem` for each one, and `SortableItemHandle` inside it carrying that row's own accessible name ("Reorder {$name}"). `withItemMoved` from the same module turns a drop into the next order, and returns the array it was given when the drop moved nothing.
+Every reorderable list is built from `#components/sortable-list`: `SortableList` around the rows, `SortableItem` for each one, and `SortableItemHandle` inside it carrying that row's own accessible name ("Reorder {$name}"). `withItemMoved` from the same module turns a drop into the next order, and returns the array it was given when the drop moved nothing. A list that shows every record and writes their order as soon as a row is dropped is `ReorderList` from `#components/reorder-list`, given the rows and an Action that reads the order with `parseReorderForm`.
 
 ## Every screen links to its documentation
 

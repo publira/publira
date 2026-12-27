@@ -955,8 +955,6 @@
       "created": "已建立活動橫幅。",
       "updated": "已更新活動橫幅。",
       "image_updated": "已更新橫幅圖片。",
-      "image_variants_missing": "上傳已被接受，但無法確認產生的圖片。請重試。",
-      "image_upload_not_reflected": "上傳尚未生效。請重新選擇圖片後重試。",
       "image_invalid": "請檢查圖片。請選擇不超過10MB、至少1600x900px的JPEG、PNG或WebP圖片後重試。",
       "limit_reached": "活動橫幅數量已達上限。請刪除已結束的橫幅後重試。",
       "list_failed": "無法載入活動橫幅。請稍後重試。",
@@ -1658,6 +1656,8 @@
       "description_required": "點擊圖片即可選擇新圖片，儲存後將取代全部比例。橫幅必須一直有圖片，因此無法刪除。請選擇不超過10MB、至少1600x900px的JPEG、PNG或WebP圖片。",
       "variants_empty": "尚未新增任何圖片。",
       "variant_alt": "{$aspect}圖片",
+      "variants_missing": "上傳已被接受，但無法確認產生的圖片。請重試。",
+      "upload_not_reflected": "上傳尚未生效。請重新選擇圖片後再試。",
       "aspect": {
         "title": "各比例圖片",
         "description": "每種比例都有各自獨立的圖片。在上方上傳封面圖會一次填滿全部四種比例；在這裡取代其中一種，不會影響其餘三種。",
@@ -1759,8 +1759,6 @@
       "deleted": "類型已刪除。",
       "eye_catch_updated": "封面圖已更新。",
       "eye_catch_choice_required": "請選擇圖片，或選擇刪除。",
-      "eye_catch_variants_missing": "上傳已被接受，但無法確認產生的圖片。請重試。",
-      "eye_catch_upload_not_reflected": "上傳尚未生效。請重新選擇圖片後再試。",
       "delete_confirm_title": "要刪除這個類型嗎？",
       "delete_confirm_description": "{$name}將從類型列表中移除。仍有系列使用的類型無法刪除。",
       "delete_confirm_action": "刪除",
@@ -1868,8 +1866,6 @@
       "updated": "書系已更新。",
       "eye_catch_updated": "封面圖已更新。",
       "eye_catch_choice_required": "請選擇圖片，或選擇刪除。",
-      "eye_catch_variants_missing": "上傳已被接受，但無法確認產生的圖片。請重試。",
-      "eye_catch_upload_not_reflected": "上傳尚未生效。請重新選擇圖片後再試。",
       "list_failed": "無法載入書系。請稍後再試。",
       "save_failed": "無法儲存該書系。請稍後再試。",
       "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片，然後重試。"
@@ -2516,8 +2512,6 @@
       "updated": "系列已更新。",
       "eye_catch_updated": "封面圖已更新。",
       "eye_catch_choice_required": "請選擇圖片，或選擇刪除。",
-      "eye_catch_variants_missing": "上傳已被接受，但無法確認產生的圖片。請重試。",
-      "eye_catch_upload_not_reflected": "上傳尚未生效。請重新選擇圖片後再試。",
       "list_failed": "無法載入系列。請稍後再試。",
       "save_failed": "無法儲存該系列。請稍後再試。",
       "changed": "此頁面開啟期間，該系列已在其他地方變更，因此您的變更未儲存。請重新載入頁面後再次變更。",
@@ -2548,8 +2542,6 @@
           "choice_required": "請選擇圖片，或選擇刪除。",
           "image_invalid": "請檢查圖片設定。請選擇不超過10MB、尺寸至少為2400x3200px的JPEG、PNG或WebP圖片，然後重試。",
           "failed": "無法儲存封面圖。請稍後再試。",
-          "variants_missing": "上傳已被接受，但無法確認產生的圖片。請重試。",
-          "upload_not_reflected": "上傳尚未生效。請重新選擇圖片後再試。",
           "error": "無法載入該章節的封面圖。"
         },
         "new_description": "在該系列中新增一個章節。",
@@ -3244,9 +3236,7 @@
           "deleted": "已刪除封面圖。",
           "choice_required": "請選擇圖片，或選擇刪除目前的圖片。",
           "failed": "無法儲存封面圖。請稍後重試。",
-          "image_invalid": "請檢查圖片。請選擇不超過10MB、至少2400x3200px的JPEG、PNG或WebP圖片後重試。",
-          "variants_missing": "上傳已被接受，但無法確認產生的圖片。請重試。",
-          "upload_not_reflected": "上傳尚未生效。請重新選擇圖片後重試。"
+          "image_invalid": "請檢查圖片。請選擇不超過10MB、至少2400x3200px的JPEG、PNG或WebP圖片後重試。"
         },
         "bookstore_links": {
           "title": "書店連結",

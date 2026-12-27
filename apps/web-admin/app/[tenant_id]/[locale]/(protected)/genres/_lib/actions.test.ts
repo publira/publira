@@ -649,8 +649,8 @@ describe("a write the request may not make", () => {
         const formData = new FormData();
 
         formData.set("tenant_id", TENANT_ID);
-        formData.set("genre_ids", JSON.stringify([genreId]));
-        formData.set("expected_genre_ids", JSON.stringify([genreId]));
+        formData.set("ids", JSON.stringify([genreId]));
+        formData.set("expected_ids", JSON.stringify([genreId]));
 
         return await actions.reorderGenresAction(formData);
       },

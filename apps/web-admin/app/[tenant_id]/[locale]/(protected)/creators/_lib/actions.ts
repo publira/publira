@@ -32,7 +32,7 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema } from "#lib/image-upload";
+import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 
 import { CREATOR_NAME_MAX_LENGTH } from "../creator-types";
@@ -83,17 +83,6 @@ const toFailure = (message: string): ActionForm.State => ({
   ok: false,
 });
 
-const toIconImage = async (file: File | undefined) => {
-  if (!file) {
-    return { iconImageContentType: undefined, iconImageData: undefined };
-  }
-
-  return {
-    iconImageContentType: file.type,
-    iconImageData: new Uint8Array(await file.arrayBuffer()),
-  };
-};
-
 export const createCreatorAction = async (
   _prevState: ActionForm.State,
   formData: FormData
@@ -109,18 +98,21 @@ export const createCreatorAction = async (
 
   const { iconImage, iconImageCrop, name, profileText } = parsed.data;
 
-  const result = await withAdminSessionReauth(async () =>
-    createCreator(
+  const result = await withAdminSessionReauth(async () => {
+    const icon = iconImage && (await readImageUpload(iconImage));
+
+    return createCreator(
       {
-        ...(await toIconImage(iconImage)),
+        iconImageContentType: icon?.contentType,
+        iconImageData: icon?.data,
         iconImageCrop,
         name,
         profileText,
         tenantId,
       },
       locale
-    )
-  );
+    );
+  });
 
   if (!result.ok) {
     return toFailure(result.message);
@@ -157,10 +149,13 @@ export const updateCreatorAction = async (
   const { clearIconImage, iconImage, iconImageCrop, id, name, profileText } =
     parsed.data;
 
-  const result = await withAdminSessionReauth(async () =>
-    updateCreator(
+  const result = await withAdminSessionReauth(async () => {
+    const icon = iconImage && (await readImageUpload(iconImage));
+
+    return updateCreator(
       {
-        ...(await toIconImage(iconImage)),
+        iconImageContentType: icon?.contentType,
+        iconImageData: icon?.data,
         clearIconImage,
         iconImageCrop,
         id,
@@ -169,8 +164,8 @@ export const updateCreatorAction = async (
         tenantId,
       },
       locale
-    )
-  );
+    );
+  });
 
   if (!result.ok) {
     return toFailure(result.message);

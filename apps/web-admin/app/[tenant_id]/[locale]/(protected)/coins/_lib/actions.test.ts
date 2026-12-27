@@ -353,8 +353,8 @@ describe("coin settings actions", () => {
 
     const result = await reorderCoinPacksAction(
       formData({
-        coin_pack_ids: JSON.stringify([PACK_TWO, PACK_ONE]),
-        expected_coin_pack_ids: JSON.stringify([PACK_ONE, PACK_TWO]),
+        ids: JSON.stringify([PACK_TWO, PACK_ONE]),
+        expected_ids: JSON.stringify([PACK_ONE, PACK_TWO]),
       })
     );
 
@@ -378,8 +378,8 @@ describe("coin settings actions", () => {
 
     const result = await reorderCoinPacksAction(
       formData({
-        coin_pack_ids: JSON.stringify([PACK_ONE]),
-        expected_coin_pack_ids: JSON.stringify([PACK_ONE, PACK_TWO]),
+        ids: JSON.stringify([PACK_ONE]),
+        expected_ids: JSON.stringify([PACK_ONE, PACK_TWO]),
       })
     );
 
@@ -459,8 +459,8 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) =>
         await actions.reorderCoinPacksAction(
           formData({
-            coin_pack_ids: JSON.stringify([PACK_TWO, PACK_ONE]),
-            expected_coin_pack_ids: JSON.stringify([PACK_ONE, PACK_TWO]),
+            ids: JSON.stringify([PACK_TWO, PACK_ONE]),
+            expected_ids: JSON.stringify([PACK_ONE, PACK_TWO]),
           })
         ),
     ],

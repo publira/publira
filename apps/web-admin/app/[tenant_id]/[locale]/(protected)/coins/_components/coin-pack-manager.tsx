@@ -8,17 +8,21 @@ import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { ReorderList } from "#components/reorder-list";
 import * as Sortable from "#components/sortable-list";
 import { COIN_PACK_LIMIT } from "#lib/coins";
 import type { CoinPackItem } from "#lib/coins";
 import { getMessages } from "#lib/get-messages";
 import { formatTenantAmount } from "#lib/price";
 
-import { createCoinPackAction, updateCoinPackAction } from "../_lib/actions";
+import {
+  createCoinPackAction,
+  reorderCoinPacksAction,
+  updateCoinPackAction,
+} from "../_lib/actions";
 import { COIN_PACK_LIST_TITLE_ID } from "../coin-types";
 import { CoinPackFields, CoinPackOnSaleField } from "./coin-pack-fields";
 import { CoinPackRetireButton } from "./coin-pack-retire-button";
-import { CoinPackSortableList } from "./coin-pack-sortable-list";
 
 interface CoinPackManagerProps {
   /** The tenant's word for its coins in the console's language, or the console's own. */
@@ -202,7 +206,9 @@ const CoinPackListBody = async ({
   const t = await getMessages();
 
   return (
-    <CoinPackSortableList
+    <ReorderList
+      action={reorderCoinPacksAction}
+      aria-labelledby={COIN_PACK_LIST_TITLE_ID}
       rows={packs.map((pack) => ({
         content: (
           <CoinPackRow

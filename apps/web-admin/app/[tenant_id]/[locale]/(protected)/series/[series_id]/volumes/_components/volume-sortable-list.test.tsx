@@ -5,11 +5,11 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import type { ReorderResult } from "#lib/reorder-form";
 
-import type { VolumeReorderResult } from "../volume-types";
 import { VolumeSortableList } from "./volume-sortable-list";
 
-const reorder = vi.fn<(formData: FormData) => Promise<VolumeReorderResult>>();
+const reorder = vi.fn<(formData: FormData) => Promise<ReorderResult>>();
 
 vi.mock("../_lib/actions", () => ({
   reorderVolumesAction: (formData: FormData) => reorder(formData),
@@ -103,10 +103,10 @@ describe("VolumeSortableList", () => {
     const formData = reorder.mock.calls[0]?.[0];
     expect(formData?.get("tenant_id")).toBe("TENANT001");
     expect(formData?.get("series_id")).toBe("SERIES001-ID");
-    expect(formData?.get("expected_volume_ids")).toBe(
+    expect(formData?.get("expected_ids")).toBe(
       JSON.stringify(["VOLUME001", "VOLUME002"])
     );
-    expect(formData?.get("volume_ids")).toBe(
+    expect(formData?.get("ids")).toBe(
       JSON.stringify(["VOLUME002", "VOLUME001"])
     );
     expect(screen.getByRole("status").textContent).toBe("");

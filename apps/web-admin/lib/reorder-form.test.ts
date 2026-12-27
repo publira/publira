@@ -9,18 +9,14 @@ const parse = (fields: Record<string, string>) => {
   const formData = new FormData();
 
   for (const [name, value] of Object.entries({
-    expected_row_ids: JSON.stringify([FIRST_ID, SECOND_ID]),
-    row_ids: JSON.stringify([SECOND_ID, FIRST_ID]),
+    expected_ids: JSON.stringify([FIRST_ID, SECOND_ID]),
+    ids: JSON.stringify([SECOND_ID, FIRST_ID]),
     ...fields,
   })) {
     formData.set(name, value);
   }
 
-  return parseReorderForm(formData, {
-    expectedIdsField: "expected_row_ids",
-    failedMessage: "Could not change the order.",
-    idsField: "row_ids",
-  });
+  return parseReorderForm(formData, "Could not change the order.");
 };
 
 describe("parseReorderForm", () => {
@@ -35,16 +31,16 @@ describe("parseReorderForm", () => {
   });
 
   it.each([
-    ["no row at all", { expected_row_ids: "[]", row_ids: "[]" }],
-    ["fewer rows than the list had", { row_ids: JSON.stringify([FIRST_ID]) }],
+    ["no row at all", { expected_ids: "[]", ids: "[]" }],
+    ["fewer rows than the list had", { ids: JSON.stringify([FIRST_ID]) }],
     [
       "more rows than the list had",
-      { expected_row_ids: JSON.stringify([FIRST_ID]) },
+      { expected_ids: JSON.stringify([FIRST_ID]) },
     ],
-    ["an order that is not JSON", { row_ids: "[" }],
+    ["an order that is not JSON", { ids: "[" }],
     [
       "an entry that is not a record ID",
-      { row_ids: JSON.stringify([FIRST_ID, "SeedGNRAAAA1"]) },
+      { ids: JSON.stringify([FIRST_ID, "SeedGNRAAAA1"]) },
     ],
   ])("refuses %s in the screen's own words", (_label, fields) => {
     expect(parse(fields)).toEqual({

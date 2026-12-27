@@ -549,11 +549,8 @@ describe("reorderCampaignBannersAction", () => {
 
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
-    formData.set("campaign_banner_ids", JSON.stringify([SECOND_ID, BANNER_ID]));
-    formData.set(
-      "expected_campaign_banner_ids",
-      JSON.stringify([BANNER_ID, SECOND_ID])
-    );
+    formData.set("ids", JSON.stringify([SECOND_ID, BANNER_ID]));
+    formData.set("expected_ids", JSON.stringify([BANNER_ID, SECOND_ID]));
 
     const { reorderCampaignBannersAction } = await import("./actions");
     const result = await reorderCampaignBannersAction(formData);
@@ -575,11 +572,8 @@ describe("reorderCampaignBannersAction", () => {
   it("refuses an order that does not match the one it replaces", async () => {
     const formData = new FormData();
     formData.set("tenant_id", TENANT_ID);
-    formData.set("campaign_banner_ids", JSON.stringify([BANNER_ID]));
-    formData.set(
-      "expected_campaign_banner_ids",
-      JSON.stringify([BANNER_ID, SECOND_ID])
-    );
+    formData.set("ids", JSON.stringify([BANNER_ID]));
+    formData.set("expected_ids", JSON.stringify([BANNER_ID, SECOND_ID]));
 
     const { reorderCampaignBannersAction } = await import("./actions");
     const result = await reorderCampaignBannersAction(formData);
@@ -765,11 +759,8 @@ describe("a write the request may not make", () => {
         const formData = new FormData();
 
         formData.set("tenant_id", TENANT_ID);
-        formData.set("campaign_banner_ids", JSON.stringify([BANNER_ID]));
-        formData.set(
-          "expected_campaign_banner_ids",
-          JSON.stringify([BANNER_ID])
-        );
+        formData.set("ids", JSON.stringify([BANNER_ID]));
+        formData.set("expected_ids", JSON.stringify([BANNER_ID]));
 
         return await actions.reorderCampaignBannersAction(formData);
       },

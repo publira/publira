@@ -32,3 +32,13 @@ export const imageUploadFileSchema = async (locale: Locale) => {
     },
   });
 };
+
+/**
+ * The bytes of an uploaded image and the type to send with them. Called inside
+ * `withAdminSessionReauth`, so a caller without a session never gets an upload
+ * buffered on its behalf.
+ */
+export const readImageUpload = async (file: File) => ({
+  contentType: file.type,
+  data: new Uint8Array(await file.arrayBuffer()),
+});

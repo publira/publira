@@ -81,8 +81,8 @@ const reorderFormData = (
   expectedIds: readonly string[]
 ): FormData =>
   formData({
-    creator_role_ids: JSON.stringify(ids),
-    expected_creator_role_ids: JSON.stringify(expectedIds),
+    ids: JSON.stringify(ids),
+    expected_ids: JSON.stringify(expectedIds),
   });
 
 // Evaluating the Actions' module graph for the first time takes far longer than

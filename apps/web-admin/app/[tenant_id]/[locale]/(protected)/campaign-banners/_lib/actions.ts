@@ -9,8 +9,8 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
+import { uploadAspectImage } from "#components/eye-catch/upload-aspect-image";
 import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import {
@@ -22,29 +22,24 @@ import {
   updateCampaignBanner,
   uploadCampaignBannerAspectImage,
 } from "#lib/campaign-banner";
-import type { CampaignBannerItem } from "#lib/campaign-banner";
 import {
   CAMPAIGN_BANNER_ALT_TEXT_MAX_LENGTH,
   CAMPAIGN_BANNER_LINK_MAX_LENGTH,
   toCampaignBannerWindow,
 } from "#lib/campaign-banner-schedule";
-import { CROP_RECT_FIELD } from "#lib/crop-rect";
 import { assertSameOrigin } from "#lib/csrf";
+import { unconfirmedImageMessage } from "#lib/eye-catch-image";
 import {
   checkboxOnFormSchema,
-  optionalCropRectFormSchema,
   optionalTrimmedString,
   requiredRecordId,
   requiredSiteLinkFormSchema,
-  requiredTrimmedString,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema } from "#lib/image-upload";
+import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import { parseReorderForm } from "#lib/reorder-form";
+import type { ReorderResult } from "#lib/reorder-form";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
-
-import type { CampaignBannerReorderResult } from "../campaign-banner-types";
 
 const idSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -88,32 +83,6 @@ const bannerFormFields = {
 const rowFormFields = {
   id: { kind: "value", name: "campaign_banner_id" },
 } as const;
-
-/**
- * Whether a save that carried a new image came back holding it. The API cuts
- * the upload into the landscape ratio, so an answer without variants, or with
- * the timestamp the banner held before the save, stored something other than
- * what the operator picked — the same check the series, label, and genre cover
- * image forms make before they say the image was saved.
- */
-const unconfirmedImageMessage = (
-  t: AdminMessageAccessor,
-  banner: CampaignBannerItem,
-  previousImageUpdatedAt: string
-): string | undefined => {
-  if (banner.imageVariants.length === 0) {
-    return t("admin.campaign_banners.image_variants_missing");
-  }
-
-  if (
-    previousImageUpdatedAt.length > 0 &&
-    banner.imageUpdatedAt === previousImageUpdatedAt
-  ) {
-    return t("admin.campaign_banners.image_upload_not_reflected");
-  }
-
-  return undefined;
-};
 
 /**
  * Creates the banner the new screen submitted and opens it. The form posts an
@@ -163,21 +132,23 @@ export const createCampaignBannerAction = async (
     return { message: window.message, ok: false };
   }
 
-  const result = await withAdminSessionReauth(async () =>
-    createCampaignBanner(
+  const result = await withAdminSessionReauth(async () => {
+    const { contentType, data } = await readImageUpload(image);
+
+    return createCampaignBanner(
       {
         altText,
         linkUrl,
         published,
         tenantId,
         endsAt: window.endsAt,
-        imageContentType: image.type,
-        imageData: new Uint8Array(await image.arrayBuffer()),
+        imageContentType: contentType,
+        imageData: data,
         startsAt: window.startsAt,
       },
       locale
-    )
-  );
+    );
+  });
 
   if (!result.ok) {
     return { message: result.message, ok: false };
@@ -188,7 +159,16 @@ export const createCampaignBannerAction = async (
   // The banner exists either way, so staying on this form would only invite a
   // second one. A create whose image cannot be confirmed opens the banner's
   // cover image tab instead, which shows it has none and takes another upload.
-  if (unconfirmedImageMessage(t, result.banner, "")) {
+  const unconfirmed = unconfirmedImageMessage(
+    t,
+    {
+      updatedAt: result.banner.imageUpdatedAt,
+      variants: result.banner.imageVariants,
+    },
+    ""
+  );
+
+  if (unconfirmed) {
     redirect(
       `${encodePath("campaign-banners", result.banner.publicId)}?tab=eye-catch`
     );
@@ -325,6 +305,8 @@ export const updateCampaignBannerImageAction = async (
     const { altText, endsAt, imageUpdatedAt, linkUrl, published, startsAt } =
       current.banner;
 
+    const { contentType, data } = await readImageUpload(image);
+
     const saved = await updateCampaignBanner(
       {
         altText,
@@ -334,8 +316,8 @@ export const updateCampaignBannerImageAction = async (
         startsAt,
         tenantId,
         id: parsed.data.id,
-        imageContentType: image.type,
-        imageData: new Uint8Array(await image.arrayBuffer()),
+        imageContentType: contentType,
+        imageData: data,
       },
       locale
     );
@@ -353,7 +335,10 @@ export const updateCampaignBannerImageAction = async (
 
   const unconfirmed = unconfirmedImageMessage(
     t,
-    result.banner,
+    {
+      updatedAt: result.banner.imageUpdatedAt,
+      variants: result.banner.imageVariants,
+    },
     result.previousImageUpdatedAt
   );
 
@@ -396,19 +381,18 @@ export const deleteCampaignBannerAction = async (
 
 export const reorderCampaignBannersAction = async (
   formData: FormData
-): Promise<CampaignBannerReorderResult> => {
+): Promise<ReorderResult> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
-  const parsed = parseReorderForm(formData, {
-    expectedIdsField: "expected_campaign_banner_ids",
-    failedMessage: t("admin.campaign_banners.reorder_failed"),
-    idsField: "campaign_banner_ids",
-  });
+  const parsed = parseReorderForm(
+    formData,
+    t("admin.campaign_banners.reorder_failed")
+  );
 
   if (!parsed.ok) {
-    return { message: parsed.message, ok: false };
+    return parsed;
   }
 
   const result = await withAdminSessionReauth(() =>
@@ -429,67 +413,18 @@ export const uploadCampaignBannerAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, id, imageFile] = await Promise.all([
-    getMessagesFor(locale),
-    idSchema(locale),
-    imageUploadFileSchema(locale),
-  ]);
+  return uploadAspectImage(formData, {
+    idField: "campaign_banner_id",
+    idMissingMessage: (t) => t("admin.campaign_banners.validation.id_missing"),
+    upload: async (input, locale) => {
+      const result = await uploadCampaignBannerAspectImage(input, locale);
 
-  const parsed = z
-    .object({
-      id,
-      aspectImage: imageFile.optional(),
-      crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
-      variantType: requiredTrimmedString(
-        t("admin.eye_catch.aspect.variant_type_missing")
-      ),
-    })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...rowFormFields,
-        aspectImage: { kind: "file", name: "aspect_image" },
-        crop: { kind: "value", name: CROP_RECT_FIELD },
-        variantType: { kind: "value", name: "variant_type" },
-      })
-    );
+      if (result.ok) {
+        updateTag(campaignBannersCacheTag(input.tenantId));
+      }
 
-  if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
-  }
-
-  const { aspectImage, crop, variantType } = parsed.data;
-
-  if (!aspectImage) {
-    return { message: t("admin.eye_catch.aspect.image_required"), ok: false };
-  }
-
-  const result = await withAdminSessionReauth(async () =>
-    uploadCampaignBannerAspectImage(
-      {
-        crop,
-        tenantId,
-        variantType,
-        id: parsed.data.id,
-        imageContentType: aspectImage.type,
-        imageData: new Uint8Array(await aspectImage.arrayBuffer()),
-      },
-      locale
-    )
-  );
-
-  if (!result.ok) {
-    return {
-      message:
-        "imageRejected" in result
-          ? eyeCatchAspectImageInvalidMessage(t, variantType)
-          : result.message,
-      ok: false,
-    };
-  }
-
-  updateTag(campaignBannersCacheTag(tenantId));
-
-  return { message: t("admin.eye_catch.aspect.uploaded"), ok: true };
+      return result;
+    },
+  });
 };

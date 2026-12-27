@@ -12,6 +12,7 @@ import { z } from "zod";
 import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
+import { unconfirmedImageMessage } from "#lib/eye-catch-image";
 import {
   flagOneFormSchema,
   isFormText,
@@ -22,12 +23,14 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
-import { imageUploadFileSchema } from "#lib/image-upload";
+import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
 import { promotionCodesCacheTag } from "#lib/promotion-code";
 import { purchasesCacheTag } from "#lib/purchase";
+import { parseReorderForm } from "#lib/reorder-form";
+import type { ReorderResult } from "#lib/reorder-form";
 import {
   createVolume,
   deleteVolumeCoverImage,
@@ -39,15 +42,12 @@ import {
   uploadVolumeCoverImage,
   volumesCacheTag,
 } from "#lib/volume";
-import type { VolumeItem } from "#lib/volume";
 import {
   bookstoreLinkFieldName,
   MAX_BOOKSTORE_LINK_LABEL_LENGTH,
   MAX_BOOKSTORE_LINK_URL_LENGTH,
   MAX_VOLUME_BOOKSTORE_LINKS,
 } from "#lib/volume-bookstore-links";
-
-import type { VolumeReorderResult } from "../volume-types";
 
 /** The fields every volume form posts: whose series, and which tenant's. */
 const seriesFieldsSchema = async (locale: Locale) => {
@@ -508,84 +508,47 @@ export const setVolumeBookstoreLinksAction = async (
 
 export const reorderVolumesAction = async (
   formData: FormData
-): Promise<VolumeReorderResult> => {
+): Promise<ReorderResult> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, base] = await Promise.all([
+  const [t, schema] = await Promise.all([
     getMessagesFor(locale),
     seriesFieldsSchema(locale),
   ]);
 
-  const parsed = base
-    .extend({
-      expectedIds: jsonRecordIdArrayFormSchema,
-      ids: jsonRecordIdArrayFormSchema,
-    })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...seriesFormFields,
-        expectedIds: { kind: "value", name: "expected_volume_ids" },
-        ids: { kind: "value", name: "volume_ids" },
-      })
-    );
+  const parsed = schema.safeParse(toFormDataInput(formData, seriesFormFields));
 
   if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, {
-        fallback: t("admin.series.volumes.reorder_failed"),
-        locale,
-      }),
-      ok: false,
-    };
+    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { expectedIds, ids } = parsed.data;
+  const order = parseReorderForm(
+    formData,
+    t("admin.series.volumes.reorder_failed")
+  );
 
-  if (ids.length === 0 || ids.length !== expectedIds.length) {
-    return { message: t("admin.series.volumes.reorder_failed"), ok: false };
+  if (!order.ok) {
+    return order;
   }
+
+  const { seriesId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
-    reorderVolumes({ ...parsed.data, tenantId }, locale)
+    reorderVolumes({ ...order.value, seriesId, tenantId }, locale)
   );
 
   if (!result.ok) {
     if (result.conflict) {
-      updateTag(volumesCacheTag(tenantId, parsed.data.seriesId));
+      updateTag(volumesCacheTag(tenantId, seriesId));
     }
 
     return { message: result.message, ok: false };
   }
 
-  updateTag(volumesCacheTag(tenantId, parsed.data.seriesId));
+  updateTag(volumesCacheTag(tenantId, seriesId));
 
   return { ok: true };
-};
-
-/**
- * Whether an upload came back holding the image it carried. The API cuts the
- * upload into every ratio, so an answer without variants, or with the
- * timestamp the form was rendered with, stored something other than what the
- * editor picked — the check the series cover image form makes too.
- */
-const unconfirmedCoverMessage = (
-  t: AdminMessageAccessor,
-  volume: VolumeItem,
-  previousCoverImageUpdatedAt: string
-): string | undefined => {
-  if (volume.coverImageVariants.length === 0) {
-    return t("admin.series.volumes.cover.variants_missing");
-  }
-
-  if (
-    previousCoverImageUpdatedAt.length > 0 &&
-    volume.coverImageUpdatedAt === previousCoverImageUpdatedAt
-  ) {
-    return t("admin.series.volumes.cover.upload_not_reflected");
-  }
-
-  return undefined;
 };
 
 /**
@@ -656,17 +619,19 @@ export const updateVolumeCoverAction = async (
     };
   }
 
-  const result = await withAdminSessionReauth(async () =>
-    uploadVolumeCoverImage(
+  const result = await withAdminSessionReauth(async () => {
+    const image = await readImageUpload(coverImage);
+
+    return uploadVolumeCoverImage(
       {
-        imageContentType: coverImage.type,
-        imageData: new Uint8Array(await coverImage.arrayBuffer()),
+        imageContentType: image.contentType,
+        imageData: image.data,
         id,
         tenantId,
       },
       locale
-    )
-  );
+    );
+  });
 
   if (!result.ok) {
     return { message: result.message, ok: false };
@@ -674,9 +639,12 @@ export const updateVolumeCoverAction = async (
 
   updateTag(volumesCacheTag(tenantId, seriesId));
 
-  const unconfirmed = unconfirmedCoverMessage(
+  const unconfirmed = unconfirmedImageMessage(
     t,
-    result.volume,
+    {
+      updatedAt: result.volume.coverImageUpdatedAt,
+      variants: result.volume.coverImageVariants,
+    },
     currentCoverImageUpdatedAt
   );
 

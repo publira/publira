@@ -604,8 +604,8 @@ describe("reorderVolumesAction", () => {
     await expect(
       reorderVolumesAction(
         formData({
-          expected_volume_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
-          volume_ids: JSON.stringify([OTHER_VOLUME_ID, VOLUME_ID]),
+          expected_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
+          ids: JSON.stringify([OTHER_VOLUME_ID, VOLUME_ID]),
         })
       )
     ).resolves.toEqual({ ok: true });
@@ -641,8 +641,8 @@ describe("reorderVolumesAction", () => {
       await expect(
         reorderVolumesAction(
           formData({
-            expected_volume_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
-            volume_ids: JSON.stringify([OTHER_VOLUME_ID, VOLUME_ID]),
+            expected_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
+            ids: JSON.stringify([OTHER_VOLUME_ID, VOLUME_ID]),
           })
         )
       ).resolves.toEqual({ message: "The order was refused.", ok: false });
@@ -656,8 +656,8 @@ describe("reorderVolumesAction", () => {
     await expect(
       reorderVolumesAction(
         formData({
-          expected_volume_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
-          volume_ids: JSON.stringify([VOLUME_ID]),
+          expected_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
+          ids: JSON.stringify([VOLUME_ID]),
         })
       )
     ).resolves.toEqual({
@@ -901,8 +901,8 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) =>
         await actions.reorderVolumesAction(
           formData({
-            expected_volume_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
-            volume_ids: JSON.stringify([OTHER_VOLUME_ID, VOLUME_ID]),
+            expected_ids: JSON.stringify([VOLUME_ID, OTHER_VOLUME_ID]),
+            ids: JSON.stringify([OTHER_VOLUME_ID, VOLUME_ID]),
           })
         ),
     ],

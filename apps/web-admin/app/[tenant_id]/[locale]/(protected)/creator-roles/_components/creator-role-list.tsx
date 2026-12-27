@@ -2,16 +2,15 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { ReorderList } from "#components/reorder-list";
 import * as Sortable from "#components/sortable-list";
 
+import { reorderCreatorRolesAction } from "../_lib/actions";
 import type { CreatorRoleListItem } from "../creator-role-types";
 import { CREATOR_ROLE_LIST_TITLE_ID } from "../creator-role-types";
 import { CreatorRoleDeleteButton } from "./creator-role-delete-button";
+import { CreatorRolePriority } from "./creator-role-priority";
 import { CreatorRoleRenameForm } from "./creator-role-rename-form";
-import {
-  CreatorRolePriority,
-  CreatorRoleSortableList,
-} from "./creator-role-sortable-list";
 
 interface CreatorRoleListProps {
   /**
@@ -73,7 +72,9 @@ export const CreatorRoleList = ({
   tenantId,
 }: CreatorRoleListProps) =>
   canEdit ? (
-    <CreatorRoleSortableList
+    <ReorderList
+      action={reorderCreatorRolesAction}
+      aria-labelledby={CREATOR_ROLE_LIST_TITLE_ID}
       rows={creatorRoles.map((creatorRole) => ({
         content: (
           <CreatorRoleRow creatorRole={creatorRole} tenantId={tenantId} />

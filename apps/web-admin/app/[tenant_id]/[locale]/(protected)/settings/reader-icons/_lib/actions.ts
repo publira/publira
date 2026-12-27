@@ -11,7 +11,7 @@ import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredRecordId } from "#lib/form-schemas";
-import { imageUploadFileSchema } from "#lib/image-upload";
+import { imageUploadFileSchema, readImageUpload } from "#lib/image-upload";
 import { getMessagesFor } from "#lib/messages";
 import {
   deleteReaderIconPreset,
@@ -115,18 +115,18 @@ export const uploadReaderIconPresetAction = async (
 
   const { icon } = parsed.data;
 
-  // The file is read into memory inside the callback, so an unauthorized caller
-  // never gets a 10MB upload buffered on its behalf.
-  const result = await withAdminSessionReauth(async () =>
-    uploadReaderIconPreset(
+  const result = await withAdminSessionReauth(async () => {
+    const image = await readImageUpload(icon);
+
+    return uploadReaderIconPreset(
       {
-        iconContentType: icon.type,
-        iconData: new Uint8Array(await icon.arrayBuffer()),
+        iconContentType: image.contentType,
+        iconData: image.data,
         tenantId,
       },
       locale
-    )
-  );
+    );
+  });
 
   if (!result.ok) {
     return { message: result.message, ok: false };

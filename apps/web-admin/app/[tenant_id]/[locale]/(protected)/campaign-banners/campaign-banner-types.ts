@@ -15,9 +15,3 @@ export interface CampaignBannerListItem {
   imageUpdatedAt: string;
   imageVariants: EyeCatchVariantItem[];
 }
-
-/** Result of a reorder, which the list submits rather than a form. */
-export interface CampaignBannerReorderResult {
-  ok: boolean;
-  message?: string;
-}

@@ -42,9 +42,8 @@ import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { parseTenantPrice, rawPriceFormSchema } from "#lib/price-action";
 import { parseReorderForm } from "#lib/reorder-form";
+import type { ReorderResult } from "#lib/reorder-form";
 import { findTenantLocales } from "#lib/tenant-locales";
-
-import type { CoinPackReorderResult } from "../coin-types";
 
 /** A whole number of days, blank for none stated yet. */
 const expiryDaysSchema = (message: string) =>
@@ -609,19 +608,18 @@ export const retireCoinPackAction = async (
 
 export const reorderCoinPacksAction = async (
   formData: FormData
-): Promise<CoinPackReorderResult> => {
+): Promise<ReorderResult> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
-  const parsed = parseReorderForm(formData, {
-    expectedIdsField: "expected_coin_pack_ids",
-    failedMessage: t("admin.coins.packs.reorder_failed"),
-    idsField: "coin_pack_ids",
-  });
+  const parsed = parseReorderForm(
+    formData,
+    t("admin.coins.packs.reorder_failed")
+  );
 
   if (!parsed.ok) {
-    return { message: parsed.message, ok: false };
+    return parsed;
   }
 
   const result = await withAdminSessionReauth(() =>
