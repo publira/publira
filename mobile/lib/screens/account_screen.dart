@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/account_icon.dart';
 import 'package:publira/auth/account_icon_picker.dart';
@@ -100,7 +99,7 @@ class AccountScreen extends StatelessWidget {
                             : session.userName,
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(AppRoutes.accountName),
+                      onTap: () => context.pushInTab(AppRoutes.accountName),
                     ),
                     const Divider(height: 1),
                     // Keyed by the reader, so another account signing in reads
@@ -124,7 +123,7 @@ class AccountScreen extends StatelessWidget {
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () =>
-                          context.push(AppRoutes.accountReadingHistory),
+                          context.pushInTab(AppRoutes.accountReadingHistory),
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -134,7 +133,8 @@ class AccountScreen extends StatelessWidget {
                         messages.followUpdatesAccountDescription,
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(AppRoutes.accountFollowUpdates),
+                      onTap: () =>
+                          context.pushInTab(AppRoutes.accountFollowUpdates),
                     ),
                     const Divider(height: 1),
                     // Keyed by the reader, so another account signing in reads
@@ -144,14 +144,14 @@ class AccountScreen extends StatelessWidget {
                       key: const ValueKey('account-change-email'),
                       title: AutospacedText(messages.accountChangeEmail),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(AppRoutes.accountEmail),
+                      onTap: () => context.pushInTab(AppRoutes.accountEmail),
                     ),
                     const Divider(height: 1),
                     ListTile(
                       key: const ValueKey('account-change-password'),
                       title: AutospacedText(messages.accountChangePassword),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(AppRoutes.accountPassword),
+                      onTap: () => context.pushInTab(AppRoutes.accountPassword),
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -159,7 +159,7 @@ class AccountScreen extends StatelessWidget {
                       title: AutospacedText(messages.accountLinkedAccounts),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () =>
-                          context.push(AppRoutes.accountLinkedAccounts),
+                          context.pushInTab(AppRoutes.accountLinkedAccounts),
                     ),
                     const Divider(height: 1),
                     // Only where the app has a passkey authenticator, which
@@ -169,7 +169,8 @@ class AccountScreen extends StatelessWidget {
                         key: const ValueKey('account-passkeys'),
                         title: AutospacedText(messages.accountPasskeys),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push(AppRoutes.accountPasskeys),
+                        onTap: () =>
+                            context.pushInTab(AppRoutes.accountPasskeys),
                       ),
                       const Divider(height: 1),
                     ],
@@ -179,8 +180,9 @@ class AccountScreen extends StatelessWidget {
                         messages.accountTwoStepVerification,
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () =>
-                          context.push(AppRoutes.accountTwoStepVerification),
+                      onTap: () => context.pushInTab(
+                        AppRoutes.accountTwoStepVerification,
+                      ),
                     ),
                     const Divider(height: 1),
                     // Keyed by the reader as well, under a name of its own so
@@ -217,7 +219,7 @@ class AccountScreen extends StatelessWidget {
                         ),
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push(AppRoutes.accountDelete),
+                      onTap: () => context.pushInTab(AppRoutes.accountDelete),
                     ),
                   ],
                 ),
@@ -761,7 +763,7 @@ class _PurchasesEntry extends StatelessWidget {
           title: AutospacedText(messages.purchasesTitle),
           subtitle: AutospacedText(messages.purchasesAccountDescription),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.accountPurchases),
+          onTap: () => context.pushInTab(AppRoutes.accountPurchases),
         ),
         const Divider(height: 1),
       ],
@@ -829,7 +831,7 @@ class _CreatorPagesEntryState extends State<_CreatorPagesEntry> {
           title: AutospacedText(messages.creatorPagesTitle),
           subtitle: AutospacedText(messages.creatorPagesAccountDescription),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.accountCreatorPages),
+          onTap: () => context.pushInTab(AppRoutes.accountCreatorPages),
         ),
         const Divider(height: 1),
       ],
@@ -1408,7 +1410,7 @@ class _PagesEntry extends StatelessWidget {
           title: AutospacedText(messages.accountPages),
           subtitle: AutospacedText(messages.accountPagesDescription),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.accountPages),
+          onTap: () => context.pushInTab(AppRoutes.accountPages),
         ),
         const Divider(height: 1),
       ],
@@ -1438,7 +1440,7 @@ class _ContactEntry extends StatelessWidget {
           title: AutospacedText(messages.accountContact),
           subtitle: AutospacedText(messages.accountContactDescription),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.accountContact),
+          onTap: () => context.pushInTab(AppRoutes.accountContact),
         ),
         const Divider(height: 1),
       ],
@@ -1462,7 +1464,7 @@ class _LicensesEntry extends StatelessWidget {
           title: AutospacedText(messages.accountLicenses),
           subtitle: AutospacedText(messages.accountLicensesDescription),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push(AppRoutes.accountLicenses),
+          onTap: () => context.pushInTab(AppRoutes.accountLicenses),
         ),
         const Divider(height: 1),
       ],
@@ -2199,7 +2201,7 @@ class _BirthDateRowState extends State<_BirthDateRow> {
               isThreeLine: true,
               trailing: canContact ? const Icon(Icons.chevron_right) : null,
               onTap: canContact
-                  ? () => context.push(AppRoutes.accountContact)
+                  ? () => context.pushInTab(AppRoutes.accountContact)
                   : null,
             ),
           );

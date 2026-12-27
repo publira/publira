@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/signed_out_notice.dart';
@@ -14,6 +13,7 @@ import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/models/my_creator.dart';
+import 'package:publira/navigation/app_tabs.dart';
 import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
@@ -235,7 +235,7 @@ class _CreatorPageState extends State<_CreatorPage>
                       messages.creatorCommentsDescription,
                     ),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(
+                    onTap: () => context.pushInTab(
                       AppRoutes.accountCreatorCommentsPath(creator.id),
                     ),
                   ),
@@ -690,7 +690,7 @@ class _StatementRow extends StatelessWidget {
         ],
       ),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push(
+      onTap: () => context.pushInTab(
         AppRoutes.accountCreatorStatementPath(creator.id, statement.period),
       ),
     );

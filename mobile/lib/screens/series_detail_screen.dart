@@ -166,7 +166,7 @@ class _SeriesDetailScreenState extends State<SeriesDetailScreen> {
               key: const ValueKey('series-not-found'),
               message: messages.seriesNotFound(id: widget.seriesId),
               actionLabel: messages.commonBackToCatalog,
-              onAction: () => context.goNamed('catalog'),
+              onAction: () => context.go(AppRoutes.catalog),
             ),
           );
         }
