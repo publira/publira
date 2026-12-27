@@ -238,6 +238,96 @@ func TestDBReconciliationRecordsCredentialsTheProviderRefuses(t *testing.T) {
 	}
 }
 
+// A provider the tenant turned off is a failure its admin clears in the
+// payment settings, so the run asks for the credentials to be checked rather
+// than for the period to be reconciled again later.
+func TestDBReconciliationRecordsADisabledProviderAsItsCredentials(t *testing.T) {
+	t.Parallel()
+	s := newStripeTenant(t)
+	if _, err := s.pg.DB.ExecContext(context.Background(), `
+		UPDATE tenant_payment_providers SET enabled = false WHERE tenant_id = $1 AND provider = 'stripe'
+	`, s.tenantID); err != nil {
+		t.Fatalf("disable Stripe: %v", err)
+	}
+	runID := s.start(t, time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))
+
+	summary, err := paymentreconciliation.RunPending(context.Background(), s.deps)
+	if err != nil {
+		t.Fatalf("RunPending: %v", err)
+	}
+	if summary != (paymentreconciliation.Summary{Failed: 1}) {
+		t.Fatalf("summary = %+v, want the run failed", summary)
+	}
+	run := s.run(t, runID)
+	if !run.FinishedAt.Valid || run.Failure != (sql.NullString{String: paymentreconciliation.FailureCredentials, Valid: true}) || run.RecordCount.Valid {
+		t.Fatalf("run = %+v, want it failed on its credentials with no counts", run)
+	}
+}
+
+// unreachableProvider is a provider that fails to list its payments for a
+// reason other than the credentials.
+type unreachableProvider struct {
+	paymentprovider.Provider
+}
+
+func (unreachableProvider) ListTransactions(context.Context, paymentprovider.Credentials, time.Time, time.Time, []paymentprovider.StartedCheckout) ([]paymentprovider.Transaction, error) {
+	return nil, errors.New("503 Service Unavailable")
+}
+
+func TestDBReconciliationRecordsAProviderItCannotReachAsUnavailable(t *testing.T) {
+	t.Parallel()
+	s := newStripeTenant(t)
+	s.deps.Payments = paymentprovider.NewRegistry(unreachableProvider{s.stripe.Provider()})
+	runID := s.start(t, time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))
+
+	summary, err := paymentreconciliation.RunPending(context.Background(), s.deps)
+	if err != nil {
+		t.Fatalf("RunPending: %v", err)
+	}
+	if summary != (paymentreconciliation.Summary{Failed: 1}) {
+		t.Fatalf("summary = %+v, want the run failed", summary)
+	}
+	run := s.run(t, runID)
+	if !run.FinishedAt.Valid || run.Failure != (sql.NullString{String: paymentreconciliation.FailureUnavailable, Valid: true}) || run.RecordCount.Valid {
+		t.Fatalf("run = %+v, want it failed as unavailable with no counts", run)
+	}
+}
+
+// A run whose worker died with it is taken over once its claim has gone
+// stale, and one another worker may still be running is left to that worker.
+func TestDBReconciliationTakesOverOnlyAStaleClaim(t *testing.T) {
+	t.Parallel()
+	s := newStripeTenant(t)
+	// PostgreSQL keeps microseconds.
+	now := time.Now().Truncate(time.Microsecond)
+	s.deps.Now = func() time.Time { return now }
+	claimed := func(first, claimedAt time.Time) uuid.UUID {
+		t.Helper()
+		id := s.start(t, first)
+		if _, err := s.pg.DB.ExecContext(context.Background(), `UPDATE payment_reconciliations SET claimed_at = $2 WHERE id = $1`, id, claimedAt); err != nil {
+			t.Fatalf("claim the run: %v", err)
+		}
+		return id
+	}
+	heldSince := now.Add(-paymentreconciliation.StaleClaim + time.Minute)
+	stale := claimed(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), now.Add(-paymentreconciliation.StaleClaim-time.Minute))
+	held := claimed(time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC), heldSince)
+
+	summary, err := paymentreconciliation.RunPending(context.Background(), s.deps)
+	if err != nil {
+		t.Fatalf("RunPending: %v", err)
+	}
+	if summary != (paymentreconciliation.Summary{Succeeded: 1}) {
+		t.Fatalf("summary = %+v, want the stale run alone to succeed", summary)
+	}
+	if run := s.run(t, stale); !run.FinishedAt.Valid || run.Failure.Valid || !run.RecordCount.Valid || !run.ClaimedAt.Time.Equal(now) {
+		t.Fatalf("stale run = %+v, want it completed under a claim of %s", run, now)
+	}
+	if run := s.run(t, held); run.FinishedAt.Valid || !run.ClaimedAt.Time.Equal(heldSince) {
+		t.Fatalf("held run = %+v, want it unfinished under its claim of %s", run, heldSince)
+	}
+}
+
 // A tenant holding two providers reconciles each against its own records: a
 // run reads the provider it names, and matches only the purchases paid
 // through it.
