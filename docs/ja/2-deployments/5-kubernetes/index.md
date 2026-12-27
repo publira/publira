@@ -2,7 +2,7 @@
 title: Kubernetes
 description: KubernetesクラスターでPubliraを動かす手順を、SecretとDeploymentの作成から、その前に置くGatewayかIngress、テナント管理画面への最初のログインまで説明します。
 published: 2026-10-29
-updated: 2026-12-25
+updated: 2026-12-27
 source_updated: 2026-12-25
 ---
 
@@ -16,7 +16,7 @@ source_updated: 2026-12-25
 
 | Deployment | イメージと引数 | ポート | Service | レプリカ数 |
 | --- | --- | --- | --- | --- |
-| `publira-server` | `ghcr.io/publira/publira:<tag>` | `8000` | あり。リバースプロキシとWebアプリが呼び出します | 任意 |
+| `publira-server` | `ghcr.io/publira/publira:<tag>` | `8000` | あり。リバースプロキシとウェブアプリが呼び出します | 任意 |
 | `publira-worker` | `ghcr.io/publira/publira:<tag>`、引数は`worker` | `8003` (プローブ専用) | なし。呼び出し元がありません | 任意 |
 | `web-storefront` | `ghcr.io/publira/web-storefront:<tag>` | `3000` | あり。リバースプロキシが呼び出すほか、サーバーとワーカーがキャッシュの再検証で呼び出します | 任意 |
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | あり。呼び出し元は`web-storefront`と同じです | 任意 |
@@ -136,7 +136,7 @@ kubectl create secret generic publira-db-roles \
 | `publira-encryption` | `publira-server`、`publira-worker`、すべての`publiractl`の実行 | 環境変数 |
 | `publira-server` | `publira-server`と`publiractl setup` | 環境変数。`setup`は`secretKeyRef`で`PUBLIRA_PLATFORM_DB_URL`だけを読みます |
 | `publira-worker` | `publira-worker` | 環境変数 |
-| `web-storefront`、`web-admin` | 同じ名前のWebアプリ | 環境変数 |
+| `web-storefront`、`web-admin` | 同じ名前のウェブアプリ | 環境変数 |
 | `publiractl` | `db`のJob | 環境変数。[管理用ログイン](../2-installing.md#サービスを用意する)の接続情報`PUBLIRA_DB_URL`だけを入れます。この変数を読むのは`db`コマンドだけなので、ほかの`publiractl`コマンドにも、常駐するプロセスにも渡しません |
 | `publira-db-roles` | `db roles`のJob | ロールごとに1つのファイル。`db roles`が`--<role>-password-file`フラグで読み込みます |
 
@@ -240,7 +240,7 @@ kubectl rollout restart deployment/publira-server
 
 ## 4. プロセスを起動する
 
-各プロセスには、Secretを環境変数として渡し、[デプロイのリファレンス](https://github.com/publira/publira/blob/main/infra/deploy/README.md#environment-variables)にあるそのほかの変数をDeploymentで設定します。livenessプローブには`/livez`を、readinessプローブには`/readyz`を使い、タイムアウトは[オーケストレーターからのプローブ](../../3-operations/11-monitoring.md#オーケストレーターからのプローブ)のとおりにします。チェックを順に実行するサーバーとワーカーは6秒より長く、Webアプリは2秒より長くします。
+各プロセスには、Secretを環境変数として渡し、[デプロイのリファレンス](https://github.com/publira/publira/blob/main/infra/deploy/README.md#environment-variables)にあるそのほかの変数をDeploymentで設定します。livenessプローブには`/livez`を、readinessプローブには`/readyz`を使い、タイムアウトは[オーケストレーターからのプローブ](../../3-operations/11-monitoring.md#オーケストレーターからのプローブ)のとおりにします。チェックを順に実行するサーバーとワーカーは6秒より長く、ウェブアプリは2秒より長くします。
 
 `publira server`と`publira worker`は、停止を指示されてから30秒以内に停止します。そこでDeploymentでは、Kubernetesが強制終了するまでの猶予を既定の30秒から45秒に延ばしています。さらに`publira-server`は、最初に`preStop`フックで5秒待ちます。これで、`publira-server`がリクエストの受け付けをやめる前に、リバースプロキシがリクエストを送るのをやめます。両方が必要な理由は[インスタンスを停止する](../7-scaling-out.md#インスタンスを停止する)で説明しています。フックには、イメージにシェルがなくても動く`sleep`アクションを使います。Kubernetes 1.30以降で使えます。
 
@@ -355,7 +355,7 @@ spec:
             timeoutSeconds: 8
 ```
 
-2つのWebアプリも同じ形で、どちらもServiceを通じて`publira server`を呼び出します。`web-storefront.yaml`は次のとおりです。
+2つのウェブアプリも同じ形で、どちらもServiceを通じて`publira server`を呼び出します。`web-storefront.yaml`は次のとおりです。
 
 ```yaml
 apiVersion: apps/v1

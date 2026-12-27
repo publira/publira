@@ -2,7 +2,7 @@
 title: アプリ内課金とログイン
 description: テナントのアプリでApp StoreとGoogle Playを通じてエピソードを販売し、Apple、Google、Microsoft、パスキーで読者がログインできるようにするための設定を説明します。
 published: 2026-10-29
-updated: 2026-12-24
+updated: 2026-12-27
 source_updated: 2026-12-24
 ---
 
@@ -108,7 +108,7 @@ iOSでGoogleログインを使うには、Google Cloudコンソールで、マ�
 
 ### Android
 
-AndroidでのSign in with Appleは、テナントの**Services ID**を使い、AppleのWeb向けのログイン手順でログインします。管理画面に表示される**AndroidアプリのコールバックURL**を、そのServices IDのReturn URLsに、サイト自身のコールバックURLと並べて登録してください。
+AndroidでのSign in with Appleは、テナントの**Services ID**を使い、Appleのウェブ向けのログイン手順でログインします。管理画面に表示される**AndroidアプリのコールバックURL**を、そのServices IDのReturn URLsに、サイト自身のコールバックURLと並べて登録してください。
 
 AndroidでのGoogleログインは、サイトのログインに使う**ウェブクライアントID**を使います。これに加えて、同じGoogle Cloudプロジェクトで種類がAndroidのOAuthクライアントを作成し、マニフェストの`android.applicationId`とアプリ署名鍵のSHA-1フィンガープリントを指定します。SHA-1フィンガープリントは、Play Consoleのアプリの**App signing**ページで、SHA-256フィンガープリントの横に表示されます。このクライアントはGoogleがアプリを識別するためのもので、Publiraで指定する場所はありません。Googleは、インストールされたアプリの署名に使われた証明書そのものとクライアントを照合します。テスト用にインストールするリリースAPKはアップロード鍵で署名されるので、アップロード鍵のSHA-1を指定した2つ目のAndroidクライアントが必要です。アップロード鍵のSHA-1は、[アプリリンク](./4-app-links.md#android)のページにある`keytool -list -v`コマンドの出力の`SHA1:`の行です。2つ目のクライアントを作らないなら、Playのテスト用のトラックからインストールしたビルドでGoogleログインをテストしてください。
 

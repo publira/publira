@@ -2,7 +2,7 @@
 title: APIキーとWebhook
 description: テナントの自社システムに、管理APIを読み取るキーや、管理APIでシリーズとエピソードを登録するキーを渡し、販売、返金、会員登録、サブスクリプション、エピソードの公開と公開取り下げ、読者のコメント、お問い合わせの署名付きイベントを送ります。署名の検証方法と、断念された配信の再送も説明します。
 published: 2026-11-04
-updated: 2026-12-25
+updated: 2026-12-27
 source_updated: 2026-12-25
 ---
 
@@ -48,7 +48,7 @@ curl <server>/rpc/publira.admin.v1.AdminSeriesService/ListSeries \
   -d '{"tenant": {"tenantId": "<Tenant ID>"}}'
 ```
 
-インストールの前段に置くリバースプロキシは、管理APIを転送しません。そのため、キーを使うのは`publira server`に直接届くシステムで、Webアプリが`publira server`を呼び出すのと同じネットワークから接続します。接続先のアドレスは、インストールのオペレーターに尋ねてください。
+インストールの前段に置くリバースプロキシは、管理APIを転送しません。そのため、キーを使うのは`publira server`に直接届くシステムで、ウェブアプリが`publira server`を呼び出すのと同じネットワークから接続します。接続先のアドレスは、インストールのオペレーターに尋ねてください。
 
 プロシージャーとそのフィールドは、[管理APIの定義](https://github.com/publira/publira/tree/main/proto/publira/admin/v1)にあります。読者にテナントの作品を見せるソフトウェアは、管理APIではなく、キーの要らない公開APIを呼び出します。2つの違いは[API](../6-reference.md#api)で説明しています。キーを使ったリクエストには、次の場合にエラーが返ります。
 

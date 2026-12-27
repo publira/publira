@@ -34,26 +34,26 @@ Publiraには、すべてのテナントの決済プロバイダーとメール�
 
 | シークレット | 設定する場所 | 設定してはいけない場所 | 持っている者にできること |
 | --- | --- | --- | --- |
-| シークレットの暗号化キー | `publira server`、`publira worker`、`publiractl` | Webアプリ | データベースのコピーがあれば、保存されているすべての認証情報を復号できる |
+| シークレットの暗号化キー | `publira server`、`publira worker`、`publiractl` | ウェブアプリ | データベースのコピーがあれば、保存されているすべての認証情報を復号できる |
 | アクセストークンの署名キー (`PUBLIRA_AUTH_JWT_SECRET`) | `publira server`、`publira worker` | それ以外のすべて | どの読者、スタッフ、オペレーターのセッションにも署名できる |
-| 各Webアプリのセッションキー (`PUBLIRA_AUTH_SECRET`) | そのWebアプリ | `publira server`、`publira worker` | そのアプリのセッションCookieを読み取ったり偽造したりできる。セッションCookieにはユーザーのアクセストークンが入っている |
-| キャッシュ再検証トークン | `publira server`、`publira worker`、すべてのWebアプリ | `publiractl` | キャッシュされたどのページでも、何度でも破棄できる |
-| Webサービストークン | `publira server`、`web-admin` | `web-storefront`、`web-platform`、`publira worker` | すべてのテナントについて、非公開のものを含む作品とページ、お知らせ、スタッフ全員が見られる設定を読み取れる |
+| 各ウェブアプリのセッションキー (`PUBLIRA_AUTH_SECRET`) | そのウェブアプリ | `publira server`、`publira worker` | そのアプリのセッションCookieを読み取ったり偽造したりできる。セッションCookieにはユーザーのアクセストークンが入っている |
+| キャッシュ再検証トークン | `publira server`、`publira worker`、すべてのウェブアプリ | `publiractl` | キャッシュされたどのページでも、何度でも破棄できる |
+| ウェブサービストークン | `publira server`、`web-admin` | `web-storefront`、`web-platform`、`publira worker` | すべてのテナントについて、非公開のものを含む作品とページ、お知らせ、スタッフ全員が見られる設定を読み取れる |
 | プラットフォームサービストークン | `publira server`、`web-platform` | `web-storefront`、`web-admin`、`publira worker` | プラットフォームのテナント、オペレーター、読者を読み取れる。オペレーターがまだいなければ、最初のオペレーターを作成できる |
 | 管理用ログインのパスワード | `publiractl db`コマンド | 常駐するすべてのプロセス | データベースのすべてを操作できる |
 | 各ロールのパスワード | そのロールで接続するプロセス | それ以外のプロセス | そのロールが扱えるものにアクセスできる |
 
-Webアプリ同士で1つのセッションキーを共有することもできますが、Composeファイルと同じく、アプリごとに別のキーを設定してください。キーを1つ入れ替えたときにログアウトするのが、そのアプリのユーザーだけで済みます。
+ウェブアプリ同士で1つのセッションキーを共有することもできますが、Composeファイルと同じく、アプリごとに別のキーを設定してください。キーを1つ入れ替えたときにログアウトするのが、そのアプリのユーザーだけで済みます。
 
-`publira server`、`publira worker`、`publiractl`、Webアプリには、環境変数ではなく、[次の節](#ファイルでのシークレットの渡し方)で説明するとおりファイルでシークレットを渡してください。
+`publira server`、`publira worker`、`publiractl`、ウェブアプリには、環境変数ではなく、[次の節](#ファイルでのシークレットの渡し方)で説明するとおりファイルでシークレットを渡してください。
 
 ### ファイルでのシークレットの渡し方
 
-KubernetesやDockerの`/run/secrets/`のように、シークレットをファイルとしてマウントできる環境では、`publira server`、`publira worker`、`publiractl`、Webアプリにシークレットをファイルとして渡してください。ファイルなら、プロセスを実行するユーザーだけが読めるようにでき、tmpfs上に置くこともできます。環境変数の値は、そのプロセスから起動したすべてのプロセスに引き継がれます。`/proc/<pid>/environ`、`docker inspect`やオーケストレーターのタスクの詳細、環境変数を記録するクラッシュレポートやデバッグダンプからも読み取れます。
+KubernetesやDockerの`/run/secrets/`のように、シークレットをファイルとしてマウントできる環境では、`publira server`、`publira worker`、`publiractl`、ウェブアプリにシークレットをファイルとして渡してください。ファイルなら、プロセスを実行するユーザーだけが読めるようにでき、tmpfs上に置くこともできます。環境変数の値は、そのプロセスから起動したすべてのプロセスに引き継がれます。`/proc/<pid>/environ`、`docker inspect`やオーケストレーターのタスクの詳細、環境変数を記録するクラッシュレポートやデバッグダンプからも読み取れます。
 
 `publira server`と`publira worker`は、シークレットの環境変数名の末尾に`_FILE`を付けた変数が指すファイルからシークレットを読みます。たとえば`PUBLIRA_AUTH_JWT_SECRET`の代わりに`PUBLIRA_AUTH_JWT_SECRET_FILE=/run/secrets/auth-jwt-secret`を設定します。対象は、シークレットの暗号化キー、アクセストークンの署名キー、キャッシュ再検証トークン、2つのサービストークン、ロールのパスワードを含むすべてのデータベース接続URL、そして`PUBLIRA_REDIS_URL`です。1つのシークレットにファイルと環境変数の両方を設定したときや、読めないファイルを指定したときは、プロセスは起動しません。そのときのメッセージは環境変数の名前を示し、シークレットの値は出力しません。Composeファイルは、この方法で`server`にシークレットを渡しています。
 
-`web-storefront`、`web-admin`、`web-platform`も、自身のシークレットを同じ方法で読みます。対象は、セッションキーの`PUBLIRA_AUTH_SECRET`、キャッシュ再検証トークン、`web-admin`と`web-platform`それぞれのサービストークン、`web-storefront`の`PUBLIRA_REDIS_URL`です。1つのシークレットに両方の形を設定したときや、読めないファイルを指定したときは、Webアプリはシークレットの値を出さずに環境変数の名前をログに出し、ヘルスチェックを含むすべてのリクエストに`500`を返します。Composeファイルは、この方法ですべてのWebアプリにシークレットを渡しています。
+`web-storefront`、`web-admin`、`web-platform`も、自身のシークレットを同じ方法で読みます。対象は、セッションキーの`PUBLIRA_AUTH_SECRET`、キャッシュ再検証トークン、`web-admin`と`web-platform`それぞれのサービストークン、`web-storefront`の`PUBLIRA_REDIS_URL`です。1つのシークレットに両方の形を設定したときや、読めないファイルを指定したときは、ウェブアプリはシークレットの値を出さずに環境変数の名前をログに出し、ヘルスチェックを含むすべてのリクエストに`500`を返します。Composeファイルは、この方法ですべてのウェブアプリにシークレットを渡しています。
 
 `publiractl`も、データベース接続URL、暗号化キー、`PUBLIRA_REDIS_URL`を同じ方法で読みます。`publiractl`はシークレットを引数では受け取りません。ロールのパスワードのように`publiractl`が保存するシークレットは、シークレットごとの`--<name>-file`フラグで渡します。
 

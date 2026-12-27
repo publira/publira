@@ -2,7 +2,7 @@
 title: Kubernetesでのリバースプロキシの設定
 description: KubernetesクラスターでPubliraの前にGatewayかIngressを置き、cert-managerに証明書を発行させて、クラスターの外から動作を確認する手順を説明します。
 published: 2026-10-29
-updated: 2026-12-12
+updated: 2026-12-27
 source_updated: 2026-12-12
 ---
 
@@ -52,7 +52,7 @@ Ingressの場合は、ソルバーを`http01: {ingress: {ingressClassName: <your
 
 ## Gatewayを使う場合
 
-ルートでは、Gateway APIがExtendedに分類している機能を2つ使います。HTTPSへのリダイレクトに使う`HTTPRouteSchemeRedirect`と、Webアプリへのリクエストにかかる時間の上限を外すための`HTTPRouteRequestTimeout`です。Extendedの機能は、サポートしていなくても実装はAPIに準拠しているとみなされます。各実装がどの機能をサポートしているかは、Gateway APIの[Implementations](https://gateway-api.sigs.k8s.io/docs/implementations/)のページで比べられ、各実装の適合性レポートへのリンクもあります。Envoy Gatewayは両方をサポートしています。どちらかをサポートしていない実装では、その部分を実装独自のリソースで実現するか、代わりに[Ingress](#ingressを使う場合)を使ってください。
+ルートでは、Gateway APIがExtendedに分類している機能を2つ使います。HTTPSへのリダイレクトに使う`HTTPRouteSchemeRedirect`と、ウェブアプリへのリクエストにかかる時間の上限を外すための`HTTPRouteRequestTimeout`です。Extendedの機能は、サポートしていなくても実装はAPIに準拠しているとみなされます。各実装がどの機能をサポートしているかは、Gateway APIの[Implementations](https://gateway-api.sigs.k8s.io/docs/implementations/)のページで比べられ、各実装の適合性レポートへのリンクもあります。Envoy Gatewayは両方をサポートしています。どちらかをサポートしていない実装では、その部分を実装独自のリソースで実現するか、代わりに[Ingress](#ingressを使う場合)を使ってください。
 
 Envoy Gateway固有の機能も2つ使います。1つは公開APIのプレフィックスを指定する`RegularExpression`のパスマッチで、正規表現の方言と優先順位はGateway APIでは実装に任されています。Envoy GatewayはRE2の正規表現をパス全体と照合し、プレフィックスより先に正規表現を試します。もう1つは、それ以外の`/rpc`に`404`を返すEnvoy Gateway独自の`HTTPRouteFilter`で、このフィルター自身がリクエストに応答します。
 
@@ -99,7 +99,7 @@ spec:
           - name: admin-comics-example-com-tls
 ```
 
-HTTPRouteはWebアプリごとに1つ作成し、そのアプリのHTTPSリスナーに名前で接続して、ホスト名をリスナーから引き継ぎます。どのルールでも、すべての実装がサポートする`RequestHeaderModifier`フィルターで、トレースコンテキストのヘッダー、`Forwarded`、`X-Forwarded-Host`、`X-Forwarded-CountryRegion`をリクエストから削除します。
+HTTPRouteはウェブアプリごとに1つ作成し、そのアプリのHTTPSリスナーに名前で接続して、ホスト名をリスナーから引き継ぎます。どのルールでも、すべての実装がサポートする`RequestHeaderModifier`フィルターで、トレースコンテキストのヘッダー、`Forwarded`、`X-Forwarded-Host`、`X-Forwarded-CountryRegion`をリクエストから削除します。
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -206,7 +206,7 @@ YAMLアンカー`&strip-request-headers`は、ルートのすべてのルール�
 
 ### 公開APIと`404`
 
-Envoy Gatewayは正規表現を先に試すので、`/rpc/publira\.v1\..*`に一致するパスは`publira-server`に届きます。それ以外の`/rpc`は、`not-found`フィルターを付けた`PathPrefix`のルールに一致します。`/api`は、ほかのパスと同じくWebアプリに届きます。フィルターを付けたルールに`backendRefs`がないのは、一致したリクエストにはすべてフィルターが応答し、どこにも転送しないからです。
+Envoy Gatewayは正規表現を先に試すので、`/rpc/publira\.v1\..*`に一致するパスは`publira-server`に届きます。それ以外の`/rpc`は、`not-found`フィルターを付けた`PathPrefix`のルールに一致します。`/api`は、ほかのパスと同じくウェブアプリに届きます。フィルターを付けたルールに`backendRefs`がないのは、一致したリクエストにはすべてフィルターが応答し、どこにも転送しないからです。
 
 ### 削除するヘッダー
 
@@ -218,7 +218,7 @@ Gatewayは、特に指定しない限り、呼び出し元が送った`Forwarded
 
 ### アップロードのタイムアウト
 
-`timeouts.request: 0s`は、Webアプリへのリクエストにかかる時間の上限をなくします。Gateway APIは、時間0をこの意味に定義しています。指定しないと、ルールには実装の既定値が適用され、それははるかに短いことがあります。Envoy Gatewayの既定値は、リクエストが届いてから応答するまでの15秒です。[テナント管理画面でのアップロード](../4-edge/index.md#テナント管理画面でのアップロード)で説明しているとおり、テナント管理画面でのエピソードのアップロードは、届くまでに最大300秒かかります。Gateway APIでは、`web-admin`がページを保存して応答する前のこの時間も、実装が計測に含めてよいことになっています。Webアプリ自身がリクエストの到着に300秒の上限を設けているので、リバースプロキシで別に上限を設ける必要はありません。
+`timeouts.request: 0s`は、ウェブアプリへのリクエストにかかる時間の上限をなくします。Gateway APIは、時間0をこの意味に定義しています。指定しないと、ルールには実装の既定値が適用され、それははるかに短いことがあります。Envoy Gatewayの既定値は、リクエストが届いてから応答するまでの15秒です。[テナント管理画面でのアップロード](../4-edge/index.md#テナント管理画面でのアップロード)で説明しているとおり、テナント管理画面でのエピソードのアップロードは、届くまでに最大300秒かかります。Gateway APIでは、`web-admin`がページを保存して応答する前のこの時間も、実装が計測に含めてよいことになっています。ウェブアプリ自身がリクエストの到着に300秒の上限を設けているので、リバースプロキシで別に上限を設ける必要はありません。
 
 Gateway APIには、ボディのサイズを指定するフィールドがありません。Envoy Gatewayは、独自のポリシーで追加しない限りボディのサイズを制限しません。使う実装がボディのサイズを制限する場合は、管理画面のホストの`/api/v1/episode-pages`で129MiBまで、`/api/v1/series-import`で256MiBまで、テナントのドメインの`/api/v1/webhook/email/`で33MiBまで、どのホストでも`/rpc/publira.v1.`で15MiBまで、ほかのすべてのパスで11MiBまで許可してください。それぞれの大きさが必要な理由は[リバースプロキシで必要な設定](../4-edge/index.md#リバースプロキシで必要な設定)で説明しています。
 
@@ -281,7 +281,7 @@ Traefikには、リクエストに応答するだけのMiddlewareがありませ
 
 [クライアントのアドレス](#クライアントのアドレス)で説明しているとおり、Traefikは前段を信頼するよう設定しない限り、呼び出し元の`X-Forwarded-For`と`X-Forwarded-Host`を自分の値で置き換えるので、この2つは削除しなくてかまいません。一方、Traefikは自分では地域を調べないので、[読者の地域](../4-edge/index.md#読者の地域)の要件に従ってすべてのリクエストから`X-Forwarded-CountryRegion`を削除し、テナントのGoogleタグゲートウェイはGoogleに地域を送りません。`readTimeout`は、エピソードのアップロードに必要な300秒をリクエストの到着に与えます。Traefikはボディのサイズを制限しません。`web`のリダイレクトはACMEチャレンジもHTTPSに転送しますが、認証局はリダイレクトに従い、HTTPS側では証明書がまだなくてもチャレンジに応答します。ほかのコントローラーでは、これらをそれぞれそのコントローラー独自のアノテーションやリソースで実現してください。
 
-そのうえで、Webアプリごとに1つのIngressでホストへのリクエストを振り分けます。Traefikは、`strictPrefixMatching`オプションが有効でない限り、`Prefix`と`ImplementationSpecific`のパスをセグメント単位ではなく文字列の前方一致で照合します。このオプションは無効のままにしてください。この照合のおかげで、パスセグメントの途中で終わる公開APIのプレフィックスを`/rpc/publira.v1.`で指定できます。Ingress APIはこの照合の意味をコントローラーに任せているので、このパスの種類は`ImplementationSpecific`にします。セグメント単位で照合するコントローラーでは、そのための独自のアノテーションやリソースが必要です。
+そのうえで、ウェブアプリごとに1つのIngressでホストへのリクエストを振り分けます。Traefikは、`strictPrefixMatching`オプションが有効でない限り、`Prefix`と`ImplementationSpecific`のパスをセグメント単位ではなく文字列の前方一致で照合します。このオプションは無効のままにしてください。この照合のおかげで、パスセグメントの途中で終わる公開APIのプレフィックスを`/rpc/publira.v1.`で指定できます。Ingress APIはこの照合の意味をコントローラーに任せているので、このパスの種類は`ImplementationSpecific`にします。セグメント単位で照合するコントローラーでは、そのための独自のアノテーションやリソースが必要です。
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -367,7 +367,7 @@ spec:
 
 `cert-manager.io/cluster-issuer`アノテーションがあると、cert-managerは各`tls`エントリーのホストの証明書を、エントリーが指定するSecretに発行します。`api-not-found`にはこのアノテーションを付けず、ほかの2つのIngressで発行された証明書を読み込ませます。
 
-`api-not-found`は、両方のホストで残りの`/rpc`を受け取り、`not-found`のMiddlewareで応答します。Traefikは長いルールから順に試すので、`/rpc/publira.v1.`のパスはそれぞれのIngressが受け持ったままで、`/`も引き続きWebアプリに届きます。バックエンドにリクエストが届くことはなく、Ingressのパスにはバックエンドが必要なので指定しているだけです。バックエンドを`publira-server`ではなくWebアプリにしているのは、万一Middlewareがなくなっても、リクエストが管理画面のAPIではなく、そのパスにページのないWebアプリに届くようにするためです。Traefikは`/rpc`を文字列として照合するので、`/rpcabc`のようなパスにも`404`を返しますが、そのパスにページのあるWebアプリもありません。
+`api-not-found`は、両方のホストで残りの`/rpc`を受け取り、`not-found`のMiddlewareで応答します。Traefikは長いルールから順に試すので、`/rpc/publira.v1.`のパスはそれぞれのIngressが受け持ったままで、`/`も引き続きウェブアプリに届きます。バックエンドにリクエストが届くことはなく、Ingressのパスにはバックエンドが必要なので指定しているだけです。バックエンドを`publira-server`ではなくウェブアプリにしているのは、万一Middlewareがなくなっても、リクエストが管理画面のAPIではなく、そのパスにページのないウェブアプリに届くようにするためです。Traefikは`/rpc`を文字列として照合するので、`/rpcabc`のようなパスにも`404`を返しますが、そのパスにページのあるウェブアプリもありません。
 
 ## クライアントのアドレス
 
@@ -381,7 +381,7 @@ Publiraはリクエストごとに、その送信元の読者のアドレスを�
 
 ### `PUBLIRA_TRUSTED_PROXIES`にクラスター内のプロキシを指定する
 
-コントローラーのPodとWebアプリのPodは、Podのアドレスから`publira server`に接続するので、値にはPodのアドレス範囲を指定します。[プロセスを起動する](./index.md#4-プロセスを起動する)の`publira-server`と`web-storefront`のDeploymentも、この値にしています。
+コントローラーのPodとウェブアプリのPodは、Podのアドレスから`publira server`に接続するので、値にはPodのアドレス範囲を指定します。[プロセスを起動する](./index.md#4-プロセスを起動する)の`publira-server`と`web-storefront`のDeploymentも、この値にしています。
 
 未設定だと、ノードのアドレスも含めて、すべてのプライベートアドレスの範囲を信頼します。その状態で`externalTrafficPolicy`が`Cluster`のままだと、ノードのアドレスからコントローラーに届いたリクエストは、呼び出し元が自分で`X-Forwarded-For`に書いた任意のアドレスで記録されてしまいます。Podの範囲だけを指定していれば、そのようなリクエストはノードのアドレスで記録されます。すべての読者が1つのアドレスを共有することになりますが、読者がアドレスを好きに選ぶことはできません。
 
@@ -390,7 +390,7 @@ Publiraはリクエストごとに、その送信元の読者のアドレスを�
 コントローラーの前でHTTPを終端するロードバランサーやCDNは、[前段にロードバランサーやCDNを置く場合](../4-edge/1-sample-configurations.md#前段にロードバランサーやcdnを置く場合)で説明しているとおり、`X-Forwarded-For`を呼び出し元の値に追記せず、自分に接続してきたアドレスに設定します。コントローラーは、このヘッダーをそのまま渡す必要があります。
 
 - Envoy Gatewayは、受け取った`X-Forwarded-For`を残して前段のアドレスを追記するので、設定は要りません。
-- Traefikは、エントリーポイントが前段を信頼していない限り、このヘッダーを置き換えます。上のHelmの値の`ports.websecure.forwardedHeaders.trustedIPs`に、前段のアドレスを追加してください。するとTraefikは前段から届いた`X-Forwarded-Host`も残します。Webアプリはこのヘッダーからテナントを判別するので、前段にはこのヘッダーも設定させます。
+- Traefikは、エントリーポイントが前段を信頼していない限り、このヘッダーを置き換えます。上のHelmの値の`ports.websecure.forwardedHeaders.trustedIPs`に、前段のアドレスを追加してください。するとTraefikは前段から届いた`X-Forwarded-Host`も残します。ウェブアプリはこのヘッダーからテナントを判別するので、前段にはこのヘッダーも設定させます。
 
 続けて、同じアドレスを`PUBLIRA_TRUSTED_PROXIES`にPodの範囲と並べて追加します。[信頼するプロキシを設定する場合](../4-edge/index.md#信頼するプロキシを設定する場合)で説明しているとおり、これで`publira server`は前段のアドレスを読み飛ばし、前段が書き込んだアドレスを採用します。コントローラー側の設定がなければ、`PUBLIRA_TRUSTED_PROXIES`をどう設定しても、すべての読者が前段のアドレスで記録されます。信頼するのは前段自身のアドレスだけにしてください。読者からの接続も届くアドレス範囲を信頼すると、どの読者も好きなアドレスを名乗れてしまいます。
 
@@ -398,7 +398,7 @@ Publiraはリクエストごとに、その送信元の読者のアドレスを�
 
 [WAFとレート制限](../4-edge/index.md#wafとレート制限)で説明しているとおり、テナントのドメインへの公開API、検索、画像のリクエストは、`publira server`の手前で読者ごとに制限する必要があります。サーバー自身の制限はこれよりゆるく、何も制限しないリバースプロキシに備えたものです。Gateway APIにもIngress APIにもレート制限を指定するフィールドがないので、制限はクラスターの前に置くWAFか、以下で説明するコントローラー独自のリソースでかけます。
 
-コントローラーの前に置くクラウドのロードバランサーやCDNには、たいていWebアプリケーションファイアウォールが付いています。付いている場合は、[マネージドのWAFやCDNで制限する](../../3-operations/12-security/5-rate-limits.md#マネージドのwafやcdnで制限する)のとおりそこで制限し、コントローラーでは制限しません。付いていなければ、以下のとおりコントローラーで制限します。どちらの場合も、[レート制限](../../3-operations/12-security/5-rate-limits.md)で説明しているとおり、管理画面のホストは`publira server`自身の制限に任せ、Webhookとヘルスチェックは制限しません。
+コントローラーの前に置くクラウドのロードバランサーやCDNには、たいていウェブアプリケーションファイアウォールが付いています。付いている場合は、[マネージドのWAFやCDNで制限する](../../3-operations/12-security/5-rate-limits.md#マネージドのwafやcdnで制限する)のとおりそこで制限し、コントローラーでは制限しません。付いていなければ、以下のとおりコントローラーで制限します。どちらの場合も、[レート制限](../../3-operations/12-security/5-rate-limits.md)で説明しているとおり、管理画面のホストは`publira server`自身の制限に任せ、Webhookとヘルスチェックは制限しません。
 
 コントローラーは、自分から見えるアドレスごとに読者を数えます。[クライアントのアドレス](#クライアントのアドレス)の設定が済んでいれば、これは読者自身のアドレスです。コントローラーのレプリカはそれぞれ別々に数えるので、レプリカが複数あると、接続が複数のレプリカに分かれて届く読者は、届いたレプリカの数を上限に掛けた件数まで受け付けられます。
 
