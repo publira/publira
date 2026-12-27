@@ -13,8 +13,8 @@ import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { DEFAULT_PAGE_SIZE } from "#lib/cursor-page";
+import { getMessages } from "#lib/get-messages";
 import { getMessagesFor } from "#lib/messages";
-import type { AdminMessageAccessor } from "#lib/messages";
 import {
   isReconciliationUnfinished,
   listPaymentReconciliationFindings,
@@ -55,13 +55,17 @@ const valueClassName = "min-w-0 text-sm tabular-nums";
  * What one side of a line came to: the amount, and what of it was refunded,
  * or a dash where that side has nothing to say.
  */
-const sideAmount = (
-  amount: bigint,
-  refunded: bigint,
-  currency: string,
-  locale: Locale,
-  t: AdminMessageAccessor
-): string => {
+const SideAmount = ({
+  amount,
+  currency,
+  locale,
+  refunded,
+}: {
+  amount: bigint;
+  currency: string;
+  locale: Locale;
+  refunded: bigint;
+}) => {
   const code = readCurrency(currency);
 
   if (!code) {
@@ -70,23 +74,40 @@ const sideAmount = (
 
   const paid = formatTenantAmount(amount, { currency: code, locale });
 
-  return refunded > 0n
-    ? t("admin.reconciliation.findings.amount_refunded", {
+  if (refunded <= 0) {
+    return paid;
+  }
+
+  return (
+    <Message
+      message="admin.reconciliation.findings.amount_refunded"
+      values={{
         amount: paid,
         refunded: formatTenantAmount(refunded, { currency: code, locale }),
-      })
-    : paid;
+      }}
+    />
+  );
+};
+
+/** Copies the provider's ID of a payment. */
+const PaymentIdCopy = async ({ value }: { value: string }) => {
+  const t = await getMessages();
+
+  return (
+    <Identifier.Copy
+      aria-label={t("admin.reconciliation.findings.copy_payment_id")}
+      value={value}
+    />
+  );
 };
 
 const FindingItem = ({
   finding,
   locale,
-  t,
   timeZone,
 }: {
   finding: PaymentReconciliationFindingItem;
   locale: Locale;
-  t: AdminMessageAccessor;
   timeZone: string;
 }) => (
   <li className="grid gap-3 border-b border-border py-4 last:border-b-0">
@@ -117,10 +138,11 @@ const FindingItem = ({
         {finding.providerPaymentId ? (
           <Identifier.Root>
             <Identifier.Value>{finding.providerPaymentId}</Identifier.Value>
-            <Identifier.Copy
-              aria-label={t("admin.reconciliation.findings.copy_payment_id")}
-              value={finding.providerPaymentId}
-            />
+            <Suspense
+              fallback={<SkeletonButton className="size-7" size="icon" />}
+            >
+              <PaymentIdCopy value={finding.providerPaymentId} />
+            </Suspense>
           </Identifier.Root>
         ) : (
           MISSING_VALUE
@@ -133,13 +155,14 @@ const FindingItem = ({
         </Suspense>
       </dt>
       <dd className={valueClassName}>
-        {sideAmount(
-          finding.purchaseAmount,
-          finding.purchaseRefundedAmount,
-          finding.purchaseCurrency,
-          locale,
-          t
-        )}
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <SideAmount
+            amount={finding.purchaseAmount}
+            currency={finding.purchaseCurrency}
+            locale={locale}
+            refunded={finding.purchaseRefundedAmount}
+          />
+        </Suspense>
       </dd>
 
       <dt className={labelClassName}>
@@ -148,13 +171,14 @@ const FindingItem = ({
         </Suspense>
       </dt>
       <dd className={valueClassName}>
-        {sideAmount(
-          finding.recordAmount,
-          finding.recordRefundedAmount,
-          finding.recordCurrency,
-          locale,
-          t
-        )}
+        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+          <SideAmount
+            amount={finding.recordAmount}
+            currency={finding.recordCurrency}
+            locale={locale}
+            refunded={finding.recordRefundedAmount}
+          />
+        </Suspense>
       </dd>
 
       {finding.purchaseId ? (
@@ -185,12 +209,10 @@ const RunSummary = ({
   locale,
   providerNames,
   run,
-  t,
 }: {
   locale: Locale;
   providerNames: ReadonlyMap<string, string>;
   run: PaymentReconciliationItem;
-  t: AdminMessageAccessor;
 }) => (
   <div className="grid gap-2">
     <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -198,21 +220,31 @@ const RunSummary = ({
         <ReconciliationSource providerNames={providerNames} run={run} />
       </span>
       <span className="text-muted-foreground tabular-nums">
-        {t("admin.reconciliation.period_range", {
-          end: formatPlainDate(run.endDate, { locale }),
-          start: formatPlainDate(run.startDate, { locale }),
-        })}
+        <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+          <Message
+            message="admin.reconciliation.period_range"
+            values={{
+              end: formatPlainDate(run.endDate, { locale }),
+              start: formatPlainDate(run.startDate, { locale }),
+            }}
+          />
+        </Suspense>
       </span>
       <ReconciliationStatusChip status={run.status} />
     </p>
     {run.status === "succeeded" ? (
       <p className="text-sm text-muted-foreground">
-        {t("admin.reconciliation.findings.summary", {
-          findings: run.findingCount,
-          matched: run.matchedCount,
-          purchases: run.purchaseCount,
-          records: run.recordCount,
-        })}
+        <Suspense fallback={<SkeletonLine className="h-4 w-64" />}>
+          <Message
+            message="admin.reconciliation.findings.summary"
+            values={{
+              findings: run.findingCount,
+              matched: run.matchedCount,
+              purchases: run.purchaseCount,
+              records: run.recordCount,
+            }}
+          />
+        </Suspense>
       </p>
     ) : null}
     {run.status === "failed" ? (
@@ -265,7 +297,7 @@ export const ReconciliationFindings = async ({
       : undefined;
 
   const summary = run ? (
-    <RunSummary locale={locale} providerNames={providerNames} run={run} t={t} />
+    <RunSummary locale={locale} providerNames={providerNames} run={run} />
   ) : null;
 
   if (!result.ok) {
@@ -398,7 +430,6 @@ export const ReconciliationFindings = async ({
               finding={finding}
               key={finding.id}
               locale={locale}
-              t={t}
               timeZone={timeZone}
             />
           ))}

@@ -16,6 +16,7 @@ import {
   PurchasePaidThrough,
   PurchaseStatusChip,
 } from "#components/purchase-status";
+import { PurchasedItemLabel } from "#components/purchased-item-name";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
@@ -185,7 +186,9 @@ export const PurchaseList = async ({
               <Table.Cell>
                 <div className="grid gap-0.5">
                   <span className="font-medium">
-                    {purchasedItemLabel(purchase, t)}
+                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                      <PurchasedItemLabel purchase={purchase} />
+                    </Suspense>
                   </span>
                   <PurchaseKindLabel kind={purchase.kind} />
                   <span className="text-xs text-muted-foreground">
