@@ -460,21 +460,21 @@ describe("EpisodeCreditsRangeForm", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: /Set share/u }));
 
-    const [author] = authorPickers();
+    const [creator] = creatorPickers();
     const share = screen.getByRole("textbox", { name: /^Share/u });
 
-    if (!author) {
+    if (!creator) {
       throw new Error("set-share offers an author picker");
     }
 
-    fireEvent.change(author, { target: { value: "CREATOR_B" } });
+    fireEvent.change(creator, { target: { value: "CREATOR_B" } });
     fireEvent.change(share, { target: { value: "25" } });
     fireEvent.click(applyButton());
 
     expect(await screen.findByText("Refused share.")).toBeDefined();
     expect(screen.getByText("Refused author.")).toBeDefined();
     expect(screen.getByText("Refused role.")).toBeDefined();
-    expect(author.getAttribute("aria-invalid")).toBe("true");
+    expect(creator.getAttribute("aria-invalid")).toBe("true");
     expect(share.getAttribute("aria-invalid")).toBe("true");
   });
 
