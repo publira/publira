@@ -32,7 +32,7 @@ const { save } = vi.hoisted(() => {
   return { save: submission };
 });
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/site-verification-actions", () => ({
   updateTenantSiteVerificationAction: (
     _state: TenantSiteVerificationActionState,
     formData: FormData

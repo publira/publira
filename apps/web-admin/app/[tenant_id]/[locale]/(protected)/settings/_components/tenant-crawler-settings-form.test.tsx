@@ -34,7 +34,7 @@ const { save } = vi.hoisted(() => {
   return { save: submission };
 });
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/crawler-settings-actions", () => ({
   updateTenantCrawlerSettingsAction: (
     _state: TenantCrawlerSettingsActionState,
     formData: FormData

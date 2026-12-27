@@ -8,7 +8,7 @@ import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 import type { TenantEmailRejectionSettings } from "#lib/tenant-email-rejection-settings";
 
-import { updateTenantEmailRejectionAction } from "../_lib/actions";
+import { updateTenantEmailRejectionAction } from "../_lib/email-rejection-actions";
 import { TenantEmailRejectionFields } from "./tenant-email-rejection-fields";
 
 const ZERO = 0n;

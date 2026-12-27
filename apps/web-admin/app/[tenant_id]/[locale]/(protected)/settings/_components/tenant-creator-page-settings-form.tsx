@@ -10,7 +10,7 @@ import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 import type { TenantCreatorPageSettings } from "#lib/tenant-creator-page-settings";
 
-import { updateTenantCreatorPageSettingsAction } from "../_lib/actions";
+import { updateTenantCreatorPageSettingsAction } from "../_lib/creator-page-settings-actions";
 
 interface TenantCreatorPageSettingsFormProps {
   canEdit: boolean;

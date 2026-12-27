@@ -10,7 +10,7 @@ import { Message } from "#components/message";
 import { StoredFields } from "#components/stored-fields";
 import type { TenantAgeVerification } from "#lib/tenant-age-verification-shared";
 
-import { updateTenantAgeVerificationAction } from "../_lib/actions";
+import { updateTenantAgeVerificationAction } from "../_lib/age-verification-actions";
 
 interface TenantAgeVerificationFormProps {
   canEdit: boolean;

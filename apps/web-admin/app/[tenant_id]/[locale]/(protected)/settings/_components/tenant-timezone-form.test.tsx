@@ -23,7 +23,7 @@ const { save } = vi.hoisted(() => ({
   save: { current: Promise.withResolvers<ActionForm.State>() },
 }));
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/timezone-actions", () => ({
   updateTenantTimezoneAction: () => save.current.promise,
 }));
 

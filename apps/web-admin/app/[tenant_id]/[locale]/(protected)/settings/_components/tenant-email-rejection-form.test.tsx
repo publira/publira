@@ -32,7 +32,7 @@ const { save } = vi.hoisted(() => {
   return { save: submission };
 });
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/email-rejection-actions", () => ({
   updateTenantEmailRejectionAction: (
     _state: TenantEmailRejectionActionState,
     formData: FormData

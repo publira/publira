@@ -31,7 +31,7 @@ const { save } = vi.hoisted(() => {
   return { save: submission };
 });
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/sign-up-settings-actions", () => ({
   updateTenantSignUpSettingsAction: (
     _state: TenantSignUpSettingsActionState,
     formData: FormData

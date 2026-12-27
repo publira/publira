@@ -20,7 +20,7 @@ const { request } = vi.hoisted(() => ({
   request: { current: Promise.withResolvers<ActionForm.State>() },
 }));
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/email-change-actions", () => ({
   requestEmailChangeAction: () => request.current.promise,
 }));
 

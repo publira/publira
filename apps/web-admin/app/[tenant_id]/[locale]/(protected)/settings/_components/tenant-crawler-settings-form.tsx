@@ -9,7 +9,7 @@ import { StoredFields } from "#components/stored-fields";
 import type { TenantCrawlerSettings } from "#lib/tenant-crawler-settings";
 import type { KnownCrawler } from "#lib/tenant-crawler-settings-shared";
 
-import { updateTenantCrawlerSettingsAction } from "../_lib/actions";
+import { updateTenantCrawlerSettingsAction } from "../_lib/crawler-settings-actions";
 import { TenantCrawlerSettingsFields } from "./tenant-crawler-settings-fields";
 
 const ZERO = 0n;

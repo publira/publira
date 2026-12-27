@@ -12,7 +12,7 @@ import { StoredFields } from "#components/stored-fields";
 import type { TenantSignUpSettings } from "#lib/tenant-sign-up-settings";
 import { MAX_SIGN_UP_CLOSED_MESSAGE_LENGTH } from "#lib/tenant-sign-up-settings-shared";
 
-import { updateTenantSignUpSettingsAction } from "../_lib/actions";
+import { updateTenantSignUpSettingsAction } from "../_lib/sign-up-settings-actions";
 
 interface TenantSignUpSettingsFormProps {
   canEdit: boolean;

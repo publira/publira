@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 
 import { Message } from "#components/message";
 
-import { requestEmailChangeAction } from "../_lib/actions";
+import { requestEmailChangeAction } from "../_lib/email-change-actions";
 
 interface EmailChangeFormProps {
   tenantId: string;

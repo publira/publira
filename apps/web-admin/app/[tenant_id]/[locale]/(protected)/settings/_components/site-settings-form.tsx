@@ -18,7 +18,7 @@ import type {
 } from "#lib/site-settings";
 import { translationEditPath } from "#lib/translation-locales";
 
-import { updateSiteSettingsAction } from "../_lib/actions";
+import { updateSiteSettingsAction } from "../_lib/site-settings-actions";
 
 interface SiteSettingsFieldsProps {
   canEdit: boolean;

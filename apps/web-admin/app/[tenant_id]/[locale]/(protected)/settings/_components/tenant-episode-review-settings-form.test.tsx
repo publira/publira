@@ -33,7 +33,7 @@ const { save } = vi.hoisted(() => {
   return { save: submission };
 });
 
-vi.mock("../_lib/actions", () => ({
+vi.mock("../_lib/episode-review-settings-actions", () => ({
   updateTenantEpisodeReviewSettingsAction: (
     _state: ActionForm.State,
     formData: FormData
