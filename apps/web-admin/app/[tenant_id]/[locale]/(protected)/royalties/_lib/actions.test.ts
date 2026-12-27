@@ -1,6 +1,7 @@
+import { Code, ConnectError } from "@publira/api-client/errors";
+import type * as NextNavigationModule from "next/navigation";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type * as AuthSessionModule from "#lib/auth-session";
 import {
   endSessionOnce,
   expectSignInRedirect,
@@ -14,7 +15,6 @@ const {
   mockGetAccessToken,
   mockPreview,
   mockRedirect,
-  mockRedirectToLoginIfSessionRejected,
   mockRefresh,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
@@ -22,7 +22,6 @@ const {
   mockGetAccessToken: vi.fn(() => Promise.resolve("session-token")),
   mockPreview: vi.fn(),
   mockRedirect: vi.fn(),
-  mockRedirectToLoginIfSessionRejected: vi.fn(),
   mockRefresh: vi.fn(),
 }));
 
@@ -40,11 +39,6 @@ vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
 
 vi.mock("#lib/session", () => ({
   getAccessToken: mockGetAccessToken,
-}));
-
-vi.mock("#lib/auth-session", async (importOriginal) => ({
-  ...(await importOriginal<typeof AuthSessionModule>()),
-  redirectToLoginIfSessionRejected: mockRedirectToLoginIfSessionRejected,
 }));
 
 vi.mock("#lib/royalties", () => ({
@@ -89,6 +83,14 @@ const previewPaying = (payout: bigint) => ({
   withholdingRateBps: null,
 });
 
+/** Lets the next redirect end the Action by throwing, as the real one does. */
+const redirectForRealOnce = async (): Promise<void> => {
+  const navigation =
+    await vi.importActual<typeof NextNavigationModule>("next/navigation");
+
+  mockRedirect.mockImplementationOnce(navigation.redirect);
+};
+
 // Evaluating the Actions' module graph for the first time takes far longer than
 // any test's own work, so it is paid here rather than inside one test's timeout.
 beforeAll(async () => {
@@ -128,6 +130,36 @@ describe("closeRoyaltyStatementAction", () => {
     );
     expect(mockPreview).not.toHaveBeenCalled();
     expect(mockClose).not.toHaveBeenCalled();
+  });
+
+  it("sends an operator whose session the read of the month rejects to sign-in", async () => {
+    mockPreview.mockResolvedValueOnce({
+      message: "Your session is no longer valid. Please sign in again.",
+      notOpen: false,
+      ok: false,
+      requiresSignIn: true,
+    });
+    await redirectForRealOnce();
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      closeRoyaltyStatementAction(null, formData({ payout: "2500" }))
+    );
+    expect(mockClose).not.toHaveBeenCalled();
+  });
+
+  it("sends an operator whose session the close rejects to sign-in", async () => {
+    mockPreview.mockResolvedValueOnce(previewPaying(2500n));
+    mockClose.mockRejectedValueOnce(
+      new ConnectError("session revoked", Code.Unauthenticated)
+    );
+    await redirectForRealOnce();
+    const { closeRoyaltyStatementAction } = await import("./actions");
+
+    await expectSignInRedirect(
+      closeRoyaltyStatementAction(null, formData({ payout: "2500" }))
+    );
+    expect(mockClose).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the month open and shows it again when its payout moved", async () => {
@@ -174,6 +206,25 @@ describe("closeRoyaltyStatementAction", () => {
     expect(mockPreview).not.toHaveBeenCalled();
     expect(mockClose).not.toHaveBeenCalled();
   });
+
+  it.each(["", "2026-13", "2026-8", "2026-08-01"])(
+    "refuses a form that names %j as the month",
+    async (period) => {
+      const { closeRoyaltyStatementAction } = await import("./actions");
+
+      const result = await closeRoyaltyStatementAction(
+        null,
+        formData({ payout: "2500", period })
+      );
+
+      expect(result).toEqual({
+        message: "Could not close the month. Please try again later.",
+        ok: false,
+      });
+      expect(mockPreview).not.toHaveBeenCalled();
+      expect(mockClose).not.toHaveBeenCalled();
+    }
+  );
 
   it("does not close a month it could not read again", async () => {
     mockPreview.mockResolvedValueOnce({
