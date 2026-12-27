@@ -7,7 +7,12 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PurchasePaidThrough, purchaseStatus } from "./purchase-status";
+import {
+  PurchasePaidThrough,
+  PurchaseStatusChip,
+  purchaseStatus,
+} from "./purchase-status";
+import type { PurchaseStatus } from "./purchase-status";
 
 vi.mock("#components/message", () => ({
   Message: ({
@@ -30,31 +35,110 @@ const standing = {
 } as const;
 
 describe("purchaseStatus", () => {
-  it("reports a refund in part waiting for the provider as requested", () => {
-    expect(
-      purchaseStatus(
-        { ...standing, refundRequestedAmount: 200n, refundedAmount: 100n },
-        NOW
-      )
-    ).toBe("refunding");
+  it.each<{
+    expected: PurchaseStatus;
+    given: string;
+    purchase: Partial<Parameters<typeof purchaseStatus>[0]>;
+  }>([
+    {
+      expected: "disputed",
+      given: "revoked by a dispute",
+      purchase: { revocationReason: "dispute" },
+    },
+    {
+      expected: "disputed",
+      given: "disputed after it was refunded",
+      purchase: {
+        refundedAt: "2026-05-20T00:00:00Z",
+        revocationReason: "dispute",
+      },
+    },
+    {
+      expected: "refunded",
+      given: "with a refund time and no revocation reason",
+      purchase: { refundedAt: "2026-05-20T00:00:00Z" },
+    },
+    {
+      expected: "refunded",
+      given: "revoked by a refund",
+      purchase: { revocationReason: "refund" },
+    },
+    {
+      expected: "refunded",
+      given: "revoked by staff once the provider recorded the refund",
+      purchase: {
+        refundedAt: "2026-05-20T00:00:00Z",
+        revocationReason: "staff",
+      },
+    },
+    {
+      expected: "refunding",
+      given: "revoked by staff",
+      purchase: { revocationReason: "staff" },
+    },
+    {
+      expected: "refunding",
+      given: "refunded in part with another refund in part waiting",
+      purchase: { refundRequestedAmount: 200n, refundedAmount: 100n },
+    },
+    {
+      expected: "partly_refunded",
+      given: "refunded in part",
+      purchase: { refundedAmount: 200n },
+    },
+    {
+      expected: "partly_refunded",
+      given: "refunded in part whose reading period ran out",
+      purchase: { expiresAt: "2026-05-31T23:59:59Z", refundedAmount: 200n },
+    },
+    {
+      expected: "expired",
+      given: "whose reading period ran out",
+      purchase: { expiresAt: "2026-05-31T23:59:59Z" },
+    },
+    {
+      expected: "expired",
+      given: "whose reading period ends now",
+      purchase: { expiresAt: "2026-06-01T00:00:00Z" },
+    },
+    {
+      expected: "active",
+      given: "whose reading period is still running",
+      purchase: { expiresAt: "2026-06-01T00:00:01Z" },
+    },
+    {
+      expected: "active",
+      given: "whose expiry cannot be read",
+      purchase: { expiresAt: "not-a-time" },
+    },
+    {
+      expected: "active",
+      given: "with no expiry and no refund",
+      purchase: {},
+    },
+  ])("reports a purchase $given as $expected", ({ expected, purchase }) => {
+    expect(purchaseStatus({ ...standing, ...purchase }, NOW)).toBe(expected);
   });
+});
 
-  it("reports a refund in part the provider has recorded as a partial refund", () => {
-    expect(purchaseStatus({ ...standing, refundedAmount: 200n }, NOW)).toBe(
-      "partly_refunded"
+describe("PurchaseStatusChip", () => {
+  afterEach(cleanup);
+
+  it("marks a test payment beside the purchase's status", async () => {
+    render(
+      <PurchaseStatusChip now={NOW} purchase={{ ...standing, test: true }} />
     );
+    expect(await screen.findByText("Active")).toBeDefined();
+    expect(await screen.findByText("Test")).toBeDefined();
   });
 
-  it.each([
-    { expected: "expired", expiresAt: "2026-05-31T23:59:59Z" },
-    { expected: "active", expiresAt: "2026-06-01T00:00:01Z" },
-    { expected: "active", expiresAt: "not-a-time" },
-  ])(
-    "reports a purchase that expires at $expiresAt as $expected",
-    ({ expected, expiresAt }) => {
-      expect(purchaseStatus({ ...standing, expiresAt }, NOW)).toBe(expected);
-    }
-  );
+  it("shows the status alone for a real payment", async () => {
+    render(
+      <PurchaseStatusChip now={NOW} purchase={{ ...standing, test: false }} />
+    );
+    expect(await screen.findByText("Active")).toBeDefined();
+    expect(screen.queryByText("Test")).toBeNull();
+  });
 });
 
 const providerNames = new Map([["stripe", "Stripe"]]);
@@ -81,4 +165,36 @@ describe("PurchasePaidThrough", () => {
     );
     expect(await screen.findByText("Paid with coins")).toBeDefined();
   });
+
+  it("shows the id of a provider that has no registered name", () => {
+    render(
+      <PurchasePaidThrough
+        providerNames={providerNames}
+        purchase={{ provider: "unregistered", store: "" }}
+      />
+    );
+    expect(screen.getByText("unregistered")).toBeDefined();
+  });
+
+  it.each([
+    { expected: "No payment", given: "no store", store: "" },
+    { expected: "App Store", given: "app_store", store: "app_store" },
+    { expected: "Google Play", given: "google_play", store: "google_play" },
+    {
+      expected: "other_store",
+      given: "an unknown store",
+      store: "other_store",
+    },
+  ])(
+    "shows $expected for a purchase with no provider and $given",
+    async ({ expected, store }) => {
+      render(
+        <PurchasePaidThrough
+          providerNames={providerNames}
+          purchase={{ provider: "", store }}
+        />
+      );
+      expect(await screen.findByText(expected)).toBeDefined();
+    }
+  );
 });
