@@ -4,10 +4,8 @@ import type { AdminMessageAccessor } from "./messages";
 import type { PurchaseItem } from "./purchase";
 
 /**
- * What the list and the drawer call what a purchase bought: the episode's or
- * the volume's title, its public ID when the title is empty, how many
- * episodes the rest of the series came to, or how many of the tenant's coins
- * a pack granted, under the tenant's word for them.
+ * What `PurchasedItemLabel` writes out, as a string, for an accessible name
+ * that has to tell apart the purchases of one list.
  */
 export const purchasedItemLabel = (
   purchase: PurchaseItem,

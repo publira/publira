@@ -202,7 +202,9 @@ export const PurchaseDetail = async ({
         </dt>
         <dd className={valueClassName}>
           <div className="grid gap-0.5">
-            <PurchasedItemName purchase={purchase} t={t} />
+            <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+              <PurchasedItemName purchase={purchase} />
+            </Suspense>
             <PurchaseKindLabel kind={purchase.kind} />
             <span className="text-muted-foreground">
               {purchase.seriesTitle || purchase.seriesPublicId}
