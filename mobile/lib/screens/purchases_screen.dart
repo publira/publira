@@ -264,6 +264,17 @@ class _PurchaseRow extends StatelessWidget {
   final MyPurchase purchase;
   final TenantInvoice invoice;
 
+  bool get _rental => purchase.kind == PurchaseKind.rental;
+
+  bool get _coinPack => purchase.item == PurchasedItem.coinPack;
+
+  bool get _tip => purchase.item == PurchasedItem.tip;
+
+  /// Whether [purchase] is no reading right, as a pack and a tip are: neither
+  /// expires nor is read, so each says when it was bought and what was paid,
+  /// and whether it was refunded.
+  bool get _opensNothing => _coinPack || _tip;
+
   /// The tax [purchase] recorded and who charged it, or `null` on a purchase
   /// that recorded none. A store's purchase states its tax alone: the store
   /// charged it, so the tenant's name and number are not what it went under.
@@ -289,23 +300,13 @@ class _PurchaseRow extends StatelessWidget {
     ]);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final messages = AppMessages.of(context);
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+  /// How the reader holds [purchase], when and for how much it was bought, and
+  /// until when it opens what it bought.
+  List<String> _details(AppMessages messages) {
     final expiresAt = purchase.expiresAt;
-    final status = purchase.status;
-    final rental = purchase.kind == PurchaseKind.rental;
-    // A pack and a tip are no reading right: neither expires nor is read, so
-    // each says when it was bought and what was paid, and whether it was
-    // refunded.
-    final coinPack = purchase.item == PurchasedItem.coinPack;
-    final tip = purchase.item == PurchasedItem.tip;
-    final opensNothing = coinPack || tip;
-    final details = <String>[
-      if (rental) messages.purchasesRental,
-      if (tip) messages.purchasesTip,
+    return [
+      if (_rental) messages.purchasesRental,
+      if (_tip) messages.purchasesTip,
       if (purchase.purchasedAt case final purchasedAt?)
         messages.purchasesPurchasedAt(
           date: messages.formatDateTime(purchasedAt),
@@ -326,8 +327,8 @@ class _PurchaseRow extends StatelessWidget {
       // A refunded or canceled purchase closed before its reading period
       // ran out, so neither the period nor its end says when it stopped: the
       // revocation does.
-      ...switch (status) {
-        _ when opensNothing => const [],
+      ...switch (purchase.status) {
+        _ when _opensNothing => const [],
         MyPurchaseStatus.refunded || MyPurchaseStatus.canceled => [
           if (purchase.revokedAt case final revokedAt?)
             messages.purchasesAccessEndedAt(
@@ -345,6 +346,15 @@ class _PurchaseRow extends StatelessWidget {
         ],
       },
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = AppMessages.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final expiresAt = purchase.expiresAt;
+    final status = purchase.status;
     // A volume's title is the tenant's own and carries no locale of its own,
     // and the rest of a series and a pack are named in the app's language,
     // a pack's coins under the tenant's word for them.
@@ -405,7 +415,7 @@ class _PurchaseRow extends StatelessWidget {
               purchase.seriesTitle,
               locale: purchase.seriesTextLocale,
             ),
-          AutospacedText(messages.formatDetails(details)),
+          AutospacedText(messages.formatDetails(_details(messages))),
           if (purchase.currency.isNotEmpty && purchase.discounted)
             _DiscountedPaid(purchase: purchase),
           if (taxLine != null)
@@ -418,13 +428,13 @@ class _PurchaseRow extends StatelessWidget {
               key: ValueKey('purchase-store-receipt-${purchase.id}'),
               storeReceipt,
             ),
-          if (rental && status == MyPurchaseStatus.active && expiresAt != null)
+          if (_rental && status == MyPurchaseStatus.active && expiresAt != null)
             _RentalTimeLeft(purchaseId: purchase.id, expiresAt: expiresAt),
         ],
       ),
       // A pack and a tip open nothing to read, so only a refund or a dispute
       // is marked on them.
-      trailing: opensNothing && status == MyPurchaseStatus.active
+      trailing: _opensNothing && status == MyPurchaseStatus.active
           ? null
           : _PurchaseState(purchase: purchase),
     );
@@ -434,10 +444,10 @@ class _PurchaseRow extends StatelessWidget {
         // A volume and the rest of a series open several episodes, which the
         // series lists, a tip leads back to the episode it was given on, and a
         // pack has nothing to open.
-        onTap: coinPack
+        onTap: _coinPack
             ? null
             : () => context.pushInTab(
-                purchase.item == PurchasedItem.episode || tip
+                purchase.item == PurchasedItem.episode || _tip
                     ? AppRoutes.episodeViewerPath(
                         purchase.seriesId,
                         purchase.episodeId,
