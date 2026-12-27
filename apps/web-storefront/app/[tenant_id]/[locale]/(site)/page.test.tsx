@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/react";
+import { createElement, isValidElement } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -104,10 +105,37 @@ const work = (
   seriesTitle: "The Lighthouse",
 });
 
+const isSection = (type: unknown): type is () => ReactNode =>
+  typeof type === "function";
+
+/**
+ * Calls the sections the page places. They are synchronous Server Components,
+ * which `resolveServerTree` leaves uncalled, and their reads are inside them.
+ */
+const callSections = (node: ReactNode): ReactNode => {
+  if (Array.isArray(node)) {
+    return node.map((child: ReactNode) => callSections(child));
+  }
+
+  if (!isValidElement<{ children?: ReactNode }>(node)) {
+    return node;
+  }
+
+  if (node.props.children !== undefined) {
+    return createElement(
+      node.type,
+      node.props,
+      callSections(node.props.children)
+    );
+  }
+
+  return isSection(node.type) ? node.type() : node;
+};
+
 const headings = async () => {
   render(
     <AgeRatingConfirmationProvider cookieName={COOKIE_NAME}>
-      {await resolveServerTree(Page())}
+      {await resolveServerTree(callSections(Page()))}
     </AgeRatingConfirmationProvider>
   );
 
