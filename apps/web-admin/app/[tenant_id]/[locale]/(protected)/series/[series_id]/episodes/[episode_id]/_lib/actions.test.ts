@@ -186,6 +186,19 @@ const layoutFormData = (fields: Record<string, string>) => {
   return formData;
 };
 
+const creatorCredits = [
+  {
+    creatorId: "018f0e6a-1000-7000-8000-000000000001",
+    roleId: "018f0e6a-2000-7000-8000-000000000001",
+    shareBps: 3333,
+  },
+  {
+    creatorId: "018f0e6a-1000-7000-8000-000000000002",
+    roleId: "018f0e6a-2000-7000-8000-000000000001",
+    shareBps: 10_000,
+  },
+];
+
 const startsAt = () => Temporal.Now.instant().add({ hours: 1 }).toString();
 const endsAt = () => Temporal.Now.instant().add({ hours: 25 }).toString();
 
@@ -836,6 +849,83 @@ describe("episode actions", () => {
     expect(mockRedirect).toHaveBeenCalledWith(
       "/series/SeedSERSAAA1/episodes/SeedEPSDAAA1?credits_updated=1"
     );
+  });
+
+  it("replacing the credits sends every credit with the share it was posted with", async () => {
+    mockReplaceEpisodeCredits.mockResolvedValueOnce({ ok: true });
+
+    const { replaceEpisodeCreditsAction } = await import("./credits-actions");
+    await replaceEpisodeCreditsAction(
+      null,
+      layoutFormData({ creator_credits: JSON.stringify(creatorCredits) })
+    );
+
+    expect(mockReplaceEpisodeCredits).toHaveBeenCalledExactlyOnceWith(
+      {
+        creatorCredits,
+        episodeId: "018f0e6a-4000-7000-8000-000000000001",
+        tenantId: TENANT_ID,
+      },
+      "en"
+    );
+  });
+
+  it.each([
+    ["text that is not JSON", "not-json"],
+    ["JSON that is not a list", "{}"],
+    [
+      "a share above 100%",
+      JSON.stringify([
+        creatorCredits[0],
+        { ...creatorCredits[1], shareBps: 10_001 },
+      ]),
+    ],
+    [
+      "a share below 0%",
+      JSON.stringify([
+        creatorCredits[0],
+        { ...creatorCredits[1], shareBps: -1 },
+      ]),
+    ],
+  ])(
+    "replacing the credits refuses %s without sending any credit",
+    async (_name, posted) => {
+      const { replaceEpisodeCreditsAction } = await import("./credits-actions");
+
+      const result = await replaceEpisodeCreditsAction(
+        null,
+        layoutFormData({ creator_credits: posted })
+      );
+
+      expect(result).toEqual({
+        message: "Every author credit needs an author and a role.",
+        ok: false,
+      });
+      expect(mockReplaceEpisodeCredits).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+      expect(mockRedirect).not.toHaveBeenCalled();
+    }
+  );
+
+  it("replacing the credits stays on the form and clears no tag when the API refuses them", async () => {
+    mockReplaceEpisodeCredits.mockResolvedValueOnce({
+      message: "The credits were refused.",
+      ok: false,
+    });
+
+    const { replaceEpisodeCreditsAction } = await import("./credits-actions");
+
+    const result = await replaceEpisodeCreditsAction(
+      null,
+      layoutFormData({ creator_credits: JSON.stringify(creatorCredits) })
+    );
+
+    expect(result).toEqual({
+      message: "The credits were refused.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 
   describe("submitting the episode for review", () => {
