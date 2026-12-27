@@ -37,4 +37,16 @@ import { Badge, StatusChip } from "@publira/ui-components/badge";
 
 ## Props
 
-See the implementation for the props of Badge and StatusChip.
+`Badge` takes the props of a `<span>` and the two below.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `tone` | `"destructive" \| "info" \| "muted" \| "success" \| "warning"` | `"muted"` | The colour of the badge |
+| `variant` | `"outline" \| "soft" \| "solid"` | `"soft"` | `soft` is a tinted box, `solid` a filled one, and `outline` a dot in the tone's colour beside the text, with no box around them |
+
+`StatusChip` takes the props of `Badge` with `status` in place of `tone`, and `withIndicator`.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `status` | the values of `tone` | `"muted"` | The colour of the chip |
+| `withIndicator` | `boolean` | `true`, or `false` when `variant` is `"outline"` | Draw a dot before the text. The `outline` variant has a dot of its own |

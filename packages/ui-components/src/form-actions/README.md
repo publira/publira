@@ -26,4 +26,4 @@ import { FormActions } from "@publira/ui-components/form-actions";
 
 ## Props
 
-See the implementation for the props of the FormActions component.
+`FormActions` takes the props of a `<div>`.
