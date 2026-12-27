@@ -1,9 +1,7 @@
 import { Badge } from "@publira/ui-components/badge";
 import { LinkButton } from "@publira/ui-components/button";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
-import * as Table from "@publira/ui-components/table";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -92,52 +90,3 @@ export const ConfigurationAction = ({
       </LinkButton>
     </Suspense>
   );
-
-export const ConfigurationRow = ({
-  action,
-  details,
-  name,
-  necessity,
-  status,
-}: {
-  action: ReactNode;
-  details: ReactNode;
-  name: ReactNode;
-  necessity: ReactNode;
-  status: ReactNode;
-}) => (
-  <Table.Row>
-    <Table.Cell className="align-top">
-      <div className="grid gap-0.5">
-        <span className="font-medium text-foreground">{name}</span>
-        <span className="text-xs text-muted-foreground">{necessity}</span>
-      </div>
-    </Table.Cell>
-    <Table.Cell className="align-top whitespace-nowrap">{status}</Table.Cell>
-    <Table.Cell className="align-top text-muted-foreground">
-      {details}
-    </Table.Cell>
-    <Table.Cell className="text-right align-top">{action}</Table.Cell>
-  </Table.Row>
-);
-
-/** The same four cells, while the read behind a row is in flight. */
-export const ConfigurationRowSkeleton = () => (
-  <Table.Row>
-    <Table.Cell>
-      <div className="grid gap-1">
-        <SkeletonLine className="h-4 w-32" />
-        <SkeletonLine className="h-3 w-16" />
-      </div>
-    </Table.Cell>
-    <Table.Cell>
-      <SkeletonLine className="h-4 w-20" />
-    </Table.Cell>
-    <Table.Cell>
-      <SkeletonLine className="h-4 w-full" />
-    </Table.Cell>
-    <Table.Cell>
-      <SkeletonLine className="ml-auto h-8 w-20" />
-    </Table.Cell>
-  </Table.Row>
-);
