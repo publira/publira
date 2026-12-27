@@ -17,16 +17,12 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+import { expectConfirmedSubmission } from "#components/confirm-button.testing";
+import type { ConfirmedAction } from "#components/confirm-button.testing";
 
 import { CampaignBannerDeleteButton } from "./campaign-banner-delete-button";
 
-const remove =
-  vi.fn<
-    (
-      previousState: ActionForm.State,
-      formData: FormData
-    ) => Promise<ActionForm.State>
-  >();
+const remove = vi.fn<ConfirmedAction>();
 
 // The Action is `"use server"`, so the module it lives in cannot be evaluated
 // here at all.
@@ -72,6 +68,27 @@ afterEach(() => {
 });
 
 describe("CampaignBannerDeleteButton", () => {
+  it("deletes the banner the row stands for only once it is confirmed", async () => {
+    await expectConfirmedSubmission({
+      action: remove,
+      confirm: "Delete",
+      sends: {
+        campaign_banner_id: "018f0e6a-6000-7000-8000-000000000001",
+        tenant_id: "TENANT001",
+      },
+      title: "Delete this campaign banner?",
+      trigger: "Delete",
+      ui: (
+        <CampaignBannerDeleteButton
+          altText="Summer sale, up to 50% off"
+          id="018f0e6a-6000-7000-8000-000000000001"
+          linkUrl="https://example.com/sale"
+          tenantId="TENANT001"
+        />
+      ),
+    });
+  });
+
   it("names the banner by the words in its image", async () => {
     const dialog = await openConfirmation("Summer sale, up to 50% off");
 

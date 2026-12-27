@@ -17,16 +17,12 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+import { expectConfirmedSubmission } from "#components/confirm-button.testing";
+import type { ConfirmedAction } from "#components/confirm-button.testing";
 
 import { CoinPackRetireButton } from "./coin-pack-retire-button";
 
-const retire =
-  vi.fn<
-    (
-      previousState: ActionForm.State,
-      formData: FormData
-    ) => Promise<ActionForm.State>
-  >();
+const retire = vi.fn<ConfirmedAction>();
 
 // The Action is `"use server"`, so the module it lives in cannot be evaluated
 // here at all.
@@ -74,14 +70,25 @@ afterEach(() => {
 });
 
 describe("CoinPackRetireButton", () => {
-  it("posts the pack the row stands for", async () => {
-    retire.mockResolvedValue({ message: "", ok: true });
-
-    await confirmRetire();
-
-    const [[, formData]] = retire.mock.calls;
-    expect(formData.get("coin_pack_id")).toBe("PACK001");
-    expect(formData.get("tenant_id")).toBe("TENANT001");
+  it("retires the pack the row stands for only once it is confirmed", async () => {
+    await expectConfirmedSubmission({
+      action: retire,
+      confirm: "Retire pack",
+      sends: {
+        coin_pack_id: "PACK001",
+        tenant_id: "TENANT001",
+      },
+      title: "Retire this pack?",
+      trigger: "Retire",
+      ui: (
+        <CoinPackRetireButton
+          coinName="Coins"
+          id="PACK001"
+          tenantId="TENANT001"
+          title="100 Coins"
+        />
+      ),
+    });
   });
 
   // The row leaves the list with the button in it, so the toast is the only

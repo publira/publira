@@ -15,6 +15,8 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
+import { expectConfirmedSubmission } from "#components/confirm-button.testing";
+import type { ConfirmedAction } from "#components/confirm-button.testing";
 import type { EpisodeFreeWindowItem } from "#lib/episode-free-window";
 
 import { EpisodeFreeWindowsSection } from "./episode-free-windows-section";
@@ -121,5 +123,31 @@ describe("EpisodeFreeWindowsSection", () => {
     expect(within(row).queryByRole("button", { name: "Delete" })).toBeNull();
     expect(within(row).getByText("Free now")).toBeTruthy();
     expect(row.textContent).not.toContain("9999");
+  });
+
+  it("deletes a free reading period only once it is confirmed", async () => {
+    const remove = vi.fn<ConfirmedAction>();
+
+    await expectConfirmedSubmission({
+      action: remove,
+      confirm: "Delete",
+      sends: {
+        free_window_id: "018f0e6a-4000-7000-8000-000000000001",
+        tenant_id: "TENANT001",
+      },
+      title: "Delete this free reading period?",
+      trigger: "Delete",
+      ui: (
+        <EpisodeFreeWindowsSection
+          createAction={() => Promise.resolve(null)}
+          deleteAction={remove}
+          freeWindows={[freeWindow({})]}
+          locale="en"
+          now={Temporal.Instant.from("2026-10-11T00:00:00Z")}
+          target={target}
+          timeZone="UTC"
+        />
+      ),
+    });
   });
 });

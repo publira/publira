@@ -17,16 +17,12 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+import { expectConfirmedSubmission } from "#components/confirm-button.testing";
+import type { ConfirmedAction } from "#components/confirm-button.testing";
 
 import { SubscriptionPlanDeleteButton } from "./subscription-plan-delete-button";
 
-const remove =
-  vi.fn<
-    (
-      previousState: ActionForm.State,
-      formData: FormData
-    ) => Promise<ActionForm.State>
-  >();
+const remove = vi.fn<ConfirmedAction>();
 
 // The Action is `"use server"`, so the module it lives in cannot be evaluated
 // here at all.
@@ -76,14 +72,24 @@ afterEach(() => {
 });
 
 describe("SubscriptionPlanDeleteButton", () => {
-  it("posts the plan the row stands for", async () => {
-    remove.mockResolvedValue({ message: "", ok: true });
-
-    await confirmDelete();
-
-    const [[, formData]] = remove.mock.calls;
-    expect(formData.get("subscription_plan_id")).toBe("PLAN001");
-    expect(formData.get("tenant_id")).toBe("TENANT001");
+  it("deletes the plan the row stands for only once it is confirmed", async () => {
+    await expectConfirmedSubmission({
+      action: remove,
+      confirm: "Delete",
+      sends: {
+        subscription_plan_id: "PLAN001",
+        tenant_id: "TENANT001",
+      },
+      title: "Delete this subscription plan?",
+      trigger: "Delete",
+      ui: (
+        <SubscriptionPlanDeleteButton
+          id="PLAN001"
+          name="Monthly"
+          tenantId="TENANT001"
+        />
+      ),
+    });
   });
 
   // The row leaves the list with the button in it, so the toast is the only
