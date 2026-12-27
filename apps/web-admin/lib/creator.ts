@@ -26,7 +26,6 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import type { ReaderItem } from "../app/[tenant_id]/[locale]/(protected)/readers/reader-types";
 import { verifyAdminPageSession } from "./admin-page-session";
 import {
   apiClient,
@@ -47,6 +46,7 @@ import { mentionsStorageNotConfigured } from "./image-rejection";
 import { getMessagesFor } from "./messages";
 import type { AdminMessageAccessor } from "./messages";
 import { mapReader } from "./reader";
+import type { ReaderItem } from "./reader-shared";
 import { seriesListCacheTag } from "./series";
 import { getAccessToken } from "./session";
 

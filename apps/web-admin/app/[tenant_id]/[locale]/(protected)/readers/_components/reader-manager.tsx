@@ -16,9 +16,9 @@ import { ReaderIcon } from "#components/reader-icon";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
+import type { ReaderItem } from "#lib/reader-shared";
 import { getTenantRoleLabel } from "#lib/role-labels";
 
-import type { ReaderItem } from "../reader-types";
 import { ReaderStatusMessage, readerStatusTone } from "./reader-status-label";
 
 type ReaderManagerProps = CursorPageHrefs & {

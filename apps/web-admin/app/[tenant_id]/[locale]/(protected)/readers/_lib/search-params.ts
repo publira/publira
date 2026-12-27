@@ -6,7 +6,7 @@ import {
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { READER_STATUSES } from "../reader-types";
+import { READER_STATUSES } from "#lib/reader-shared";
 
 interface ParseReaderFiltersInput {
   q?: SearchParamValue;

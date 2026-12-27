@@ -9,7 +9,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AnnouncementItem } from "../announcement-types";
+import type { AnnouncementItem } from "#lib/announcement-shared";
+
 import { AnnouncementManager } from "./announcement-manager";
 
 vi.mock("#lib/messages", () => ({

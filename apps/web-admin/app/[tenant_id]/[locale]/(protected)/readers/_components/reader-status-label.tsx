@@ -3,8 +3,7 @@ import type { BadgeTone } from "@publira/ui-components/badge";
 
 import { Message } from "#components/message";
 import { getMessagesFor } from "#lib/messages";
-
-import type { ReaderStatus } from "../reader-types";
+import type { ReaderStatus } from "#lib/reader-shared";
 
 /** The name one account state goes by. */
 export const ReaderStatusMessage = ({ status }: { status: ReaderStatus }) => {

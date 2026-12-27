@@ -11,7 +11,7 @@ import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
 import * as SubmitGate from "#components/submit-gate";
 import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
-import type { TicketSeriesOption } from "#lib/access-ticket-shared";
+import type { TicketTargetOption } from "#lib/access-ticket-shared";
 import { getMessages } from "#lib/get-messages";
 
 import * as TicketTarget from "./access-ticket-target";
@@ -31,7 +31,7 @@ interface TicketFormProps {
    * posted as `user_id`, and the form offers no reader picker.
    */
   readerId?: string;
-  series: TicketSeriesOption[];
+  series: TicketTargetOption[];
   seriesErrorMessage?: string;
   tenantId: string;
   timeZone: string | null;

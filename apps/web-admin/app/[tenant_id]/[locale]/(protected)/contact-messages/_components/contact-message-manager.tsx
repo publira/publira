@@ -12,11 +12,11 @@ import { Suspense } from "react";
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
+import type { ContactMessageItem } from "#lib/contact-message-shared";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
 
-import type { ContactMessageItem } from "../contact-message-types";
 import { ContactMessageAssignee } from "./contact-message-assignee";
 import {
   ContactMessageStatusMessage,

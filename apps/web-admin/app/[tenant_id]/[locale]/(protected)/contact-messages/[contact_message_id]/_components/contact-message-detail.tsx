@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import type { ContactMessageItem } from "#lib/contact-message-shared";
 import { getMessagesFor } from "#lib/messages";
 
 import { ContactMessageAssignee } from "../../_components/contact-message-assignee";
@@ -15,7 +16,6 @@ import {
   ContactMessageStatusMessage,
   contactMessageStatusTone,
 } from "../../_components/contact-message-status-label";
-import type { ContactMessageItem } from "../../contact-message-types";
 import { mailtoHref } from "../_lib/mailto-href";
 import { MarkHandledButton } from "./mark-handled-button";
 import { ReopenMessageButton } from "./reopen-message-button";

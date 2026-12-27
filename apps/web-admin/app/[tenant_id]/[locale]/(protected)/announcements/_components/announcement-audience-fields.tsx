@@ -17,15 +17,15 @@ import type { ReactNode } from "react";
 import { useAdminLocale } from "#components/admin-locale-context";
 import { ClientMessage, useClientMessages } from "#components/client-message";
 import type { CountAnnouncementAudienceResult } from "#lib/announcement";
-import type { SeriesItem } from "#lib/series";
-import type { SubscriptionPlanItem } from "#lib/subscription-plan-shared";
-
-import { countAnnouncementAudienceAction } from "../_lib/actions";
 import type {
   AnnouncementAudienceCondition,
   AnnouncementConditionType,
   AnnouncementSubscriptionStateValue,
-} from "../announcement-types";
+} from "#lib/announcement-shared";
+import type { SeriesItem } from "#lib/series";
+import type { SubscriptionPlanItem } from "#lib/subscription-plan-shared";
+
+import { countAnnouncementAudienceAction } from "../_lib/actions";
 
 /** Every condition an audience can name, in the order the form offers them. */
 const CONDITION_TYPES: readonly AnnouncementConditionType[] = [

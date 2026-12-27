@@ -16,6 +16,10 @@ import {
   replyToContactMessage,
   updateContactMessageStaffNote,
 } from "#lib/contact-message";
+import {
+  CONTACT_MESSAGE_REPLY_MAX_LENGTH,
+  CONTACT_MESSAGE_STAFF_NOTE_MAX_LENGTH,
+} from "#lib/contact-message-shared";
 import { assertSameOrigin } from "#lib/csrf";
 import {
   isFormText,
@@ -24,11 +28,6 @@ import {
   requiredRecordId,
 } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
-
-import {
-  CONTACT_MESSAGE_REPLY_MAX_LENGTH,
-  CONTACT_MESSAGE_STAFF_NOTE_MAX_LENGTH,
-} from "../../contact-message-types";
 
 const contactMessageActionSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);

@@ -7,10 +7,10 @@ import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { CONTACT_MESSAGE_STATUSES } from "#lib/contact-message-shared";
 import { getMessagesFor } from "#lib/messages";
 
 import type { ContactMessageFilters } from "../_lib/search-params";
-import { CONTACT_MESSAGE_STATUSES } from "../contact-message-types";
 import { contactMessageStatusLabel } from "./contact-message-status-label";
 
 interface ContactMessageFilterFormProps {

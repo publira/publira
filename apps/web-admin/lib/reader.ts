@@ -10,14 +10,6 @@ import {
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
 
-import { READER_STATUSES } from "../app/[tenant_id]/[locale]/(protected)/readers/reader-types";
-import type {
-  GetReaderResult,
-  ListReadersResult,
-  ReaderDetail,
-  ReaderItem,
-  ReaderStatus,
-} from "../app/[tenant_id]/[locale]/(protected)/readers/reader-types";
 import { apiClient, withSessionHeaders } from "./api-client";
 import type { CursorPageOptions } from "./cursor-page";
 import {
@@ -27,6 +19,14 @@ import {
 } from "./cursor-page";
 import { getMessagesFor } from "./messages";
 import { toReaderIconImage } from "./reader-icon";
+import { READER_STATUSES } from "./reader-shared";
+import type {
+  GetReaderResult,
+  ListReadersResult,
+  ReaderDetail,
+  ReaderItem,
+  ReaderStatus,
+} from "./reader-shared";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
 import { getAccessToken } from "./session";
 import { stepUpCallOptions } from "./step-up";

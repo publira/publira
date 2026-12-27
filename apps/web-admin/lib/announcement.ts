@@ -29,7 +29,7 @@ import type {
   AnnouncementSubscriptionStateValue,
   AnnouncementTranslationInput,
   ListAnnouncementsResult,
-} from "../app/[tenant_id]/[locale]/(protected)/announcements/announcement-types";
+} from "./announcement-shared";
 import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { CursorPageOptions } from "./cursor-page";

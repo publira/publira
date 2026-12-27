@@ -1,18 +1,21 @@
-export interface TicketSeriesOption {
-  id: string;
-  publicId: string;
-  title: string;
-}
-
-export interface TicketEpisodeOption {
+/** A series or an episode the ticket form offers. */
+export interface TicketTargetOption {
   id: string;
   publicId: string;
   title: string;
 }
 
 export type ListTicketEpisodeOptionsResult =
-  | { episodes: TicketEpisodeOption[]; ok: true }
-  | { episodes: TicketEpisodeOption[]; message: string; ok: false };
+  | { episodes: TicketTargetOption[]; ok: true }
+  | { episodes: TicketTargetOption[]; message: string; ok: false };
+
+/**
+ * The three states a ticket can be in, as
+ * `proto/publira/admin/v1/access_ticket.proto` names them.
+ */
+export const ACCESS_TICKET_STATUSES = ["active", "expired", "revoked"] as const;
+
+export type AccessTicketStatus = (typeof ACCESS_TICKET_STATUSES)[number];
 
 export interface AccessTicketItem {
   createdAt: string;
@@ -26,7 +29,7 @@ export interface AccessTicketItem {
   revokedAt: string;
   seriesPublicId: string;
   seriesTitle: string;
-  status: string;
+  status: AccessTicketStatus;
   userEmail: string;
   userName: string;
   userPublicId: string;

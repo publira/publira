@@ -15,13 +15,13 @@ import { Suspense } from "react";
 import { Message } from "#components/message";
 import { ReaderIcon } from "#components/reader-icon";
 import { getMessagesFor } from "#lib/messages";
+import type { ReaderDetail } from "#lib/reader-shared";
 import { getTenantRoleLabel } from "#lib/role-labels";
 
 import {
   ReaderStatusMessage,
   readerStatusTone,
 } from "../../_components/reader-status-label";
-import type { ReaderDetail } from "../../reader-types";
 import { ChangeBirthDateButton } from "./change-birth-date-button";
 import { DeleteReaderButton } from "./delete-reader-button";
 import { RemoveReaderIconButton } from "./remove-reader-icon-button";

@@ -8,12 +8,12 @@ import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-import { getMessagesFor } from "#lib/messages";
-
 import type {
   ContactMessageAssigneeOption,
   ContactMessageItem,
-} from "../../contact-message-types";
+} from "#lib/contact-message-shared";
+import { getMessagesFor } from "#lib/messages";
+
 import { assignContactMessageAction } from "../_lib/actions";
 
 interface ContactMessageAssignmentProps {

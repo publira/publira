@@ -5,9 +5,9 @@ import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import type { AnnouncementItem } from "#lib/announcement-shared";
 
 import { deleteAnnouncementAction } from "../_lib/actions";
-import type { AnnouncementItem } from "../announcement-types";
 
 /**
  * Deletes a scheduled announcement once the operator has confirmed it.

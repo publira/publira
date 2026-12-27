@@ -13,7 +13,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ContactMessageAssigneeOption } from "../../contact-message-types";
+import type { ContactMessageAssigneeOption } from "#lib/contact-message-shared";
+
 import { ContactMessageAssignment } from "./contact-message-assignment";
 
 vi.mock("../_lib/actions", () => ({
