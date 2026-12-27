@@ -118,9 +118,6 @@ func (c column) isDocument() bool {
 }
 
 // columns is every column a hint derived from a sealed secret is stored in.
-// tenant_payment_config is not among them: it holds a copy of a tenant's
-// first payment provider, which the trigger on tenant_payment_providers
-// writes again when that row's hints are.
 var columns = []column{
 	{table: "platform_mail_event_config", sealed: "credentials_encrypted", hint: "credential_hints", provider: "provider", purpose: secretcrypto.PurposePlatformMailEventCredentials, derive: maskHint, secret: mailEventFieldSecret},
 	{table: "platform_sign_in_config", sealed: "google_client_secret_encrypted", hint: "google_client_secret_hint", purpose: secretcrypto.PurposePlatformGoogleClientSecret, derive: maskHint},
