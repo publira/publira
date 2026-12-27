@@ -8,7 +8,7 @@ import (
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
-	"crypto/sha1" //nolint:gosec // SNS signs SignatureVersion 1 with SHA1withRSA.
+	"crypto/sha1" // SNS signs SignatureVersion 1 with SHA1withRSA.
 	"crypto/sha256"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -342,7 +342,7 @@ func (f *Fixture) Sign(t testing.TB, message *Message) {
 	var digest hash.Hash
 	switch message.SignatureVersion {
 	case "1":
-		hashFunc, digest = crypto.SHA1, sha1.New() //nolint:gosec // SignatureVersion 1 is SHA1withRSA.
+		hashFunc, digest = crypto.SHA1, sha1.New() // SignatureVersion 1 is SHA1withRSA.
 	default:
 		hashFunc, digest = crypto.SHA256, sha256.New()
 	}

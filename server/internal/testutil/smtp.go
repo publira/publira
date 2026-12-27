@@ -109,7 +109,7 @@ func startSMTPServer(t *testing.T, offersAuth bool, options []SMTPServerOption) 
 	}
 	t.Cleanup(func() { _ = ln.Close() })
 	addr := ln.Addr().(*net.TCPAddr)
-	s := &SMTPServer{Host: addr.IP.String(), Port: int32(addr.Port), offersAuth: offersAuth, certificate: smtpCertificate} //nolint:gosec // a TCP port fits
+	s := &SMTPServer{Host: addr.IP.String(), Port: int32(addr.Port), offersAuth: offersAuth, certificate: smtpCertificate} // a TCP port fits
 	for _, option := range options {
 		option(s)
 	}

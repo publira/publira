@@ -66,5 +66,5 @@ func TestServeImageDelivery(t *testing.T) {
 		original := r.PathValue("original")
 		h.serveConverted(w, r, false, original, mime.TypeByExtension(path.Ext(original)), publicImageCacheControl, nil)
 	})
-	t.Fatal(http.ListenAndServe(addr, mux)) //nolint:gosec // The benchmark is its only caller.
+	t.Fatal(http.ListenAndServe(addr, mux)) // The benchmark is the only caller, so the server needs no timeouts.
 }
