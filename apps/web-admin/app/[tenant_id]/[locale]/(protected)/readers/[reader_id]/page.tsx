@@ -42,12 +42,12 @@ import { getLocale } from "#lib/locale";
 import { listPaymentProviders } from "#lib/payment-settings";
 import { listReaderPurchases } from "#lib/purchase";
 import { getReader } from "#lib/reader";
+import type { GetReaderResult } from "#lib/reader-shared";
 import { listReaderWaitFreeStates } from "#lib/reader-wait-free";
 import { listAllSeries } from "#lib/series";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 
-import type { GetReaderResult } from "../reader-types";
 import { ReaderAccount } from "./_components/reader-account";
 import { ReaderComments } from "./_components/reader-comments";
 import { ReaderPurchases } from "./_components/reader-purchases";

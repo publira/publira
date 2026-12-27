@@ -2,8 +2,7 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-
-import type { ContactMessageItem } from "../contact-message-types";
+import type { ContactMessageItem } from "#lib/contact-message-shared";
 
 /**
  * Who the message is assigned to, or that nobody is. It names the assignee

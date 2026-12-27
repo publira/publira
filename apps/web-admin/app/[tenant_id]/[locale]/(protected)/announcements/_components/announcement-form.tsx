@@ -10,19 +10,19 @@ import { Suspense } from "react";
 import { InstantInput } from "#components/instant-input";
 import { Message } from "#components/message";
 import { TimeZoneUnavailableMessage } from "#components/time-zone-unavailable";
-import { getMessages } from "#lib/get-messages";
-import type { TenantLocales } from "#lib/tenant-locales";
-
 import {
   ANNOUNCEMENT_BODY_MAX_LENGTH,
   ANNOUNCEMENT_TITLE_MAX_LENGTH,
   translationFieldName,
-} from "../announcement-types";
+} from "#lib/announcement-shared";
 import type {
   AnnouncementItem,
   AnnouncementTranslation,
   CreateAnnouncementActionState,
-} from "../announcement-types";
+} from "#lib/announcement-shared";
+import { getMessages } from "#lib/get-messages";
+import type { TenantLocales } from "#lib/tenant-locales";
+
 import * as AnnouncementAudience from "./announcement-audience-fields";
 import type {
   AudiencePlan,

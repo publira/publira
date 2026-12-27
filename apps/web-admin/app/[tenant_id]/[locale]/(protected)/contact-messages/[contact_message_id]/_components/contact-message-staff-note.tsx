@@ -6,8 +6,8 @@ import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import type { ContactMessageItem } from "#lib/contact-message-shared";
 
-import type { ContactMessageItem } from "../../contact-message-types";
 import { updateContactMessageStaffNoteAction } from "../_lib/actions";
 
 interface ContactMessageStaffNoteProps {

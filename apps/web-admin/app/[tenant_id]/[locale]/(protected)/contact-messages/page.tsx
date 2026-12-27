@@ -25,6 +25,7 @@ import {
   findContactMessageByReference,
   listContactMessages,
 } from "#lib/contact-message";
+import type { ListContactMessagesResult } from "#lib/contact-message-shared";
 import { DEFAULT_PAGE_SIZE, emptyCursorPageTokens } from "#lib/cursor-page";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
@@ -40,7 +41,6 @@ import { ContactMessageManager } from "./_components/contact-message-manager";
 import type { ContactMessageNarrowing } from "./_components/contact-message-manager";
 import { parseContactMessageFilters } from "./_lib/search-params";
 import type { ContactMessageFilters } from "./_lib/search-params";
-import type { ListContactMessagesResult } from "./contact-message-types";
 
 type ContactMessagesPageProps =
   PageProps<"/[tenant_id]/[locale]/contact-messages">;

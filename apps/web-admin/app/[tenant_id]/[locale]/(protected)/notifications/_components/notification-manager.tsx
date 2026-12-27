@@ -14,8 +14,8 @@ import * as PaginationFooter from "#components/pagination-controls";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
+import type { NotificationItem } from "#lib/notification-shared";
 
-import type { NotificationItem } from "../notification-types";
 import {
   MarkAllNotificationsAsReadButton,
   MarkNotificationAsReadButton,

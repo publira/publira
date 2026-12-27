@@ -14,11 +14,6 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheLife, cacheTag } from "next/cache";
 
-import type {
-  CountUnreadNotificationsResult,
-  ListNotificationsResult,
-  NotificationItem,
-} from "../app/[tenant_id]/[locale]/(protected)/notifications/notification-types";
 import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { OUTSIDE_CHANGE_CACHE_LIFE } from "./cached-read";
@@ -33,6 +28,11 @@ import {
   notificationDisplay,
   parseNotificationPayload,
 } from "./notification-copy";
+import type {
+  CountUnreadNotificationsResult,
+  ListNotificationsResult,
+  NotificationItem,
+} from "./notification-shared";
 import { getAccessToken } from "./session";
 
 /**

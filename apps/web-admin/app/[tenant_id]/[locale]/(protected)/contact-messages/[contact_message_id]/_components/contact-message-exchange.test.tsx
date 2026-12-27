@@ -7,7 +7,8 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ContactMessageEntryItem } from "../../contact-message-types";
+import type { ContactMessageEntryItem } from "#lib/contact-message-shared";
+
 import { ContactMessageExchange } from "./contact-message-exchange";
 
 vi.mock("../_lib/actions", () => ({

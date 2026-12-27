@@ -14,15 +14,15 @@ import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
 import { Message } from "#components/message";
 import * as PaginationFooter from "#components/pagination-controls";
 import { SettledToast } from "#components/settled-toast";
+import type {
+  AnnouncementDeliveryValue,
+  AnnouncementItem,
+} from "#lib/announcement-shared";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
 
 import { unpinAnnouncementAction } from "../_lib/actions";
-import type {
-  AnnouncementDeliveryValue,
-  AnnouncementItem,
-} from "../announcement-types";
 
 type AnnouncementManagerProps = CursorPageHrefs & {
   /**

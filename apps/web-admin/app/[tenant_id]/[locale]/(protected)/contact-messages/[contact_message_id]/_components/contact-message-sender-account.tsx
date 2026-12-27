@@ -5,8 +5,7 @@ import { encodePath } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-
-import type { ContactMessageItem } from "../../contact-message-types";
+import type { ContactMessageItem } from "#lib/contact-message-shared";
 
 interface ContactMessageSenderAccountProps {
   contactMessage: Pick<ContactMessageItem, "senderName" | "senderPublicId">;

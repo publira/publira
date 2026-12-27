@@ -2,9 +2,8 @@ import type { Locale } from "@publira/i18n";
 import type { BadgeTone } from "@publira/ui-components/badge";
 
 import { Message } from "#components/message";
+import type { ContactMessageStatus } from "#lib/contact-message-shared";
 import { getMessagesFor } from "#lib/messages";
-
-import type { ContactMessageStatus } from "../contact-message-types";
 
 /** The name one state goes by. */
 export const ContactMessageStatusMessage = ({

@@ -21,7 +21,7 @@ import * as PaginationFooter from "#components/pagination-controls";
 import { RevokeTicketButton } from "#components/revoke-access-ticket-button";
 import type { AccessTicketItem } from "#lib/access-ticket";
 import { issueAccessTicketInPlaceAction } from "#lib/access-ticket-actions";
-import type { TicketSeriesOption } from "#lib/access-ticket-shared";
+import type { TicketTargetOption } from "#lib/access-ticket-shared";
 import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
@@ -39,7 +39,7 @@ type ReaderTicketsProps = CursorPageHrefs & {
    * section lists the tickets and offers no issue.
    */
   readerId?: string;
-  series: TicketSeriesOption[];
+  series: TicketTargetOption[];
   seriesErrorMessage?: string;
   tenantId: string;
   tickets: AccessTicketItem[];

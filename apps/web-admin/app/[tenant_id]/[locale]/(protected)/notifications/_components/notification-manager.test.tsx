@@ -8,7 +8,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { NotificationItem } from "../notification-types";
+import type { NotificationItem } from "#lib/notification-shared";
+
 import { NotificationManager } from "./notification-manager";
 
 /** The language the mocked catalog answers in, which a test switches. */

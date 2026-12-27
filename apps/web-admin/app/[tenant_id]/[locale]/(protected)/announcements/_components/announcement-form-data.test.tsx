@@ -7,7 +7,8 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AnnouncementItem } from "../announcement-types";
+import type { AnnouncementItem } from "#lib/announcement-shared";
+
 import { AnnouncementFormData } from "./announcement-form-data";
 
 const { mockFindTenantLocales, mockListSubscriptionPlanNames } = vi.hoisted(

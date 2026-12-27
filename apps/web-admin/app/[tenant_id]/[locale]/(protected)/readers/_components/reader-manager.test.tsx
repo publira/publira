@@ -8,7 +8,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ReaderItem } from "../reader-types";
+import type { ReaderItem } from "#lib/reader-shared";
+
 import { ReaderManager } from "./reader-manager";
 
 vi.mock("#lib/messages", () => ({

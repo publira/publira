@@ -6,7 +6,7 @@ import {
 } from "@publira/utils/search-params";
 import { z } from "zod";
 
-import { CONTACT_MESSAGE_STATUSES } from "../contact-message-types";
+import { CONTACT_MESSAGE_STATUSES } from "#lib/contact-message-shared";
 
 interface ParseContactMessageFiltersInput {
   reference?: SearchParamValue;

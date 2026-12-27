@@ -222,6 +222,25 @@ describe("listAccessTickets", () => {
 
   // The cache fill itself must not throw, or the request fails before any
   // boundary can render; the exported read throws once outside the scope.
+  it("keeps each known status and reads an unknown one as active", async () => {
+    mockListAccessTickets.mockResolvedValue({
+      tickets: ["active", "expired", "revoked", "paused"].map((status) => ({
+        ...ticket(`TICKET-${status}`, "2026-01-05T11:00:00Z"),
+        status,
+      })),
+    });
+
+    const { listAccessTickets } = await import("./access-ticket");
+    const result = await listAccessTickets("TENANT001", "en");
+
+    expect(result.tickets.map((item) => item.status)).toEqual([
+      "active",
+      "expired",
+      "revoked",
+      "active",
+    ]);
+  });
+
   it("throws an error it cannot classify only outside the cache scope", async () => {
     mockListAccessTickets.mockRejectedValueOnce(
       new ConnectError("boom", Code.Internal)

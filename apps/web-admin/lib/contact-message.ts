@@ -15,6 +15,7 @@ import {
 import { forEachPageWithToken } from "@publira/api-client/pagination";
 import type { Locale } from "@publira/i18n";
 
+import { apiClient, withSessionHeaders } from "./api-client";
 import type {
   ContactMessageAssigneeOption,
   ContactMessageEntryDirection,
@@ -25,9 +26,8 @@ import type {
   GetContactMessageResult,
   ListContactMessageAssigneesResult,
   ListContactMessagesResult,
-} from "../app/[tenant_id]/[locale]/(protected)/contact-messages/contact-message-types";
-import { CONTACT_MESSAGE_STATUSES } from "../app/[tenant_id]/[locale]/(protected)/contact-messages/contact-message-types";
-import { apiClient, withSessionHeaders } from "./api-client";
+} from "./contact-message-shared";
+import { CONTACT_MESSAGE_STATUSES } from "./contact-message-shared";
 import type { CursorPageOptions } from "./cursor-page";
 import {
   cursorPageRequest,

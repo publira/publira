@@ -8,9 +8,9 @@ import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import { getMessagesFor } from "#lib/messages";
+import { READER_STATUSES } from "#lib/reader-shared";
 
 import type { ReaderFilters } from "../_lib/search-params";
-import { READER_STATUSES } from "../reader-types";
 import { readerStatusLabel } from "./reader-status-label";
 
 interface ReaderFilterFormProps {

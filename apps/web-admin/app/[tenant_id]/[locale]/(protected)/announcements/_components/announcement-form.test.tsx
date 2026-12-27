@@ -19,11 +19,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
-
 import type {
   AnnouncementItem,
   CreateAnnouncementActionState,
-} from "../announcement-types";
+} from "#lib/announcement-shared";
+
 import { AnnouncementForm } from "./announcement-form";
 
 type CreateAnnouncementAction = (

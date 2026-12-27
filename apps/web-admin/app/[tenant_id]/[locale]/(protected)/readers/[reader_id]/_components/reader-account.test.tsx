@@ -7,7 +7,8 @@ import type { SharedMessages } from "@publira/i18n/catalog";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ReaderDetail } from "../../reader-types";
+import type { ReaderDetail } from "#lib/reader-shared";
+
 import { ReaderAccount } from "./reader-account";
 
 vi.mock("../_lib/actions", () => ({

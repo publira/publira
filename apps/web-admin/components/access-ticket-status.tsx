@@ -1,9 +1,14 @@
 import type { BadgeTone } from "@publira/ui-components/badge";
 
 import { Message } from "#components/message";
+import type { AccessTicketStatus } from "#lib/access-ticket-shared";
 
 /** The ticket's status. */
-export const TicketStatusLabel = ({ status }: { status: string }) => {
+export const TicketStatusLabel = ({
+  status,
+}: {
+  status: AccessTicketStatus;
+}) => {
   switch (status) {
     case "active": {
       return <Message message="admin.access_tickets.status_active" />;
@@ -13,17 +18,13 @@ export const TicketStatusLabel = ({ status }: { status: string }) => {
       return <Message message="admin.access_tickets.status_expired" />;
     }
 
-    case "revoked": {
-      return <Message message="admin.access_tickets.status_revoked" />;
-    }
-
     default: {
-      return status;
+      return <Message message="admin.access_tickets.status_revoked" />;
     }
   }
 };
 
-export const ticketStatusTone = (status: string): BadgeTone => {
+export const ticketStatusTone = (status: AccessTicketStatus): BadgeTone => {
   switch (status) {
     case "active": {
       return "success";
@@ -33,12 +34,8 @@ export const ticketStatusTone = (status: string): BadgeTone => {
       return "warning";
     }
 
-    case "revoked": {
-      return "muted";
-    }
-
     default: {
-      return "info";
+      return "muted";
     }
   }
 };

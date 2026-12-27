@@ -17,6 +17,11 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
+import { ACCESS_TICKET_STATUSES } from "./access-ticket-shared";
+import type {
+  AccessTicketItem,
+  AccessTicketStatus,
+} from "./access-ticket-shared";
 import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
@@ -28,24 +33,7 @@ import {
 import { getMessagesFor } from "./messages";
 import { getAccessToken } from "./session";
 
-export type AccessTicketStatus = "active" | "expired" | "revoked" | string;
-
-export interface AccessTicketItem {
-  createdAt: string;
-  episodePublicId: string;
-  episodeTitle: string;
-  expiresAt: string;
-  id: string;
-  note: string;
-  publicId: string;
-  revokedAt: string;
-  seriesPublicId: string;
-  seriesTitle: string;
-  status: AccessTicketStatus;
-  userEmail: string;
-  userName: string;
-  userPublicId: string;
-}
+export type { AccessTicketItem } from "./access-ticket-shared";
 
 /** The filters ListAccessTickets takes, each entity by its primary key. */
 export type ListAccessTicketsOptions = CursorPageOptions & {
@@ -126,6 +114,21 @@ const mapErrorMessage = async (
   });
 };
 
+const accessTicketStatuses: ReadonlySet<string> = new Set(
+  ACCESS_TICKET_STATUSES
+);
+
+const isAccessTicketStatus = (raw: string): raw is AccessTicketStatus =>
+  accessTicketStatuses.has(raw);
+
+/**
+ * The stored state, or `active` for a value this build does not know: a ticket
+ * whose state cannot be read may still open its episode, and only an active one
+ * offers the control that revokes it.
+ */
+const toAccessTicketStatus = (raw: string): AccessTicketStatus =>
+  isAccessTicketStatus(raw) ? raw : "active";
+
 /** The generated `AdminAccessTicket` fields {@link mapTicket} reads. */
 type RawAccessTicket = Pick<
   AdminAccessTicket,
@@ -156,7 +159,7 @@ const mapTicket = (item: RawAccessTicket): AccessTicketItem => ({
   revokedAt: item.revokedAt,
   seriesPublicId: item.seriesPublicId,
   seriesTitle: item.seriesTitle,
-  status: item.status,
+  status: toAccessTicketStatus(item.status),
   userEmail: item.userEmail,
   userName: item.userName,
   userPublicId: item.userPublicId,

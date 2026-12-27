@@ -5,11 +5,11 @@ import { cn, formatDateTime } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
-
 import type {
   ContactMessageEntryItem,
   ContactMessageItem,
-} from "../../contact-message-types";
+} from "#lib/contact-message-shared";
+
 import type { ContactMessageReplyRoute } from "./contact-message-reply-form";
 import { ContactMessageReplyForm } from "./contact-message-reply-form";
 

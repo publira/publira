@@ -3,16 +3,16 @@ import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import type {
+  AnnouncementItem,
+  CreateAnnouncementActionState,
+} from "#lib/announcement-shared";
 import { getLocale } from "#lib/locale";
 import { listAllSeries } from "#lib/series";
 import { listSubscriptionPlanNames } from "#lib/subscription-plan";
 import { findTenantLocales } from "#lib/tenant-locales";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
 
-import type {
-  AnnouncementItem,
-  CreateAnnouncementActionState,
-} from "../announcement-types";
 import { AnnouncementForm } from "./announcement-form";
 
 /** The plans a subscription condition can name, by name. */

@@ -27,6 +27,17 @@ import type {
   AnnouncementInput,
   CountAnnouncementAudienceResult,
 } from "#lib/announcement";
+import {
+  ANNOUNCEMENT_BODY_MAX_LENGTH,
+  ANNOUNCEMENT_TITLE_MAX_LENGTH,
+  translationFieldName,
+} from "#lib/announcement-shared";
+import type {
+  AnnouncementAudienceCondition,
+  AnnouncementFieldErrors,
+  AnnouncementTranslationInput,
+  CreateAnnouncementActionState,
+} from "#lib/announcement-shared";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -41,18 +52,6 @@ import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { refusedField } from "#lib/refused-form";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
-
-import {
-  ANNOUNCEMENT_BODY_MAX_LENGTH,
-  ANNOUNCEMENT_TITLE_MAX_LENGTH,
-  translationFieldName,
-} from "../announcement-types";
-import type {
-  AnnouncementAudienceCondition,
-  AnnouncementFieldErrors,
-  AnnouncementTranslationInput,
-  CreateAnnouncementActionState,
-} from "../announcement-types";
 
 /** The fewest and most days a day-count condition takes, as the API bounds them. */
 const AUDIENCE_DAYS_MIN = 1;

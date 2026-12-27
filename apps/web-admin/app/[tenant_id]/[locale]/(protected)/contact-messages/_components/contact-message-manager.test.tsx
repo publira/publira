@@ -8,7 +8,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ContactMessageItem } from "../contact-message-types";
+import type { ContactMessageItem } from "#lib/contact-message-shared";
+
 import { ContactMessageManager } from "./contact-message-manager";
 
 vi.mock("#lib/messages", () => ({

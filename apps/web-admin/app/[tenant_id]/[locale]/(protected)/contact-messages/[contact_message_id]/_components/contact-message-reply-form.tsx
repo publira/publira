@@ -5,9 +5,9 @@ import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import type { ContactMessageItem } from "#lib/contact-message-shared";
+import { CONTACT_MESSAGE_REPLY_MAX_LENGTH } from "#lib/contact-message-shared";
 
-import type { ContactMessageItem } from "../../contact-message-types";
-import { CONTACT_MESSAGE_REPLY_MAX_LENGTH } from "../../contact-message-types";
 import { replyToContactMessageAction } from "../_lib/actions";
 
 /**

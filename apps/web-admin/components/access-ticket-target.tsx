@@ -18,7 +18,7 @@ import { useClientMessages } from "#components/client-message";
 import { ReaderPicker } from "#components/reader-picker";
 import * as SubmitGate from "#components/submit-gate";
 import { listEpisodeOptionsAction } from "#lib/access-ticket-actions";
-import type { TicketEpisodeOption } from "#lib/access-ticket-shared";
+import type { TicketTargetOption } from "#lib/access-ticket-shared";
 
 interface TicketTargetContextValue {
   episodeId: string;
@@ -71,7 +71,7 @@ const TicketTarget = ({
   const readerId = fixedReaderId ?? pickedReaderId;
   const [seriesId, setSeriesId] = useState("");
   const [episodeId, setEpisodeId] = useState("");
-  const [episodes, setEpisodes] = useState<TicketEpisodeOption[]>([]);
+  const [episodes, setEpisodes] = useState<TicketTargetOption[]>([]);
   const [episodesErrorMessage, setEpisodesErrorMessage] = useState<string>();
   const episodeRequestIdRef = useRef(0);
 
