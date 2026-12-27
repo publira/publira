@@ -64,7 +64,7 @@ export const resolveServerTree = async (
 
   return createElement(
     node.type,
-    { ...node.props, key: node.key },
+    node.key === null ? node.props : { ...node.props, key: node.key },
     await resolveServerTree(node.props.children)
   );
 };

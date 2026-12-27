@@ -33,7 +33,7 @@ The shell `web-admin` and `web-platform` share: a sidebar, a 48px header, and th
 
 ### `@publira/layouts/auth-screen` — the authentication screens
 
-The `AuthScreen` namespace: `Root`, `Main`, `Panel`, `Pattern`, `Header`, `TitleRow`, `Title`, `Tagline`, `Body`, `Text`, `Note`, `Footer`. The split the sign-in, sign-up, password, verification, and invitation screens of all three apps are laid out in: the form in `AuthScreen.Main`, and from `lg` up a second half in `AuthScreen.Panel`, which `AuthScreen.Pattern` fills with fixed geometry.
+The `AuthScreen` namespace: `Root`, `Main`, `Panel`, `Pattern`, `Header`, `Brand` / `BrandName`, `TitleRow`, `Title`, `Tagline`, `Body`, `Text`, `Note`, `Footer`. The split the sign-in, sign-up, password, verification, and invitation screens of all three apps are laid out in: the form in `AuthScreen.Main`, and from `lg` up a second half in `AuthScreen.Panel`, which `AuthScreen.Pattern` fills with fixed geometry.
 
 ### `@publira/layouts/navigation`
 

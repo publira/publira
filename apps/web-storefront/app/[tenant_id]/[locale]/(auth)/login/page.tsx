@@ -19,11 +19,9 @@ import { Message } from "#components/message";
 import { SocialSignInButtons } from "#components/social-sign-in-buttons";
 import { TenantIdField } from "#components/tenant-id-field";
 import { getMessages } from "#lib/get-messages";
-import { getLocale } from "#lib/locale";
 import type { LoginNotice } from "#lib/login-notice";
-import { getTenantSiteCopy, getTenantSiteLabel } from "#lib/tenant";
-import { getTenantId } from "#lib/tenant-id";
 
+import { AuthHeader } from "../_components/auth-header";
 import { SignInPanel } from "../_components/sign-in-panel";
 import { LoginNoticeMessage } from "./_components/login-notice";
 import { PasskeySignIn } from "./_components/passkey-sign-in";
@@ -220,35 +218,14 @@ const LoginFormContent = async ({
   );
 };
 
-/** The tenant's own name and tagline, which only the site read can supply. */
-const LoginHeader = async () => {
-  const [tenantId, locale] = await Promise.all([getTenantId(), getLocale()]);
-
-  const [{ siteTagline }, siteLabel] = await Promise.all([
-    getTenantSiteCopy(tenantId, locale),
-    getTenantSiteLabel(tenantId, locale),
-  ]);
-
-  return (
-    <>
-      <AuthScreen.Title>{siteLabel}</AuthScreen.Title>
-      {siteTagline ? (
-        <AuthScreen.Tagline>{siteTagline}</AuthScreen.Tagline>
-      ) : null}
-    </>
-  );
-};
-
 const LoginPage = ({
   searchParams,
 }: PageProps<"/[tenant_id]/[locale]/login">) => (
   <AuthScreen.Root>
     <AuthScreen.Main>
-      <AuthScreen.Header>
-        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
-          <LoginHeader />
-        </Suspense>
-      </AuthScreen.Header>
+      <AuthHeader>
+        <Message message="storefront.auth.login.title" />
+      </AuthHeader>
 
       <Suspense fallback={<LoginFormSkeleton />}>
         <LoginFormContent searchParams={searchParams} />

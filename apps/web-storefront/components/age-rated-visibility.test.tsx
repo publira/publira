@@ -12,6 +12,7 @@ import { AgeRatingConfirmationProvider } from "#lib/age-rating-confirmation";
 
 import {
   AgeRatedHiddenNotice,
+  AgeRatedStandIn,
   AgeRatedVisibility,
 } from "./age-rated-visibility";
 
@@ -98,6 +99,40 @@ describe("AgeRatedVisibility", () => {
     );
 
     expect(screen.getByText("Rated series")).not.toBeNull();
+  });
+});
+
+describe("AgeRatedStandIn", () => {
+  it("Stands in for a rated series until this browser confirms", () => {
+    render(
+      <AgeRatedStandIn rating="r18">
+        <p>Stand-in</p>
+      </AgeRatedStandIn>
+    );
+
+    expect(screen.getByText("Stand-in")).not.toBeNull();
+  });
+
+  it("Gives way once this browser has confirmed", () => {
+    confirm("r18");
+
+    render(
+      <AgeRatedStandIn rating="r18">
+        <p>Stand-in</p>
+      </AgeRatedStandIn>
+    );
+
+    expect(screen.queryByText("Stand-in")).toBeNull();
+  });
+
+  it("Never stands in for an unrestricted series", () => {
+    render(
+      <AgeRatedStandIn>
+        <p>Stand-in</p>
+      </AgeRatedStandIn>
+    );
+
+    expect(screen.queryByText("Stand-in")).toBeNull();
   });
 });
 
