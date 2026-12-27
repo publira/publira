@@ -123,9 +123,11 @@ type API struct {
 	subscriptions map[string]map[string]Subscription
 	portals       []BillingPortalSession
 	// cancellations are the subscriptions the fake canceled, in order, and
-	// failCancel the ones whose next cancellation it fails, by secret key.
+	// failCancel and failRead the ones whose next cancellation and next read it
+	// fails, by secret key.
 	cancellations []SubscriptionCancellation
 	failCancel    map[string]map[string]bool
+	failRead      map[string]map[string]bool
 	// revoked are the secret keys the fake refuses on its subscription,
 	// balance transaction, and refund routes, as Stripe refuses a key that was
 	// rolled or revoked.
@@ -242,6 +244,7 @@ func NewAPI(t testing.TB) *API {
 		prices:        map[string]map[string]Price{},
 		subscriptions: map[string]map[string]Subscription{},
 		failCancel:    map[string]map[string]bool{},
+		failRead:      map[string]map[string]bool{},
 		revoked:       map[string]bool{},
 		sessionStates: map[string]sessionState{},
 
@@ -817,6 +820,17 @@ func (a *API) FailNextSubscriptionCancel(secretKey, id string) {
 	a.failCancel[secretKey][id] = true
 }
 
+// FailNextSubscriptionRead makes the next read of the subscription id, under
+// secretKey, fail as [API.FailNextSubscriptionCancel] fails a cancellation.
+func (a *API) FailNextSubscriptionRead(secretKey, id string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.failRead[secretKey] == nil {
+		a.failRead[secretKey] = map[string]bool{}
+	}
+	a.failRead[secretKey][id] = true
+}
+
 // RevokeSecretKey makes the fake refuse secretKey on its subscription routes,
 // its balance transactions, and its refunds, as Stripe refuses a key that was
 // rolled or revoked, and RestoreSecretKey takes it back.
@@ -982,9 +996,16 @@ func (a *API) getSubscription(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	a.mu.Lock()
 	subscription, ok := a.subscriptions[secretKey][id]
+	fail := a.failRead[secretKey][id]
+	delete(a.failRead[secretKey], id)
 	a.mu.Unlock()
 	if !ok {
 		writeError(w, http.StatusNotFound, "resource_missing", "No such subscription: '"+id+"'")
+		return
+	}
+	if fail {
+		w.Header().Set("Stripe-Should-Retry", "false")
+		writeErrorOfType(w, http.StatusInternalServerError, "api_error", "", "The fake was told to fail this read.")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

@@ -147,16 +147,28 @@ func TestSubscriptionCancelLeavesASubscriptionThatIsNoLongerBilled(t *testing.T)
 	}
 }
 
-// A cancellation Stripe does not take this time is retried as any failure is.
+// A read or a cancellation Stripe does not take this time is retried as any
+// failure is.
 func TestSubscriptionCancelIsRetriedWhenStripeFails(t *testing.T) {
 	f := newSubscriptionCancelFixture(t)
 	handle := f.handler(t)
 	f.subscribe("sub_retry", "active")
 	event := f.event(t, "sub_retry")
 
-	f.stripe.API.FailNextSubscriptionCancel(f.secretKey, "sub_retry")
-	if err := handle(context.Background(), event); err == nil || outbox.IsPermanent(err) || outbox.IsBlocked(err) {
-		t.Fatalf("handle while Stripe fails = %v, want an ordinary error to retry", err)
+	for _, call := range []struct {
+		name string
+		fail func(secretKey, id string)
+	}{
+		{"read", f.stripe.API.FailNextSubscriptionRead},
+		{"cancellation", f.stripe.API.FailNextSubscriptionCancel},
+	} {
+		call.fail(f.secretKey, "sub_retry")
+		if err := handle(context.Background(), event); err == nil || outbox.IsPermanent(err) || outbox.IsBlocked(err) {
+			t.Fatalf("handle while Stripe fails the %s = %v, want an ordinary error to retry", call.name, err)
+		}
+		if got := f.status(t, "sub_retry"); got != "active" {
+			t.Fatalf("status after Stripe failed the %s = %q, want active", call.name, got)
+		}
 	}
 	if err := handle(context.Background(), event); err != nil {
 		t.Fatalf("handle once Stripe takes it: %v", err)
