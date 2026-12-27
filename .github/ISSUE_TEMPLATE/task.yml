@@ -42,6 +42,9 @@ body:
         - Web platform, the cross-tenant console for platform operators (area/web-platform)
         - Server, the Go API, the worker, and publiractl (area/server)
         - Mobile, the Flutter app (area/mobile)
-        - Infrastructure, meaning Docker, CI, the Dev Container, and Compose (area/infra)
+        - Image processor, the service that converts and resizes images (area/image-processor)
+        - Email renderer, the service and the templates that make the HTML of a mail (area/email-renderer)
+        - End-to-end tests, the Playwright suite and the stack it runs on (area/e2e)
+        - Infrastructure, meaning Docker, CI, the Dev Container, and Compose, except the E2E stack (area/infra)
     validations:
       required: false
