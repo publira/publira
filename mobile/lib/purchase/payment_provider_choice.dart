@@ -1,3 +1,4 @@
+/// @docImport 'package:publira/config.dart';
 /// @docImport 'package:publira/purchase/purchase_failure.dart';
 library;
 
@@ -55,8 +56,8 @@ Future<Directory> _applicationSupportRoot() => getApplicationSupportDirectory();
 
 /// [PaymentProviderChoiceStore] as a file in the app's private directory.
 ///
-/// One id rather than one per tenant: an app is built for one tenant, and an
-/// id that tenant no longer sells through is read as no choice.
+/// One id with no tenant host, as [AppConfig.tenantHost] explains. An id the
+/// tenant does not sell through is read as no choice.
 class FilePaymentProviderChoiceStore implements PaymentProviderChoiceStore {
   const FilePaymentProviderChoiceStore({this._root = _applicationSupportRoot});
 

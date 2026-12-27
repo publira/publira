@@ -47,9 +47,9 @@ class FileOfflineLibrary implements OfflineLibrary {
     this.byteLimit = offlineByteLimit,
   });
 
-  /// The tenant this build reads for. Every tenant's build shares one
-  /// application id, so an index written for another host can be on the
-  /// device, and is dropped rather than answered.
+  /// The tenant this build reads for. A development build pointed at another
+  /// tenant finds the index the previous one left, which is dropped rather
+  /// than answered: its series and pages are not this tenant's.
   final String tenantHost;
 
   final DeviceKeyStore _keys;

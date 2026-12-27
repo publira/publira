@@ -1,3 +1,6 @@
+/// @docImport 'package:publira/config.dart';
+library;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -50,6 +53,9 @@ typedef AnonymousIdRootResolver = Future<Directory> Function();
 Future<Directory> _applicationSupportRoot() => getApplicationSupportDirectory();
 
 /// [AnonymousIdStore] as a JSON file in the app's private directory.
+///
+/// The identifier is kept with no tenant host, as [AppConfig.tenantHost]
+/// explains.
 class FileAnonymousIdStore implements AnonymousIdStore {
   const FileAnonymousIdStore({this._root = _applicationSupportRoot});
 
