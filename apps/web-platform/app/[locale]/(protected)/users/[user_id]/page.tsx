@@ -81,24 +81,22 @@ const UserDetailSkeleton = () => (
  * `notFound()` would tell the operator to stop looking for an account that is
  * still there, so an outage keeps the console's own wording and a way back.
  */
-const UserLoadError = ({
-  backLabel,
-  message,
-  title,
-}: {
-  backLabel: string;
-  message: string;
-  title: string;
-}) => (
+const UserLoadError = ({ message }: { message: string }) => (
   <SectionError.Root>
     <SectionError.Heading>
-      <SectionError.Title>{title}</SectionError.Title>
+      <SectionError.Title>
+        <Suspense fallback={<SkeletonLine className="h-5 w-64" />}>
+          <Message message="platform.users.load_one_failed" />
+        </Suspense>
+      </SectionError.Title>
       <SectionError.Description>{message}</SectionError.Description>
     </SectionError.Heading>
     <SectionError.Actions>
-      <LinkButton render={<Link href="/users" />} variant="outline">
-        {backLabel}
-      </LinkButton>
+      <Suspense fallback={<SkeletonButton className="w-32" />}>
+        <LinkButton render={<Link href="/users" />} variant="outline">
+          <Message message="platform.common.back_to_list" />
+        </LinkButton>
+      </Suspense>
     </SectionError.Actions>
   </SectionError.Root>
 );
@@ -123,13 +121,7 @@ const UserDetailContent = async ({
   ]);
 
   if (!userResult.ok) {
-    return (
-      <UserLoadError
-        backLabel={t("platform.common.back_to_list")}
-        message={userResult.message}
-        title={t("platform.users.load_one_failed")}
-      />
-    );
+    return <UserLoadError message={userResult.message} />;
   }
 
   const { user } = userResult;

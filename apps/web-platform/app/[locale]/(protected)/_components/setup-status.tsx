@@ -29,10 +29,9 @@ import { searchEngineName } from "#lib/search-settings-shared";
 import { getPlatformStorageSettings } from "#lib/storage-settings";
 import { getPlatformWebPushSettings } from "#lib/webpush-settings";
 
+import * as ConfigurationRow from "./configuration-row";
 import {
   ConfigurationAction,
-  ConfigurationRow,
-  ConfigurationRowSkeleton,
   ConfigurationStatusBadge,
 } from "./configuration-status";
 
@@ -90,20 +89,36 @@ const GeneralRow = async () => {
 
   if (!result.ok) {
     return (
-      <ConfigurationRow
-        action={<ConfigurationAction href="/general" state="unavailable" />}
-        details={result.message}
-        name={name}
-        necessity={<RequiredNecessity />}
-        status={<ConfigurationStatusBadge state="unavailable" />}
-      />
+      <ConfigurationRow.Root>
+        <ConfigurationRow.Setting>
+          <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+          <ConfigurationRow.Necessity>
+            <RequiredNecessity />
+          </ConfigurationRow.Necessity>
+        </ConfigurationRow.Setting>
+        <ConfigurationRow.Status>
+          <ConfigurationStatusBadge state="unavailable" />
+        </ConfigurationRow.Status>
+        <ConfigurationRow.Details>{result.message}</ConfigurationRow.Details>
+        <ConfigurationRow.Action>
+          <ConfigurationAction href="/general" state="unavailable" />
+        </ConfigurationRow.Action>
+      </ConfigurationRow.Root>
     );
   }
 
   return (
-    <ConfigurationRow
-      action={<ConfigurationAction href="/general" state="configured" />}
-      details={
+    <ConfigurationRow.Root>
+      <ConfigurationRow.Setting>
+        <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+        <ConfigurationRow.Necessity>
+          <RequiredNecessity />
+        </ConfigurationRow.Necessity>
+      </ConfigurationRow.Setting>
+      <ConfigurationRow.Status>
+        <ConfigurationStatusBadge state="configured" />
+      </ConfigurationRow.Status>
+      <ConfigurationRow.Details>
         <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
           <Message
             message="platform.configuration.general.detail"
@@ -113,11 +128,11 @@ const GeneralRow = async () => {
             }}
           />
         </Suspense>
-      }
-      name={name}
-      necessity={<RequiredNecessity />}
-      status={<ConfigurationStatusBadge state="configured" />}
-    />
+      </ConfigurationRow.Details>
+      <ConfigurationRow.Action>
+        <ConfigurationAction href="/general" state="configured" />
+      </ConfigurationRow.Action>
+    </ConfigurationRow.Root>
   );
 };
 
@@ -132,15 +147,21 @@ const EmailRow = async () => {
 
   if (!result.ok) {
     return (
-      <ConfigurationRow
-        action={
+      <ConfigurationRow.Root>
+        <ConfigurationRow.Setting>
+          <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+          <ConfigurationRow.Necessity>
+            <RequiredNecessity />
+          </ConfigurationRow.Necessity>
+        </ConfigurationRow.Setting>
+        <ConfigurationRow.Status>
+          <ConfigurationStatusBadge state="unavailable" />
+        </ConfigurationRow.Status>
+        <ConfigurationRow.Details>{result.message}</ConfigurationRow.Details>
+        <ConfigurationRow.Action>
           <ConfigurationAction href="/services/email" state="unavailable" />
-        }
-        details={result.message}
-        name={name}
-        necessity={<RequiredNecessity />}
-        status={<ConfigurationStatusBadge state="unavailable" />}
-      />
+        </ConfigurationRow.Action>
+      </ConfigurationRow.Root>
     );
   }
 
@@ -169,13 +190,21 @@ const EmailRow = async () => {
   }
 
   return (
-    <ConfigurationRow
-      action={<ConfigurationAction href="/services/email" state={state} />}
-      details={details}
-      name={name}
-      necessity={<RequiredNecessity />}
-      status={<ConfigurationStatusBadge state={state} />}
-    />
+    <ConfigurationRow.Root>
+      <ConfigurationRow.Setting>
+        <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+        <ConfigurationRow.Necessity>
+          <RequiredNecessity />
+        </ConfigurationRow.Necessity>
+      </ConfigurationRow.Setting>
+      <ConfigurationRow.Status>
+        <ConfigurationStatusBadge state={state} />
+      </ConfigurationRow.Status>
+      <ConfigurationRow.Details>{details}</ConfigurationRow.Details>
+      <ConfigurationRow.Action>
+        <ConfigurationAction href="/services/email" state={state} />
+      </ConfigurationRow.Action>
+    </ConfigurationRow.Root>
   );
 };
 
@@ -190,25 +219,39 @@ const StorageRow = async () => {
 
   if (!result.ok) {
     return (
-      <ConfigurationRow
-        action={
+      <ConfigurationRow.Root>
+        <ConfigurationRow.Setting>
+          <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+          <ConfigurationRow.Necessity>
+            <RequiredNecessity />
+          </ConfigurationRow.Necessity>
+        </ConfigurationRow.Setting>
+        <ConfigurationRow.Status>
+          <ConfigurationStatusBadge state="unavailable" />
+        </ConfigurationRow.Status>
+        <ConfigurationRow.Details>{result.message}</ConfigurationRow.Details>
+        <ConfigurationRow.Action>
           <ConfigurationAction href="/services/storage" state="unavailable" />
-        }
-        details={result.message}
-        name={name}
-        necessity={<RequiredNecessity />}
-        status={<ConfigurationStatusBadge state="unavailable" />}
-      />
+        </ConfigurationRow.Action>
+      </ConfigurationRow.Root>
     );
   }
 
   const state = storageConfigurationState(result.settings);
 
   return (
-    <ConfigurationRow
-      action={<ConfigurationAction href="/services/storage" state={state} />}
-      details={
-        state === "configured" ? (
+    <ConfigurationRow.Root>
+      <ConfigurationRow.Setting>
+        <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+        <ConfigurationRow.Necessity>
+          <RequiredNecessity />
+        </ConfigurationRow.Necessity>
+      </ConfigurationRow.Setting>
+      <ConfigurationRow.Status>
+        <ConfigurationStatusBadge state={state} />
+      </ConfigurationRow.Status>
+      <ConfigurationRow.Details>
+        {state === "configured" ? (
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message
               message="platform.configuration.storage.configured"
@@ -219,12 +262,12 @@ const StorageRow = async () => {
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="platform.configuration.storage.unconfigured" />
           </Suspense>
-        )
-      }
-      name={name}
-      necessity={<RequiredNecessity />}
-      status={<ConfigurationStatusBadge state={state} />}
-    />
+        )}
+      </ConfigurationRow.Details>
+      <ConfigurationRow.Action>
+        <ConfigurationAction href="/services/storage" state={state} />
+      </ConfigurationRow.Action>
+    </ConfigurationRow.Root>
   );
 };
 
@@ -239,15 +282,21 @@ const SearchRow = async () => {
 
   if (!result.ok) {
     return (
-      <ConfigurationRow
-        action={
+      <ConfigurationRow.Root>
+        <ConfigurationRow.Setting>
+          <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+          <ConfigurationRow.Necessity>
+            <OptionalNecessity />
+          </ConfigurationRow.Necessity>
+        </ConfigurationRow.Setting>
+        <ConfigurationRow.Status>
+          <ConfigurationStatusBadge state="unavailable" />
+        </ConfigurationRow.Status>
+        <ConfigurationRow.Details>{result.message}</ConfigurationRow.Details>
+        <ConfigurationRow.Action>
           <ConfigurationAction href="/services/search" state="unavailable" />
-        }
-        details={result.message}
-        name={name}
-        necessity={<OptionalNecessity />}
-        status={<ConfigurationStatusBadge state="unavailable" />}
-      />
+        </ConfigurationRow.Action>
+      </ConfigurationRow.Root>
     );
   }
 
@@ -295,13 +344,21 @@ const SearchRow = async () => {
   }
 
   return (
-    <ConfigurationRow
-      action={<ConfigurationAction href="/services/search" state={state} />}
-      details={details}
-      name={name}
-      necessity={<OptionalNecessity />}
-      status={<ConfigurationStatusBadge state={state} />}
-    />
+    <ConfigurationRow.Root>
+      <ConfigurationRow.Setting>
+        <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+        <ConfigurationRow.Necessity>
+          <OptionalNecessity />
+        </ConfigurationRow.Necessity>
+      </ConfigurationRow.Setting>
+      <ConfigurationRow.Status>
+        <ConfigurationStatusBadge state={state} />
+      </ConfigurationRow.Status>
+      <ConfigurationRow.Details>{details}</ConfigurationRow.Details>
+      <ConfigurationRow.Action>
+        <ConfigurationAction href="/services/search" state={state} />
+      </ConfigurationRow.Action>
+    </ConfigurationRow.Root>
   );
 };
 
@@ -318,25 +375,39 @@ const WebPushRow = async () => {
 
   if (!result.ok) {
     return (
-      <ConfigurationRow
-        action={
+      <ConfigurationRow.Root>
+        <ConfigurationRow.Setting>
+          <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+          <ConfigurationRow.Necessity>
+            <OptionalNecessity />
+          </ConfigurationRow.Necessity>
+        </ConfigurationRow.Setting>
+        <ConfigurationRow.Status>
+          <ConfigurationStatusBadge state="unavailable" />
+        </ConfigurationRow.Status>
+        <ConfigurationRow.Details>{result.message}</ConfigurationRow.Details>
+        <ConfigurationRow.Action>
           <ConfigurationAction href="/services/webpush" state="unavailable" />
-        }
-        details={result.message}
-        name={name}
-        necessity={<OptionalNecessity />}
-        status={<ConfigurationStatusBadge state="unavailable" />}
-      />
+        </ConfigurationRow.Action>
+      </ConfigurationRow.Root>
     );
   }
 
   const state = webPushConfigurationState(result.settings);
 
   return (
-    <ConfigurationRow
-      action={<ConfigurationAction href="/services/webpush" state={state} />}
-      details={
-        state === "configured" ? (
+    <ConfigurationRow.Root>
+      <ConfigurationRow.Setting>
+        <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+        <ConfigurationRow.Necessity>
+          <OptionalNecessity />
+        </ConfigurationRow.Necessity>
+      </ConfigurationRow.Setting>
+      <ConfigurationRow.Status>
+        <ConfigurationStatusBadge state={state} />
+      </ConfigurationRow.Status>
+      <ConfigurationRow.Details>
+        {state === "configured" ? (
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="platform.configuration.webpush.configured" />
           </Suspense>
@@ -344,12 +415,12 @@ const WebPushRow = async () => {
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="platform.configuration.webpush.unconfigured" />
           </Suspense>
-        )
-      }
-      name={name}
-      necessity={<OptionalNecessity />}
-      status={<ConfigurationStatusBadge state={state} />}
-    />
+        )}
+      </ConfigurationRow.Details>
+      <ConfigurationRow.Action>
+        <ConfigurationAction href="/services/webpush" state={state} />
+      </ConfigurationRow.Action>
+    </ConfigurationRow.Root>
   );
 };
 
@@ -369,25 +440,41 @@ const PoliciesRow = async () => {
     const failure = policy.ok ? retention : policy;
 
     return (
-      <ConfigurationRow
-        action={
+      <ConfigurationRow.Root>
+        <ConfigurationRow.Setting>
+          <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+          <ConfigurationRow.Necessity>
+            <OptionalNecessity />
+          </ConfigurationRow.Necessity>
+        </ConfigurationRow.Setting>
+        <ConfigurationRow.Status>
+          <ConfigurationStatusBadge state="unavailable" />
+        </ConfigurationRow.Status>
+        <ConfigurationRow.Details>
+          {failure.ok ? null : failure.message}
+        </ConfigurationRow.Details>
+        <ConfigurationRow.Action>
           <ConfigurationAction href="/policies/security" state="unavailable" />
-        }
-        details={failure.ok ? null : failure.message}
-        name={name}
-        necessity={<OptionalNecessity />}
-        status={<ConfigurationStatusBadge state="unavailable" />}
-      />
+        </ConfigurationRow.Action>
+      </ConfigurationRow.Root>
     );
   }
 
   const state = policyConfigurationState([policy.revision, retention.revision]);
 
   return (
-    <ConfigurationRow
-      action={<ConfigurationAction href="/policies/security" state={state} />}
-      details={
-        state === "defaults" ? (
+    <ConfigurationRow.Root>
+      <ConfigurationRow.Setting>
+        <ConfigurationRow.Name>{name}</ConfigurationRow.Name>
+        <ConfigurationRow.Necessity>
+          <OptionalNecessity />
+        </ConfigurationRow.Necessity>
+      </ConfigurationRow.Setting>
+      <ConfigurationRow.Status>
+        <ConfigurationStatusBadge state={state} />
+      </ConfigurationRow.Status>
+      <ConfigurationRow.Details>
+        {state === "defaults" ? (
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="platform.configuration.policies.defaults" />
           </Suspense>
@@ -395,12 +482,12 @@ const PoliciesRow = async () => {
           <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
             <Message message="platform.configuration.policies.configured" />
           </Suspense>
-        )
-      }
-      name={name}
-      necessity={<OptionalNecessity />}
-      status={<ConfigurationStatusBadge state={state} />}
-    />
+        )}
+      </ConfigurationRow.Details>
+      <ConfigurationRow.Action>
+        <ConfigurationAction href="/policies/security" state={state} />
+      </ConfigurationRow.Action>
+    </ConfigurationRow.Root>
   );
 };
 
@@ -421,31 +508,35 @@ const RowBoundary = ({
 }) => (
   <SectionErrorCatch.Root
     fallback={
-      <ConfigurationRow
-        action={<ConfigurationAction href={href} state="unavailable" />}
-        details={
-          <>
-            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
-              <Message message="platform.common.retry_later" />
+      <ConfigurationRow.Root>
+        <ConfigurationRow.Setting>
+          <ConfigurationRow.Name>
+            <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
+              {name}
             </Suspense>
-            <SectionErrorCatch.Digest>
-              <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
-                <Message message="platform.common.error_id" />
-              </Suspense>
-            </SectionErrorCatch.Digest>
-          </>
-        }
-        name={
-          <Suspense fallback={<SkeletonLine className="h-4 w-36" />}>
-            {name}
+          </ConfigurationRow.Name>
+          <ConfigurationRow.Necessity>{necessity}</ConfigurationRow.Necessity>
+        </ConfigurationRow.Setting>
+        <ConfigurationRow.Status>
+          <ConfigurationStatusBadge state="unavailable" />
+        </ConfigurationRow.Status>
+        <ConfigurationRow.Details>
+          <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+            <Message message="platform.common.retry_later" />
           </Suspense>
-        }
-        necessity={necessity}
-        status={<ConfigurationStatusBadge state="unavailable" />}
-      />
+          <SectionErrorCatch.Digest>
+            <Suspense fallback={<SkeletonLine className="h-4 w-20" />}>
+              <Message message="platform.common.error_id" />
+            </Suspense>
+          </SectionErrorCatch.Digest>
+        </ConfigurationRow.Details>
+        <ConfigurationRow.Action>
+          <ConfigurationAction href={href} state="unavailable" />
+        </ConfigurationRow.Action>
+      </ConfigurationRow.Root>
     }
   >
-    <Suspense fallback={<ConfigurationRowSkeleton />}>{children}</Suspense>
+    <Suspense fallback={<ConfigurationRow.Skeleton />}>{children}</Suspense>
   </SectionErrorCatch.Root>
 );
 
