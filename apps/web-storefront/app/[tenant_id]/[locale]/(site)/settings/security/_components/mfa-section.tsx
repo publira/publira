@@ -21,6 +21,7 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { getMyMfaStatus } from "#lib/mfa";
 import type { MfaCodeAccepts } from "#lib/mfa-refusal-message";
+import { SECURITY_SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { getTenantDisplayTimeZone, getTenantSignInClients } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
@@ -34,7 +35,6 @@ import {
   regenerateMfaRecoveryCodesAction,
   startMfaEnrollmentAction,
 } from "../_lib/mfa-actions";
-import { SECURITY_SETTINGS_RETURN_TO } from "../_lib/security-path";
 import * as MfaSettings from "./mfa-settings";
 
 const MFA_HEADING_ID = "two-step-verification-heading";

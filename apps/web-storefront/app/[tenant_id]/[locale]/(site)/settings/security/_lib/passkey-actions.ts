@@ -31,6 +31,7 @@ import {
 import { publicIdSchema } from "#lib/public-id";
 import { rpcNotice } from "#lib/rpc-notice";
 import { settingsNoticePath } from "#lib/settings-notice";
+import { SECURITY_SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
 import { sendToProvider } from "#lib/social-sign-in-start";
 import { tenantLocalePath } from "#lib/tenant-locale-path";
@@ -40,7 +41,6 @@ import type {
   PasskeyRegistrationStartState,
   PasskeyRegistrationState,
 } from "./passkey-state";
-import { SECURITY_SETTINGS_RETURN_TO } from "./security-path";
 
 const passkeyFormSchema = z.object({
   locale: localeFormSchema,

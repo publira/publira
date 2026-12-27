@@ -9,10 +9,7 @@ import {
 import { openMyDataExport } from "#lib/data-export";
 import { attachmentResponse, downloadLocale } from "#lib/download";
 import { settingsNoticePath } from "#lib/settings-notice";
-import type { SettingsScreen } from "#lib/settings-notice";
-
-/** The section the download is linked from, and where a reader returns to. */
-const SETTINGS_PATH = "/settings" satisfies SettingsScreen;
+import { SETTINGS_RETURN_TO } from "#lib/settings-paths";
 
 /**
  * The signed-in reader's archive of their data, streamed from the API to the
@@ -40,13 +37,13 @@ export const GET = async (
 
   const accessToken = await requirePublicSession(
     locale,
-    SETTINGS_PATH,
+    SETTINGS_RETURN_TO,
     tenantId
   );
 
   const archive = await withPublicSessionReauth(
     locale,
-    SETTINGS_PATH,
+    SETTINGS_RETURN_TO,
     () => openMyDataExport(tenantId, accessToken),
     tenantId
   );
@@ -56,7 +53,7 @@ export const GET = async (
       await settingsNoticePath(
         locale,
         tenantId,
-        SETTINGS_PATH,
+        SETTINGS_RETURN_TO,
         "data_export_gone"
       )
     );

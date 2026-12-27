@@ -24,9 +24,7 @@ import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import type { StorefrontMessageAccessor } from "#lib/messages";
-import type { SettingsScreen } from "#lib/settings-notice";
-
-const SETTINGS_RETURN_TO = "/settings" satisfies SettingsScreen;
+import { SETTINGS_RETURN_TO } from "#lib/settings-paths";
 
 /** What the settings screen shows: the outcome in the reader's language. */
 export interface IconActionResult {

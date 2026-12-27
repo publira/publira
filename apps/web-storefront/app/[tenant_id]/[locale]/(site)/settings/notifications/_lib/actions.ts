@@ -15,10 +15,7 @@ import { assertSameOrigin } from "#lib/csrf";
 import { localeFormSchema, requireFormLocale } from "#lib/locale-form";
 import { getMessagesFor } from "#lib/messages";
 import { settingsFormNotice, settingsNoticePath } from "#lib/settings-notice";
-import type { SettingsScreen } from "#lib/settings-notice";
-
-const NOTIFICATION_SETTINGS_RETURN_TO =
-  "/settings/notifications" satisfies SettingsScreen;
+import { NOTIFICATION_SETTINGS_RETURN_TO } from "#lib/settings-paths";
 
 const updateNotificationSettingsFormSchema = async (locale: Locale) => {
   const [t, tenantId] = await Promise.all([

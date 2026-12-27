@@ -42,11 +42,11 @@ import {
   settingsFormNotice,
   settingsNoticePath,
 } from "#lib/settings-notice";
+import { SECURITY_SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
 import { sendToProvider } from "#lib/social-sign-in-start";
 
 import { confirmationRefusalMessage } from "./confirmation-refusal";
-import { SECURITY_SETTINGS_RETURN_TO } from "./security-path";
 
 const requestEmailChangeFormSchema = async (locale: Locale) => {
   const [currentEmail, currentPassword, newEmail, tenantId] = await Promise.all(

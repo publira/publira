@@ -37,6 +37,7 @@ import {
 } from "#lib/mfa-refusal-message";
 import type { MfaCodeAccepts } from "#lib/mfa-refusal-message";
 import { settingsNoticePath } from "#lib/settings-notice";
+import { SECURITY_SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
 import { sendToProvider } from "#lib/social-sign-in-start";
 
@@ -44,7 +45,6 @@ import type {
   MfaEnrollmentStartState,
   MfaSettingsChangeState,
 } from "./mfa-state";
-import { SECURITY_SETTINGS_RETURN_TO } from "./security-path";
 
 /**
  * A code as a form submits it. A recovery code is ten characters with a

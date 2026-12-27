@@ -11,13 +11,13 @@ import { Suspense } from "react";
 import { LocaleField } from "#components/locale-field";
 import { Message } from "#components/message";
 import type { MyIdentities } from "#lib/auth";
+import { SECURITY_SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { SIGN_IN_PROVIDER_NAMES } from "#lib/sign-in-provider";
 import type { SignInProvider } from "#lib/sign-in-provider";
 import { getTenantSignInClients } from "#lib/tenant";
 
 import * as PasskeyConfirmation from "../../_components/passkey-confirmation";
 import { beginPasskeyConfirmationAction } from "../../_lib/passkey-confirmation-actions";
-import { SECURITY_SETTINGS_RETURN_TO } from "../_lib/security-path";
 
 /**
  * What the reader can confirm adding or removing a passkey, or unlinking a

@@ -9,8 +9,7 @@ import { assertSameOrigin } from "./csrf";
 import { localeFormSchema, requireFormLocale } from "./locale-form";
 import type { PushDeviceResult } from "./push";
 import { registerWebPushDevice, unregisterWebPushDevice } from "./push";
-
-const NOTIFICATION_SETTINGS_RETURN_TO = "/settings/notifications";
+import { NOTIFICATION_SETTINGS_RETURN_TO } from "./settings-paths";
 
 /**
  * A push service endpoint. The length bound is the server's own
