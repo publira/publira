@@ -124,11 +124,7 @@ const CoinsContent = async () => {
   const { currency, settings } = settingsResult;
 
   if (!currency) {
-    return (
-      <CoinsLoadError
-        message={t("admin.series.episodes.currency_unavailable")}
-      />
-    );
+    return <CoinsLoadError message={t("admin.price.currency_unavailable")} />;
   }
 
   if (!tenantLocales) {

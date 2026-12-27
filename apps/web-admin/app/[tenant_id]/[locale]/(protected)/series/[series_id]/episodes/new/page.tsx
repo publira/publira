@@ -152,7 +152,7 @@ const NewEpisodeFormData = async ({
       <SectionError.Root>
         <SectionError.Heading>
           <SectionError.Title>
-            <Message message="admin.series.episodes.currency_unavailable" />
+            <Message message="admin.price.currency_unavailable" />
           </SectionError.Title>
         </SectionError.Heading>
       </SectionError.Root>

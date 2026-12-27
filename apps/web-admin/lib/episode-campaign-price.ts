@@ -122,7 +122,7 @@ const mapCreateErrorToMessage = async (
   }
 
   if (rpcErrorHasFieldViolation(cause, "currency")) {
-    return t("admin.series.episodes.currency_changed");
+    return t("admin.price.currency_changed");
   }
 
   if (rpcErrorHasFieldViolation(cause, "episode_ids")) {

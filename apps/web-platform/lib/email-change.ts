@@ -41,7 +41,7 @@ export const requestPlatformEmailChange = async (
 
   if (!normalizedCurrentEmail || !normalizedNewEmail || !currentPassword) {
     return {
-      message: t("platform.auth.setup.name_required"),
+      message: t("platform.settings.email_change_fields_required"),
       ok: false,
     };
   }

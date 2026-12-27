@@ -51,7 +51,7 @@ const AcceptInviteDeadEnd = ({ children }: { children: ReactNode }) => (
             className="text-primary underline underline-offset-4"
             href="/login"
           >
-            <Message message="admin.auth.confirm_email.to_login" />
+            <Message message="admin.auth.accept_invite.to_login" />
           </Link>
         </Suspense>
       </p>

@@ -1137,6 +1137,7 @@
         "password_mismatch": "비밀번호가 일치하지 않습니다.",
         "submit": "초대 수락하기",
         "title": "초대 수락",
+        "to_login": "로그인 화면으로 이동",
         "description": "초대를 수락하면 이 테넌트의 관리자 콘솔에 접근할 수 있습니다.",
         "provider_description": "비밀번호를 설정하지 않고 이미 가지고 있는 계정으로 수락할 수도 있습니다.",
         "provider_description_existing": "다음 계정으로 수락할 수도 있습니다. 수락한 뒤에는 그 계정으로 이 콘솔에 로그인할 수 있습니다.",
@@ -1322,6 +1323,11 @@
         "period": "시간대를 불러오지 못해 이 화면의 날짜는 임시로 {$time_zone} 기준으로 계산했습니다. 잠시 후 페이지를 새로 고쳐 주세요.",
         "save": "시간대를 불러오지 못해 저장하지 않았습니다. 잠시 후 다시 시도해 주세요."
       }
+    },
+    "price": {
+      "currency_changed": "이 양식을 연 뒤 테넌트의 통화가 바뀌었습니다. 페이지를 새로고침하고 가격을 다시 입력하세요.",
+      "currency_unavailable": "테넌트의 통화를 불러오지 못해 지금은 가격을 입력할 수 없습니다.",
+      "invalid": "가격은 0 이상이며, 통화의 소수 자릿수를 넘지 않도록 입력해 주세요."
     },
     "contact_messages": {
       "title": "문의",
@@ -2702,7 +2708,6 @@
         "validation": {
           "creator_credits_invalid": "모든 작가 크레딧에는 작가와 역할이 필요합니다.",
           "episode_missing": "에피소드 ID를 찾을 수 없습니다.",
-          "price_invalid": "가격은 0 이상이며, 통화의 소수 자릿수를 넘지 않도록 입력해 주세요.",
           "reading_period_invalid": "열람 가능 기간은 0 이상의 정수로 입력해 주세요.",
           "rental_price_invalid": "대여 가격은 0보다 크며, 통화의 소수 자릿수를 넘지 않도록 입력해 주세요.",
           "rental_price_not_cheaper": "대여 가격은 가격보다 낮아야 합니다. 무료 에피소드는 대여할 수 없습니다.",
@@ -2961,8 +2966,6 @@
             "campaign_price_missing": "삭제할 캠페인 가격이 지정되지 않았습니다."
           }
         },
-        "currency_changed": "이 양식을 연 뒤 테넌트의 통화가 바뀌었습니다. 페이지를 새로고침하고 가격을 다시 입력하세요.",
-        "currency_unavailable": "테넌트의 통화를 불러오지 못해 지금은 가격을 입력할 수 없습니다.",
         "translations": {
           "title_description": "{$language} 사이트와 앱에서 독자에게 표시되는 제목입니다.",
           "not_added": "이 에피소드에는 아직 {$language} 제목이 없어 {$language} 사이트와 앱의 독자에게는 다른 언어로 표시됩니다. 제목을 입력해 추가하세요.",
@@ -3272,6 +3275,7 @@
         "description_series": "ZIP의 에피소드를 이 시리즈에 추가합니다. ZIP 루트의 publira-import.json 매니페스트에 이 시리즈의 ID를 지정해야 합니다.",
         "file_label": "ZIP 파일",
         "file_help": "ZIP 하나는 256MB·에피소드 200개, 에피소드 하나는 1000페이지, 페이지 하나는 20MB까지입니다.",
+        "file_required": "가져올 ZIP 파일을 선택해 주세요.",
         "too_large": "한 번에 가져올 수 있는 용량을 넘었습니다. ZIP 하나를 256MB 이하로 줄이거나 여러 ZIP으로 나누어 가져와 주세요.",
         "checking": "ZIP을 확인하는 중…",
         "problems_heading": "이 ZIP은 가져올 수 없습니다. 아무것도 만들어지지 않았습니다.",
@@ -9340,6 +9344,7 @@
       "email_change_current": "현재 이메일 주소",
       "email_change_description": "운영자 계정의 이메일 주소를 변경합니다. 변경하려면 현재 주소와 새 주소 양쪽에서 확인이 필요합니다.",
       "email_change_failed": "이메일 변경을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      "email_change_fields_required": "모든 항목을 입력해 주세요.",
       "email_change_new": "새 이메일 주소",
       "email_change_password": "현재 비밀번호",
       "email_change_password_help": "보안을 위해 비밀번호 입력이 필요합니다.",

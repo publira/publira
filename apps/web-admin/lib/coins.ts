@@ -529,7 +529,7 @@ export const updateCoinSettings = async (
     if (rpcErrorHasFieldViolation(error, "currency")) {
       return {
         fieldErrors: {
-          coinUnitAmount: t("admin.series.episodes.currency_changed"),
+          coinUnitAmount: t("admin.price.currency_changed"),
         },
         message: t("errors.validation"),
         ok: false,
@@ -607,7 +607,7 @@ const packErrorMessage = (
   fallback: string
 ): string => {
   if (rpcErrorHasFieldViolation(cause, "pack.currency")) {
-    return t("admin.series.episodes.currency_changed");
+    return t("admin.price.currency_changed");
   }
 
   if (rpcErrorHasReason(cause, RPC_ERROR_REASON.coinPackSold)) {

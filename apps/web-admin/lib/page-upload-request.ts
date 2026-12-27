@@ -95,10 +95,13 @@ export const handlePageUpload = async (
   {
     maxBytes,
     tooLarge,
+    unreadable,
   }: {
     maxBytes: number;
     /** What a body declared over `maxBytes` is refused with. */
     tooLarge: (t: AdminMessageAccessor) => string;
+    /** What a body that declares no length, or is not a form, is refused with. */
+    unreadable: (t: AdminMessageAccessor) => string;
   },
   handle: (form: PageUploadForm) => Promise<NextResponse>
 ): Promise<NextResponse> => {
@@ -156,7 +159,7 @@ export const handlePageUpload = async (
   const contentLength = Number(request.headers.get("content-length") ?? "");
 
   if (!Number.isSafeInteger(contentLength) || contentLength <= 0) {
-    return refuse(t("admin.series.episodes.upload_failed"), 411);
+    return refuse(unreadable(t), 411);
   }
 
   if (contentLength > maxBytes) {
@@ -183,7 +186,7 @@ export const handlePageUpload = async (
     try {
       formData = await request.formData();
     } catch {
-      return refuse(t("admin.series.episodes.upload_failed"), 400);
+      return refuse(unreadable(t), 400);
     }
 
     return await handle({

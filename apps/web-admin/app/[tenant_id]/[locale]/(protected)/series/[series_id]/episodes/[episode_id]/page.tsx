@@ -473,7 +473,7 @@ const EpisodePricingSection = async ({ params }: EditEpisodeSectionProps) => {
 
     return (
       <EpisodeSectionError
-        message={t("admin.series.episodes.currency_unavailable")}
+        message={t("admin.price.currency_unavailable")}
         title={<Message message="admin.series.episodes.pricing.error" />}
       />
     );
@@ -888,7 +888,7 @@ const EpisodeCampaignPricesSectionData = async ({
 
     return (
       <EpisodeSectionError
-        message={t("admin.series.episodes.currency_unavailable")}
+        message={t("admin.price.currency_unavailable")}
         title={
           <Message message="admin.series.episodes.campaign_prices.list_error" />
         }

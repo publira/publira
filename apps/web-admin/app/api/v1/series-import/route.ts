@@ -46,7 +46,7 @@ const importSeries = async (
   );
 
   if (!parsed.success || !parsed.data.archive) {
-    return refuse(t("admin.series.episodes.validation.zip_required"), 400);
+    return refuse(t("admin.series.import.file_required"), 400);
   }
 
   const { archive, seriesPublicId } = parsed.data;
@@ -54,7 +54,7 @@ const importSeries = async (
   const currency = await getTenantCurrency(tenantId);
 
   if (!currency) {
-    return refuse(t("admin.series.episodes.currency_unavailable"), 503);
+    return refuse(t("admin.price.currency_unavailable"), 503);
   }
 
   const zip = new Uint8Array(await archive.arrayBuffer());
@@ -164,6 +164,7 @@ export const POST = (request: NextRequest) =>
     {
       maxBytes: SERIES_IMPORT_MAX_BYTES,
       tooLarge: (t) => t("admin.series.import.too_large"),
+      unreadable: (t) => t("admin.series.import.failed"),
     },
     (form) => importSeries(request, form)
   );
