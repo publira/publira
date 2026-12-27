@@ -20,7 +20,7 @@ const renderBell = ({
   state = "empty",
   unreadCount = 0,
 }: {
-  state?: "empty" | "error" | "loading" | "notification";
+  state?: "empty" | "error" | "notification";
   unreadCount?: number;
 } = {}) =>
   render(
@@ -43,11 +43,6 @@ const renderBell = ({
               When an episode is published, your notifications appear here.
             </NotificationBell.EmptyDescription>
           </NotificationBell.Empty>
-        ) : null}
-        {state === "loading" ? (
-          <NotificationBell.Loading>
-            Loading notifications.
-          </NotificationBell.Loading>
         ) : null}
         {state === "error" ? (
           <NotificationBell.Error>
@@ -127,15 +122,14 @@ describe("NotificationBell", () => {
     ).toBe("/ja/series/SR01/episodes/EP01");
   });
 
-  it.each([
-    ["loading", "Loading notifications."],
-    ["error", "Could not display your notifications."],
-  ] as const)("opens the notification menu while %s", (state, message) => {
-    renderBell({ state });
+  it("opens the notification menu when the notifications fail to load", () => {
+    renderBell({ state: "error" });
     fireEvent.click(
       screen.getByRole("button", { name: "Notifications, none unread" })
     );
-    expect(screen.getByText(message)).toBeDefined();
+    expect(
+      screen.getByText("Could not display your notifications.")
+    ).toBeDefined();
     expect(screen.getByRole("link", { name: "View all" })).toBeDefined();
   });
 

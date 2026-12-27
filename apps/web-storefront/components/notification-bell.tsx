@@ -102,10 +102,6 @@ const NotificationBellHeader = ({
   </div>
 );
 
-const NotificationBellLoading = ({ children }: { children: ReactNode }) => (
-  <p className="px-2.5 py-4 text-sm text-muted-foreground">{children}</p>
-);
-
 const NotificationBellError = ({ children }: { children: ReactNode }) => (
   <p className="px-2.5 py-4 text-sm text-muted-foreground" role="alert">
     {children}
@@ -222,7 +218,6 @@ export {
   NotificationBellItemState as ItemState,
   NotificationBellItemTitle as ItemTitle,
   NotificationBellList as List,
-  NotificationBellLoading as Loading,
   NotificationBellMore as More,
   NotificationBellSkeleton as Skeleton,
   NotificationBellTrigger as Trigger,
