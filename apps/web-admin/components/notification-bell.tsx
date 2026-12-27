@@ -137,7 +137,6 @@ export {
   NotificationBellItemState as ItemState,
   NotificationBellItemTitle as ItemTitle,
   NotificationBellList as List,
-  NotificationBellLoading as Loading,
   NotificationBellMenu as Menu,
   NotificationBellMore as More,
   NotificationBellSkeleton as Skeleton,
