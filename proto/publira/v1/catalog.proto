@@ -291,8 +291,8 @@ enum EpisodeAccess {
   // reader has not: they are reading as a guest, have given no birth date, or
   // are younger than the rating asks for. It outranks the three above, so a
   // free body and a purchased one are both withheld, and it is answered the
-  // same way as EPISODE_ACCESS_LOCKED — no images and no media token, and the
-  // same preview_images.
+  // same way as EPISODE_ACCESS_LOCKED — no images, no text, and no media
+  // token, and the same preview_images — but with no preview_text.
   EPISODE_ACCESS_AGE_RESTRICTED = 4;
 }
 
@@ -365,6 +365,7 @@ message GetEpisodeDetailResponse {
   // Body images. Empty when access is EPISODE_ACCESS_LOCKED or
   // EPISODE_ACCESS_AGE_RESTRICTED; preview_images stands in for them there,
   // and preview_pages for as many of them as the episode opens as a preview.
+  // Empty as well on an episode whose body is text, along with those two.
   repeated publira.types.v1.EpisodeImage images = 3;
   EpisodeAccess access = 4;
   // RFC 3339 end of the free window open on this episode, empty when none is.
@@ -439,6 +440,20 @@ message GetEpisodeDetailResponse {
   // subscription that renews. Set only when access is EPISODE_ACCESS_ENTITLED,
   // and empty otherwise; a free body's window is free_until.
   string entitlement_ends_at = 14;
+  // The whole body of an episode whose Episode.body_kind is
+  // EPISODE_BODY_KIND_TEXT. Unset when access is EPISODE_ACCESS_LOCKED or
+  // EPISODE_ACCESS_AGE_RESTRICTED, as `images` is empty, and on an episode made
+  // of pages.
+  publira.types.v1.EpisodeText text = 15;
+  // The opening of a text body the reader may not open, in place of `text`: at
+  // most 200 characters and at most a fifth of the body, so that a short one
+  // is not given away, cut inside a paragraph where that is where it ends.
+  // Unset when the body is too short to open any of it.
+  //
+  // Set only when access is EPISODE_ACCESS_LOCKED. An excerpt is readable,
+  // which preview_images are not, so a reader the tenant's age rule stops is
+  // answered none of it.
+  publira.types.v1.EpisodeText preview_text = 16;
 }
 
 // A creator that currently has at least one published series.
@@ -1269,6 +1284,13 @@ message MarkEpisodeAsReadResponse {
 // last page is page_count - 1; page_count is what the episode held when the
 // position was saved, which is what lets a client show progress without
 // reading the episode itself.
+//
+// In a text body the blocks of its EpisodeText count as the pages: page_index
+// is the index of the block at the top of what the reader sees, and page_count
+// is how many blocks the body has. A block stays the same one whatever size the
+// text is shown at, so the position survives a change of font size or screen.
+// A reader who has reached the end is on the last block, wherever the top of
+// their screen is.
 message ReadingPosition {
   // 1 held `episode_public_id`, which no client read; replaced by
   // `episode_id`, the key the requests name the episode by.
@@ -1286,8 +1308,8 @@ message SaveReadingPositionRequest {
   // 2 held `episode_public_id`, replaced by `episode_id`.
   reserved 2;
   reserved "episode_public_id";
-  // The zero-based page the member stopped on. A page outside the episode is
-  // invalid_argument.
+  // The zero-based page the member stopped on, or the block of a text body, as
+  // ReadingPosition says. One outside the episode is invalid_argument.
   int32 page_index = 3;
   // The client making the call. Unspecified is answered as the web storefront.
   publira.types.v1.ClientSurface surface = 4;

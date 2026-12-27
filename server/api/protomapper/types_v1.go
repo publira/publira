@@ -179,10 +179,22 @@ type EpisodeRow struct {
 	// episode.
 	PreviewPageCount int32
 
+	// BodyKind is on the reads PreviewPageCount is on.
+	BodyKind publiratypesv1.EpisodeBodyKind
+
 	// RatingCount is on the public read of one episode alone: a rating is
 	// given at the end of an episode, so the count stands with the episode a
 	// reader opened rather than with every link to one.
 	RatingCount int64
+}
+
+// EpisodeBodyKind names what the body of an episode is made of, from whether it
+// has a text body.
+func EpisodeBodyKind(hasText bool) publiratypesv1.EpisodeBodyKind {
+	if hasText {
+		return publiratypesv1.EpisodeBodyKind_EPISODE_BODY_KIND_TEXT
+	}
+	return publiratypesv1.EpisodeBodyKind_EPISODE_BODY_KIND_IMAGES
 }
 
 // Episode builds the message of an episode.
@@ -201,6 +213,7 @@ func Episode(row EpisodeRow) *publiratypesv1.Episode {
 		Status:             row.Status,
 		ReadingPeriodHours: row.ReadingPeriodHours.Int32,
 		PreviewPageCount:   row.PreviewPageCount,
+		BodyKind:           row.BodyKind,
 		RatingCount:        row.RatingCount,
 	}
 	if row.ScheduledAt.Valid {
@@ -239,6 +252,7 @@ func EpisodeFromGetEpisodeByIDForTenantRow(row dbmodels.GetEpisodeByIDForTenantR
 		RentalPrice:        row.RentalPrice,
 		RentalPeriodHours:  row.RentalPeriodHours,
 		PreviewPageCount:   row.PreviewPageCount,
+		BodyKind:           EpisodeBodyKind(row.HasText),
 	})
 }
 
@@ -258,6 +272,7 @@ func EpisodeFromGetEpisodeByPublicIDForTenantAndSeriesRow(row dbmodels.GetEpisod
 		RentalPrice:        row.RentalPrice,
 		RentalPeriodHours:  row.RentalPeriodHours,
 		PreviewPageCount:   row.PreviewPageCount,
+		BodyKind:           EpisodeBodyKind(row.HasText),
 	})
 }
 
@@ -277,6 +292,7 @@ func EpisodeFromListEpisodesBySeriesForTenantRow(row dbmodels.ListEpisodesBySeri
 		RentalPrice:        row.RentalPrice,
 		RentalPeriodHours:  row.RentalPeriodHours,
 		PreviewPageCount:   row.PreviewPageCount,
+		BodyKind:           EpisodeBodyKind(row.HasText),
 	})
 }
 
@@ -299,6 +315,7 @@ func EpisodeFromGetPublishedEpisodeForTenantRow(row dbmodels.GetPublishedEpisode
 		CampaignPrice:      row.CampaignPrice,
 		CampaignEndsAt:     row.CampaignEndsAt,
 		PreviewPageCount:   row.PreviewPageCount,
+		BodyKind:           EpisodeBodyKind(row.HasText),
 		RatingCount:        row.RatingCount,
 	})
 }

@@ -76,6 +76,8 @@ type episodeRef struct {
 
 type readingPositionRecord struct {
 	episodeRef
+	// The page the reader stopped at of the episode's pages, or the block of a
+	// text body's blocks.
 	PageIndex int32  `json:"page_index"`
 	PageCount int32  `json:"page_count"`
 	UpdatedAt string `json:"updated_at"`

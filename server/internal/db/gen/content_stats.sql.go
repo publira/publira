@@ -424,12 +424,19 @@ func (q *Queries) ReadRebuiltContentDailyStats(ctx context.Context, arg ReadRebu
 
 const ReadRebuiltEpisodePageReachStats = `-- name: ReadRebuiltEpisodePageReachStats :many
 WITH stops AS (
-    SELECT rp.episode_id, rp.page_index, count(*) AS reader_count
+    SELECT rp.episode_id, reached.page_index, count(*) AS reader_count
     FROM episode_reading_positions rp
+    JOIN episodes e ON e.tenant_id = rp.tenant_id AND e.id = rp.episode_id
+    CROSS JOIN LATERAL (
+        SELECT CASE
+            WHEN e.text_block_count IS NULL THEN rp.page_index
+            ELSE ((rp.page_index + 1) * 100 - 1) / rp.page_count
+        END AS page_index
+    ) reached
     WHERE rp.tenant_id = $1
         AND rp.updated_at >= ($2::date::timestamp AT TIME ZONE $3::text)
         AND rp.updated_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-    GROUP BY rp.episode_id, rp.page_index
+    GROUP BY rp.episode_id, reached.page_index
 ), furthest AS (
     SELECT episode_id, max(page_index) AS page_index
     FROM stops
@@ -726,12 +733,19 @@ func (q *Queries) RebuildContentDailyStats(ctx context.Context, arg RebuildConte
 
 const RebuildEpisodePageReachStats = `-- name: RebuildEpisodePageReachStats :execrows
 WITH stops AS (
-    SELECT rp.episode_id, rp.page_index, count(*) AS reader_count
+    SELECT rp.episode_id, reached.page_index, count(*) AS reader_count
     FROM episode_reading_positions rp
+    JOIN episodes e ON e.tenant_id = rp.tenant_id AND e.id = rp.episode_id
+    CROSS JOIN LATERAL (
+        SELECT CASE
+            WHEN e.text_block_count IS NULL THEN rp.page_index
+            ELSE ((rp.page_index + 1) * 100 - 1) / rp.page_count
+        END AS page_index
+    ) reached
     WHERE rp.tenant_id = $1
         AND rp.updated_at >= ($2::date::timestamp AT TIME ZONE $3::text)
         AND rp.updated_at < (($2::date + 1)::timestamp AT TIME ZONE $3::text)
-    GROUP BY rp.episode_id, rp.page_index
+    GROUP BY rp.episode_id, reached.page_index
 ), furthest AS (
     SELECT episode_id, max(page_index) AS page_index
     FROM stops
@@ -770,6 +784,12 @@ type RebuildEpisodePageReachStatsParams struct {
 // is the readers stopped at it or after it. The stops are counted first and
 // summed from the furthest page down, rather than every reader being spread
 // over every page they passed.
+//
+// A text body may have ten thousand blocks, and a row for each of them every
+// day would be a table of its own that no chart could show. It is filed as 100
+// equal parts instead: a reader stopped at a block is at the part that block
+// ends in, so the last block is the last part however few blocks there are.
+// The parts are of the blocks the body had when the position was saved.
 func (q *Queries) RebuildEpisodePageReachStats(ctx context.Context, arg RebuildEpisodePageReachStatsParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, RebuildEpisodePageReachStats, arg.TenantID, arg.StatDate, arg.TimeZone)
 	if err != nil {

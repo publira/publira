@@ -69,7 +69,7 @@ func (s *apiServer) SaveReadingPosition(
 	// was measured against is the member's own to see.
 	if !row.PageIndex.Valid {
 		if row.EpisodePageCount == 0 {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, "episode has no pages")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, "episode has no body")
 		}
 		return nil, connect.Errorf(connect.CodeInvalidArgument, "page index must be between 0 and %d", row.EpisodePageCount-1)
 	}

@@ -126,6 +126,10 @@ const (
 	// ReasonEpisodePageLimit refuses an upload that would take an episode past
 	// the most pages it may have.
 	ReasonEpisodePageLimit = "EPISODE_PAGE_LIMIT"
+	// ReasonEpisodeHasPages refuses a text body for an episode made of pages,
+	// and ReasonEpisodeHasText pages for one whose body is text.
+	ReasonEpisodeHasPages = "EPISODE_HAS_PAGES"
+	ReasonEpisodeHasText  = "EPISODE_HAS_TEXT"
 	// ReasonExportTooLarge refuses a CSV export that would hold more rows
 	// than one file is read with, with the bound in its max_rows metadata.
 	ReasonExportTooLarge = "EXPORT_TOO_LARGE"

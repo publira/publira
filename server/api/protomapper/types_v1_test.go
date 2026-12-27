@@ -59,6 +59,7 @@ func TestEpisodeFromConsoleRows(t *testing.T) {
 		RentalPrice:        100,
 		RentalPeriodHours:  72,
 		PreviewPageCount:   5,
+		BodyKind:           publiratypesv1.EpisodeBodyKind_EPISODE_BODY_KIND_IMAGES,
 	}
 
 	t.Run("by id", func(t *testing.T) {
@@ -123,6 +124,7 @@ func TestEpisodeFromGetPublishedEpisodeForTenantRowCarriesEveryPart(t *testing.T
 		RentalPrice:        nullInt32(100),
 		RentalPeriodHours:  nullInt32(72),
 		PreviewPageCount:   5,
+		HasText:            true,
 		Status:             "published",
 		ScheduledAt:        nullTime(testScheduledAt),
 		PublishedAt:        nullTime(testPublishedAt),
@@ -147,6 +149,7 @@ func TestEpisodeFromGetPublishedEpisodeForTenantRowCarriesEveryPart(t *testing.T
 		CampaignPrice:      200,
 		CampaignEndsAt:     "2026-01-04T00:00:00Z",
 		PreviewPageCount:   5,
+		BodyKind:           publiratypesv1.EpisodeBodyKind_EPISODE_BODY_KIND_TEXT,
 		RatingCount:        128,
 	})
 }

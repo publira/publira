@@ -151,3 +151,36 @@ func TestRunFilesHowFarTheDaysReadersGot(t *testing.T) {
 		t.Fatalf("page reach of the 29th = %v, want %v", got, want)
 	}
 }
+
+// A text body is filed as 100 equal parts whatever its number of blocks, and
+// the last block is the last part.
+func TestRunFilesATextInAHundredParts(t *testing.T) {
+	pg := testutil.StartPostgres(t)
+	pg.Reset(t)
+
+	statDate := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
+	tenant := pg.SeedTenant(t, "REACHTENANT1", "reach.example.com", "Reach Tenant")
+	setTenantTimeZone(t, pg.DB, tenant.ID, "UTC")
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "REACHSERIES1"})
+	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "REACHEPISOD1"})
+	pg.SeedEpisodeText(t, tenant.ID, episode.ID, "1", "2", "3", "4", "5", "6", "7", "8", "9", "10")
+	// The third block of ten ends in the thirtieth part.
+	for suffix, block := range map[string]int{"1": 2, "2": 9} {
+		reader := pg.SeedEndUser(t, tenant.ID, "REACHREADER"+suffix, "reader"+suffix+"@reach.example.com", "Reader "+suffix)
+		savePosition(t, pg.DB, tenant.ID, reader.ID, episode.ID, block, statDate.Add(12*time.Hour))
+	}
+
+	if _, err := newAggregator(pg.OpenContentStatsDB(t)).Run(context.Background(), Options{StatDate: statDate}); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	want := make([]int64, 100)
+	for part := range want {
+		want[part] = 1
+		if part < 30 {
+			want[part] = 2
+		}
+	}
+	if got := loadPageReach(t, pg.DB, tenant.ID, statDate)[episode.ID]; !reflect.DeepEqual(got, want) {
+		t.Fatalf("page reach = %v, want %v", got, want)
+	}
+}

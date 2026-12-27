@@ -625,7 +625,7 @@ The same transaction restates `tenant_rating_totals`, the tenant's all-time reac
 
 It also rebuilds the day's `reader_daily_activity` from `content_events`: one row for each member and series of which the member viewed, finished, or bought an episode during the day, which is what `GetRetentionCohorts` and `GetSignUpFunnel` count a reader active by. Nothing purges these rows, so a cohort is still followed after its days' events are gone, and a deleted account takes its rows with it. A day skipped because its events may be gone keeps the rows it has.
 
-It also rebuilds the day's `episode_page_reach_stats` from `episode_reading_positions`: for each episode, how many of the readers whose saved position was last moved during the day reached each page, which is what `GetEpisodeDropOff` reports. A position keeps no history, so a rebuild of a day that has already been rebuilt counts only the readers who have not moved since; the others are counted on the later day they moved on.
+It also rebuilds the day's `episode_page_reach_stats` from `episode_reading_positions`: for each episode, how many of the readers whose saved position was last moved during the day reached each page, which is what `GetEpisodeDropOff` reports. An episode whose body is text is filed as 100 equal parts of the text in place of pages. A position keeps no history, so a rebuild of a day that has already been rebuilt counts only the readers who have not moved since; the others are counted on the later day they moved on.
 
 For local development use the `PUBLIRA_CONTENT_STATS_DB_URL` that `pnpm --silent export:dev-env` prints.
 

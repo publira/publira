@@ -115,6 +115,44 @@ func TestEveryPageCountIsThePagesTheBodyLists(t *testing.T) {
 	}
 }
 
+// A text body counts as its blocks where a reader's place is measured, as the
+// parts the drop-off report files where the report is, and as a body where a
+// publication asks for one, on the ticker's connection as well.
+func TestATextBodyIsCountedWhereItHasNoPages(t *testing.T) {
+	t.Parallel()
+	pg := testutil.StartIsolatedPostgres(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	tenant := pg.SeedTenant(t, "TEXTTENANT01", "texts.example.com", "Texts")
+	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: "TEXTSERIES01", Title: "Series", Published: true})
+	novel := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "TEXTEPISODE1", Title: "Novel"})
+	pg.SeedEpisodeText(t, tenant.ID, novel.ID, "one", "two")
+	bare := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{PublicID: "TEXTEPISODE2", Title: "No body"})
+
+	report, err := dbmodels.New(pg.DB).GetEpisodePageCountByID(ctx, dbmodels.GetEpisodePageCountByIDParams{TenantID: tenant.ID, ID: novel.ID})
+	if err != nil {
+		t.Fatalf("GetEpisodePageCountByID: %v", err)
+	}
+	if report.PageCount != 100 {
+		t.Errorf("GetEpisodePageCountByID page_count = %d, want 100", report.PageCount)
+	}
+	ticker := pg.OpenTickerDB(t)
+	for _, episode := range []struct {
+		id   uuid.UUID
+		want bool
+	}{{novel.ID, true}, {bare.ID, false}} {
+		var hasBody bool
+		if err := ticker.QueryRowContext(ctx, "SELECT episode_has_pages($1, $2)", tenant.ID, episode.id).Scan(&hasBody); err != nil {
+			t.Fatalf("episode_has_pages as the ticker role: %v", err)
+		}
+		if hasBody != episode.want {
+			t.Errorf("episode_has_pages(%s) = %t, want %t", episode.id, hasBody, episode.want)
+		}
+	}
+}
+
 // Two pages that hold the same place and were written at the same instant come
 // out by id, in the body as in the preview.
 func TestPagesOfTheSamePlaceKeepOneOrder(t *testing.T) {

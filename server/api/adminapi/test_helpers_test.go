@@ -627,7 +627,7 @@ func episodeTestID(n int) uuid.UUID {
 func expectEpisodeSeriesLookup(mock sqlmock.Sqlmock, tenantID, episodeID, seriesID uuid.UUID) {
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeSeriesByIDForTenant)).
 		WithArgs(tenantID, episodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "series_id"}).AddRow(episodeID, "EPISODE001", seriesID))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "series_id", "has_text"}).AddRow(episodeID, "EPISODE001", seriesID, false))
 }
 
 // expectBakeSeriesCreatorsOntoEpisode is the copy that credits a new episode
@@ -703,7 +703,7 @@ func expectPageBegin(mock sqlmock.Sqlmock, tenantID, episodeID uuid.UUID) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.LockEpisodeByIDForTenant)).
 		WithArgs(tenantID, episodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id"}).AddRow(episodeID, "EPISODE001"))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "has_text"}).AddRow(episodeID, "EPISODE001", false))
 	expectEpisodePageCount(mock, tenantID, episodeID, 0)
 }
 
@@ -729,8 +729,8 @@ func expectCreateEpisodeBaseInsert(mock sqlmock.Sqlmock, seriesID, episodeID, te
 	expectPublicIDAttempt(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.CreateEpisodeBase)).
 		WithArgs(sqlmock.AnyArg(), seriesID, sqlmock.AnyArg(), orderIndex, tenantID, nil, nil).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "series_id", "public_id", "order_index", "created_at", "tenant_id", "reading_direction", "spread_start_index", "availability", "purchase_availability", "eye_catch_image_id", "translation_deleted_at"}).
-			AddRow(episodeID, seriesID, publicID, orderIndex, now, tenantID, nil, nil, nil, nil, nil, nil))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "series_id", "public_id", "order_index", "created_at", "tenant_id", "reading_direction", "spread_start_index", "availability", "purchase_availability", "eye_catch_image_id", "translation_deleted_at", "text_block_count"}).
+			AddRow(episodeID, seriesID, publicID, orderIndex, now, tenantID, nil, nil, nil, nil, nil, nil, nil))
 	expectPublicIDAttemptReleased(mock)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.UpsertEpisodeTranslation)).
 		WithArgs(sqlmock.AnyArg(), episodeID, tenantID, "ja", title).

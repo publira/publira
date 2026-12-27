@@ -28,12 +28,12 @@ func TestFailedImageVariantReadFailsTheRPC(t *testing.T) {
 	failVariants := func(mock sqlmock.Sqlmock, query string) {
 		mock.ExpectQuery(regexp.QuoteMeta(query)).WillReturnError(errors.New("connection reset"))
 	}
-	episodeColumns := []string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}
+	episodeColumns := []string{"id", "public_id", "title", "title_locale", "order_index", "series_id", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "series_public_id", "series_title", "series_title_locale", "series_eye_catch_image_id", "series_eye_catch_image_updated_at", "series_age_rating", "series_comment_mode", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "is_free", "free_until", "campaign_price", "campaign_ends_at", "rating_count", "purchase_availability", "published_locales"}
 	expectEpisode := func(mock sqlmock.Sqlmock, tenantID, episodeID, seriesID uuid.UUID, seriesImageID driver.Value) {
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedEpisodeForTenant)).
 			WithArgs("ja", tenantID, nil, "EPISODE001", "web").
 			WillReturnRows(sqlmock.NewRows(episodeColumns).
-				AddRow(episodeID, "EPISODE001", "Episode Title", "ja", int32(1), seriesID, int32(500), int32(24), nil, nil, int32(0), "published", nil, now, "SERIES001", "Series Title", "ja", seriesImageID, nil, "r18", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")))
+				AddRow(episodeID, "EPISODE001", "Episode Title", "ja", int32(1), seriesID, int32(500), int32(24), nil, nil, int32(0), false, "published", nil, now, "SERIES001", "Series Title", "ja", seriesImageID, nil, "r18", nil, nil, nil, nil, nil, false, nil, nil, nil, int64(0), "all", []byte("{ja}")))
 		expectTenantAgeVerification(mock, tenantID, now, ageverification.None)
 	}
 	getEpisodeDetail := func(ctx context.Context, transport connect.Transport, tenant *publiratypesv1.TenantContext) error {

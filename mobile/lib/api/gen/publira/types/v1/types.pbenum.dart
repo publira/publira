@@ -106,6 +106,35 @@ class SeriesAgeRating extends $pb.ProtobufEnum {
   const SeriesAgeRating._(super.value, super.name);
 }
 
+/// What an episode's body is made of. An episode has one or the other, never
+/// both.
+class EpisodeBodyKind extends $pb.ProtobufEnum {
+  static const EpisodeBodyKind EPISODE_BODY_KIND_UNSPECIFIED =
+      EpisodeBodyKind._(
+          0, _omitEnumNames ? '' : 'EPISODE_BODY_KIND_UNSPECIFIED');
+
+  /// Page images, as a comic or a fixed-layout book has.
+  static const EpisodeBodyKind EPISODE_BODY_KIND_IMAGES =
+      EpisodeBodyKind._(1, _omitEnumNames ? '' : 'EPISODE_BODY_KIND_IMAGES');
+
+  /// Text, as a novel has: an EpisodeText.
+  static const EpisodeBodyKind EPISODE_BODY_KIND_TEXT =
+      EpisodeBodyKind._(2, _omitEnumNames ? '' : 'EPISODE_BODY_KIND_TEXT');
+
+  static const $core.List<EpisodeBodyKind> values = <EpisodeBodyKind>[
+    EPISODE_BODY_KIND_UNSPECIFIED,
+    EPISODE_BODY_KIND_IMAGES,
+    EPISODE_BODY_KIND_TEXT,
+  ];
+
+  static final $core.List<EpisodeBodyKind?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 2);
+  static EpisodeBodyKind? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const EpisodeBodyKind._(super.value, super.name);
+}
+
 /// Where an episode stands in review: the step a tenant may require between
 /// saving an episode's publication time and the episode being published.
 class EpisodeReviewState extends $pb.ProtobufEnum {

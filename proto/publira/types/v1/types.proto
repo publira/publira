@@ -454,6 +454,66 @@ message Episode {
   // Like the prices beside it, it says nothing about the reader: an episode
   // the reader already holds still names its product.
   string store_product_id = 29;
+  // What the episode's body is made of, which says whether a viewer reads
+  // GetEpisodeDetailResponse.images or its text. An episode with no body yet is
+  // EPISODE_BODY_KIND_IMAGES. The layout and preview_page_count are about
+  // pages, and mean nothing on a text body.
+  //
+  // Set on GetEpisodeDetail and on the console's reads of one episode and of a
+  // series' episodes; unspecified elsewhere.
+  EpisodeBodyKind body_kind = 30;
+}
+
+// What an episode's body is made of. An episode has one or the other, never
+// both.
+enum EpisodeBodyKind {
+  EPISODE_BODY_KIND_UNSPECIFIED = 0;
+  // Page images, as a comic or a fixed-layout book has.
+  EPISODE_BODY_KIND_IMAGES = 1;
+  // Text, as a novel has: an EpisodeText.
+  EPISODE_BODY_KIND_TEXT = 2;
+}
+
+// The text of an episode, as blocks in reading order. It carries what the text
+// is and no markup: how a heading, a reading, or an emphasis looks is the
+// viewer's to decide.
+message EpisodeText {
+  repeated EpisodeTextBlock blocks = 1;
+}
+
+// One block of an episode's text. A viewer passes over a block that sets
+// neither, which is one a later release added.
+message EpisodeTextBlock {
+  oneof block {
+    EpisodeTextParagraph paragraph = 1;
+    EpisodeTextHeading heading = 2;
+  }
+}
+
+message EpisodeTextParagraph {
+  // Empty for a blank line, such as the one between two scenes.
+  repeated EpisodeTextRun runs = 1;
+}
+
+message EpisodeTextHeading {
+  // 1 for the highest level through 6 for the lowest, as in HTML.
+  int32 level = 1;
+  // Never empty.
+  repeated EpisodeTextRun runs = 2;
+}
+
+// A stretch of text that is read and shown one way. A block's text is its runs
+// put together, with nothing between them.
+message EpisodeTextRun {
+  // Never empty. A line feed is a line break inside the block, and no other
+  // control character appears.
+  string text = 1;
+  // The reading shown beside `text`, as furigana is, and empty for text with
+  // none.
+  string ruby = 2;
+  // Whether the author stressed the text. A viewer marks it the way its
+  // language does, such as with dots beside Japanese and in italics in English.
+  bool emphasis = 3;
 }
 
 // Where an episode stands in review: the step a tenant may require between

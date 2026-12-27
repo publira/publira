@@ -84,8 +84,8 @@ func TestIssueAccessTicketSuccess(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, episodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
-			AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
+			AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), false, "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetNonRevokedAccessTicketForUserEpisode)).
 		WithArgs(tenantID, memberID, episodeID).
@@ -192,8 +192,8 @@ func TestIssueAccessTicketReturnsExistingNonRevoked(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, episodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
-			AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
+			AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), false, "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetNonRevokedAccessTicketForUserEpisode)).
 		WithArgs(tenantID, memberID, episodeID).
@@ -258,8 +258,8 @@ func TestIssueAccessTicketReturnsConcurrentWinnerAsExisting(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 		WithArgs(tenantID, episodeID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
-			AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
+			AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), false, "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetNonRevokedAccessTicketForUserEpisode)).
 		WithArgs(tenantID, memberID, episodeID).
@@ -328,8 +328,8 @@ func TestIssueAccessTicketRejectsInvalidExpiresAt(t *testing.T) {
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 			WithArgs(tenantID, episodeID).
-			WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
-				AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
+			WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
+				AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), false, "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 
 		req := &publiraadminv1.IssueAccessTicketRequest{
 			Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},
@@ -356,8 +356,8 @@ func TestIssueAccessTicketRejectsInvalidExpiresAt(t *testing.T) {
 
 		mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetEpisodeByIDForTenant)).
 			WithArgs(tenantID, episodeID).
-			WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
-				AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
+			WillReturnRows(sqlmock.NewRows([]string{"id", "public_id", "title", "order_index", "price", "reading_period_hours", "rental_price", "rental_period_hours", "preview_page_count", "has_text", "status", "scheduled_at", "published_at", "reading_direction", "spread_start_index", "series_reading_direction", "series_spread_start_index", "availability", "purchase_availability", "resolved_purchase_availability", "series_id"}).
+				AddRow(episodeID, "EPISODE001", "Episode 1", int32(1), int32(500), nil, nil, nil, int32(0), false, "published", nil, now, nil, nil, nil, nil, nil, nil, "all", uuid.Must(uuid.NewV7())))
 
 		req := &publiraadminv1.IssueAccessTicketRequest{
 			Tenant:    &publiratypesv1.TenantContext{TenantId: tenantID.String()},

@@ -17,7 +17,8 @@ message EpisodeReadThrough {
   string series_title = 2;
   string episode_public_id = 3;
   string episode_title = 4;
-  // Members who finished this episode for the first time during the period.
+  // Members who finished this episode for the first time during the period: who
+  // reached its last page, or the end of a text body.
   int64 complete_count = 5;
   // Views of this episode by signed-in members during the period.
   int64 member_view_count = 6;
@@ -322,6 +323,11 @@ message GetAudienceStatsResponse {
 }
 
 // How many of an episode's readers reached one of its pages.
+//
+// A text body has no pages, and its blocks are too many and too uneven to
+// chart, so it is reported as 100 equal parts of its blocks: page_index 0 is
+// the first hundredth of the text and page_index 99 the last. A reader has
+// reached the part the block they stopped at ends in.
 message EpisodePageReach {
   // Zero-based, so the episode's last page is page_count - 1.
   int32 page_index = 1;
@@ -357,8 +363,8 @@ message GetEpisodeDropOffResponse {
   // counted once on each, at the page they stopped at that day. Today, and a
   // day still waiting for its rebuild, counts no reader yet.
   repeated EpisodePageReach pages = 1;
-  // The pages the episode has now. A page past them was reached before the
-  // episode lost pages.
+  // The pages the episode has now, and 100 for a text body. A page past them
+  // was reached before the episode lost pages.
   int32 page_count = 2;
   // The period the request asked for, echoed back.
   string start_date = 3;

@@ -186,6 +186,59 @@ func (SeriesAgeRating) EnumDescriptor() ([]byte, []int) {
 	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{2}
 }
 
+// What an episode's body is made of. An episode has one or the other, never
+// both.
+type EpisodeBodyKind int32
+
+const (
+	EpisodeBodyKind_EPISODE_BODY_KIND_UNSPECIFIED EpisodeBodyKind = 0
+	// Page images, as a comic or a fixed-layout book has.
+	EpisodeBodyKind_EPISODE_BODY_KIND_IMAGES EpisodeBodyKind = 1
+	// Text, as a novel has: an EpisodeText.
+	EpisodeBodyKind_EPISODE_BODY_KIND_TEXT EpisodeBodyKind = 2
+)
+
+// Enum value maps for EpisodeBodyKind.
+var (
+	EpisodeBodyKind_name = map[int32]string{
+		0: "EPISODE_BODY_KIND_UNSPECIFIED",
+		1: "EPISODE_BODY_KIND_IMAGES",
+		2: "EPISODE_BODY_KIND_TEXT",
+	}
+	EpisodeBodyKind_value = map[string]int32{
+		"EPISODE_BODY_KIND_UNSPECIFIED": 0,
+		"EPISODE_BODY_KIND_IMAGES":      1,
+		"EPISODE_BODY_KIND_TEXT":        2,
+	}
+)
+
+func (x EpisodeBodyKind) Enum() *EpisodeBodyKind {
+	p := new(EpisodeBodyKind)
+	*p = x
+	return p
+}
+
+func (x EpisodeBodyKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EpisodeBodyKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_publira_types_v1_types_proto_enumTypes[3].Descriptor()
+}
+
+func (EpisodeBodyKind) Type() protoreflect.EnumType {
+	return &file_publira_types_v1_types_proto_enumTypes[3]
+}
+
+func (x EpisodeBodyKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EpisodeBodyKind.Descriptor instead.
+func (EpisodeBodyKind) EnumDescriptor() ([]byte, []int) {
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{3}
+}
+
 // Where an episode stands in review: the step a tenant may require between
 // saving an episode's publication time and the episode being published.
 type EpisodeReviewState int32
@@ -229,11 +282,11 @@ func (x EpisodeReviewState) String() string {
 }
 
 func (EpisodeReviewState) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[3].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[4].Descriptor()
 }
 
 func (EpisodeReviewState) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[3]
+	return &file_publira_types_v1_types_proto_enumTypes[4]
 }
 
 func (x EpisodeReviewState) Number() protoreflect.EnumNumber {
@@ -242,7 +295,7 @@ func (x EpisodeReviewState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EpisodeReviewState.Descriptor instead.
 func (EpisodeReviewState) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{3}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{4}
 }
 
 // Which way the pages of a work are turned. A series states it for every one
@@ -282,11 +335,11 @@ func (x ReadingDirection) String() string {
 }
 
 func (ReadingDirection) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[4].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[5].Descriptor()
 }
 
 func (ReadingDirection) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[4]
+	return &file_publira_types_v1_types_proto_enumTypes[5]
 }
 
 func (x ReadingDirection) Number() protoreflect.EnumNumber {
@@ -295,7 +348,7 @@ func (x ReadingDirection) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ReadingDirection.Descriptor instead.
 func (ReadingDirection) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{4}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{5}
 }
 
 // Which third-party mark a tenant brand mark is, which also says where the
@@ -352,11 +405,11 @@ func (x TenantBrandMarkKind) String() string {
 }
 
 func (TenantBrandMarkKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[5].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[6].Descriptor()
 }
 
 func (TenantBrandMarkKind) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[5]
+	return &file_publira_types_v1_types_proto_enumTypes[6]
 }
 
 func (x TenantBrandMarkKind) Number() protoreflect.EnumNumber {
@@ -365,7 +418,7 @@ func (x TenantBrandMarkKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TenantBrandMarkKind.Descriptor instead.
 func (TenantBrandMarkKind) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{5}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{6}
 }
 
 // How comments a reader writes on an episode are published. The tenant states
@@ -413,11 +466,11 @@ func (x CommentMode) String() string {
 }
 
 func (CommentMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[6].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[7].Descriptor()
 }
 
 func (CommentMode) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[6]
+	return &file_publira_types_v1_types_proto_enumTypes[7]
 }
 
 func (x CommentMode) Number() protoreflect.EnumNumber {
@@ -426,7 +479,7 @@ func (x CommentMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CommentMode.Descriptor instead.
 func (CommentMode) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{6}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{7}
 }
 
 // The client a public read or write that acts on a work is made from: the
@@ -472,11 +525,11 @@ func (x ClientSurface) String() string {
 }
 
 func (ClientSurface) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[7].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[8].Descriptor()
 }
 
 func (ClientSurface) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[7]
+	return &file_publira_types_v1_types_proto_enumTypes[8]
 }
 
 func (x ClientSurface) Number() protoreflect.EnumNumber {
@@ -485,7 +538,7 @@ func (x ClientSurface) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ClientSurface.Descriptor instead.
 func (ClientSurface) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{7}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{8}
 }
 
 // How a tenant's app sells an episode the app may sell
@@ -529,11 +582,11 @@ func (x AppPurchaseRoute) String() string {
 }
 
 func (AppPurchaseRoute) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[8].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[9].Descriptor()
 }
 
 func (AppPurchaseRoute) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[8]
+	return &file_publira_types_v1_types_proto_enumTypes[9]
 }
 
 func (x AppPurchaseRoute) Number() protoreflect.EnumNumber {
@@ -542,7 +595,7 @@ func (x AppPurchaseRoute) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AppPurchaseRoute.Descriptor instead.
 func (AppPurchaseRoute) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{8}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{9}
 }
 
 // Which surfaces a work may be shown on, or an episode bought on.
@@ -599,11 +652,11 @@ func (x SurfaceAvailability) String() string {
 }
 
 func (SurfaceAvailability) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[9].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[10].Descriptor()
 }
 
 func (SurfaceAvailability) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[9]
+	return &file_publira_types_v1_types_proto_enumTypes[10]
 }
 
 func (x SurfaceAvailability) Number() protoreflect.EnumNumber {
@@ -612,7 +665,7 @@ func (x SurfaceAvailability) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SurfaceAvailability.Descriptor instead.
 func (SurfaceAvailability) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{9}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{10}
 }
 
 // Which of an episode's two sales a purchase is (purchases.kind).
@@ -663,11 +716,11 @@ func (x PurchaseKind) String() string {
 }
 
 func (PurchaseKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[10].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[11].Descriptor()
 }
 
 func (PurchaseKind) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[10]
+	return &file_publira_types_v1_types_proto_enumTypes[11]
 }
 
 func (x PurchaseKind) Number() protoreflect.EnumNumber {
@@ -676,7 +729,7 @@ func (x PurchaseKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PurchaseKind.Descriptor instead.
 func (PurchaseKind) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{10}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{11}
 }
 
 // What a tenant lets a reader show as an icon (tenant_config.reader_icon_policy).
@@ -720,11 +773,11 @@ func (x ReaderIconPolicy) String() string {
 }
 
 func (ReaderIconPolicy) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[11].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[12].Descriptor()
 }
 
 func (ReaderIconPolicy) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[11]
+	return &file_publira_types_v1_types_proto_enumTypes[12]
 }
 
 func (x ReaderIconPolicy) Number() protoreflect.EnumNumber {
@@ -733,7 +786,7 @@ func (x ReaderIconPolicy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ReaderIconPolicy.Descriptor instead.
 func (ReaderIconPolicy) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{11}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{12}
 }
 
 // Where a tenant's storefront loads its Google tag from
@@ -781,11 +834,11 @@ func (x GoogleTagServingMode) String() string {
 }
 
 func (GoogleTagServingMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[12].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[13].Descriptor()
 }
 
 func (GoogleTagServingMode) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[12]
+	return &file_publira_types_v1_types_proto_enumTypes[13]
 }
 
 func (x GoogleTagServingMode) Number() protoreflect.EnumNumber {
@@ -794,7 +847,7 @@ func (x GoogleTagServingMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GoogleTagServingMode.Descriptor instead.
 func (GoogleTagServingMode) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{12}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{13}
 }
 
 // Whether a tenant's storefront asks a reader before its Google tag stores
@@ -844,11 +897,11 @@ func (x GoogleTagConsentMode) String() string {
 }
 
 func (GoogleTagConsentMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[13].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[14].Descriptor()
 }
 
 func (GoogleTagConsentMode) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[13]
+	return &file_publira_types_v1_types_proto_enumTypes[14]
 }
 
 func (x GoogleTagConsentMode) Number() protoreflect.EnumNumber {
@@ -857,7 +910,7 @@ func (x GoogleTagConsentMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GoogleTagConsentMode.Descriptor instead.
 func (GoogleTagConsentMode) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{13}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{14}
 }
 
 // Which of a tenant's age ratings a reader has to prove an age for
@@ -906,11 +959,11 @@ func (x AgeVerification) String() string {
 }
 
 func (AgeVerification) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[14].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[15].Descriptor()
 }
 
 func (AgeVerification) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[14]
+	return &file_publira_types_v1_types_proto_enumTypes[15]
 }
 
 func (x AgeVerification) Number() protoreflect.EnumNumber {
@@ -919,7 +972,7 @@ func (x AgeVerification) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AgeVerification.Descriptor instead.
 func (AgeVerification) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{14}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{15}
 }
 
 // What a subscription plan opens while it is paid
@@ -965,11 +1018,11 @@ func (x SubscriptionPlanScope) String() string {
 }
 
 func (SubscriptionPlanScope) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[15].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[16].Descriptor()
 }
 
 func (SubscriptionPlanScope) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[15]
+	return &file_publira_types_v1_types_proto_enumTypes[16]
 }
 
 func (x SubscriptionPlanScope) Number() protoreflect.EnumNumber {
@@ -978,7 +1031,7 @@ func (x SubscriptionPlanScope) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SubscriptionPlanScope.Descriptor instead.
 func (SubscriptionPlanScope) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{15}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{16}
 }
 
 // The unit a subscription plan's recurring price is billed every so many of,
@@ -1022,11 +1075,11 @@ func (x SubscriptionInterval) String() string {
 }
 
 func (SubscriptionInterval) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[16].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[17].Descriptor()
 }
 
 func (SubscriptionInterval) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[16]
+	return &file_publira_types_v1_types_proto_enumTypes[17]
 }
 
 func (x SubscriptionInterval) Number() protoreflect.EnumNumber {
@@ -1035,7 +1088,7 @@ func (x SubscriptionInterval) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SubscriptionInterval.Descriptor instead.
 func (SubscriptionInterval) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{16}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{17}
 }
 
 // A subscription's state, as Stripe last reported it (subscriptions.status).
@@ -1100,11 +1153,11 @@ func (x SubscriptionStatus) String() string {
 }
 
 func (SubscriptionStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_publira_types_v1_types_proto_enumTypes[17].Descriptor()
+	return file_publira_types_v1_types_proto_enumTypes[18].Descriptor()
 }
 
 func (SubscriptionStatus) Type() protoreflect.EnumType {
-	return &file_publira_types_v1_types_proto_enumTypes[17]
+	return &file_publira_types_v1_types_proto_enumTypes[18]
 }
 
 func (x SubscriptionStatus) Number() protoreflect.EnumNumber {
@@ -1113,7 +1166,7 @@ func (x SubscriptionStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SubscriptionStatus.Descriptor instead.
 func (SubscriptionStatus) EnumDescriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{17}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{18}
 }
 
 // TenantContext identifies a tenant for internal RPC wiring.
@@ -2578,8 +2631,16 @@ type Episode struct {
 	// Like the prices beside it, it says nothing about the reader: an episode
 	// the reader already holds still names its product.
 	StoreProductId string `protobuf:"bytes,29,opt,name=store_product_id,json=storeProductId,proto3" json:"store_product_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// What the episode's body is made of, which says whether a viewer reads
+	// GetEpisodeDetailResponse.images or its text. An episode with no body yet is
+	// EPISODE_BODY_KIND_IMAGES. The layout and preview_page_count are about
+	// pages, and mean nothing on a text body.
+	//
+	// Set on GetEpisodeDetail and on the console's reads of one episode and of a
+	// series' episodes; unspecified elsewhere.
+	BodyKind      EpisodeBodyKind `protobuf:"varint,30,opt,name=body_kind,json=bodyKind,proto3,enum=publira.types.v1.EpisodeBodyKind" json:"body_kind,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Episode) Reset() {
@@ -2815,6 +2876,311 @@ func (x *Episode) GetStoreProductId() string {
 	return ""
 }
 
+func (x *Episode) GetBodyKind() EpisodeBodyKind {
+	if x != nil {
+		return x.BodyKind
+	}
+	return EpisodeBodyKind_EPISODE_BODY_KIND_UNSPECIFIED
+}
+
+// The text of an episode, as blocks in reading order. It carries what the text
+// is and no markup: how a heading, a reading, or an emphasis looks is the
+// viewer's to decide.
+type EpisodeText struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Blocks        []*EpisodeTextBlock    `protobuf:"bytes,1,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EpisodeText) Reset() {
+	*x = EpisodeText{}
+	mi := &file_publira_types_v1_types_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EpisodeText) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EpisodeText) ProtoMessage() {}
+
+func (x *EpisodeText) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_types_v1_types_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EpisodeText.ProtoReflect.Descriptor instead.
+func (*EpisodeText) Descriptor() ([]byte, []int) {
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *EpisodeText) GetBlocks() []*EpisodeTextBlock {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+// One block of an episode's text. A viewer passes over a block that sets
+// neither, which is one a later release added.
+type EpisodeTextBlock struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Block:
+	//
+	//	*EpisodeTextBlock_Paragraph
+	//	*EpisodeTextBlock_Heading
+	Block         isEpisodeTextBlock_Block `protobuf_oneof:"block"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EpisodeTextBlock) Reset() {
+	*x = EpisodeTextBlock{}
+	mi := &file_publira_types_v1_types_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EpisodeTextBlock) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EpisodeTextBlock) ProtoMessage() {}
+
+func (x *EpisodeTextBlock) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_types_v1_types_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EpisodeTextBlock.ProtoReflect.Descriptor instead.
+func (*EpisodeTextBlock) Descriptor() ([]byte, []int) {
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *EpisodeTextBlock) GetBlock() isEpisodeTextBlock_Block {
+	if x != nil {
+		return x.Block
+	}
+	return nil
+}
+
+func (x *EpisodeTextBlock) GetParagraph() *EpisodeTextParagraph {
+	if x != nil {
+		if x, ok := x.Block.(*EpisodeTextBlock_Paragraph); ok {
+			return x.Paragraph
+		}
+	}
+	return nil
+}
+
+func (x *EpisodeTextBlock) GetHeading() *EpisodeTextHeading {
+	if x != nil {
+		if x, ok := x.Block.(*EpisodeTextBlock_Heading); ok {
+			return x.Heading
+		}
+	}
+	return nil
+}
+
+type isEpisodeTextBlock_Block interface {
+	isEpisodeTextBlock_Block()
+}
+
+type EpisodeTextBlock_Paragraph struct {
+	Paragraph *EpisodeTextParagraph `protobuf:"bytes,1,opt,name=paragraph,proto3,oneof"`
+}
+
+type EpisodeTextBlock_Heading struct {
+	Heading *EpisodeTextHeading `protobuf:"bytes,2,opt,name=heading,proto3,oneof"`
+}
+
+func (*EpisodeTextBlock_Paragraph) isEpisodeTextBlock_Block() {}
+
+func (*EpisodeTextBlock_Heading) isEpisodeTextBlock_Block() {}
+
+type EpisodeTextParagraph struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Empty for a blank line, such as the one between two scenes.
+	Runs          []*EpisodeTextRun `protobuf:"bytes,1,rep,name=runs,proto3" json:"runs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EpisodeTextParagraph) Reset() {
+	*x = EpisodeTextParagraph{}
+	mi := &file_publira_types_v1_types_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EpisodeTextParagraph) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EpisodeTextParagraph) ProtoMessage() {}
+
+func (x *EpisodeTextParagraph) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_types_v1_types_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EpisodeTextParagraph.ProtoReflect.Descriptor instead.
+func (*EpisodeTextParagraph) Descriptor() ([]byte, []int) {
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *EpisodeTextParagraph) GetRuns() []*EpisodeTextRun {
+	if x != nil {
+		return x.Runs
+	}
+	return nil
+}
+
+type EpisodeTextHeading struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1 for the highest level through 6 for the lowest, as in HTML.
+	Level int32 `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"`
+	// Never empty.
+	Runs          []*EpisodeTextRun `protobuf:"bytes,2,rep,name=runs,proto3" json:"runs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EpisodeTextHeading) Reset() {
+	*x = EpisodeTextHeading{}
+	mi := &file_publira_types_v1_types_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EpisodeTextHeading) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EpisodeTextHeading) ProtoMessage() {}
+
+func (x *EpisodeTextHeading) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_types_v1_types_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EpisodeTextHeading.ProtoReflect.Descriptor instead.
+func (*EpisodeTextHeading) Descriptor() ([]byte, []int) {
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *EpisodeTextHeading) GetLevel() int32 {
+	if x != nil {
+		return x.Level
+	}
+	return 0
+}
+
+func (x *EpisodeTextHeading) GetRuns() []*EpisodeTextRun {
+	if x != nil {
+		return x.Runs
+	}
+	return nil
+}
+
+// A stretch of text that is read and shown one way. A block's text is its runs
+// put together, with nothing between them.
+type EpisodeTextRun struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Never empty. A line feed is a line break inside the block, and no other
+	// control character appears.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// The reading shown beside `text`, as furigana is, and empty for text with
+	// none.
+	Ruby string `protobuf:"bytes,2,opt,name=ruby,proto3" json:"ruby,omitempty"`
+	// Whether the author stressed the text. A viewer marks it the way its
+	// language does, such as with dots beside Japanese and in italics in English.
+	Emphasis      bool `protobuf:"varint,3,opt,name=emphasis,proto3" json:"emphasis,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EpisodeTextRun) Reset() {
+	*x = EpisodeTextRun{}
+	mi := &file_publira_types_v1_types_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EpisodeTextRun) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EpisodeTextRun) ProtoMessage() {}
+
+func (x *EpisodeTextRun) ProtoReflect() protoreflect.Message {
+	mi := &file_publira_types_v1_types_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EpisodeTextRun.ProtoReflect.Descriptor instead.
+func (*EpisodeTextRun) Descriptor() ([]byte, []int) {
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *EpisodeTextRun) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *EpisodeTextRun) GetRuby() string {
+	if x != nil {
+		return x.Ruby
+	}
+	return ""
+}
+
+func (x *EpisodeTextRun) GetEmphasis() bool {
+	if x != nil {
+		return x.Emphasis
+	}
+	return false
+}
+
 // The latest round of an episode's review.
 type EpisodeReview struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2832,7 +3198,7 @@ type EpisodeReview struct {
 
 func (x *EpisodeReview) Reset() {
 	*x = EpisodeReview{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[15]
+	mi := &file_publira_types_v1_types_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2844,7 +3210,7 @@ func (x *EpisodeReview) String() string {
 func (*EpisodeReview) ProtoMessage() {}
 
 func (x *EpisodeReview) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[15]
+	mi := &file_publira_types_v1_types_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2857,7 +3223,7 @@ func (x *EpisodeReview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EpisodeReview.ProtoReflect.Descriptor instead.
 func (*EpisodeReview) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{15}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *EpisodeReview) GetState() EpisodeReviewState {
@@ -2903,7 +3269,7 @@ type EpisodeImage struct {
 
 func (x *EpisodeImage) Reset() {
 	*x = EpisodeImage{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[16]
+	mi := &file_publira_types_v1_types_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2915,7 +3281,7 @@ func (x *EpisodeImage) String() string {
 func (*EpisodeImage) ProtoMessage() {}
 
 func (x *EpisodeImage) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[16]
+	mi := &file_publira_types_v1_types_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2928,7 +3294,7 @@ func (x *EpisodeImage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EpisodeImage.ProtoReflect.Descriptor instead.
 func (*EpisodeImage) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{16}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *EpisodeImage) GetId() string {
@@ -3000,7 +3366,7 @@ type TenantImageVariant struct {
 
 func (x *TenantImageVariant) Reset() {
 	*x = TenantImageVariant{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[17]
+	mi := &file_publira_types_v1_types_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3012,7 +3378,7 @@ func (x *TenantImageVariant) String() string {
 func (*TenantImageVariant) ProtoMessage() {}
 
 func (x *TenantImageVariant) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[17]
+	mi := &file_publira_types_v1_types_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3025,7 +3391,7 @@ func (x *TenantImageVariant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantImageVariant.ProtoReflect.Descriptor instead.
 func (*TenantImageVariant) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{17}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TenantImageVariant) GetLabel() string {
@@ -3128,7 +3494,7 @@ type TenantTheme struct {
 
 func (x *TenantTheme) Reset() {
 	*x = TenantTheme{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[18]
+	mi := &file_publira_types_v1_types_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3140,7 +3506,7 @@ func (x *TenantTheme) String() string {
 func (*TenantTheme) ProtoMessage() {}
 
 func (x *TenantTheme) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[18]
+	mi := &file_publira_types_v1_types_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3153,7 +3519,7 @@ func (x *TenantTheme) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantTheme.ProtoReflect.Descriptor instead.
 func (*TenantTheme) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{18}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *TenantTheme) GetPrimaryColor() string {
@@ -3441,7 +3807,7 @@ type TenantThemePalette struct {
 
 func (x *TenantThemePalette) Reset() {
 	*x = TenantThemePalette{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[19]
+	mi := &file_publira_types_v1_types_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3453,7 +3819,7 @@ func (x *TenantThemePalette) String() string {
 func (*TenantThemePalette) ProtoMessage() {}
 
 func (x *TenantThemePalette) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[19]
+	mi := &file_publira_types_v1_types_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3466,7 +3832,7 @@ func (x *TenantThemePalette) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantThemePalette.ProtoReflect.Descriptor instead.
 func (*TenantThemePalette) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{19}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TenantThemePalette) GetPrimaryColor() string {
@@ -3677,7 +4043,7 @@ type TenantBrandMark struct {
 
 func (x *TenantBrandMark) Reset() {
 	*x = TenantBrandMark{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[20]
+	mi := &file_publira_types_v1_types_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3689,7 +4055,7 @@ func (x *TenantBrandMark) String() string {
 func (*TenantBrandMark) ProtoMessage() {}
 
 func (x *TenantBrandMark) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[20]
+	mi := &file_publira_types_v1_types_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3702,7 +4068,7 @@ func (x *TenantBrandMark) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantBrandMark.ProtoReflect.Descriptor instead.
 func (*TenantBrandMark) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{20}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *TenantBrandMark) GetKind() TenantBrandMarkKind {
@@ -3761,7 +4127,7 @@ type Page struct {
 
 func (x *Page) Reset() {
 	*x = Page{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[21]
+	mi := &file_publira_types_v1_types_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3773,7 +4139,7 @@ func (x *Page) String() string {
 func (*Page) ProtoMessage() {}
 
 func (x *Page) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[21]
+	mi := &file_publira_types_v1_types_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3786,7 +4152,7 @@ func (x *Page) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Page.ProtoReflect.Descriptor instead.
 func (*Page) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{21}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Page) GetId() string {
@@ -3862,7 +4228,7 @@ type PageTranslation struct {
 
 func (x *PageTranslation) Reset() {
 	*x = PageTranslation{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[22]
+	mi := &file_publira_types_v1_types_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3874,7 +4240,7 @@ func (x *PageTranslation) String() string {
 func (*PageTranslation) ProtoMessage() {}
 
 func (x *PageTranslation) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[22]
+	mi := &file_publira_types_v1_types_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3887,7 +4253,7 @@ func (x *PageTranslation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PageTranslation.ProtoReflect.Descriptor instead.
 func (*PageTranslation) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{22}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *PageTranslation) GetId() string {
@@ -3961,7 +4327,7 @@ type PageVersion struct {
 
 func (x *PageVersion) Reset() {
 	*x = PageVersion{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[23]
+	mi := &file_publira_types_v1_types_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3973,7 +4339,7 @@ func (x *PageVersion) String() string {
 func (*PageVersion) ProtoMessage() {}
 
 func (x *PageVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[23]
+	mi := &file_publira_types_v1_types_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3986,7 +4352,7 @@ func (x *PageVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PageVersion.ProtoReflect.Descriptor instead.
 func (*PageVersion) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{23}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PageVersion) GetId() string {
@@ -4090,7 +4456,7 @@ type Volume struct {
 
 func (x *Volume) Reset() {
 	*x = Volume{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[24]
+	mi := &file_publira_types_v1_types_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4102,7 +4468,7 @@ func (x *Volume) String() string {
 func (*Volume) ProtoMessage() {}
 
 func (x *Volume) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[24]
+	mi := &file_publira_types_v1_types_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4115,7 +4481,7 @@ func (x *Volume) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Volume.ProtoReflect.Descriptor instead.
 func (*Volume) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{24}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *Volume) GetId() string {
@@ -4195,7 +4561,7 @@ type BookstoreLink struct {
 
 func (x *BookstoreLink) Reset() {
 	*x = BookstoreLink{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[25]
+	mi := &file_publira_types_v1_types_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4207,7 +4573,7 @@ func (x *BookstoreLink) String() string {
 func (*BookstoreLink) ProtoMessage() {}
 
 func (x *BookstoreLink) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[25]
+	mi := &file_publira_types_v1_types_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4220,7 +4586,7 @@ func (x *BookstoreLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookstoreLink.ProtoReflect.Descriptor instead.
 func (*BookstoreLink) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{25}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *BookstoreLink) GetLabel() string {
@@ -4256,7 +4622,7 @@ type SeriesBundle struct {
 
 func (x *SeriesBundle) Reset() {
 	*x = SeriesBundle{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[26]
+	mi := &file_publira_types_v1_types_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4268,7 +4634,7 @@ func (x *SeriesBundle) String() string {
 func (*SeriesBundle) ProtoMessage() {}
 
 func (x *SeriesBundle) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[26]
+	mi := &file_publira_types_v1_types_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4281,7 +4647,7 @@ func (x *SeriesBundle) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SeriesBundle.ProtoReflect.Descriptor instead.
 func (*SeriesBundle) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{26}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SeriesBundle) GetId() string {
@@ -4322,7 +4688,7 @@ type PurchasedCoinPack struct {
 
 func (x *PurchasedCoinPack) Reset() {
 	*x = PurchasedCoinPack{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[27]
+	mi := &file_publira_types_v1_types_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4334,7 +4700,7 @@ func (x *PurchasedCoinPack) String() string {
 func (*PurchasedCoinPack) ProtoMessage() {}
 
 func (x *PurchasedCoinPack) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[27]
+	mi := &file_publira_types_v1_types_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4347,7 +4713,7 @@ func (x *PurchasedCoinPack) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurchasedCoinPack.ProtoReflect.Descriptor instead.
 func (*PurchasedCoinPack) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{27}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *PurchasedCoinPack) GetId() string {
@@ -4392,7 +4758,7 @@ type ReaderIconPreset struct {
 
 func (x *ReaderIconPreset) Reset() {
 	*x = ReaderIconPreset{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[28]
+	mi := &file_publira_types_v1_types_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4404,7 +4770,7 @@ func (x *ReaderIconPreset) String() string {
 func (*ReaderIconPreset) ProtoMessage() {}
 
 func (x *ReaderIconPreset) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[28]
+	mi := &file_publira_types_v1_types_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4417,7 +4783,7 @@ func (x *ReaderIconPreset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReaderIconPreset.ProtoReflect.Descriptor instead.
 func (*ReaderIconPreset) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{28}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ReaderIconPreset) GetId() string {
@@ -4464,7 +4830,7 @@ type RetentionPeriods struct {
 
 func (x *RetentionPeriods) Reset() {
 	*x = RetentionPeriods{}
-	mi := &file_publira_types_v1_types_proto_msgTypes[29]
+	mi := &file_publira_types_v1_types_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4476,7 +4842,7 @@ func (x *RetentionPeriods) String() string {
 func (*RetentionPeriods) ProtoMessage() {}
 
 func (x *RetentionPeriods) ProtoReflect() protoreflect.Message {
-	mi := &file_publira_types_v1_types_proto_msgTypes[29]
+	mi := &file_publira_types_v1_types_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4489,7 +4855,7 @@ func (x *RetentionPeriods) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetentionPeriods.ProtoReflect.Descriptor instead.
 func (*RetentionPeriods) Descriptor() ([]byte, []int) {
-	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{29}
+	return file_publira_types_v1_types_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RetentionPeriods) GetWithdrawnCommentDays() int32 {
@@ -4630,7 +4996,7 @@ const file_publira_types_v1_types_proto_rawDesc = "" +
 	"\x02id\x18\x16 \x01(\tR\x02id\x12.\n" +
 	"\x13rental_period_hours\x18\x17 \x01(\x05R\x11rentalPeriodHours\x12\x16\n" +
 	"\x06locale\x18\x18 \x01(\tR\x06locale\x126\n" +
-	"\x17bundle_discount_percent\x18\x19 \x01(\x05R\x15bundleDiscountPercentJ\x04\b\a\x10\bJ\x04\b\b\x10\tR\x13eye_catch_image_urlR\x1feye_catch_image_file_size_bytes\"\x85\n" +
+	"\x17bundle_discount_percent\x18\x19 \x01(\x05R\x15bundleDiscountPercentJ\x04\b\a\x10\bJ\x04\b\b\x10\tR\x13eye_catch_image_urlR\x1feye_catch_image_file_size_bytes\"\xc5\n" +
 	"\n" +
 	"\aEpisode\x12\x1b\n" +
 	"\tpublic_id\x18\x01 \x01(\tR\bpublicId\x12\x14\n" +
@@ -4665,7 +5031,23 @@ const file_publira_types_v1_types_proto_rawDesc = "" +
 	"\tcoin_name\x18\x1a \x01(\tR\bcoinName\x12,\n" +
 	"\x12preview_page_count\x18\x1b \x01(\x05R\x10previewPageCount\x127\n" +
 	"\x06review\x18\x1c \x01(\v2\x1f.publira.types.v1.EpisodeReviewR\x06review\x12(\n" +
-	"\x10store_product_id\x18\x1d \x01(\tR\x0estoreProductId\"\xa7\x01\n" +
+	"\x10store_product_id\x18\x1d \x01(\tR\x0estoreProductId\x12>\n" +
+	"\tbody_kind\x18\x1e \x01(\x0e2!.publira.types.v1.EpisodeBodyKindR\bbodyKind\"I\n" +
+	"\vEpisodeText\x12:\n" +
+	"\x06blocks\x18\x01 \x03(\v2\".publira.types.v1.EpisodeTextBlockR\x06blocks\"\xa5\x01\n" +
+	"\x10EpisodeTextBlock\x12F\n" +
+	"\tparagraph\x18\x01 \x01(\v2&.publira.types.v1.EpisodeTextParagraphH\x00R\tparagraph\x12@\n" +
+	"\aheading\x18\x02 \x01(\v2$.publira.types.v1.EpisodeTextHeadingH\x00R\aheadingB\a\n" +
+	"\x05block\"L\n" +
+	"\x14EpisodeTextParagraph\x124\n" +
+	"\x04runs\x18\x01 \x03(\v2 .publira.types.v1.EpisodeTextRunR\x04runs\"`\n" +
+	"\x12EpisodeTextHeading\x12\x14\n" +
+	"\x05level\x18\x01 \x01(\x05R\x05level\x124\n" +
+	"\x04runs\x18\x02 \x03(\v2 .publira.types.v1.EpisodeTextRunR\x04runs\"T\n" +
+	"\x0eEpisodeTextRun\x12\x12\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
+	"\x04ruby\x18\x02 \x01(\tR\x04ruby\x12\x1a\n" +
+	"\bemphasis\x18\x03 \x01(\bR\bemphasis\"\xa7\x01\n" +
 	"\rEpisodeReview\x12:\n" +
 	"\x05state\x18\x01 \x01(\x0e2$.publira.types.v1.EpisodeReviewStateR\x05state\x12!\n" +
 	"\fsubmitted_at\x18\x02 \x01(\tR\vsubmittedAt\x12\x1d\n" +
@@ -4853,7 +5235,11 @@ const file_publira_types_v1_types_proto_rawDesc = "" +
 	"\x1dSERIES_AGE_RATING_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15SERIES_AGE_RATING_ALL\x10\x01\x12\x19\n" +
 	"\x15SERIES_AGE_RATING_R15\x10\x02\x12\x19\n" +
-	"\x15SERIES_AGE_RATING_R18\x10\x03*\xa4\x01\n" +
+	"\x15SERIES_AGE_RATING_R18\x10\x03*n\n" +
+	"\x0fEpisodeBodyKind\x12!\n" +
+	"\x1dEPISODE_BODY_KIND_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18EPISODE_BODY_KIND_IMAGES\x10\x01\x12\x1a\n" +
+	"\x16EPISODE_BODY_KIND_TEXT\x10\x02*\xa4\x01\n" +
 	"\x12EpisodeReviewState\x12$\n" +
 	" EPISODE_REVIEW_STATE_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eEPISODE_REVIEW_STATE_IN_REVIEW\x10\x01\x12!\n" +
@@ -4948,93 +5334,105 @@ func file_publira_types_v1_types_proto_rawDescGZIP() []byte {
 	return file_publira_types_v1_types_proto_rawDescData
 }
 
-var file_publira_types_v1_types_proto_enumTypes = make([]protoimpl.EnumInfo, 18)
-var file_publira_types_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_publira_types_v1_types_proto_enumTypes = make([]protoimpl.EnumInfo, 19)
+var file_publira_types_v1_types_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_publira_types_v1_types_proto_goTypes = []any{
 	(CreatorCreditSource)(0),      // 0: publira.types.v1.CreatorCreditSource
 	(SeriesStatus)(0),             // 1: publira.types.v1.SeriesStatus
 	(SeriesAgeRating)(0),          // 2: publira.types.v1.SeriesAgeRating
-	(EpisodeReviewState)(0),       // 3: publira.types.v1.EpisodeReviewState
-	(ReadingDirection)(0),         // 4: publira.types.v1.ReadingDirection
-	(TenantBrandMarkKind)(0),      // 5: publira.types.v1.TenantBrandMarkKind
-	(CommentMode)(0),              // 6: publira.types.v1.CommentMode
-	(ClientSurface)(0),            // 7: publira.types.v1.ClientSurface
-	(AppPurchaseRoute)(0),         // 8: publira.types.v1.AppPurchaseRoute
-	(SurfaceAvailability)(0),      // 9: publira.types.v1.SurfaceAvailability
-	(PurchaseKind)(0),             // 10: publira.types.v1.PurchaseKind
-	(ReaderIconPolicy)(0),         // 11: publira.types.v1.ReaderIconPolicy
-	(GoogleTagServingMode)(0),     // 12: publira.types.v1.GoogleTagServingMode
-	(GoogleTagConsentMode)(0),     // 13: publira.types.v1.GoogleTagConsentMode
-	(AgeVerification)(0),          // 14: publira.types.v1.AgeVerification
-	(SubscriptionPlanScope)(0),    // 15: publira.types.v1.SubscriptionPlanScope
-	(SubscriptionInterval)(0),     // 16: publira.types.v1.SubscriptionInterval
-	(SubscriptionStatus)(0),       // 17: publira.types.v1.SubscriptionStatus
-	(*TenantContext)(nil),         // 18: publira.types.v1.TenantContext
-	(*User)(nil),                  // 19: publira.types.v1.User
-	(*UserIconVariant)(nil),       // 20: publira.types.v1.UserIconVariant
-	(*AccessToken)(nil),           // 21: publira.types.v1.AccessToken
-	(*LoginDevice)(nil),           // 22: publira.types.v1.LoginDevice
-	(*CreatorRole)(nil),           // 23: publira.types.v1.CreatorRole
-	(*Creator)(nil),               // 24: publira.types.v1.Creator
-	(*Label)(nil),                 // 25: publira.types.v1.Label
-	(*SeriesEyeCatchVariant)(nil), // 26: publira.types.v1.SeriesEyeCatchVariant
-	(*ImageCropRect)(nil),         // 27: publira.types.v1.ImageCropRect
-	(*Genre)(nil),                 // 28: publira.types.v1.Genre
-	(*GenreTranslation)(nil),      // 29: publira.types.v1.GenreTranslation
-	(*Tag)(nil),                   // 30: publira.types.v1.Tag
-	(*Series)(nil),                // 31: publira.types.v1.Series
-	(*Episode)(nil),               // 32: publira.types.v1.Episode
-	(*EpisodeReview)(nil),         // 33: publira.types.v1.EpisodeReview
-	(*EpisodeImage)(nil),          // 34: publira.types.v1.EpisodeImage
-	(*TenantImageVariant)(nil),    // 35: publira.types.v1.TenantImageVariant
-	(*TenantTheme)(nil),           // 36: publira.types.v1.TenantTheme
-	(*TenantThemePalette)(nil),    // 37: publira.types.v1.TenantThemePalette
-	(*TenantBrandMark)(nil),       // 38: publira.types.v1.TenantBrandMark
-	(*Page)(nil),                  // 39: publira.types.v1.Page
-	(*PageTranslation)(nil),       // 40: publira.types.v1.PageTranslation
-	(*PageVersion)(nil),           // 41: publira.types.v1.PageVersion
-	(*Volume)(nil),                // 42: publira.types.v1.Volume
-	(*BookstoreLink)(nil),         // 43: publira.types.v1.BookstoreLink
-	(*SeriesBundle)(nil),          // 44: publira.types.v1.SeriesBundle
-	(*PurchasedCoinPack)(nil),     // 45: publira.types.v1.PurchasedCoinPack
-	(*ReaderIconPreset)(nil),      // 46: publira.types.v1.ReaderIconPreset
-	(*RetentionPeriods)(nil),      // 47: publira.types.v1.RetentionPeriods
+	(EpisodeBodyKind)(0),          // 3: publira.types.v1.EpisodeBodyKind
+	(EpisodeReviewState)(0),       // 4: publira.types.v1.EpisodeReviewState
+	(ReadingDirection)(0),         // 5: publira.types.v1.ReadingDirection
+	(TenantBrandMarkKind)(0),      // 6: publira.types.v1.TenantBrandMarkKind
+	(CommentMode)(0),              // 7: publira.types.v1.CommentMode
+	(ClientSurface)(0),            // 8: publira.types.v1.ClientSurface
+	(AppPurchaseRoute)(0),         // 9: publira.types.v1.AppPurchaseRoute
+	(SurfaceAvailability)(0),      // 10: publira.types.v1.SurfaceAvailability
+	(PurchaseKind)(0),             // 11: publira.types.v1.PurchaseKind
+	(ReaderIconPolicy)(0),         // 12: publira.types.v1.ReaderIconPolicy
+	(GoogleTagServingMode)(0),     // 13: publira.types.v1.GoogleTagServingMode
+	(GoogleTagConsentMode)(0),     // 14: publira.types.v1.GoogleTagConsentMode
+	(AgeVerification)(0),          // 15: publira.types.v1.AgeVerification
+	(SubscriptionPlanScope)(0),    // 16: publira.types.v1.SubscriptionPlanScope
+	(SubscriptionInterval)(0),     // 17: publira.types.v1.SubscriptionInterval
+	(SubscriptionStatus)(0),       // 18: publira.types.v1.SubscriptionStatus
+	(*TenantContext)(nil),         // 19: publira.types.v1.TenantContext
+	(*User)(nil),                  // 20: publira.types.v1.User
+	(*UserIconVariant)(nil),       // 21: publira.types.v1.UserIconVariant
+	(*AccessToken)(nil),           // 22: publira.types.v1.AccessToken
+	(*LoginDevice)(nil),           // 23: publira.types.v1.LoginDevice
+	(*CreatorRole)(nil),           // 24: publira.types.v1.CreatorRole
+	(*Creator)(nil),               // 25: publira.types.v1.Creator
+	(*Label)(nil),                 // 26: publira.types.v1.Label
+	(*SeriesEyeCatchVariant)(nil), // 27: publira.types.v1.SeriesEyeCatchVariant
+	(*ImageCropRect)(nil),         // 28: publira.types.v1.ImageCropRect
+	(*Genre)(nil),                 // 29: publira.types.v1.Genre
+	(*GenreTranslation)(nil),      // 30: publira.types.v1.GenreTranslation
+	(*Tag)(nil),                   // 31: publira.types.v1.Tag
+	(*Series)(nil),                // 32: publira.types.v1.Series
+	(*Episode)(nil),               // 33: publira.types.v1.Episode
+	(*EpisodeText)(nil),           // 34: publira.types.v1.EpisodeText
+	(*EpisodeTextBlock)(nil),      // 35: publira.types.v1.EpisodeTextBlock
+	(*EpisodeTextParagraph)(nil),  // 36: publira.types.v1.EpisodeTextParagraph
+	(*EpisodeTextHeading)(nil),    // 37: publira.types.v1.EpisodeTextHeading
+	(*EpisodeTextRun)(nil),        // 38: publira.types.v1.EpisodeTextRun
+	(*EpisodeReview)(nil),         // 39: publira.types.v1.EpisodeReview
+	(*EpisodeImage)(nil),          // 40: publira.types.v1.EpisodeImage
+	(*TenantImageVariant)(nil),    // 41: publira.types.v1.TenantImageVariant
+	(*TenantTheme)(nil),           // 42: publira.types.v1.TenantTheme
+	(*TenantThemePalette)(nil),    // 43: publira.types.v1.TenantThemePalette
+	(*TenantBrandMark)(nil),       // 44: publira.types.v1.TenantBrandMark
+	(*Page)(nil),                  // 45: publira.types.v1.Page
+	(*PageTranslation)(nil),       // 46: publira.types.v1.PageTranslation
+	(*PageVersion)(nil),           // 47: publira.types.v1.PageVersion
+	(*Volume)(nil),                // 48: publira.types.v1.Volume
+	(*BookstoreLink)(nil),         // 49: publira.types.v1.BookstoreLink
+	(*SeriesBundle)(nil),          // 50: publira.types.v1.SeriesBundle
+	(*PurchasedCoinPack)(nil),     // 51: publira.types.v1.PurchasedCoinPack
+	(*ReaderIconPreset)(nil),      // 52: publira.types.v1.ReaderIconPreset
+	(*RetentionPeriods)(nil),      // 53: publira.types.v1.RetentionPeriods
 }
 var file_publira_types_v1_types_proto_depIdxs = []int32{
-	20, // 0: publira.types.v1.User.icon_image_variants:type_name -> publira.types.v1.UserIconVariant
-	23, // 1: publira.types.v1.Creator.role:type_name -> publira.types.v1.CreatorRole
+	21, // 0: publira.types.v1.User.icon_image_variants:type_name -> publira.types.v1.UserIconVariant
+	24, // 1: publira.types.v1.Creator.role:type_name -> publira.types.v1.CreatorRole
 	0,  // 2: publira.types.v1.Creator.source:type_name -> publira.types.v1.CreatorCreditSource
-	26, // 3: publira.types.v1.Label.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
-	26, // 4: publira.types.v1.Genre.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
-	29, // 5: publira.types.v1.Genre.translations:type_name -> publira.types.v1.GenreTranslation
-	25, // 6: publira.types.v1.Series.label:type_name -> publira.types.v1.Label
-	24, // 7: publira.types.v1.Series.creators:type_name -> publira.types.v1.Creator
-	26, // 8: publira.types.v1.Series.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	27, // 3: publira.types.v1.Label.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	27, // 4: publira.types.v1.Genre.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	30, // 5: publira.types.v1.Genre.translations:type_name -> publira.types.v1.GenreTranslation
+	26, // 6: publira.types.v1.Series.label:type_name -> publira.types.v1.Label
+	25, // 7: publira.types.v1.Series.creators:type_name -> publira.types.v1.Creator
+	27, // 8: publira.types.v1.Series.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
 	1,  // 9: publira.types.v1.Series.status:type_name -> publira.types.v1.SeriesStatus
 	2,  // 10: publira.types.v1.Series.age_rating:type_name -> publira.types.v1.SeriesAgeRating
-	28, // 11: publira.types.v1.Series.genres:type_name -> publira.types.v1.Genre
-	30, // 12: publira.types.v1.Series.tags:type_name -> publira.types.v1.Tag
-	9,  // 13: publira.types.v1.Series.availability:type_name -> publira.types.v1.SurfaceAvailability
-	24, // 14: publira.types.v1.Episode.creators:type_name -> publira.types.v1.Creator
-	4,  // 15: publira.types.v1.Episode.reading_direction:type_name -> publira.types.v1.ReadingDirection
-	9,  // 16: publira.types.v1.Episode.availability:type_name -> publira.types.v1.SurfaceAvailability
-	9,  // 17: publira.types.v1.Episode.purchase_availability:type_name -> publira.types.v1.SurfaceAvailability
-	26, // 18: publira.types.v1.Episode.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
-	33, // 19: publira.types.v1.Episode.review:type_name -> publira.types.v1.EpisodeReview
-	3,  // 20: publira.types.v1.EpisodeReview.state:type_name -> publira.types.v1.EpisodeReviewState
-	35, // 21: publira.types.v1.TenantTheme.icon_image_variants:type_name -> publira.types.v1.TenantImageVariant
-	35, // 22: publira.types.v1.TenantTheme.logo_image_variants:type_name -> publira.types.v1.TenantImageVariant
-	35, // 23: publira.types.v1.TenantTheme.sign_in_image_variants:type_name -> publira.types.v1.TenantImageVariant
-	5,  // 24: publira.types.v1.TenantBrandMark.kind:type_name -> publira.types.v1.TenantBrandMarkKind
-	35, // 25: publira.types.v1.TenantBrandMark.image_variants:type_name -> publira.types.v1.TenantImageVariant
-	26, // 26: publira.types.v1.Volume.cover_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
-	43, // 27: publira.types.v1.Volume.bookstore_links:type_name -> publira.types.v1.BookstoreLink
-	20, // 28: publira.types.v1.ReaderIconPreset.variants:type_name -> publira.types.v1.UserIconVariant
-	29, // [29:29] is the sub-list for method output_type
-	29, // [29:29] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	29, // 11: publira.types.v1.Series.genres:type_name -> publira.types.v1.Genre
+	31, // 12: publira.types.v1.Series.tags:type_name -> publira.types.v1.Tag
+	10, // 13: publira.types.v1.Series.availability:type_name -> publira.types.v1.SurfaceAvailability
+	25, // 14: publira.types.v1.Episode.creators:type_name -> publira.types.v1.Creator
+	5,  // 15: publira.types.v1.Episode.reading_direction:type_name -> publira.types.v1.ReadingDirection
+	10, // 16: publira.types.v1.Episode.availability:type_name -> publira.types.v1.SurfaceAvailability
+	10, // 17: publira.types.v1.Episode.purchase_availability:type_name -> publira.types.v1.SurfaceAvailability
+	27, // 18: publira.types.v1.Episode.eye_catch_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	39, // 19: publira.types.v1.Episode.review:type_name -> publira.types.v1.EpisodeReview
+	3,  // 20: publira.types.v1.Episode.body_kind:type_name -> publira.types.v1.EpisodeBodyKind
+	35, // 21: publira.types.v1.EpisodeText.blocks:type_name -> publira.types.v1.EpisodeTextBlock
+	36, // 22: publira.types.v1.EpisodeTextBlock.paragraph:type_name -> publira.types.v1.EpisodeTextParagraph
+	37, // 23: publira.types.v1.EpisodeTextBlock.heading:type_name -> publira.types.v1.EpisodeTextHeading
+	38, // 24: publira.types.v1.EpisodeTextParagraph.runs:type_name -> publira.types.v1.EpisodeTextRun
+	38, // 25: publira.types.v1.EpisodeTextHeading.runs:type_name -> publira.types.v1.EpisodeTextRun
+	4,  // 26: publira.types.v1.EpisodeReview.state:type_name -> publira.types.v1.EpisodeReviewState
+	41, // 27: publira.types.v1.TenantTheme.icon_image_variants:type_name -> publira.types.v1.TenantImageVariant
+	41, // 28: publira.types.v1.TenantTheme.logo_image_variants:type_name -> publira.types.v1.TenantImageVariant
+	41, // 29: publira.types.v1.TenantTheme.sign_in_image_variants:type_name -> publira.types.v1.TenantImageVariant
+	6,  // 30: publira.types.v1.TenantBrandMark.kind:type_name -> publira.types.v1.TenantBrandMarkKind
+	41, // 31: publira.types.v1.TenantBrandMark.image_variants:type_name -> publira.types.v1.TenantImageVariant
+	27, // 32: publira.types.v1.Volume.cover_image_variants:type_name -> publira.types.v1.SeriesEyeCatchVariant
+	49, // 33: publira.types.v1.Volume.bookstore_links:type_name -> publira.types.v1.BookstoreLink
+	21, // 34: publira.types.v1.ReaderIconPreset.variants:type_name -> publira.types.v1.UserIconVariant
+	35, // [35:35] is the sub-list for method output_type
+	35, // [35:35] is the sub-list for method input_type
+	35, // [35:35] is the sub-list for extension type_name
+	35, // [35:35] is the sub-list for extension extendee
+	0,  // [0:35] is the sub-list for field type_name
 }
 
 func init() { file_publira_types_v1_types_proto_init() }
@@ -5042,13 +5440,17 @@ func file_publira_types_v1_types_proto_init() {
 	if File_publira_types_v1_types_proto != nil {
 		return
 	}
+	file_publira_types_v1_types_proto_msgTypes[16].OneofWrappers = []any{
+		(*EpisodeTextBlock_Paragraph)(nil),
+		(*EpisodeTextBlock_Heading)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_publira_types_v1_types_proto_rawDesc), len(file_publira_types_v1_types_proto_rawDesc)),
-			NumEnums:      18,
-			NumMessages:   30,
+			NumEnums:      19,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

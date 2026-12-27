@@ -85,6 +85,7 @@ How a subsystem decides or records something is explained in the doc comment of 
 - `ListMyEpisodeReads`, `SaveReadingPosition`, `GetMyReadingPosition`, and `GetMySeriesProgress` in `api/publicapi`, and the queries in `db/query/episode_read.sql` and `db/query/episode_reading_position.sql`: a member's own reading history and reading positions
 - `ListEpisodeReadThrough` in `api/adminapi` and `db/query/episode_read_through.sql`: the read-through rate the console reports
 - `internal/contentstats`: the daily aggregates, the comment count among them
+- `internal/episodetext`: the text body an episode has in place of pages, what one may hold, how it is stored, and how much of it a reader who may not open it is shown
 - `internal/auth`: the token audiences, and the media tokens an image URL carries for a reader, a free body, and a console preview
 - `internal/mfaflow`, `internal/mfa`, and `internal/tenantwebauthn`: the second factor of the tenant consoles, the site, and the Platform Console, the challenge that stands in for a session until it is answered, and the console's passkeys
 - `internal/credentialflow`: the email change, the password reset, and the signed-in password change of the site, the tenant console, and the Platform Console, with what each confirmation link answers

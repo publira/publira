@@ -65,6 +65,21 @@ final $typed_data.Uint8List seriesAgeRatingDescriptor = $convert.base64Decode(
     'VTRVJJRVNfQUdFX1JBVElOR19BTEwQARIZChVTRVJJRVNfQUdFX1JBVElOR19SMTUQAhIZChVT'
     'RVJJRVNfQUdFX1JBVElOR19SMTgQAw==');
 
+@$core.Deprecated('Use episodeBodyKindDescriptor instead')
+const EpisodeBodyKind$json = {
+  '1': 'EpisodeBodyKind',
+  '2': [
+    {'1': 'EPISODE_BODY_KIND_UNSPECIFIED', '2': 0},
+    {'1': 'EPISODE_BODY_KIND_IMAGES', '2': 1},
+    {'1': 'EPISODE_BODY_KIND_TEXT', '2': 2},
+  ],
+};
+
+/// Descriptor for `EpisodeBodyKind`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List episodeBodyKindDescriptor = $convert.base64Decode(
+    'Cg9FcGlzb2RlQm9keUtpbmQSIQodRVBJU09ERV9CT0RZX0tJTkRfVU5TUEVDSUZJRUQQABIcCh'
+    'hFUElTT0RFX0JPRFlfS0lORF9JTUFHRVMQARIaChZFUElTT0RFX0JPRFlfS0lORF9URVhUEAI=');
+
 @$core.Deprecated('Use episodeReviewStateDescriptor instead')
 const EpisodeReviewState$json = {
   '1': 'EpisodeReviewState',
@@ -910,6 +925,14 @@ const Episode$json = {
       '10': 'review'
     },
     {'1': 'store_product_id', '3': 29, '4': 1, '5': 9, '10': 'storeProductId'},
+    {
+      '1': 'body_kind',
+      '3': 30,
+      '4': 1,
+      '5': 14,
+      '6': '.publira.types.v1.EpisodeBodyKind',
+      '10': 'bodyKind'
+    },
   ],
 };
 
@@ -938,7 +961,118 @@ final $typed_data.Uint8List episodeDescriptor = $convert.base64Decode(
     'ZRIbCgljb2luX25hbWUYGiABKAlSCGNvaW5OYW1lEiwKEnByZXZpZXdfcGFnZV9jb3VudBgbIA'
     'EoBVIQcHJldmlld1BhZ2VDb3VudBI3CgZyZXZpZXcYHCABKAsyHy5wdWJsaXJhLnR5cGVzLnYx'
     'LkVwaXNvZGVSZXZpZXdSBnJldmlldxIoChBzdG9yZV9wcm9kdWN0X2lkGB0gASgJUg5zdG9yZV'
-    'Byb2R1Y3RJZA==');
+    'Byb2R1Y3RJZBI+Cglib2R5X2tpbmQYHiABKA4yIS5wdWJsaXJhLnR5cGVzLnYxLkVwaXNvZGVC'
+    'b2R5S2luZFIIYm9keUtpbmQ=');
+
+@$core.Deprecated('Use episodeTextDescriptor instead')
+const EpisodeText$json = {
+  '1': 'EpisodeText',
+  '2': [
+    {
+      '1': 'blocks',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.publira.types.v1.EpisodeTextBlock',
+      '10': 'blocks'
+    },
+  ],
+};
+
+/// Descriptor for `EpisodeText`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List episodeTextDescriptor = $convert.base64Decode(
+    'CgtFcGlzb2RlVGV4dBI6CgZibG9ja3MYASADKAsyIi5wdWJsaXJhLnR5cGVzLnYxLkVwaXNvZG'
+    'VUZXh0QmxvY2tSBmJsb2Nrcw==');
+
+@$core.Deprecated('Use episodeTextBlockDescriptor instead')
+const EpisodeTextBlock$json = {
+  '1': 'EpisodeTextBlock',
+  '2': [
+    {
+      '1': 'paragraph',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.EpisodeTextParagraph',
+      '9': 0,
+      '10': 'paragraph'
+    },
+    {
+      '1': 'heading',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.publira.types.v1.EpisodeTextHeading',
+      '9': 0,
+      '10': 'heading'
+    },
+  ],
+  '8': [
+    {'1': 'block'},
+  ],
+};
+
+/// Descriptor for `EpisodeTextBlock`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List episodeTextBlockDescriptor = $convert.base64Decode(
+    'ChBFcGlzb2RlVGV4dEJsb2NrEkYKCXBhcmFncmFwaBgBIAEoCzImLnB1YmxpcmEudHlwZXMudj'
+    'EuRXBpc29kZVRleHRQYXJhZ3JhcGhIAFIJcGFyYWdyYXBoEkAKB2hlYWRpbmcYAiABKAsyJC5w'
+    'dWJsaXJhLnR5cGVzLnYxLkVwaXNvZGVUZXh0SGVhZGluZ0gAUgdoZWFkaW5nQgcKBWJsb2Nr');
+
+@$core.Deprecated('Use episodeTextParagraphDescriptor instead')
+const EpisodeTextParagraph$json = {
+  '1': 'EpisodeTextParagraph',
+  '2': [
+    {
+      '1': 'runs',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.publira.types.v1.EpisodeTextRun',
+      '10': 'runs'
+    },
+  ],
+};
+
+/// Descriptor for `EpisodeTextParagraph`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List episodeTextParagraphDescriptor = $convert.base64Decode(
+    'ChRFcGlzb2RlVGV4dFBhcmFncmFwaBI0CgRydW5zGAEgAygLMiAucHVibGlyYS50eXBlcy52MS'
+    '5FcGlzb2RlVGV4dFJ1blIEcnVucw==');
+
+@$core.Deprecated('Use episodeTextHeadingDescriptor instead')
+const EpisodeTextHeading$json = {
+  '1': 'EpisodeTextHeading',
+  '2': [
+    {'1': 'level', '3': 1, '4': 1, '5': 5, '10': 'level'},
+    {
+      '1': 'runs',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.publira.types.v1.EpisodeTextRun',
+      '10': 'runs'
+    },
+  ],
+};
+
+/// Descriptor for `EpisodeTextHeading`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List episodeTextHeadingDescriptor = $convert.base64Decode(
+    'ChJFcGlzb2RlVGV4dEhlYWRpbmcSFAoFbGV2ZWwYASABKAVSBWxldmVsEjQKBHJ1bnMYAiADKA'
+    'syIC5wdWJsaXJhLnR5cGVzLnYxLkVwaXNvZGVUZXh0UnVuUgRydW5z');
+
+@$core.Deprecated('Use episodeTextRunDescriptor instead')
+const EpisodeTextRun$json = {
+  '1': 'EpisodeTextRun',
+  '2': [
+    {'1': 'text', '3': 1, '4': 1, '5': 9, '10': 'text'},
+    {'1': 'ruby', '3': 2, '4': 1, '5': 9, '10': 'ruby'},
+    {'1': 'emphasis', '3': 3, '4': 1, '5': 8, '10': 'emphasis'},
+  ],
+};
+
+/// Descriptor for `EpisodeTextRun`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List episodeTextRunDescriptor = $convert.base64Decode(
+    'Cg5FcGlzb2RlVGV4dFJ1bhISCgR0ZXh0GAEgASgJUgR0ZXh0EhIKBHJ1YnkYAiABKAlSBHJ1Yn'
+    'kSGgoIZW1waGFzaXMYAyABKAhSCGVtcGhhc2lz');
 
 @$core.Deprecated('Use episodeReviewDescriptor instead')
 const EpisodeReview$json = {

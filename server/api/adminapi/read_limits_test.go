@@ -16,6 +16,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/episodeimages"
+	"github.com/publira/publira/server/internal/episodetext"
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
@@ -171,6 +172,39 @@ func TestReadLimitsAdmitTheLargestDocumentedUpload(t *testing.T) {
 					t.Errorf("the tenant the upload names was not looked up: %v", err)
 				}
 			})
+		}
+	}
+}
+
+// The longest text an episode may have fits UpdateEpisodeText's read limit in
+// either encoding when it is written the longest way there is, every character a
+// run of its own.
+func TestReadLimitsAdmitTheLongestEpisodeText(t *testing.T) {
+	const perBlock = episodetext.MaxCharacters / episodetext.MaxBlocks
+	text := &publiratypesv1.EpisodeText{}
+	for range episodetext.MaxBlocks {
+		paragraph := &publiratypesv1.EpisodeTextParagraph{}
+		for range perBlock {
+			paragraph.Runs = append(paragraph.Runs, &publiratypesv1.EpisodeTextRun{Text: "𠮷", Emphasis: true})
+		}
+		text.Blocks = append(text.Blocks, &publiratypesv1.EpisodeTextBlock{Block: &publiratypesv1.EpisodeTextBlock_Paragraph{Paragraph: paragraph}})
+	}
+	if _, err := episodetext.FromProto(text); err != nil {
+		t.Fatalf("the text the case is about is refused: %v", err)
+	}
+	req := &publiraadminv1.UpdateEpisodeTextRequest{
+		Tenant:    &publiratypesv1.TenantContext{TenantId: "00000000-0000-0000-0000-000000000001"},
+		EpisodeId: "00000000-0000-0000-0000-000000000002",
+		Text:      text,
+	}
+	encoded, err := protojson.Marshal(req)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	limit := readLimits[publiraadminv1connect.AdminSeriesServiceUpdateEpisodeTextProcedure]
+	for encoding, size := range map[string]int{"binary": proto.Size(req), "JSON": len(encoded)} {
+		if size > limit {
+			t.Errorf("the %s encoding is a %d-byte message, past the %d-byte read limit", encoding, size, limit)
 		}
 	}
 }

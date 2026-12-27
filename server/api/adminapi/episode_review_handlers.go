@@ -407,8 +407,8 @@ func (s *adminServer) ApproveEpisode(
 		// An episode whose time passed while it waited is published now, the
 		// way UpdateEpisodePublishSchedule publishes one given a time that has
 		// passed, rather than on the scheduled publication job's next pass. One
-		// with no pages yet stays scheduled, for the job to publish once its
-		// first page is there.
+		// with no body yet stays scheduled, for the job to publish once its
+		// first page or its text is there.
 		if listing.Status != "scheduled" || !listing.ScheduledAt.Valid || listing.ScheduledAt.Time.After(time.Now()) {
 			return nil, nil
 		}

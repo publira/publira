@@ -621,10 +621,10 @@ func (q *Queries) ListMyRecentSeriesDesc(ctx context.Context, arg ListMyRecentSe
 const SaveEpisodeReadingPosition = `-- name: SaveEpisodeReadingPosition :one
 WITH readable AS (
     SELECT e.id,
-        (
+        COALESCE(e.text_block_count, (
             SELECT COUNT(*)
             FROM episode_pages(e.id)
-        )::integer AS page_count
+        ))::integer AS page_count
     FROM episodes e
     WHERE e.tenant_id = $1
         AND e.id = $2
@@ -685,7 +685,7 @@ type SaveEpisodeReadingPositionRow struct {
 //
 // The page count comes from the episode's own pages rather than from the
 // client: it is what the reader is allowed to be inside, and the caller has no
-// standing to widen it.
+// standing to widen it. A text body's blocks count as its pages.
 //
 // readable answers "may this reader open this episode, and how long is it",
 // which is the whole not-found decision; saved is empty when the page is

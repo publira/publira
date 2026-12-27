@@ -343,6 +343,7 @@ type Episode struct {
 	PurchaseAvailability sql.NullString `json:"purchase_availability"`
 	EyeCatchImageID      uuid.NullUUID  `json:"eye_catch_image_id"`
 	TranslationDeletedAt sql.NullTime   `json:"translation_deleted_at"`
+	TextBlockCount       sql.NullInt32  `json:"text_block_count"`
 }
 
 type EpisodeCampaignPrice struct {
@@ -555,6 +556,14 @@ type EpisodeSurface struct {
 	SeriesID  uuid.UUID `json:"series_id"`
 	TenantID  uuid.UUID `json:"tenant_id"`
 	Surface   string    `json:"surface"`
+}
+
+type EpisodeText struct {
+	EpisodeID uuid.UUID       `json:"episode_id"`
+	TenantID  uuid.UUID       `json:"tenant_id"`
+	Blocks    json.RawMessage `json:"blocks"`
+	UpdatedAt time.Time       `json:"updated_at"`
+	CreatedAt time.Time       `json:"created_at"`
 }
 
 type EpisodeTranslation struct {
