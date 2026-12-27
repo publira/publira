@@ -362,6 +362,24 @@ describe("POST /api/v1/series-import", () => {
     const response = await post({ other: "x" });
 
     expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      message: "Select the ZIP file to import.",
+      ok: false,
+    });
+  });
+
+  it("refuses a body that is not a form in the import's own words", async () => {
+    const response = await post(
+      { archive: zipFile(validManifest) },
+      { "content-type": "application/octet-stream" }
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      message: "Could not import the ZIP. Please try again later.",
+      ok: false,
+    });
+    expect(mockStartSeriesImport).not.toHaveBeenCalled();
   });
 
   it("refuses while the tenant's currency cannot be read", async () => {

@@ -1137,6 +1137,7 @@
         "password_mismatch": "兩次輸入的密碼不一致。",
         "submit": "接受邀請",
         "title": "接受邀請",
+        "to_login": "前往登入",
         "description": "接受邀請以存取該租戶的管理主控台。",
         "provider_description": "您也可以不設定密碼，直接使用現有的帳戶接受邀請。",
         "provider_description_existing": "您也可以使用下列帳戶接受邀請，之後即可用該帳戶登入此主控台。",
@@ -1322,6 +1323,11 @@
         "period": "無法載入時區，此頁面的日期暫時按{$time_zone}計算。請稍後重新載入頁面。",
         "save": "無法載入時區，因此未儲存。請稍後再試。"
       }
+    },
+    "price": {
+      "currency_changed": "開啟此表單後，租戶的貨幣已變更。請重新載入頁面並重新輸入價格。",
+      "currency_unavailable": "無法讀取租戶的貨幣，目前無法輸入價格。",
+      "invalid": "價格必須不小於0，且小數位數不得超過該貨幣的位數。"
     },
     "contact_messages": {
       "title": "諮詢",
@@ -2702,7 +2708,6 @@
         "validation": {
           "creator_credits_invalid": "每筆作者署名都需要作者和角色。",
           "episode_missing": "缺少章節ID。",
-          "price_invalid": "價格必須不小於0，且小數位數不得超過該貨幣的位數。",
           "reading_period_invalid": "閱讀期限必須是非負整數。",
           "rental_price_invalid": "租借價格必須大於0，且小數位數不得超過該貨幣的位數。",
           "rental_price_not_cheaper": "租借價格必須低於價格。免費章節不能租借。",
@@ -2961,8 +2966,6 @@
             "campaign_price_missing": "未指定要刪除的活動價格。"
           }
         },
-        "currency_changed": "開啟此表單後，租戶的貨幣已變更。請重新載入頁面並重新輸入價格。",
-        "currency_unavailable": "無法讀取租戶的貨幣，目前無法輸入價格。",
         "translations": {
           "title_description": "讀者在{$language}網站與應用程式中看到的標題。",
           "not_added": "此章節尚無{$language}標題，因此{$language}網站與應用程式的讀者會看到其他語言版本。輸入標題即可新增。",
@@ -3272,6 +3275,7 @@
         "description_series": "將ZIP中的章節加入此系列。ZIP根目錄的publira-import.json清單必須以ID指定此系列。",
         "file_label": "ZIP檔案",
         "file_help": "每個ZIP最大256MB、最多200個章節，每章節最多1000頁，每頁最大20MB。",
+        "file_required": "請選擇要匯入的ZIP檔案。",
         "too_large": "超出一次可匯入的容量。請將每個ZIP控制在256MB以內，或分成多個ZIP匯入。",
         "checking": "正在檢查ZIP…",
         "problems_heading": "無法匯入此ZIP。未建立任何內容。",
@@ -9340,6 +9344,7 @@
       "email_change_current": "目前的電子郵件地址",
       "email_change_description": "變更營運人員帳戶的電子郵件地址。目前的電子郵件地址與新的電子郵件地址都需要確認這項變更。",
       "email_change_failed": "無法申請電子郵件地址變更。請稍後再試。",
+      "email_change_fields_required": "請填寫所有欄位。",
       "email_change_new": "新的電子郵件地址",
       "email_change_password": "目前的密碼",
       "email_change_password_help": "基於安全考量，請輸入您的密碼。",

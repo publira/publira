@@ -367,7 +367,7 @@ const mapPriceErrorToMessage = async (
   if (rpcErrorHasFieldViolation(cause, "currency")) {
     const t = await getMessagesFor(locale);
 
-    return t("admin.series.episodes.currency_changed");
+    return t("admin.price.currency_changed");
   }
 
   return mapErrorToMessage(cause, fallbackMessage, locale);

@@ -202,7 +202,7 @@ const EditVolumeData = async ({
         />
       ) : (
         <FormMessage variant="destructive">
-          {t("admin.series.episodes.currency_unavailable")}
+          {t("admin.price.currency_unavailable")}
         </FormMessage>
       )}
       {episodesResult.ok ? (

@@ -48,7 +48,7 @@ const TOO_LARGE = "Too large for this route.";
 const FORBIDDEN =
   "You do not have permission to perform this action. Go back or use an account that does.";
 
-const UPLOAD_FAILED = "Could not add the page images. Please try again later.";
+const UNREADABLE = "Unreadable for this route.";
 
 /** A form as a browser sends it, with the length it declares. */
 const formRequest = async (headers: Record<string, string> = {}) => {
@@ -77,7 +77,11 @@ const gate = (
 ) =>
   handlePageUpload(
     request,
-    { maxBytes: MAX_BYTES, tooLarge: () => TOO_LARGE },
+    {
+      maxBytes: MAX_BYTES,
+      tooLarge: () => TOO_LARGE,
+      unreadable: () => UNREADABLE,
+    },
     handle
   );
 
@@ -263,7 +267,7 @@ describe("handlePageUpload", () => {
 
     expect(response.status).toBe(411);
     expect(await response.json()).toEqual({
-      message: UPLOAD_FAILED,
+      message: UNREADABLE,
       ok: false,
     });
     expect(request.bodyUsed).toBe(false);
@@ -324,7 +328,7 @@ describe("handlePageUpload", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      message: UPLOAD_FAILED,
+      message: UNREADABLE,
       ok: false,
     });
     expect(handle).not.toHaveBeenCalled();

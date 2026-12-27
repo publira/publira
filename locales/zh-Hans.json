@@ -1137,6 +1137,7 @@
         "password_mismatch": "两次输入的密码不一致。",
         "submit": "接受邀请",
         "title": "接受邀请",
+        "to_login": "前往登录",
         "description": "接受邀请以访问该租户的管理控制台。",
         "provider_description": "您也可以不设置密码，直接使用已有的账户接受邀请。",
         "provider_description_existing": "您也可以使用以下账户接受邀请，之后即可用该账户登录此控制台。",
@@ -1322,6 +1323,11 @@
         "period": "无法加载时区，此页面的日期暂时按{$time_zone}计算。请稍后重新加载页面。",
         "save": "无法加载时区，因此未保存。请稍后再试。"
       }
+    },
+    "price": {
+      "currency_changed": "打开此表单后，租户的货币已更改。请重新加载页面并重新输入价格。",
+      "currency_unavailable": "无法读取租户的货币，目前无法输入价格。",
+      "invalid": "价格必须不小于0，且小数位数不得超过该货币的位数。"
     },
     "contact_messages": {
       "title": "咨询",
@@ -2702,7 +2708,6 @@
         "validation": {
           "creator_credits_invalid": "每条作者署名都需要作者和角色。",
           "episode_missing": "缺少章节ID。",
-          "price_invalid": "价格必须不小于0，且小数位数不得超过该货币的位数。",
           "reading_period_invalid": "阅读期限必须是非负整数。",
           "rental_price_invalid": "租借价格必须大于0，且小数位数不得超过该货币的位数。",
           "rental_price_not_cheaper": "租借价格必须低于价格。免费章节不能租借。",
@@ -2961,8 +2966,6 @@
             "campaign_price_missing": "未指定要删除的活动价格。"
           }
         },
-        "currency_changed": "打开此表单后，租户的货币已更改。请重新加载页面并重新输入价格。",
-        "currency_unavailable": "无法读取租户的货币，目前无法输入价格。",
         "translations": {
           "title_description": "读者在{$language}网站和应用中看到的标题。",
           "not_added": "此章节尚无{$language}标题，因此{$language}网站和应用的读者会看到其他语言版本。输入标题即可添加。",
@@ -3272,6 +3275,7 @@
         "description_series": "将ZIP中的章节添加到此系列。ZIP根目录的publira-import.json清单必须通过ID指定此系列。",
         "file_label": "ZIP文件",
         "file_help": "每个ZIP最大256MB、最多200个章节，每章节最多1000页，每页最大20MB。",
+        "file_required": "请选择要导入的ZIP文件。",
         "too_large": "超出了一次可导入的容量。请将每个ZIP控制在256MB以内，或分成多个ZIP导入。",
         "checking": "正在检查ZIP…",
         "problems_heading": "无法导入此ZIP。未创建任何内容。",
@@ -9340,6 +9344,7 @@
       "email_change_current": "当前邮箱地址",
       "email_change_description": "变更运营人员账户的邮箱地址。当前邮箱地址和新邮箱地址都需要确认此变更。",
       "email_change_failed": "无法申请邮箱地址变更。请稍后再试。",
+      "email_change_fields_required": "请填写所有字段。",
       "email_change_new": "新的邮箱地址",
       "email_change_password": "当前密码",
       "email_change_password_help": "出于安全考虑，请输入您的密码。",

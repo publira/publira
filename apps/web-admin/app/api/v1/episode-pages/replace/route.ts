@@ -108,6 +108,7 @@ export const POST = (request: NextRequest) =>
     {
       maxBytes: EPISODE_PAGE_REPLACE_MAX_BYTES,
       tooLarge: (t) => t("admin.series.episodes.image_replace.too_large"),
+      unreadable: (t) => t("admin.series.episodes.upload_failed"),
     },
     (form) => replacePage(request, form)
   );

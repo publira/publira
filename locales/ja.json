@@ -1137,6 +1137,7 @@
         "password_mismatch": "パスワード確認が一致しません。同じパスワードを入力してください。",
         "submit": "招待を承諾する",
         "title": "招待の承諾",
+        "to_login": "ログイン",
         "description": "招待を承諾すると、このテナントの管理画面にアクセスできます。",
         "provider_description": "パスワードを設定せずに、お持ちのアカウントで承諾することもできます。",
         "provider_description_existing": "次のアカウントで承諾することもできます。承諾後は、そのアカウントでこのコンソールにログインできます。",
@@ -1322,6 +1323,11 @@
         "period": "タイムゾーンの取得に失敗したため、この画面の日付は暫定的に{$time_zone}で計算しています。時間をおいてページを再読み込みしてください。",
         "save": "タイムゾーンの取得に失敗したため、保存しませんでした。時間をおいて再試行してください。"
       }
+    },
+    "price": {
+      "currency_changed": "このフォームを開いた後にテナントの通貨が変わりました。ページを再読み込みして、価格を入力し直してください。",
+      "currency_unavailable": "テナントの通貨を読み込めなかったため、いまは価格を入力できません。",
+      "invalid": "価格は0以上で、通貨の小数点以下の桁数を超えないように入力してください。"
     },
     "contact_messages": {
       "title": "お問い合わせ",
@@ -2702,7 +2708,6 @@
         "validation": {
           "creator_credits_invalid": "著者のクレジットには著者と役割の両方が必要です。",
           "episode_missing": "エピソードIDが見つかりません。",
-          "price_invalid": "価格は0以上で、通貨の小数点以下の桁数を超えないように入力してください。",
           "reading_period_invalid": "閲覧可能期間は0以上の整数で入力してください。",
           "rental_price_invalid": "レンタル価格は0より大きく、通貨の小数点以下の桁数を超えないように入力してください。",
           "rental_price_not_cheaper": "レンタル価格は価格より安くしてください。無料のエピソードはレンタルできません。",
@@ -2961,8 +2966,6 @@
             "campaign_price_missing": "削除するキャンペーン価格が指定されていません。"
           }
         },
-        "currency_changed": "このフォームを開いた後にテナントの通貨が変わりました。ページを再読み込みして、価格を入力し直してください。",
-        "currency_unavailable": "テナントの通貨を読み込めなかったため、いまは価格を入力できません。",
         "translations": {
           "title_description": "{$language}のサイトとアプリで読者に表示されるタイトルです。",
           "not_added": "このエピソードには{$language}のタイトルがまだないため、{$language}のサイトとアプリの読者には別の言語で表示されます。タイトルを入力して追加してください。",
@@ -3272,6 +3275,7 @@
         "description_series": "ZIPのエピソードをこのシリーズに追加します。ZIPのルートに置いたpublira-import.jsonのマニフェストで、このシリーズをIDで指定してください。",
         "file_label": "ZIPファイル",
         "file_help": "ZIPは1つ256MB・200話まで、1話1000ページまで、1ページ20MBまでです。",
+        "file_required": "取り込むZIPファイルを選択してください。",
         "too_large": "1回で取り込める容量を超えています。ZIPは1つ256MB以下にするか、複数のZIPに分けて取り込んでください。",
         "checking": "ZIPを確認しています…",
         "problems_heading": "このZIPは取り込めません。何も作成されていません。",
@@ -9340,6 +9344,7 @@
       "email_change_current": "現在のメールアドレス",
       "email_change_description": "オペレーターアカウントのメールアドレスを変更します。変更には現在のメールアドレスと新しいメールアドレスの両方で確認が必要です。",
       "email_change_failed": "メールアドレスの変更リクエストに失敗しました。しばらくしてからもう一度お試しください。",
+      "email_change_fields_required": "すべての項目を入力してください。",
       "email_change_new": "新しいメールアドレス",
       "email_change_password": "現在のパスワード",
       "email_change_password_help": "セキュリティ上の理由から、パスワードの入力が必要です。",

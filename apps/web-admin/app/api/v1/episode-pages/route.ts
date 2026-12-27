@@ -183,6 +183,7 @@ export const POST = (request: NextRequest) =>
     {
       maxBytes: EPISODE_PAGES_UPLOAD_BODY_MAX_BYTES,
       tooLarge: (t) => t("admin.series.episodes.validation.upload_too_large"),
+      unreadable: (t) => t("admin.series.episodes.upload_failed"),
     },
     (form) => addPages(request, form)
   );
