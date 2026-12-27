@@ -667,7 +667,7 @@ test.describe("admin catalog masters", () => {
     // Blanks satisfy the browser; the Action trims before it validates.
     await fillField(field, "   ");
     await page.getByRole("button", { name: "Create genre" }).click();
-    await expect(formMessage(page)).toContainText(/Genre name is required/u);
+    await expect(field).toHaveAccessibleDescription(/Genre name is required/u);
   });
 
   test("a creator with no name shows the error instead of submitting", async ({
@@ -686,7 +686,7 @@ test.describe("admin catalog masters", () => {
     // this is the path that shows the console's own message.
     await fillField(fields.name, "   ");
     await page.getByRole("button", { name: "Create author" }).click();
-    await expect(formMessage(page)).toContainText(/Name is required/u);
+    await expect(fields.name).toHaveAccessibleDescription(/Name is required/u);
     await expect(page).toHaveURL(/\/creators\/new/u);
   });
 
@@ -702,7 +702,9 @@ test.describe("admin catalog masters", () => {
 
     await fillField(fields.name, "   ");
     await page.getByRole("button", { name: "Create label" }).click();
-    await expect(formMessage(page)).toContainText(/Label name is required/u);
+    await expect(fields.name).toHaveAccessibleDescription(
+      /Label name is required/u
+    );
     await expect(page).toHaveURL(/\/labels\/new/u);
   });
 

@@ -555,7 +555,9 @@ test.describe("admin publish flow", () => {
     // Intentionally skip label selection.
     await page.getByRole("button", { name: "Create series" }).click();
 
-    await expect(formMessage(page)).toContainText(/A label is required/u);
+    await expect(fields.labelCombobox).toHaveAccessibleDescription(
+      /A label is required/u
+    );
     await expect(page).toHaveURL(/\/series\/new/u);
   });
 
