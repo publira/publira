@@ -10,6 +10,7 @@ import 'package:publira/auth/identity_provider.dart';
 import 'package:publira/auth/passkey.dart';
 import 'package:publira/auth/provider_sign_in.dart';
 import 'package:publira/auth/signed_out_notice.dart';
+import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/forms/email_input.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
@@ -135,26 +136,20 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: ReadableWidth(
-                  child: FutureBuilder<_Account?>(
+                  child: OneOffReadBuilder<_Account>(
                     future: _account,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState != ConnectionState.done) {
-                        return const Center(
-                          key: ValueKey('change-email-loading'),
-                          child: CircularProgressIndicator(),
-                        );
-                      }
-                      final account = snapshot.data;
-                      if (snapshot.hasError || account == null) {
-                        return _loadFailed(messages);
-                      }
-                      if (_requested) {
-                        return AutospacedText(
-                          messages.changeEmailRequested,
-                          key: const ValueKey('change-email-requested'),
-                        );
-                      }
-                      return _form(messages, account);
+                    builder: (context, read) => switch (read) {
+                      OneOffReadLoading() => const Center(
+                        key: ValueKey('change-email-loading'),
+                        child: CircularProgressIndicator(),
+                      ),
+                      OneOffReadNotFound() ||
+                      OneOffReadFailed() => _loadFailed(messages),
+                      OneOffReadLoaded() when _requested => AutospacedText(
+                        messages.changeEmailRequested,
+                        key: const ValueKey('change-email-requested'),
+                      ),
+                      OneOffReadLoaded(:final value) => _form(messages, value),
                     },
                   ),
                 ),

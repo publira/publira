@@ -248,7 +248,7 @@ mobile/
 │   ├── api/                      # Connect client and its generated messages (gen/), tenant lookup, page fetch and decryption
 │   ├── auth/                     # Session, secure storage, AuthController: sign-in with a password, Apple, Google, Microsoft, or a passkey, the two-step verification code, sign-up, password reset, and the account icon
 │   ├── announcements/            # AnnouncementBoard: the tenant's announcements and the pinned banner
-│   ├── catalog/                  # CatalogRepository, the shelves above the catalog list, eye-catch rendition choice and cover widget
+│   ├── catalog/                  # CatalogRepository, the shelves above the catalog list, eye-catch rendition choice and cover widget, and how every screen holds and draws a list read page by page (catalog_pager.dart) or a read made once (one_off_read.dart)
 │   ├── coins/                    # CoinRepository: the tenant's coins, the reader's balance and history, paying for an episode with them, and the packs the store sells
 │   ├── comments/                 # CommentRepository, tenant comment mode, own-comment merge
 │   ├── contact/                  # ContactRepository: a reader's message to the tenant's staff

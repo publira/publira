@@ -13,6 +13,7 @@ import 'package:publira/auth/notification_settings.dart';
 import 'package:publira/auth/passkey.dart';
 import 'package:publira/auth/reader_age.dart';
 import 'package:publira/auth/reader_icon_policy.dart';
+import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/coins/coin_failure.dart';
 import 'package:publira/coins/coin_repository.dart';
 import 'package:publira/coins/coin_shop.dart';
@@ -296,48 +297,49 @@ class _IconSectionState extends State<_IconSection> {
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return FutureBuilder<ReaderIconChoice>(
+    return OneOffReadBuilder<ReaderIconChoice>(
       future: _choice,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return _section(
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 24, 16, 16),
-              child: SizedBox(
-                height: _radius * 2,
-                child: Center(
-                  child: CircularProgressIndicator(
-                    key: ValueKey('account-icon-loading'),
+      builder: (context, read) {
+        switch (read) {
+          case OneOffReadLoading():
+            return _section(
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 24, 16, 16),
+                child: SizedBox(
+                  height: _radius * 2,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      key: ValueKey('account-icon-loading'),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        }
-        if (snapshot.hasError) {
-          return _section(
-            ListTile(
-              key: const ValueKey('account-icon-error'),
-              title: AutospacedText(messages.accountIconAlt),
-              subtitle: AutospacedText(messages.accountIconLoadFailed),
-              trailing: TextButton(
-                key: const ValueKey('account-icon-retry'),
-                onPressed: _reload,
-                child: AutospacedText(messages.commonRetry),
+            );
+          case OneOffReadNotFound() || OneOffReadFailed():
+            return _section(
+              ListTile(
+                key: const ValueKey('account-icon-error'),
+                title: AutospacedText(messages.accountIconAlt),
+                subtitle: AutospacedText(messages.accountIconLoadFailed),
+                trailing: TextButton(
+                  key: const ValueKey('account-icon-retry'),
+                  onPressed: _reload,
+                  child: AutospacedText(messages.commonRetry),
+                ),
               ),
-            ),
-          );
+            );
+          case OneOffReadLoaded(value: final choice):
+            return switch (choice) {
+              ReaderIconUpload() => _section(_uploadField(context)),
+              ReaderIconPresets(:final presets)
+                  when presets.isNotEmpty || widget.iconUrl != null =>
+                _section(_presetField(context, presets)),
+              // Nothing to show and nothing to do: a tenant that allows no icon
+              // cleared the account's, and one with no presets yet offers none.
+              ReaderIconPresets() ||
+              ReaderIconDisabled() => const SizedBox.shrink(),
+            };
         }
-        return switch (snapshot.requireData) {
-          ReaderIconUpload() => _section(_uploadField(context)),
-          ReaderIconPresets(:final presets)
-              when presets.isNotEmpty || widget.iconUrl != null =>
-            _section(_presetField(context, presets)),
-          // Nothing to show and nothing to do: a tenant that allows no icon
-          // cleared the account's, and one with no presets yet offers none.
-          ReaderIconPresets() ||
-          ReaderIconDisabled() => const SizedBox.shrink(),
-        };
       },
     );
   }
@@ -1854,64 +1856,65 @@ class _NotificationSettingsSectionState
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return FutureBuilder<NotificationSettings>(
+    return OneOffReadBuilder<NotificationSettings>(
       future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return _section([
-            ListTile(
-              key: const ValueKey('account-notification-settings-loading'),
-              title: AutospacedText(messages.accountNotificationPreferences),
-              trailing: const SizedBox.square(
-                dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
+      builder: (context, read) {
+        switch (read) {
+          case OneOffReadLoading():
+            return _section([
+              ListTile(
+                key: const ValueKey('account-notification-settings-loading'),
+                title: AutospacedText(messages.accountNotificationPreferences),
+                trailing: const SizedBox.square(
+                  dimension: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
-            ),
-            const Divider(height: 1),
-            // The device's own switch reads nothing from the account, so a
-            // read still in flight does not hold back turning it off.
-            const _NotificationSwitch(),
-          ]);
+              const Divider(height: 1),
+              // The device's own switch reads nothing from the account, so a
+              // read still in flight does not hold back turning it off.
+              const _NotificationSwitch(),
+            ]);
+          case OneOffReadNotFound() || OneOffReadFailed():
+            return _section([
+              ListTile(
+                key: const ValueKey('account-notification-settings-error'),
+                title: AutospacedText(messages.accountNotificationPreferences),
+                subtitle: AutospacedText(
+                  messages.accountNotificationSettingsLoadFailed,
+                ),
+                trailing: TextButton(
+                  key: const ValueKey('account-notification-settings-retry'),
+                  onPressed: _reload,
+                  child: AutospacedText(messages.commonRetry),
+                ),
+              ),
+              const Divider(height: 1),
+              // Nor does a read that failed, which leaves the device's way out
+              // of push notifications open while the API is unreachable.
+              const _NotificationSwitch(),
+            ]);
+          case OneOffReadLoaded(:final value):
+            final settings = _settings ?? value;
+            return _section([
+              ListTile(
+                title: AutospacedText(messages.accountNotificationPreferences),
+                subtitle: AutospacedText(
+                  messages.accountNotificationPreferencesDescription,
+                ),
+              ),
+              _channelRow(context, settings),
+              ..._failureAt(NotificationChannel.values),
+              const Divider(height: 1),
+              for (final category in NotificationCategory.values) ...[
+                ..._categorySection(context, settings, category),
+                const Divider(height: 1),
+              ],
+              // Beside the Mobile app switches it feeds, which reach this
+              // device only while it is on.
+              const _NotificationSwitch(),
+            ]);
         }
-        if (snapshot.hasError) {
-          return _section([
-            ListTile(
-              key: const ValueKey('account-notification-settings-error'),
-              title: AutospacedText(messages.accountNotificationPreferences),
-              subtitle: AutospacedText(
-                messages.accountNotificationSettingsLoadFailed,
-              ),
-              trailing: TextButton(
-                key: const ValueKey('account-notification-settings-retry'),
-                onPressed: _reload,
-                child: AutospacedText(messages.commonRetry),
-              ),
-            ),
-            const Divider(height: 1),
-            // Nor does a read that failed, which leaves the device's way out
-            // of push notifications open while the API is unreachable.
-            const _NotificationSwitch(),
-          ]);
-        }
-        final settings = _settings ?? snapshot.requireData;
-        return _section([
-          ListTile(
-            title: AutospacedText(messages.accountNotificationPreferences),
-            subtitle: AutospacedText(
-              messages.accountNotificationPreferencesDescription,
-            ),
-          ),
-          _channelRow(context, settings),
-          ..._failureAt(NotificationChannel.values),
-          const Divider(height: 1),
-          for (final category in NotificationCategory.values) ...[
-            ..._categorySection(context, settings, category),
-            const Divider(height: 1),
-          ],
-          // Beside the Mobile app switches it feeds, which reach this device
-          // only while it is on.
-          const _NotificationSwitch(),
-        ]);
       },
     );
   }
@@ -2156,74 +2159,74 @@ class _BirthDateRowState extends State<_BirthDateRow> {
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return FutureBuilder<ReaderAge>(
+    return OneOffReadBuilder<ReaderAge>(
       future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return _section(
-            ListTile(
-              key: const ValueKey('account-birth-date-loading'),
-              title: AutospacedText(messages.accountBirthDate),
-              trailing: const SizedBox.square(
-                dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
+      builder: (context, read) {
+        switch (read) {
+          case OneOffReadLoading():
+            return _section(
+              ListTile(
+                key: const ValueKey('account-birth-date-loading'),
+                title: AutospacedText(messages.accountBirthDate),
+                trailing: const SizedBox.square(
+                  dimension: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
-            ),
-          );
-        }
-        if (snapshot.hasError) {
-          return _section(
-            ListTile(
-              key: const ValueKey('account-birth-date-error'),
-              title: AutospacedText(messages.accountBirthDate),
-              subtitle: AutospacedText(messages.accountBirthDateLoadFailed),
-              trailing: TextButton(
-                onPressed: _reload,
-                child: AutospacedText(messages.commonRetry),
+            );
+          case OneOffReadNotFound() || OneOffReadFailed():
+            return _section(
+              ListTile(
+                key: const ValueKey('account-birth-date-error'),
+                title: AutospacedText(messages.accountBirthDate),
+                subtitle: AutospacedText(messages.accountBirthDateLoadFailed),
+                trailing: TextButton(
+                  onPressed: _reload,
+                  child: AutospacedText(messages.commonRetry),
+                ),
               ),
-            ),
-          );
-        }
-        final age = snapshot.requireData;
-        final stored = parseBirthDate(age.birthDate);
-        if (stored != null) {
-          // The copy asks a reader with a wrong date to get in touch, so the
-          // row leads to where they can.
-          final canContact = ContactScope.maybeOf(context) != null;
-          return _section(
-            ListTile(
-              key: const ValueKey('account-birth-date'),
-              title: AutospacedText(messages.accountBirthDate),
-              subtitle: AutospacedText(
-                '${messages.formatCalendarDate(stored)}\n'
-                '${messages.accountBirthDateSetHelp}',
+            );
+          case OneOffReadLoaded(value: final age):
+            final stored = parseBirthDate(age.birthDate);
+            if (stored != null) {
+              // The copy asks a reader with a wrong date to get in touch, so
+              // the row leads to where they can.
+              final canContact = ContactScope.maybeOf(context) != null;
+              return _section(
+                ListTile(
+                  key: const ValueKey('account-birth-date'),
+                  title: AutospacedText(messages.accountBirthDate),
+                  subtitle: AutospacedText(
+                    '${messages.formatCalendarDate(stored)}\n'
+                    '${messages.accountBirthDateSetHelp}',
+                  ),
+                  isThreeLine: true,
+                  trailing: canContact ? const Icon(Icons.chevron_right) : null,
+                  onTap: canContact
+                      ? () => context.pushInTab(AppRoutes.accountContact)
+                      : null,
+                ),
+              );
+            }
+            if (age.verification == AgeVerification.none) {
+              return const SizedBox.shrink();
+            }
+            return _section(
+              ListTile(
+                key: const ValueKey('account-birth-date-add'),
+                title: AutospacedText(messages.accountBirthDate),
+                subtitle: AutospacedText(messages.accountBirthDateHelp),
+                trailing: _saving
+                    ? const SizedBox.square(
+                        dimension: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.chevron_right),
+                onTap: _saving ? null : () => unawaited(_record(age)),
               ),
-              isThreeLine: true,
-              trailing: canContact ? const Icon(Icons.chevron_right) : null,
-              onTap: canContact
-                  ? () => context.pushInTab(AppRoutes.accountContact)
-                  : null,
-            ),
-          );
+              failure: _failure,
+            );
         }
-        if (age.verification == AgeVerification.none) {
-          return const SizedBox.shrink();
-        }
-        return _section(
-          ListTile(
-            key: const ValueKey('account-birth-date-add'),
-            title: AutospacedText(messages.accountBirthDate),
-            subtitle: AutospacedText(messages.accountBirthDateHelp),
-            trailing: _saving
-                ? const SizedBox.square(
-                    dimension: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.chevron_right),
-            onTap: _saving ? null : () => unawaited(_record(age)),
-          ),
-          failure: _failure,
-        );
       },
     );
   }

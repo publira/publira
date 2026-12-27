@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:publira/auth/auth_failure.dart';
 import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/auth/sign_up_requirements.dart';
+import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/l10n/formatting.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/navigation/app_tabs.dart';
@@ -131,36 +132,36 @@ class _SubscriptionPlansSheetState extends State<SubscriptionPlansSheet> {
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
     final textTheme = Theme.of(context).textTheme;
-    return FutureBuilder<List<StorePlanOffer>>(
+    return OneOffReadBuilder<List<StorePlanOffer>>(
       future: _offers,
-      builder: (context, snapshot) {
-        final Widget body;
-        if (snapshot.connectionState != ConnectionState.done) {
-          body = const Padding(
+      builder: (context, read) {
+        final body = switch (read) {
+          OneOffReadLoading() => const Padding(
             padding: EdgeInsets.all(24),
             child: Center(
               key: ValueKey('subscription-plans-loading'),
               child: CircularProgressIndicator(),
             ),
-          );
-        } else if (snapshot.data case final offers? when offers.isNotEmpty) {
-          body = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final offer in offers) _offer(messages, offer),
-              _renewal(messages),
-              _legalLinks(messages),
-            ],
-          );
-        } else {
-          body = Padding(
+          ),
+          OneOffReadLoaded(value: final offers) when offers.isNotEmpty =>
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final offer in offers) _offer(messages, offer),
+                _renewal(messages),
+                _legalLinks(messages),
+              ],
+            ),
+          OneOffReadLoaded() ||
+          OneOffReadNotFound() ||
+          OneOffReadFailed() => Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: AutospacedText(
               messages.purchasePlansEmpty,
               key: const ValueKey('subscription-plans-empty'),
             ),
-          );
-        }
+          ),
+        };
         return SingleChildScrollView(
           key: const ValueKey('subscription-plans'),
           padding: const EdgeInsets.only(bottom: 24),
@@ -204,13 +205,13 @@ class _SubscriptionPlansSheetState extends State<SubscriptionPlansSheet> {
   /// Links to the pages the tenant has set. A role it names nothing for is
   /// left out, and so is every link while the pages are still being read.
   Widget _legalLinks(AppMessages messages) {
-    return FutureBuilder<TenantLegalPages>(
+    return OneOffReadBuilder<TenantLegalPages>(
       future: _legalPages,
-      builder: (context, snapshot) {
-        final pages = snapshot.data;
-        if (pages == null) {
+      builder: (context, read) {
+        if (read is! OneOffReadLoaded<TenantLegalPages>) {
           return const SizedBox.shrink();
         }
+        final pages = read.value;
         final links = <Widget>[
           if (pages.termsPage case final terms?)
             _legalLink(

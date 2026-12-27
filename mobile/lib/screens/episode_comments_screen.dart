@@ -3,6 +3,7 @@ import 'package:publira/auth/auth_scope.dart';
 import 'package:publira/catalog/catalog_failure.dart';
 import 'package:publira/catalog/catalog_repository.dart';
 import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/comments/comment_failure.dart';
 import 'package:publira/comments/comment_repository.dart';
 import 'package:publira/comments/comment_view.dart';
@@ -239,37 +240,22 @@ class _EpisodeCommentsScreenState extends State<EpisodeCommentsScreen> {
     final messages = AppMessages.of(context);
     return Scaffold(
       appBar: AppBar(title: AutospacedText(messages.commentsTitle)),
-      body: FutureBuilder<_Section>(
+      // A reload keeps the section that is already on screen rather than
+      // replacing it with a spinner. The reader has just posted or deleted
+      // something, and what they are told about it is written beside the box
+      // they wrote it in: taking the box away would take the answer with it.
+      body: OneOffReadBuilder<_Section>(
         future: _future,
-        builder: (context, snapshot) {
-          // A reload keeps the section that is already on screen rather than
-          // replacing it with a spinner. The reader has just posted or deleted
-          // something, and what they are told about it is written beside the
-          // box they wrote it in: taking the box away would take the answer
-          // with it.
-          if (snapshot.connectionState != ConnectionState.done &&
-              !snapshot.hasData) {
-            return const Center(
-              key: ValueKey('episode-comments-loading'),
-              child: CircularProgressIndicator(),
-            );
-          }
-          if (snapshot.error case final error?) {
-            return CatalogMessage(
-              key: const ValueKey('episode-comments-error'),
-              message: _failureCopy(
-                messages,
-                error,
-                messages.commentsListFailed,
-              ),
-              actionKey: const ValueKey('episode-comments-error-retry'),
-              actionLabel: messages.commonRetry,
-              onAction: _reload,
-              failure: error,
-            );
-          }
-          return _body(messages, snapshot.data!);
-        },
+        keepsValue: true,
+        builder: (context, read) => OneOffReadBody(
+          read: read,
+          sectionKey: 'episode-comments',
+          failureCopy: (failure) =>
+              _failureCopy(messages, failure, messages.commentsListFailed),
+          retryKey: const ValueKey('episode-comments-error-retry'),
+          onRetry: _reload,
+          builder: (context, section) => _body(messages, section),
+        ),
       ),
     );
   }

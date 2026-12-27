@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/catalog/catalog_states.dart';
+import 'package:publira/catalog/one_off_read.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/layout/window_width.dart';
 import 'package:publira/links/follow_tenant_link.dart';
@@ -37,8 +36,7 @@ class _PublishedPageScreenState extends State<PublishedPageScreen> {
   /// The locale the page was last asked for, which a change of the device's
   /// language moves, reading the page again.
   Locale? _locale;
-  PublishedPage? _page;
-  PageFailure? _failure;
+  late Future<PublishedPage?> _future;
 
   @override
   void didChangeDependencies() {
@@ -48,95 +46,78 @@ class _PublishedPageScreenState extends State<PublishedPageScreen> {
       return;
     }
     _locale = locale;
-    unawaited(_read());
+    _future = _load();
   }
 
-  Future<void> _read() async {
+  /// The page, or `null` when none is published at the slug.
+  Future<PublishedPage?> _load() async {
     final repository = PageScope.maybeOf(context);
     final locale = Localizations.localeOf(context);
-    setState(() {
-      _failure = null;
-    });
-    PublishedPage? page;
-    PageFailure? failure;
+    if (repository == null) {
+      throw const PageFailure(PageFailureKind.unexpected);
+    }
     try {
-      if (repository == null) {
-        throw const PageFailure(PageFailureKind.unexpected);
+      return await repository.get(widget.slug, locale: locale.toLanguageTag());
+    } on PageFailure catch (failure) {
+      if (failure.kind == PageFailureKind.notFound) {
+        return null;
       }
-      page = await repository.get(widget.slug, locale: locale.toLanguageTag());
-    } on PageFailure catch (error) {
-      failure = error;
-    } on Exception catch (error) {
-      failure = PageFailure(
-        PageFailureKind.unexpected,
-        message: error.toString(),
-      );
+      rethrow;
     }
-    if (!mounted || locale != _locale) {
-      return;
-    }
+  }
+
+  void _reload() {
     setState(() {
-      _page = page;
-      _failure = failure;
+      _future = _load();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final messages = AppMessages.of(context);
-    return Scaffold(
-      appBar: AppBar(title: AutospacedText(_page?.title ?? '')),
-      body: SafeArea(child: _body(messages)),
+    // The page stays on screen while it is read again in another language.
+    return OneOffReadBuilder<PublishedPage>(
+      future: _future,
+      keepsValue: true,
+      builder: (context, read) => Scaffold(
+        appBar: AppBar(
+          title: AutospacedText(switch (read) {
+            OneOffReadLoaded(:final value) => value.title,
+            _ => '',
+          }),
+        ),
+        body: SafeArea(
+          child: OneOffReadBody(
+            read: read,
+            sectionKey: 'page',
+            notFound: CatalogMessage(
+              key: const ValueKey('page-not-found'),
+              message: messages.pagesNotFound,
+            ),
+            failureCopy: (failure) => _failureCopy(messages, failure),
+            retryKey: const ValueKey('page-retry'),
+            onRetry: _reload,
+            builder: (context, page) => _body(messages, page),
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _body(AppMessages messages) {
-    final failure = _failure;
-    if (failure != null) {
-      return switch (failure.kind) {
-        PageFailureKind.notFound => CatalogMessage(
-          key: const ValueKey('page-not-found'),
-          message: messages.pagesNotFound,
-        ),
-        PageFailureKind.network => CatalogMessage(
-          key: const ValueKey('page-error'),
-          message: messages.errorsRpcUnavailable,
-          actionKey: const ValueKey('page-retry'),
-          actionLabel: messages.commonRetry,
-          onAction: _read,
-        ),
-        PageFailureKind.rateLimited => CatalogMessage(
-          key: const ValueKey('page-error'),
-          message: messages.errorsRpcRateLimited,
-          failure: failure,
-          actionKey: const ValueKey('page-retry'),
-          actionLabel: messages.commonRetry,
-          onAction: _read,
-        ),
-        PageFailureKind.sessionExpired => CatalogMessage(
-          key: const ValueKey('page-error'),
-          message: messages.errorsRpcUnauthenticated,
-          actionKey: const ValueKey('page-retry'),
-          actionLabel: messages.commonRetry,
-          onAction: _read,
-        ),
-        PageFailureKind.unexpected => CatalogMessage(
-          key: const ValueKey('page-error'),
-          message: messages.pagesLoadFailed,
-          actionKey: const ValueKey('page-retry'),
-          actionLabel: messages.commonRetry,
-          onAction: _read,
-        ),
-      };
+  String _failureCopy(AppMessages messages, Object failure) {
+    if (failure is! PageFailure) {
+      return messages.pagesLoadFailed;
     }
-    final page = _page;
-    if (page == null) {
-      return const Padding(
-        key: ValueKey('page-loading'),
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
+    return switch (failure.kind) {
+      PageFailureKind.network => messages.errorsRpcUnavailable,
+      PageFailureKind.rateLimited => messages.errorsRpcRateLimited,
+      PageFailureKind.sessionExpired => messages.errorsRpcUnauthenticated,
+      PageFailureKind.notFound ||
+      PageFailureKind.unexpected => messages.pagesLoadFailed,
+    };
+  }
+
+  Widget _body(AppMessages messages, PublishedPage page) {
     final theme = Theme.of(context);
     final fallbackLanguage = page.fallbackLanguage(
       Localizations.localeOf(context),
