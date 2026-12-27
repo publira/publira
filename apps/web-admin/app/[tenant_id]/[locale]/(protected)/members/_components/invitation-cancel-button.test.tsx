@@ -11,22 +11,17 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+import { expectConfirmedSubmission } from "#components/confirm-button.testing";
+import type { ConfirmedAction } from "#components/confirm-button.testing";
 
 import { InvitationCancelButton } from "./invitation-cancel-button";
 
-const cancel =
-  vi.fn<
-    (
-      previousState: ActionForm.State,
-      formData: FormData
-    ) => Promise<ActionForm.State>
-  >();
+const cancel = vi.fn<ConfirmedAction>();
 
 vi.mock("../_lib/actions", () => ({
   cancelTenantAdminInvitationAction: (
@@ -71,6 +66,26 @@ afterEach(() => {
 });
 
 describe("InvitationCancelButton", () => {
+  it("cancels the invitation the row stands for only once it is confirmed", async () => {
+    await expectConfirmedSubmission({
+      action: cancel,
+      confirm: "Cancel invitation",
+      sends: {
+        invitation_id: "INVITATION001",
+        tenant_id: "TENANT001",
+      },
+      title: "Cancel this invitation?",
+      trigger: "Cancel invitation",
+      ui: (
+        <InvitationCancelButton
+          email="invitee@example.com"
+          invitationId="INVITATION001"
+          tenantId="TENANT001"
+        />
+      ),
+    });
+  });
+
   it("names the address whose link stops working", async () => {
     await renderButton();
     const dialog = await openConfirmation();
@@ -79,37 +94,6 @@ describe("InvitationCancelButton", () => {
       dialog.getByText(
         "The link mailed to invitee@example.com stops working and can no longer be accepted."
       )
-    ).toBeDefined();
-    expect(cancel).not.toHaveBeenCalled();
-  });
-
-  it("leaves the invitation alone when the confirmation is dismissed", async () => {
-    await renderButton();
-    const dialog = await openConfirmation();
-
-    fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
-
-    expect(cancel).not.toHaveBeenCalled();
-  });
-
-  it("posts the invitation and shows a refusal", async () => {
-    cancel.mockResolvedValue({
-      message: "This invitation can no longer be canceled.",
-      ok: false,
-    });
-
-    await renderButton();
-    const dialog = await openConfirmation();
-    fireEvent.click(dialog.getByRole("button", { name: "Cancel invitation" }));
-
-    await waitFor(() => {
-      expect(cancel).toHaveBeenCalledTimes(1);
-    });
-    const [[, formData]] = cancel.mock.calls;
-    expect(formData.get("invitation_id")).toBe("INVITATION001");
-    expect(formData.get("tenant_id")).toBe("TENANT001");
-    expect(
-      await screen.findByText("This invitation can no longer be canceled.")
     ).toBeDefined();
   });
 });

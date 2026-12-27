@@ -17,16 +17,12 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+import { expectConfirmedSubmission } from "#components/confirm-button.testing";
+import type { ConfirmedAction } from "#components/confirm-button.testing";
 
 import { GenreDeleteButton } from "./genre-delete-button";
 
-const remove =
-  vi.fn<
-    (
-      previousState: ActionForm.State,
-      formData: FormData
-    ) => Promise<ActionForm.State>
-  >();
+const remove = vi.fn<ConfirmedAction>();
 
 // The Action is `"use server"`, so the module it lives in cannot be evaluated
 // here at all.
@@ -70,14 +66,20 @@ afterEach(() => {
 });
 
 describe("GenreDeleteButton", () => {
-  it("posts the genre the row stands for", async () => {
-    remove.mockResolvedValue({ message: "", ok: true });
-
-    await confirmDelete();
-
-    const [[, formData]] = remove.mock.calls;
-    expect(formData.get("genre_id")).toBe("GENRE001");
-    expect(formData.get("tenant_id")).toBe("TENANT001");
+  it("deletes the genre the row stands for only once it is confirmed", async () => {
+    await expectConfirmedSubmission({
+      action: remove,
+      confirm: "Delete",
+      sends: {
+        genre_id: "GENRE001",
+        tenant_id: "TENANT001",
+      },
+      title: "Delete this genre?",
+      trigger: "Delete",
+      ui: (
+        <GenreDeleteButton id="GENRE001" name="Fantasy" tenantId="TENANT001" />
+      ),
+    });
   });
 
   // The row leaves the list with the button in it, so the toast is the only
@@ -88,19 +90,5 @@ describe("GenreDeleteButton", () => {
     await confirmDelete();
 
     expect(await screen.findByText("Genre deleted.")).toBeDefined();
-  });
-
-  // A refusal leaves the row in place, so it is still said beside the button.
-  it("shows the refusal beside the button when a series still carries it", async () => {
-    remove.mockResolvedValue({
-      message: "A series still carries this genre.",
-      ok: false,
-    });
-
-    await confirmDelete();
-
-    expect(
-      await screen.findByText("A series still carries this genre.")
-    ).toBeDefined();
   });
 });

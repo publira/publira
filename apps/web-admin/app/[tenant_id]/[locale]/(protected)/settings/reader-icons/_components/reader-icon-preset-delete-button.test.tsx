@@ -17,16 +17,12 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+import { expectConfirmedSubmission } from "#components/confirm-button.testing";
+import type { ConfirmedAction } from "#components/confirm-button.testing";
 
 import { ReaderIconPresetDeleteButton } from "./reader-icon-preset-delete-button";
 
-const remove =
-  vi.fn<
-    (
-      previousState: ActionForm.State,
-      formData: FormData
-    ) => Promise<ActionForm.State>
-  >();
+const remove = vi.fn<ConfirmedAction>();
 
 // The Action is `"use server"`, so the module it lives in cannot be evaluated
 // here at all.
@@ -76,14 +72,24 @@ afterEach(() => {
 });
 
 describe("ReaderIconPresetDeleteButton", () => {
-  it("posts the preset the tile stands for", async () => {
-    remove.mockResolvedValue({ message: "", ok: true });
-
-    await confirmDelete();
-
-    const [[, formData]] = remove.mock.calls;
-    expect(formData.get("preset_id")).toBe("PRESET001");
-    expect(formData.get("tenant_id")).toBe("TENANT001");
+  it("deletes the preset the tile stands for only once it is confirmed", async () => {
+    await expectConfirmedSubmission({
+      action: remove,
+      confirm: "Delete",
+      sends: {
+        preset_id: "PRESET001",
+        tenant_id: "TENANT001",
+      },
+      title: "Delete preset icon 2?",
+      trigger: "Delete",
+      ui: (
+        <ReaderIconPresetDeleteButton
+          position={2}
+          presetId="PRESET001"
+          tenantId="TENANT001"
+        />
+      ),
+    });
   });
 
   // The tile leaves the gallery with the button in it, so the toast is the

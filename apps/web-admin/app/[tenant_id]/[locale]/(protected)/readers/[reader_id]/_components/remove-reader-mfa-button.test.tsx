@@ -5,32 +5,19 @@ import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
 import type * as ActionForm from "@publira/ui-components/action-form";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, describe, it, vi } from "vitest";
 
-import { AdminPageTestProvider } from "#components/admin-page-test-provider";
+import { expectConfirmedSubmission } from "#components/confirm-button.testing";
+import type { ConfirmedAction } from "#components/confirm-button.testing";
 
 import { RemoveReaderMfaButton } from "./remove-reader-mfa-button";
 
-const removeMfa =
-  vi.fn<
-    (
-      previousState: ActionForm.State,
-      formData: FormData
-    ) => Promise<ActionForm.State>
-  >();
+const remove = vi.fn<ConfirmedAction>();
 
 vi.mock("../_lib/actions", () => ({
   resetReaderMfaAction: (previousState: ActionForm.State, formData: FormData) =>
-    removeMfa(previousState, formData),
+    remove(previousState, formData),
 }));
 
 vi.mock("#components/message", () => ({
@@ -43,48 +30,28 @@ vi.mock("#components/message", () => ({
   }) => bindMessages(sharedCatalog("en"), "en")(message, values),
 }));
 
-afterEach(() => {
-  cleanup();
-  removeMfa.mockReset();
-});
+afterEach(cleanup);
 
 describe("RemoveReaderMfaButton", () => {
-  it("cannot be reopened or confirmed again while the removal is in flight", async () => {
-    // React entangles pending async actions across roots, so the removal is
-    // settled before the test ends rather than left running into the next.
-    const { promise, resolve } = Promise.withResolvers<ActionForm.State>();
-    removeMfa.mockReturnValue(promise);
-
-    render(
-      <RemoveReaderMfaButton
-        name="Ada Lovelace"
-        publicId="READER001"
-        readerId="01920000-0000-7000-8000-000000000001"
-        tenantId="TENANT001"
-      />,
-      { wrapper: AdminPageTestProvider }
-    );
-    const trigger = screen.getByRole("button", { name: "Remove" });
-
-    fireEvent.click(trigger);
-    const dialog = within(await screen.findByRole("alertdialog"));
-    const confirm = dialog.getByRole("button", { name: "Remove" });
-    fireEvent.click(confirm);
-
-    await waitFor(() => {
-      expect(trigger.matches(":disabled")).toBe(true);
+  it("removes the reader's two-step verification only once it is confirmed", async () => {
+    await expectConfirmedSubmission({
+      action: remove,
+      confirm: "Remove",
+      sends: {
+        public_id: "READER001",
+        reader_id: "01920000-0000-7000-8000-000000000001",
+        tenant_id: "TENANT001",
+      },
+      title: "Remove Ada Lovelace's two-step verification?",
+      trigger: "Remove",
+      ui: (
+        <RemoveReaderMfaButton
+          name="Ada Lovelace"
+          publicId="READER001"
+          readerId="01920000-0000-7000-8000-000000000001"
+          tenantId="TENANT001"
+        />
+      ),
     });
-    expect(confirm.matches(":disabled")).toBe(true);
-    fireEvent.click(trigger);
-    fireEvent.click(confirm);
-    expect(removeMfa).toHaveBeenCalledTimes(1);
-
-    await act(() => {
-      resolve({
-        message: "Could not remove two-step verification.",
-        ok: false,
-      });
-    });
-    expect(trigger.matches(":disabled")).toBe(false);
   });
 });

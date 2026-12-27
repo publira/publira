@@ -641,13 +641,17 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
   });
 
   it("derives the dark palette a delete leaves from the saved light palette, not the unsaved edits", async () => {
+    const submissions: FormData[] = [];
     await renderForm(undefined, {
-      darkDeleteAction: () =>
-        Promise.resolve({
+      darkDeleteAction: (_state, data) => {
+        submissions.push(data);
+
+        return Promise.resolve({
           darkTheme: null,
           message: "The dark palette was deleted.",
           ok: true,
-        }),
+        });
+      },
       darkTheme: { darkTheme: SAVED_DARK_THEME, ok: true },
     });
 
@@ -663,9 +667,15 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
     await act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     });
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Delete" }, onScreen)
+
+    const confirming = await screen.findByRole(
+      "button",
+      { name: "Delete" },
+      onScreen
     );
+
+    expect(submissions).toHaveLength(0);
+    fireEvent.click(confirming);
 
     await waitFor(() => {
       expect(colorField(/^Primary color/u).value).toBe(
@@ -675,6 +685,9 @@ describe("ThemeSettingsForm", { timeout: caseTimeout }, () => {
     expect(colorField(/^Background color/u).value).toBe(
       DERIVED_DARK_THEME.backgroundColor
     );
+    expect(submissions.map((data) => Object.fromEntries(data))).toEqual([
+      { tenant_id: "TENANT001" },
+    ]);
   });
 
   it("adopts the dark palette the save stored", async () => {

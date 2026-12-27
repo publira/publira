@@ -18,12 +18,29 @@ import { AdminPageTestProvider } from "#components/admin-page-test-provider";
 
 import { ChangeBirthDateButton } from "./change-birth-date-button";
 
-const { save } = vi.hoisted(() => ({
-  save: { current: Promise.withResolvers<ActionForm.State>() },
-}));
+/** The answer the mocked Action gives, and the form it was submitted. */
+interface PendingSubmission {
+  current: PromiseWithResolvers<ActionForm.State>;
+  formData?: FormData;
+}
+
+const { save } = vi.hoisted(() => {
+  const submission: PendingSubmission = {
+    current: Promise.withResolvers<ActionForm.State>(),
+  };
+
+  return { save: submission };
+});
 
 vi.mock("../_lib/actions", () => ({
-  setReaderBirthDateAction: () => save.current.promise,
+  setReaderBirthDateAction: (
+    _previousState: ActionForm.State,
+    formData: FormData
+  ) => {
+    save.formData = formData;
+
+    return save.current.promise;
+  },
 }));
 
 vi.mock("#components/message", () => ({
@@ -39,12 +56,13 @@ vi.mock("#components/message", () => ({
 afterEach(() => {
   cleanup();
   save.current = Promise.withResolvers<ActionForm.State>();
+  save.formData = undefined;
 });
 
 describe("ChangeBirthDateButton", () => {
   // The date is typed into the dialog, so reopening it while the save is in
   // flight would offer to change the value that save already carries.
-  it("closes the dialog's trigger while the new date is being saved", async () => {
+  it("posts the reader and the new date, and closes the dialog's trigger while it is being saved", async () => {
     render(
       <ChangeBirthDateButton
         birthDate="2000-01-01"
@@ -61,10 +79,17 @@ describe("ChangeBirthDateButton", () => {
     fireEvent.change(await screen.findByLabelText("Birth date"), {
       target: { value: "2010-05-05" },
     });
+    expect(save.formData).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
       expect(trigger.matches(":disabled")).toBe(true);
+    });
+    expect(Object.fromEntries(save.formData ?? [])).toEqual({
+      birth_date: "2010-05-05",
+      public_id: "READER001",
+      reader_id: "01920000-0000-7000-8000-000000000001",
+      tenant_id: "TENANT001",
     });
 
     save.current.resolve({ message: "Could not save.", ok: false });
