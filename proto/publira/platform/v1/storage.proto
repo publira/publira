@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package publira.platform.v1;
 
-import "publira/platform/v1/email.proto";
+import "publira/types/v1/settings.proto";
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1";
 
@@ -81,7 +81,7 @@ message UpdatePlatformStorageSettingsRequest {
   // secret are one credential, so a save leaves both or states both. Clearing
   // them is what selects the ambient credentials of each process.
   string access_key_id = 6;
-  SecretUpdateMode secret_access_key_update_mode = 7;
+  publira.types.v1.SecretUpdateMode secret_access_key_update_mode = 7;
   string secret_access_key = 8;
   // Required: the revision the values in this request were derived from, as
   // read from PlatformStorageSettings.revision. Zero states that no
@@ -97,7 +97,7 @@ message UpdatePlatformStorageSettingsRequest {
   // replacement. SECRET_UPDATE_MODE_UNCHANGED keeps the stored key, or signs
   // with Application Default Credentials when none is stored, as
   // SECRET_UPDATE_MODE_CLEAR does.
-  SecretUpdateMode service_account_key_update_mode = 11;
+  publira.types.v1.SecretUpdateMode service_account_key_update_mode = 11;
   // The service account's JSON key, as Google Cloud downloads it. Only a key
   // of type service_account is accepted.
   string service_account_key = 12;
@@ -139,11 +139,11 @@ message TestPlatformStorageConnectionRequest {
   string access_key_id = 6;
   // SECRET_UPDATE_MODE_UNCHANGED tests with the stored secret, so an operator
   // can test a saved configuration without handling its credential again.
-  SecretUpdateMode secret_access_key_update_mode = 7;
+  publira.types.v1.SecretUpdateMode secret_access_key_update_mode = 7;
   string secret_access_key = 8;
   // As UpdatePlatformStorageSettingsRequest states them.
   PlatformStorageBackend backend = 9;
-  SecretUpdateMode service_account_key_update_mode = 10;
+  publira.types.v1.SecretUpdateMode service_account_key_update_mode = 10;
   string service_account_key = 11;
 }
 

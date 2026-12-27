@@ -10,8 +10,8 @@ import (
 	"github.com/publira/publira/server/internal/secretcrypto"
 )
 
-// Mode is how a save states its secret, matching the SecretUpdateMode enums of
-// publira.admin.v1 and publira.platform.v1.
+// Mode is how a save states its secret, matching the SecretUpdateMode enum of
+// publira.types.v1.
 type Mode int32
 
 const (

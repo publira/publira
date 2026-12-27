@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/platformsignin"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/signin"
@@ -32,22 +33,22 @@ const (
 
 var errPlatformNonceReplayed = errors.New("the nonce was used already")
 
-func identityProviderToProto(provider string) publiraplatformv1.IdentityProvider {
+func identityProviderToProto(provider string) publiratypesv1.IdentityProvider {
 	switch provider {
 	case signin.ProviderGoogle:
-		return publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
+		return publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
 	case signin.ProviderMicrosoft:
-		return publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
+		return publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
 	default:
-		return publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+		return publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
 	}
 }
 
-func identityProviderFromProto(provider publiraplatformv1.IdentityProvider, field string) (string, error) {
+func identityProviderFromProto(provider publiratypesv1.IdentityProvider, field string) (string, error) {
 	switch provider {
-	case publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE:
+	case publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE:
 		return signin.ProviderGoogle, nil
-	case publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT:
+	case publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT:
 		return signin.ProviderMicrosoft, nil
 	default:
 		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("provider must be google or microsoft"), field)
@@ -270,13 +271,13 @@ func (s *platformServer) ListSignInProviders(
 	resp := &publiraplatformv1.PlatformAuthServiceListSignInProvidersResponse{PasswordSignInDisabled: config.PasswordSignInDisabled}
 	if config.GoogleClientID.Valid {
 		resp.Providers = append(resp.Providers, &publiraplatformv1.PlatformAuthServiceSignInProvider{
-			Provider: publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,
+			Provider: publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE,
 			ClientId: config.GoogleClientID.String,
 		})
 	}
 	if config.MicrosoftClientID.Valid {
 		resp.Providers = append(resp.Providers, &publiraplatformv1.PlatformAuthServiceSignInProvider{
-			Provider:    publiraplatformv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT,
+			Provider:    publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT,
 			ClientId:    config.MicrosoftClientID.String,
 			DirectoryId: config.MicrosoftDirectoryID.String,
 		})

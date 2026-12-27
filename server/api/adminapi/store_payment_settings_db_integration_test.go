@@ -91,12 +91,12 @@ func TestDBStorePaymentSettingsAreStoredAndReadBackMasked(t *testing.T) {
 			Enabled:              true,
 			IssuerId:             testStoreIssuerID,
 			KeyId:                testStoreKeyID,
-			PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			PrivateKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			PrivateKey:           appStoreKey,
 		},
 		GooglePlay: &publiraadminv1.GooglePlayPaymentSettingsUpdate{
 			Enabled:                     true,
-			ServiceAccountKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			ServiceAccountKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			ServiceAccountKey:           serviceAccountKey,
 		},
 	})
@@ -133,7 +133,7 @@ func TestDBStorePaymentSettingsRefuseTheStoreRouteWithoutAReadyStore(t *testing.
 		Enabled:              true,
 		IssuerId:             testStoreIssuerID,
 		KeyId:                testStoreKeyID,
-		PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		PrivateKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		PrivateKey:           testAppStorePrivateKey(t),
 	}
 
@@ -171,7 +171,7 @@ func TestDBStorePaymentSettingsKeepTheKeyOfAStoreThatBillsSubscriptions(t *testi
 		t.Fatalf("UpdateTenantMobileAppAssociation: %v", err)
 	}
 	serviceAccountKey, _ := testServiceAccountKey(t)
-	switchedOff := func(appStoreKey, googlePlayKey publiraadminv1.SecretUpdateMode) *publiraadminv1.UpdateTenantStorePaymentSettingsRequest {
+	switchedOff := func(appStoreKey, googlePlayKey publiratypesv1.SecretUpdateMode) *publiraadminv1.UpdateTenantStorePaymentSettingsRequest {
 		return &publiraadminv1.UpdateTenantStorePaymentSettingsRequest{
 			AppPurchaseRoute: routeExternalCheckout,
 			AppStore: &publiraadminv1.AppStorePaymentSettingsUpdate{
@@ -182,7 +182,7 @@ func TestDBStorePaymentSettingsKeepTheKeyOfAStoreThatBillsSubscriptions(t *testi
 			GooglePlay: &publiraadminv1.GooglePlayPaymentSettingsUpdate{ServiceAccountKeyUpdateMode: googlePlayKey},
 		}
 	}
-	saved := switchedOff(publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE)
+	saved := switchedOff(publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE)
 	saved.AppStore.PrivateKey = testAppStorePrivateKey(t)
 	saved.GooglePlay.ServiceAccountKey = serviceAccountKey
 	if _, err := updateDBStorePaymentSettings(env, tenant, saved); err != nil {
@@ -199,8 +199,8 @@ func TestDBStorePaymentSettingsKeepTheKeyOfAStoreThatBillsSubscriptions(t *testi
 		})
 	}
 
-	unchanged := publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
-	clearKey := publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR
+	unchanged := publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
+	clearKey := publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR
 	for _, refusal := range []struct {
 		name   string
 		req    *publiraadminv1.UpdateTenantStorePaymentSettingsRequest
@@ -435,7 +435,7 @@ func TestDBMobileAppAssociationKeepsAnAppForTheStoreRoute(t *testing.T) {
 			Enabled:              true,
 			IssuerId:             testStoreIssuerID,
 			KeyId:                testStoreKeyID,
-			PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			PrivateKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			PrivateKey:           testAppStorePrivateKey(t),
 		},
 	}); err != nil {
@@ -462,7 +462,7 @@ func TestDBMobileAppAssociationKeepsAnAppForTheStoreRoute(t *testing.T) {
 			Enabled:              true,
 			IssuerId:             testStoreIssuerID,
 			KeyId:                testStoreKeyID,
-			PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+			PrivateKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 		},
 	}); err != nil {
 		t.Fatalf("UpdateTenantStorePaymentSettings: %v", err)

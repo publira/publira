@@ -10,6 +10,7 @@ import (
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/consolesignin"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/secrethint"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -44,13 +45,13 @@ func TestDBConsoleSignInSettingsAreStoredAndKept(t *testing.T) {
 	saved, err := updateDBConsoleSignInSettings(env, tenant, &publiraadminv1.UpdateTenantConsoleSignInSettingsRequest{
 		Google: &publiraadminv1.TenantConsoleGoogleSignInClientUpdate{
 			ClientId:               testConsoleGoogleClientID,
-			ClientSecretUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			ClientSecretUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			ClientSecret:           googleSecret,
 		},
 		Microsoft: &publiraadminv1.TenantConsoleMicrosoftSignInClientUpdate{
 			ClientId:               testConsoleMicrosoftClientID,
 			DirectoryId:            testConsoleDirectoryID,
-			ClientSecretUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			ClientSecretUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			ClientSecret:           microsoftSecret,
 		},
 	})
@@ -75,7 +76,7 @@ func TestDBConsoleSignInSettingsAreStoredAndKept(t *testing.T) {
 	unchanged, err := updateDBConsoleSignInSettings(env, tenant, &publiraadminv1.UpdateTenantConsoleSignInSettingsRequest{
 		Google: &publiraadminv1.TenantConsoleGoogleSignInClientUpdate{
 			ClientId:               testConsoleGoogleClientID,
-			ClientSecretUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+			ClientSecretUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 			ClientSecret:           googleSecret,
 		},
 		ExpectedRevision: 1,
@@ -109,7 +110,7 @@ func TestDBConsoleSignInSettingsNameTheRefusedField(t *testing.T) {
 
 	env := newAdminDBEnv(t)
 	tenant := env.seedTenantWithAdmin(t, "TENANTA", "tenant-a.example.com", "Tenant A", "TAUSER01", "admin@tenant-a.example.com")
-	replace := publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	replace := publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	if _, err := updateDBConsoleSignInSettings(env, tenant, &publiraadminv1.UpdateTenantConsoleSignInSettingsRequest{
 		Google: &publiraadminv1.TenantConsoleGoogleSignInClientUpdate{ClientId: testConsoleGoogleClientID, ClientSecretUpdateMode: replace, ClientSecret: "secret"},
 	}); err != nil {

@@ -13,6 +13,7 @@ import (
 	"github.com/publira/publira/server/internal/mailrelay"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -51,7 +52,7 @@ func TestDBPlatformMailEventSettings(t *testing.T) {
 	t.Parallel()
 
 	const (
-		replace = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+		replace = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 		key     = "key-0123456789abcdef0123456789abcdef"
 	)
 	env := newStepUpEnv(t)

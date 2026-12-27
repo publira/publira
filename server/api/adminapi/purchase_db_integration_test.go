@@ -18,6 +18,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe/stripetest"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -73,8 +74,8 @@ func newPurchaseFixtureWith(t *testing.T, wrap func(paymentprovider.Provider) pa
 		Enabled:  true,
 		Currency: "JPY",
 		Fields: []*publiraadminv1.PaymentCredentialFieldUpdate{
-			{Name: stripe.FieldSecretKey, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: purchaseTestSecretKey},
-			{Name: stripe.FieldWebhookSecret, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_PurchaseListAAAA"},
+			{Name: stripe.FieldSecretKey, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: purchaseTestSecretKey},
+			{Name: stripe.FieldWebhookSecret, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_PurchaseListAAAA"},
 		},
 	}); err != nil {
 		t.Fatalf("save the Stripe settings: %v", err)

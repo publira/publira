@@ -8,6 +8,7 @@ import (
 	"github.com/publira/publira/server/internal/paymentprovider/stripe"
 	"github.com/publira/publira/server/internal/paymentsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -39,8 +40,8 @@ func (f *paymentSettingsChangeAuditFixture) ctx() context.Context {
 // stripeFields replaces both of Stripe's secrets with ones of suffix.
 func stripeFields(suffix string) []*publiraadminv1.PaymentCredentialFieldUpdate {
 	return []*publiraadminv1.PaymentCredentialFieldUpdate{
-		{Name: stripe.FieldSecretKey, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "sk_test_51PaymentAudit" + suffix},
-		{Name: stripe.FieldWebhookSecret, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_PaymentAudit" + suffix},
+		{Name: stripe.FieldSecretKey, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "sk_test_51PaymentAudit" + suffix},
+		{Name: stripe.FieldWebhookSecret, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: "whsec_PaymentAudit" + suffix},
 	}
 }
 
@@ -95,7 +96,7 @@ func (f *paymentSettingsChangeAuditFixture) paymentSettingsCalls(t *testing.T) [
 					Enabled:              true,
 					IssuerId:             testStoreIssuerID,
 					KeyId:                testStoreKeyID,
-					PrivateKeyUpdateMode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+					PrivateKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 					PrivateKey:           appStoreKey,
 				},
 			})

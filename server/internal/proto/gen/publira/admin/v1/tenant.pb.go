@@ -3673,9 +3673,9 @@ type AppleSignInSettingsUpdate struct {
 	ServicesId string `protobuf:"bytes,2,opt,name=services_id,json=servicesId,proto3" json:"services_id,omitempty"`
 	// Ten capital letters and digits each. Both are required while enabled; an
 	// empty value clears one.
-	TeamId               string           `protobuf:"bytes,3,opt,name=team_id,json=teamId,proto3" json:"team_id,omitempty"`
-	KeyId                string           `protobuf:"bytes,4,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
-	PrivateKeyUpdateMode SecretUpdateMode `protobuf:"varint,5,opt,name=private_key_update_mode,json=privateKeyUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"private_key_update_mode,omitempty"`
+	TeamId               string              `protobuf:"bytes,3,opt,name=team_id,json=teamId,proto3" json:"team_id,omitempty"`
+	KeyId                string              `protobuf:"bytes,4,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	PrivateKeyUpdateMode v1.SecretUpdateMode `protobuf:"varint,5,opt,name=private_key_update_mode,json=privateKeyUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"private_key_update_mode,omitempty"`
 	// The contents of the .p8 file the Apple Developer account issued for Sign
 	// in with Apple, a PKCS #8 EC private key in PEM form.
 	PrivateKey    string `protobuf:"bytes,6,opt,name=private_key,json=privateKey,proto3" json:"private_key,omitempty"`
@@ -3741,11 +3741,11 @@ func (x *AppleSignInSettingsUpdate) GetKeyId() string {
 	return ""
 }
 
-func (x *AppleSignInSettingsUpdate) GetPrivateKeyUpdateMode() SecretUpdateMode {
+func (x *AppleSignInSettingsUpdate) GetPrivateKeyUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.PrivateKeyUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *AppleSignInSettingsUpdate) GetPrivateKey() string {
@@ -3823,8 +3823,8 @@ type MicrosoftSignInSettingsUpdate struct {
 	// The application (client) ID, a UUID. Required while enabled; an empty
 	// value clears it. The registration may accept the accounts of any
 	// organization, with or without personal ones.
-	ClientId               string           `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
-	ClientSecretUpdateMode SecretUpdateMode `protobuf:"varint,3,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
+	ClientId               string              `protobuf:"bytes,2,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ClientSecretUpdateMode v1.SecretUpdateMode `protobuf:"varint,3,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
 	// The value of a client secret of the registration, not its secret ID.
 	// Optional: verifying an ID token does not need it.
 	ClientSecret  string `protobuf:"bytes,4,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
@@ -3876,11 +3876,11 @@ func (x *MicrosoftSignInSettingsUpdate) GetClientId() string {
 	return ""
 }
 
-func (x *MicrosoftSignInSettingsUpdate) GetClientSecretUpdateMode() SecretUpdateMode {
+func (x *MicrosoftSignInSettingsUpdate) GetClientSecretUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.ClientSecretUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *MicrosoftSignInSettingsUpdate) GetClientSecret() string {
@@ -4321,7 +4321,7 @@ type TenantConsoleGoogleSignInClientUpdate struct {
 	// stored secret, and only for the client ID it was saved with; a save naming
 	// another one is refused with a violation of client_secret until it states
 	// the secret again or clears it.
-	ClientSecretUpdateMode SecretUpdateMode `protobuf:"varint,2,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
+	ClientSecretUpdateMode v1.SecretUpdateMode `protobuf:"varint,2,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
 	// Optional: verifying an ID token does not take it.
 	ClientSecret  string `protobuf:"bytes,3,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -4365,11 +4365,11 @@ func (x *TenantConsoleGoogleSignInClientUpdate) GetClientId() string {
 	return ""
 }
 
-func (x *TenantConsoleGoogleSignInClientUpdate) GetClientSecretUpdateMode() SecretUpdateMode {
+func (x *TenantConsoleGoogleSignInClientUpdate) GetClientSecretUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.ClientSecretUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *TenantConsoleGoogleSignInClientUpdate) GetClientSecret() string {
@@ -4388,7 +4388,7 @@ type TenantConsoleMicrosoftSignInClientUpdate struct {
 	// console while the client is registered.
 	DirectoryId string `protobuf:"bytes,2,opt,name=directory_id,json=directoryId,proto3" json:"directory_id,omitempty"`
 	// As TenantConsoleGoogleSignInClientUpdate.client_secret_update_mode.
-	ClientSecretUpdateMode SecretUpdateMode `protobuf:"varint,3,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.admin.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
+	ClientSecretUpdateMode v1.SecretUpdateMode `protobuf:"varint,3,opt,name=client_secret_update_mode,json=clientSecretUpdateMode,proto3,enum=publira.types.v1.SecretUpdateMode" json:"client_secret_update_mode,omitempty"`
 	// Optional, as TenantConsoleGoogleSignInClientUpdate.client_secret is.
 	ClientSecret  string `protobuf:"bytes,4,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -4439,11 +4439,11 @@ func (x *TenantConsoleMicrosoftSignInClientUpdate) GetDirectoryId() string {
 	return ""
 }
 
-func (x *TenantConsoleMicrosoftSignInClientUpdate) GetClientSecretUpdateMode() SecretUpdateMode {
+func (x *TenantConsoleMicrosoftSignInClientUpdate) GetClientSecretUpdateMode() v1.SecretUpdateMode {
 	if x != nil {
 		return x.ClientSecretUpdateMode
 	}
-	return SecretUpdateMode_SECRET_UPDATE_MODE_UNSPECIFIED
+	return v1.SecretUpdateMode(0)
 }
 
 func (x *TenantConsoleMicrosoftSignInClientUpdate) GetClientSecret() string {
@@ -6727,7 +6727,7 @@ var File_publira_admin_v1_tenant_proto protoreflect.FileDescriptor
 
 const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\n" +
-	"\x1dpublira/admin/v1/tenant.proto\x12\x10publira.admin.v1\x1a\x1cpublira/admin/v1/email.proto\x1a publira/platform/v1/policy.proto\x1a\x1cpublira/types/v1/types.proto\"S\n" +
+	"\x1dpublira/admin/v1/tenant.proto\x12\x10publira.admin.v1\x1a publira/platform/v1/policy.proto\x1a\x1fpublira/types/v1/settings.proto\x1a\x1cpublira/types/v1/types.proto\"S\n" +
 	"\x18GetTenantTimezoneRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\"7\n" +
 	"\x19GetTenantTimezoneResponse\x12\x1a\n" +
@@ -6934,7 +6934,7 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"servicesId\x12\x17\n" +
 	"\ateam_id\x18\x03 \x01(\tR\x06teamId\x12\x15\n" +
 	"\x06key_id\x18\x04 \x01(\tR\x05keyId\x12Y\n" +
-	"\x17private_key_update_mode\x18\x05 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x14privateKeyUpdateMode\x12\x1f\n" +
+	"\x17private_key_update_mode\x18\x05 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x14privateKeyUpdateMode\x12\x1f\n" +
 	"\vprivate_key\x18\x06 \x01(\tR\n" +
 	"privateKey\"~\n" +
 	"\x1aGoogleSignInSettingsUpdate\x12\x18\n" +
@@ -6944,7 +6944,7 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\x1dMicrosoftSignInSettingsUpdate\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1b\n" +
 	"\tclient_id\x18\x02 \x01(\tR\bclientId\x12]\n" +
-	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
+	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
 	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\xb4\x02\n" +
 	"!UpdateTenantSignInSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12A\n" +
@@ -6973,12 +6973,12 @@ const file_publira_admin_v1_tenant_proto_rawDesc = "" +
 	"\bsettings\x18\x01 \x01(\v2-.publira.admin.v1.TenantConsoleSignInSettingsR\bsettings\"\xc8\x01\n" +
 	"%TenantConsoleGoogleSignInClientUpdate\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12]\n" +
-	"\x19client_secret_update_mode\x18\x02 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
+	"\x19client_secret_update_mode\x18\x02 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
 	"\rclient_secret\x18\x03 \x01(\tR\fclientSecret\"\xee\x01\n" +
 	"(TenantConsoleMicrosoftSignInClientUpdate\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12!\n" +
 	"\fdirectory_id\x18\x02 \x01(\tR\vdirectoryId\x12]\n" +
-	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.admin.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
+	"\x19client_secret_update_mode\x18\x03 \x01(\x0e2\".publira.types.v1.SecretUpdateModeR\x16clientSecretUpdateMode\x12#\n" +
 	"\rclient_secret\x18\x04 \x01(\tR\fclientSecret\"\x99\x03\n" +
 	"(UpdateTenantConsoleSignInSettingsRequest\x127\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x1f.publira.types.v1.TenantContextR\x06tenant\x12O\n" +
@@ -7315,7 +7315,7 @@ var file_publira_admin_v1_tenant_proto_goTypes = []any{
 	(*v1.ImageCropRect)(nil),                           // 122: publira.types.v1.ImageCropRect
 	(v1.AgeVerification)(0),                            // 123: publira.types.v1.AgeVerification
 	(v1.SurfaceAvailability)(0),                        // 124: publira.types.v1.SurfaceAvailability
-	(SecretUpdateMode)(0),                              // 125: publira.admin.v1.SecretUpdateMode
+	(v1.SecretUpdateMode)(0),                           // 125: publira.types.v1.SecretUpdateMode
 	(*v1.RetentionPeriods)(nil),                        // 126: publira.types.v1.RetentionPeriods
 	(*v11.MinuteDayLimit)(nil),                         // 127: publira.platform.v1.MinuteDayLimit
 	(*v11.HourDayLimit)(nil),                           // 128: publira.platform.v1.HourDayLimit
@@ -7386,8 +7386,8 @@ var file_publira_admin_v1_tenant_proto_depIdxs = []int32{
 	64,  // 59: publira.admin.v1.TenantSignInSettings.microsoft:type_name -> publira.admin.v1.TenantMicrosoftSignInSettings
 	118, // 60: publira.admin.v1.GetTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	65,  // 61: publira.admin.v1.GetTenantSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantSignInSettings
-	125, // 62: publira.admin.v1.AppleSignInSettingsUpdate.private_key_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
-	125, // 63: publira.admin.v1.MicrosoftSignInSettingsUpdate.client_secret_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
+	125, // 62: publira.admin.v1.AppleSignInSettingsUpdate.private_key_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	125, // 63: publira.admin.v1.MicrosoftSignInSettingsUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
 	118, // 64: publira.admin.v1.UpdateTenantSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	68,  // 65: publira.admin.v1.UpdateTenantSignInSettingsRequest.apple:type_name -> publira.admin.v1.AppleSignInSettingsUpdate
 	69,  // 66: publira.admin.v1.UpdateTenantSignInSettingsRequest.google:type_name -> publira.admin.v1.GoogleSignInSettingsUpdate
@@ -7397,8 +7397,8 @@ var file_publira_admin_v1_tenant_proto_depIdxs = []int32{
 	74,  // 70: publira.admin.v1.TenantConsoleSignInSettings.microsoft:type_name -> publira.admin.v1.TenantConsoleMicrosoftSignInClient
 	118, // 71: publira.admin.v1.GetTenantConsoleSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	75,  // 72: publira.admin.v1.GetTenantConsoleSignInSettingsResponse.settings:type_name -> publira.admin.v1.TenantConsoleSignInSettings
-	125, // 73: publira.admin.v1.TenantConsoleGoogleSignInClientUpdate.client_secret_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
-	125, // 74: publira.admin.v1.TenantConsoleMicrosoftSignInClientUpdate.client_secret_update_mode:type_name -> publira.admin.v1.SecretUpdateMode
+	125, // 73: publira.admin.v1.TenantConsoleGoogleSignInClientUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
+	125, // 74: publira.admin.v1.TenantConsoleMicrosoftSignInClientUpdate.client_secret_update_mode:type_name -> publira.types.v1.SecretUpdateMode
 	118, // 75: publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest.tenant:type_name -> publira.types.v1.TenantContext
 	78,  // 76: publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest.google:type_name -> publira.admin.v1.TenantConsoleGoogleSignInClientUpdate
 	79,  // 77: publira.admin.v1.UpdateTenantConsoleSignInSettingsRequest.microsoft:type_name -> publira.admin.v1.TenantConsoleMicrosoftSignInClientUpdate
@@ -7557,7 +7557,6 @@ func file_publira_admin_v1_tenant_proto_init() {
 	if File_publira_admin_v1_tenant_proto != nil {
 		return
 	}
-	file_publira_admin_v1_email_proto_init()
 	file_publira_admin_v1_tenant_proto_msgTypes[42].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[43].OneofWrappers = []any{}
 	file_publira_admin_v1_tenant_proto_msgTypes[46].OneofWrappers = []any{}

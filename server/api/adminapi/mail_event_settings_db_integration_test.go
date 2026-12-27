@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/maileventsettings"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
 	publiraadminv1connect "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1/publiraadminv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/testutil"
 )
 
@@ -24,7 +25,7 @@ func (e *adminDBEnv) mailEventClient() publiraadminv1connect.AdminMailEventSetti
 func mailEventField(name, value string) *publiraadminv1.MailEventCredentialFieldUpdate {
 	return &publiraadminv1.MailEventCredentialFieldUpdate{
 		Name:  name,
-		Mode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		Mode:  publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Value: value,
 	}
 }

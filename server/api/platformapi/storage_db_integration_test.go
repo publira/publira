@@ -13,6 +13,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/storagesettings"
@@ -93,7 +94,7 @@ func storageUpdateRequest(revision int64) *publiraplatformv1.UpdatePlatformStora
 		ForcePathStyle:            true,
 		PublicBaseUrl:             "https://cdn.example.com",
 		AccessKeyId:               "AKIAEXAMPLE",
-		SecretAccessKeyUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		SecretAccessKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		SecretAccessKey:           "the-secret-access-key",
 		ExpectedRevision:          revision,
 	}
@@ -196,7 +197,7 @@ func TestDBUpdatePlatformStorageSettingsKeepsTheStoredSecretWhenNoneIsSent(t *te
 
 	unchanged := storageUpdateRequest(1)
 	unchanged.Bucket = "publira-objects-2"
-	unchanged.SecretAccessKeyUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
+	unchanged.SecretAccessKeyUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
 	unchanged.SecretAccessKey = ""
 	saved, err := updateStorageSettings(t, client, operator, unchanged)
 	if err != nil {
@@ -223,7 +224,7 @@ func TestDBUpdatePlatformStorageSettingsClearsTheCredentialForTheAmbientOne(t *t
 
 	cleared := storageUpdateRequest(1)
 	cleared.AccessKeyId = ""
-	cleared.SecretAccessKeyUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR
+	cleared.SecretAccessKeyUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR
 	cleared.SecretAccessKey = ""
 	saved, err := updateStorageSettings(t, client, operator, cleared)
 	if err != nil {
@@ -251,7 +252,7 @@ func TestDBUpdatePlatformStorageSettingsRefusesHalfACredential(t *testing.T) {
 		{
 			name: "an access key id with no secret",
 			apply: func(req *publiraplatformv1.UpdatePlatformStorageSettingsRequest) {
-				req.SecretAccessKeyUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR
+				req.SecretAccessKeyUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_CLEAR
 				req.SecretAccessKey = ""
 			},
 		},
@@ -287,7 +288,7 @@ func TestDBUpdatePlatformStorageSettingsRefusesANewAccessKeyIDWithTheStoredSecre
 
 	renamed := storageUpdateRequest(1)
 	renamed.AccessKeyId = "AKIAOTHER"
-	renamed.SecretAccessKeyUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
+	renamed.SecretAccessKeyUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED
 	renamed.SecretAccessKey = ""
 	if _, err := updateStorageSettings(t, client, operator, renamed); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("UpdatePlatformStorageSettings code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
@@ -296,7 +297,7 @@ func TestDBUpdatePlatformStorageSettingsRefusesANewAccessKeyIDWithTheStoredSecre
 		t.Fatalf("access_key_id = %q, want the stored one", got.GetAccessKeyId())
 	}
 
-	renamed.SecretAccessKeyUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	renamed.SecretAccessKeyUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	renamed.SecretAccessKey = "the-other-secret-access-key"
 	saved, err := updateStorageSettings(t, client, operator, renamed)
 	if err != nil {
@@ -372,7 +373,7 @@ func TestDBTestPlatformStorageConnectionSignsWithTheStoredSecret(t *testing.T) {
 		Endpoint:                  "https://s3.example.com",
 		ForcePathStyle:            true,
 		AccessKeyId:               "AKIAEXAMPLE",
-		SecretAccessKeyUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		SecretAccessKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 	})
 	if err != nil {
 		t.Fatalf("TestPlatformStorageConnection: %v", err)
@@ -452,7 +453,7 @@ func TestDBTestPlatformStorageConnectionRefusesANewAccessKeyIDWithTheStoredSecre
 		Bucket:                    "publira-objects",
 		Region:                    "ap-northeast-1",
 		AccessKeyId:               "AKIAOTHER",
-		SecretAccessKeyUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		SecretAccessKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 	})
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("TestPlatformStorageConnection code = %v, want invalid_argument (err=%v)", connect.CodeOf(err), err)
@@ -542,7 +543,7 @@ func cloudStorageUpdateRequest(t *testing.T, revision int64) (*publiraplatformv1
 	return &publiraplatformv1.UpdatePlatformStorageSettingsRequest{
 		Backend:                     publiraplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS,
 		Bucket:                      "publira_objects",
-		ServiceAccountKeyUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		ServiceAccountKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		ServiceAccountKey:           key,
 		ExpectedRevision:            revision,
 	}, key
@@ -579,7 +580,7 @@ func TestDBCloudStorageIsSavedWithItsKeySealedAndTestedWithIt(t *testing.T) {
 	if _, err := client.TestPlatformStorageConnection(testutil.WithBearer(context.Background(), issueDBIntegrationToken(operator)), &publiraplatformv1.TestPlatformStorageConnectionRequest{
 		Backend:                     publiraplatformv1.PlatformStorageBackend_PLATFORM_STORAGE_BACKEND_GCS,
 		Bucket:                      "publira_objects",
-		ServiceAccountKeyUpdateMode: publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
+		ServiceAccountKeyUpdateMode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_UNCHANGED,
 	}); err != nil {
 		t.Fatalf("TestPlatformStorageConnection: %v", err)
 	}
@@ -613,7 +614,7 @@ func TestDBCloudStorageRefusesTheS3Values(t *testing.T) {
 			r.AccessKeyId = "AKIAEXAMPLE"
 		},
 		"secret_access_key": func(r *publiraplatformv1.UpdatePlatformStorageSettingsRequest) {
-			r.SecretAccessKeyUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+			r.SecretAccessKeyUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 			r.SecretAccessKey = "the-secret-access-key"
 		},
 		"unknown backend": func(r *publiraplatformv1.UpdatePlatformStorageSettingsRequest) { r.Backend = 99 },

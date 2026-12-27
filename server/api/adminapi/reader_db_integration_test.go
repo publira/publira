@@ -16,6 +16,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/outbox"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenantlock"
 	"github.com/publira/publira/server/internal/testutil"
@@ -959,13 +960,13 @@ func TestDBAdminDeleteReaderKeepsAnEntryStillQueuedForTheAccount(t *testing.T) {
 	// recorder rather than a transaction of its own.
 	if _, err := env.emailSettingsClient().SendTenantSmtpTestEmail(testutil.WithBearer(ctx, second.token()), &publiraadminv1.SendTenantSmtpTestEmailRequest{
 		Tenant:              second.tenantContext(),
-		RecipientType:       publiraadminv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
+		RecipientType:       publiratypesv1.TestEmailRecipientType_TEST_EMAIL_RECIPIENT_TYPE_SELF,
 		SmtpOverrideEnabled: true,
 		Host:                "smtp.tenant.example",
 		Port:                587,
 		Username:            "tenant-mailer",
 		Password:            "smtp-password",
-		PasswordUpdateMode:  publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
+		PasswordUpdateMode:  publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE,
 		Encryption:          "starttls",
 		FromAddress:         "tenant-mail@example.com",
 	}); err != nil {

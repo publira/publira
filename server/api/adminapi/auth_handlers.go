@@ -194,7 +194,7 @@ func (s *adminServer) Login(
 		auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, user.PublicID, "mfa_state_lookup_failed")
 		return nil, err
 	}
-	if challengeKind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
+	if challengeKind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_UNSPECIFIED {
 		challenge, err := s.mfaChallengeFor(ctx, tenant, user, challengeKind, methods)
 		if err != nil {
 			auth.AuditEvent(ctx, "admin_login", "failure", tenant.PublicID, user.PublicID, "mfa_challenge_issue_failed")

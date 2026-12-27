@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package publira.platform.v1;
 
+import "publira/types/v1/auth.proto";
 import "publira/types/v1/types.proto";
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1;publiraplatformv1";
@@ -26,23 +27,14 @@ message PlatformAuthServiceLoginResponse {
   publira.types.v1.LoginDevice device = 4;
 }
 
-// What the operator still owes before the sign-in can finish.
-enum MfaChallengeKind {
-  MFA_CHALLENGE_KIND_UNSPECIFIED = 0;
-  // The operator has a confirmed authenticator and owes a code from it.
-  MFA_CHALLENGE_KIND_VERIFY = 1;
-  // The operator has no authenticator and the platform policy requires one of
-  // every operator, so the only thing this challenge can complete is an
-  // enrollment.
-  MFA_CHALLENGE_KIND_ENROLL = 2;
-}
-
 // The half-finished session a password alone earns. The token is signed and
 // short-lived, and no RPC other than the MFA ones accepts it.
 message PlatformAuthServiceMfaChallenge {
   string token = 1;
   string expires_at = 2;
-  MfaChallengeKind kind = 3;
+  // Enroll when the platform policy requires a second factor of every operator.
+  // The only factor an operator holds is a TOTP authenticator.
+  publira.types.v1.MfaChallengeKind kind = 3;
 }
 
 message PlatformAuthServiceVerifyMfaRequest {
@@ -231,18 +223,9 @@ message PlatformAuthServiceReauthenticateResponse {
   publira.types.v1.AccessToken step_up_token = 1;
 }
 
-// A provider an operator signs in to the console with.
-enum IdentityProvider {
-  IDENTITY_PROVIDER_UNSPECIFIED = 0;
-  IDENTITY_PROVIDER_GOOGLE = 1;
-  // A work or school account of the directory the platform registered,
-  // recognized by the tid and oid claims of its ID token.
-  IDENTITY_PROVIDER_MICROSOFT = 2;
-}
-
 // A fresh sign-in to a provider account.
 message PlatformAuthServiceIdToken {
-  IdentityProvider provider = 1;
+  publira.types.v1.IdentityProvider provider = 1;
   // The ID token the provider issued to the client ListSignInProviders answers
   // for it. A Microsoft token of another directory than the registered one is
   // refused as one that does not verify.
@@ -256,7 +239,7 @@ message PlatformAuthServiceListSignInProvidersRequest {}
 
 // What the console begins a sign-in with, all of it public.
 message PlatformAuthServiceSignInProvider {
-  IdentityProvider provider = 1;
+  publira.types.v1.IdentityProvider provider = 1;
   string client_id = 2;
   // The Microsoft directory (tenant) ID, whose authorization endpoint the
   // sign-in goes to. Empty for Google.
@@ -298,7 +281,7 @@ message PlatformAuthServiceSetUpSignInWithIdTokenResponse {}
 
 // A provider account linked to the signed-in operator.
 message PlatformAuthServiceLinkedIdentity {
-  IdentityProvider provider = 1;
+  publira.types.v1.IdentityProvider provider = 1;
   // The address the provider's token carried when the account was linked.
   // Empty where it carried none, as a Microsoft account may have none.
   string email = 2;
@@ -336,7 +319,7 @@ message PlatformAuthServiceUnlinkIdentityRequest {
   // not_found where the operator has no account of this provider linked, and
   // failed_precondition where it is the last one linked and the operator has
   // no password, or the password sign-in is turned off.
-  IdentityProvider provider = 1;
+  publira.types.v1.IdentityProvider provider = 1;
   // Proof, exactly one of the three, as in LinkIdentityRequest. A confirmation
   // may be of the account being unlinked.
   string password = 2;

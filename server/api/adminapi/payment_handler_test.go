@@ -426,8 +426,8 @@ func TestUpsertTenantPaymentProviderEncryptsAndReturnsPublicView(t *testing.T) {
 		Provider: stripe.ID,
 		Enabled:  true,
 		Fields: []*publiraadminv1.PaymentCredentialFieldUpdate{
-			{Name: stripe.FieldSecretKey, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: testPaymentSecretKey},
-			{Name: stripe.FieldWebhookSecret, Mode: publiraadminv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: testPaymentWebhookSecret},
+			{Name: stripe.FieldSecretKey, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: testPaymentSecretKey},
+			{Name: stripe.FieldWebhookSecret, Mode: publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE, Value: testPaymentWebhookSecret},
 		},
 		Tenant: &publiratypesv1.TenantContext{TenantId: tenantID.String()},
 	}

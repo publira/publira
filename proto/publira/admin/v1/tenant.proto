@@ -2,8 +2,8 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
-import "publira/admin/v1/email.proto";
 import "publira/platform/v1/policy.proto";
+import "publira/types/v1/settings.proto";
 import "publira/types/v1/types.proto";
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
@@ -509,7 +509,7 @@ message AppleSignInSettingsUpdate {
   // empty value clears one.
   string team_id = 3;
   string key_id = 4;
-  SecretUpdateMode private_key_update_mode = 5;
+  publira.types.v1.SecretUpdateMode private_key_update_mode = 5;
   // The contents of the .p8 file the Apple Developer account issued for Sign
   // in with Apple, a PKCS #8 EC private key in PEM form.
   string private_key = 6;
@@ -529,7 +529,7 @@ message MicrosoftSignInSettingsUpdate {
   // value clears it. The registration may accept the accounts of any
   // organization, with or without personal ones.
   string client_id = 2;
-  SecretUpdateMode client_secret_update_mode = 3;
+  publira.types.v1.SecretUpdateMode client_secret_update_mode = 3;
   // The value of a client secret of the registration, not its secret ID.
   // Optional: verifying an ID token does not need it.
   string client_secret = 4;
@@ -608,7 +608,7 @@ message TenantConsoleGoogleSignInClientUpdate {
   // stored secret, and only for the client ID it was saved with; a save naming
   // another one is refused with a violation of client_secret until it states
   // the secret again or clears it.
-  SecretUpdateMode client_secret_update_mode = 2;
+  publira.types.v1.SecretUpdateMode client_secret_update_mode = 2;
   // Optional: verifying an ID token does not take it.
   string client_secret = 3;
 }
@@ -621,7 +621,7 @@ message TenantConsoleMicrosoftSignInClientUpdate {
   // console while the client is registered.
   string directory_id = 2;
   // As TenantConsoleGoogleSignInClientUpdate.client_secret_update_mode.
-  SecretUpdateMode client_secret_update_mode = 3;
+  publira.types.v1.SecretUpdateMode client_secret_update_mode = 3;
   // Optional, as TenantConsoleGoogleSignInClientUpdate.client_secret is.
   string client_secret = 4;
 }

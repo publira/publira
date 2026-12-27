@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package publira.types.v1;
+
+option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/types/v1;publiratypesv1";
+
+// What an account still owes before its sign-in to a console can finish.
+enum MfaChallengeKind {
+  MFA_CHALLENGE_KIND_UNSPECIFIED = 0;
+  // The account holds a second factor and owes an answer from one of them.
+  MFA_CHALLENGE_KIND_VERIFY = 1;
+  // The account holds no second factor and is required to have one, so the only
+  // thing this challenge can complete is an enrollment.
+  MFA_CHALLENGE_KIND_ENROLL = 2;
+}
+
+// A provider an account signs in to a console with. A reader's sign-in to the
+// storefront takes publira.v1.IdentityProvider instead, which numbers its
+// providers differently.
+enum IdentityProvider {
+  IDENTITY_PROVIDER_UNSPECIFIED = 0;
+  IDENTITY_PROVIDER_GOOGLE = 1;
+  // A work or school account of the directory registered for the console,
+  // recognized by the tid and oid claims of its ID token.
+  IDENTITY_PROVIDER_MICROSOFT = 2;
+}

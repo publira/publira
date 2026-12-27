@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package publira.admin.v1;
 
+import "publira/types/v1/auth.proto";
 import "publira/types/v1/types.proto";
 
 option go_package = "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1;publiraadminv1";
@@ -27,17 +28,6 @@ message AdminAuthServiceLoginResponse {
   publira.types.v1.LoginDevice device = 4;
 }
 
-// What the account still owes before the login can finish.
-enum MfaChallengeKind {
-  MFA_CHALLENGE_KIND_UNSPECIFIED = 0;
-  // The account holds a second factor and owes an answer from one of them.
-  MFA_CHALLENGE_KIND_VERIFY = 1;
-  // The account holds no second factor and the tenant requires one of its
-  // role, so the only thing this challenge can complete is an enrollment: a
-  // TOTP authenticator or a passkey.
-  MFA_CHALLENGE_KIND_ENROLL = 2;
-}
-
 // A kind of second factor an account can hold.
 enum MfaMethod {
   MFA_METHOD_UNSPECIFIED = 0;
@@ -53,7 +43,9 @@ enum MfaMethod {
 message AdminAuthServiceMfaChallenge {
   string token = 1;
   string expires_at = 2;
-  MfaChallengeKind kind = 3;
+  // Enroll when the tenant requires a second factor of the account's role. A
+  // TOTP authenticator or a passkey completes it.
+  publira.types.v1.MfaChallengeKind kind = 3;
   // The factors a verify challenge can be answered with, so the console
   // offers those and no other. Empty for an enroll challenge. A recovery code
   // answers VerifyMfa whichever of them the account holds.
@@ -533,17 +525,9 @@ message AdminAuthServiceReauthenticateResponse {
   publira.types.v1.AccessToken step_up_token = 1;
 }
 
-// A provider a member of staff signs in to the console with.
-enum IdentityProvider {
-  IDENTITY_PROVIDER_UNSPECIFIED = 0;
-  IDENTITY_PROVIDER_GOOGLE = 1;
-  // Recognized by the tid and oid claims of its ID token.
-  IDENTITY_PROVIDER_MICROSOFT = 2;
-}
-
 // A fresh sign-in to a provider account.
 message AdminAuthServiceIdToken {
-  IdentityProvider provider = 1;
+  publira.types.v1.IdentityProvider provider = 1;
   // The ID token the provider issued to the client ListSignInProviders answers
   // for it. A Microsoft token of another directory than the one answered there
   // is refused as one that does not verify.
@@ -559,7 +543,7 @@ message AdminAuthServiceListSignInProvidersRequest {
 
 // What the console begins a sign-in with, all of it public.
 message AdminAuthServiceSignInProvider {
-  IdentityProvider provider = 1;
+  publira.types.v1.IdentityProvider provider = 1;
   // The console-only client where the tenant registered one for the provider,
   // and otherwise the one its readers sign in to the site with.
   string client_id = 2;
@@ -590,7 +574,7 @@ message AdminAuthServiceLoginWithIdTokenResponse {
 
 // A provider account linked to the signed-in member of staff.
 message AdminAuthServiceLinkedIdentity {
-  IdentityProvider provider = 1;
+  publira.types.v1.IdentityProvider provider = 1;
   // The address the provider's token carried when the account was linked.
   // Empty where it carried none, as a Microsoft account may have none.
   string email = 2;

@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/emailsettings"
 	publiraplatformv1 "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1"
 	publiraplatformv1connect "github.com/publira/publira/server/internal/proto/gen/publira/platform/v1/publiraplatformv1connect"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/secretcrypto"
 	"github.com/publira/publira/server/internal/testutil"
 )
@@ -98,7 +99,7 @@ func seedEmailSettings(
 	t.Helper()
 
 	req := emailUpdateRequest(0)
-	req.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	req.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	req.Password = "first-password"
 	saved, err := updateEmailSettings(context.Background(), client, operator, req)
 	if err != nil {
@@ -127,7 +128,7 @@ func TestDBUpdatePlatformEmailSettingsRejectsAStaleRevision(t *testing.T) {
 
 	// Session B saves a new password and moves the row on.
 	passwordSave := emailUpdateRequest(stale)
-	passwordSave.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	passwordSave.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	passwordSave.Password = "second-password"
 	if _, err := updateEmailSettings(context.Background(), client, operator, passwordSave); err != nil {
 		t.Fatalf("UpdatePlatformEmailSettings (password): %v", err)
@@ -190,7 +191,7 @@ func TestDBPlatformEmailSettingsRefuseAUsernameWithoutEncryption(t *testing.T) {
 	save := emailUpdateRequest(revision)
 	save.Host = "smtp.internal.example"
 	save.Encryption = "none"
-	save.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	save.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	save.Password = "relay-password"
 	_, err := updateEmailSettings(context.Background(), client, operator, save)
 	if connect.CodeOf(err) != connect.CodeInvalidArgument {
@@ -214,7 +215,7 @@ func TestDBUpdatePlatformEmailSettingsConcurrentSavesOneWins(t *testing.T) {
 	// One session saves a new password, the other a new sender address that
 	// keeps the password it read.
 	passwordSave := emailUpdateRequest(shared)
-	passwordSave.PasswordUpdateMode = publiraplatformv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
+	passwordSave.PasswordUpdateMode = publiratypesv1.SecretUpdateMode_SECRET_UPDATE_MODE_REPLACE
 	passwordSave.Password = "second-password"
 	senderSave := emailUpdateRequest(shared)
 	senderSave.FromAddress = "mail@other.example"

@@ -10,6 +10,7 @@ import (
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/mfa"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/tenantorigin"
 	"github.com/publira/publira/server/internal/tenantwebauthn"
@@ -104,7 +105,7 @@ func verifyChallenge(t *testing.T, env *adminDBEnv, tenant adminDBTenant) *publi
 	if login.AccessToken != nil {
 		t.Fatal("Login issued an access token before the second factor was settled")
 	}
-	if login.MfaChallenge == nil || login.MfaChallenge.Kind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
+	if login.MfaChallenge == nil || login.MfaChallenge.Kind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_VERIFY {
 		t.Fatalf("mfa challenge = %v, want a VERIFY challenge", login.MfaChallenge)
 	}
 	return login.MfaChallenge
@@ -393,7 +394,7 @@ func TestAdminPasskeyRegistrationFinishesALoginStoppedAtEnrollment(t *testing.T)
 	tenant := seedMfaTenant(t, env)
 
 	login := mfaLogin(t, env, tenant)
-	if login.MfaChallenge == nil || login.MfaChallenge.Kind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if login.MfaChallenge == nil || login.MfaChallenge.Kind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		t.Fatalf("mfa challenge = %v, want an ENROLL challenge", login.MfaChallenge)
 	}
 	begun, err := env.authClient().BeginPasskeyRegistration(context.Background(), &publiraadminv1.AdminAuthServiceBeginPasskeyRegistrationRequest{
@@ -934,7 +935,7 @@ func TestAdminMfaEnrollChallengeGoesStaleOnceAFactorIsEnrolled(t *testing.T) {
 
 	owner := mfaLogin(t, env, tenant).MfaChallenge
 	other := mfaLogin(t, env, tenant).MfaChallenge
-	if owner == nil || other == nil || owner.Kind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || other.Kind != publiraadminv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
+	if owner == nil || other == nil || owner.Kind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL || other.Kind != publiratypesv1.MfaChallengeKind_MFA_CHALLENGE_KIND_ENROLL {
 		t.Fatalf("challenges = %v and %v, want two ENROLL challenges", owner, other)
 	}
 

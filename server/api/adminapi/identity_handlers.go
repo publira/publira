@@ -17,6 +17,7 @@ import (
 	"github.com/publira/publira/server/internal/dberr"
 	"github.com/publira/publira/server/internal/mfaflow"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
+	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 	"github.com/publira/publira/server/internal/signin"
@@ -36,22 +37,22 @@ const maxProviderNameRunes = 100
 
 var errConsoleNonceReplayed = errors.New("the nonce was used already")
 
-func identityProviderToProto(provider string) publiraadminv1.IdentityProvider {
+func identityProviderToProto(provider string) publiratypesv1.IdentityProvider {
 	switch provider {
 	case signin.ProviderGoogle:
-		return publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
+		return publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE
 	case signin.ProviderMicrosoft:
-		return publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
+		return publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT
 	default:
-		return publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
+		return publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED
 	}
 }
 
-func identityProviderFromProto(provider publiraadminv1.IdentityProvider, field string) (string, error) {
+func identityProviderFromProto(provider publiratypesv1.IdentityProvider, field string) (string, error) {
 	switch provider {
-	case publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE:
+	case publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_GOOGLE:
 		return signin.ProviderGoogle, nil
-	case publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT:
+	case publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_MICROSOFT:
 		return signin.ProviderMicrosoft, nil
 	default:
 		return "", rpcerrors.NewFieldViolationError(connect.CodeInvalidArgument, errors.New("provider must be google or microsoft"), field+".provider")
@@ -418,7 +419,7 @@ func (s *adminServer) ListMyIdentities(
 	resp := &publiraadminv1.AdminAuthServiceListMyIdentitiesResponse{HasPassword: user.PasswordHash.Valid}
 	for _, identity := range identities {
 		// The console has no sign-in with the others the site links.
-		if identityProviderToProto(identity.Provider) == publiraadminv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED {
+		if identityProviderToProto(identity.Provider) == publiratypesv1.IdentityProvider_IDENTITY_PROVIDER_UNSPECIFIED {
 			continue
 		}
 		resp.Identities = append(resp.Identities, linkedIdentityToProto(identity))
