@@ -1439,11 +1439,6 @@ final class AppMessages {
     return _format('mobile.coins.sign_in_prompt', {'coin_name': coinName});
   }
 
-  /// `mobile.coins.terms`
-  String get coinsTerms {
-    return _format('mobile.coins.terms');
-  }
-
   /// `mobile.coins.terms_link`
   String get coinsTermsLink {
     return _format('mobile.coins.terms_link');
@@ -1497,11 +1492,6 @@ final class AppMessages {
   /// `mobile.comments.delete_failed`
   String get commentsDeleteFailed {
     return _format('mobile.comments.delete_failed');
-  }
-
-  /// `mobile.comments.deleted`
-  String get commentsDeleted {
-    return _format('mobile.comments.deleted');
   }
 
   /// `mobile.comments.deleting`
@@ -2449,11 +2439,6 @@ final class AppMessages {
     return _format('mobile.downloads.cleared');
   }
 
-  /// `mobile.downloads.delete`
-  String get downloadsDelete {
-    return _format('mobile.downloads.delete');
-  }
-
   /// `mobile.downloads.delete_aria`
   String downloadsDeleteAria({required String title}) {
     return _format('mobile.downloads.delete_aria', {'title': title});
@@ -3103,11 +3088,6 @@ final class AppMessages {
   /// `mobile.notifications.unread`
   String get notificationsUnread {
     return _format('mobile.notifications.unread');
-  }
-
-  /// `mobile.notifications.unread_count`
-  String notificationsUnreadCount({required num count}) {
-    return _format('mobile.notifications.unread_count', {'count': count});
   }
 
   /// `mobile.pages.body_empty`
@@ -4212,11 +4192,6 @@ final class AppMessages {
     return _format('mobile.series.remainder_failed');
   }
 
-  /// `mobile.series.save_offline`
-  String get seriesSaveOffline {
-    return _format('mobile.series.save_offline');
-  }
-
   /// `mobile.series.save_offline_aria`
   String seriesSaveOfflineAria({required String title}) {
     return _format('mobile.series.save_offline_aria', {'title': title});
@@ -4345,11 +4320,6 @@ final class AppMessages {
   /// `mobile.series_filter.status_all`
   String get seriesFilterStatusAll {
     return _format('mobile.series_filter.status_all');
-  }
-
-  /// `mobile.share.action`
-  String get shareAction {
-    return _format('mobile.share.action');
   }
 
   /// `mobile.share.aria`
@@ -5501,7 +5471,6 @@ const _jaSources = <String, String>{
   'mobile.coins.price_changed':
       'このエピソードの{\$coin_name}での価格が変わりました。新しい価格を確認して、もう一度お試しください。',
   'mobile.coins.sign_in_prompt': 'ログインすると保有している{\$coin_name}を確認できます。',
-  'mobile.coins.terms': '利用規約',
   'mobile.coins.terms_link': '利用規約を読む',
   'mobile.comments.approval_notice': 'コメントは運営の承認後に表示されます。',
   'mobile.comments.awaiting_approval': '承認待ち',
@@ -5513,7 +5482,6 @@ const _jaSources = <String, String>{
   'mobile.comments.delete': '削除',
   'mobile.comments.delete_aria': '{\$date}に投稿したコメントを削除',
   'mobile.comments.delete_failed': 'コメントを削除できませんでした。時間をおいて再度お試しください。',
-  'mobile.comments.deleted': 'コメントを削除しました。',
   'mobile.comments.deleting': '削除中…',
   'mobile.comments.disabled': 'このサイトではコメントを受け付けていません。',
   'mobile.comments.empty': 'まだコメントはありません。最初のコメントを投稿してください。',
@@ -5727,7 +5695,6 @@ const _jaSources = <String, String>{
       'ほかのアカウントでログインしていたときに保存したものも含め、この端末に保存したエピソードをすべて削除します。オンラインのときに改めて保存できます。',
   'mobile.downloads.clear_confirm_title': 'ダウンロードをすべて削除しますか?',
   'mobile.downloads.cleared': 'ダウンロードをすべて削除しました。',
-  'mobile.downloads.delete': '削除',
   'mobile.downloads.delete_aria': '「{\$title}」をこの端末から削除',
   'mobile.downloads.deleted': '「{\$title}」をこの端末から削除しました。',
   'mobile.downloads.empty':
@@ -5867,7 +5834,6 @@ const _jaSources = <String, String>{
   'mobile.notifications.unknown_description': '内容の詳細はありません。',
   'mobile.notifications.unknown_title': '通知',
   'mobile.notifications.unread': '未読',
-  'mobile.notifications.unread_count': '未読{\$count :integer}件',
   'mobile.pages.body_empty': '本文はまだありません。',
   'mobile.pages.fallback_notice':
       'このページはお使いの言語では公開されていないため、{\$language}で表示しています。',
@@ -6110,7 +6076,6 @@ const _jaSources = <String, String>{
       '残りの{\$count :integer}話を税込{\$price}で購入',
   'mobile.series.remainder_discount': '1話ずつ買うと{\$list_price}のところ{\$percent}オフ',
   'mobile.series.remainder_failed': '残りのエピソードの価格を表示できませんでした',
-  'mobile.series.save_offline': 'オフライン用に保存',
   'mobile.series.save_offline_aria': '「{\$title}」をオフラインで読めるように保存',
   'mobile.series.save_offline_failed': '「{\$title}」を保存できませんでした。もう一度お試しください。',
   'mobile.series.save_offline_no_storage':
@@ -6138,7 +6103,6 @@ const _jaSources = <String, String>{
   'mobile.series_filter.order_updated': '更新順',
   'mobile.series_filter.status': '連載状況',
   'mobile.series_filter.status_all': 'すべての状況',
-  'mobile.share.action': '共有',
   'mobile.share.aria': '「{\$title}」を共有',
   'mobile.share.text': '{\$title} ({\$creators})',
   'mobile.sign_in.account_suspended':
@@ -6701,7 +6665,6 @@ const _enSources = <String, String>{
   'mobile.coins.price_changed':
       'The price of this episode in {\$coin_name} has changed. Check the new price and try again.',
   'mobile.coins.sign_in_prompt': 'Sign in to see your {\$coin_name}.',
-  'mobile.coins.terms': 'Terms',
   'mobile.coins.terms_link': 'Read the terms',
   'mobile.comments.approval_notice':
       'A comment appears here once a moderator approves it.',
@@ -6716,7 +6679,6 @@ const _enSources = <String, String>{
   'mobile.comments.delete_aria': 'Delete your comment posted on {\$date}',
   'mobile.comments.delete_failed':
       'Could not delete the comment. Please try again later.',
-  'mobile.comments.deleted': 'Your comment has been deleted.',
   'mobile.comments.deleting': 'Deleting…',
   'mobile.comments.disabled': 'This site is not taking comments.',
   'mobile.comments.empty': 'No comments yet. Be the first to post one.',
@@ -6964,7 +6926,6 @@ const _enSources = <String, String>{
       'Every episode saved on this device is deleted, including those saved while another account was signed in. You can save them again while online.',
   'mobile.downloads.clear_confirm_title': 'Clear all downloads?',
   'mobile.downloads.cleared': 'All downloads were deleted.',
-  'mobile.downloads.delete': 'Delete',
   'mobile.downloads.delete_aria': 'Delete “{\$title}” from this device',
   'mobile.downloads.deleted': '“{\$title}” was deleted from this device.',
   'mobile.downloads.empty':
@@ -7129,7 +7090,6 @@ const _enSources = <String, String>{
   'mobile.notifications.unknown_description': 'No further details.',
   'mobile.notifications.unknown_title': 'Notification',
   'mobile.notifications.unread': 'Unread',
-  'mobile.notifications.unread_count': '{\$count :integer} unread',
   'mobile.pages.body_empty': 'This page has no content yet.',
   'mobile.pages.fallback_notice':
       'This page is not published in your language, so it is shown in {\$language}.',
@@ -7416,7 +7376,6 @@ const _enSources = <String, String>{
       '{\$percent} off the {\$list_price} they cost one by one',
   'mobile.series.remainder_failed':
       'Could not show the price of the remaining episodes',
-  'mobile.series.save_offline': 'Save for offline',
   'mobile.series.save_offline_aria': 'Save “{\$title}” for offline reading',
   'mobile.series.save_offline_failed': 'Could not save “{\$title}”. Try again.',
   'mobile.series.save_offline_no_storage':
@@ -7446,7 +7405,6 @@ const _enSources = <String, String>{
   'mobile.series_filter.order_updated': 'Recently updated',
   'mobile.series_filter.status': 'Status',
   'mobile.series_filter.status_all': 'All statuses',
-  'mobile.share.action': 'Share',
   'mobile.share.aria': 'Share “{\$title}”',
   'mobile.share.text': '{\$title} by {\$creators}',
   'mobile.sign_in.account_suspended':
@@ -7987,7 +7945,6 @@ const _koSources = <String, String>{
   'mobile.coins.price_changed':
       '이 에피소드의 {\$coin_name} 가격이 변경되었습니다. 새 가격을 확인하고 다시 시도해 주세요.',
   'mobile.coins.sign_in_prompt': '로그인하면 보유한 {\$coin_name}을(를) 볼 수 있습니다.',
-  'mobile.coins.terms': '이용약관',
   'mobile.coins.terms_link': '이용약관 보기',
   'mobile.comments.approval_notice': '댓글은 모더레이터가 승인한 후에 표시됩니다.',
   'mobile.comments.awaiting_approval': '승인 대기 중',
@@ -7999,7 +7956,6 @@ const _koSources = <String, String>{
   'mobile.comments.delete': '삭제',
   'mobile.comments.delete_aria': '{\$date}에 작성한 댓글 삭제',
   'mobile.comments.delete_failed': '댓글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-  'mobile.comments.deleted': '댓글을 삭제했습니다.',
   'mobile.comments.deleting': '삭제하는 중…',
   'mobile.comments.disabled': '이 사이트는 댓글을 받지 않습니다.',
   'mobile.comments.empty': '아직 댓글이 없습니다.',
@@ -8217,7 +8173,6 @@ const _koSources = <String, String>{
       '다른 계정으로 로그인했을 때 저장한 것을 포함해 이 기기에 저장된 에피소드를 모두 삭제합니다. 온라인 상태에서 다시 저장할 수 있습니다.',
   'mobile.downloads.clear_confirm_title': '다운로드를 모두 삭제할까요?',
   'mobile.downloads.cleared': '다운로드를 모두 삭제했습니다.',
-  'mobile.downloads.delete': '삭제',
   'mobile.downloads.delete_aria': '이 기기에서 “{\$title}” 삭제',
   'mobile.downloads.deleted': '이 기기에서 “{\$title}”을(를) 삭제했습니다.',
   'mobile.downloads.empty':
@@ -8365,7 +8320,6 @@ const _koSources = <String, String>{
   'mobile.notifications.unknown_description': '자세한 내용이 없습니다.',
   'mobile.notifications.unknown_title': '알림',
   'mobile.notifications.unread': '읽지 않음',
-  'mobile.notifications.unread_count': '읽지 않음 {\$count :integer}개',
   'mobile.pages.body_empty': '이 페이지에는 아직 내용이 없습니다.',
   'mobile.pages.fallback_notice':
       '이 페이지는 사용 중인 언어로 게시되어 있지 않아 {\$language}로 표시합니다.',
@@ -8611,7 +8565,6 @@ const _koSources = <String, String>{
   'mobile.series.remainder_discount':
       '한 화씩 사면 {\$list_price}인 것을 {\$percent} 할인',
   'mobile.series.remainder_failed': '남은 에피소드의 가격을 표시할 수 없습니다',
-  'mobile.series.save_offline': '오프라인용으로 저장',
   'mobile.series.save_offline_aria': '“{\$title}”을(를) 오프라인으로 읽을 수 있도록 저장',
   'mobile.series.save_offline_failed':
       '“{\$title}”을(를) 저장하지 못했습니다. 다시 시도해 주세요.',
@@ -8641,7 +8594,6 @@ const _koSources = <String, String>{
   'mobile.series_filter.order_updated': '업데이트순',
   'mobile.series_filter.status': '연재 상태',
   'mobile.series_filter.status_all': '전체 상태',
-  'mobile.share.action': '공유',
   'mobile.share.aria': '“{\$title}” 공유',
   'mobile.share.text': '{\$title} ({\$creators})',
   'mobile.sign_in.account_suspended':
@@ -9109,7 +9061,6 @@ const _zhHansSources = <String, String>{
   'mobile.coins.pay_failed': '无法使用{\$coin_name}支付。请稍后再试。',
   'mobile.coins.price_changed': '该章节的{\$coin_name}价格已变更。请确认新价格后再试。',
   'mobile.coins.sign_in_prompt': '登录后即可查看您持有的{\$coin_name}。',
-  'mobile.coins.terms': '使用条款',
   'mobile.coins.terms_link': '查看使用条款',
   'mobile.comments.approval_notice': '评论经审核通过后会显示在这里。',
   'mobile.comments.awaiting_approval': '等待审核',
@@ -9121,7 +9072,6 @@ const _zhHansSources = <String, String>{
   'mobile.comments.delete': '删除',
   'mobile.comments.delete_aria': '删除您在{\$date}发表的评论',
   'mobile.comments.delete_failed': '无法删除评论。请稍后再试。',
-  'mobile.comments.deleted': '您的评论已删除。',
   'mobile.comments.deleting': '正在删除…',
   'mobile.comments.disabled': '本站点未开放评论。',
   'mobile.comments.empty': '还没有评论。',
@@ -9320,7 +9270,6 @@ const _zhHansSources = <String, String>{
       '将删除此设备上保存的所有章节，包括其他账户登录时保存的内容。联网时可以重新保存。',
   'mobile.downloads.clear_confirm_title': '要删除所有下载吗？',
   'mobile.downloads.cleared': '已删除所有下载。',
-  'mobile.downloads.delete': '删除',
   'mobile.downloads.delete_aria': '从此设备删除“{\$title}”',
   'mobile.downloads.deleted': '已从此设备删除“{\$title}”。',
   'mobile.downloads.empty': '此设备上尚未保存任何内容。在系列页面保存章节后，它会显示在这里。',
@@ -9451,7 +9400,6 @@ const _zhHansSources = <String, String>{
   'mobile.notifications.unknown_description': '没有更多详情。',
   'mobile.notifications.unknown_title': '通知',
   'mobile.notifications.unread': '未读',
-  'mobile.notifications.unread_count': '{\$count :integer}条未读',
   'mobile.pages.body_empty': '此页面还没有内容。',
   'mobile.pages.fallback_notice': '此页面没有以您所用的语言发布的版本，因此以{\$language}显示。',
   'mobile.pages.list_empty': '本站点尚未发布任何页面。',
@@ -9669,7 +9617,6 @@ const _zhHansSources = <String, String>{
       '以含税价{\$price}购买剩余的{\$count :integer}章',
   'mobile.series.remainder_discount': '逐章购买需{\$list_price}，现优惠{\$percent}',
   'mobile.series.remainder_failed': '无法显示剩余章节的价格',
-  'mobile.series.save_offline': '保存以供离线阅读',
   'mobile.series.save_offline_aria': '保存“{\$title}”以供离线阅读',
   'mobile.series.save_offline_failed': '无法保存“{\$title}”。请重试。',
   'mobile.series.save_offline_no_storage': '无法将“{\$title}”保存到此设备。请释放存储空间后重试。',
@@ -9696,7 +9643,6 @@ const _zhHansSources = <String, String>{
   'mobile.series_filter.order_updated': '最近更新',
   'mobile.series_filter.status': '连载状态',
   'mobile.series_filter.status_all': '全部状态',
-  'mobile.share.action': '分享',
   'mobile.share.aria': '分享“{\$title}”',
   'mobile.share.text': '{\$title}（{\$creators}）',
   'mobile.sign_in.account_suspended': '此账户已被暂停，无法登录。详情请联系本站点的运营者。',
@@ -10144,7 +10090,6 @@ const _zhHantSources = <String, String>{
   'mobile.coins.pay_failed': '無法使用{\$coin_name}支付。請稍後再試。',
   'mobile.coins.price_changed': '該章節的{\$coin_name}價格已變更。請確認新價格後再試。',
   'mobile.coins.sign_in_prompt': '登入後即可查看您持有的{\$coin_name}。',
-  'mobile.coins.terms': '使用條款',
   'mobile.coins.terms_link': '查看使用條款',
   'mobile.comments.approval_notice': '留言經審核通過後會顯示在這裡。',
   'mobile.comments.awaiting_approval': '等待審核',
@@ -10156,7 +10101,6 @@ const _zhHantSources = <String, String>{
   'mobile.comments.delete': '刪除',
   'mobile.comments.delete_aria': '刪除您在{\$date}發表的留言',
   'mobile.comments.delete_failed': '無法刪除留言。請稍後再試。',
-  'mobile.comments.deleted': '您的留言已刪除。',
   'mobile.comments.deleting': '正在刪除…',
   'mobile.comments.disabled': '本站未開放留言。',
   'mobile.comments.empty': '還沒有留言。',
@@ -10356,7 +10300,6 @@ const _zhHantSources = <String, String>{
       '將刪除此裝置上儲存的所有章節，包括其他帳戶登入時儲存的內容。連線時可以重新儲存。',
   'mobile.downloads.clear_confirm_title': '要刪除所有下載嗎？',
   'mobile.downloads.cleared': '已刪除所有下載。',
-  'mobile.downloads.delete': '刪除',
   'mobile.downloads.delete_aria': '從此裝置刪除「{\$title}」',
   'mobile.downloads.deleted': '已從此裝置刪除「{\$title}」。',
   'mobile.downloads.empty': '此裝置上尚未儲存任何內容。在系列頁面儲存章節後，它會顯示在這裡。',
@@ -10487,7 +10430,6 @@ const _zhHantSources = <String, String>{
   'mobile.notifications.unknown_description': '沒有更多詳細資訊。',
   'mobile.notifications.unknown_title': '通知',
   'mobile.notifications.unread': '未讀',
-  'mobile.notifications.unread_count': '{\$count :integer}則未讀',
   'mobile.pages.body_empty': '此頁面還沒有內容。',
   'mobile.pages.fallback_notice': '此頁面沒有以你所使用的語言發布的版本，因此以{\$language}顯示。',
   'mobile.pages.list_empty': '本網站尚未發布任何頁面。',
@@ -10705,7 +10647,6 @@ const _zhHantSources = <String, String>{
       '以含稅價{\$price}購買剩餘的{\$count :integer}章',
   'mobile.series.remainder_discount': '逐章購買需{\$list_price}，現優惠{\$percent}',
   'mobile.series.remainder_failed': '無法顯示剩餘章節的價格',
-  'mobile.series.save_offline': '儲存以供離線閱讀',
   'mobile.series.save_offline_aria': '儲存「{\$title}」以供離線閱讀',
   'mobile.series.save_offline_failed': '無法儲存「{\$title}」。請重試。',
   'mobile.series.save_offline_no_storage': '無法將「{\$title}」儲存到此裝置。請釋放儲存空間後重試。',
@@ -10732,7 +10673,6 @@ const _zhHantSources = <String, String>{
   'mobile.series_filter.order_updated': '最近更新',
   'mobile.series_filter.status': '連載狀態',
   'mobile.series_filter.status_all': '全部狀態',
-  'mobile.share.action': '分享',
   'mobile.share.aria': '分享「{\$title}」',
   'mobile.share.text': '{\$title}（{\$creators}）',
   'mobile.sign_in.account_suspended': '此帳戶已被暫停，無法登入。詳情請聯絡本網站的營運者。',

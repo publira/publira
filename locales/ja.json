@@ -450,7 +450,6 @@
     "validation": "入力内容を確認してください。"
   },
   "locale": {
-    "description": "この管理画面の表示言語です。ブラウザーに保存され、次回以降も同じ言語で表示されます。",
     "label": "表示言語"
   },
   "admin": {
@@ -1180,7 +1179,6 @@
       },
       "errors": {
         "accept_invite_failed": "招待の承諾に失敗しました。時間をおいて再試行してください。",
-        "email_change_failed": "メールアドレス変更リクエストに失敗しました。時間をおいて再試行してください。",
         "login_failed": "メールアドレスまたはパスワードが正しくありません。入力内容を確認して再試行してください。",
         "login_processing_failed": "ログイン処理に失敗しました。時間をおいて再試行してください。",
         "name_and_password_required": "名前とパスワードを入力してください。",
@@ -1451,8 +1449,6 @@
       "empty_description": "新規作成ページから著者を作成してください。",
       "new_action": "著者を作成",
       "back_to_list": "一覧へ戻る",
-      "basic_tab": "基本情報",
-      "eye_catch_tab": "アイキャッチ",
       "edit_description": "著者の情報を編集します。",
       "view_title": "著者の詳細",
       "view_description": "著者の情報を確認します。",
@@ -3140,7 +3136,6 @@
         "title": "シリーズの削除",
         "description": "このシリーズを完全に削除します。エピソードや巻が残っているシリーズや、サブスクリプションプランやプロモーションコードが対象にしているシリーズは削除できません。代わりにサイトでの公開を止めてください。",
         "action": "このシリーズを削除",
-        "error": "シリーズの削除を表示できませんでした",
         "confirm_title": "「{$title}」を削除しますか？",
         "confirm_description": "タイトルと概要、クレジット、ジャンルとタグ、アイキャッチ画像、待てば無料と公開後に無料の設定、読者のフォローも一緒に削除され、サイトとアプリからすぐに表示されなくなります。この操作は取り消せません。",
         "confirm_kept": "エピソードや巻が残っているシリーズや、サブスクリプションプランやプロモーションコードが対象にしているシリーズは削除されず、その理由がここに表示されます。",
@@ -3389,8 +3384,7 @@
             },
             "second": {
               "title": "夜のパン屋の覚え書き",
-              "author": "白川 蓮",
-              "synopsis": "深夜だけ開くパン屋と、語り残した話を抱えて訪れる常連たちの記録。"
+              "author": "白川 蓮"
             }
           },
           "status": {
@@ -4476,7 +4470,6 @@
           "copy_notification_url": "Google Playリアルタイムデベロッパー通知のURLをコピー"
         },
         "app_identity_unset": "未設定",
-        "key_file": "キーファイル",
         "submit": "アプリ内課金の設定を保存",
         "saved": "アプリ内課金の設定を保存しました。",
         "load_failed": "アプリ内課金の設定を読み込めませんでした。時間をおいて再度お試しください。",
@@ -7029,7 +7022,6 @@
       "list_error": "通知一覧を表示できませんでした",
       "list_failed": "通知一覧の取得に失敗しました。時間をおいて再試行してください。",
       "list_heading": "通知一覧",
-      "menu_loading": "通知を読み込んでいます。",
       "menu_more": "もっと見る",
       "mark_all_read_failed": "一括既読に失敗しました。時間をおいて再試行してください。",
       "mark_read_aria": "{$title}を既読にする",
@@ -7522,7 +7514,6 @@
       "continue_error": "読みかけの作品を表示できませんでした",
       "continue_failed": "読みかけの作品を取得できませんでした。時間をおいて再試行してください。",
       "continue_heading": "読みかけの作品",
-      "description": "おすすめ、新着、更新作品から気になる作品を見つけてください。",
       "featured_creators_empty": "公開中シリーズに紐づく著者はまだいません。",
       "featured_creators_error": "注目の著者を表示できませんでした",
       "featured_creators_heading": "注目の著者",
@@ -7775,7 +7766,6 @@
       "pay_failed": "{$coin_name}で支払えませんでした。時間をおいて再試行してください。",
       "price_changed": "このエピソードの{$coin_name}での価格が変わりました。新しい価格を確認して、もう一度お試しください。",
       "sign_in_prompt": "ログインすると保有している{$coin_name}を確認できます。",
-      "terms": "利用規約",
       "terms_link": "利用規約を読む"
     },
     "common": {
@@ -7809,7 +7799,6 @@
       "delete": "削除",
       "delete_aria": "{$date}に投稿したコメントを削除",
       "delete_failed": "コメントを削除できませんでした。時間をおいて再度お試しください。",
-      "deleted": "コメントを削除しました。",
       "deleting": "削除中…",
       "disabled": "このサイトではコメントを受け付けていません。",
       "empty": "まだコメントはありません。最初のコメントを投稿してください。",
@@ -7873,7 +7862,6 @@
       "clear_confirm_description": "ほかのアカウントでログインしていたときに保存したものも含め、この端末に保存したエピソードをすべて削除します。オンラインのときに改めて保存できます。",
       "clear_confirm_title": "ダウンロードをすべて削除しますか?",
       "cleared": "ダウンロードをすべて削除しました。",
-      "delete": "削除",
       "delete_aria": "「{$title}」をこの端末から削除",
       "deleted": "「{$title}」をこの端末から削除しました。",
       "empty": "この端末にはまだ何も保存されていません。シリーズのページからエピソードを保存すると、ここに表示されます。",
@@ -8075,8 +8063,7 @@
       "title": "通知",
       "unknown_description": "内容の詳細はありません。",
       "unknown_title": "通知",
-      "unread": "未読",
-      "unread_count": "未読{$count :integer}件"
+      "unread": "未読"
     },
     "announcements": {
       "title": "お知らせ",
@@ -8238,7 +8225,6 @@
       "series_show_all": "シリーズの検索結果をすべて見る"
     },
     "share": {
-      "action": "共有",
       "aria": "「{$title}」を共有",
       "text": "{$title} ({$creators})"
     },
@@ -8284,7 +8270,6 @@
       "not_found": "シリーズが見つかりません ({$id})",
       "offline_not_saved": "オフラインのため、このシリーズを表示できません。端末に保存されたデータがありません。",
       "saved_offline": "保存済み",
-      "save_offline": "オフライン用に保存",
       "save_offline_aria": "「{$title}」をオフラインで読めるように保存",
       "save_offline_failed": "「{$title}」を保存できませんでした。もう一度お試しください。",
       "save_offline_not_readable": "「{$title}」はこの端末に保存できません。",
@@ -9021,7 +9006,6 @@
         "eyebrow": "プラットフォーム管理画面ログイン",
         "failed": "メールアドレスまたはパスワードが正しくありません。入力内容を確認して再試行してください。",
         "forgot_password": "パスワードを忘れた場合",
-        "pending": "ログイン中…",
         "processing_failed": "ログイン処理に失敗しました。時間をおいて再試行してください。",
         "reset_done": "パスワードが再設定されました。ログインしてください。",
         "session_revoked": "セッションの有効期限が切れました。もう一度ログインしてください。",
@@ -9077,7 +9061,6 @@
       },
       "reset_password": {
         "description": "登録済みのメールアドレス宛てに、再設定リンクを送信します。",
-        "pending": "送信中…",
         "submit": "再設定メールを送信",
         "title": "パスワード再設定",
         "to_login": "ログイン画面へ戻る"
@@ -9113,7 +9096,6 @@
         "name_placeholder": "管理者 太郎",
         "name_required": "すべての項目を入力してください。",
         "password_mismatch": "パスワードと確認用パスワードが一致しません。",
-        "pending": "作成中…",
         "submit": "管理ユーザーを作成する",
         "timezone_invalid": "有効なタイムゾーンを選択してください。",
         "timezone_required": "タイムゾーンを選択してください。",
@@ -9127,17 +9109,12 @@
         "suspended": "停止中"
       },
       "add": "追加",
-      "adding": "追加中…",
       "back_to_dashboard": "ダッシュボードへ戻る",
       "back_to_list": "一覧へ戻る",
       "cancel": "キャンセル",
       "clear": "クリア",
-      "close": "閉じる",
       "create": "作成",
       "created_at": "作成日時",
-      "creating": "作成中…",
-      "delete": "削除",
-      "deleting": "削除中…",
       "detail": "詳細",
       "email": "メールアドレス",
       "error_id": "エラーID",
@@ -9155,14 +9132,12 @@
       "operator_only": "オペレーターまたはスーパー管理者のみ変更できます。現在は閲覧専用です。",
       "previous": "前へ",
       "required": "必須項目が入力されていません。",
-      "resume": "再開する",
       "retry": "再試行",
       "retry_later": "時間をおいて再試行してください。",
       "role": "ロール",
       "roles": {
         "platform_auditor": "監査担当",
         "platform_operator": "オペレーター",
-        "platform_owner": "プラットフォーム管理者",
         "platform_super_admin": "スーパー管理者",
         "tenant_admin": "テナント管理者",
         "tenant_auditor": "監査担当",
@@ -9176,14 +9151,11 @@
       "select_placeholder": "選択してください",
       "show_password": "パスワードを表示",
       "status": "状態",
-      "submit": "保存",
-      "suspend": "停止する",
       "tenant_status": {
         "active": "稼働中",
         "suspended": "停止中",
         "deleting": "削除中"
       },
-      "try_later": "時間をおいて再試行してください。繰り返す場合は、エラーIDを添えて管理者に連絡してください。",
       "unset": "未設定"
     },
     "dashboard": {
@@ -9276,7 +9248,6 @@
       "email_taken": "このメールアドレスはすでに登録されています。",
       "empty": "オペレーターはまだ登録されていません。「オペレーターを追加」から追加してください。",
       "get_failed": "オペレーター情報の取得に失敗しました。時間をおいて再試行してください。",
-      "heading": "オペレーター管理",
       "info_description": "オペレーターのアカウント情報と現在の状態を確認します。",
       "info_title": "基本情報",
       "list_failed": "オペレーター一覧の取得に失敗しました。時間をおいて再試行してください。",
@@ -9299,8 +9270,6 @@
       "title": "オペレーター管理"
     },
     "notifications": {
-      "card_description": "自分宛の業務イベントです。テナント詳細へ遷移できます。",
-      "card_title": "通知一覧",
       "columns": {
         "action": "操作",
         "at": "日時",
@@ -9319,7 +9288,6 @@
       "mark_read_aria": "{$title}を既読にする",
       "page_description": "自分宛の業務イベントを確認し、既読にできます。",
       "pagination_aria": "通知一覧のページ送り",
-      "pending": "更新中…",
       "per_page": "新しい順に、1ページあたり{$count :integer}件まで表示します。",
       "read": "既読",
       "title": "通知",
@@ -9385,7 +9353,6 @@
       "email_change_new": "新しいメールアドレス",
       "email_change_password": "現在のパスワード",
       "email_change_password_help": "セキュリティ上の理由から、パスワードの入力が必要です。",
-      "email_change_pending": "送信中…",
       "email_change_submit": "確認メールを送信",
       "email_change_success": "現在のメールアドレスと新しいメールアドレスの両方に確認メールを送信しました。両方のリンクを開いて変更を完了してください。",
       "email_change_title": "メールアドレス変更",
@@ -9713,7 +9680,6 @@
       "members_pagination_aria": "テナントメンバー一覧のページ送り",
       "members_title": "{$name}のメンバー管理",
       "name": "テナント名",
-      "name_and_domain_required": "テナント名とドメインは必須です。",
       "name_required": "テナント名は必須です。",
       "not_found": "テナントが見つかりません。テナント一覧を開いてください。",
       "new_role": "新しいロール",
@@ -9777,7 +9743,6 @@
       "empty_email": "このメールアドレスのアカウントはどのテナントにもありません。",
       "empty_filtered": "条件に一致するユーザーが見つかりませんでした。",
       "get_failed": "ユーザー情報の取得に失敗しました。時間をおいて再試行してください。",
-      "heading": "ユーザー管理",
       "info_description": "ユーザーの登録情報と現在ステータスを表示します。",
       "info_title": "基本情報",
       "invalid_id": "ユーザーIDが不正です。内容を確認して再試行してください。",

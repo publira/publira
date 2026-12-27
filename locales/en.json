@@ -450,7 +450,6 @@
     "validation": "Please check the information you entered."
   },
   "locale": {
-    "description": "The language this console is shown in. It is stored in your browser and reused on your next visit.",
     "label": "Display language"
   },
   "admin": {
@@ -1180,7 +1179,6 @@
       },
       "errors": {
         "accept_invite_failed": "Could not accept the invitation. Please try again later.",
-        "email_change_failed": "Could not request the email address change. Please try again later.",
         "login_failed": "The email address or password is incorrect. Check them and try again.",
         "login_processing_failed": "Could not sign you in. Please try again later.",
         "name_and_password_required": "Enter your name and password.",
@@ -1451,8 +1449,6 @@
       "empty_description": "Create an author from the new author page.",
       "new_action": "Create author",
       "back_to_list": "Back to list",
-      "basic_tab": "Basic information",
-      "eye_catch_tab": "Cover image",
       "edit_description": "Edit author details.",
       "view_title": "Author details",
       "view_description": "Review the author's details.",
@@ -3140,7 +3136,6 @@
         "title": "Deleting this series",
         "description": "Deletes this series for good. A series that still has an episode or a volume, or that a subscription plan or a promotion code names, cannot be deleted: take it off the site instead.",
         "action": "Delete this series",
-        "error": "Could not display the deletion of this series",
         "confirm_title": "Delete “{$title}”?",
         "confirm_description": "Its titles and synopses, credits, genres and tags, cover images, Free if you wait and Free after publication settings, and its readers' follows are deleted with it, and it leaves the site and the app at once. This cannot be undone.",
         "confirm_kept": "A series that still has an episode or a volume, or that a subscription plan or a promotion code names, is not deleted, and the reason is shown here.",
@@ -3389,8 +3384,7 @@
             },
             "second": {
               "title": "Notes from the Night Bakery",
-              "author": "Ren Shirakawa",
-              "synopsis": "A bakery that opens only after midnight, and the regulars who bring their unfinished stories to the counter."
+              "author": "Ren Shirakawa"
             }
           },
           "status": {
@@ -4476,7 +4470,6 @@
           "copy_notification_url": "Copy the Google Play real-time developer notifications URL"
         },
         "app_identity_unset": "Not set",
-        "key_file": "Key file",
         "submit": "Save the in-app purchase settings",
         "saved": "The in-app purchase settings were saved.",
         "load_failed": "Could not load the in-app purchase settings. Please try again later.",
@@ -7029,7 +7022,6 @@
       "list_error": "Could not display your notifications",
       "list_failed": "Could not load your notifications. Please try again later.",
       "list_heading": "Notifications",
-      "menu_loading": "Loading notifications.",
       "menu_more": "View all",
       "mark_all_read_failed": "Could not mark everything as read. Please try again later.",
       "mark_read_aria": "Mark {$title} as read",
@@ -7522,7 +7514,6 @@
       "continue_error": "Could not show what you were reading",
       "continue_failed": "Could not load what you were reading. Please try again later.",
       "continue_heading": "Continue reading",
-      "description": "Find your next read among the recommended, new, and recently updated works.",
       "featured_creators_empty": "No authors are credited on a published series yet.",
       "featured_creators_error": "Could not show the featured authors",
       "featured_creators_heading": "Featured authors",
@@ -7775,7 +7766,6 @@
       "pay_failed": "Could not pay with {$coin_name}. Try again later.",
       "price_changed": "The price of this episode in {$coin_name} has changed. Check the new price and try again.",
       "sign_in_prompt": "Sign in to see your {$coin_name}.",
-      "terms": "Terms",
       "terms_link": "Read the terms"
     },
     "common": {
@@ -7809,7 +7799,6 @@
       "delete": "Delete",
       "delete_aria": "Delete your comment posted on {$date}",
       "delete_failed": "Could not delete the comment. Please try again later.",
-      "deleted": "Your comment has been deleted.",
       "deleting": "Deleting…",
       "disabled": "This site is not taking comments.",
       "empty": "No comments yet. Be the first to post one.",
@@ -7873,7 +7862,6 @@
       "clear_confirm_description": "Every episode saved on this device is deleted, including those saved while another account was signed in. You can save them again while online.",
       "clear_confirm_title": "Clear all downloads?",
       "cleared": "All downloads were deleted.",
-      "delete": "Delete",
       "delete_aria": "Delete “{$title}” from this device",
       "deleted": "“{$title}” was deleted from this device.",
       "empty": "Nothing is saved on this device yet. Save an episode from its series page, and it appears here.",
@@ -8075,8 +8063,7 @@
       "title": "Notifications",
       "unknown_description": "No further details.",
       "unknown_title": "Notification",
-      "unread": "Unread",
-      "unread_count": "{$count :integer} unread"
+      "unread": "Unread"
     },
     "announcements": {
       "title": "Announcements",
@@ -8238,7 +8225,6 @@
       "series_show_all": "Show all series"
     },
     "share": {
-      "action": "Share",
       "aria": "Share “{$title}”",
       "text": "{$title} by {$creators}"
     },
@@ -8284,7 +8270,6 @@
       "not_found": "Series not found ({$id})",
       "offline_not_saved": "You are offline, and this device holds nothing saved for this series.",
       "saved_offline": "Saved on this device",
-      "save_offline": "Save for offline",
       "save_offline_aria": "Save “{$title}” for offline reading",
       "save_offline_failed": "Could not save “{$title}”. Try again.",
       "save_offline_not_readable": "“{$title}” cannot be saved on this device.",
@@ -9021,7 +9006,6 @@
         "eyebrow": "Platform Console sign-in",
         "failed": "The email address or password is incorrect. Check them and try again.",
         "forgot_password": "Forgot your password?",
-        "pending": "Signing in…",
         "processing_failed": "Could not sign you in. Please try again later.",
         "reset_done": "Your password has been reset. Please sign in.",
         "session_revoked": "Your session has expired. Please sign in again.",
@@ -9077,7 +9061,6 @@
       },
       "reset_password": {
         "description": "We will send a reset link to your registered email address.",
-        "pending": "Sending…",
         "submit": "Send reset email",
         "title": "Reset password",
         "to_login": "Back to sign-in"
@@ -9113,7 +9096,6 @@
         "name_placeholder": "Jane Doe",
         "name_required": "Fill in every field.",
         "password_mismatch": "The password and its confirmation do not match.",
-        "pending": "Creating…",
         "submit": "Create administrator",
         "timezone_invalid": "Select a valid time zone.",
         "timezone_required": "Select a time zone.",
@@ -9127,17 +9109,12 @@
         "suspended": "Suspended"
       },
       "add": "Add",
-      "adding": "Adding…",
       "back_to_dashboard": "Back to dashboard",
       "back_to_list": "Back to list",
       "cancel": "Cancel",
       "clear": "Clear",
-      "close": "Close",
       "create": "Create",
       "created_at": "Created",
-      "creating": "Creating…",
-      "delete": "Delete",
-      "deleting": "Deleting…",
       "detail": "Details",
       "email": "Email address",
       "error_id": "Error ID:",
@@ -9155,14 +9132,12 @@
       "operator_only": "Only an Operator or a Super admin can change this. You have read-only access.",
       "previous": "Previous",
       "required": "Fill in the required fields.",
-      "resume": "Resume",
       "retry": "Retry",
       "retry_later": "Please try again later.",
       "role": "Role",
       "roles": {
         "platform_auditor": "Auditor",
         "platform_operator": "Operator",
-        "platform_owner": "Platform admin",
         "platform_super_admin": "Super admin",
         "tenant_admin": "Tenant admin",
         "tenant_auditor": "Auditor",
@@ -9176,14 +9151,11 @@
       "select_placeholder": "Select",
       "show_password": "Show password",
       "status": "Status",
-      "submit": "Save",
-      "suspend": "Suspend",
       "tenant_status": {
         "active": "Active",
         "suspended": "Suspended",
         "deleting": "Deleting"
       },
-      "try_later": "Please try again later. If it keeps happening, contact an administrator with the error ID.",
       "unset": "Not set"
     },
     "dashboard": {
@@ -9276,7 +9248,6 @@
       "email_taken": "This email address is already registered.",
       "empty": "No operators have been added yet. Add one with Add operator.",
       "get_failed": "Could not load the operator. Please try again later.",
-      "heading": "Operators",
       "info_description": "Account details and current status.",
       "info_title": "Profile",
       "list_failed": "Could not load operators. Please try again later.",
@@ -9299,8 +9270,6 @@
       "title": "Operators"
     },
     "notifications": {
-      "card_description": "Operational events addressed to you. You can navigate to tenant details.",
-      "card_title": "Notifications",
       "columns": {
         "action": "Actions",
         "at": "Date and time",
@@ -9319,7 +9288,6 @@
       "mark_read_aria": "Mark {$title} as read",
       "page_description": "Review operational events sent to you and mark them as read.",
       "pagination_aria": "Notifications pagination",
-      "pending": "Updating…",
       "per_page": "Showing up to {$count :integer} per page, newest first.",
       "read": "Read",
       "title": "Notifications",
@@ -9385,7 +9353,6 @@
       "email_change_new": "New email address",
       "email_change_password": "Current password",
       "email_change_password_help": "Enter your password for security.",
-      "email_change_pending": "Sending…",
       "email_change_submit": "Send confirmation email",
       "email_change_success": "Confirmation emails were sent to both the current and new addresses. Open both links to finish the change.",
       "email_change_title": "Change email address",
@@ -9713,7 +9680,6 @@
       "members_pagination_aria": "Tenant member pagination",
       "members_title": "Members: {$name}",
       "name": "Tenant name",
-      "name_and_domain_required": "Tenant name and domain are required.",
       "name_required": "Tenant name is required.",
       "not_found": "This tenant could not be found. Open the tenant list.",
       "new_role": "New role",
@@ -9777,7 +9743,6 @@
       "empty_email": "No account on any tenant has this email address.",
       "empty_filtered": "No users match these filters.",
       "get_failed": "Could not load the user. Please try again later.",
-      "heading": "Users",
       "info_description": "Registration details and current status.",
       "info_title": "Profile",
       "invalid_id": "This user ID is invalid. Check it and try again.",

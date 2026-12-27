@@ -450,7 +450,6 @@
     "validation": "입력한 내용을 확인해 주세요."
   },
   "locale": {
-    "description": "이 콘솔의 표시 언어입니다. 브라우저에 저장되어 다음 방문 시에도 같은 언어로 표시됩니다.",
     "label": "표시 언어"
   },
   "admin": {
@@ -1180,7 +1179,6 @@
       },
       "errors": {
         "accept_invite_failed": "초대를 수락하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-        "email_change_failed": "이메일 주소 변경을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "login_failed": "이메일 주소 또는 비밀번호가 올바르지 않습니다.",
         "login_processing_failed": "로그인을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "name_and_password_required": "이름과 비밀번호를 입력해 주세요.",
@@ -1451,8 +1449,6 @@
       "empty_description": "신규 등록 화면에서 작가를 만들어 주세요.",
       "new_action": "작가 신규 등록",
       "back_to_list": "목록으로 돌아가기",
-      "basic_tab": "기본 정보",
-      "eye_catch_tab": "커버 이미지",
       "edit_description": "작가 정보를 편집합니다.",
       "view_title": "작가 상세",
       "view_description": "작가 정보를 확인합니다.",
@@ -3140,7 +3136,6 @@
         "title": "시리즈 삭제",
         "description": "이 시리즈를 완전히 삭제합니다. 에피소드나 권이 남아 있는 시리즈, 구독 플랜이나 프로모션 코드가 대상으로 하는 시리즈는 삭제할 수 없습니다. 대신 사이트 공개를 중지하세요.",
         "action": "이 시리즈 삭제",
-        "error": "시리즈 삭제를 표시하지 못했습니다",
         "confirm_title": "“{$title}”을(를) 삭제할까요?",
         "confirm_description": "제목과 줄거리, 크레딧, 장르와 태그, 커버 이미지, 기다리면 무료와 공개 후 무료 설정, 독자의 팔로우도 함께 삭제되며, 사이트와 앱에서 바로 사라집니다. 이 작업은 되돌릴 수 없습니다.",
         "confirm_kept": "에피소드나 권이 남아 있는 시리즈, 구독 플랜이나 프로모션 코드가 대상으로 하는 시리즈는 삭제되지 않으며, 그 이유가 여기에 표시됩니다.",
@@ -3389,8 +3384,7 @@
             },
             "second": {
               "title": "밤의 빵집 기록",
-              "author": "백지우",
-              "synopsis": "자정이 지나야 문을 여는 빵집과, 다 하지 못한 이야기를 안고 찾아오는 단골들의 기록."
+              "author": "백지우"
             }
           },
           "status": {
@@ -4476,7 +4470,6 @@
           "copy_notification_url": "Google Play 실시간 개발자 알림 URL 복사"
         },
         "app_identity_unset": "미설정",
-        "key_file": "키 파일",
         "submit": "인앱 결제 설정 저장",
         "saved": "인앱 결제 설정을 저장했습니다.",
         "load_failed": "인앱 결제 설정을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
@@ -7029,7 +7022,6 @@
       "list_error": "알림 목록을 표시할 수 없습니다",
       "list_failed": "알림 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "list_heading": "알림 목록",
-      "menu_loading": "알림을 불러오는 중입니다.",
       "menu_more": "모두 보기",
       "mark_all_read_failed": "모두 읽음으로 표시하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "mark_read_aria": "{$title}을(를) 읽음으로 표시",
@@ -7522,7 +7514,6 @@
       "continue_error": "읽던 작품을 표시할 수 없습니다",
       "continue_failed": "읽던 작품을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "continue_heading": "이어서 읽기",
-      "description": "추천, 신작, 최근 업데이트 작품에서 다음에 읽을 작품을 찾아보세요.",
       "featured_creators_empty": "공개 중인 시리즈에 연결된 작가가 아직 없습니다.",
       "featured_creators_error": "주목할 작가를 표시할 수 없습니다",
       "featured_creators_heading": "주목할 작가",
@@ -7775,7 +7766,6 @@
       "pay_failed": "{$coin_name}(으)로 결제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       "price_changed": "이 에피소드의 {$coin_name} 가격이 변경되었습니다. 새 가격을 확인하고 다시 시도해 주세요.",
       "sign_in_prompt": "로그인하면 보유한 {$coin_name}을(를) 볼 수 있습니다.",
-      "terms": "이용약관",
       "terms_link": "이용약관 보기"
     },
     "common": {
@@ -7809,7 +7799,6 @@
       "delete": "삭제",
       "delete_aria": "{$date}에 작성한 댓글 삭제",
       "delete_failed": "댓글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      "deleted": "댓글을 삭제했습니다.",
       "deleting": "삭제하는 중…",
       "disabled": "이 사이트는 댓글을 받지 않습니다.",
       "empty": "아직 댓글이 없습니다.",
@@ -7873,7 +7862,6 @@
       "clear_confirm_description": "다른 계정으로 로그인했을 때 저장한 것을 포함해 이 기기에 저장된 에피소드를 모두 삭제합니다. 온라인 상태에서 다시 저장할 수 있습니다.",
       "clear_confirm_title": "다운로드를 모두 삭제할까요?",
       "cleared": "다운로드를 모두 삭제했습니다.",
-      "delete": "삭제",
       "delete_aria": "이 기기에서 “{$title}” 삭제",
       "deleted": "이 기기에서 “{$title}”을(를) 삭제했습니다.",
       "empty": "아직 이 기기에 저장된 것이 없습니다. 시리즈 페이지에서 에피소드를 저장하면 여기에 표시됩니다.",
@@ -8075,8 +8063,7 @@
       "title": "알림",
       "unknown_description": "자세한 내용이 없습니다.",
       "unknown_title": "알림",
-      "unread": "읽지 않음",
-      "unread_count": "읽지 않음 {$count :integer}개"
+      "unread": "읽지 않음"
     },
     "announcements": {
       "title": "공지사항",
@@ -8238,7 +8225,6 @@
       "series_show_all": "시리즈 검색 결과 모두 보기"
     },
     "share": {
-      "action": "공유",
       "aria": "“{$title}” 공유",
       "text": "{$title} ({$creators})"
     },
@@ -8284,7 +8270,6 @@
       "not_found": "시리즈를 찾을 수 없습니다 ({$id})",
       "offline_not_saved": "오프라인 상태이며, 이 기기에 저장된 이 시리즈의 데이터가 없습니다.",
       "saved_offline": "이 기기에 저장됨",
-      "save_offline": "오프라인용으로 저장",
       "save_offline_aria": "“{$title}”을(를) 오프라인으로 읽을 수 있도록 저장",
       "save_offline_failed": "“{$title}”을(를) 저장하지 못했습니다. 다시 시도해 주세요.",
       "save_offline_not_readable": "“{$title}”은(는) 이 기기에 저장할 수 없습니다.",
@@ -9021,7 +9006,6 @@
         "eyebrow": "플랫폼 콘솔 로그인",
         "failed": "이메일 주소 또는 비밀번호가 올바르지 않습니다.",
         "forgot_password": "비밀번호를 잊으셨나요?",
-        "pending": "로그인 중…",
         "processing_failed": "로그인을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "reset_done": "비밀번호가 재설정되었습니다. 로그인해 주세요.",
         "session_revoked": "세션이 만료되었습니다. 다시 로그인해 주세요.",
@@ -9077,7 +9061,6 @@
       },
       "reset_password": {
         "description": "등록된 이메일 주소로 재설정 링크를 보냅니다.",
-        "pending": "보내는 중…",
         "submit": "재설정 메일 보내기",
         "title": "비밀번호 재설정",
         "to_login": "로그인 화면으로 돌아가기"
@@ -9113,7 +9096,6 @@
         "name_placeholder": "홍길동",
         "name_required": "모든 항목을 입력해 주세요.",
         "password_mismatch": "비밀번호와 확인용 비밀번호가 일치하지 않습니다.",
-        "pending": "생성 중…",
         "submit": "관리자 계정 만들기",
         "timezone_invalid": "유효한 시간대를 선택해 주세요.",
         "timezone_required": "시간대를 선택해 주세요.",
@@ -9127,17 +9109,12 @@
         "suspended": "정지됨"
       },
       "add": "추가",
-      "adding": "추가 중…",
       "back_to_dashboard": "대시보드로 돌아가기",
       "back_to_list": "목록으로 돌아가기",
       "cancel": "취소",
       "clear": "지우기",
-      "close": "닫기",
       "create": "생성",
       "created_at": "생성일시",
-      "creating": "생성 중…",
-      "delete": "삭제",
-      "deleting": "삭제 중…",
       "detail": "상세",
       "email": "이메일 주소",
       "error_id": "오류 ID:",
@@ -9155,14 +9132,12 @@
       "operator_only": "운영자 또는 슈퍼 관리자만 변경할 수 있습니다. 현재는 읽기 전용입니다.",
       "previous": "이전",
       "required": "필수 항목을 입력해 주세요.",
-      "resume": "재개",
       "retry": "다시 시도",
       "retry_later": "잠시 후 다시 시도해 주세요.",
       "role": "역할",
       "roles": {
         "platform_auditor": "감사 담당",
         "platform_operator": "운영자",
-        "platform_owner": "플랫폼 관리자",
         "platform_super_admin": "슈퍼 관리자",
         "tenant_admin": "테넌트 관리자",
         "tenant_auditor": "감사 담당",
@@ -9176,14 +9151,11 @@
       "select_placeholder": "선택해 주세요",
       "show_password": "비밀번호 표시",
       "status": "상태",
-      "submit": "보내기",
-      "suspend": "정지",
       "tenant_status": {
         "active": "가동 중",
         "suspended": "정지됨",
         "deleting": "삭제 중"
       },
-      "try_later": "잠시 후 다시 시도해 주세요. 계속 반복되면 오류 ID와 함께 관리자에게 연락해 주세요.",
       "unset": "미설정"
     },
     "dashboard": {
@@ -9276,7 +9248,6 @@
       "email_taken": "이 이메일 주소는 이미 등록되어 있습니다.",
       "empty": "아직 등록된 운영자가 없습니다. '운영자 추가'에서 추가하세요.",
       "get_failed": "운영자 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      "heading": "운영자 관리",
       "info_description": "운영자의 계정 정보와 현재 상태를 확인합니다.",
       "info_title": "기본 정보",
       "list_failed": "운영자 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
@@ -9299,8 +9270,6 @@
       "title": "운영자 관리"
     },
     "notifications": {
-      "card_description": "나에게 온 업무 이벤트입니다. 테넌트 상세로 이동할 수 있습니다.",
-      "card_title": "알림 목록",
       "columns": {
         "action": "작업",
         "at": "일시",
@@ -9319,7 +9288,6 @@
       "mark_read_aria": "{$title}을(를) 읽음으로 표시",
       "page_description": "나에게 온 업무 이벤트를 확인하고 읽음으로 표시합니다.",
       "pagination_aria": "알림 목록 페이지 이동",
-      "pending": "업데이트 중…",
       "per_page": "최신순으로 한 페이지에 최대 {$count :integer}건까지 표시합니다.",
       "read": "읽음",
       "title": "알림",
@@ -9385,7 +9353,6 @@
       "email_change_new": "새 이메일 주소",
       "email_change_password": "현재 비밀번호",
       "email_change_password_help": "보안을 위해 비밀번호 입력이 필요합니다.",
-      "email_change_pending": "보내는 중…",
       "email_change_submit": "확인 메일 보내기",
       "email_change_success": "현재 주소와 새 주소 양쪽으로 확인 메일을 보냈습니다. 두 링크를 모두 열어 변경을 완료해 주세요.",
       "email_change_title": "이메일 주소 변경",
@@ -9713,7 +9680,6 @@
       "members_pagination_aria": "테넌트 멤버 목록 페이지 이동",
       "members_title": "멤버 관리: {$name}",
       "name": "테넌트 이름",
-      "name_and_domain_required": "테넌트 이름과 도메인은 필수입니다.",
       "name_required": "테넌트 이름은 필수입니다.",
       "not_found": "해당 테넌트를 찾을 수 없습니다.",
       "new_role": "새 역할",
@@ -9777,7 +9743,6 @@
       "empty_email": "어느 테넌트에도 이 이메일 주소의 계정이 없습니다.",
       "empty_filtered": "이 조건에 맞는 사용자가 없습니다.",
       "get_failed": "사용자 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      "heading": "사용자 관리",
       "info_description": "사용자의 가입 정보와 현재 상태를 표시합니다.",
       "info_title": "기본 정보",
       "invalid_id": "사용자 ID가 올바르지 않습니다.",
