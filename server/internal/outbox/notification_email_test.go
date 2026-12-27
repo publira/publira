@@ -17,9 +17,11 @@ import (
 
 	"github.com/publira/publira/server/internal/auth"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	maileventproviders "github.com/publira/publira/server/internal/mailevent/providers"
 	internalsmtp "github.com/publira/publira/server/internal/smtp"
+	"github.com/publira/publira/server/internal/testutil"
 )
 
 // testUnsubscribeSigner signs the unsubscribe URLs of the mail these tests
@@ -134,6 +136,10 @@ func (m *failingRecipientMailer) SendRenderedEmail(_ context.Context, _ emailset
 	m.sent = append(m.sent, recipient)
 	m.mails = append(m.mails, email)
 	return nil
+}
+
+func (m *failingRecipientMailer) NewSession(settings emailsettings.SMTPSettings) internalsmtp.Session {
+	return MailerSession{Mailer: m, Settings: settings}
 }
 
 // notificationEmailRecipients is one episode_published row per address, in
@@ -296,6 +302,95 @@ func TestNotificationEmailPassesOverARecipientRefusedForGood(t *testing.T) {
 	}
 }
 
+// countingRenderer counts the mails it renders, failing the first failures.
+type countingRenderer struct {
+	failures int
+	calls    int
+}
+
+func (r *countingRenderer) Render(_ context.Context, request emailrenderer.Request) (emailrenderer.Email, error) {
+	r.calls++
+	if r.calls <= r.failures {
+		return emailrenderer.Email{}, errors.New("renderer unavailable")
+	}
+	return emailrenderer.Email{HTML: fmt.Sprintf("<p>%s</p>", request.Data["episode_title"])}, nil
+}
+
+// The recipients of one notice are mailed over one connection with the HTML
+// rendered once, and each mail is still its own reader's.
+func TestNotificationEmailRendersOnceAndMailsEveryRecipientOverOneConnection(t *testing.T) {
+	server := testutil.StartSMTPServer(t)
+	queries := &stubNotificationEmailQuerier{recipients: notificationEmailRecipients(t, "a@example.test", "b@example.test", "c@example.test")}
+	renderer := &countingRenderer{}
+	resolve := func(context.Context, uuid.UUID) (tenantDelivery, error) {
+		return tenantDelivery{
+			mailTenant: mailTenant{locale: "en", tenant: dbmodels.Tenant{Domain: "aoto.example.test"}, tenantName: "Aoto Press", timeZone: "UTC"},
+			settings: emailsettings.SMTPSettings{
+				Host: server.Host, Port: server.Port, Username: "mailer", Password: "password",
+				Encryption: "starttls", FromAddress: "no-reply@example.test", Platform: true,
+			},
+		}, nil
+	}
+	cfg := HandlerConfig{DB: &sql.DB{}, Mailer: internalsmtp.NewClient(), Renderer: renderer, Unsubscribe: testUnsubscribeSigner}
+	handler := newNotificationEmailHandler(cfg, queries, resolve, notificationEmailPaging{pageSize: 2, sendTimeout: 10 * time.Second})
+
+	if err := handler(t.Context(), notificationEmailEvent(t, uuid.New(), NotificationTypeEpisodePublished, nil)); err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if connections := server.Connections(); renderer.calls != 1 || connections != 1 {
+		t.Fatalf("renders = %d, connections = %d, want 1 of each", renderer.calls, connections)
+	}
+	messages := server.Messages()
+	if len(messages) != len(queries.recipients) {
+		t.Fatalf("messages = %d, want %d", len(messages), len(queries.recipients))
+	}
+	for index, message := range messages {
+		for _, want := range []string{
+			"To: " + queries.recipients[index].Email + "\r\n",
+			"Message-ID: <" + queries.deliveries[index].MessageID + ">\r\n",
+			"<p>The First Night</p>",
+		} {
+			if !strings.Contains(message, want) {
+				t.Errorf("message %d does not carry %q:\n%s", index, want, message)
+			}
+		}
+	}
+}
+
+// Only a mail of the same data is answered with one rendered before, and a
+// render that failed is asked for again.
+func TestMailRunRendersEachDistinctMailOnce(t *testing.T) {
+	mailer := &failingRecipientMailer{}
+	renderer := &countingRenderer{failures: 1}
+	run := newMailRun(HandlerConfig{Mailer: mailer, Renderer: renderer}, emailsettings.SMTPSettings{})
+	defer run.close()
+	request := func(episodeTitle string) emailrenderer.Request {
+		return emailrenderer.Request{
+			Template: "reader_episode_published", Locale: "en", TimeZone: "UTC",
+			Data: map[string]any{
+				"episode_title": episodeTitle, "episode_url": "https://aoto.example.test/episode",
+				"series_title": "The Lighthouse Keeper", "settings_url": "https://aoto.example.test/settings",
+				"tenant_name": "Aoto Press",
+			},
+		}
+	}
+
+	if err := run.deliver(t.Context(), "a@example.test", request("One"), mailHeaders{}); err == nil {
+		t.Fatal("the mail went out without the part the renderer failed")
+	}
+	for _, title := range []string{"One", "Two", "One", "Two"} {
+		if err := run.deliver(t.Context(), "a@example.test", request(title), mailHeaders{}); err != nil {
+			t.Fatalf("deliver %s: %v", title, err)
+		}
+		if got, want := mailer.mails[len(mailer.mails)-1].HTML, "<p>"+title+"</p>"; got != want {
+			t.Fatalf("html = %q, want %q", got, want)
+		}
+	}
+	if renderer.calls != 3 {
+		t.Fatalf("renders = %d, want the failed one and one for each title", renderer.calls)
+	}
+}
+
 // unsubscribeClaims reads back the token of an unsubscribe URL a mail was
 // composed with, after checking the URL is the storefront route that takes it.
 func unsubscribeClaims(t *testing.T, link string) *auth.AccessTokenClaims {
@@ -383,10 +478,10 @@ func TestNotificationEmailNamesTheEmailCellAsListUnsubscribeOnlyWhereASettingKee
 				UserPublicID: "READER000001", Email: "reader@example.test", Category: string(tc.category), Payload: tc.payload,
 			}
 			mailer := &failingRecipientMailer{}
-			cfg := HandlerConfig{Mailer: mailer}
+			run := newMailRun(HandlerConfig{Mailer: mailer}, emailsettings.SMTPSettings{})
 			delivery := tenantDelivery{mailTenant: mailTenant{locale: "en", tenant: dbmodels.Tenant{Domain: "aoto.example.test"}, tenantName: "Aoto Books", timeZone: "UTC"}}
 			references := func(string) []internalsmtp.Header { return nil }
-			if _, err := sendNotificationEmail(t.Context(), cfg, &stubNotificationEmailQuerier{}, delivery, references, links, notificationEmailTemplates[tc.notificationType], row, time.Second); err != nil {
+			if _, err := sendNotificationEmail(t.Context(), run, &stubNotificationEmailQuerier{}, delivery, references, links, notificationEmailTemplates[tc.notificationType], row, time.Second); err != nil {
 				t.Fatalf("send notification email: %v", err)
 			}
 			if len(mailer.mails) != 1 {
@@ -445,6 +540,10 @@ type deliveryRecordingMailer struct {
 func (m *deliveryRecordingMailer) SendRenderedEmail(ctx context.Context, settings emailsettings.SMTPSettings, recipient string, email internalsmtp.RenderedEmail) error {
 	m.recorded = append(m.recorded, len(m.queries.deliveries))
 	return m.failingRecipientMailer.SendRenderedEmail(ctx, settings, recipient, email)
+}
+
+func (m *deliveryRecordingMailer) NewSession(settings emailsettings.SMTPSettings) internalsmtp.Session {
+	return MailerSession{Mailer: m, Settings: settings}
 }
 
 // Every mail is on record under a Message-ID of its own before the relay sees

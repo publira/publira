@@ -31,7 +31,10 @@ func (invitationRendererStub) Render(context.Context, emailrenderer.Request) (em
 	return emailrenderer.Email{HTML: "<p>Invitation</p>"}, nil
 }
 
-type retryingInvitationMailer struct{ attempts atomic.Int32 }
+type retryingInvitationMailer struct {
+	internalsmtp.RenderedSender
+	attempts atomic.Int32
+}
 
 func (m *retryingInvitationMailer) SendRenderedEmail(context.Context, emailsettings.SMTPSettings, string, internalsmtp.RenderedEmail) error {
 	if m.attempts.Add(1) == 1 {
@@ -116,7 +119,10 @@ func TestWorkerRetriesTenantAdminInvitationEmail(t *testing.T) {
 	}
 }
 
-type refusingInvitationMailer struct{ attempts atomic.Int32 }
+type refusingInvitationMailer struct {
+	internalsmtp.RenderedSender
+	attempts atomic.Int32
+}
 
 func (m *refusingInvitationMailer) SendRenderedEmail(context.Context, emailsettings.SMTPSettings, string, internalsmtp.RenderedEmail) error {
 	m.attempts.Add(1)
@@ -168,7 +174,10 @@ func (r *recordingInvitationRenderer) Render(_ context.Context, request emailren
 	return emailrenderer.Email{HTML: "<p>Invitation</p>"}, nil
 }
 
-type recordingInvitationMailer struct{ sent int }
+type recordingInvitationMailer struct {
+	internalsmtp.RenderedSender
+	sent int
+}
 
 func (m *recordingInvitationMailer) SendRenderedEmail(context.Context, emailsettings.SMTPSettings, string, internalsmtp.RenderedEmail) error {
 	m.sent++

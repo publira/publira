@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
+	"github.com/publira/publira/server/internal/emailrenderer"
 	"github.com/publira/publira/server/internal/emailsettings"
 	"github.com/publira/publira/server/internal/outbox"
 	"github.com/publira/publira/server/internal/secretcrypto"
@@ -50,6 +51,10 @@ func (m *recordingMailer) SendRenderedEmail(_ context.Context, _ emailsettings.S
 	}
 	m.sent = append(m.sent, sentMail{recipient: recipient, email: email})
 	return nil
+}
+
+func (m *recordingMailer) NewSession(settings emailsettings.SMTPSettings) internalsmtp.Session {
+	return outbox.MailerSession{Mailer: m, Settings: settings}
 }
 
 func (m *recordingMailer) recipients() []string {
@@ -236,6 +241,49 @@ func TestContactMessageStaffEmailReachesEveryActiveTenantAdmin(t *testing.T) {
 		if !strings.Contains(sent.Text, fragment) {
 			t.Errorf("the mail does not carry %q:\n%s", fragment, sent.Text)
 		}
+	}
+}
+
+// countingRenderer counts the mails it renders.
+type countingRenderer struct{ calls int }
+
+func (r *countingRenderer) Render(context.Context, emailrenderer.Request) (emailrenderer.Email, error) {
+	r.calls++
+	return emailrenderer.Email{HTML: "<p>A reader wrote in</p>"}, nil
+}
+
+// Every admin gets the same mail, so it is rendered once and sent to all of
+// them over one connection.
+func TestContactMessageStaffEmailRendersOnceAndSendsOverOneConnection(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	env := newContactMessageEnvOn(t, ctx, testutil.StartIsolatedPostgres(t), "OUTBOXCT020", "outbox-contact20.example.com", dbmodels.CreateContactMessageParams{
+		PublicID:     "CONTACTMSG20",
+		ReplyToEmail: "reader@example.test",
+		Body:         "A question.",
+	})
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF20", "first@aoto.example.com", "First")
+	env.pg.SeedTenantAdmin(t, env.tenantID, "OUTBOXSTF21", "second@aoto.example.com", "Second")
+	server := testutil.StartSMTPServer(t)
+	if _, err := env.pg.DB.ExecContext(ctx, `UPDATE platform_smtp_config SET host = $1, port = $2`, server.Host, server.Port); err != nil {
+		t.Fatalf("point the SMTP settings at the test server: %v", err)
+	}
+
+	renderer := &countingRenderer{}
+	handler := outbox.NewContactMessageStaffEmailHandler(outbox.HandlerConfig{
+		DB: env.pg.DB, Encryptor: env.encryptor, Mailer: internalsmtp.NewClient(), Renderer: renderer,
+	})
+	if err := handler(ctx, env.event(t)); err != nil {
+		t.Fatalf("contact message staff email handler: %v", err)
+	}
+	if messages := len(server.Messages()); messages != 2 {
+		t.Fatalf("messages = %d, want one for each admin", messages)
+	}
+	if connections := server.Connections(); renderer.calls != 1 || connections != 1 {
+		t.Fatalf("renders = %d, connections = %d, want 1 of each", renderer.calls, connections)
 	}
 }
 

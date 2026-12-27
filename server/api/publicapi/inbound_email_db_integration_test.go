@@ -656,6 +656,7 @@ func TestDBInboundEmailWithAMalformedMessageIDLeavesTheNextAnswerSendable(t *tes
 
 // recordingReplyMailer keeps the mails it is handed instead of sending them.
 type recordingReplyMailer struct {
+	internalsmtp.RenderedSender
 	sent []internalsmtp.RenderedEmail
 }
 

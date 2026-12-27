@@ -60,13 +60,13 @@ func ContactMessageReplyStaffEmailIdempotencyKey(entryID uuid.UUID) string {
 // arrive while the message is still waiting are not announced again.
 //
 // Every recipient gets the same mail, so it is composed once and delivered per
-// address, and one address failing does not keep the mail from the rest. Each
-// admin mailed, or refused for good, is recorded in the event's progress as
-// soon as it is settled, so a retry passes over the admins recorded and mails
-// the rest. An admin whose mail the server took but whose record failed to be
-// written is mailed again. A failed send fails the event once the others have
-// been tried; an admin whose address cannot receive mail is logged and passed
-// over, since no retry would reach them.
+// address over one connection, and one address failing does not keep the mail
+// from the rest. Each admin mailed, or refused for good, is recorded in the
+// event's progress as soon as it is settled, so a retry passes over the admins
+// recorded and mails the rest. An admin whose mail the server took but whose
+// record failed to be written is mailed again. A failed send fails the event
+// once the others have been tried; an admin whose address cannot receive mail
+// is logged and passed over, since no retry would reach them.
 func NewContactMessageStaffEmailHandler(cfg HandlerConfig) Handler {
 	cfg = cfg.WithDefaults()
 	queries := dbmodels.New(cfg.DB)
@@ -135,12 +135,14 @@ func NewContactMessageStaffEmailHandler(cfg HandlerConfig) Handler {
 			return Permanent(err)
 		}
 		request := contactMessageStaffEmailRequest(tenant, message, writing)
+		run := newMailRun(cfg, delivery.settings)
+		defer run.close()
 		var failures []error
 		for _, recipient := range recipients {
 			if slices.Contains(cursor.Settled, recipient.ID) {
 				continue
 			}
-			err := deliverEmail(ctx, cfg, delivery.settings, recipient.Email, request)
+			err := run.deliver(ctx, recipient.Email, request, mailHeaders{})
 			switch {
 			case IsUndeliverable(err):
 				cfg.Logger.WarnContext(ctx, "contact message staff email recipient undeliverable",

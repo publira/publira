@@ -23,6 +23,7 @@ import (
 // recordingReaderMailer keeps what the handler asked to be delivered, which is
 // the only place a test can see the recipient the stored rows decided on.
 type recordingReaderMailer struct {
+	internalsmtp.RenderedSender
 	recipients []string
 	emails     []internalsmtp.RenderedEmail
 	failure    error

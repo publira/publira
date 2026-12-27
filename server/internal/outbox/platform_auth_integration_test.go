@@ -23,6 +23,7 @@ import (
 // recordingPlatformMailer keeps what the handler asked to be delivered, which is
 // the only place a test can see the recipient the stored rows decided on.
 type recordingPlatformMailer struct {
+	internalsmtp.RenderedSender
 	recipients []string
 	emails     []internalsmtp.RenderedEmail
 }

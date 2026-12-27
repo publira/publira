@@ -418,6 +418,7 @@ func TestContactMessageReplyEmailFailsPermanentlyOnAnUnusableLocale(t *testing.T
 // flakyMailer refuses its first mail and takes every one after it, which is a
 // mail server that was down for one attempt.
 type flakyMailer struct {
+	internalsmtp.RenderedSender
 	mu       sync.Mutex
 	attempts int
 	sent     []internalsmtp.RenderedEmail
