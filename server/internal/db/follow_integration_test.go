@@ -27,7 +27,7 @@ type followTargets struct {
 
 func seedFollowTargets(t *testing.T, ctx context.Context, db *sql.DB, suffix string) followTargets {
 	t.Helper()
-	tenantID := mustInsertTenant(t, ctx, db, "T"+suffix, suffix+".example.com", "admin-"+suffix+".example.com", "Tenant "+suffix)
+	tenantID := mustInsertTenant(t, ctx, db, "T"+suffix, strings.ToLower(suffix)+".example.com", "admin-"+strings.ToLower(suffix)+".example.com", "Tenant "+suffix)
 	userID := mustInsertUser(t, ctx, db, tenantID, "U"+suffix, "user-"+suffix+"@example.com", "User "+suffix)
 	otherUser := mustInsertUser(t, ctx, db, tenantID, "O"+suffix, "other-"+suffix+"@example.com", "Other "+suffix)
 	episodeID := mustInsertEpisode(t, ctx, db, tenantID, "E"+suffix, "Episode "+suffix)

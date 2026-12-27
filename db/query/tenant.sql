@@ -203,10 +203,7 @@ SELECT pg_advisory_xact_lock(hashtextextended('tenant_hosts', 0));
 -- image_host is taken by no one. Take LockTenantHosts first, in a statement of
 -- its own, so this sees every write that held it before.
 --
--- The arguments are normalized hosts, and a stored host is compared in that
--- form too, without letter case or a trailing dot, before a port as well: a
--- host two tenants claimed when hosts were normalized is stored in another form
--- until an operator gives one of them another.
+-- The arguments are normalized hosts, which is the form a stored one is in.
 SELECT COALESCE(
         bool_or(
             sqlc.arg('domain')::text IN (h.domain, h.console_host, h.image_host)
@@ -225,13 +222,13 @@ SELECT COALESCE(
         ),
         false
     )::boolean AS image_host_taken
-FROM tenants t
-CROSS JOIN LATERAL (
-    SELECT lower(regexp_replace(t.domain, '\.+(:[0-9]+)?$', '\1')) AS domain,
-        lower(regexp_replace(COALESCE(t.admin_domain, CONCAT('admin.', t.domain)), '\.+(:[0-9]+)?$', '\1')) AS console_host,
-        lower(regexp_replace(t.image_domain, '\.+(:[0-9]+)?$', '\1')) AS image_host
-) h
-WHERE t.id <> sqlc.arg('id');
+FROM (
+    SELECT t.domain,
+        COALESCE(t.admin_domain, CONCAT('admin.', t.domain)) AS console_host,
+        t.image_domain AS image_host
+    FROM tenants t
+    WHERE t.id <> sqlc.arg('id')
+) h;
 
 -- name: LockTenantForUpdate :one
 -- Lock the tenant row so concurrent writes to the tenant's branding

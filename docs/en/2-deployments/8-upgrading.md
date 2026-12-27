@@ -2,7 +2,7 @@
 title: Upgrading
 description: Bring a running install to a new release, from the backup before it to the processes of the new release serving.
 published: 2026-10-06
-updated: 2026-12-25
+updated: 2026-12-27
 ---
 
 A release can change the database schema its processes expect, so upgrading an install is more than restarting it on new images. The database goes first: the `publiractl` image of the new release brings the schema and the database roles forward, and only then do the processes of the new release start on it. This page goes through that order, how to check each step, and what to do when a migration fails.
@@ -46,6 +46,55 @@ The promise reaches only the release right after the one you run. When you skip 
 Processes left running also keep writing after you take the backup. If a migration then fails and you go back to the backup, everything written since it is discarded: every sign-up, purchase, comment, and edit made in the meantime, including purchases a payment provider has already charged for.
 
 Stopping the processes before the backup avoids that: the backup holds every write, because nothing writes after it. The install is then down from the backup until the processes of the new release start. Stop them first whenever losing those writes is not acceptable, which on an install that sells episodes is every time.
+
+### Settle a host claimed twice
+
+A tenant's domain, console host, and image host are stored in lower case and without the trailing dot of a fully qualified name, and the database refuses any other form. A release before `v0.9.1` stored them as they were typed. `db migrate` brings the ones it left into that form, except a host that would then be claimed twice, by two tenants or by one tenant as two of its own hosts. Only one of them can answer the host, and which one keeps it is yours to decide, so `db migrate` stops with an error naming the tenants until you have. An install that never ran a release before `v0.9.1` has no such host.
+
+List them as the administrative login before you upgrade:
+
+```sql
+WITH claims AS (
+  SELECT t.public_id, t.name, c.field, c.stored,
+    lower(regexp_replace(c.stored, '\.+(:[0-9]+)?$', '\1') COLLATE "C") AS host
+  FROM tenants t
+  CROSS JOIN LATERAL (VALUES
+    ('domain', t.domain),
+    ('admin domain', COALESCE(t.admin_domain, 'admin.' || t.domain)),
+    ('image domain', t.image_domain)
+  ) AS c(field, stored)
+  WHERE c.stored IS NOT NULL
+)
+SELECT c.public_id, c.name, c.field, c.stored, c.host,
+  string_agg(o.public_id || ' (' || o.field || ')', ', ') AS also_claimed_by
+FROM claims c
+LEFT JOIN claims o ON o.host = c.host AND (o.public_id, o.field) <> (c.public_id, c.field)
+WHERE c.stored <> c.host
+GROUP BY c.public_id, c.name, c.field, c.stored, c.host
+ORDER BY c.host, c.public_id;
+```
+
+Each row is a host that is not in its form yet: `stored` is the host as it is, `host` the form it takes, and `also_claimed_by` the public ID of every other tenant that claims it, or the tenant's own, with the host it claims it as. No row means there is nothing to settle. Otherwise, settle them with the `publiractl` of the release you run:
+
+1. For each host with a value in `also_claimed_by`, choose the claim that keeps it, and give every other one another host, in the order [Moving a tenant to another host name](../3-operations/2-tenants.md#moving-a-tenant-to-another-host-name) describes:
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <another host>
+   ```
+
+   `--admin-domain` and `--image-domain` replace a console host and an image host the same way, and a console host on `admin.<domain>` moves with the domain. The command is refused, naming the flag, while another host of the same tenant is still claimed twice: give that one another host in the same command.
+
+2. List them again. A host whose `also_claimed_by` is now empty is free for its tenant to take in its form. On a release before `v0.10.1`, `db migrate` does that for you. On `v0.10.1` or later, give it to the tenant with the flag its `field` names, `--domain`, `--admin-domain`, or `--image-domain`:
+
+   ```bash
+   publiractl tenant update --tenant <public_id> --domain <host>
+   ```
+
+   For a tenant listed more than once, name every one of those hosts in the same command. A console host on `admin.<domain>` follows from the domain, so `--domain` covers both.
+
+3. Repeat until the list is empty or, on a release before `v0.10.1`, until no row has a value in `also_claimed_by`.
+
+When `db migrate` has already stopped with `tenants with a host in upper case or with a trailing dot`, settle the hosts the same way until the list is empty, whichever release you run. Then set the record back and run `db migrate` again, as [Run it again after fixing the cause](#run-it-again-after-fixing-the-cause) describes.
 
 ## Upgrade
 
@@ -114,53 +163,6 @@ An install that runs `publira server --with-worker` replaces its copies the same
   The version is the timestamp at the start of the newest file in `db/migrations/` at the new tag.
 
 - The tenant console signs you in, and the tenant's site opens.
-
-### Settle a host claimed twice
-
-A tenant's domain, console host, and image host are stored in lower case and without the trailing dot of a fully qualified name. A release before `v0.9.1` stored them as they were typed, and `db migrate` brings the ones it left into that form, except a host that would then be claimed twice, by two tenants or by one tenant as two of its own hosts. Only one of them can answer the host, so `db migrate` leaves it as it is stored, and which one keeps it is yours to decide. An install that never ran a release before `v0.9.1` has no such host.
-
-List them as the administrative login:
-
-```sql
-WITH claims AS (
-  SELECT t.public_id, t.name, c.field, c.stored,
-    lower(regexp_replace(c.stored, '\.+(:[0-9]+)?$', '\1') COLLATE "C") AS host
-  FROM tenants t
-  CROSS JOIN LATERAL (VALUES
-    ('domain', t.domain),
-    ('admin domain', COALESCE(t.admin_domain, 'admin.' || t.domain)),
-    ('image domain', t.image_domain)
-  ) AS c(field, stored)
-  WHERE c.stored IS NOT NULL
-)
-SELECT c.public_id, c.name, c.field, c.stored, c.host,
-  string_agg(o.public_id || ' (' || o.field || ')', ', ') AS also_claimed_by
-FROM claims c
-LEFT JOIN claims o ON o.host = c.host AND (o.public_id, o.field) <> (c.public_id, c.field)
-WHERE c.stored <> c.host
-GROUP BY c.public_id, c.name, c.field, c.stored, c.host
-ORDER BY c.host, c.public_id;
-```
-
-Each row is a host that is not in its form yet: `stored` is the host as it is, `host` the form it takes, and `also_claimed_by` the public ID of every other tenant that claims it, or the tenant's own, with the host it claims it as. No row means there is nothing to settle. Otherwise:
-
-1. For each host with a value in `also_claimed_by`, choose the claim that keeps it, and give every other one another host, in the order [Moving a tenant to another host name](../3-operations/2-tenants.md#moving-a-tenant-to-another-host-name) describes:
-
-   ```bash
-   publiractl tenant update --tenant <public_id> --domain <another host>
-   ```
-
-   `--admin-domain` and `--image-domain` replace a console host and an image host the same way, and a console host on `admin.<domain>` moves with the domain. The command is refused, naming the flag, while another host of the same tenant is still claimed twice: give that one another host in the same command.
-
-2. List them again. A host whose `also_claimed_by` is now empty is free for its tenant to take in its form. Give it to the tenant with the flag its `field` names, `--domain`, `--admin-domain`, or `--image-domain`:
-
-   ```bash
-   publiractl tenant update --tenant <public_id> --domain <host>
-   ```
-
-   The command brings the tenant's other hosts into their form as well, so a tenant listed more than once needs it once. Use `--domain` when its `domain` is among them, since a console host on `admin.<domain>` follows from it.
-
-3. Repeat until the list is empty.
 
 ## When a migration fails
 

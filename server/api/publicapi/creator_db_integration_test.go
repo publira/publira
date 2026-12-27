@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -58,7 +59,7 @@ func (e *publicDBEnv) seedCreatorPages(t *testing.T, prefix string) creatorPages
 	t.Helper()
 	ctx := context.Background()
 
-	tenant := e.seedTenant(t, prefix+"TEN", prefix+".example.com", "Creator pages "+prefix)
+	tenant := e.seedTenant(t, prefix+"TEN", strings.ToLower(prefix)+".example.com", "Creator pages "+prefix)
 	if _, err := e.PG.DB.ExecContext(ctx, "UPDATE tenants SET timezone = 'UTC' WHERE id = $1", tenant.ID); err != nil {
 		t.Fatalf("set the tenant time zone: %v", err)
 	}

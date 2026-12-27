@@ -3,6 +3,7 @@ package dbtest
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,7 +37,7 @@ func TestPickingAPresetWhileItIsDeletedDoesNotDeadlock(t *testing.T) {
 			defer cancel()
 
 			suffix := string(rune('A' + i))
-			tenant := pg.SeedTenant(t, "PRESETLOCK"+suffix, "preset-lock-"+suffix+".example.com", "Preset Lock")
+			tenant := pg.SeedTenant(t, "PRESETLOCK"+suffix, "preset-lock-"+strings.ToLower(suffix)+".example.com", "Preset Lock")
 			reader := pg.SeedEndUser(t, tenant.ID, "PRESETLCKR"+suffix, "reader@preset-lock-"+suffix+".example.com", "Reader")
 			presetID := uuid.Must(uuid.NewV7())
 			if _, err := pg.DB.ExecContext(ctx, `INSERT INTO reader_icon_presets (id, tenant_id) VALUES ($1, $2)`, presetID, tenant.ID); err != nil {

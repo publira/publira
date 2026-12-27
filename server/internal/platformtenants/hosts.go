@@ -152,18 +152,6 @@ func checkHosts(ctx context.Context, q *dbmodels.Queries, id uuid.UUID, domain s
 	}
 }
 
-// undotted is a stored host in the form [normalizeHost] answers: in lower case
-// and without a trailing dot, before its port when it has one. A host stored
-// before hosts were normalized stays in another form for as long as another
-// host is the same as it but for that.
-func undotted(host string) string {
-	name, port := strings.ToLower(host), ""
-	if i := strings.LastIndexByte(name, ':'); i >= 0 {
-		name, port = name[:i], name[i:]
-	}
-	return strings.TrimRight(name, ".") + port
-}
-
 // hostsMoved reports whether before and after differ in any of the tenant's
 // hosts, which a rename alone never does.
 func hostsMoved(before, after dbmodels.Tenant) bool {

@@ -621,6 +621,17 @@ func configurePool(db *sql.DB) {
 func (e *PostgresEnv) MigrateTo(t *testing.T, version uint) {
 	t.Helper()
 
+	if err := e.TryMigrateTo(t, version); err != nil {
+		t.Fatalf("migrate to version %d: %v", version, err)
+	}
+}
+
+// TryMigrateTo is [PostgresEnv.MigrateTo] for a test of a migration that
+// refuses to run, whose error it returns. As on an install, the schema is then
+// recorded dirty at the version of the migration refused.
+func (e *PostgresEnv) TryMigrateTo(t *testing.T, version uint) error {
+	t.Helper()
+
 	m, err := newMigrate(e.URL)
 	if err != nil {
 		t.Fatalf("migrate to version %d: %v", version, err)
@@ -628,8 +639,9 @@ func (e *PostgresEnv) MigrateTo(t *testing.T, version uint) {
 	defer m.Close() //nolint:errcheck
 
 	if err := m.Migrate(version); err != nil && !errors.Is(err, migrate.ErrNoChange) {
-		t.Fatalf("migrate to version %d: %v", version, err)
+		return err
 	}
+	return nil
 }
 
 // MigrateUp applies every pending migration, which is how a test that called

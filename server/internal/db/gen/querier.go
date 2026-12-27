@@ -1986,10 +1986,7 @@ type Querier interface {
 	// image_host is taken by no one. Take LockTenantHosts first, in a statement of
 	// its own, so this sees every write that held it before.
 	//
-	// The arguments are normalized hosts, and a stored host is compared in that
-	// form too, without letter case or a trailing dot, before a port as well: a
-	// host two tenants claimed when hosts were normalized is stored in another form
-	// until an operator gives one of them another.
+	// The arguments are normalized hosts, which is the form a stored one is in.
 	GetTenantHostsTaken(ctx context.Context, arg GetTenantHostsTakenParams) (GetTenantHostsTakenRow, error)
 	GetTenantImageVariantByTypeForTenant(ctx context.Context, arg GetTenantImageVariantByTypeForTenantParams) (GetTenantImageVariantByTypeForTenantRow, error)
 	// A tenant's inbound email settings. Only internal/inboundemail calls these:
