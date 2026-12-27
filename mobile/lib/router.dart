@@ -550,8 +550,15 @@ bool isHeldByEveryTab(String location) =>
 /// | `/announcements/:announcementId` | One announcement |
 /// | `/page/:pageSlug` | A page the tenant published, its slug one encoded segment (`/page/legal%2Fterms`) |
 /// | `/series/:seriesId` | Series details |
+/// | `/coins` | The reader's coin balance and history, and the packs the device's store sells, on a tenant whose app sells coins (`TenantService/GetTenant`, `CoinService/GetCoinSettings`, `CoinService/GetCoinBalance`, `CoinService/ListCoinTransactions`, `PurchaseService/StartStorePurchase`, `PurchaseService/ConfirmStorePurchase`) |
+/// | `/creators` | Every author credited on a published series, by name (`CatalogService/ListPublishedCreators`) |
 /// | `/creators/:creatorId` | An author and the published series credited to them |
+/// | `/labels` | Every label, the most recently registered first (`CatalogService/ListPublishedLabels`) |
 /// | `/labels/:labelId` | A label and its published series |
+/// | `/genres` | Every genre, in the tenant's order (`CatalogService/ListPublishedGenres`) |
+/// | `/genres/:genreId` | A genre, the leaders of its week, and its published series (`CatalogService/ListPublishedGenres`, `CatalogService/ListRankedSeries`, `CatalogService/ListPublishedSeries`) |
+/// | `/tags/:tagSlug` | A tag and its published series (`CatalogService/ListPublishedTags`, `CatalogService/ListPublishedSeries`) |
+/// | `/ranking` | The whole daily or weekly ranking, the tenant's or one genre's, chosen by the `period` and `genre` queries (`CatalogService/ListRankedSeries`, and `CatalogService/ListPublishedGenres` to name the genre) |
 /// | `/recommended` | The whole of the order recommended to the reader, which the catalog's popularity shelf leads to while the tenant has no chart |
 /// | `/series/:seriesId/episodes/:episodeId` | Episode viewer, which hides the bar |
 /// | `/series/:seriesId/episodes/:episodeId/comments` | Episode comments |
@@ -560,6 +567,11 @@ bool isHeldByEveryTab(String location) =>
 ///
 /// | Path | Tab | Screen |
 /// | --- | --- | --- |
+/// | `/` | Home | The catalog |
+/// | `/search` | Search | Published series, authors, and labels by keyword |
+/// | `/library` | Library | Continue reading, follows, downloads, and recommendations |
+/// | `/notifications` | Notifications | The reader's notification inbox |
+/// | `/account` | Account | The signed-in reader, the way to each account setting, and sign-out |
 /// | `/checkout/return` | Home | A checkout the browser hands back; it opens the episode it was started for |
 /// | `/account/name` | Account | Renames the account (`AuthService/UpdateMe`) |
 /// | `/account/email` | Account | Asks to move the account to another address (`AuthService/RequestEmailChange`) |
@@ -569,8 +581,15 @@ bool isHeldByEveryTab(String location) =>
 /// | `/account/two-step-verification` | Account | Turns two-step verification on with an authenticator and shows the recovery codes once, regenerates them, and turns it off with the password, or a fresh provider sign-in or a passkey for an account without one, and a code (`AuthService/GetMfaStatus`, `AuthService/StartMfaEnrollment`, `AuthService/ConfirmMfaEnrollment`, `AuthService/RegenerateMfaRecoveryCodes`, `AuthService/DisableMfa`) |
 /// | `/account/delete` | Account | Says what the reader loses with the account (`SubscriptionService/GetMySubscription`, `CoinService/GetCoinBalance`), then deletes it after the password, or a fresh provider sign-in for an account without one, and a second confirmation, then signs out (`AuthService/DeleteMe`) |
 /// | `/account/contact` | Account | A message to the tenant's staff |
+/// | `/account/purchases` | Account | Everything the reader has bought, exported as CSV, with the tenant's invoice details on a taxed purchase (`PurchaseService/ListMyPurchases`, `TenantService/GetTenant`) |
+/// | `/account/reading-history` | Account | The episodes left partway, then every episode finished (`EpisodeReadService/ListMyRecentSeries`, `EpisodeReadService/ListMyEpisodeReads`) |
+/// | `/account/follow-updates` | Account | The episodes published in the series and by the authors the reader follows (`FollowService/ListMyFollowUpdates`) |
 /// | `/account/pages` | Account | The pages the storefront's footer lists, each opening `/page/:pageSlug` (`PublicPagesService/ListPublishedPages`) |
 /// | `/account/licenses` | Account | The licenses of Publira and of the packages the app is built from, as `flutter build` collects them |
+/// | `/account/creator-pages` | Account | The pages of the Authors the reader's account is linked to, opened on the first one (`CreatorService/ListMyCreators`, `CreatorService/GetMyCreatorStats`, `CreatorService/ListMyCreatorStatements`) |
+/// | `/account/creator-pages/:creatorId` | Account | The same screen, opened on that Author |
+/// | `/account/creator-pages/:creatorId/statements/:period` | Account | The Author's part of one closed month, exported as CSV (`CreatorService/ListMyCreators`, `CreatorService/GetMyCreatorStatement`) |
+/// | `/account/creator-pages/:creatorId/comments` | Account | What readers say about the Author's episodes (`CreatorService/ListMyCreators`, `CreatorService/ListMyCreatorEpisodeComments`) |
 /// | `/verify` | Account | Where a confirmation link is spent; the site's own path, claimed as an App Link |
 /// | `/confirm-password` | Account | Where a password reset link sets the new password; the site's own path, claimed as an App Link |
 /// | `/confirm-email` | Account | Where either link of an email change is confirmed; the site's own path, claimed as an App Link |
