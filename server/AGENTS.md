@@ -266,13 +266,29 @@ No lint covers this — nothing can tell an RPC that checks a password against a
 
 ## The worker handles what the previous server writes
 
-An upgrade rolls the workers and the servers of two releases in any order, so the worker of each release drains outbox events that the other's server wrote. A handler therefore keeps accepting every event type and every payload the newest release writes: a type's handler is removed only in the release after the last one that writes the type, and a payload field a handler starts to need has a fallback for an event written without it.
+An upgrade rolls the workers and the servers of two releases in any order, so the worker of each release drains outbox events that the other's server wrote. A handler therefore keeps accepting every event type and every payload the newest release writes: a type's handler is removed only once the newest release no longer writes the type, and a payload field a handler starts to need has a fallback for an event written without it.
 
 The other direction is the worker's own. A worker that meets an event type it has no handler for leaves the event pending, charging it no attempt, for a worker of the newer release to claim, and marks it dead only once the event is older than the window `deferUnknown` keeps. The worker of the release before therefore never loses an event of a type only the new release writes, and adding an event type asks nothing of it.
 
 A new value in an event of a type both releases handle is left the same way. A handler that meets a value it does not know — in the payload, or in the row the event refers to, such as an announcement's `delivery` or its audience's `version` — returns `Unrecognized(err)` rather than `Permanent(err)`, and the worker leaves the event for the newer release's worker within the same window. What it answers `Unrecognized` for is a value a later release can add: an enum value, a version above its own, a condition type. A value no release writes, such as a version below its own or a malformed field, stays `Permanent`. A release that starts writing a new value therefore does not wait a release for it, provided the release before already answers `Unrecognized` for it.
 
 No lint covers this: nothing records which release last wrote an event type or a value.
+
+## A new outbox event type ends in the channel it reaches a person through
+
+The type is what the worker's logs and metrics call an event by, so it says on its own what the event is about and how it is delivered: `<subject>_<event>_<channel>`, such as `contact_message_reply_email` or `comment_approved_notification`. The channel is what the type's handler does:
+
+| Ending | The handler |
+| --- | --- |
+| `_email` | Sends a mail, and writes no `notifications` row |
+| `_push` | Sends a push message, and writes no `notifications` row |
+| `_notification` | Writes `notifications` rows, whether or not it also sends the mail about them, as `episode_review_returned_notification` does |
+
+A type whose handler reaches nobody itself names the work in place of an event and a channel, `<subject>_<work>`, such as `payment_refund_follow` or `reader_signup_request`, and uses none of the three endings.
+
+The rule is for new types. An existing name that does not follow it, such as `purchase_receipt`, `subscription_started`, or `member_push_notification`, is a leftover rather than a precedent, and is not renamed in one change: `outbox_events` rows hold the old name, and so do the servers of the release before. A rename takes two releases. The first writes the new name and keeps the old one's handler registered, and the second removes that handler. Until then, a SQL function that lists the old name, such as `outbox_strips_on_finish`, lists both. An idempotency key usually begins with the type, so the first release also keeps the old prefix in the key wherever a repeat under the new one would tell somebody twice.
+
+No lint covers this: a handler does not declare which channel it uses.
 
 ## An outbox handler's failure says who can clear it
 
