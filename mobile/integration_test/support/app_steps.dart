@@ -166,6 +166,22 @@ Future<void> pumpUntilPagesDrawn(
   );
 }
 
+/// Turns an open episode of [pageCount] pages from its first page to the
+/// screen after its last one, a page at a time: a turn started before the one
+/// before it has settled is dropped.
+Future<void> turnPastLastPage(
+  WidgetTester tester, {
+  required int pageCount,
+}) async {
+  final next = find.byKey(const ValueKey('episode-next-page'));
+  for (var page = 2; page <= pageCount; page++) {
+    await tapReachable(tester, next);
+    await pumpUntilFound(tester, find.text('$page / $pageCount'));
+    await pumpUntilNoPendingFrameCallbacks(tester);
+  }
+  await tapReachable(tester, next);
+}
+
 /// Scrolls the series screen until [finder] is on it.
 ///
 /// The screen carries the follow controls and a row per author above its

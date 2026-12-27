@@ -12,14 +12,15 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/series_item.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
-/// Width of one card on a shelf, and the shape its cover is cut to.
-const _shelfCardWidth = 132.0;
-const _shelfCardAspectRatio = 3 / 4;
+/// The two lines under a card's cover, which is what they are allowed to grow
+/// to before the text starts to ellipsize.
+const _shelfCardTextHeight = 80.0;
 
-/// The cover plus the two lines under it, which is what a card is allowed to
-/// grow to before its text starts to ellipsize. Every shelf reserves it,
-/// loading or loaded, so a row arriving does not move the ones below it.
-const _shelfHeight = _shelfCardWidth / _shelfCardAspectRatio + 80;
+/// The cover plus the two lines under it. Every shelf reserves it, loading or
+/// loaded, so a row arriving does not move the ones below it.
+const _shelfHeight =
+    SeriesShelfCard.width / SeriesShelfCard.coverAspectRatio +
+    _shelfCardTextHeight;
 
 /// The heading a shelf stands under and the way out beside it.
 typedef ShelfFrame = ({String heading, Widget? action});
@@ -323,15 +324,15 @@ class _ShelfSkeleton extends StatelessWidget {
         // Nothing here is reachable, and the row under it is the one the
         // reader will scroll.
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: skeletonCardCount(context, cardWidth: _shelfCardWidth),
+        itemCount: skeletonCardCount(context, cardWidth: SeriesShelfCard.width),
         separatorBuilder: (context, index) => const SizedBox(width: 12),
         itemBuilder: (context, index) => SizedBox(
-          width: _shelfCardWidth,
+          width: SeriesShelfCard.width,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AspectRatio(
-                aspectRatio: _shelfCardAspectRatio,
+                aspectRatio: SeriesShelfCard.coverAspectRatio,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: colors.surfaceContainerHighest,
@@ -380,6 +381,8 @@ class SkeletonLine extends StatelessWidget {
 /// One card of a shelf: the cover of a series, its title, and one line under
 /// it. A rated series carries its [AgeRatingBadge] in the corner of the cover,
 /// where it takes none of the height the shelf reserves for the text.
+///
+/// It is [width] wide, or as wide as its parent leaves it where that is less.
 class SeriesShelfCard extends StatelessWidget {
   const SeriesShelfCard({
     super.key,
@@ -388,6 +391,14 @@ class SeriesShelfCard extends StatelessWidget {
     required this.onTap,
     this.rank,
   });
+
+  /// Width of one card on a shelf, and the shape its cover is cut to.
+  static const width = 132.0;
+  static const coverAspectRatio = 3 / 4;
+
+  /// How tall a row reserves for cards [cardWidth] wide.
+  static double heightAt(double cardWidth) =>
+      cardWidth / coverAspectRatio + _shelfCardTextHeight;
 
   final SeriesItem series;
 
@@ -413,7 +424,7 @@ class SeriesShelfCard extends StatelessWidget {
       child: Semantics(
         button: true,
         child: SizedBox(
-          width: _shelfCardWidth,
+          width: width,
           child: InkWell(
             onTap: onTap,
             child: Column(
@@ -427,7 +438,7 @@ class SeriesShelfCard extends StatelessWidget {
                       variants: series.eyeCatchVariants,
                       requestHeaders: series.imageRequestHeaders,
                       preferredTypes: const [eyeCatchPortrait],
-                      aspectRatio: _shelfCardAspectRatio,
+                      aspectRatio: coverAspectRatio,
                     ),
                     if (rank != null) _RankBadge(rank),
                     // The opposite corner from the position, which is drawn on

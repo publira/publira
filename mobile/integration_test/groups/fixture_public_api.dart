@@ -1229,18 +1229,7 @@ void fixturePublicApi() {
           incomingLinks: links,
         );
         await pumpUntilPagesDrawn(tester);
-        for (var page = 2; page <= total; page++) {
-          await tapReachable(
-            tester,
-            find.byKey(const ValueKey('episode-next-page')),
-          );
-          await pumpUntilFound(tester, find.text('$page / $total'));
-          await pumpUntilNoPendingFrameCallbacks(tester);
-        }
-        await tapReachable(
-          tester,
-          find.byKey(const ValueKey('episode-next-page')),
-        );
+        await turnPastLastPage(tester, pageCount: total);
         final tip = find.byKey(const ValueKey('episode-end-tip'));
         await pumpUntilFound(tester, tip);
 
@@ -2626,6 +2615,104 @@ void fixturePublicApi() {
           findsNothing,
         );
         expect(find.text('You may also like'), findsNothing);
+      });
+    });
+
+    testApp('the last episode of a series offers related ones to go on to', (
+      tester,
+    ) async {
+      await withFailureScreenshot(tester, 'fixture-end-related', () async {
+        server
+          ..relatedSeries = {
+            ConnectFixtureServer.seedSeriesId: ['series-kitchen'],
+          }
+          ..details = {
+            ...ConnectFixtureServer.populatedDetails(),
+            'series-kitchen': pb.GetSeriesDetailResponse(
+              series: pb.Series(
+                publicId: 'series-kitchen',
+                title: 'The Little Kitchen',
+                synopsis: 'Everyday cooking, one plate at a time.',
+              ),
+              episodes: [],
+            ),
+          };
+        await pumpApp(
+          tester,
+          initialLocation: AppRoutes.episodeViewerPath(
+            ConnectFixtureServer.seedSeriesId,
+            ConnectFixtureServer.seedEpisodeId,
+          ),
+        );
+        await pumpUntilPagesDrawn(tester);
+        await turnPastLastPage(
+          tester,
+          pageCount: ConnectFixtureServer.seedEpisodePageCount,
+        );
+        final card = find.byKey(
+          const ValueKey('episode-end-related-series-kitchen'),
+        );
+        await pumpUntilFound(tester, card);
+
+        // The series screen under the reader reads its own, longer row.
+        final request = server
+            .requestsOf(pb.ListRelatedSeriesRequest.new)
+            .singleWhere((request) => request.limit == 3);
+        expect(
+          request.seriesId,
+          ConnectFixtureServer.internalIdOf(ConnectFixtureServer.seedSeriesId),
+        );
+        expect(request.surface, appClientSurface);
+
+        await tapReachable(tester, card);
+        await pumpUntilRouteSettled(
+          tester,
+          find.text('Everyday cooking, one plate at a time.'),
+        );
+      });
+    });
+
+    testApp('an episode with a next one offers no related series', (
+      tester,
+    ) async {
+      await withFailureScreenshot(tester, 'fixture-end-next', () async {
+        server
+          ..relatedSeries = {
+            ConnectFixtureServer.seedSeriesId: ['series-kitchen'],
+          }
+          ..episodes = ConnectFixtureServer.populatedEpisodes()
+          ..episodes[ConnectFixtureServer.seedEpisodeId]!.nextEpisode =
+              pb.EpisodeNeighbor(
+                publicId: ConnectFixtureServer.paidEpisodeId,
+                title: 'Seed Episode 001-10',
+                orderIndex: 10,
+                price: 500,
+              );
+        await pumpApp(
+          tester,
+          initialLocation: AppRoutes.episodeViewerPath(
+            ConnectFixtureServer.seedSeriesId,
+            ConnectFixtureServer.seedEpisodeId,
+          ),
+        );
+        await pumpUntilPagesDrawn(tester);
+        await turnPastLastPage(
+          tester,
+          pageCount: ConnectFixtureServer.seedEpisodePageCount,
+        );
+        await pumpUntilFound(
+          tester,
+          find.byKey(const ValueKey('episode-end-next')),
+        );
+        await pumpUntilNoPendingFrameCallbacks(tester);
+
+        expect(
+          server
+              .requestsOf(pb.ListRelatedSeriesRequest.new)
+              .where((request) => request.limit == 3),
+          isEmpty,
+        );
+        expect(find.byKey(const ValueKey('episode-end-related')), findsNothing);
       });
     });
 

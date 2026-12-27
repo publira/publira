@@ -729,6 +729,8 @@ class _EpisodeViewerScreenState extends State<EpisodeViewerScreen>
           taxIncluded: _terms.taxIncluded,
           onOpenNext: _open,
           onOpenComments: _commentsOffered ? _openComments : null,
+          onOpenSeries: (series) =>
+              context.pushInTab(AppRoutes.seriesDetailPath(series.id)),
           onBackToSeries: () =>
               context.goInTab(AppRoutes.seriesDetailPath(widget.seriesId)),
         ),
