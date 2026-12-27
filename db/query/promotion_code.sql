@@ -420,7 +420,7 @@ FROM promotion_codes pc
 WHERE pc.tenant_id = sqlc.arg('tenant_id')::uuid
     AND pc.deleted_at IS NULL
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (pc.created_at, pc.id) <= (
@@ -448,7 +448,7 @@ FROM promotion_codes pc
 WHERE pc.tenant_id = sqlc.arg('tenant_id')::uuid
     AND pc.deleted_at IS NULL
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (pc.created_at, pc.id) >= (
@@ -498,7 +498,7 @@ WHERE r.tenant_id = sqlc.arg('tenant_id')::uuid
     -- release adds is left out here rather than failing or emptying a page.
     AND p.kind = ANY(sqlc.arg('kinds')::text[])
     AND (
-        sqlc.narg('cursor_redeemed_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (r.redeemed_at, r.id) <= (
@@ -546,7 +546,7 @@ WHERE r.tenant_id = sqlc.arg('tenant_id')::uuid
     AND r.promotion_code_id = sqlc.arg('promotion_code_id')::uuid
     AND p.kind = ANY(sqlc.arg('kinds')::text[])
     AND (
-        sqlc.narg('cursor_redeemed_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (r.redeemed_at, r.id) >= (

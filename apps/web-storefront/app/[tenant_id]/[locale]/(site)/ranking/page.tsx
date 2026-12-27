@@ -13,7 +13,6 @@ import type { CachedReadResult } from "@publira/utils/cached-read";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { AgeRatingBadge } from "#components/age-rating-badge";
@@ -388,23 +387,7 @@ const RankingTabs = async ({
   );
 };
 
-/**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
- */
-const RankingPaginationNav = async ({ children }: { children: ReactNode }) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root aria-label={t("storefront.ranking.pagination_aria")}>
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-/** The two directions, written once for both places this screen shows them. */
-const RankingPagination = ({
+const RankingPagination = async ({
   genre,
   nextToken,
   period,
@@ -416,34 +399,28 @@ const RankingPagination = ({
   period: RankingPeriodName;
   previousToken: string;
   rating: RankingAgeRatingName;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <RankingPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            previousToken
-              ? rankingHref({ genre, period, rating, token: previousToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={
-            nextToken
-              ? rankingHref({ genre, period, rating, token: nextToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </RankingPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root aria-label={t("storefront.ranking.pagination_aria")}>
+      <ListPagination.Previous
+        href={
+          previousToken
+            ? rankingHref({ genre, period, rating, token: previousToken })
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={
+          nextToken
+            ? rankingHref({ genre, period, rating, token: nextToken })
+            : ""
+        }
+      />
+    </ListPagination.Root>
+  );
+};
 
 /** One page of a chart, or what stands in its place. */
 const RankingChart = async ({
@@ -516,13 +493,15 @@ const RankingChart = async ({
           )}
         </div>
         {previousToken || nextToken ? (
-          <RankingPagination
-            genre={genre}
-            nextToken={nextToken}
-            period={period}
-            previousToken={previousToken}
-            rating={rating}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <RankingPagination
+              genre={genre}
+              nextToken={nextToken}
+              period={period}
+              previousToken={previousToken}
+              rating={rating}
+            />
+          </Suspense>
         ) : null}
       </div>
     );
@@ -595,13 +574,15 @@ const RankingChart = async ({
         </ol>
       </div>
 
-      <RankingPagination
-        genre={genre}
-        nextToken={nextToken}
-        period={period}
-        previousToken={previousToken}
-        rating={rating}
-      />
+      <Suspense fallback={<ListPagination.Skeleton />}>
+        <RankingPagination
+          genre={genre}
+          nextToken={nextToken}
+          period={period}
+          previousToken={previousToken}
+          rating={rating}
+        />
+      </Suspense>
     </div>
   );
 };

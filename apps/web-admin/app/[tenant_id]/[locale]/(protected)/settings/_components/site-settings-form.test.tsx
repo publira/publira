@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -13,11 +14,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { SiteSettingsActionState } from "../settings-types";
 import { SiteSettingsFields } from "./site-settings-form";
 
 const { save } = vi.hoisted(() => ({
-  save: { current: Promise.withResolvers<SiteSettingsActionState>() },
+  save: { current: Promise.withResolvers<ActionForm.State>() },
 }));
 
 vi.mock("../_lib/actions", () => ({
@@ -56,7 +56,7 @@ afterEach(() => {
   cleanup();
   // A submission left in flight would hold back the next test's transitions.
   save.current.resolve(null);
-  save.current = Promise.withResolvers<SiteSettingsActionState>();
+  save.current = Promise.withResolvers<ActionForm.State>();
 });
 
 describe("SiteSettingsFields", () => {

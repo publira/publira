@@ -443,19 +443,19 @@ FROM credited cr
     CROSS JOIN LATERAL series_translation_for(sr.id, $4::text) srtr
 WHERE c.status = 'published'
     AND (
-        $5::timestamptz IS NULL
+        $5::uuid IS NULL
         OR (
             $6::boolean
             AND (c.created_at, c.id) >= (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
         OR (
             NOT $6::boolean
             AND (c.created_at, c.id) > (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
     )
@@ -469,9 +469,9 @@ type ListCreatorEpisodeCommentsAscParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	CreatorID       uuid.UUID     `json:"creator_id"`
 	Locale          string        `json:"locale"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -500,9 +500,9 @@ func (q *Queries) ListCreatorEpisodeCommentsAsc(ctx context.Context, arg ListCre
 		arg.TenantID,
 		arg.CreatorID,
 		arg.Locale,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -579,19 +579,19 @@ FROM credited cr
     CROSS JOIN LATERAL series_translation_for(sr.id, $4::text) srtr
 WHERE c.status = 'published'
     AND (
-        $5::timestamptz IS NULL
+        $5::uuid IS NULL
         OR (
             $6::boolean
             AND (c.created_at, c.id) <= (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
         OR (
             NOT $6::boolean
             AND (c.created_at, c.id) < (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
     )
@@ -605,9 +605,9 @@ type ListCreatorEpisodeCommentsDescParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	CreatorID       uuid.UUID     `json:"creator_id"`
 	Locale          string        `json:"locale"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -641,9 +641,9 @@ func (q *Queries) ListCreatorEpisodeCommentsDesc(ctx context.Context, arg ListCr
 		arg.TenantID,
 		arg.CreatorID,
 		arg.Locale,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -714,19 +714,19 @@ WHERE c.tenant_id = $1
     AND ($4::uuid IS NULL OR e.series_id = $4::uuid)
     AND ($5::uuid IS NULL OR c.user_id = $5::uuid)
     AND (
-        $6::timestamptz IS NULL
+        $6::uuid IS NULL
         OR (
             $7::boolean
             AND (c.created_at, c.id) >= (
-                $6::timestamptz,
-                $8::uuid
+                $8::timestamptz,
+                $6::uuid
             )
         )
         OR (
             NOT $7::boolean
             AND (c.created_at, c.id) > (
-                $6::timestamptz,
-                $8::uuid
+                $8::timestamptz,
+                $6::uuid
             )
         )
     )
@@ -741,9 +741,9 @@ type ListEpisodeCommentsForModerationByCreatedAtAscParams struct {
 	EpisodeID       uuid.NullUUID  `json:"episode_id"`
 	SeriesID        uuid.NullUUID  `json:"series_id"`
 	UserID          uuid.NullUUID  `json:"user_id"`
-	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
 	Limit           int32          `json:"limit"`
 }
 
@@ -784,9 +784,9 @@ func (q *Queries) ListEpisodeCommentsForModerationByCreatedAtAsc(ctx context.Con
 		arg.EpisodeID,
 		arg.SeriesID,
 		arg.UserID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -869,19 +869,19 @@ WHERE c.tenant_id = $1
     AND ($4::uuid IS NULL OR e.series_id = $4::uuid)
     AND ($5::uuid IS NULL OR c.user_id = $5::uuid)
     AND (
-        $6::timestamptz IS NULL
+        $6::uuid IS NULL
         OR (
             $7::boolean
             AND (c.created_at, c.id) <= (
-                $6::timestamptz,
-                $8::uuid
+                $8::timestamptz,
+                $6::uuid
             )
         )
         OR (
             NOT $7::boolean
             AND (c.created_at, c.id) < (
-                $6::timestamptz,
-                $8::uuid
+                $8::timestamptz,
+                $6::uuid
             )
         )
     )
@@ -896,9 +896,9 @@ type ListEpisodeCommentsForModerationByCreatedAtDescParams struct {
 	EpisodeID       uuid.NullUUID  `json:"episode_id"`
 	SeriesID        uuid.NullUUID  `json:"series_id"`
 	UserID          uuid.NullUUID  `json:"user_id"`
-	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
 	Limit           int32          `json:"limit"`
 }
 
@@ -951,9 +951,9 @@ func (q *Queries) ListEpisodeCommentsForModerationByCreatedAtDesc(ctx context.Co
 		arg.EpisodeID,
 		arg.SeriesID,
 		arg.UserID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -1106,19 +1106,19 @@ WHERE c.tenant_id = $1
     AND c.episode_id = $2
     AND c.status = 'published'
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (c.created_at, c.id) >= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (c.created_at, c.id) > (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -1130,9 +1130,9 @@ LIMIT $6
 type ListPublishedEpisodeCommentsByCreatedAtAscParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	EpisodeID       uuid.UUID     `json:"episode_id"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -1155,9 +1155,9 @@ func (q *Queries) ListPublishedEpisodeCommentsByCreatedAtAsc(ctx context.Context
 	rows, err := q.db.QueryContext(ctx, ListPublishedEpisodeCommentsByCreatedAtAsc,
 		arg.TenantID,
 		arg.EpisodeID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -1211,19 +1211,19 @@ WHERE c.tenant_id = $1
     AND c.episode_id = $2
     AND c.status = 'published'
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (c.created_at, c.id) <= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (c.created_at, c.id) < (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -1235,9 +1235,9 @@ LIMIT $6
 type ListPublishedEpisodeCommentsByCreatedAtDescParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	EpisodeID       uuid.UUID     `json:"episode_id"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -1266,9 +1266,9 @@ func (q *Queries) ListPublishedEpisodeCommentsByCreatedAtDesc(ctx context.Contex
 	rows, err := q.db.QueryContext(ctx, ListPublishedEpisodeCommentsByCreatedAtDesc,
 		arg.TenantID,
 		arg.EpisodeID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -1321,19 +1321,19 @@ WHERE c.tenant_id = $1
     AND c.episode_id = $3
     AND c.status IN ('pending', 'hidden')
     AND (
-        $4::timestamptz IS NULL
+        $4::uuid IS NULL
         OR (
             $5::boolean
             AND (c.created_at, c.id) >= (
-                $4::timestamptz,
-                $6::uuid
+                $6::timestamptz,
+                $4::uuid
             )
         )
         OR (
             NOT $5::boolean
             AND (c.created_at, c.id) > (
-                $4::timestamptz,
-                $6::uuid
+                $6::timestamptz,
+                $4::uuid
             )
         )
     )
@@ -1346,9 +1346,9 @@ type ListUserPendingOrHiddenEpisodeCommentsByCreatedAtAscParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	UserID          uuid.UUID     `json:"user_id"`
 	EpisodeID       uuid.UUID     `json:"episode_id"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -1372,9 +1372,9 @@ func (q *Queries) ListUserPendingOrHiddenEpisodeCommentsByCreatedAtAsc(ctx conte
 		arg.TenantID,
 		arg.UserID,
 		arg.EpisodeID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -1427,19 +1427,19 @@ WHERE c.tenant_id = $1
     AND c.episode_id = $3
     AND c.status IN ('pending', 'hidden')
     AND (
-        $4::timestamptz IS NULL
+        $4::uuid IS NULL
         OR (
             $5::boolean
             AND (c.created_at, c.id) <= (
-                $4::timestamptz,
-                $6::uuid
+                $6::timestamptz,
+                $4::uuid
             )
         )
         OR (
             NOT $5::boolean
             AND (c.created_at, c.id) < (
-                $4::timestamptz,
-                $6::uuid
+                $6::timestamptz,
+                $4::uuid
             )
         )
     )
@@ -1452,9 +1452,9 @@ type ListUserPendingOrHiddenEpisodeCommentsByCreatedAtDescParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
 	UserID          uuid.UUID     `json:"user_id"`
 	EpisodeID       uuid.UUID     `json:"episode_id"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -1487,9 +1487,9 @@ func (q *Queries) ListUserPendingOrHiddenEpisodeCommentsByCreatedAtDesc(ctx cont
 		arg.TenantID,
 		arg.UserID,
 		arg.EpisodeID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {

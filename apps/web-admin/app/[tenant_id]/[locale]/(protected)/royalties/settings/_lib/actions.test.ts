@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const { mockAssertSameOrigin, mockGetAccessToken, mockUpdatePolicy } =
   vi.hoisted(() => ({
     mockAssertSameOrigin: vi.fn(),
@@ -18,8 +20,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -34,7 +36,7 @@ vi.mock("#lib/royalties", () => ({
 
 const formData = (fields: Record<string, string>): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
 
   for (const [name, value] of Object.entries(fields)) {
     data.set(name, value);
@@ -120,7 +122,7 @@ describe("updateRoyaltyCloseSettingsAction", () => {
       ok: true,
     });
     expect(mockUpdatePolicy).toHaveBeenCalledWith(
-      { autoCloseDay: 5, closeMode: "automatic", tenantId: "TENANT001" },
+      { autoCloseDay: 5, closeMode: "automatic", tenantId: TENANT_ID },
       "en"
     );
   });
@@ -137,7 +139,7 @@ describe("updateRoyaltyCloseSettingsAction", () => {
 
     expect(result?.ok).toBe(true);
     expect(mockUpdatePolicy).toHaveBeenCalledWith(
-      { autoCloseDay: undefined, closeMode: "manual", tenantId: "TENANT001" },
+      { autoCloseDay: undefined, closeMode: "manual", tenantId: TENANT_ID },
       "en"
     );
   });

@@ -12,11 +12,9 @@ import {
   passkeyNameFormSchema,
   newPasswordFormSchema,
   passwordFormSchema,
-  tenantIdFormSchema,
 } from "./auth-input";
 
 const VALID_TOKEN = "a".repeat(64);
-const VALID_TENANT_ID = "01234567-89ab-cdef-0123-456789abcdef";
 const JA = "ja" as const;
 const EN = "en" as const;
 
@@ -103,16 +101,6 @@ describe("inviteTokenFormSchema", () => {
       "The invitation token was not found."
     );
     expect(inviteTokenEN.parse(VALID_TOKEN)).toBe(VALID_TOKEN);
-  });
-});
-
-describe("tenantIdFormSchema", () => {
-  it("accepts a UUID tenant id and rejects other strings", async () => {
-    const tenantIdJA = await tenantIdFormSchema(JA);
-
-    expect(tenantIdJA.parse(VALID_TENANT_ID)).toBe(VALID_TENANT_ID);
-    expect(tenantIdJA.safeParse("TENANT001").success).toBe(false);
-    expect(tenantIdJA.safeParse("").success).toBe(false);
   });
 });
 

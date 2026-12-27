@@ -9,7 +9,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -35,14 +35,6 @@ import {
   SUBSCRIPTION_PLAN_SCOPES,
   SUBSCRIPTION_PLAN_STORE_PRODUCT_ID_MAX_LENGTH,
 } from "#lib/subscription-plan-shared";
-
-const tenantIdSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return requiredTrimmedString(
-    t("admin.subscription_plans.validation.tenant_missing")
-  );
-};
 
 const idSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
@@ -90,7 +82,6 @@ const planFieldsSchema = async (locale: Locale) => {
     stripePriceId: requiredTrimmedString(
       t("admin.subscription_plans.validation.price_required")
     ),
-    tenantId: await tenantIdSchema(locale),
   });
 };
 
@@ -132,7 +123,6 @@ const planFormFields = {
   scope: "value",
   seriesIds: { kind: "values", name: "series_ids" },
   stripePriceId: { kind: "value", name: "stripe_price_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /** Creates the plan the new screen submitted and opens it. */
@@ -141,7 +131,7 @@ export const createSubscriptionPlanAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -157,7 +147,7 @@ export const createSubscriptionPlanAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    createSubscriptionPlan(parsed.data, locale)
+    createSubscriptionPlan({ ...parsed.data, tenantId }, locale)
   );
 
   // A refused store product ID comes back as the error on its field.
@@ -165,7 +155,7 @@ export const createSubscriptionPlanAction = async (
     return result;
   }
 
-  updateTag(subscriptionPlansCacheTag(parsed.data.tenantId));
+  updateTag(subscriptionPlansCacheTag(tenantId));
 
   // The plan exists, so staying on this form would only invite a second one.
   redirect(
@@ -179,7 +169,7 @@ export const updateSubscriptionPlanAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema, id] = await Promise.all([
     getMessagesFor(locale),
@@ -202,14 +192,14 @@ export const updateSubscriptionPlanAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateSubscriptionPlan(parsed.data, locale)
+    updateSubscriptionPlan({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
     return result;
   }
 
-  updateTag(subscriptionPlansCacheTag(parsed.data.tenantId));
+  updateTag(subscriptionPlansCacheTag(tenantId));
 
   return { message: t("admin.subscription_plans.updated"), ok: true };
 };
@@ -219,18 +209,13 @@ export const deleteSubscriptionPlanAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, id, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    idSchema(locale),
-    tenantIdSchema(locale),
-  ]);
+  const [t, id] = await Promise.all([getMessagesFor(locale), idSchema(locale)]);
 
-  const parsed = z.object({ id, tenantId }).safeParse(
+  const parsed = z.object({ id }).safeParse(
     toFormDataInput(formData, {
       id: { kind: "value", name: "subscription_plan_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -239,14 +224,14 @@ export const deleteSubscriptionPlanAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deleteSubscriptionPlan(parsed.data, locale)
+    deleteSubscriptionPlan({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(subscriptionPlansCacheTag(parsed.data.tenantId));
+  updateTag(subscriptionPlansCacheTag(tenantId));
 
   return { message: t("admin.subscription_plans.deleted"), ok: true };
 };

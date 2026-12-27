@@ -14,6 +14,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -42,13 +43,7 @@ export const API_KEY_SCOPES = [
 
 export type ApiKeyScopeValue = (typeof API_KEY_SCOPES)[number];
 
-const scopeValues: Partial<Record<ApiKeyScope, ApiKeyScopeValue>> = {
-  [ApiKeyScope.CATALOG_READ]: "catalog",
-  [ApiKeyScope.PURCHASES_READ]: "purchases",
-  [ApiKeyScope.CATALOG_WRITE]: "catalog_write",
-};
-
-const rpcScopes: Record<ApiKeyScopeValue, ApiKeyScope> = {
+const SCOPE_ENUM: Record<ApiKeyScopeValue, ApiKeyScope> = {
   catalog: ApiKeyScope.CATALOG_READ,
   catalog_write: ApiKeyScope.CATALOG_WRITE,
   purchases: ApiKeyScope.PURCHASES_READ,
@@ -114,12 +109,13 @@ const toApiKeyItem = (key: RawApiKey): ApiKeyItem => ({
   prefix: key.prefix ?? "",
   revokedAt: key.revokedAt ?? "",
   scopes: (key.scopes ?? []).flatMap((scope) => {
-    const value = scopeValues[scope];
+    const value = findEnumValue(SCOPE_ENUM, scope);
 
     return value ? [value] : [];
   }),
   unknownScopes: (key.scopes ?? []).filter(
-    (scope) => scope !== ApiKeyScope.UNSPECIFIED && !scopeValues[scope]
+    (scope) =>
+      scope !== ApiKeyScope.UNSPECIFIED && !findEnumValue(SCOPE_ENUM, scope)
   ),
 });
 
@@ -225,7 +221,7 @@ export const createApiKey = async (
     const response = await apiClient.apiKeys.createApiKey(
       {
         name: input.name,
-        scopes: input.scopes.map((scope) => rpcScopes[scope]),
+        scopes: input.scopes.map((scope) => SCOPE_ENUM[scope]),
         tenant: { tenantId: normalizedTenantId },
       },
       await stepUpCallOptions(sessionId)

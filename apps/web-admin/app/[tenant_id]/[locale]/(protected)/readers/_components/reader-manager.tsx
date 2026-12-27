@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDate } from "@publira/utils";
+import { encodePath, formatDate, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -152,9 +152,11 @@ const ReaderListBody = ({
               </StatusChip>
             </Table.Cell>
             <Table.Cell className="tabular-nums">
-              {reader.createdAt
-                ? formatDate(reader.createdAt, { locale, timeZone })
-                : "—"}
+              {formatDate(reader.createdAt, {
+                fallback: MISSING_VALUE,
+                locale,
+                timeZone,
+              })}
             </Table.Cell>
           </Table.Row>
         ))}

@@ -16,6 +16,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -52,7 +53,7 @@ const BRAND_MARK_KIND_TO_PROTO: Record<BrandMarkKind, TenantBrandMarkKind> = {
 
 /** `undefined` for a kind this console does not know yet. */
 const fromProtoKind = (kind: TenantBrandMarkKind): BrandMarkKind | undefined =>
-  BRAND_MARK_KINDS.find((name) => BRAND_MARK_KIND_TO_PROTO[name] === kind);
+  findEnumValue(BRAND_MARK_KIND_TO_PROTO, kind);
 
 /** A mark the tenant has uploaded, with the consent it was uploaded under. */
 export interface TenantBrandMark {

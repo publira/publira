@@ -93,7 +93,8 @@ func Find(ctx context.Context, q dbmodels.Querier, ref string) (dbmodels.Tenant,
 	}
 	// A domain written in another form than the one it is stored in names it
 	// too. The form given is tried first: a row stored before hosts were
-	// normalized can hold it while another tenant holds the normalized one.
+	// normalized can hold an internationalized name as it was typed, while
+	// another tenant holds its ASCII form.
 	domains := []string{ref}
 	if host, err := normalizeHost(ref); err == nil && host != ref {
 		domains = append(domains, host)
@@ -231,13 +232,8 @@ func Update(ctx context.Context, tx *sql.Tx, logger *slog.Logger, actor auditlog
 		params.Name = *c.name
 	}
 	// A rename alone moves no host name, so it is not judged by them. Any other
-	// change is judged by all of them, so the ones it keeps are written in the
-	// form they were judged in: a host left in another form because two tenants
-	// claimed it is brought into it once one of them has given it up.
+	// change is judged by all of them.
 	if c.domain != nil || c.adminDomain != nil || c.imageDomain != nil {
-		params.Domain = undotted(params.Domain)
-		params.AdminDomain.String = undotted(params.AdminDomain.String)
-		params.ImageDomain.String = undotted(params.ImageDomain.String)
 		if c.domain != nil {
 			params.Domain = *c.domain
 		}

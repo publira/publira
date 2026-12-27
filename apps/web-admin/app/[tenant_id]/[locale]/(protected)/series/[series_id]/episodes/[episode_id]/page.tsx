@@ -1084,11 +1084,11 @@ const EpisodeImageListDescription = async ({
   }
 
   return (
-    <p className="text-xs text-muted-foreground">
+    <ConsoleSection.Description>
       <Suspense fallback={<SkeletonLine className="h-4 w-56" />}>
         <Message message="admin.series.episodes.image_list_description" />
       </Suspense>
-    </p>
+    </ConsoleSection.Description>
   );
 };
 
@@ -1516,25 +1516,27 @@ const EditEpisodeTabContent = async ({
             </Suspense>
           </EpisodeSectionBoundary>
 
-          <section className="grid gap-3 border border-border p-4">
-            <h2 className="text-sm font-medium">
-              <Suspense fallback={<SkeletonLine className="h-6 w-40" />}>
-                <Message message="admin.series.episodes.image_list_title" />
-              </Suspense>
-            </h2>
-            <EpisodeSectionBoundary
-              title={
-                <Message message="admin.series.episodes.image_list_error" />
-              }
-            >
-              <Suspense fallback={null}>
-                <EpisodeImageListDescription params={params} />
-              </Suspense>
+          <EpisodeSectionBoundary
+            title={<Message message="admin.series.episodes.image_list_error" />}
+          >
+            <ConsoleSection.Root>
+              <ConsoleSection.Header>
+                <ConsoleSection.Heading>
+                  <ConsoleSection.Title>
+                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
+                      <Message message="admin.series.episodes.image_list_title" />
+                    </Suspense>
+                  </ConsoleSection.Title>
+                  <Suspense fallback={null}>
+                    <EpisodeImageListDescription params={params} />
+                  </Suspense>
+                </ConsoleSection.Heading>
+              </ConsoleSection.Header>
               <Suspense fallback={<Skeleton className="h-32" />}>
                 <EpisodeImageList params={params} />
               </Suspense>
-            </EpisodeSectionBoundary>
-          </section>
+            </ConsoleSection.Root>
+          </EpisodeSectionBoundary>
 
           <EpisodeSectionBoundary
             title={<Message message="admin.series.episodes.layout.error" />}

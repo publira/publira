@@ -3,7 +3,6 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
@@ -86,48 +85,26 @@ const CreatorsListDescription = async () => {
   });
 };
 
-/**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
- */
-const CreatorsPaginationNav = async ({ children }: { children: ReactNode }) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root aria-label={t("storefront.creators.pagination_aria")}>
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-/** The two directions, written once for both places this screen shows them. */
-const CreatorsPagination = ({
+const CreatorsPagination = async ({
   nextToken,
   previousToken,
 }: {
   nextToken: string;
   previousToken: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <CreatorsPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={previousToken ? creatorsListHref(previousToken) : ""}
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={nextToken ? creatorsListHref(nextToken) : ""}
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </CreatorsPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root aria-label={t("storefront.creators.pagination_aria")}>
+      <ListPagination.Previous
+        href={previousToken ? creatorsListHref(previousToken) : ""}
+      />
+      <ListPagination.Next
+        href={nextToken ? creatorsListHref(nextToken) : ""}
+      />
+    </ListPagination.Root>
+  );
+};
 
 const CreatorsListData = async ({
   searchParams,
@@ -198,10 +175,12 @@ const CreatorsListData = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {previousToken || nextToken ? (
-          <CreatorsPagination
-            nextToken={nextToken}
-            previousToken={previousToken}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <CreatorsPagination
+              nextToken={nextToken}
+              previousToken={previousToken}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -243,7 +222,12 @@ const CreatorsListData = async ({
         ))}
       </ul>
 
-      <CreatorsPagination nextToken={nextToken} previousToken={previousToken} />
+      <Suspense fallback={<ListPagination.Skeleton />}>
+        <CreatorsPagination
+          nextToken={nextToken}
+          previousToken={previousToken}
+        />
+      </Suspense>
     </div>
   );
 };

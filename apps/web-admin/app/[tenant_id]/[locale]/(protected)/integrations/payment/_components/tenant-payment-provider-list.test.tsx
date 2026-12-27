@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import * as Toast from "@publira/ui-components/toast";
 import {
   act,
@@ -24,10 +25,7 @@ import type {
   TenantPaymentProviders,
 } from "#lib/payment-settings-shared";
 
-import type {
-  TenantPaymentProviderRemoveFormState,
-  TenantPaymentSettingsFormState,
-} from "../payment-types";
+import type { TenantPaymentSettingsFormState } from "../payment-types";
 import { TenantPaymentProviderList } from "./tenant-payment-provider-list";
 
 type SaveAction = (
@@ -36,9 +34,9 @@ type SaveAction = (
 ) => Promise<TenantPaymentSettingsFormState>;
 
 type RemoveAction = (
-  state: TenantPaymentProviderRemoveFormState,
+  state: ActionForm.State,
   formData: FormData
-) => Promise<TenantPaymentProviderRemoveFormState>;
+) => Promise<ActionForm.State>;
 
 const { actions } = vi.hoisted(() => ({
   actions: {
@@ -54,7 +52,7 @@ vi.mock("../_lib/actions", () => ({
     formData: FormData
   ) => actions.add(state, formData),
   removeTenantPaymentProviderAction: (
-    state: TenantPaymentProviderRemoveFormState,
+    state: ActionForm.State,
     formData: FormData
   ) => actions.remove(state, formData),
   saveTenantPaymentProviderAction: (

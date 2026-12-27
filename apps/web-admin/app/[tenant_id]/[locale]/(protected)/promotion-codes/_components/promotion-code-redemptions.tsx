@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -175,6 +175,7 @@ export const PromotionCodeRedemptions = async ({
                     </Table.Cell>
                     <Table.Cell className="tabular-nums">
                       {formatDateTime(redemption.redeemedAt, {
+                        fallback: MISSING_VALUE,
                         locale,
                         timeZone,
                       })}

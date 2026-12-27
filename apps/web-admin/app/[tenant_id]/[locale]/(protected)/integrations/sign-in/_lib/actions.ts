@@ -7,14 +7,10 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import {
-  checkboxOnFormSchema,
-  isFormText,
-  requiredTrimmedString,
-} from "#lib/form-schemas";
+import { checkboxOnFormSchema, isFormText } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import {
   isReauthenticationRequired,
@@ -94,7 +90,6 @@ const signInSettingsSchema = async (locale: Locale) => {
       ),
       servicesId: trimmed,
       teamId: capitalized,
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
       webClientId: trimmed,
     })
     .superRefine((value, ctx) => {
@@ -186,7 +181,7 @@ export const updateTenantSignInSettingsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -203,12 +198,11 @@ export const updateTenantSignInSettingsAction = async (
       microsoftEnabled: { kind: "value", name: "microsoft_enabled" },
       servicesId: { kind: "value", name: "apple_services_id" },
       teamId: { kind: "value", name: "apple_team_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
       webClientId: { kind: "value", name: "google_web_client_id" },
     }),
     microsoftClientSecret: secretKeyFormInput(
       formData,
-      "microsoft_client_secret"
+      "credential_microsoft_client_secret"
     ),
     privateKey: secretKeyFormInput(formData, "apple_private_key"),
   });
@@ -229,7 +223,7 @@ export const updateTenantSignInSettingsAction = async (
   ]);
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(data.tenantId, locale, () =>
+    withReauthentication(tenantId, locale, () =>
       updateTenantSignInSettings(
         {
           apple: {
@@ -249,7 +243,7 @@ export const updateTenantSignInSettingsAction = async (
             clientId: data.microsoftClientId,
             enabled: data.microsoftEnabled,
           },
-          tenantId: data.tenantId,
+          tenantId,
         },
         locale
       )
@@ -269,8 +263,8 @@ export const updateTenantSignInSettingsAction = async (
   }
 
   // The public site's tenant read is revalidated by the API as the save lands.
-  updateTag(tenantSignInSettingsCacheTag(data.tenantId));
-  updateTag(consoleSignInProvidersCacheTag(data.tenantId));
+  updateTag(tenantSignInSettingsCacheTag(tenantId));
+  updateTag(consoleSignInProvidersCacheTag(tenantId));
 
   return { message: t("admin.settings.sign_in.saved"), ok: true };
 };

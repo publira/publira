@@ -5,7 +5,11 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime, formatPlainYearMonth } from "@publira/utils";
+import {
+  formatDateTime,
+  formatPlainYearMonth,
+  MISSING_VALUE,
+} from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -156,7 +160,11 @@ export const StatementList = async ({
                   </Link>
                 </Table.Cell>
                 <Table.Cell>
-                  {formatDateTime(statement.closedAt, { locale, timeZone })}
+                  {formatDateTime(statement.closedAt, {
+                    fallback: MISSING_VALUE,
+                    locale,
+                    timeZone,
+                  })}
                 </Table.Cell>
                 <Table.Cell>
                   {statement.closedByUserName || (

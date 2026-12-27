@@ -259,16 +259,16 @@ func TestDBAdminRevenueByEpisodePagesAndBindsItsTokens(t *testing.T) {
 		{"RVPEPISODE2", revenueFigures{1, 225, 37, 188}},
 	})
 
-	anotherFilter := "invalid_argument: token was issued for another filter"
+	invalidToken := "invalid_argument: token is invalid"
 	for name, refusal := range map[string]struct {
 		req  *publiraadminv1.GetRevenueStatsRequest
 		want string
 	}{
-		"another period": {want: anotherFilter, req: &publiraadminv1.GetRevenueStatsRequest{
+		"another period": {want: invalidToken, req: &publiraadminv1.GetRevenueStatsRequest{
 			StartDate: "2026-01-11", EndDate: "2026-01-13",
 			GroupBy: publiraadminv1.RevenueGroupBy_REVENUE_GROUP_BY_EPISODE, Token: first.NextToken,
 		}},
-		"another grouping": {want: anotherFilter, req: &publiraadminv1.GetRevenueStatsRequest{
+		"another grouping": {want: invalidToken, req: &publiraadminv1.GetRevenueStatsRequest{
 			StartDate: "2026-01-10", EndDate: "2026-01-13",
 			GroupBy: publiraadminv1.RevenueGroupBy_REVENUE_GROUP_BY_SERIES, Token: first.NextToken,
 		}},

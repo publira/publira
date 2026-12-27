@@ -28,8 +28,8 @@ vi.mock("next/cache", () => ({
   updateTag: vi.fn(),
 }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: vi.fn() }));
@@ -51,7 +51,7 @@ vi.mock("#lib/step-up", () => ({
     Promise.resolve({ headers: { Authorization: `Bearer ${sessionId}` } }),
 }));
 
-const TENANT_ID = "TENANT001";
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
 const ENDPOINT_ID = "018f2000-0001-7000-8000-000000000001";
 
 /** A value no release of this console has a name for. */

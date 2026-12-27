@@ -226,8 +226,7 @@ describe("ActorFilterCombobox", () => {
     await waitFor(() => {
       expect(mockSearchAuditActorsAction).toHaveBeenCalledWith(
         "TENANT001",
-        "far@example.com",
-        "en"
+        "far@example.com"
       );
     });
 
@@ -290,8 +289,7 @@ describe("ActorFilterCombobox", () => {
       expect(mockSearchAuditActorsAction).toHaveBeenCalledOnce();
       expect(mockSearchAuditActorsAction).toHaveBeenCalledWith(
         "TENANT001",
-        "me",
-        "en"
+        "me"
       );
     } finally {
       vi.useRealTimers();

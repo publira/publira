@@ -461,7 +461,7 @@ LIMIT sqlc.arg('limit');
 -- needs no ordering rule for a missing value.
 --
 -- latest_episode_at comes back with each row because the cursor is built from
--- it, the way ListRecommendedSeriesIDs hands back the rank it sorted by: a
+-- it, the way ListRecommendedSeriesIDsAsc hands back the rank it sorted by: a
 -- caller that recomputed it would be reading a second NOW(), and a token built
 -- on a value this query never sorted by points at the wrong page.
 -- name: ListActiveSeriesIDsByLatestEpisodeAtDesc :many

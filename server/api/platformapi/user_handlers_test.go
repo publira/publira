@@ -709,7 +709,7 @@ func TestListEndUsersRejectsAnotherFiltersToken(t *testing.T) {
 			token := expectOperatorAuth(mock, uuid.Must(uuid.NewV7()), auth.RolePlatformOperator, boundaryAt)
 			tt.req.Token = tt.token
 			_, err := server.ListEndUsers(bearerHandlerContext(t, token), tt.req)
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListEndUsers error = %v, want invalid_argument for another filter", err)
 			}
 			assertOperatorHandlerExpectations(t, mock)

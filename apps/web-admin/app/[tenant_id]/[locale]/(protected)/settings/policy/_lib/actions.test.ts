@@ -25,8 +25,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -53,8 +53,7 @@ vi.mock("#lib/tenant-retention-settings", () => ({
 
 const TENANT_ID = "018f1010-0001-7000-8000-000000000001";
 
-const tenantMissing =
-  "The tenant ID could not be found. Check the URL and try again.";
+const NOT_A_TENANT = "tenant_id is missing or is not a tenant id";
 
 const textFormData = (values: Record<string, string>): FormData => {
   const formData = new FormData();
@@ -87,10 +86,7 @@ describe("updateTenantCommunityLimitsAction", () => {
 
     await expect(
       updateTenantCommunityLimitsAction(null, formData)
-    ).resolves.toEqual({
-      message: tenantMissing,
-      ok: false,
-    });
+    ).rejects.toThrow(NOT_A_TENANT);
     expect(mockUpdateTenantCommunityLimitSettings).not.toHaveBeenCalled();
   });
 
@@ -213,10 +209,7 @@ describe("updateTenantRetentionSettingsAction", () => {
 
     await expect(
       updateTenantRetentionSettingsAction(null, formData)
-    ).resolves.toEqual({
-      message: tenantMissing,
-      ok: false,
-    });
+    ).rejects.toThrow(NOT_A_TENANT);
     expect(mockUpdateTenantRetentionSettings).not.toHaveBeenCalled();
   });
 

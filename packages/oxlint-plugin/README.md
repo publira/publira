@@ -27,7 +27,7 @@ Why each rule exists is in the section of [`AGENTS.md`](../../AGENTS.md) or [`ap
 ## Development
 
 ```bash
-pnpm run test --filter @publira/oxlint-plugin
+pnpm test --filter @publira/oxlint-plugin
 pnpm typecheck --filter @publira/oxlint-plugin
 ```
 

@@ -107,7 +107,7 @@ func TestListMyRecommendedSeriesOrdersByTheReadersFeatures(t *testing.T) {
 	fixture.expectFeatures(true)
 	// The reader's own row read under the version this build writes, no cursor,
 	// and one row past the page.
-	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDs)).
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDsAsc)).
 		WithArgs(fixture.tenantID, fixture.userID, int32(recommendfeatures.FeatureVersion), "UTC", "web",
 			uuid.NullUUID{}, sql.NullInt32{}, sql.NullInt64{}, sql.NullInt64{}, false, sql.NullTime{}, int32(3)).
 		WillReturnRows(readerScoredSeriesIDRows(first, second, beyond))
@@ -147,7 +147,7 @@ func TestListMyRecommendedSeriesReadsTheBackwardDirectionReversed(t *testing.T) 
 	publishedAt := fixture.now.Add(-time.Hour)
 
 	fixture.expectFeatures(true)
-	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDsReversed)).
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDsDesc)).
 		WithArgs(
 			fixture.tenantID,
 			fixture.userID,
@@ -186,7 +186,7 @@ func TestListMyRecommendedSeriesRecoversOnceFromAnEmptyPage(t *testing.T) {
 	publishedAt := fixture.now.Add(-time.Hour)
 
 	fixture.expectFeatures(true)
-	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDs)).
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyRecommendedSeriesIDsAsc)).
 		WithArgs(
 			fixture.tenantID,
 			fixture.userID,
@@ -214,7 +214,7 @@ func TestListMyRecommendedSeriesRecoversOnceFromAnEmptyPage(t *testing.T) {
 		"1", "8", "3",
 		publishedAt.UTC().Format(time.RFC3339Nano),
 		boundary.id.String(),
-		seriesInclusiveKey,
+		pagination.InclusiveKey,
 	)
 	bindRecommendedOrderTokens(readerRecommendedOrderKey, &recovery)
 	if want := onWeb(recovery); resp.PreviousToken != want {
@@ -235,7 +235,7 @@ func TestListMyRecommendedSeriesFallsBackToTheTenantOrderWithoutFeatures(t *test
 
 	fixture.expectFeatures(false)
 	expectRankingSnapshotLookup(fixture.mock, fixture.tenantID, fixture.now, rankingItemsJSON(ranked))
-	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDs)).
+	fixture.mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListRecommendedSeriesIDsAsc)).
 		WithArgs(rankingItemsJSON(ranked), fixture.tenantID, "web", nil, nil, false, nil, int32(2)).
 		WillReturnRows(recommendedSeriesIDRows(
 			rankedID{id: ranked, rank: 1},

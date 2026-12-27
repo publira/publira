@@ -12,8 +12,7 @@
 // OpenTelemetry documentation uses.
 //
 // The attribute names, span names, and sampling defaults follow the
-// observability specification agreed in
-// https://github.com/publira/publira/issues/502.
+// "Distributed tracing (OpenTelemetry)" section of server/README.md.
 package tracing
 
 import (

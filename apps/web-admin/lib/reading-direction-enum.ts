@@ -1,12 +1,9 @@
 import { ReadingDirection } from "@publira/api-client/admin/types";
+import { findEnumValue } from "@publira/utils/enum-table";
 
-import { READING_DIRECTIONS } from "./reading-layout";
 import type { ReadingDirectionValue } from "./reading-layout";
 
-/**
- * The proto enum each direction stands for, read in both directions so the two
- * halves of the conversion cannot drift apart.
- */
+/** The proto enum each direction stands for. */
 export const READING_DIRECTION_ENUM: Record<
   ReadingDirectionValue,
   ReadingDirection
@@ -27,7 +24,5 @@ export const toReadingDirectionValue = (
     return "";
   }
 
-  return READING_DIRECTIONS.find(
-    (value) => READING_DIRECTION_ENUM[value] === direction
-  );
+  return findEnumValue(READING_DIRECTION_ENUM, direction);
 };

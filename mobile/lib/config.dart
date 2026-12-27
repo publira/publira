@@ -59,6 +59,15 @@ class AppConfig {
   /// The origin the public API and the images are served from, whether that
   /// is the tenant's site behind the edge or `publira server` itself.
   final String baseUrl;
+
+  /// The host of the one tenant the app is built for.
+  ///
+  /// A production build refuses any host but the app manifest's `tenant.host`,
+  /// so everything an install keeps on the device is that tenant's, and its
+  /// stores save no host beside a value. Only a development build pointed at
+  /// another tenant finds what the previous one left. The offline library
+  /// alone guards against that, because it would show the other tenant's
+  /// series and brand as this one's.
   final String tenantHost;
 
   /// The Firebase project the push notifications arrive from, or `null` when

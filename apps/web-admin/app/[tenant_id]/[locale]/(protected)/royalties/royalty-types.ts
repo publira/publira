@@ -1,20 +1,8 @@
-export type CloseRoyaltyStatementActionState = {
-  message: string;
-  ok: false;
-} | null;
+import type * as ActionForm from "@publira/ui-components/action-form";
 
 export type RoyaltyCloseSettingsFieldErrors = Partial<
   Record<"autoCloseDay" | "closeMode", string>
 >;
 
 export type RoyaltyCloseSettingsFormState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: RoyaltyCloseSettingsFieldErrors;
-    }
-  | null;
+  ActionForm.State<RoyaltyCloseSettingsFieldErrors>;

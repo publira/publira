@@ -6,13 +6,15 @@ import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
 import * as Identifier from "@publira/ui-components/identifier";
 import { Input } from "@publira/ui-components/input";
+import * as ProviderCredential from "@publira/ui-components/provider-credential";
 import * as ProviderEnabled from "@publira/ui-components/provider-enabled";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
+import { ProviderSecretControls } from "#components/provider-secret-controls";
 import * as Reauthentication from "#components/reauthentication";
-import * as SecretKey from "#components/secret-key";
+import * as StoredKeyField from "#components/stored-key-field";
 import { storeStatus } from "#lib/store-payment-settings-shared";
 import type { StoreStatus } from "#lib/store-payment-settings-shared";
 import type { SignInProvider } from "#lib/storefront-url";
@@ -513,63 +515,23 @@ const MicrosoftSettings = ({
             </Field.Description>
           </Field.Content>
         </Field.Root>
-        <SecretKey.Root
+        <ProviderCredential.Root
           configured={settings.clientSecretConfigured}
+          hint={settings.clientSecretHint}
           name="microsoft_client_secret"
+          required={false}
         >
           <Field.Root>
-            <Field.Label>
+            <ProviderCredential.Label>
               <Suspense fallback={<SkeletonLine className="h-4 w-28" />}>
                 <Message message="admin.settings.sign_in.microsoft.client_secret" />
               </Suspense>
-            </Field.Label>
+            </ProviderCredential.Label>
             <Field.Content>
-              <SecretKey.While mode="keep">
-                <div className="flex flex-wrap items-center gap-3">
-                  <Input
-                    disabled
-                    readOnly
-                    type="text"
-                    value={settings.clientSecretHint}
-                  />
-                  <Suspense fallback={<SkeletonButton className="w-24" />}>
-                    <SecretKey.ModeButton mode="replace">
-                      <Message message="admin.settings.credentials.secret_change" />
-                    </SecretKey.ModeButton>
-                  </Suspense>
-                  <Suspense fallback={<SkeletonButton className="w-24" />}>
-                    <SecretKey.ModeButton mode="clear">
-                      <Message message="admin.settings.credentials.secret_remove" />
-                    </SecretKey.ModeButton>
-                  </Suspense>
-                </div>
-              </SecretKey.While>
-              <SecretKey.While mode="replace">
-                <div className="flex flex-wrap items-center gap-3">
-                  <SecretKey.Input />
-                  {settings.clientSecretConfigured ? (
-                    <Suspense fallback={<SkeletonButton className="w-36" />}>
-                      <SecretKey.ModeButton mode="keep">
-                        <Message message="admin.settings.credentials.secret_change_cancel" />
-                      </SecretKey.ModeButton>
-                    </Suspense>
-                  ) : null}
-                </div>
-              </SecretKey.While>
-              <SecretKey.While mode="clear">
-                <div className="flex flex-wrap items-center gap-3">
-                  <p className="text-sm text-muted-foreground">
-                    <Suspense fallback={<SkeletonLine className="h-4 w-40" />}>
-                      <Message message="admin.settings.credentials.secret_removed" />
-                    </Suspense>
-                  </p>
-                  <Suspense fallback={<SkeletonButton className="w-36" />}>
-                    <SecretKey.ModeButton mode="keep">
-                      <Message message="admin.settings.credentials.secret_remove_cancel" />
-                    </SecretKey.ModeButton>
-                  </Suspense>
-                </div>
-              </SecretKey.While>
+              <ProviderSecretControls
+                configured={settings.clientSecretConfigured}
+                required={false}
+              />
               <ActionForm.FieldError name="microsoftClientSecret" />
               <Field.Description>
                 <Suspense fallback={<SkeletonLine className="h-4 w-3/4" />}>
@@ -578,7 +540,7 @@ const MicrosoftSettings = ({
               </Field.Description>
             </Field.Content>
           </Field.Root>
-        </SecretKey.Root>
+        </ProviderCredential.Root>
       </ActionForm.Fieldset>
     </fieldset>
   </ProviderEnabled.Root>
@@ -794,130 +756,30 @@ export const TenantSignInSettingsForm = ({
                       </Field.Description>
                     </Field.Content>
                   </Field.Root>
-                  <SecretKey.Root
+                  <StoredKeyField.Root
                     accept=".p8"
                     configured={settings.apple.privateKeyConfigured}
+                    fieldError="privateKey"
+                    hint={settings.apple.privateKeyHint}
                     name="apple_private_key"
                   >
-                    <SecretKey.While mode="keep">
-                      <Field.Root>
-                        <Field.Label>
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-28" />}
-                          >
-                            <Message message="admin.settings.sign_in.apple.private_key" />
-                          </Suspense>
-                        </Field.Label>
-                        <Field.Content>
-                          <div className="flex flex-wrap items-center gap-3">
-                            <Input
-                              disabled
-                              readOnly
-                              type="text"
-                              value={settings.apple.privateKeyHint}
-                            />
-                            <Suspense
-                              fallback={<SkeletonButton className="w-24" />}
-                            >
-                              <SecretKey.ModeButton mode="replace">
-                                <Message message="admin.settings.sign_in.key_change" />
-                              </SecretKey.ModeButton>
-                            </Suspense>
-                            <Suspense
-                              fallback={<SkeletonButton className="w-24" />}
-                            >
-                              <SecretKey.ModeButton mode="clear">
-                                <Message message="admin.settings.sign_in.key_clear" />
-                              </SecretKey.ModeButton>
-                            </Suspense>
-                          </div>
-                          <ActionForm.FieldError name="privateKey" />
-                          <Field.Description>
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-3/4" />}
-                            >
-                              <Message message="admin.settings.sign_in.apple.private_key_description" />
-                            </Suspense>
-                          </Field.Description>
-                        </Field.Content>
-                      </Field.Root>
-                    </SecretKey.While>
-                    <SecretKey.While mode="replace">
-                      <Field.Root>
-                        <ProviderEnabled.RequiredLabel>
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-28" />}
-                          >
-                            <Message message="admin.settings.sign_in.apple.private_key" />
-                          </Suspense>
-                        </ProviderEnabled.RequiredLabel>
-                        <Field.Content>
-                          <SecretKey.File />
-                          <Field.Description>
-                            <Suspense
-                              fallback={<SkeletonLine className="h-4 w-3/4" />}
-                            >
-                              <Message message="admin.settings.sign_in.apple.private_key_description" />
-                            </Suspense>
-                          </Field.Description>
-                        </Field.Content>
-                      </Field.Root>
-                      <Field.Root>
-                        <Field.Label>
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-32" />}
-                          >
-                            <Message message="admin.settings.sign_in.key_text" />
-                          </Suspense>
-                        </Field.Label>
-                        <Field.Content>
-                          <SecretKey.Text />
-                          <ActionForm.FieldError name="privateKey" />
-                          {settings.apple.privateKeyConfigured ? (
-                            <div>
-                              <Suspense
-                                fallback={<SkeletonButton className="w-32" />}
-                              >
-                                <SecretKey.ModeButton mode="keep">
-                                  <Message message="admin.settings.sign_in.key_change_cancel" />
-                                </SecretKey.ModeButton>
-                              </Suspense>
-                            </div>
-                          ) : null}
-                        </Field.Content>
-                      </Field.Root>
-                    </SecretKey.While>
-                    <SecretKey.While mode="clear">
-                      <Field.Root>
-                        <Field.Label>
-                          <Suspense
-                            fallback={<SkeletonLine className="h-4 w-28" />}
-                          >
-                            <Message message="admin.settings.sign_in.apple.private_key" />
-                          </Suspense>
-                        </Field.Label>
-                        <Field.Content>
-                          <div className="flex flex-wrap items-center gap-3">
-                            <p className="text-sm text-foreground">
-                              <Suspense
-                                fallback={<SkeletonLine className="h-4 w-48" />}
-                              >
-                                <Message message="admin.settings.sign_in.key_cleared" />
-                              </Suspense>
-                            </p>
-                            <Suspense
-                              fallback={<SkeletonButton className="w-32" />}
-                            >
-                              <SecretKey.ModeButton mode="keep">
-                                <Message message="admin.settings.sign_in.key_clear_cancel" />
-                              </SecretKey.ModeButton>
-                            </Suspense>
-                          </div>
-                          <ActionForm.FieldError name="privateKey" />
-                        </Field.Content>
-                      </Field.Root>
-                    </SecretKey.While>
-                  </SecretKey.Root>
+                    <StoredKeyField.Label>
+                      <Suspense
+                        fallback={<SkeletonLine className="h-4 w-28" />}
+                      >
+                        <Message message="admin.settings.sign_in.apple.private_key" />
+                      </Suspense>
+                    </StoredKeyField.Label>
+                    <StoredKeyField.Content>
+                      <Field.Description>
+                        <Suspense
+                          fallback={<SkeletonLine className="h-4 w-3/4" />}
+                        >
+                          <Message message="admin.settings.sign_in.apple.private_key_description" />
+                        </Suspense>
+                      </Field.Description>
+                    </StoredKeyField.Content>
+                  </StoredKeyField.Root>
                   <Field.Root>
                     <Field.Label>
                       <Suspense

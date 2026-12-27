@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -25,16 +27,9 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -89,7 +84,7 @@ describe("notification actions", () => {
       null,
       formData({
         notification_id: notificationId,
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -97,12 +92,12 @@ describe("notification actions", () => {
     expect(mockMarkNotificationAsRead).toHaveBeenCalledWith(
       {
         notificationId,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:notifications"
+      `tenant:${TENANT_ID}:notifications`
     );
   });
 
@@ -113,7 +108,7 @@ describe("notification actions", () => {
       null,
       formData({
         notification_id: "not-a-uuid",
-        tenant_id: "TENANT001",
+        tenant_id: TENANT_ID,
       })
     );
 
@@ -135,16 +130,16 @@ describe("notification actions", () => {
 
     const result = await markAllNotificationsAsReadAction(
       null,
-      formData({ tenant_id: "TENANT001" })
+      formData({ tenant_id: TENANT_ID })
     );
 
     expect(result).toBeNull();
     expect(mockMarkAllNotificationsAsRead).toHaveBeenCalledWith(
-      "TENANT001",
+      TENANT_ID,
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:notifications"
+      `tenant:${TENANT_ID}:notifications`
     );
   });
 
@@ -159,7 +154,7 @@ describe("notification actions", () => {
 
     const result = await markAllNotificationsAsReadAction(
       null,
-      formData({ tenant_id: "TENANT001" })
+      formData({ tenant_id: TENANT_ID })
     );
 
     expect(result).toEqual({
@@ -190,7 +185,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) =>
         await actions.markNotificationAsReadAction(
           null,
-          formData({ notification_id: notificationId, tenant_id: "TENANT001" })
+          formData({ notification_id: notificationId, tenant_id: TENANT_ID })
         ),
     ],
     [
@@ -198,7 +193,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) =>
         await actions.markAllNotificationsAsReadAction(
           null,
-          formData({ tenant_id: "TENANT001" })
+          formData({ tenant_id: TENANT_ID })
         ),
     ],
   ] as const;

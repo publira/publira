@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,7 +33,7 @@ type royaltyTenant struct {
 // characters so that each public ID fills its twelve.
 func seedRoyaltyTenant(t *testing.T, pg *testutil.PostgresEnv, prefix, timeZone string) royaltyTenant {
 	t.Helper()
-	tenant := pg.SeedTenant(t, prefix+"TN", prefix+".example.com", "Royalty "+prefix)
+	tenant := pg.SeedTenant(t, prefix+"TN", strings.ToLower(prefix)+".example.com", "Royalty "+prefix)
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SE"})
 	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
 		PublicID: prefix + "EP",
@@ -547,7 +548,7 @@ func saleRecordedAfterItsMonthWasClosed(t *testing.T, f royaltyTenant, prefix st
 	augustLines, err := dbmodels.New(pg.DB).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
 		TenantID:    f.id,
 		StatementID: august.ID,
-		RowLimit:    csvexport.MaxRows,
+		Limit:       csvexport.MaxRows,
 	})
 	if err != nil {
 		t.Fatalf("read August's lines: %v", err)
@@ -568,7 +569,7 @@ func saleRecordedAfterItsMonthWasClosed(t *testing.T, f royaltyTenant, prefix st
 	octoberLines, err := dbmodels.New(pg.DB).ListRoyaltyStatementLinesForExport(ctx, dbmodels.ListRoyaltyStatementLinesForExportParams{
 		TenantID:    f.id,
 		StatementID: october.ID,
-		RowLimit:    csvexport.MaxRows,
+		Limit:       csvexport.MaxRows,
 	})
 	if err != nil {
 		t.Fatalf("read October's lines: %v", err)

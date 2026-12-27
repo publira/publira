@@ -12,6 +12,7 @@ import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/follow.dart';
 import 'package:publira/models/published_creator.dart';
 import 'package:publira/models/series_item.dart';
+import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// An author: who they are, and the published series credited to them, one
@@ -109,7 +110,7 @@ class _CreatorScreenState extends State<CreatorScreen> {
         key: const ValueKey('creator-not-found'),
         message: messages.creatorNotFound(id: widget.creatorId),
         actionLabel: messages.commonBackToCatalog,
-        onAction: () => context.goNamed('catalog'),
+        onAction: () => context.go(AppRoutes.catalog),
       );
     }
     final failure = pager.failure;

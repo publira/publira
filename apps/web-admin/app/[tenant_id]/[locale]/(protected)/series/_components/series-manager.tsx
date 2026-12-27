@@ -9,7 +9,12 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDateTime, parseInstant } from "@publira/utils";
+import {
+  encodePath,
+  formatDateTime,
+  MISSING_VALUE,
+  parseInstant,
+} from "@publira/utils";
 import { Suspense } from "react";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
@@ -471,10 +476,10 @@ const SeriesListBody = ({
                 {item.publicId}
               </span>
             </Table.Cell>
-            <Table.Cell>{item.labelName || "-"}</Table.Cell>
+            <Table.Cell>{item.labelName || MISSING_VALUE}</Table.Cell>
             <Table.Cell>
               {formatDateTime(item.publishedAt, {
-                fallback: "-",
+                fallback: MISSING_VALUE,
                 locale,
                 timeZone,
               })}
@@ -486,7 +491,7 @@ const SeriesListBody = ({
                   {item.synopsis}
                 </span>
               ) : (
-                "-"
+                MISSING_VALUE
               )}
             </Table.Cell>
             <Table.Cell>

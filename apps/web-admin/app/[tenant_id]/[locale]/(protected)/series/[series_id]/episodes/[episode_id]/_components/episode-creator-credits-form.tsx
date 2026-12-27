@@ -1,3 +1,4 @@
+import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
@@ -50,23 +51,27 @@ export const EpisodeCreatorCreditsForm = ({
   const closed = Boolean(creatorsErrorMessage || creatorRolesErrorMessage);
 
   return (
-    <section className="grid gap-3 border border-border p-4">
-      <h2 className="text-sm font-medium">
-        <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-          <Message message="admin.series.episodes.credits.title" />
-        </Suspense>
-      </h2>
-      <p className="text-xs text-muted-foreground">
-        <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-          <Message message="admin.series.episodes.credits.description" />
-        </Suspense>
-      </p>
-      <p className="text-xs text-muted-foreground">
-        <Suspense fallback={<SkeletonLine className="h-3 w-full" />}>
-          <Message message="admin.series.form.creators_share_description" />
-        </Suspense>
-      </p>
-      <ActionForm.Root action={action} className="grid gap-3">
+    <ConsoleSection.Root>
+      <ConsoleSection.Header>
+        <ConsoleSection.Heading>
+          <ConsoleSection.Title>
+            <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+              <Message message="admin.series.episodes.credits.title" />
+            </Suspense>
+          </ConsoleSection.Title>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <Message message="admin.series.episodes.credits.description" />
+            </Suspense>
+          </ConsoleSection.Description>
+          <ConsoleSection.Description>
+            <Suspense fallback={<SkeletonLine className="h-4 w-full" />}>
+              <Message message="admin.series.form.creators_share_description" />
+            </Suspense>
+          </ConsoleSection.Description>
+        </ConsoleSection.Heading>
+      </ConsoleSection.Header>
+      <ActionForm.Root action={action} className="grid gap-4">
         <input name="tenant_id" type="hidden" value={tenantId} />
         <input name="series_public_id" type="hidden" value={seriesPublicId} />
         <input name="episode_id" type="hidden" value={episodeId} />
@@ -84,7 +89,7 @@ export const EpisodeCreatorCreditsForm = ({
               {creatorRolesErrorMessage}
             </FormMessage>
           ) : null}
-          <ActionForm.Fieldset className="grid gap-3" disabled={closed}>
+          <ActionForm.Fieldset className="grid gap-4" disabled={closed}>
             <EpisodeCreatorCreditsField
               creatorRoles={creatorRoles}
               creators={creators}
@@ -106,6 +111,6 @@ export const EpisodeCreatorCreditsForm = ({
           </div>
         </SubmitGate.Root>
       </ActionForm.Root>
-    </section>
+    </ConsoleSection.Root>
   );
 };

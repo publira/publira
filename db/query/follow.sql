@@ -114,7 +114,7 @@ FROM (
                 AND pss.surface = sqlc.arg('surface')::text
         )
 ) AS follows
-WHERE sqlc.narg('cursor_created_at')::timestamptz IS NULL
+WHERE sqlc.narg('cursor_target_id')::uuid IS NULL
     OR (
         sqlc.arg('cursor_inclusive')::boolean
         AND (created_at, target_type, target_id) <= (
@@ -196,7 +196,7 @@ FROM (
                 AND pss.surface = sqlc.arg('surface')::text
         )
 ) AS follows
-WHERE sqlc.narg('cursor_created_at')::timestamptz IS NULL
+WHERE sqlc.narg('cursor_target_id')::uuid IS NULL
     OR (
         sqlc.arg('cursor_inclusive')::boolean
         AND (created_at, target_type, target_id) >= (
@@ -529,7 +529,7 @@ FROM (
                 AND pes.surface = sqlc.arg('surface')::text
         )
 ) AS updates
-WHERE sqlc.narg('cursor_published_at')::timestamptz IS NULL
+WHERE sqlc.narg('cursor_episode_id')::uuid IS NULL
     OR (
         sqlc.arg('cursor_inclusive')::boolean
         AND (published_at, episode_id) <= (
@@ -604,7 +604,7 @@ FROM (
                 AND pes.surface = sqlc.arg('surface')::text
         )
 ) AS updates
-WHERE sqlc.narg('cursor_published_at')::timestamptz IS NULL
+WHERE sqlc.narg('cursor_episode_id')::uuid IS NULL
     OR (
         sqlc.arg('cursor_inclusive')::boolean
         AND (published_at, episode_id) >= (

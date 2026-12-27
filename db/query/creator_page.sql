@@ -246,11 +246,11 @@ FROM royalty_statements rs
     ) mine
 WHERE rs.tenant_id = sqlc.arg('tenant_id')
     AND (
-        NOT sqlc.arg('has_cursor')::boolean
-        OR rs.period < sqlc.arg('cursor_period')::date
+        sqlc.narg('cursor_period')::date IS NULL
+        OR rs.period < sqlc.narg('cursor_period')::date
     )
 ORDER BY rs.period DESC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');
 
 -- name: ListMyCreatorStatementsAsc :many
 -- ListMyCreatorStatementsDesc walked backwards, for a previous-page token.
@@ -277,9 +277,12 @@ FROM royalty_statements rs
             AND ca.creator_id = sqlc.arg('creator_id')
     ) mine
 WHERE rs.tenant_id = sqlc.arg('tenant_id')
-    AND rs.period > sqlc.arg('cursor_period')::date
+    AND (
+        sqlc.narg('cursor_period')::date IS NULL
+        OR rs.period > sqlc.narg('cursor_period')::date
+    )
 ORDER BY rs.period ASC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');
 
 -- name: GetMyCreatorStatement :one
 -- One closed month with the sum of the creator's own lines of it, as
@@ -338,9 +341,12 @@ WHERE l.tenant_id = sqlc.arg('tenant_id')
     AND l.statement_id = sqlc.arg('statement_id')
     AND ca.user_id = sqlc.arg('user_id')
     AND ca.creator_id = sqlc.arg('creator_id')
-    AND l.line_number > sqlc.arg('after_line_number')::integer
+    AND (
+        sqlc.narg('cursor_line_number')::integer IS NULL
+        OR l.line_number > sqlc.narg('cursor_line_number')::integer
+    )
 ORDER BY l.line_number ASC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');
 
 -- name: ListMyCreatorStatementLinesDesc :many
 -- ListMyCreatorStatementLinesAsc walked backwards, for a previous-page token.
@@ -367,6 +373,9 @@ WHERE l.tenant_id = sqlc.arg('tenant_id')
     AND l.statement_id = sqlc.arg('statement_id')
     AND ca.user_id = sqlc.arg('user_id')
     AND ca.creator_id = sqlc.arg('creator_id')
-    AND l.line_number < sqlc.arg('before_line_number')::integer
+    AND (
+        sqlc.narg('cursor_line_number')::integer IS NULL
+        OR l.line_number < sqlc.narg('cursor_line_number')::integer
+    )
 ORDER BY l.line_number DESC
-LIMIT sqlc.arg('row_limit');
+LIMIT sqlc.arg('limit');

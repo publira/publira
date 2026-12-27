@@ -1,15 +1,14 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toQrCodePath } from "@publira/ui-components/qr-code";
-import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import {
   mfaCodeFormSchema,
   passkeyCredentialFormSchema,
-  tenantIdFormSchema,
 } from "#lib/auth-input";
 import { buildLoginPath } from "#lib/auth-shared";
 import { assertSameOrigin } from "#lib/csrf";
@@ -27,7 +26,6 @@ import type { AdminPasskeyCeremonyStartResult } from "#lib/mfa";
 import type {
   MfaEnrollmentConfirmState,
   MfaEnrollmentStartState,
-  MfaVerifyState,
   PasskeyCeremonyStartState,
 } from "#lib/mfa-action-state";
 import {
@@ -48,25 +46,15 @@ import type { AdminSession } from "#lib/session-cookie";
  * a form error the operator cannot act on.
  */
 const requireChallenge = async (
-  formData: FormData,
-  kind: MfaChallengeKindName,
-  locale: Locale
+  tenantId: string,
+  kind: MfaChallengeKindName
 ): Promise<MfaChallenge> => {
-  const [challenge, tenantIdSchema] = await Promise.all([
-    readMfaChallenge(),
-    tenantIdFormSchema(locale),
-  ]);
-
-  const tenantId = tenantIdSchema.safeParse(
-    toFormDataInput(formData, {
-      tenantId: { kind: "value", name: "tenant_id" },
-    }).tenantId
-  );
+  const challenge = await readMfaChallenge();
 
   if (
     !challenge ||
     challenge.kind !== kind ||
-    challenge.tenantId !== tenantId.data
+    challenge.tenantId !== tenantId
   ) {
     redirect(buildLoginPath(challenge?.nextPath, { revoked: true }));
   }
@@ -156,13 +144,17 @@ const storeSession = async (
   }
 };
 
+/**
+ * Answers a success only for a recovery code, with how many are left. A code
+ * from the authenticator finishes the login outright and redirects.
+ */
 export const verifyMfaAction = async (
-  _prevState: MfaVerifyState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<MfaVerifyState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const challenge = await requireChallenge(formData, "verify", locale);
+  const { locale, tenantId } = await getActionContext(formData);
+  const challenge = await requireChallenge(tenantId, "verify");
 
   const [t, parsed] = await Promise.all([
     getMessagesFor(locale),
@@ -223,8 +215,8 @@ export const beginPasskeyVerificationAction = async (
   formData: FormData
 ): Promise<PasskeyCeremonyStartState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const challenge = await requireChallenge(formData, "verify", locale);
+  const { locale, tenantId } = await getActionContext(formData);
+  const challenge = await requireChallenge(tenantId, "verify");
 
   return toCeremonyStartState(
     challenge,
@@ -243,10 +235,10 @@ export const beginPasskeyVerificationAction = async (
  */
 export const finishPasskeyVerificationAction = async (
   formData: FormData
-): Promise<MfaVerifyState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const challenge = await requireChallenge(formData, "verify", locale);
+  const { locale, tenantId } = await getActionContext(formData);
+  const challenge = await requireChallenge(tenantId, "verify");
 
   const [t, parsed] = await Promise.all([
     getMessagesFor(locale),
@@ -290,8 +282,8 @@ export const startMfaEnrollmentAction = async (
   formData: FormData
 ): Promise<MfaEnrollmentStartState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const challenge = await requireChallenge(formData, "enroll", locale);
+  const { locale, tenantId } = await getActionContext(formData);
+  const challenge = await requireChallenge(tenantId, "enroll");
 
   const result = await startAdminMfaEnrollment(
     challenge.tenantId,
@@ -320,8 +312,8 @@ export const confirmMfaEnrollmentAction = async (
   formData: FormData
 ): Promise<MfaEnrollmentConfirmState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const challenge = await requireChallenge(formData, "enroll", locale);
+  const { locale, tenantId } = await getActionContext(formData);
+  const challenge = await requireChallenge(tenantId, "enroll");
   const parsed = await parseCode(formData, locale);
 
   if ("message" in parsed) {
@@ -366,8 +358,8 @@ export const beginPasskeyRegistrationAction = async (
   formData: FormData
 ): Promise<PasskeyCeremonyStartState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const challenge = await requireChallenge(formData, "enroll", locale);
+  const { locale, tenantId } = await getActionContext(formData);
+  const challenge = await requireChallenge(tenantId, "enroll");
 
   return toCeremonyStartState(
     challenge,
@@ -388,8 +380,8 @@ export const finishPasskeyRegistrationAction = async (
   formData: FormData
 ): Promise<MfaEnrollmentConfirmState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const challenge = await requireChallenge(formData, "enroll", locale);
+  const { locale, tenantId } = await getActionContext(formData);
+  const challenge = await requireChallenge(tenantId, "enroll");
   const parsed = await parseCredential(formData, locale);
 
   if ("message" in parsed) {

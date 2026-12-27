@@ -4,7 +4,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath } from "@publira/utils";
+import { encodePath, MISSING_VALUE } from "@publira/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -135,7 +135,7 @@ const CreatorListBody = async ({
                   {creator.profileText}
                 </span>
               ) : (
-                "-"
+                MISSING_VALUE
               )}
             </Table.Cell>
             <Table.Cell>

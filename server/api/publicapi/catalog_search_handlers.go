@@ -14,6 +14,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
 const maxSearchQueryRunes = 100
@@ -63,7 +64,7 @@ func (s *apiServer) searchRequest(
 	}
 	cursor, err := decodeSurfaceToken(token, surface)
 	if err != nil {
-		return searchRequest{}, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+		return searchRequest{}, err
 	}
 	return searchRequest{
 		tenant: tenant,
@@ -81,15 +82,13 @@ func (s *apiServer) searchRequest(
 }
 
 // searchError answers a backend failure. A token the backend refuses is the
-// caller's mistake and is named without its internals; anything else is ours.
+// caller's mistake; anything else is ours.
 func (s *apiServer) searchError(ctx context.Context, msg string, err error, tenantID uuid.UUID) error {
 	switch {
-	case errors.Is(err, catalogsearch.ErrTokenForAnotherQuery):
-		return connect.NewError(connect.CodeInvalidArgument, "token was issued for another query")
-	case errors.Is(err, catalogsearch.ErrTokenForAnotherNarrowing):
-		return connect.NewError(connect.CodeInvalidArgument, "token was issued for another order or filter")
-	case errors.Is(err, catalogsearch.ErrInvalidToken):
-		return connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+	case errors.Is(err, catalogsearch.ErrTokenForAnotherQuery),
+		errors.Is(err, catalogsearch.ErrTokenForAnotherNarrowing),
+		errors.Is(err, catalogsearch.ErrInvalidToken):
+		return rpcerrors.NewPageTokenError()
 	default:
 		return s.internalDBError(ctx, msg, err, "tenant_id", tenantID.String())
 	}

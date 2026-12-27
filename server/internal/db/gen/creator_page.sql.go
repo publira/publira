@@ -525,18 +525,21 @@ WHERE l.tenant_id = $1
     AND l.statement_id = $2
     AND ca.user_id = $3
     AND ca.creator_id = $4
-    AND l.line_number > $5::integer
+    AND (
+        $5::integer IS NULL
+        OR l.line_number > $5::integer
+    )
 ORDER BY l.line_number ASC
 LIMIT $6
 `
 
 type ListMyCreatorStatementLinesAscParams struct {
-	TenantID        uuid.UUID `json:"tenant_id"`
-	StatementID     uuid.UUID `json:"statement_id"`
-	UserID          uuid.UUID `json:"user_id"`
-	CreatorID       uuid.UUID `json:"creator_id"`
-	AfterLineNumber int32     `json:"after_line_number"`
-	RowLimit        int32     `json:"row_limit"`
+	TenantID         uuid.UUID     `json:"tenant_id"`
+	StatementID      uuid.UUID     `json:"statement_id"`
+	UserID           uuid.UUID     `json:"user_id"`
+	CreatorID        uuid.UUID     `json:"creator_id"`
+	CursorLineNumber sql.NullInt32 `json:"cursor_line_number"`
+	Limit            int32         `json:"limit"`
 }
 
 type ListMyCreatorStatementLinesAscRow struct {
@@ -565,8 +568,8 @@ func (q *Queries) ListMyCreatorStatementLinesAsc(ctx context.Context, arg ListMy
 		arg.StatementID,
 		arg.UserID,
 		arg.CreatorID,
-		arg.AfterLineNumber,
-		arg.RowLimit,
+		arg.CursorLineNumber,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err
@@ -627,18 +630,21 @@ WHERE l.tenant_id = $1
     AND l.statement_id = $2
     AND ca.user_id = $3
     AND ca.creator_id = $4
-    AND l.line_number < $5::integer
+    AND (
+        $5::integer IS NULL
+        OR l.line_number < $5::integer
+    )
 ORDER BY l.line_number DESC
 LIMIT $6
 `
 
 type ListMyCreatorStatementLinesDescParams struct {
-	TenantID         uuid.UUID `json:"tenant_id"`
-	StatementID      uuid.UUID `json:"statement_id"`
-	UserID           uuid.UUID `json:"user_id"`
-	CreatorID        uuid.UUID `json:"creator_id"`
-	BeforeLineNumber int32     `json:"before_line_number"`
-	RowLimit         int32     `json:"row_limit"`
+	TenantID         uuid.UUID     `json:"tenant_id"`
+	StatementID      uuid.UUID     `json:"statement_id"`
+	UserID           uuid.UUID     `json:"user_id"`
+	CreatorID        uuid.UUID     `json:"creator_id"`
+	CursorLineNumber sql.NullInt32 `json:"cursor_line_number"`
+	Limit            int32         `json:"limit"`
 }
 
 type ListMyCreatorStatementLinesDescRow struct {
@@ -664,8 +670,8 @@ func (q *Queries) ListMyCreatorStatementLinesDesc(ctx context.Context, arg ListM
 		arg.StatementID,
 		arg.UserID,
 		arg.CreatorID,
-		arg.BeforeLineNumber,
-		arg.RowLimit,
+		arg.CursorLineNumber,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err
@@ -726,17 +732,20 @@ FROM royalty_statements rs
             AND ca.creator_id = $2
     ) mine
 WHERE rs.tenant_id = $3
-    AND rs.period > $4::date
+    AND (
+        $4::date IS NULL
+        OR rs.period > $4::date
+    )
 ORDER BY rs.period ASC
 LIMIT $5
 `
 
 type ListMyCreatorStatementsAscParams struct {
-	UserID       uuid.UUID `json:"user_id"`
-	CreatorID    uuid.UUID `json:"creator_id"`
-	TenantID     uuid.UUID `json:"tenant_id"`
-	CursorPeriod time.Time `json:"cursor_period"`
-	RowLimit     int32     `json:"row_limit"`
+	UserID       uuid.UUID    `json:"user_id"`
+	CreatorID    uuid.UUID    `json:"creator_id"`
+	TenantID     uuid.UUID    `json:"tenant_id"`
+	CursorPeriod sql.NullTime `json:"cursor_period"`
+	Limit        int32        `json:"limit"`
 }
 
 type ListMyCreatorStatementsAscRow struct {
@@ -757,7 +766,7 @@ func (q *Queries) ListMyCreatorStatementsAsc(ctx context.Context, arg ListMyCrea
 		arg.CreatorID,
 		arg.TenantID,
 		arg.CursorPeriod,
-		arg.RowLimit,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err
@@ -814,20 +823,19 @@ FROM royalty_statements rs
     ) mine
 WHERE rs.tenant_id = $3
     AND (
-        NOT $4::boolean
-        OR rs.period < $5::date
+        $4::date IS NULL
+        OR rs.period < $4::date
     )
 ORDER BY rs.period DESC
-LIMIT $6
+LIMIT $5
 `
 
 type ListMyCreatorStatementsDescParams struct {
-	UserID       uuid.UUID `json:"user_id"`
-	CreatorID    uuid.UUID `json:"creator_id"`
-	TenantID     uuid.UUID `json:"tenant_id"`
-	HasCursor    bool      `json:"has_cursor"`
-	CursorPeriod time.Time `json:"cursor_period"`
-	RowLimit     int32     `json:"row_limit"`
+	UserID       uuid.UUID    `json:"user_id"`
+	CreatorID    uuid.UUID    `json:"creator_id"`
+	TenantID     uuid.UUID    `json:"tenant_id"`
+	CursorPeriod sql.NullTime `json:"cursor_period"`
+	Limit        int32        `json:"limit"`
 }
 
 type ListMyCreatorStatementsDescRow struct {
@@ -851,9 +859,8 @@ func (q *Queries) ListMyCreatorStatementsDesc(ctx context.Context, arg ListMyCre
 		arg.UserID,
 		arg.CreatorID,
 		arg.TenantID,
-		arg.HasCursor,
 		arg.CursorPeriod,
-		arg.RowLimit,
+		arg.Limit,
 	)
 	if err != nil {
 		return nil, err

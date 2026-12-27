@@ -15,7 +15,7 @@ JOIN tenant_images ti ON ti.tenant_id = bm.tenant_id
     AND ti.id = bm.image_id
 LEFT JOIN users u ON u.tenant_id = bm.tenant_id
     AND u.id = bm.terms_accepted_by_user_id
-WHERE bm.tenant_id = $1
+WHERE bm.tenant_id = sqlc.arg('tenant_id')
 ORDER BY bm.kind;
 
 -- name: ListPublicTenantBrandMarks :many
@@ -30,7 +30,7 @@ SELECT bm.kind,
 FROM tenant_brand_marks bm
 JOIN tenant_images ti ON ti.tenant_id = bm.tenant_id
     AND ti.id = bm.image_id
-WHERE bm.tenant_id = $1
+WHERE bm.tenant_id = sqlc.arg('tenant_id')
 ORDER BY bm.kind;
 
 -- name: GetTenantBrandMarkImageID :one
@@ -55,11 +55,11 @@ INSERT INTO tenant_brand_marks (
         updated_at
     )
 VALUES (
-        @tenant_id,
-        @kind,
-        @image_id,
-        @terms_url,
-        @terms_accepted_by_user_id,
+        sqlc.arg('tenant_id'),
+        sqlc.arg('kind'),
+        sqlc.arg('image_id'),
+        sqlc.arg('terms_url'),
+        sqlc.arg('terms_accepted_by_user_id'),
         NOW(),
         NOW()
     ) ON CONFLICT (tenant_id, kind) DO

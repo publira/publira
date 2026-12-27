@@ -105,7 +105,7 @@ func TestPlatformSetKeepsTheDefaultCurrencyATenantHasSoldIn(t *testing.T) {
 	}
 
 	if _, err := pg.DB.ExecContext(context.Background(), `
-		INSERT INTO tenant_payment_config (tenant_id, provider, currency) VALUES ($1, 'stripe', 'JPY')
+		INSERT INTO tenant_payment_config (tenant_id, currency) VALUES ($1, 'JPY')
 	`, tenant.ID); err != nil {
 		t.Fatalf("save the tenant's own currency: %v", err)
 	}
@@ -124,7 +124,7 @@ func TestPlatformSetOwesTheSitesInTheDefaultCurrencyADrop(t *testing.T) {
 	inherits := pg.SeedTenant(t, "INHERITSTNT1", "inherits.example.com", "Inherits")
 	own := pg.SeedTenant(t, "OWNCURRENCY1", "own.example.com", "Own Currency")
 	if _, err := pg.DB.ExecContext(context.Background(), `
-		INSERT INTO tenant_payment_config (tenant_id, provider, currency) VALUES ($1, 'stripe', 'JPY')
+		INSERT INTO tenant_payment_config (tenant_id, currency) VALUES ($1, 'JPY')
 	`, own.ID); err != nil {
 		t.Fatalf("save the tenant's own currency: %v", err)
 	}

@@ -234,7 +234,7 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')
         )
     )
     AND (
-        sqlc.narg('cursor_purchased_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (p.purchased_at, p.id) <= (
@@ -351,7 +351,7 @@ WHERE p.tenant_id = sqlc.arg('tenant_id')
         )
     )
     AND (
-        sqlc.narg('cursor_purchased_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (p.purchased_at, p.id) >= (

@@ -6,6 +6,8 @@ import {
 } from "#lib/auth-session.testing";
 import type { VolumeItem } from "#lib/volume";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCreateVolume,
@@ -45,8 +47,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -122,7 +124,7 @@ const portraitVariant = {
 /** A form posting `fields` beside the tenant and the series every form names. */
 const formData = (fields: Record<string, string | File>) => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
   data.set("series_id", SERIES_ID);
 
   for (const [name, value] of Object.entries(fields)) {
@@ -181,13 +183,13 @@ describe("createVolumeAction", () => {
         currency: "JPY",
         price: 1200,
         seriesId: SERIES_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         title: "Volume 1",
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:TENANT001:volumes:${SERIES_ID}`
+      `tenant:${TENANT_ID}:volumes:${SERIES_ID}`
     );
   });
 
@@ -299,16 +301,16 @@ describe("updateVolumeAction", () => {
         currency: "JPY",
         id: VOLUME_ID,
         price: 1500,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         title: "Volume one",
       },
       "en"
     );
     // The purchase and promotion code lists show the volume's title as well.
     expect(mockUpdateTag.mock.calls).toEqual([
-      [`tenant:TENANT001:volumes:${SERIES_ID}`],
-      ["tenant:TENANT001:purchases"],
-      ["tenant:TENANT001:promotion-codes"],
+      [`tenant:${TENANT_ID}:volumes:${SERIES_ID}`],
+      [`tenant:${TENANT_ID}:purchases`],
+      [`tenant:${TENANT_ID}:promotion-codes`],
     ]);
   });
 });
@@ -329,7 +331,7 @@ describe("publishVolumeAction", () => {
       )
     ).resolves.toEqual({ message: "The volume is on sale.", ok: true });
     expect(mockPublishVolume).toHaveBeenCalledWith(
-      { id: VOLUME_ID, published: true, tenantId: "TENANT001" },
+      { id: VOLUME_ID, published: true, tenantId: TENANT_ID },
       "en"
     );
   });
@@ -349,7 +351,7 @@ describe("publishVolumeAction", () => {
       )
     ).resolves.toEqual({ message: "The volume was taken off sale.", ok: true });
     expect(mockPublishVolume).toHaveBeenCalledWith(
-      { id: VOLUME_ID, published: false, tenantId: "TENANT001" },
+      { id: VOLUME_ID, published: false, tenantId: TENANT_ID },
       "en"
     );
   });
@@ -377,12 +379,12 @@ describe("setVolumeEpisodesAction", () => {
       {
         episodeIds: [EPISODE_TWO, EPISODE_ONE],
         id: VOLUME_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:TENANT001:volumes:${SERIES_ID}`
+      `tenant:${TENANT_ID}:volumes:${SERIES_ID}`
     );
   });
 
@@ -442,12 +444,12 @@ describe("setVolumeBookstoreLinksAction", () => {
           { label: "Bookstore A", url: "https://books.example.com/volume-1" },
         ],
         id: VOLUME_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:TENANT001:volumes:${SERIES_ID}`
+      `tenant:${TENANT_ID}:volumes:${SERIES_ID}`
     );
   });
 
@@ -462,7 +464,7 @@ describe("setVolumeBookstoreLinksAction", () => {
     await setVolumeBookstoreLinksAction(null, linksForm([]));
 
     expect(mockSetVolumeBookstoreLinks).toHaveBeenCalledWith(
-      { bookstoreLinks: [], id: VOLUME_ID, tenantId: "TENANT001" },
+      { bookstoreLinks: [], id: VOLUME_ID, tenantId: TENANT_ID },
       "en"
     );
   });
@@ -528,7 +530,7 @@ describe("setVolumeBookstoreLinksAction", () => {
       {
         bookstoreLinks: [{ label, url }],
         id: VOLUME_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -612,17 +614,17 @@ describe("reorderVolumesAction", () => {
         expectedIds: [VOLUME_ID, OTHER_VOLUME_ID],
         ids: [OTHER_VOLUME_ID, VOLUME_ID],
         seriesId: SERIES_ID,
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:TENANT001:volumes:${SERIES_ID}`
+      `tenant:${TENANT_ID}:volumes:${SERIES_ID}`
     );
   });
 
   it.each([
-    [true, [`tenant:TENANT001:volumes:${SERIES_ID}`]],
+    [true, [`tenant:${TENANT_ID}:volumes:${SERIES_ID}`]],
     [false, []],
   ])(
     "clears the volumes' tag on a refusal only when the volumes changed (%s)",
@@ -694,7 +696,7 @@ describe("updateVolumeCoverAction", () => {
         id: VOLUME_ID,
         imageContentType: "image/png",
         imageData: new Uint8Array([1, 2, 3]),
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -743,7 +745,7 @@ describe("updateVolumeCoverAction", () => {
       )
     ).resolves.toEqual({ message: "Cover image deleted.", ok: true });
     expect(mockDeleteVolumeCoverImage).toHaveBeenCalledWith(
-      { id: VOLUME_ID, tenantId: "TENANT001" },
+      { id: VOLUME_ID, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUploadVolumeCoverImage).not.toHaveBeenCalled();

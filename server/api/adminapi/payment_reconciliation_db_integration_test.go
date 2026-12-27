@@ -277,7 +277,7 @@ func TestDBAdminPaymentReconciliationFindingsPageAndBindTheirTokens(t *testing.T
 	}
 
 	_, err = list(publiraadminv1.PaymentReconciliationMode_PAYMENT_RECONCILIATION_MODE_TEST, first.NextToken)
-	if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+	if err == nil || err.Error() != "invalid_argument: token is invalid" {
 		t.Fatalf("token of another mode error = %v, want it refused as another filter's", err)
 	}
 }

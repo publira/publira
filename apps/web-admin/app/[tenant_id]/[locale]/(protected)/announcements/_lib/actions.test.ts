@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCountAnnouncementAudience,
@@ -32,10 +34,6 @@ vi.mock("next/headers", async () => {
 
   return requestWithoutSession;
 });
-
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
-}));
 
 vi.mock("#lib/messages", async () => {
   const { bindMessages } = await import("@publira/i18n");
@@ -82,7 +80,7 @@ interface Tab {
 
 const announcementFormData = (tabs: readonly Tab[]): FormData => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("link_url", "");
 
   for (const { body, locale, title } of tabs) {
@@ -127,7 +125,7 @@ describe("createAnnouncementAction", () => {
         linkUrl: "",
         pinned: false,
         pinnedUntil: "",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
         translations: [
           { body: "Down from 22:00.", locale: "", title: "Maintenance" },
           { body: "Japanese body", locale: "ja", title: "Japanese title" },
@@ -136,7 +134,7 @@ describe("createAnnouncementAction", () => {
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-announcements"
+      `tenant:${TENANT_ID}:console-announcements`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?delivered=1");
   });
@@ -539,12 +537,12 @@ describe("updateAnnouncementAction", () => {
       expect.objectContaining({
         announcementId: "018f0f90-0001-7000-8000-000000000101",
         deliverAt: "",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       }),
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-announcements"
+      `tenant:${TENANT_ID}:console-announcements`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?delivered=1");
   });
@@ -620,7 +618,7 @@ describe("deleteAnnouncementAction", () => {
 
   it("deletes the announcement and goes back to the list, which says it was deleted", async () => {
     const formData = new FormData();
-    formData.set("tenant_id", "TENANT001");
+    formData.set("tenant_id", TENANT_ID);
     formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
 
     const { deleteAnnouncementAction } = await import("./actions");
@@ -629,12 +627,12 @@ describe("deleteAnnouncementAction", () => {
     expect(mockDeleteAnnouncement).toHaveBeenCalledWith(
       {
         announcementId: "018f0f90-0001-7000-8000-000000000101",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-announcements"
+      `tenant:${TENANT_ID}:console-announcements`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/announcements?deleted=1");
   });
@@ -643,7 +641,7 @@ describe("deleteAnnouncementAction", () => {
 /** The fields a row's "Stop showing" control posts. */
 const unpinFormData = () => {
   const formData = new FormData();
-  formData.set("tenant_id", "TENANT001");
+  formData.set("tenant_id", TENANT_ID);
   formData.set("announcement_id", "018f0f90-0001-7000-8000-000000000101");
 
   return formData;
@@ -664,12 +662,12 @@ describe("unpinAnnouncementAction", () => {
     expect(mockUnpinAnnouncement).toHaveBeenCalledWith(
       {
         announcementId: "018f0f90-0001-7000-8000-000000000101",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-announcements"
+      `tenant:${TENANT_ID}:console-announcements`
     );
     expect(state).toEqual({ message: "The banner was taken down.", ok: true });
     expect(mockRedirect).not.toHaveBeenCalled();
@@ -736,7 +734,7 @@ describe("countAnnouncementAudienceAction", () => {
         },
         { days: "7", type: "signed_up_within_days" },
       ],
-      tenantId: "TENANT001",
+      tenantId: TENANT_ID,
     });
 
     expect(result).toEqual({ ok: true, readerCount: 4 });
@@ -748,7 +746,7 @@ describe("countAnnouncementAudienceAction", () => {
         },
         { days: 7, type: "signed_up_within_days" },
       ],
-      tenantId: "TENANT001",
+      tenantId: TENANT_ID,
     });
   });
 
@@ -767,7 +765,7 @@ describe("countAnnouncementAudienceAction", () => {
     const { countAnnouncementAudienceAction } = await import("./actions");
 
     await expect(
-      countAnnouncementAudienceAction({ conditions, tenantId: "TENANT001" })
+      countAnnouncementAudienceAction({ conditions, tenantId: TENANT_ID })
     ).resolves.toEqual({ ok: false });
     expect(mockCountAnnouncementAudience).not.toHaveBeenCalled();
   });
@@ -824,7 +822,7 @@ describe("a write the request may not make", () => {
       async (actions: typeof import("./actions")) =>
         await actions.countAnnouncementAudienceAction({
           conditions: [{ locale: "en", type: "locale" }],
-          tenantId: "TENANT001",
+          tenantId: TENANT_ID,
         }),
     ],
   ] as const;

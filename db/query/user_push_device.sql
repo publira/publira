@@ -147,4 +147,4 @@ WHERE n.tenant_id = sqlc.arg('tenant_id')
         true
     )
 ORDER BY n.user_id, d.token
-LIMIT sqlc.arg('page_size');
+LIMIT sqlc.arg('limit');

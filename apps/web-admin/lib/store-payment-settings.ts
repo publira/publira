@@ -1,6 +1,7 @@
 import type {
   TenantAppStorePaymentSettings as RpcTenantAppStorePaymentSettings,
   TenantGooglePlayPaymentSettings as RpcTenantGooglePlayPaymentSettings,
+  TenantStorePaymentSettings as RpcTenantStorePaymentSettings,
   TenantStoreProduct as RpcTenantStoreProduct,
 } from "@publira/api-client/admin/types";
 import { AppPurchaseRoute } from "@publira/api-client/admin/types";
@@ -22,6 +23,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -147,6 +149,11 @@ type RawGooglePlay = Pick<
   | "serviceAccountKeyHint"
 >;
 
+type RawStorePaymentSettings = Pick<
+  RpcTenantStorePaymentSettings,
+  "appPurchaseRoute" | "appStore" | "googlePlay"
+>;
+
 type RawStoreProduct = Pick<
   RpcTenantStoreProduct,
   "coinPack" | "currency" | "episodeCount" | "price" | "productId" | "tip"
@@ -175,15 +182,12 @@ const toGooglePlay = (
   serviceAccountKeyHint: store?.serviceAccountKeyHint ?? "",
 });
 
-const toTenantStorePaymentSettings = (settings?: {
-  appPurchaseRoute?: AppPurchaseRoute;
-  appStore?: RawAppStore;
-  googlePlay?: RawGooglePlay;
-}): TenantStorePaymentSettings => ({
+const toTenantStorePaymentSettings = (
+  settings?: RawStorePaymentSettings
+): TenantStorePaymentSettings => ({
   appPurchaseRoute:
-    settings?.appPurchaseRoute === AppPurchaseRoute.STORE
-      ? "store"
-      : "external_checkout",
+    findEnumValue(APP_PURCHASE_ROUTE_ENUM, settings?.appPurchaseRoute) ??
+    "external_checkout",
   appStore: toAppStore(settings?.appStore),
   googlePlay: toGooglePlay(settings?.googlePlay),
 });

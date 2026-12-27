@@ -75,7 +75,7 @@ FROM credits c
     JOIN series s ON s.id = c.series_id
     LEFT JOIN LATERAL series_translation_for(s.id, '') st ON true
     LEFT JOIN creator_roles cr ON cr.id = c.role_id
-WHERE sqlc.narg('cursor_series_id')::uuid IS NULL
+WHERE sqlc.narg('cursor_role_key')::uuid IS NULL
     OR (
         sqlc.arg('cursor_inclusive')::boolean
         AND (
@@ -168,7 +168,7 @@ FROM credits c
     JOIN series s ON s.id = c.series_id
     LEFT JOIN LATERAL series_translation_for(s.id, '') st ON true
     LEFT JOIN creator_roles cr ON cr.id = c.role_id
-WHERE sqlc.narg('cursor_series_id')::uuid IS NULL
+WHERE sqlc.narg('cursor_role_key')::uuid IS NULL
     OR (
         sqlc.arg('cursor_inclusive')::boolean
         AND (

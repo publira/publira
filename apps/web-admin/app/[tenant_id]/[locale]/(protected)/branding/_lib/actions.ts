@@ -1,6 +1,7 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { toFieldErrors, toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import {
@@ -12,8 +13,7 @@ import type { TenantThemeColors } from "@publira/utils/theme-css-variables";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
-import { tenantIdFormSchema } from "#lib/auth-input";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import {
   BRAND_MARK_KINDS,
@@ -22,7 +22,6 @@ import {
   uploadTenantBrandMark,
 } from "#lib/brand-marks";
 import { assertSameOrigin } from "#lib/csrf";
-import { requiredTrimmedString } from "#lib/form-schemas";
 import { imageUploadFileSchema } from "#lib/image-upload";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { getMessagesFor } from "#lib/messages";
@@ -42,10 +41,6 @@ import {
 
 import type {
   DarkThemeSettingsActionState,
-  TenantBrandMarkActionState,
-  TenantIconActionState,
-  TenantLogoActionState,
-  TenantSignInImageActionState,
   ThemeSettingsActionState,
   ThemeSettingsFieldErrors,
 } from "../branding-types";
@@ -63,13 +58,9 @@ const hexColorCodeSchema = async (locale: Locale) => {
 };
 
 const tenantThemeColorsSchema = async (locale: Locale) => {
-  const [hexColorCode, tenantId] = await Promise.all([
-    hexColorCodeSchema(locale),
-    tenantIdFormSchema(locale),
-  ]);
+  const hexColorCode = await hexColorCodeSchema(locale);
 
   return z.object({
-    tenantId,
     accentColor: hexColorCode,
     accentForegroundColor: hexColorCode,
     backgroundColor: hexColorCode,
@@ -168,60 +159,45 @@ const themeColorLabels = (t: AdminMessageAccessor) =>
 
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantIconSchema = async (locale: Locale) => {
-  const [t, imageFile] = await Promise.all([
-    getMessagesFor(locale),
-    imageUploadFileSchema(locale),
-  ]);
+  const imageFile = await imageUploadFileSchema(locale);
 
   return z.discriminatedUnion("intent", [
     z.object({
       icon: imageFile,
       intent: z.literal("upload"),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
     z.object({
       intent: z.literal("delete"),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
   ]);
 };
 
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantLogoSchema = async (locale: Locale) => {
-  const [t, imageFile] = await Promise.all([
-    getMessagesFor(locale),
-    imageUploadFileSchema(locale),
-  ]);
+  const imageFile = await imageUploadFileSchema(locale);
 
   return z.discriminatedUnion("intent", [
     z.object({
       intent: z.literal("upload"),
       logo: imageFile,
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
     z.object({
       intent: z.literal("delete"),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
   ]);
 };
 
 /** Upload and delete share one Action, told apart by `intent`. */
 const tenantSignInImageSchema = async (locale: Locale) => {
-  const [t, imageFile] = await Promise.all([
-    getMessagesFor(locale),
-    imageUploadFileSchema(locale),
-  ]);
+  const imageFile = await imageUploadFileSchema(locale);
 
   return z.discriminatedUnion("intent", [
     z.object({
       image: imageFile,
       intent: z.literal("upload"),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
     z.object({
       intent: z.literal("delete"),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     }),
   ]);
 };
@@ -242,12 +218,9 @@ const tenantBrandMarkSchema = async (locale: Locale) => {
     error: t("admin.settings.brand_marks.kind_invalid"),
   });
 
-  const tenantId = requiredTrimmedString(t("admin.settings.tenant_missing"));
-
   return z.discriminatedUnion("intent", [
     z.object({
       kind,
-      tenantId,
       image: imageFile,
       intent: z.literal("upload"),
       termsAccepted: z.literal("true", {
@@ -257,17 +230,11 @@ const tenantBrandMarkSchema = async (locale: Locale) => {
     z.object({
       intent: z.literal("delete"),
       kind,
-      tenantId,
     }),
   ]);
 };
 
-const tenantIdFormFields = {
-  tenantId: { kind: "value", name: "tenant_id" },
-} as const;
-
 const tenantThemeColorsFormFields = {
-  ...tenantIdFormFields,
   accentColor: { kind: "value", name: "accent_color" },
   accentForegroundColor: { kind: "value", name: "accent_foreground_color" },
   backgroundColor: { kind: "value", name: "background_color" },
@@ -309,9 +276,6 @@ const tenantThemeFormFields = {
   serifFontFamily: { kind: "value", name: "serif_font_family" },
 } as const;
 
-const tenantIdInputSchema = async (locale: Locale) =>
-  z.object({ tenantId: await tenantIdFormSchema(locale) });
-
 const mapThemeContrastFieldErrors = async (
   issues: ReturnType<typeof findThemeTextContrastIssues>,
   locale: Locale
@@ -344,7 +308,7 @@ export const updateTenantThemeSettingsAction = async (
   formData: FormData
 ): Promise<ThemeSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -358,21 +322,12 @@ export const updateTenantThemeSettingsAction = async (
   if (!parsed.success) {
     const fieldErrors = toFieldErrors(parsed.error);
 
-    if (fieldErrors.tenantId) {
-      return {
-        message: fieldErrors.tenantId,
-        ok: false,
-      };
-    }
-
     return {
       fieldErrors,
       message: t("errors.validation"),
       ok: false,
     };
   }
-
-  const { tenantId } = parsed.data;
 
   const contrastIssues = findThemeTextContrastIssues(parsed.data);
 
@@ -385,7 +340,7 @@ export const updateTenantThemeSettingsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateTenantThemeSettings(parsed.data, locale)
+    updateTenantThemeSettings({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -411,7 +366,7 @@ export const updateTenantDarkThemeAction = async (
   formData: FormData
 ): Promise<DarkThemeSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -425,21 +380,12 @@ export const updateTenantDarkThemeAction = async (
   if (!parsed.success) {
     const fieldErrors = toFieldErrors(parsed.error);
 
-    if (fieldErrors.tenantId) {
-      return {
-        message: fieldErrors.tenantId,
-        ok: false,
-      };
-    }
-
     return {
       fieldErrors,
       message: t("errors.validation"),
       ok: false,
     };
   }
-
-  const { tenantId } = parsed.data;
 
   const contrastIssues = findThemeTextContrastIssues(parsed.data);
 
@@ -452,7 +398,7 @@ export const updateTenantDarkThemeAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateTenantDarkThemeSettings(parsed.data, locale)
+    updateTenantDarkThemeSettings({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -478,25 +424,7 @@ export const deleteTenantDarkThemeAction = async (
   formData: FormData
 ): Promise<DarkThemeSettingsActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-
-  const [t, schema] = await Promise.all([
-    getMessagesFor(locale),
-    tenantIdInputSchema(locale),
-  ]);
-
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, tenantIdFormFields)
-  );
-
-  if (!parsed.success) {
-    return {
-      message: toFormErrorMessage(parsed.error, { locale }),
-      ok: false,
-    };
-  }
-
-  const { tenantId } = parsed.data;
+  const { locale, tenantId } = await getActionContext(formData);
 
   const result = await withAdminSessionReauth(() =>
     deleteTenantDarkThemeSettings(tenantId, locale)
@@ -512,6 +440,8 @@ export const deleteTenantDarkThemeAction = async (
   updateTag(tenantSiteCacheTag(tenantId));
   updateTag(tenantThemeCacheTag(tenantId));
 
+  const t = await getMessagesFor(locale);
+
   return {
     darkTheme: null,
     message: t("admin.settings.theme.dark.deleted"),
@@ -520,11 +450,11 @@ export const deleteTenantDarkThemeAction = async (
 };
 
 export const updateTenantIconAction = async (
-  _prevState: TenantIconActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantIconActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -535,7 +465,6 @@ export const updateTenantIconAction = async (
     toFormDataInput(formData, {
       icon: { kind: "file", name: "icon" },
       intent: { kind: "value", name: "intent" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -554,14 +483,14 @@ export const updateTenantIconAction = async (
   // never gets a 10MB upload buffered on its behalf.
   const result = await withAdminSessionReauth(async () => {
     if (input.intent === "delete") {
-      return deleteTenantIcon(input.tenantId, locale);
+      return deleteTenantIcon(tenantId, locale);
     }
 
     return uploadTenantIcon(
       {
         iconContentType: input.icon.type,
         iconData: new Uint8Array(await input.icon.arrayBuffer()),
-        tenantId: input.tenantId,
+        tenantId,
       },
       locale
     );
@@ -575,8 +504,8 @@ export const updateTenantIconAction = async (
   }
 
   // Refresh the public site's tenant read and this screen's own private cache.
-  updateTag(tenantSiteCacheTag(input.tenantId));
-  updateTag(tenantThemeCacheTag(input.tenantId));
+  updateTag(tenantSiteCacheTag(tenantId));
+  updateTag(tenantThemeCacheTag(tenantId));
 
   return {
     message: isDelete
@@ -587,11 +516,11 @@ export const updateTenantIconAction = async (
 };
 
 export const updateTenantLogoAction = async (
-  _prevState: TenantLogoActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantLogoActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -602,7 +531,6 @@ export const updateTenantLogoAction = async (
     toFormDataInput(formData, {
       intent: { kind: "value", name: "intent" },
       logo: { kind: "file", name: "logo" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -621,14 +549,14 @@ export const updateTenantLogoAction = async (
   // never gets a 10MB upload buffered on its behalf.
   const result = await withAdminSessionReauth(async () => {
     if (input.intent === "delete") {
-      return deleteTenantLogo(input.tenantId, locale);
+      return deleteTenantLogo(tenantId, locale);
     }
 
     return uploadTenantLogo(
       {
         logoContentType: input.logo.type,
         logoData: new Uint8Array(await input.logo.arrayBuffer()),
-        tenantId: input.tenantId,
+        tenantId,
       },
       locale
     );
@@ -642,8 +570,8 @@ export const updateTenantLogoAction = async (
   }
 
   // Refresh the public site's tenant read and this screen's own private cache.
-  updateTag(tenantSiteCacheTag(input.tenantId));
-  updateTag(tenantThemeCacheTag(input.tenantId));
+  updateTag(tenantSiteCacheTag(tenantId));
+  updateTag(tenantThemeCacheTag(tenantId));
 
   return {
     message: isDelete
@@ -654,11 +582,11 @@ export const updateTenantLogoAction = async (
 };
 
 export const updateTenantSignInImageAction = async (
-  _prevState: TenantSignInImageActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantSignInImageActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -669,7 +597,6 @@ export const updateTenantSignInImageAction = async (
     toFormDataInput(formData, {
       image: { kind: "file", name: "sign_in_image" },
       intent: { kind: "value", name: "intent" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -688,14 +615,14 @@ export const updateTenantSignInImageAction = async (
   // never gets a 10MB upload buffered on its behalf.
   const result = await withAdminSessionReauth(async () => {
     if (input.intent === "delete") {
-      return deleteTenantSignInImage(input.tenantId, locale);
+      return deleteTenantSignInImage(tenantId, locale);
     }
 
     return uploadTenantSignInImage(
       {
         imageContentType: input.image.type,
         imageData: new Uint8Array(await input.image.arrayBuffer()),
-        tenantId: input.tenantId,
+        tenantId,
       },
       locale
     );
@@ -709,8 +636,8 @@ export const updateTenantSignInImageAction = async (
   }
 
   // Refresh the public site's tenant read and this screen's own private cache.
-  updateTag(tenantSiteCacheTag(input.tenantId));
-  updateTag(tenantThemeCacheTag(input.tenantId));
+  updateTag(tenantSiteCacheTag(tenantId));
+  updateTag(tenantThemeCacheTag(tenantId));
 
   return {
     message: isDelete
@@ -721,11 +648,11 @@ export const updateTenantSignInImageAction = async (
 };
 
 export const updateTenantBrandMarkAction = async (
-  _prevState: TenantBrandMarkActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<TenantBrandMarkActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -737,7 +664,6 @@ export const updateTenantBrandMarkAction = async (
       image: { kind: "file", name: "image" },
       intent: { kind: "value", name: "intent" },
       kind: { kind: "value", name: "kind" },
-      tenantId: { kind: "value", name: "tenant_id" },
       termsAccepted: { kind: "value", name: "terms_accepted" },
     })
   );
@@ -758,15 +684,15 @@ export const updateTenantBrandMarkAction = async (
   // never gets a 10MB upload buffered on its behalf.
   const result = await withAdminSessionReauth(async () => {
     if (input.intent === "delete") {
-      return deleteTenantBrandMark(input.tenantId, input.kind, locale);
+      return deleteTenantBrandMark(tenantId, input.kind, locale);
     }
 
     return uploadTenantBrandMark(
       {
+        tenantId,
         imageContentType: input.image.type,
         imageData: new Uint8Array(await input.image.arrayBuffer()),
         kind: input.kind,
-        tenantId: input.tenantId,
         // The page the dialog showed for this kind, so the record never names
         // a page the administrator was not shown.
         termsUrl: BRAND_MARK_GUIDELINE_URLS[input.kind],
@@ -784,8 +710,8 @@ export const updateTenantBrandMarkAction = async (
 
   // The public site's tenant read carries the marks, and this screen reads
   // them through its own private cache.
-  updateTag(tenantSiteCacheTag(input.tenantId));
-  updateTag(tenantBrandMarksCacheTag(input.tenantId));
+  updateTag(tenantSiteCacheTag(tenantId));
+  updateTag(tenantBrandMarksCacheTag(tenantId));
 
   return {
     message: isDelete

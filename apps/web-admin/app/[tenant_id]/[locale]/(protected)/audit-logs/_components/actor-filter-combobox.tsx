@@ -11,7 +11,6 @@ import {
   useTransition,
 } from "react";
 
-import { useAdminLocale } from "#components/admin-locale-context";
 import { ClientMessage, useClientMessages } from "#components/client-message";
 import type { AuditActorCandidate } from "#lib/audit";
 import { useTenantId } from "#lib/use-tenant-id";
@@ -52,7 +51,6 @@ export const ActorFilterCombobox = ({
   defaultActor,
   loadErrorMessage,
 }: ActorFilterComboboxProps) => {
-  const locale = useAdminLocale();
   const t = useClientMessages();
   const tenantId = useTenantId();
   const [isPending, startTransition] = useTransition();
@@ -111,7 +109,7 @@ export const ActorFilterCombobox = ({
       // Typing a name would otherwise search every prefix of it.
       searchTimerRef.current = window.setTimeout(() => {
         startTransition(async () => {
-          const result = await searchAuditActorsAction(tenantId, query, locale);
+          const result = await searchAuditActorsAction(tenantId, query);
 
           if (requestId !== requestIdRef.current) {
             return;
@@ -122,7 +120,7 @@ export const ActorFilterCombobox = ({
         });
       }, ACTOR_SEARCH_DELAY_MS);
     },
-    [cancelSearch, locale, tenantId]
+    [cancelSearch, tenantId]
   );
 
   // The filter names one actor, so picking another replaces the chip rather

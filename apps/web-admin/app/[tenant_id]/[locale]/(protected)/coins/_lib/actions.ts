@@ -8,7 +8,7 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import {
   COIN_CONTACT_MAX_LENGTH,
@@ -36,7 +36,6 @@ import {
   optionalAbsoluteUrlFormSchema,
   optionalTrimmedString,
   requiredRecordId,
-  requiredTrimmedString,
 } from "#lib/form-schemas";
 import { MAX_INT32 } from "#lib/int32";
 import { getMessagesFor } from "#lib/messages";
@@ -88,7 +87,6 @@ const coinSettingsSchema = (t: AdminMessageAccessor) =>
       t("admin.coins.settings.validation.notice_invalid")
     ),
     selling: checkboxOnFormSchema,
-    tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     termsUrl: optionalAbsoluteUrlFormSchema(
       ["https", "http"],
       t("admin.coins.settings.validation.terms_url_invalid"),
@@ -155,7 +153,7 @@ export const updateCoinSettingsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = coinSettingsSchema(t).safeParse(
@@ -169,7 +167,6 @@ export const updateCoinSettingsAction = async (
       issuerName: { kind: "value", name: "issuer_name" },
       notice: "value",
       selling: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
       termsUrl: { kind: "value", name: "terms_url" },
     })
   );
@@ -184,7 +181,7 @@ export const updateCoinSettingsAction = async (
 
   const input = parsed.data;
 
-  const locales = await findTenantLocales(input.tenantId);
+  const locales = await findTenantLocales(tenantId);
 
   if (!locales) {
     return {
@@ -198,7 +195,7 @@ export const updateCoinSettingsAction = async (
   const coinUnitAmount = await parseTenantPrice(
     input.coinUnitAmount,
     input.currency,
-    input.tenantId,
+    tenantId,
     locale,
     t("admin.coins.settings.validation.unit_amount_invalid")
   );
@@ -271,7 +268,7 @@ export const updateCoinSettingsAction = async (
           selling: input.selling,
           termsUrl: input.termsUrl,
         },
-        tenantId: input.tenantId,
+        tenantId,
       },
       locale
     )
@@ -285,7 +282,7 @@ export const updateCoinSettingsAction = async (
     };
   }
 
-  updateTag(coinsCacheTag(input.tenantId));
+  updateTag(coinsCacheTag(tenantId));
 
   return { message: t("admin.coins.settings.saved"), ok: true };
 };
@@ -339,7 +336,6 @@ const packFormFields = {
 const rowFormFields = {
   coinName: { kind: "value", name: "coin_name" },
   id: { kind: "value", name: "coin_pack_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /**
@@ -425,18 +421,16 @@ export const createCoinPackAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = z
     .object({
       coinName: optionalTrimmedString(),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .safeParse(
       toFormDataInput(formData, {
         coinName: rowFormFields.coinName,
-        tenantId: rowFormFields.tenantId,
       })
     );
 
@@ -444,7 +438,6 @@ export const createCoinPackAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { tenantId } = parsed.data;
   const coinName = coinNameOrFallback(parsed.data.coinName, t);
 
   const fields = await parsePackFields(formData, tenantId, coinName, locale, t);
@@ -497,7 +490,7 @@ export const updateCoinPackAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = z
@@ -505,7 +498,6 @@ export const updateCoinPackAction = async (
       coinName: optionalTrimmedString(),
       id: requiredRecordId(t("admin.coins.packs.not_found")),
       onSale: checkboxOnFormSchema,
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .safeParse(
       toFormDataInput(formData, {
@@ -518,7 +510,7 @@ export const updateCoinPackAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, onSale, tenantId } = parsed.data;
+  const { id, onSale } = parsed.data;
   const coinName = coinNameOrFallback(parsed.data.coinName, t);
 
   const result = await withAdminSessionReauth(async () => {
@@ -583,18 +575,16 @@ export const retireCoinPackAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = z
     .object({
       id: requiredRecordId(t("admin.coins.packs.not_found")),
-      tenantId: requiredTrimmedString(t("admin.settings.tenant_missing")),
     })
     .safeParse(
       toFormDataInput(formData, {
         id: rowFormFields.id,
-        tenantId: rowFormFields.tenantId,
       })
     );
 
@@ -602,7 +592,7 @@ export const retireCoinPackAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, tenantId } = parsed.data;
+  const { id } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     retireCoinPack({ id, tenantId }, locale)
@@ -621,14 +611,13 @@ export const reorderCoinPacksAction = async (
   formData: FormData
 ): Promise<CoinPackReorderResult> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = parseReorderForm(formData, {
     expectedIdsField: "expected_coin_pack_ids",
     failedMessage: t("admin.coins.packs.reorder_failed"),
     idsField: "coin_pack_ids",
-    tenantMissingMessage: t("admin.settings.tenant_missing"),
   });
 
   if (!parsed.ok) {
@@ -636,12 +625,12 @@ export const reorderCoinPacksAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderCoinPacks(parsed.value, locale)
+    reorderCoinPacks({ ...parsed.value, tenantId }, locale)
   );
 
   // Dropped on a refusal too: a refused order was composed from a list that
   // has changed since.
-  updateTag(coinsCacheTag(parsed.value.tenantId));
+  updateTag(coinsCacheTag(tenantId));
 
   return result.ok ? { ok: true } : { message: result.message, ok: false };
 };

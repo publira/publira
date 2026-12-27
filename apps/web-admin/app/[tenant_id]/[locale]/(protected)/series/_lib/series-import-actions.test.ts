@@ -15,6 +15,10 @@ vi.mock("#lib/auth-session", () => ({
   verifyAdminSession: mockVerifyAdminSession,
 }));
 
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
+
 vi.mock("#lib/series-import", () => ({
   seriesImportCacheTags: (tenantId: string, publicId: string) => [
     `tenant:${tenantId}:console-series`,

@@ -12,7 +12,7 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Select } from "@publira/ui-components/select";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDate, formatDateTime } from "@publira/utils";
+import { formatDate, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -530,14 +530,14 @@ const TenantInvitationsTable = ({
           </Table.Cell>
           <Table.Cell>
             {formatDateTime(invitation.createdAt, {
-              fallback: "-",
+              fallback: MISSING_VALUE,
               locale,
               timeZone,
             })}
           </Table.Cell>
           <Table.Cell>
             {formatDateTime(invitation.expiresAt, {
-              fallback: "-",
+              fallback: MISSING_VALUE,
               locale,
               timeZone,
             })}
@@ -770,7 +770,7 @@ export const TenantMembersManager = async ({
                       </Table.Cell>
                       <Table.Cell>
                         {formatDate(member.createdAt, {
-                          fallback: t("platform.common.unset"),
+                          fallback: MISSING_VALUE,
                           locale,
                           timeZone,
                         })}

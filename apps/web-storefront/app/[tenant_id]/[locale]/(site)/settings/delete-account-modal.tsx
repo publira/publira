@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 import { ClientMessage } from "#components/client-message";
 import { LocaleField } from "#components/locale-field";
+import { SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { startSocialSignInAction } from "#lib/social-sign-in-actions";
 import { useTenantId } from "#lib/use-tenant-id";
 
@@ -54,7 +55,7 @@ const ProviderConfirmFields = ({
     <input name="tenantId" type="hidden" value={tenantId} />
     <input name="intent" type="hidden" value="delete" />
     <input name="provider" type="hidden" value={provider} />
-    <input name="returnTo" type="hidden" value="/settings" />
+    <input name="returnTo" type="hidden" value={SETTINGS_RETURN_TO} />
   </>
 );
 
@@ -143,7 +144,11 @@ export const DeleteAccountModal = ({
                   <form className="space-y-3">
                     <LocaleField />
                     <input name="tenantId" type="hidden" value={tenantId} />
-                    <input name="returnTo" type="hidden" value="/settings" />
+                    <input
+                      name="returnTo"
+                      type="hidden"
+                      value={SETTINGS_RETURN_TO}
+                    />
                     <PasskeyConfirmation.Root
                       begin={beginPasskeyConfirmationAction}
                       confirm={deleteAccountWithPasskeyAction}

@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
+import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredPublicId } from "#lib/form-schemas";
@@ -10,7 +11,6 @@ import { seriesImportCacheTags } from "#lib/series-import";
 
 const importedSeriesSchema = z.object({
   seriesPublicId: requiredPublicId(),
-  tenantId: z.string().trim().min(1),
 });
 
 /**
@@ -28,6 +28,7 @@ export const refreshAfterSeriesImportAction = async (input: {
   tenantId: string;
 }): Promise<void> => {
   await assertSameOrigin();
+  const { tenantId } = await getActionContext(input.tenantId);
 
   const parsed = importedSeriesSchema.safeParse(input);
 
@@ -35,7 +36,7 @@ export const refreshAfterSeriesImportAction = async (input: {
     return;
   }
 
-  const { seriesPublicId, tenantId } = parsed.data;
+  const { seriesPublicId } = parsed.data;
 
   await verifyAdminSession(tenantId);
 

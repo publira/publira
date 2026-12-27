@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { CATALOG_NAME_MAX_LENGTH } from "#lib/catalog-name";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
@@ -55,12 +55,6 @@ const nameSchema = async (locale: Locale) => {
   );
 };
 
-const tenantIdSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return requiredTrimmedString(t("admin.genres.validation.tenant_missing"));
-};
-
 const idSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
@@ -77,11 +71,6 @@ const optionalNameSchema = async (locale: Locale) => {
     })
   );
 };
-
-const createGenreSchema = async (locale: Locale) =>
-  z.object({
-    tenantId: await tenantIdSchema(locale),
-  });
 
 /** One language's field of a genre form, as the form posted it. */
 interface PostedGenreName {
@@ -163,7 +152,6 @@ const parseGenreNames = async (
 const genreRowSchema = async (locale: Locale) =>
   z.object({
     id: await idSchema(locale),
-    tenantId: await tenantIdSchema(locale),
   });
 
 const genreEyeCatchSchema = async (locale: Locale) => {
@@ -174,7 +162,6 @@ const genreEyeCatchSchema = async (locale: Locale) => {
     currentEyeCatchImageUpdatedAt: optionalTrimmedString(),
     eyeCatchImage: imageFile.optional(),
     id: await idSchema(locale),
-    tenantId: await tenantIdSchema(locale),
   });
 };
 
@@ -188,7 +175,6 @@ const genreEyeCatchAspectSchema = async (locale: Locale) => {
     aspectImage: imageFile.optional(),
     crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
     id: await idSchema(locale),
-    tenantId: await tenantIdSchema(locale),
     variantType: requiredTrimmedString(
       t("admin.eye_catch.aspect.variant_type_missing")
     ),
@@ -197,7 +183,6 @@ const genreEyeCatchAspectSchema = async (locale: Locale) => {
 
 const rowFormFields = {
   id: { kind: "value", name: "genre_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const createGenreAction = async (
@@ -205,30 +190,17 @@ export const createGenreAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, schema] = await Promise.all([
+  const [t, posted] = await Promise.all([
     getMessagesFor(locale),
-    createGenreSchema(locale),
+    parseGenreNames(formData, locale),
   ]);
-
-  const parsed = schema.safeParse(
-    toFormDataInput(formData, {
-      tenantId: { kind: "value", name: "tenant_id" },
-    })
-  );
-
-  if (!parsed.success) {
-    return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
-  }
-
-  const posted = await parseGenreNames(formData, locale);
 
   if (!posted.ok) {
     return posted;
   }
 
-  const { tenantId } = parsed.data;
   // The first name is the default language's, which creates the genre; the
   // others are added to it.
   const [first, ...others] = posted.names;
@@ -282,7 +254,7 @@ export const renameGenreAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -301,7 +273,7 @@ export const renameGenreAction = async (
     return posted;
   }
 
-  const { id, tenantId } = parsed.data;
+  const { id } = parsed.data;
 
   // A name left as it was is not written again, so a save records only the
   // languages it changed.
@@ -344,7 +316,7 @@ export const deleteGenreAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -357,7 +329,7 @@ export const deleteGenreAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, tenantId } = parsed.data;
+  const { id } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     deleteGenre({ id, tenantId }, locale)
@@ -379,14 +351,13 @@ export const reorderGenresAction = async (
   formData: FormData
 ): Promise<GenreReorderResult> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = parseReorderForm(formData, {
     expectedIdsField: "expected_genre_ids",
     failedMessage: t("admin.genres.reorder_failed"),
     idsField: "genre_ids",
-    tenantMissingMessage: t("admin.genres.validation.tenant_missing"),
   });
 
   if (!parsed.ok) {
@@ -394,14 +365,14 @@ export const reorderGenresAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderGenres(parsed.value, locale)
+    reorderGenres({ ...parsed.value, tenantId }, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(genresCacheTag(parsed.value.tenantId));
+  updateTag(genresCacheTag(tenantId));
 
   return { ok: true };
 };
@@ -416,7 +387,7 @@ export const updateGenreEyeCatchAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -444,7 +415,6 @@ export const updateGenreEyeCatchAction = async (
     currentEyeCatchImageUpdatedAt,
     eyeCatchImage,
     id,
-    tenantId,
   } = parsed.data;
 
   if (!(eyeCatchImage || clearEyeCatchImage)) {
@@ -505,7 +475,7 @@ export const uploadGenreEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -528,7 +498,7 @@ export const uploadGenreEyeCatchAspectImageAction = async (
     };
   }
 
-  const { aspectImage, crop, id, tenantId, variantType } = parsed.data;
+  const { aspectImage, crop, id, variantType } = parsed.data;
 
   if (!aspectImage) {
     return {

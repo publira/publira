@@ -51,7 +51,7 @@ func newNotificationPreferencesFixture(t *testing.T, prefix string) notification
 	// cluster shares may run in parallel.
 	pg := testutil.StartIsolatedPostgres(t)
 
-	tenant := pg.SeedTenant(t, prefix+"TENANT01", prefix+"-prefs.example.com", "Preferences Tenant")
+	tenant := pg.SeedTenant(t, prefix+"TENANT01", strings.ToLower(prefix)+"-prefs.example.com", "Preferences Tenant")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SERIES01", Title: "Followed Series", Published: true})
 	otherSeries := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{PublicID: prefix + "SERIES02", Title: "Other Series", Published: true})
 	seriesEpisode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{
@@ -252,7 +252,7 @@ func (f notificationPreferencesFixture) pushedTokens(t *testing.T, ctx context.C
 		SubjectKey:       subjectKey,
 		AfterUserID:      uuid.Nil,
 		AfterToken:       "",
-		PageSize:         50,
+		Limit:            50,
 	})
 	if err != nil {
 		t.Fatalf("ListPushDevicesForNotification: %v", err)

@@ -3,7 +3,7 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import { StatusChip } from "@publira/ui-components/badge";
 import * as Identifier from "@publira/ui-components/identifier";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { cn, encodePath, formatDateTime } from "@publira/utils";
+import { cn, encodePath, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -117,9 +117,11 @@ export const ContactMessageDetail = async ({
           </Suspense>
         </dt>
         <dd className={cn(valueClassName, "tabular-nums")}>
-          {contactMessage.createdAt
-            ? formatDateTime(contactMessage.createdAt, { locale, timeZone })
-            : "—"}
+          {formatDateTime(contactMessage.createdAt, {
+            fallback: MISSING_VALUE,
+            locale,
+            timeZone,
+          })}
         </dd>
 
         {contactMessage.handledAt ? (

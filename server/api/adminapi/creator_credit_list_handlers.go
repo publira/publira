@@ -18,10 +18,6 @@ import (
 const (
 	defaultCreatorCreditPageSize = int32(20)
 	maxCreatorCreditPageSize     = int32(100)
-
-	// creatorCreditInclusiveKey marks a recovery token, as
-	// pagination.EncodeTimeUUIDRecovery does for a two-key one.
-	creatorCreditInclusiveKey = "inclusive"
 )
 
 // creatorCreditKeys is where a credit sits in the list, in the order
@@ -52,7 +48,7 @@ func encodeCreatorCreditKeys(listKey pagination.ListKey, direction pagination.Di
 		keys.roleKey.String(),
 	}
 	if keys.inclusive {
-		parts = append(parts, creatorCreditInclusiveKey)
+		parts = append(parts, pagination.InclusiveKey)
 	}
 	return listKey.Encode(direction, parts...)
 }
@@ -64,34 +60,16 @@ func decodeCreatorCreditKeys(listKey pagination.ListKey, cursor pagination.Curso
 	if err != nil {
 		return creatorCreditKeys{}, err
 	}
-	if len(cursor.Keys) != 5 && len(cursor.Keys) != 6 {
-		return creatorCreditKeys{}, pagination.ErrInvalidToken
-	}
+	reader := cursor.Reader()
 	keys := creatorCreditKeys{valid: true}
-	if len(cursor.Keys) == 6 {
-		if cursor.Keys[5] != creatorCreditInclusiveKey {
-			return creatorCreditKeys{}, pagination.ErrInvalidToken
-		}
-		keys.inclusive = true
-	}
-	if keys.seriesID, err = uuid.Parse(cursor.Keys[0]); err != nil {
-		return creatorCreditKeys{}, pagination.ErrInvalidToken
-	}
-	kindRank, err := strconv.ParseInt(cursor.Keys[1], 10, 32)
+	keys.seriesID = reader.UUID()
+	keys.kindRank = reader.Int32()
+	keys.episodeOrderIndex = reader.Int32()
+	keys.episodeID = reader.UUID()
+	keys.roleKey = reader.UUID()
+	keys.inclusive, err = reader.EndInclusive()
 	if err != nil {
-		return creatorCreditKeys{}, pagination.ErrInvalidToken
-	}
-	keys.kindRank = int32(kindRank)
-	orderIndex, err := strconv.ParseInt(cursor.Keys[2], 10, 32)
-	if err != nil {
-		return creatorCreditKeys{}, pagination.ErrInvalidToken
-	}
-	keys.episodeOrderIndex = int32(orderIndex)
-	if keys.episodeID, err = uuid.Parse(cursor.Keys[3]); err != nil {
-		return creatorCreditKeys{}, pagination.ErrInvalidToken
-	}
-	if keys.roleKey, err = uuid.Parse(cursor.Keys[4]); err != nil {
-		return creatorCreditKeys{}, pagination.ErrInvalidToken
+		return creatorCreditKeys{}, err
 	}
 	return keys, nil
 }
@@ -194,14 +172,11 @@ func (s *adminServer) ListCreatorCredits(
 		func(direction pagination.Direction, row dbmodels.ListCreatorCreditsAscRow) string {
 			return encodeCreatorCreditKeys(listKey, direction, creatorCreditKeysOf(row))
 		},
-		func(direction pagination.Direction) string {
-			if keys.inclusive {
-				return ""
-			}
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
 			boundary := keys
 			boundary.inclusive = true
 			return encodeCreatorCreditKeys(listKey, direction, boundary)
-		},
+		}),
 	)
 	return res, nil
 }

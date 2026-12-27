@@ -1,32 +1,18 @@
+import type * as ActionForm from "@publira/ui-components/action-form";
+
 import type { TenantSmtpSettings } from "#lib/email-settings";
 
 export type TenantEmailSettingsFormState =
-  | {
-      ok: true;
-      message: string;
-      settings: TenantSmtpSettings;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: {
-        encryption?: string;
-        password?: string;
-        username?: string;
-      };
-    }
+  | (ActionForm.Result<{
+      encryption?: string;
+      password?: string;
+      username?: string;
+    }> &
+      ({ ok: true; settings: TenantSmtpSettings } | { ok: false }))
   | null;
 
 export type TenantSmtpTestFormState =
-  | {
-      ok: true;
-      message: string;
-      recipientEmail: string;
-    }
-  | {
-      ok: false;
-      message: string;
-    }
+  | (ActionForm.Result & ({ ok: true; recipientEmail: string } | { ok: false }))
   | null;
 
 /**
@@ -38,26 +24,4 @@ export type TenantInboundEmailSettingsFieldErrors = Partial<
 >;
 
 export type TenantInboundEmailSettingsFormState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: TenantInboundEmailSettingsFieldErrors;
-    }
-  | null;
-
-/** Keyed by `credential_<field name>`, the name each credential posts as. */
-export type TenantMailEventSettingsFormState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: Partial<Record<string, string>>;
-    }
-  | null;
+  ActionForm.State<TenantInboundEmailSettingsFieldErrors>;

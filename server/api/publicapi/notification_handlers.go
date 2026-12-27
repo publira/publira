@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -98,16 +99,9 @@ func (s *apiServer) ListNotifications(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultNotificationPageSize, maxNotificationPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, pagination.DecodeTimeUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	rows, err := s.notificationPage(ctx, tenant.ID, user.ID, surface, keys, cursor.Direction, limit+1)
@@ -122,21 +116,9 @@ func (s *apiServer) ListNotifications(
 	}
 
 	res := &publirav1.ListNotificationsResponse{Notifications: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.ListNotificationsForUserDescRow) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 
 	return res, nil

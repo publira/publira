@@ -1139,19 +1139,19 @@ WHERE d.tenant_id = $1::uuid
         OR d.status = $2::text
     )
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (d.created_at, d.id) >= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (d.created_at, d.id) > (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -1163,9 +1163,9 @@ LIMIT $6
 type ListWebhookDeliveriesAscParams struct {
 	TenantID        uuid.UUID      `json:"tenant_id"`
 	Status          sql.NullString `json:"status"`
-	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
 	Limit           int32          `json:"limit"`
 }
 
@@ -1189,9 +1189,9 @@ func (q *Queries) ListWebhookDeliveriesAsc(ctx context.Context, arg ListWebhookD
 	rows, err := q.db.QueryContext(ctx, ListWebhookDeliveriesAsc,
 		arg.TenantID,
 		arg.Status,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -1250,19 +1250,19 @@ WHERE d.tenant_id = $1::uuid
         OR d.status = $2::text
     )
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (d.created_at, d.id) <= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (d.created_at, d.id) < (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -1274,9 +1274,9 @@ LIMIT $6
 type ListWebhookDeliveriesDescParams struct {
 	TenantID        uuid.UUID      `json:"tenant_id"`
 	Status          sql.NullString `json:"status"`
-	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
 	Limit           int32          `json:"limit"`
 }
 
@@ -1301,9 +1301,9 @@ func (q *Queries) ListWebhookDeliveriesDesc(ctx context.Context, arg ListWebhook
 	rows, err := q.db.QueryContext(ctx, ListWebhookDeliveriesDesc,
 		arg.TenantID,
 		arg.Status,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {

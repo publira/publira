@@ -15,6 +15,7 @@ import (
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	publirav1 "github.com/publira/publira/server/internal/proto/gen/publira/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
 // A sitemap is walked to the end rather than browsed, so a page is as large as
@@ -67,6 +68,19 @@ func (s *apiServer) sitemapEntryPage(
 	return queries.ListSitemapEntriesAsc(ctx, params)
 }
 
+// decodeSitemapEntryKeys reads the boundary of a ListSitemapEntries token. A
+// kind no entry has would compare against a position no row holds.
+func decodeSitemapEntryKeys(cursor pagination.Cursor) (pagination.CountUUIDKeys, error) {
+	keys, err := pagination.DecodeCountUUID(cursor)
+	if err != nil {
+		return pagination.CountUUIDKeys{}, err
+	}
+	if keys.Count < int64(publirav1.SitemapEntryKind_SITEMAP_ENTRY_KIND_SERIES) || keys.Count > int64(publirav1.SitemapEntryKind_SITEMAP_ENTRY_KIND_PAGE) {
+		return pagination.CountUUIDKeys{}, pagination.ErrInvalidToken
+	}
+	return keys, nil
+}
+
 // ListSitemapEntries hands the storefront every page it publishes for the
 // tenant, with the time each last changed, so its sitemap is built from one
 // walk rather than from a read per series.
@@ -85,20 +99,9 @@ func (s *apiServer) ListSitemapEntries(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultSitemapPageSize, maxSitemapPageSize)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, decodeSitemapEntryKeys)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.CountUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeCountUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
-		// A kind no entry has would compare against a position no row holds.
-		if keys.Count < int64(publirav1.SitemapEntryKind_SITEMAP_ENTRY_KIND_SERIES) || keys.Count > int64(publirav1.SitemapEntryKind_SITEMAP_ENTRY_KIND_PAGE) {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -124,23 +127,9 @@ func (s *apiServer) ListSitemapEntries(
 	}
 
 	res := &publirav1.ListSitemapEntriesResponse{Entries: entries}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeCountUUID(pagination.Backward, int64(rows[0].Kind), rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeCountUUID(pagination.Forward, int64(last.Kind), last.ID)
-		}
-	// An empty page means the boundary entry was unpublished or deleted after
-	// the token was issued. Recover once, the way the genre list does.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.CountUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.ListSitemapEntriesAscRow) (int64, uuid.UUID) {
+		return int64(row.Kind), row.ID
+	})
 
 	return res, nil
 }

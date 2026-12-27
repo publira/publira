@@ -3,7 +3,6 @@ import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
 import { formatCount, formatPlainYearMonth, formatPrice } from "@publira/utils";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import * as ListPagination from "#components/list-pagination";
@@ -12,7 +11,6 @@ import { Message } from "#components/message";
 import { redirectToLogin } from "#lib/auth-session";
 import { creatorPageHref, creatorStatementHref } from "#lib/creator-page-paths";
 import { listMyCreatorStatements } from "#lib/creator-pages";
-import { getMessages } from "#lib/get-messages";
 import { getMessagesFor } from "#lib/messages";
 
 /**
@@ -29,22 +27,6 @@ interface CreatorStatementsProps {
   episodesToken: string;
   token: string;
 }
-
-const StatementsPaginationNav = async ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root
-      aria-label={t("storefront.my_creator.statements_pagination_aria")}
-    >
-      {children}
-    </ListPagination.Root>
-  );
-};
 
 /**
  * The Author's part of every closed month, newest first, each linking to its
@@ -174,34 +156,30 @@ export const CreatorStatements = async ({
         </Table.Body>
       </Table.Root>
       {previousToken || nextToken ? (
-        <Suspense fallback={<ListPagination.Skeleton />}>
-          <StatementsPaginationNav>
-            <ListPagination.Step
-              href={
-                previousToken
-                  ? creatorPageHref(creatorId, {
-                      statementsToken: previousToken,
-                      token: episodesToken,
-                    })
-                  : ""
-              }
-            >
-              {t("storefront.common.previous_page")}
-            </ListPagination.Step>
-            <ListPagination.Step
-              href={
-                nextToken
-                  ? creatorPageHref(creatorId, {
-                      statementsToken: nextToken,
-                      token: episodesToken,
-                    })
-                  : ""
-              }
-            >
-              {t("storefront.common.next_page")}
-            </ListPagination.Step>
-          </StatementsPaginationNav>
-        </Suspense>
+        <ListPagination.Root
+          aria-label={t("storefront.my_creator.statements_pagination_aria")}
+        >
+          <ListPagination.Previous
+            href={
+              previousToken
+                ? creatorPageHref(creatorId, {
+                    statementsToken: previousToken,
+                    token: episodesToken,
+                  })
+                : ""
+            }
+          />
+          <ListPagination.Next
+            href={
+              nextToken
+                ? creatorPageHref(creatorId, {
+                    statementsToken: nextToken,
+                    token: episodesToken,
+                  })
+                : ""
+            }
+          />
+        </ListPagination.Root>
       ) : null}
     </section>
   );

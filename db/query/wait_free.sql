@@ -195,7 +195,7 @@ FROM wait_free_ticket_states w
 WHERE w.tenant_id = sqlc.arg('tenant_id')
     AND w.user_id = sqlc.arg('user_id')
     AND (
-        sqlc.narg('cursor_next_available_at')::timestamptz IS NULL
+        sqlc.narg('cursor_series_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (w.next_available_at, w.series_id) <= (
@@ -233,7 +233,7 @@ FROM wait_free_ticket_states w
 WHERE w.tenant_id = sqlc.arg('tenant_id')
     AND w.user_id = sqlc.arg('user_id')
     AND (
-        sqlc.narg('cursor_next_available_at')::timestamptz IS NULL
+        sqlc.narg('cursor_series_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (w.next_available_at, w.series_id) >= (

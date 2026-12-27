@@ -2,45 +2,38 @@ import type { Locale } from "@publira/i18n";
 
 import { isFormText } from "./form-schemas";
 import { getAdminLocale } from "./locale";
-import { getMessagesFor } from "./messages";
-import type { AdminMessageAccessor } from "./messages";
+import { isTenantIdFormat } from "./tenant-id-format";
+
+export interface ActionContext {
+  /** The UI locale the Action's response should be worded in. */
+  locale: Locale;
+  /** The tenant the Action was sent for, checked for its shape alone. */
+  tenantId: string;
+}
 
 /**
- * The UI locale a Server Action's response should be worded in.
+ * The tenant a Server Action acts on, and the locale it answers in.
  *
  * `next/root-params` is unavailable in a Server Action, so the tenant id
- * travels in the form. `getAdminLocale` validates it before it reaches any API;
- * each Action still validates the complete form independently before mutating
- * data.
+ * travels in the form's `tenant_id`, or as an argument of an Action the
+ * console calls directly. This is the one place its shape is checked, so an
+ * Action's own schema leaves the field out. Whether the operator may act on
+ * that tenant is for the API to decide, or `verifyAdminSession` before a read
+ * with the service credential.
  *
- * A submission with no tenant id did not come from a console screen, and an
- * Action that cannot name the operator's language has none to answer in, so
- * both throw rather than picking one.
+ * A missing or malformed id did not come from a console screen, so there is no
+ * operator to correct it, and it throws rather than answering with a message.
  */
-export const getActionLocale = (formData: FormData): Promise<Locale> => {
-  const tenantId = formData.get("tenant_id");
+export const getActionContext = async (
+  source: FormData | string
+): Promise<ActionContext> => {
+  const posted = source instanceof FormData ? source.get("tenant_id") : source;
 
-  if (!isFormText(tenantId)) {
-    throw new TypeError("tenant_id is missing from the submitted form");
+  if (!isFormText(posted) || !isTenantIdFormat(posted)) {
+    throw new TypeError("tenant_id is missing or is not a tenant id");
   }
 
-  return getAdminLocale(tenantId);
-};
+  const tenantId = posted.trim();
 
-/**
- * Shorthand for an Action whose only use of the locale is its own copy. An
- * Action that also hands the locale to `lib/` — so the wording of an RPC
- * failure follows the operator's language too — calls {@link getActionLocale}
- * and binds the accessor from it with `getMessagesFor`.
- *
- * This is the Action-side counterpart of `getMessages()`, and it answers the
- * same accessor: `next/root-params` is what the two differ in, not the shape of
- * what comes back.
- */
-export const getActionMessages = async (
-  formData: FormData
-): Promise<AdminMessageAccessor> => {
-  const locale = await getActionLocale(formData);
-
-  return getMessagesFor(locale);
+  return { locale: await getAdminLocale(tenantId), tenantId };
 };

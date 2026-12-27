@@ -65,7 +65,7 @@ func encodeRelatedSeriesRecoveryToken(
 		strconv.FormatInt(int64(keys.sortRank.Int32), 10),
 		keys.publishedAt.Time.UTC().Format(time.RFC3339Nano),
 		keys.id.UUID.String(),
-		seriesInclusiveKey,
+		pagination.InclusiveKey,
 	)
 }
 
@@ -80,39 +80,25 @@ type relatedSeriesCursorKeys struct {
 }
 
 func decodeRelatedSeriesCursorKeys(cursor pagination.Cursor, seriesID string) (relatedSeriesCursorKeys, error) {
-	invalid := connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	if len(cursor.Keys) != 5 && len(cursor.Keys) != 6 {
-		return relatedSeriesCursorKeys{}, invalid
-	}
-	inclusive := len(cursor.Keys) == 6
-	if inclusive && cursor.Keys[5] != seriesInclusiveKey {
-		return relatedSeriesCursorKeys{}, invalid
-	}
-	if cursor.Keys[0] != seriesID {
-		return relatedSeriesCursorKeys{}, connect.NewError(connect.CodeInvalidArgument, "token was issued for another series")
-	}
-	score, err := strconv.ParseInt(cursor.Keys[1], 10, 32)
+	cursor, err := cursor.Unbind(seriesID)
 	if err != nil {
-		return relatedSeriesCursorKeys{}, invalid
+		return relatedSeriesCursorKeys{}, err
 	}
-	sortRank, err := strconv.ParseInt(cursor.Keys[2], 10, 32)
+	reader := cursor.Reader()
+	score := reader.Int32()
+	sortRank := reader.Int32()
+	publishedAt := reader.Time()
+	id := reader.UUID()
+	inclusive, err := reader.EndInclusive()
 	if err != nil {
-		return relatedSeriesCursorKeys{}, invalid
-	}
-	publishedAt, err := time.Parse(time.RFC3339Nano, cursor.Keys[3])
-	if err != nil {
-		return relatedSeriesCursorKeys{}, invalid
-	}
-	id, err := uuid.Parse(cursor.Keys[4])
-	if err != nil {
-		return relatedSeriesCursorKeys{}, invalid
+		return relatedSeriesCursorKeys{}, err
 	}
 	return relatedSeriesCursorKeys{
 		id:          uuid.NullUUID{UUID: id, Valid: true},
 		inclusive:   inclusive,
 		publishedAt: sql.NullTime{Time: publishedAt, Valid: true},
-		score:       sql.NullInt32{Int32: int32(score), Valid: true},
-		sortRank:    sql.NullInt32{Int32: int32(sortRank), Valid: true},
+		score:       sql.NullInt32{Int32: score, Valid: true},
+		sortRank:    sql.NullInt32{Int32: sortRank, Valid: true},
 	}, nil
 }
 
@@ -132,9 +118,9 @@ func (s *apiServer) relatedSeriesPageRows(
 	reversed bool,
 	keys relatedSeriesCursorKeys,
 	limit int32,
-) ([]dbmodels.ListRelatedSeriesIDsRow, error) {
+) ([]dbmodels.ListRelatedSeriesIDsDescRow, error) {
 	queries := s.queriesFor(ctx)
-	params := dbmodels.ListRelatedSeriesIDsParams{
+	params := dbmodels.ListRelatedSeriesIDsDescParams{
 		Surface:           surface,
 		CursorID:          keys.id,
 		CursorInclusive:   keys.inclusive,
@@ -147,18 +133,18 @@ func (s *apiServer) relatedSeriesPageRows(
 		TenantID:          tenantID,
 	}
 	if reversed {
-		backward, err := queries.ListRelatedSeriesIDsReversed(ctx, dbmodels.ListRelatedSeriesIDsReversedParams(params))
+		backward, err := queries.ListRelatedSeriesIDsAsc(ctx, dbmodels.ListRelatedSeriesIDsAscParams(params))
 		if err != nil {
 			return nil, err
 		}
-		rows := make([]dbmodels.ListRelatedSeriesIDsRow, 0, len(backward))
+		rows := make([]dbmodels.ListRelatedSeriesIDsDescRow, 0, len(backward))
 		for _, row := range backward {
-			rows = append(rows, dbmodels.ListRelatedSeriesIDsRow(row))
+			rows = append(rows, dbmodels.ListRelatedSeriesIDsDescRow(row))
 		}
 		return rows, nil
 	}
 
-	return queries.ListRelatedSeriesIDs(ctx, params)
+	return queries.ListRelatedSeriesIDsDesc(ctx, params)
 }
 
 // ListRelatedSeries orders a tenant's other published series by what they share
@@ -196,10 +182,6 @@ func (s *apiServer) ListRelatedSeries(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultRelatedSeriesPageSize, maxRelatedSeriesPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 
 	// The subject is resolved through the same read every member-facing series
 	// RPC uses, so an unpublished, foreign, or missing series is one not_found
@@ -215,13 +197,13 @@ func (s *apiServer) ListRelatedSeries(
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to get the series to relate to", err, "tenant_id", tenant.ID.String(), "series_id", subjectID.String())
 	}
+
 	subject := seriesID.String()
-	var keys relatedSeriesCursorKeys
-	if !cursor.IsZero() {
-		keys, err = decodeRelatedSeriesCursorKeys(cursor, subject)
-		if err != nil {
-			return nil, err
-		}
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, func(cursor pagination.Cursor) (relatedSeriesCursorKeys, error) {
+		return decodeRelatedSeriesCursorKeys(cursor, subject)
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	ranking, err := s.latestSeriesRanking(ctx, tenant.ID, surface)
@@ -262,26 +244,14 @@ func (s *apiServer) ListRelatedSeries(
 	}
 
 	res := &publirav1.ListRelatedSeriesResponse{Series: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			first := rows[0]
-			res.PreviousToken = encodeRelatedSeriesCursor(
-				pagination.Backward, subject, sortKeysByID[first.ID], first)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = encodeRelatedSeriesCursor(
-				pagination.Forward, subject, sortKeysByID[last.ID], last)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		res.PreviousToken = encodeRelatedSeriesRecoveryToken(pagination.Backward, subject, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		res.NextToken = encodeRelatedSeriesRecoveryToken(pagination.Forward, subject, keys)
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListActiveSeriesByIDsRow) string {
+			return encodeRelatedSeriesCursor(direction, subject, sortKeysByID[row.ID], row)
+		},
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
+			return encodeRelatedSeriesRecoveryToken(direction, subject, keys)
+		}),
+	)
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return res, nil
 }

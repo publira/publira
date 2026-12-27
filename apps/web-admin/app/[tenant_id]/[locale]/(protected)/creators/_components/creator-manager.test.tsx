@@ -75,6 +75,6 @@ describe("CreatorManager", () => {
     await renderManager([{ ...creator, profileText: " " }]);
 
     const row = screen.getByRole("row", { name: /Existing Author/u });
-    expect(within(row).getByText("-")).toBeDefined();
+    expect(within(row).getByText("—")).toBeDefined();
   });
 });

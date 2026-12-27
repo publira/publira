@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -14,18 +15,17 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { TenantCreatorPageSettingsActionState } from "../settings-types";
 import { TenantCreatorPageSettingsForm } from "./tenant-creator-page-settings-form";
 
 /** The answer the mocked Action gives, and the form it was submitted. */
 interface PendingSubmission {
-  current: PromiseWithResolvers<TenantCreatorPageSettingsActionState>;
+  current: PromiseWithResolvers<ActionForm.State>;
   formData?: FormData;
 }
 
 const { save } = vi.hoisted(() => {
   const submission: PendingSubmission = {
-    current: Promise.withResolvers<TenantCreatorPageSettingsActionState>(),
+    current: Promise.withResolvers<ActionForm.State>(),
   };
 
   return { save: submission };
@@ -33,7 +33,7 @@ const { save } = vi.hoisted(() => {
 
 vi.mock("../_lib/actions", () => ({
   updateTenantCreatorPageSettingsAction: (
-    _state: TenantCreatorPageSettingsActionState,
+    _state: ActionForm.State,
     formData: FormData
   ) => {
     save.formData = formData;
@@ -76,7 +76,7 @@ afterEach(() => {
   cleanup();
   // A submission left in flight would hold back the next test's transitions.
   save.current.resolve(null);
-  save.current = Promise.withResolvers<TenantCreatorPageSettingsActionState>();
+  save.current = Promise.withResolvers<ActionForm.State>();
   save.formData = undefined;
 });
 

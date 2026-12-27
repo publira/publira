@@ -1,12 +1,9 @@
 import { EpisodeReviewState } from "@publira/api-client/admin/types";
+import { findEnumValue } from "@publira/utils/enum-table";
 
-import { EPISODE_REVIEW_STATES } from "./episode-review-state";
 import type { EpisodeReviewStateValue } from "./episode-review-state";
 
-/**
- * The proto enum each value stands for, read in both directions so the two
- * halves of the conversion cannot drift apart.
- */
+/** The proto enum each value stands for. */
 const EPISODE_REVIEW_STATE_ENUM: Record<
   EpisodeReviewStateValue,
   EpisodeReviewState
@@ -24,6 +21,4 @@ const EPISODE_REVIEW_STATE_ENUM: Record<
 export const toEpisodeReviewStateValue = (
   state: EpisodeReviewState | undefined
 ): "" | EpisodeReviewStateValue =>
-  EPISODE_REVIEW_STATES.find(
-    (value) => EPISODE_REVIEW_STATE_ENUM[value] === state
-  ) ?? "";
+  findEnumValue(EPISODE_REVIEW_STATE_ENUM, state) ?? "";

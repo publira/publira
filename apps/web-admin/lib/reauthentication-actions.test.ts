@@ -22,8 +22,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("./action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("./locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("./mfa", () => ({
@@ -166,12 +166,12 @@ describe("reauthenticateAction", () => {
   it("refuses a form that lost its tenant before anything is sent", async () => {
     const { reauthenticateAction } = await import("./reauthentication-actions");
 
-    const result = await reauthenticateAction(
-      null,
-      proofFormData({ password: "secret", tenant_id: "" })
-    );
-
-    expect(result).toEqual({ message: "The tenant ID is missing.", ok: false });
+    await expect(
+      reauthenticateAction(
+        null,
+        proofFormData({ password: "secret", tenant_id: "" })
+      )
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
     expect(mockReauthenticateAdmin).not.toHaveBeenCalled();
   });
 
@@ -235,11 +235,9 @@ describe("beginReauthenticationPasskeyAction", () => {
     const { beginReauthenticationPasskeyAction } =
       await import("./reauthentication-actions");
 
-    const result = await beginReauthenticationPasskeyAction(
-      proofFormData({ tenant_id: "" })
-    );
-
-    expect(result).toEqual({ message: "The tenant ID is missing.", ok: false });
+    await expect(
+      beginReauthenticationPasskeyAction(proofFormData({ tenant_id: "" }))
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
     expect(mockBeginAdminPasskeyConfirmation).not.toHaveBeenCalled();
   });
 
@@ -287,7 +285,7 @@ describe("startReauthenticationAction", () => {
 
     await expect(
       startReauthenticationAction("not-a-tenant", "google")
-    ).resolves.toBeNull();
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
     expect(mockStartProviderSignIn).not.toHaveBeenCalled();
   });
 });

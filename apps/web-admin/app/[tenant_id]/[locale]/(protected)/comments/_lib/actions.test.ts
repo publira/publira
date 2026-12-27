@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -27,8 +29,8 @@ vi.mock("next/headers", async () => {
 
 vi.mock("next/cache", () => ({ refresh: mockRefresh }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/messages", async () => {
@@ -57,7 +59,7 @@ const reportId = "018f0e6a-7100-7000-8000-000000000001";
 
 const moderationFormData = (fields: Record<string, string> = {}): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
   data.set("comment_id", commentId);
 
   for (const [name, value] of Object.entries(fields)) {
@@ -69,7 +71,7 @@ const moderationFormData = (fields: Record<string, string> = {}): FormData => {
 
 const reportFormData = (fields: Record<string, string> = {}): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
   data.set("report_id", reportId);
   data.set("resolution", "resolved");
 
@@ -105,7 +107,7 @@ describe("the moderation Actions", () => {
 
       expect(result).toEqual({ message, ok: true });
       expect(mockModerateComment).toHaveBeenCalledWith(
-        { action, commentId, reason: "", tenantId: "TENANT001" },
+        { action, commentId, reason: "", tenantId: TENANT_ID },
         "en"
       );
       expect(mockRefresh).toHaveBeenCalledTimes(1);
@@ -126,7 +128,7 @@ describe("the moderation Actions", () => {
         commentId,
         action: "hide",
         reason: "Spoils the ending.",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -229,7 +231,7 @@ describe("purgeCommentAction", () => {
         commentId,
         action: "purge",
         reason: "Personal information.",
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
@@ -295,7 +297,7 @@ describe("resolveCommentReportAction", () => {
 
       expect(result).toEqual({ message, ok: true });
       expect(mockResolveCommentReport).toHaveBeenCalledWith(
-        { reportId, resolution, reason: "Checked.", tenantId: "TENANT001" },
+        { reportId, resolution, reason: "Checked.", tenantId: TENANT_ID },
         "en"
       );
       expect(mockRefresh).toHaveBeenCalledTimes(1);

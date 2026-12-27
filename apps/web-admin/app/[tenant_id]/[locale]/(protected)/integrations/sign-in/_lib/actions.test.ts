@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -23,16 +25,9 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -67,9 +62,9 @@ const signInFormData = (
   for (const [name, value] of Object.entries({
     apple_private_key_configured: "0",
     apple_private_key_mode: "replace",
-    microsoft_client_secret_configured: "0",
-    microsoft_client_secret_mode: "replace",
-    tenant_id: "TENANT001",
+    credential_microsoft_client_secret_configured: "0",
+    credential_microsoft_client_secret_mode: "replace",
+    tenant_id: TENANT_ID,
     ...values,
   })) {
     formData.set(name, value);
@@ -117,7 +112,7 @@ describe("updateTenantSignInSettingsAction", () => {
           google_ios_client_id: "",
           google_web_client_id: ` ${WEB_CLIENT_ID} `,
           microsoft_client_id: ` ${MICROSOFT_CLIENT_ID} `,
-          microsoft_client_secret: "client-secret",
+          credential_microsoft_client_secret: "client-secret",
           microsoft_enabled: "on",
         },
         { apple_private_key_file: new File([`${APPLE_KEY}\n`], "AuthKey.p8") }
@@ -148,12 +143,12 @@ describe("updateTenantSignInSettingsAction", () => {
           clientSecret: { mode: 2, value: "client-secret" },
           enabled: true,
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:sign-in-settings"
+      `tenant:${TENANT_ID}:sign-in-settings`
     );
   });
 
@@ -187,8 +182,8 @@ describe("updateTenantSignInSettingsAction", () => {
         apple_team_id: "ABCDE12345",
         google_ios_client_id: IOS_CLIENT_ID,
         microsoft_client_id: MICROSOFT_CLIENT_ID,
-        microsoft_client_secret_configured: "1",
-        microsoft_client_secret_mode: "keep",
+        credential_microsoft_client_secret_configured: "1",
+        credential_microsoft_client_secret_mode: "keep",
       })
     );
 
@@ -217,8 +212,8 @@ describe("updateTenantSignInSettingsAction", () => {
       signInFormData({
         apple_private_key_configured: "1",
         apple_private_key_mode: "clear",
-        microsoft_client_secret_configured: "1",
-        microsoft_client_secret_mode: "clear",
+        credential_microsoft_client_secret_configured: "1",
+        credential_microsoft_client_secret_mode: "clear",
       })
     );
 
@@ -349,7 +344,9 @@ describe("updateTenantSignInSettingsAction", () => {
 
     const result = await updateTenantSignInSettingsAction(
       null,
-      signInFormData({ microsoft_client_secret: "x".repeat(64 * 1024 + 1) })
+      signInFormData({
+        credential_microsoft_client_secret: "x".repeat(64 * 1024 + 1),
+      })
     );
 
     expect(result).toEqual({
@@ -365,12 +362,9 @@ describe("updateTenantSignInSettingsAction", () => {
   it("does not save without a tenant", async () => {
     const { updateTenantSignInSettingsAction } = await import("./actions");
 
-    const result = await updateTenantSignInSettingsAction(
-      null,
-      signInFormData({ tenant_id: " " })
-    );
-
-    expect(result).toMatchObject({ message: VALIDATION, ok: false });
+    await expect(
+      updateTenantSignInSettingsAction(null, signInFormData({ tenant_id: " " }))
+    ).rejects.toThrow("tenant_id is missing or is not a tenant id");
     expect(mockUpdateTenantSignInSettings).not.toHaveBeenCalled();
   });
 

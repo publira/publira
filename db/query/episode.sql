@@ -70,8 +70,8 @@ FROM episodes e
     CROSS JOIN LATERAL episode_translation_for(e.id, '') et
     JOIN series s ON s.id = e.series_id
     JOIN episode_listings el ON el.episode_id = e.id
-WHERE s.tenant_id = $1
-    AND e.series_id = $2
+WHERE s.tenant_id = sqlc.arg('tenant_id')
+    AND e.series_id = sqlc.arg('series_id')
 ORDER BY e.order_index ASC,
     e.id ASC;
 
@@ -618,7 +618,7 @@ WHERE r.tenant_id = sqlc.arg('tenant_id')
             AND pes.surface = sqlc.arg('surface')::text
     )
     AND (
-        sqlc.narg('cursor_read_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (r.read_at, r.id) <= (
@@ -668,7 +668,7 @@ WHERE r.tenant_id = sqlc.arg('tenant_id')
             AND pes.surface = sqlc.arg('surface')::text
     )
     AND (
-        sqlc.narg('cursor_read_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (r.read_at, r.id) >= (
@@ -783,10 +783,10 @@ FROM episodes e
     JOIN series s ON s.id = e.series_id
     CROSS JOIN LATERAL series_translation_for(s.id, '') str
     JOIN episode_listings el ON el.episode_id = e.id
-WHERE s.tenant_id = $1
+WHERE s.tenant_id = sqlc.arg('tenant_id')
     AND el.status IN ('draft', 'scheduled')
 ORDER BY
     CASE WHEN el.status = 'scheduled' THEN 0 ELSE 1 END ASC,
     el.scheduled_at ASC NULLS LAST,
     e.created_at DESC
-LIMIT $2;
+LIMIT sqlc.arg('limit');

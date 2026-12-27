@@ -35,7 +35,7 @@
 -- not get back, so a key this misses is a deleted live object: every table
 -- that holds an object_key has to be listed here.
 WITH candidates AS (
-    SELECT unnest(@object_keys::text[]) AS object_key
+    SELECT unnest(sqlc.arg('object_keys')::text[]) AS object_key
 )
 SELECT c.object_key::text
 FROM candidates c
@@ -56,7 +56,7 @@ WHERE EXISTS (SELECT 1 FROM tenant_image_variants v WHERE v.object_key = c.objec
 -- A replaced banner image is left behind by the banner that now points at the
 -- new upload; deleting the banner takes its images with it.
 DELETE FROM campaign_banner_images bi
-WHERE bi.created_at < @created_before
+WHERE bi.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (SELECT 1 FROM campaign_banners b WHERE b.image_id = bi.id);
 
 -- name: DeleteUnreferencedCreatorImagesAcrossTenants :execrows
@@ -64,34 +64,34 @@ WHERE bi.created_at < @created_before
 -- creator_images row behind, referenced by nothing. created_at guards the
 -- upload still in flight, whose row exists before the creator names it.
 DELETE FROM creator_images ci
-WHERE ci.created_at < @created_before
+WHERE ci.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (SELECT 1 FROM creators c WHERE c.icon_image_id = ci.id);
 
 -- name: DeleteUnreferencedEpisodeEyeCatchImagesAcrossTenants :execrows
 DELETE FROM episode_eye_catch_images ei
-WHERE ei.created_at < @created_before
+WHERE ei.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.eye_catch_image_id = ei.id);
 
 -- name: DeleteUnreferencedGenreImagesAcrossTenants :execrows
 DELETE FROM genre_images gi
-WHERE gi.created_at < @created_before
+WHERE gi.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (SELECT 1 FROM genres g WHERE g.eye_catch_image_id = gi.id);
 
 -- name: DeleteUnreferencedLabelImagesAcrossTenants :execrows
 DELETE FROM label_images li
-WHERE li.created_at < @created_before
+WHERE li.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (SELECT 1 FROM labels l WHERE l.eye_catch_image_id = li.id);
 
 -- name: DeleteUnreferencedSeriesImagesAcrossTenants :execrows
 DELETE FROM series_images si
-WHERE si.created_at < @created_before
+WHERE si.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (SELECT 1 FROM series s WHERE s.eye_catch_image_id = si.id);
 
 -- name: DeleteUnreferencedTenantImagesAcrossTenants :execrows
 -- A tenant image is reachable from any of the branding slots the theme holds,
 -- or as the image of one of the tenant's brand marks.
 DELETE FROM tenant_images ti
-WHERE ti.created_at < @created_before
+WHERE ti.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (
         SELECT 1 FROM tenant_themes t
         WHERE t.icon_image_id = ti.id
@@ -110,7 +110,7 @@ WHERE ti.created_at < @created_before
 -- by nothing. created_at guards the upload still in flight, whose row exists
 -- before the account elects it.
 DELETE FROM user_images ui
-WHERE ui.created_at < @created_before
+WHERE ui.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (
         SELECT 1 FROM users u
         WHERE u.tenant_id = ui.tenant_id AND u.icon_image_id = ui.id
@@ -120,5 +120,5 @@ WHERE ui.created_at < @created_before
 -- A replaced or removed cover is left behind by the volume that no longer
 -- points at it.
 DELETE FROM volume_cover_images vi
-WHERE vi.created_at < @created_before
+WHERE vi.created_at < sqlc.arg('created_before')
     AND NOT EXISTS (SELECT 1 FROM volumes v WHERE v.cover_image_id = vi.id);

@@ -88,23 +88,6 @@ func validateCommentBody(body string) (string, error) {
 	return trimmed, nil
 }
 
-// commentCursor decodes the (created_at, id) keyset token of one episode's
-// comment list.
-func commentCursor(token string, listKey pagination.ListKey) (pagination.Cursor, pagination.TimeUUIDKeys, error) {
-	cursor, err := pagination.Decode(token)
-	if err != nil {
-		return pagination.Cursor{}, pagination.TimeUUIDKeys{}, rpcerrors.NewPageTokenError(err)
-	}
-	if cursor.IsZero() {
-		return cursor, pagination.TimeUUIDKeys{}, nil
-	}
-	keys, err := listKey.DecodeTimeUUID(cursor)
-	if err != nil {
-		return pagination.Cursor{}, pagination.TimeUUIDKeys{}, rpcerrors.NewPageTokenError(err)
-	}
-	return cursor, keys, nil
-}
-
 // publicCommentListKey names the published comment list of one episode.
 func publicCommentListKey(episodePublicID string) pagination.ListKey {
 	return pagination.NewListKey("created_at_desc").Value("episode_public_id", episodePublicID)
@@ -219,7 +202,7 @@ func (s *apiServer) ListEpisodeComments(
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultCommentPageSize, maxCommentPageSize)
 	listKey := publicCommentListKey(episode.PublicID)
-	cursor, keys, err := commentCursor(req.Token, listKey)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
 	if err != nil {
 		return nil, err
 	}
@@ -259,21 +242,9 @@ func (s *apiServer) ListEpisodeComments(
 	}
 
 	res := &publirav1.ListEpisodeCommentsResponse{Comments: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].createdAt, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row publicCommentPageRow) (time.Time, uuid.UUID) {
+		return row.createdAt, row.id
+	})
 	return res, nil
 }
 
@@ -377,7 +348,7 @@ func (s *apiServer) ListMyEpisodeComments(
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultCommentPageSize, maxCommentPageSize)
 	listKey := myCommentListKey(episode.PublicID)
-	cursor, keys, err := commentCursor(req.Token, listKey)
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
 	if err != nil {
 		return nil, err
 	}
@@ -394,21 +365,9 @@ func (s *apiServer) ListMyEpisodeComments(
 	}
 
 	res := &publirav1.ListMyEpisodeCommentsResponse{Comments: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].createdAt, rows[0].id)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.createdAt, last.id)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row myCommentPageRow) (time.Time, uuid.UUID) {
+		return row.createdAt, row.id
+	})
 	return noStorePrivateResponse(ctx, res), nil
 }
 

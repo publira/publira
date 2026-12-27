@@ -1918,7 +1918,7 @@ func TestListEpisodesRejectsAnotherSeriesToken(t *testing.T) {
 			req := newListEpisodesRequest(tenantID)
 			req.Token = token
 			_, err := client.ListEpisodes(testutil.WithBearer(context.Background(), sessionToken), req)
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListEpisodes with another series' token error = %v, want invalid_argument", err)
 			}
 			assertExpectations(t, mock)

@@ -427,19 +427,19 @@ FROM episode_comment_reports r
 WHERE r.tenant_id = $1
     AND ($2::text IS NULL OR r.status = $2::text)
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (r.created_at, r.id) >= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (r.created_at, r.id) > (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -451,9 +451,9 @@ LIMIT $6
 type ListEpisodeCommentReportsForModerationByCreatedAtAscParams struct {
 	TenantID        uuid.UUID      `json:"tenant_id"`
 	Status          sql.NullString `json:"status"`
-	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
 	Limit           int32          `json:"limit"`
 }
 
@@ -495,9 +495,9 @@ func (q *Queries) ListEpisodeCommentReportsForModerationByCreatedAtAsc(ctx conte
 	rows, err := q.db.QueryContext(ctx, ListEpisodeCommentReportsForModerationByCreatedAtAsc,
 		arg.TenantID,
 		arg.Status,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -602,19 +602,19 @@ FROM episode_comment_reports r
 WHERE r.tenant_id = $1
     AND ($2::text IS NULL OR r.status = $2::text)
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (r.created_at, r.id) <= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (r.created_at, r.id) < (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -626,9 +626,9 @@ LIMIT $6
 type ListEpisodeCommentReportsForModerationByCreatedAtDescParams struct {
 	TenantID        uuid.UUID      `json:"tenant_id"`
 	Status          sql.NullString `json:"status"`
-	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
 	Limit           int32          `json:"limit"`
 }
 
@@ -677,9 +677,9 @@ func (q *Queries) ListEpisodeCommentReportsForModerationByCreatedAtDesc(ctx cont
 	rows, err := q.db.QueryContext(ctx, ListEpisodeCommentReportsForModerationByCreatedAtDesc,
 		arg.TenantID,
 		arg.Status,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {

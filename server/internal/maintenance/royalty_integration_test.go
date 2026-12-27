@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -241,7 +242,7 @@ func TestAutomaticRoyaltyConfigRequiresItsStart(t *testing.T) {
 
 func seedRoyaltyTenant(t *testing.T, pg *testutil.PostgresEnv, publicID string) uuid.UUID {
 	t.Helper()
-	tenant := pg.SeedTenant(t, publicID, publicID+".example.com", "Royalty "+publicID)
+	tenant := pg.SeedTenant(t, publicID, strings.ToLower(publicID)+".example.com", "Royalty "+publicID)
 	setTenantTimeZone(t, pg.DB, tenant.ID, royaltySeoul.String())
 	return tenant.ID
 }

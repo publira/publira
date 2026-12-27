@@ -7,10 +7,10 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
-import { requiredPlainDate, requiredTrimmedString } from "#lib/form-schemas";
+import { requiredPlainDate } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import { startPaymentReconciliation } from "#lib/payment-reconciliation";
@@ -24,7 +24,6 @@ const startReconciliationSchema = (t: AdminMessageAccessor) =>
       startDate: requiredPlainDate(
         t("admin.reconciliation.period.start_required")
       ),
-      tenantId: requiredTrimmedString(t("admin.reconciliation.start_failed")),
     })
     .superRefine((value, ctx) => {
       // zod runs this after a field has failed too, and a field that is not a
@@ -73,14 +72,13 @@ export const startPaymentReconciliationAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = startReconciliationSchema(t).safeParse(
     toFormDataInput(formData, {
       endDate: { kind: "value", name: "end_date" },
       startDate: { kind: "value", name: "start_date" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -91,16 +89,13 @@ export const startPaymentReconciliationAction = async (
     // one message the form shows.
     return {
       message:
-        fieldErrors.startDate ??
-        fieldErrors.endDate ??
-        fieldErrors.tenantId ??
-        t("errors.validation"),
+        fieldErrors.startDate ?? fieldErrors.endDate ?? t("errors.validation"),
       ok: false,
     };
   }
 
   const result = await withAdminSessionReauth(() =>
-    startPaymentReconciliation(parsed.data, locale)
+    startPaymentReconciliation({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {

@@ -2,7 +2,7 @@ import type { Locale } from "@publira/i18n";
 import * as EmptyState from "@publira/ui-components/empty-state";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDate } from "@publira/utils";
+import { encodePath, formatDate, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -91,7 +91,7 @@ export const CreatorAccounts = ({
               <Table.Cell>{account.email}</Table.Cell>
               <Table.Cell className="tabular-nums">
                 {formatDate(account.linkedAt, {
-                  fallback: "—",
+                  fallback: MISSING_VALUE,
                   locale,
                   timeZone,
                 })}

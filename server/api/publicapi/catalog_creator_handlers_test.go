@@ -323,7 +323,7 @@ func TestCatalogListPublishedCreatorsEmptyRecoveryPageDropsBothTokens(t *testing
 	tenantID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	boundaryID := uuid.Must(uuid.NewV7())
-	token := webToken(pagination.Forward, "Mika", boundaryID.String(), creatorInclusiveKey)
+	token := webToken(pagination.Forward, "Mika", boundaryID.String(), pagination.InclusiveKey)
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListPublishedCreatorIDsByNameAsc)).
@@ -671,7 +671,7 @@ func TestCatalogGetPublishedCreatorDetailEmptyRecoveryPageDropsBothTokens(t *tes
 	creatorID := uuid.Must(uuid.NewV7())
 	now := time.Now().UTC()
 	boundaryID := uuid.Must(uuid.NewV7())
-	token := webToken(pagination.Forward, "title_asc+locale:ja", "Beta", boundaryID.String(), seriesInclusiveKey)
+	token := webToken(pagination.Forward, "title_asc+locale:ja", "Beta", boundaryID.String(), pagination.InclusiveKey)
 
 	expectTenantScope(mock, tenantID, now)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.GetPublishedCreatorForTenant)).

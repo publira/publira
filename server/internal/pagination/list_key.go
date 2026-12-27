@@ -115,7 +115,7 @@ func (k ListKey) EncodeTimeUUID(direction Direction, at time.Time, id uuid.UUID)
 // EncodeTimeUUIDRecovery builds a token of this list that includes its boundary
 // row once.
 func (k ListKey) EncodeTimeUUIDRecovery(direction Direction, at time.Time, id uuid.UUID) string {
-	return k.Encode(direction, at.UTC().Format(time.RFC3339Nano), id.String(), inclusiveKey)
+	return k.Encode(direction, at.UTC().Format(time.RFC3339Nano), id.String(), InclusiveKey)
 }
 
 // DecodeTimeUUID parses a (time.Time, uuid.UUID) cursor issued for this list.
@@ -135,7 +135,7 @@ func (k ListKey) EncodeCountUUID(direction Direction, count int64, id uuid.UUID)
 // EncodeCountUUIDRecovery builds a token of this list that includes its
 // boundary row once.
 func (k ListKey) EncodeCountUUIDRecovery(direction Direction, count int64, id uuid.UUID) string {
-	return k.Encode(direction, strconv.FormatInt(count, 10), id.String(), inclusiveKey)
+	return k.Encode(direction, strconv.FormatInt(count, 10), id.String(), InclusiveKey)
 }
 
 // DecodeCountUUID parses an (int64, uuid.UUID) cursor issued for this list.

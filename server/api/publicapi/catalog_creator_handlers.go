@@ -18,7 +18,6 @@ import (
 const (
 	defaultCreatorPageSize = int32(20)
 	maxCreatorPageSize     = int32(100)
-	creatorInclusiveKey    = "inclusive"
 )
 
 // creatorCursorKeys is the decoded cursor for ListPublishedCreators. The list is
@@ -35,25 +34,20 @@ func encodeCreatorCursor(direction pagination.Direction, row dbmodels.ListPublis
 }
 
 func encodeCreatorRecoveryToken(direction pagination.Direction, keys creatorCursorKeys) string {
-	return pagination.Encode(direction, keys.name.String, keys.id.UUID.String(), creatorInclusiveKey)
+	return pagination.Encode(direction, keys.name.String, keys.id.UUID.String(), pagination.InclusiveKey)
 }
 
 func decodeCreatorCursorKeys(cursor pagination.Cursor) (creatorCursorKeys, error) {
-	invalid := connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	if len(cursor.Keys) != 2 && len(cursor.Keys) != 3 {
-		return creatorCursorKeys{}, invalid
-	}
-	inclusive := len(cursor.Keys) == 3
-	if inclusive && cursor.Keys[2] != creatorInclusiveKey {
-		return creatorCursorKeys{}, invalid
-	}
-	creatorRowID, err := uuid.Parse(cursor.Keys[1])
+	reader := cursor.Reader()
+	name := reader.Text()
+	id := reader.UUID()
+	inclusive, err := reader.EndInclusive()
 	if err != nil {
-		return creatorCursorKeys{}, invalid
+		return creatorCursorKeys{}, err
 	}
 	return creatorCursorKeys{
-		name:      sql.NullString{String: cursor.Keys[0], Valid: true},
-		id:        uuid.NullUUID{UUID: creatorRowID, Valid: true},
+		name:      sql.NullString{String: name, Valid: true},
+		id:        uuid.NullUUID{UUID: id, Valid: true},
 		inclusive: inclusive,
 	}, nil
 }
@@ -199,16 +193,9 @@ func (s *apiServer) ListPublishedCreators(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorPageSize, maxCreatorPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, decodeCreatorCursorKeys)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys creatorCursorKeys
-	if !cursor.IsZero() {
-		keys, err = decodeCreatorCursorKeys(cursor)
-		if err != nil {
-			return nil, err
-		}
+		return nil, err
 	}
 	descending := cursor.Direction == pagination.Backward
 	ids, err := s.publishedCreatorPageIDs(ctx, tenant.ID, surface, descending, keys, limit+1)
@@ -227,20 +214,11 @@ func (s *apiServer) ListPublishedCreators(
 	}
 
 	res := &publirav1.ListPublishedCreatorsResponse{Creators: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = encodeCreatorCursor(pagination.Backward, rows[0])
-		}
-		if hasNext {
-			res.NextToken = encodeCreatorCursor(pagination.Forward, rows[len(rows)-1])
-		}
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		res.PreviousToken = encodeCreatorRecoveryToken(pagination.Backward, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		res.NextToken = encodeCreatorRecoveryToken(pagination.Forward, keys)
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore, encodeCreatorCursor,
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
+			return encodeCreatorRecoveryToken(direction, keys)
+		}),
+	)
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return res, nil
 }

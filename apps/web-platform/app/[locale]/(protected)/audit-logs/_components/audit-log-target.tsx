@@ -1,5 +1,5 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
-import { cn, encodePath } from "@publira/utils";
+import { cn, encodePath, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -15,7 +15,7 @@ const buildTargetLabel = (targetType: string, targetId: string): string => {
     return `${targetType}: ${targetId}`;
   }
 
-  return targetId || targetType || "-";
+  return targetId || targetType || MISSING_VALUE;
 };
 
 /**

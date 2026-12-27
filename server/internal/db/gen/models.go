@@ -2080,14 +2080,10 @@ type TenantMicrosoftSignInConfig struct {
 }
 
 type TenantPaymentConfig struct {
-	TenantID             uuid.UUID       `json:"tenant_id"`
-	Provider             string          `json:"provider"`
-	Enabled              bool            `json:"enabled"`
-	CreatedAt            time.Time       `json:"created_at"`
-	UpdatedAt            time.Time       `json:"updated_at"`
-	CredentialsEncrypted json.RawMessage `json:"credentials_encrypted"`
-	CredentialHints      json.RawMessage `json:"credential_hints"`
-	Currency             string          `json:"currency"`
+	TenantID  uuid.UUID `json:"tenant_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Currency  string    `json:"currency"`
 }
 
 type TenantPaymentProvider struct {

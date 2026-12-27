@@ -15,13 +15,13 @@
 --   ListLatestContentRankingSnapshots
 --     -> idx_content_ranking_snapshots_tenant_leaderboard_computed for the scan,
 --        then a sort by period (see the note there)
---   ListRankedSeriesIDs / ListRankedSeriesIDsReversed
+--   ListRankedSeriesIDsAsc / ListRankedSeriesIDsDesc
 --     -> no index; expands one snapshot's items (see the note there)
 --   InsertDebouncedEpisodeViewEvent
 --     -> idx_content_events_episode_view_debounce
---   ListRecommendedSeriesIDs / ListRecommendedSeriesIDsReversed
+--   ListRecommendedSeriesIDsAsc / ListRecommendedSeriesIDsDesc
 --     -> no index; sorts one tenant's published series (see the note there)
---   ListRelatedSeriesIDs / ListRelatedSeriesIDsReversed
+--   ListRelatedSeriesIDsDesc / ListRelatedSeriesIDsAsc
 --     -> no index; scores one tenant's published series (see the note there)
 --   ListEpisodeReadThroughDesc / ListEpisodeReadThroughAsc
 --     -> idx_content_daily_stats_tenant_date for the window, then a sort on the
@@ -392,7 +392,7 @@ RETURNING *;
 -- readers, who cannot produce a completion at all.
 --
 -- No index can serve this scan: the sort key is an aggregate of the rows the
--- query itself groups, the way ListRecommendedSeriesIDs sorts by a rank its own
+-- query itself groups, the way ListRecommendedSeriesIDsAsc sorts by a rank its own
 -- JSON supplies. It stays bounded by one tenant's episode rows inside the
 -- report window, which idx_content_daily_stats_tenant_date narrows first.
 --
@@ -624,7 +624,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- the surface, still carry the age rating the snapshot was cut for, and, for a
 -- genre's snapshot, still belong to that genre.
 --
--- Unlike ListRecommendedSeriesIDs this scan starts from the snapshot rather
+-- Unlike ListRecommendedSeriesIDsAsc this scan starts from the snapshot rather
 -- than from the catalogue, so an unpublished series does not move the ones
 -- behind it: it drops out and leaves its position empty. The ranks are the
 -- snapshot's own and are never renumbered here. The snapshot was cut for the
@@ -647,7 +647,7 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 -- is bounded by one snapshot's items (50 by default), each joined to one series
 -- row by primary key, and for a genre to one series_genres row by
 -- series_genres_pkey.
--- name: ListRankedSeriesIDs :many
+-- name: ListRankedSeriesIDsAsc :many
 WITH ranked AS (
     SELECT (item->>'entity_id')::uuid AS entity_id,
         min((item->>'rank')::int)::int AS rank
@@ -695,9 +695,9 @@ WHERE COALESCE(sl.age_rating, 'all') = sqlc.arg('age_rating')::text
 ORDER BY r.rank ASC, r.entity_id ASC
 LIMIT sqlc.arg('limit');
 
--- ListRankedSeriesIDs walked the other way, to build a previous page. The
+-- ListRankedSeriesIDsAsc walked the other way, to build a previous page. The
 -- order it describes is the same one.
--- name: ListRankedSeriesIDsReversed :many
+-- name: ListRankedSeriesIDsDesc :many
 WITH ranked AS (
     SELECT (item->>'entity_id')::uuid AS entity_id,
         min((item->>'rank')::int)::int AS rank
@@ -764,7 +764,7 @@ LIMIT sqlc.arg('limit');
 -- scan reads the tenant's published series and sorts them. That is bounded by
 -- one tenant's catalogue, and ranking_items is one snapshot (50 items by
 -- default), folded per entity_id so the LEFT JOIN cannot multiply rows.
--- name: ListRecommendedSeriesIDs :many
+-- name: ListRecommendedSeriesIDsAsc :many
 WITH ranked AS (
     SELECT (item->>'entity_id')::uuid AS entity_id,
         min((item->>'rank')::int)::int AS rank
@@ -815,9 +815,9 @@ ORDER BY sort_rank ASC,
     id DESC
 LIMIT sqlc.arg('limit');
 
--- ListRecommendedSeriesIDs walked the other way. It exists only to build a
+-- ListRecommendedSeriesIDsAsc walked the other way. It exists only to build a
 -- previous page; the order it describes is the same one.
--- name: ListRecommendedSeriesIDsReversed :many
+-- name: ListRecommendedSeriesIDsDesc :many
 WITH ranked AS (
     SELECT (item->>'entity_id')::uuid AS entity_id,
         min((item->>'rank')::int)::int AS rank
@@ -884,13 +884,13 @@ LIMIT sqlc.arg('limit');
 -- broken by the latest weekly ranking, which is what makes the unrelated tail
 -- the storefront's own order rather than an arbitrary one; a series the
 -- snapshot does not name borrows int4's maximum and sorts behind the ranked,
--- exactly as it does in ListRecommendedSeriesIDs. published_at and then id
+-- exactly as it does in ListRecommendedSeriesIDsAsc. published_at and then id
 -- settle the rest, and id keeps the key unique.
 --
 -- No index serves this either: the first sort key is computed per row. The
 -- scan is bounded by one tenant's published series, each scored by three
 -- lookups on primary-key-ordered join tables.
--- name: ListRelatedSeriesIDs :many
+-- name: ListRelatedSeriesIDsDesc :many
 WITH subject AS (
     SELECT s.id,
         s.label_id
@@ -1005,9 +1005,9 @@ ORDER BY score DESC,
     id DESC
 LIMIT sqlc.arg('limit');
 
--- ListRelatedSeriesIDs walked the other way. It exists only to build a
+-- ListRelatedSeriesIDsDesc walked the other way. It exists only to build a
 -- previous page; the order it describes is the same one.
--- name: ListRelatedSeriesIDsReversed :many
+-- name: ListRelatedSeriesIDsAsc :many
 WITH subject AS (
     SELECT s.id,
         s.label_id

@@ -22,6 +22,7 @@ import {
   rpcErrorHasReason,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
+import { findEnumValue } from "@publira/utils/enum-table";
 
 import { apiClient, withSessionHeaders } from "./api-client";
 import type { CursorPageOptions, CursorPageTokens } from "./cursor-page";
@@ -134,7 +135,7 @@ export type ListPaymentReconciliationsResult = CursorPageTokens &
   );
 
 export type ListPaymentReconciliationFindingsOptions = CursorPageOptions & {
-  kind?: PaymentReconciliationFindingKindValue | "";
+  kind?: Exclude<PaymentReconciliationFindingKindValue, "other"> | "";
   mode?: PaymentReconciliationModeValue;
   reconciliationId: string;
 };
@@ -179,27 +180,13 @@ const failureValues: Record<
   [PaymentReconciliationFailure.UNAVAILABLE]: "unavailable",
 };
 
-const kindValues: Record<
-  PaymentReconciliationFindingKind,
-  PaymentReconciliationFindingKindValue
-> = {
-  [PaymentReconciliationFindingKind.UNSPECIFIED]: "other",
-  [PaymentReconciliationFindingKind.RECORD_UNMATCHED]: "record_unmatched",
-  [PaymentReconciliationFindingKind.PURCHASE_UNMATCHED]: "purchase_unmatched",
-  [PaymentReconciliationFindingKind.AMOUNT_MISMATCH]: "amount_mismatch",
-  [PaymentReconciliationFindingKind.HELD_REFUND]: "held_refund",
-  [PaymentReconciliationFindingKind.HELD_DISPUTE]: "held_dispute",
-};
-
-const kindRequests: Record<
-  PaymentReconciliationFindingKindValue | "",
+const FINDING_KIND_ENUM: Record<
+  Exclude<PaymentReconciliationFindingKindValue, "other">,
   PaymentReconciliationFindingKind
 > = {
-  "": PaymentReconciliationFindingKind.UNSPECIFIED,
   amount_mismatch: PaymentReconciliationFindingKind.AMOUNT_MISMATCH,
   held_dispute: PaymentReconciliationFindingKind.HELD_DISPUTE,
   held_refund: PaymentReconciliationFindingKind.HELD_REFUND,
-  other: PaymentReconciliationFindingKind.UNSPECIFIED,
   purchase_unmatched: PaymentReconciliationFindingKind.PURCHASE_UNMATCHED,
   record_unmatched: PaymentReconciliationFindingKind.RECORD_UNMATCHED,
 };
@@ -275,7 +262,7 @@ export const mapFinding = (
   finding: RawFinding
 ): PaymentReconciliationFindingItem => ({
   id: finding.id,
-  kind: kindValues[finding.kind] ?? "other",
+  kind: findEnumValue(FINDING_KIND_ENUM, finding.kind) ?? "other",
   occurredAt: finding.occurredAt,
   providerPaymentId: finding.providerPaymentId,
   purchaseAmount: finding.purchaseAmount,
@@ -371,7 +358,9 @@ export const listPaymentReconciliationFindings = async (
       await apiClient.paymentReconciliations.listPaymentReconciliationFindings(
         {
           ...cursorPageRequest(options),
-          kind: kindRequests[options.kind ?? ""],
+          kind: options.kind
+            ? FINDING_KIND_ENUM[options.kind]
+            : PaymentReconciliationFindingKind.UNSPECIFIED,
           mode: modeRequests[options.mode ?? ""],
           reconciliationId: options.reconciliationId,
           tenant: { tenantId },

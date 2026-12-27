@@ -29,21 +29,27 @@ import { FormMessage, FormMessageRegion } from "../form-message";
  * - `null` — the initial state, before the form is submitted
  * - `{ ok: true, message }` — success
  * - `{ ok: false, message }` — failure
+ *
+ * `FieldErrors` names the fields a refusal may speak about.
  */
-export type FormActionState = ActionFormResult | null;
+export type FormActionState<
+  FieldErrors extends ActionFormFieldErrors = ActionFormFieldErrors,
+> = ActionFormResult<FieldErrors> | null;
 
 /**
  * What every state an `ActionForm` Action returns carries once it has run. A
  * form that needs more back, such as the settings a save confirmed, widens it.
  */
-export interface ActionFormResult {
+export interface ActionFormResult<
+  FieldErrors extends ActionFormFieldErrors = ActionFormFieldErrors,
+> {
   ok: boolean;
   message: string;
   /**
    * What the Action says about individual fields, keyed by the name an
    * `ActionFormFieldError` gives. Read only from a refused submission.
    */
-  fieldErrors?: ActionFormFieldErrors;
+  fieldErrors?: FieldErrors;
 }
 
 export type ActionFormFieldErrors = Partial<Record<string, string>>;

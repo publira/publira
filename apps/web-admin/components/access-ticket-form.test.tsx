@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -16,7 +17,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 import { listEpisodeOptionsAction } from "#lib/access-ticket-actions";
-import type { IssueAccessTicketActionState } from "#lib/access-ticket-shared";
 import { listReaderOptionsAction } from "#lib/reader-options-action";
 
 import { TicketForm } from "./access-ticket-form";
@@ -111,10 +111,10 @@ const action = () => Promise.resolve({ message: "", ok: false });
 /** An Action that hands `submitted` the form it was submitted with. */
 const recordingActionFor =
   (submitted: PromiseWithResolvers<FormData>) =>
-  (_state: IssueAccessTicketActionState, formData: FormData) => {
+  (_state: ActionForm.State, formData: FormData) => {
     submitted.resolve(formData);
 
-    return Promise.resolve<IssueAccessTicketActionState>(null);
+    return Promise.resolve<ActionForm.State>(null);
   };
 
 const seriesA = {
@@ -384,7 +384,7 @@ describe("TicketForm", () => {
       ok: true,
     });
     // Never resolved: the assertions are about the window the save is open in.
-    const issue = Promise.withResolvers<IssueAccessTicketActionState>();
+    const issue = Promise.withResolvers<ActionForm.State>();
 
     await renderForm({ action: () => issue.promise, series: [seriesA] });
     await fillTicket();

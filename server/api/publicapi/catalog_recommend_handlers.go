@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
@@ -116,7 +115,7 @@ func encodeRecommendedRecoveryToken(direction pagination.Direction, keys recomme
 		strconv.FormatInt(int64(keys.rank.Int32), 10),
 		keys.publishedAt.Time.UTC().Format(time.RFC3339Nano),
 		keys.id.UUID.String(),
-		seriesInclusiveKey,
+		pagination.InclusiveKey,
 	)
 }
 
@@ -130,31 +129,19 @@ type recommendedCursorKeys struct {
 }
 
 func decodeRecommendedCursorKeys(cursor pagination.Cursor) (recommendedCursorKeys, error) {
-	invalid := connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	if len(cursor.Keys) != 3 && len(cursor.Keys) != 4 {
-		return recommendedCursorKeys{}, invalid
-	}
-	inclusive := len(cursor.Keys) == 4
-	if inclusive && cursor.Keys[3] != seriesInclusiveKey {
-		return recommendedCursorKeys{}, invalid
-	}
-	rank, err := strconv.ParseInt(cursor.Keys[0], 10, 32)
+	reader := cursor.Reader()
+	rank := reader.Int32()
+	publishedAt := reader.Time()
+	id := reader.UUID()
+	inclusive, err := reader.EndInclusive()
 	if err != nil {
-		return recommendedCursorKeys{}, invalid
-	}
-	publishedAt, err := time.Parse(time.RFC3339Nano, cursor.Keys[1])
-	if err != nil {
-		return recommendedCursorKeys{}, invalid
-	}
-	id, err := uuid.Parse(cursor.Keys[2])
-	if err != nil {
-		return recommendedCursorKeys{}, invalid
+		return recommendedCursorKeys{}, err
 	}
 	return recommendedCursorKeys{
 		id:          uuid.NullUUID{UUID: id, Valid: true},
 		inclusive:   inclusive,
 		publishedAt: sql.NullTime{Time: publishedAt, Valid: true},
-		rank:        sql.NullInt32{Int32: int32(rank), Valid: true},
+		rank:        sql.NullInt32{Int32: rank, Valid: true},
 	}, nil
 }
 
@@ -168,9 +155,9 @@ func (s *apiServer) recommendedSeriesPageRows(
 	reversed bool,
 	keys recommendedCursorKeys,
 	limit int32,
-) ([]dbmodels.ListRecommendedSeriesIDsRow, error) {
+) ([]dbmodels.ListRecommendedSeriesIDsAscRow, error) {
 	queries := s.queriesFor(ctx)
-	params := dbmodels.ListRecommendedSeriesIDsParams{
+	params := dbmodels.ListRecommendedSeriesIDsAscParams{
 		Surface:           surface,
 		CursorID:          keys.id,
 		CursorInclusive:   keys.inclusive,
@@ -181,18 +168,18 @@ func (s *apiServer) recommendedSeriesPageRows(
 		TenantID:          tenantID,
 	}
 	if reversed {
-		backward, err := queries.ListRecommendedSeriesIDsReversed(ctx, dbmodels.ListRecommendedSeriesIDsReversedParams(params))
+		backward, err := queries.ListRecommendedSeriesIDsDesc(ctx, dbmodels.ListRecommendedSeriesIDsDescParams(params))
 		if err != nil {
 			return nil, err
 		}
-		rows := make([]dbmodels.ListRecommendedSeriesIDsRow, 0, len(backward))
+		rows := make([]dbmodels.ListRecommendedSeriesIDsAscRow, 0, len(backward))
 		for _, row := range backward {
-			rows = append(rows, dbmodels.ListRecommendedSeriesIDsRow(row))
+			rows = append(rows, dbmodels.ListRecommendedSeriesIDsAscRow(row))
 		}
 		return rows, nil
 	}
 
-	return queries.ListRecommendedSeriesIDs(ctx, params)
+	return queries.ListRecommendedSeriesIDsAsc(ctx, params)
 }
 
 // ListRecommendedSeries orders a tenant's published series by the latest
@@ -220,16 +207,16 @@ func (s *apiServer) ListRecommendedSeries(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultRecommendedSeriesPageSize, maxRecommendedSeriesPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, decodeRecommendedCursorKeys)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
+		return nil, err
 	}
 
 	readerLocale, err := readerLocaleOf(req.Locale, tenant)
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.tenantRecommendedSeriesPage(ctx, images, tenant.ID, surface, readerLocale, limit, cursor)
+	res, err := s.tenantRecommendedSeriesPage(ctx, images, tenant.ID, surface, readerLocale, limit, cursor, keys)
 	if err != nil {
 		return nil, err
 	}
@@ -238,9 +225,9 @@ func (s *apiServer) ListRecommendedSeries(
 }
 
 // tenantRecommendedSeriesPage answers one page of the tenant-wide
-// recommendation order. The cursor arrives with its surface key already taken
-// off, and the tokens go back without one, so ListMyRecommendedSeries can give
-// a reader without features this exact page under tokens of its own.
+// recommendation order. The tokens go back without the keys that bind them to a
+// surface, so ListMyRecommendedSeries can give a reader without features this
+// exact page under tokens of its own.
 func (s *apiServer) tenantRecommendedSeriesPage(
 	ctx context.Context,
 	images protomapper.ImageOrigin,
@@ -249,16 +236,8 @@ func (s *apiServer) tenantRecommendedSeriesPage(
 	locale string,
 	limit int32,
 	cursor pagination.Cursor,
+	keys recommendedCursorKeys,
 ) (*publirav1.ListRecommendedSeriesResponse, error) {
-	var keys recommendedCursorKeys
-	if !cursor.IsZero() {
-		var err error
-		keys, err = decodeRecommendedCursorKeys(cursor)
-		if err != nil {
-			return nil, err
-		}
-	}
-
 	ranking, err := s.latestSeriesRanking(ctx, tenantID, surface)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to read the ranking snapshot", err, "tenant_id", tenantID.String())
@@ -302,23 +281,13 @@ func (s *apiServer) tenantRecommendedSeriesPage(
 	if ranking.ranked {
 		res.Source = publirav1.RecommendationSource_RECOMMENDATION_SOURCE_RANKING
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			first := rows[0]
-			res.PreviousToken = encodeRecommendedCursor(pagination.Backward, sortRankByID[first.ID], first)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = encodeRecommendedCursor(pagination.Forward, sortRankByID[last.ID], last)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		res.PreviousToken = encodeRecommendedRecoveryToken(pagination.Backward, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		res.NextToken = encodeRecommendedRecoveryToken(pagination.Forward, keys)
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListActiveSeriesByIDsRow) string {
+			return encodeRecommendedCursor(direction, sortRankByID[row.ID], row)
+		},
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
+			return encodeRecommendedRecoveryToken(direction, keys)
+		}),
+	)
 	return res, nil
 }

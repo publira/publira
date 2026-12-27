@@ -56,6 +56,31 @@ A field whose value is one of a fixed set — a state, a kind, a role, a reason 
 
 A string that already holds such a set cannot become an enum in place, which would retype it. It is replaced as that section describes: the enum field is added beside it, named after its enum, the server sends both, and the string is marked `deprecated = true` with a comment naming the release that may remove it. Where a replacement is not worth it, the set's values are listed on one field, and every other field that holds the same set names that field instead of listing them again, so that a value is added in one place.
 
+## Naming a service, an RPC, a message, or a field
+
+What is added to `proto/` is named by the rules below, so that a concept the API already names does not get a second spelling. Some names in the tree predate the rules and are no precedent: a new name follows the rule even beside an older one that does not. An existing name is part of the generated code, the URL path, or the JSON, so it is never changed in place. It is replaced as [Compatibility with the previous release](#compatibility-with-the-previous-release) describes, or stays as it is.
+
+**Services and messages**
+
+- A service is named for its subject in the singular, after its package's prefix: `Admin` in `publira.admin.v1`, `Platform` in `publira.platform.v1`, and none in any other package. `AdminGenreService`, `PlatformTenantService`, `CatalogService`.
+- A request and a response are named for their RPC alone, without the service's name, which `buf lint` would also accept: `CreateGenreRequest`. Two RPCs in one package therefore cannot share a name.
+- An entity's message carries no package prefix, because the package already says whose view of the entity it is: `PromotionCode`, not `AdminPromotionCode`. `Platform` and `Tenant` stay where they say whose the thing is rather than which API answers it: `PlatformStorageSettings`, `TenantEmailSettings`.
+
+**RPCs**
+
+- Lifting a suspension is `Unsuspend`, the opposite of `Suspend`: `UnsuspendReader`. `Resume` is the opposite of `Pause`.
+- Replacing the whole of a list is `Set`, with the list in the plural: `SetVolumeEpisodes`. `Replace` puts one thing in the place of another, as `ReplaceEpisodeImage` does.
+- Saving settings is `Update`, the first save included, never `Upsert` or `Save`: `UpdateTenantEmailSettings`.
+- A read in `publira.v1` that answers only with what belongs to the signed-in reader has `My` after its verb: `ListMyPurchases`.
+
+**Fields**
+
+- An IANA time zone is `time_zone`, two words, with any qualifier in front: `default_time_zone`.
+- A filter on a range of time is `<event>_from`, inclusive, and `<event>_to`, exclusive: `created_from` and `created_to`.
+- A flag that says a secret is stored is `has_<secret>`: `has_client_secret`. It is `configured` only where the message has no one secret to name, because it speaks for a whole set of credentials or for a field that its `name` identifies.
+- A boolean never starts with `is_`: `published`, not `is_published`.
+- A count, a limit, or a threshold is a signed integer, `int32` or `int64`, even though it is never negative: `int32 published_series_count`.
+
 ## Naming an entity: `id` or `public_id`
 
 An entity has two identifiers. `id` is its primary key, a UUIDv7. `public_id` is the short string its page addresses show: the storefront's and the consoles' URLs name a series, an episode, a reader, or a tenant by it. Which one a field carries follows one rule, so a client never has to hold both for the same entity to make its next request:
@@ -121,7 +146,7 @@ v1|<direction>|<sort key 1>|<sort key 2>|...
 - A sort key is the sort-order key value of a boundary row. Use the final row of the page for `f` and the first row for `b`.
 - The client does not depend on this structure. It neither assembles nor disassembles it, and only returns the received string unchanged.
 - A recovery token appends `inclusive` after the sort keys. SQL uses this flag to change `<` to `<=` (or `>` to `>=` in ascending order), re-querying with the boundary row included. This key also lets the server identify a recovery token and enforce the one-recovery rule above. Any other trailing string produces `invalid_argument`.
-- A malformed token produces `invalid_argument`. Do not expose its internal structure in the error message.
+- A token that is refused, whether malformed or issued for another list, produces `invalid_argument` with the one message of `rpcerrors.NewPageTokenError`. Do not name the reason in the message: it would expose the token's internal structure.
 
 Go encoding and validation live in [server/internal/pagination](../server/internal/pagination). Use its helpers to normalize a limit, encode and decode a token, trim a page, and assemble the tokens of a response, and `rpcerrors.DecodePageToken` to answer a token that is refused; do not reimplement base64 or the recovery token for each RPC.
 
@@ -133,6 +158,17 @@ Go encoding and validation live in [server/internal/pagination](../server/intern
 - Index the same combination as the sort keys. A btree can scan in reverse, so separate ascending and descending indexes are unnecessary.
 - **Do not branch `ORDER BY` on a runtime parameter.** `CASE WHEN $1 THEN ... END` does not align with index ordering, which can force a full sort before `LIMIT` and defeat keyset pagination. Use separate queries with a fixed `ORDER BY` for each order.
 - If a list row is expensive (`json_agg` or multiple `LEFT JOIN`s), make the keyset scan a lightweight query that returns only IDs, then fetch display data by ID. This keeps one heavy query while each sort-order query stays short. `ListPublishedSeries` uses this pattern (`ListActiveSeriesIDsBy*` and `ListActiveSeriesByIDs` in `db/query/published_series.sql`).
+
+### SQL queries
+
+Every paginated query under `db/query/` spells its arguments one way, so that a handler fills them without reading the SQL first:
+
+- **First page.** The cursor's arguments are nullable, `sqlc.narg('cursor_<key>')`, one per sort key, and the first page leaves all of them NULL. The query tests the **last sort key**, the tiebreaker, and no other: `sqlc.narg('cursor_id')::uuid IS NULL OR ...`. A list whose only sort key is unique, such as the period of a royalty statement, tests that key. Do not add a `has_cursor` flag, and do not stand in a sentinel such as a nil UUID or `0` for “no cursor.”
+- **Direction.** The two queries of a list end in `Asc` and `Desc` (before `AcrossTenants`, where a query has that suffix), after the direction of the **first** sort key: `ListRelatedSeriesIDsDesc` sorts by `score DESC` and `ListRelatedSeriesIDsAsc` reads the same list backwards. Neither is named after its role, as `Reversed` would be, because which of the two reads forwards depends on the list.
+- **Page size.** The argument is `sqlc.arg('limit')`.
+- **Arguments.** Name them with `sqlc.arg` and `sqlc.narg`, never with `@name`. A positional `$1` is left only in queries that are not lists; do not copy it into a new one.
+
+A worker's batch scan is not a list a client pages through: it only moves forward, holds its own position, and issues no token. It may keep `after_<key>` arguments that start from a value sorting below every row, as `ListPushDevicesForNotification` in `db/query/user_push_device.sql` does. Its page size is still `limit`.
 
 ### Lists with selectable ordering
 
@@ -156,5 +192,5 @@ No list RPC takes `offset` any longer: every one that did has its number and nam
 
 1. Add `token` and `limit` to the request, and `previous_token` and `next_token` to the response.
 2. Rewrite SQL as a keyset scan. Provide queries with a fixed `ORDER BY` for each sort order (and a reverse for previous-page direction), and index the sort-key combination.
-3. In the handler, process `pagination.NormalizeLimit` and `rpcerrors.DecodePageToken`, fetch `limit + 1` items, then `pagination.Page`, and assemble both tokens from the boundary rows with `pagination.TimeUUIDTokens`, `pagination.CountUUIDTokens`, or, for other sort keys, `pagination.Tokens`.
+3. In the handler, process `pagination.NormalizeLimit` and `rpcerrors.DecodePageToken`, fetch `limit + 1` items, then `pagination.Page`, and assemble both tokens from the boundary rows with `pagination.TimeUUIDTokens`, `pagination.CountUUIDTokens`, or, for other sort keys, `pagination.Tokens`. A list with other sort keys reads them from the token with `Cursor.Reader`, and passes its recovery token through `pagination.RecoverOnce`.
 4. Run `pnpm generate` and confirm `sqlc diff` is clean.

@@ -72,7 +72,7 @@ func newTipEnv(t *testing.T, prefix string) *tipEnv {
 	defer cancel()
 
 	encryptor := newPublicTestEncryptor(t)
-	tenant := pg.SeedTenant(t, prefix+"TENANT", prefix+".example.com", "Tip tenant")
+	tenant := pg.SeedTenant(t, prefix+"TENANT", strings.ToLower(prefix)+".example.com", "Tip tenant")
 	reader := pg.SeedEndUser(t, tenant.ID, prefix+"READER", "reader@"+prefix+".example.com", "Reader")
 	series := pg.SeedSeries(t, tenant.ID, testutil.SeriesSeed{Published: true})
 	episode := pg.SeedEpisode(t, tenant.ID, series.ID, testutil.EpisodeSeed{

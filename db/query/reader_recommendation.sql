@@ -6,7 +6,7 @@
 -- Expected plans:
 --   HasUserRecommendFeatures
 --     -> user_recommend_features_pkey
---   ListMyRecommendedSeriesIDs / ListMyRecommendedSeriesIDsReversed
+--   ListMyRecommendedSeriesIDsAsc / ListMyRecommendedSeriesIDsDesc
 --     -> no index for the scan; scores one tenant's published series against
 --        one reader's features (see the note there)
 
@@ -33,7 +33,7 @@ SELECT EXISTS (
 -- point is a whole number and the reader's weighing of their own signals is
 -- the one the tenant-wide ranking applies to everyone's. A candidate scores
 -- the sum, over the reader's series other than itself, of that worth times
--- what the two share, by the 3 / 2 / 1 rule ListRelatedSeriesIDs scores by.
+-- what the two share, by the 3 / 2 / 1 rule ListRelatedSeriesIDsDesc scores by.
 -- Excluding the candidate itself keeps a series from recommending itself: one
 -- the reader engaged with is scored only by what it shares with their others.
 --
@@ -57,7 +57,7 @@ SELECT EXISTS (
 -- No index serves this: the leading sort keys are computed per row. The scan is
 -- bounded by one tenant's published series, each scored by four lookups
 -- against at most DefaultTopSeriesLimit reader series.
--- name: ListMyRecommendedSeriesIDs :many
+-- name: ListMyRecommendedSeriesIDsAsc :many
 WITH reader_series AS (
     SELECT (entry->>'series_id')::uuid AS series_id,
         sum(
@@ -208,9 +208,9 @@ ORDER BY engaged ASC,
     id DESC
 LIMIT sqlc.arg('limit');
 
--- ListMyRecommendedSeriesIDs walked the other way. It exists only to build a
+-- ListMyRecommendedSeriesIDsAsc walked the other way. It exists only to build a
 -- previous page; the order it describes is the same one.
--- name: ListMyRecommendedSeriesIDsReversed :many
+-- name: ListMyRecommendedSeriesIDsDesc :many
 WITH reader_series AS (
     SELECT (entry->>'series_id')::uuid AS series_id,
         sum(

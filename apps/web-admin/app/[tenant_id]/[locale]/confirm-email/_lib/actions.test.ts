@@ -26,8 +26,8 @@ vi.mock("#lib/tenant-members", () => ({
   tenantMembersCacheTag: (tenantId: string) => `tenant:${tenantId}:members`,
 }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/auth", () => ({

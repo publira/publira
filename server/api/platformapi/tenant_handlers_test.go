@@ -281,7 +281,7 @@ func TestListTenantsRejectsAnotherFiltersToken(t *testing.T) {
 			server, mock := newOperatorHandlerTestServer(t)
 			tt.req.Token = tt.token
 			_, err := server.ListTenants(context.Background(), tt.req)
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListTenants error = %v, want invalid_argument for another filter", err)
 			}
 			assertOperatorHandlerExpectations(t, mock)
@@ -375,7 +375,7 @@ func TestListTenantMembersRejectsAnotherTenantsToken(t *testing.T) {
 				TenantId: testTenantID,
 				Token:    token,
 			})
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListTenantMembers with another tenant's token error = %v, want invalid_argument", err)
 			}
 			assertOperatorHandlerExpectations(t, mock)

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"strconv"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
@@ -20,7 +19,6 @@ const (
 	maxGenrePageSize     = int32(100)
 	defaultTagPageSize   = int32(20)
 	maxTagPageSize       = int32(100)
-	tagInclusiveKey      = "inclusive"
 	// genreFeaturedSeriesLimit fills the 2×2 mosaic a genre's tile draws.
 	genreFeaturedSeriesLimit = int32(4)
 )
@@ -152,16 +150,9 @@ func (s *apiServer) ListPublishedGenres(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultGenrePageSize, maxGenrePageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, pagination.DecodeInt32CountUUID)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys pagination.CountUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = pagination.DecodeInt32CountUUID(cursor)
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -203,26 +194,9 @@ func (s *apiServer) ListPublishedGenres(
 	}
 
 	res := &publirav1.ListPublishedGenresResponse{Genres: genres}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = pagination.EncodeCountUUID(pagination.Backward, int64(rows[0].DisplayOrder), rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = pagination.EncodeCountUUID(pagination.Forward, int64(last.DisplayOrder), last.ID)
-		}
-	// An empty page means the boundary genre was deleted, or moved by a
-	// reorder, after the token was issued. Hand back a token to where the
-	// client came from, and recover only once: a recovery token that also comes
-	// back empty leaves both tokens empty so the client falls back to the first
-	// page instead of bouncing between empty ones.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = pagination.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = pagination.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.CountUUIDTokens(pagination.ListKey{}, cursor, keys, rows, hasMore, func(row dbmodels.ListPublishedGenresByTenantAscRow) (int64, uuid.UUID) {
+		return int64(row.DisplayOrder), row.ID
+	})
 
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return res, nil
@@ -249,26 +223,21 @@ func encodeTagRecoveryToken(direction pagination.Direction, keys tagCursorKeys) 
 		direction,
 		strconv.FormatInt(int64(keys.publishedSeriesCount.Int32), 10),
 		keys.slug.String,
-		tagInclusiveKey,
+		pagination.InclusiveKey,
 	)
 }
 
 func decodeTagCursorKeys(cursor pagination.Cursor) (tagCursorKeys, error) {
-	invalid := connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	if len(cursor.Keys) != 2 && len(cursor.Keys) != 3 {
-		return tagCursorKeys{}, invalid
-	}
-	inclusive := len(cursor.Keys) == 3
-	if inclusive && cursor.Keys[2] != tagInclusiveKey {
-		return tagCursorKeys{}, invalid
-	}
-	count, err := strconv.ParseInt(cursor.Keys[0], 10, 32)
+	reader := cursor.Reader()
+	count := reader.Int32()
+	slug := reader.Text()
+	inclusive, err := reader.EndInclusive()
 	if err != nil {
-		return tagCursorKeys{}, invalid
+		return tagCursorKeys{}, err
 	}
 	return tagCursorKeys{
-		publishedSeriesCount: sql.NullInt32{Int32: int32(count), Valid: true},
-		slug:                 sql.NullString{String: cursor.Keys[1], Valid: true},
+		publishedSeriesCount: sql.NullInt32{Int32: count, Valid: true},
+		slug:                 sql.NullString{String: slug, Valid: true},
 		inclusive:            inclusive,
 	}, nil
 }
@@ -325,16 +294,9 @@ func (s *apiServer) ListPublishedTags(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultTagPageSize, maxTagPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, decodeTagCursorKeys)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys tagCursorKeys
-	if !cursor.IsZero() {
-		keys, err = decodeTagCursorKeys(cursor)
-		if err != nil {
-			return nil, err
-		}
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -354,25 +316,14 @@ func (s *apiServer) ListPublishedTags(
 	}
 
 	res := &publirav1.ListPublishedTagsResponse{Tags: tags}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = encodeTagCursor(pagination.Backward, rows[0].PublishedSeriesCount, rows[0].Slug)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = encodeTagCursor(pagination.Forward, last.PublishedSeriesCount, last.Slug)
-		}
-	// An empty page means the boundary tag was let go of, or moved by a series
-	// taking it up, after the token was issued. Recover once, the way the genre
-	// list does.
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		res.PreviousToken = encodeTagRecoveryToken(pagination.Backward, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		res.NextToken = encodeTagRecoveryToken(pagination.Forward, keys)
-	}
-
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListPublishedTagsByTenantDescRow) string {
+			return encodeTagCursor(direction, row.PublishedSeriesCount, row.Slug)
+		},
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
+			return encodeTagRecoveryToken(direction, keys)
+		}),
+	)
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return res, nil
 }

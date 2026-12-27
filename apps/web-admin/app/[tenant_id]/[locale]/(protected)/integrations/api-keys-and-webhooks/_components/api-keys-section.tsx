@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import { FormMessage } from "@publira/ui-components/form-message";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { formatDateTime } from "@publira/utils";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
@@ -93,7 +93,11 @@ const ApiKeyTable = ({
             />
           </Table.Cell>
           <Table.Cell className="tabular-nums">
-            {formatDateTime(apiKey.createdAt, { locale, timeZone })}
+            {formatDateTime(apiKey.createdAt, {
+              fallback: MISSING_VALUE,
+              locale,
+              timeZone,
+            })}
           </Table.Cell>
           <Table.Cell className="tabular-nums">
             {apiKey.lastUsedAt ? (

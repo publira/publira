@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -13,11 +14,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { EmailChangeActionState } from "../settings-types";
 import { EmailChangeForm } from "./email-change-form";
 
 const { request } = vi.hoisted(() => ({
-  request: { current: Promise.withResolvers<EmailChangeActionState>() },
+  request: { current: Promise.withResolvers<ActionForm.State>() },
 }));
 
 vi.mock("../_lib/actions", () => ({
@@ -53,7 +53,7 @@ afterEach(() => {
   cleanup();
   // A submission left in flight would hold back the next test's transitions.
   request.current.resolve(null);
-  request.current = Promise.withResolvers<EmailChangeActionState>();
+  request.current = Promise.withResolvers<ActionForm.State>();
 });
 
 describe("EmailChangeForm", () => {

@@ -5,6 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 
 import { CursorPageEmptyState } from "#components/cursor-page-empty-state";
@@ -15,7 +16,7 @@ import { hasCursorPageLinks } from "#lib/cursor-page";
 import { getMessagesFor } from "#lib/messages";
 
 import type { PageListItem } from "../page-types";
-import { formatPageDateTime, formatPagePath } from "../page-types";
+import { formatPagePath } from "../page-types";
 
 type PageManagerProps = CursorPageHrefs & {
   /**
@@ -148,7 +149,11 @@ const PageListBody = async ({
               )}
             </Table.Cell>
             <Table.Cell>
-              {formatPageDateTime(page.updatedAt, locale, timeZone)}
+              {formatDateTime(page.updatedAt, {
+                fallback: MISSING_VALUE,
+                locale,
+                timeZone,
+              })}
             </Table.Cell>
             <Table.Cell>
               <Suspense fallback={<SkeletonButton className="w-40" />}>

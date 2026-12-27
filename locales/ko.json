@@ -556,8 +556,7 @@
         "reset": "초기화",
         "actor_remove": "실행자 선택 해제",
         "validation": {
-          "actor_query_too_long": "검색어는 {$count :integer}자 이내로 입력하세요.",
-          "tenant_missing": "테넌트 ID를 찾을 수 없습니다."
+          "actor_query_too_long": "검색어는 {$count :integer}자 이내로 입력하세요."
         }
       },
       "export": {
@@ -863,7 +862,6 @@
       "validation": {
         "body_required": "본문은 필수입니다.",
         "body_too_long": "본문은 {$count :integer}자 이내로 입력하세요.",
-        "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "title_required": "제목은 필수입니다.",
         "title_too_long": "제목은 {$count :integer}자 이내로 입력하세요.",
         "translation_incomplete": "{$language}의 제목과 본문을 모두 입력하거나 모두 비워 두세요.",
@@ -986,7 +984,6 @@
         "image_update": "이미지 업데이트"
       },
       "validation": {
-        "tenant_missing": "테넌트 ID가 없습니다.",
         "id_missing": "업데이트할 캠페인 배너 ID가 없습니다.",
         "link_required": "배너의 링크 대상을 입력하세요.",
         "link_invalid": "/로 시작하는 이 사이트의 경로 또는 http(s)로 시작하는 전체 URL을 2048자 이내로 입력하세요.",
@@ -1123,7 +1120,6 @@
       },
       "validation": {
         "target_missing": "대상 댓글을 특정할 수 없습니다. 목록을 새로 고친 뒤 다시 시도해 주세요.",
-        "tenant_missing": "대상 테넌트를 특정할 수 없습니다. 목록을 새로 고친 뒤 다시 시도해 주세요.",
         "reason_required": "완전 삭제하는 이유를 입력해 주세요. 행이 사라진 뒤에 남는 유일한 기록입니다.",
         "reason_too_long": "이유는 {$count :integer}자 이내로 입력하세요."
       }
@@ -1194,7 +1190,6 @@
         "reset_link_invalid": "재설정 링크가 유효하지 않습니다. 재설정 메일을 다시 요청해 주세요.",
         "reset_request_failed": "재설정 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "reset_request_invalid_email": "이메일 주소를 확인해 주세요.",
-        "tenant_missing": "테넌트 식별자를 찾을 수 없습니다.",
         "password_sign_in_off": "이 콘솔의 비밀번호 로그인이 꺼져 있습니다. 화면을 새로고침한 뒤 Google 또는 Microsoft로 계속해 주세요."
       },
       "fields": {
@@ -1206,8 +1201,7 @@
         "password_required": "비밀번호를 입력해 주세요.",
         "password_requirement": "{$count :integer}자 이상 입력해 주세요.",
         "password_too_long": "비밀번호가 너무 깁니다. 더 짧은 비밀번호를 입력해 주세요.",
-        "password_too_short": "비밀번호는 {$count :integer}자 이상 입력해 주세요.",
-        "tenant_missing": "테넌트 ID를 찾을 수 없습니다."
+        "password_too_short": "비밀번호는 {$count :integer}자 이상 입력해 주세요."
       },
       "forgot_password": {
         "description": "이 관리자 콘솔에 등록된 이메일 주소로 재설정 링크를 보냅니다.",
@@ -1441,7 +1435,6 @@
       },
       "validation": {
         "target_missing": "대상 문의를 확인하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
-        "tenant_missing": "대상 테넌트를 확인하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
         "assignee_invalid": "목록에서 스태프를 선택하거나 미배정을 선택하세요.",
         "staff_note_too_long": "메모는 {$count :integer}자 이내로 입력하세요."
       }
@@ -1493,7 +1486,6 @@
       "validation": {
         "name_required": "이름은 필수입니다.",
         "name_too_long": "이름은 {$count :integer}자 이내로 입력하세요.",
-        "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "id_missing": "변경할 작가 ID를 찾을 수 없습니다."
       },
       "updated": "작가를 변경했습니다.",
@@ -1608,7 +1600,6 @@
       "validation": {
         "name_required": "역할 이름을 입력하세요.",
         "name_too_long": "역할 이름은 {$count :integer}자 이내로 입력하세요.",
-        "tenant_missing": "테넌트 ID가 지정되지 않았습니다.",
         "id_missing": "수정할 역할의 ID가 지정되지 않았습니다."
       },
       "name_taken": "같은 이름의 역할이 이미 있습니다.",
@@ -1789,7 +1780,6 @@
       "validation": {
         "name_required": "장르 이름을 입력하세요.",
         "name_too_long": "장르 이름은 {$count :integer}자 이내로 입력하세요.",
-        "tenant_missing": "테넌트 ID가 지정되지 않았습니다.",
         "id_missing": "수정할 장르의 ID가 지정되지 않았습니다."
       },
       "name_taken": "같은 이름의 장르가 이미 있습니다.",
@@ -1848,7 +1838,6 @@
       "validation": {
         "name_required": "레이블 이름은 필수입니다.",
         "name_too_long": "레이블 이름은 {$count :integer}자 이내로 입력하세요.",
-        "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "id_missing": "변경할 레이블 ID를 찾을 수 없습니다."
       },
       "delete": {
@@ -1963,7 +1952,6 @@
       "invitation_not_found": "해당 초대를 찾을 수 없습니다. 초대 목록을 다시 불러오세요.",
       "invitation_already_canceled": "이 초대는 이미 취소되었습니다.",
       "validation": {
-        "tenant_missing": "테넌트를 확인할 수 없습니다. 페이지를 다시 불러오세요.",
         "member_missing": "멤버를 확인할 수 없습니다. 페이지를 다시 불러오세요.",
         "role_invalid": "역할을 선택하세요.",
         "invitation_missing": "초대를 확인할 수 없습니다. 페이지를 다시 불러오세요.",
@@ -2087,7 +2075,6 @@
         "locale_not_offered": "이 사이트는 그 언어를 제공하지 않습니다. 먼저 설정에서 제공하는 언어에 추가해 주세요.",
         "locales_unavailable": "이 사이트가 제공하는 언어를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         "slug_too_long": "slug는 255자 이내로 입력해 주세요.",
-        "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "update_id_missing": "변경할 페이지 ID를 찾을 수 없습니다.",
         "version_id_missing": "대상 버전 ID를 찾을 수 없습니다."
       },
@@ -2330,8 +2317,7 @@
       "own_account": "현재 로그인한 계정이므로 여기에서 정지하거나 삭제할 수 없습니다.",
       "last_tenant_admin": "이 계정은 테넌트의 마지막 활성 테넌트 관리자입니다. 다른 사람을 테넌트 관리자로 지정한 뒤 정지하거나 삭제하세요.",
       "validation": {
-        "target_missing": "대상 독자를 확인하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
-        "tenant_missing": "대상 테넌트를 확인하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요."
+        "target_missing": "대상 독자를 확인하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요."
       }
     },
     "reader_picker": {
@@ -2340,8 +2326,7 @@
       "searching": "검색 중…",
       "option": "{$name} ({$email})",
       "validation": {
-        "query_too_long": "검색어는 {$count :integer}자 이내로 입력하세요.",
-        "tenant_missing": "테넌트 ID를 찾을 수 없습니다."
+        "query_too_long": "검색어는 {$count :integer}자 이내로 입력하세요."
       }
     },
     "list_filter": {
@@ -2513,7 +2498,6 @@
         "rental_period_invalid": "대여 기간은 0 이상의 정수로 입력해 주세요.",
         "bundle_discount_invalid": "묶음 할인은 0부터 99까지의 정수로 입력해 주세요.",
         "synopsis_required": "줄거리는 필수입니다.",
-        "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "title_required": "제목은 필수입니다.",
         "id_missing": "변경할 시리즈 ID를 찾을 수 없습니다.",
         "published_at_invalid": "공개 일시 형식이 올바르지 않습니다.",
@@ -2737,7 +2721,6 @@
           "rental_period_invalid": "대여 가격을 입력했을 때는 대여 기간을 1 이상의 정수로 입력해 주세요.",
           "preview_page_count_invalid": "미리보기 페이지 수는 0 이상의 정수로 입력해 주세요.",
           "series_missing": "시리즈 ID를 찾을 수 없습니다.",
-          "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
           "title_required": "제목은 필수입니다.",
           "sort_data_missing": "순서를 변경하는 데 필요한 정보가 부족합니다.",
           "publish_at_invalid": "공개 일시 형식이 올바르지 않습니다.",
@@ -3226,7 +3209,6 @@
           "submitting": "전송 중…"
         },
         "validation": {
-          "tenant_missing": "테넌트 ID가 없습니다.",
           "series_missing": "시리즈 ID가 없습니다.",
           "id_missing": "변경할 권의 ID가 없습니다.",
           "title_required": "권의 제목을 입력하세요.",
@@ -3563,7 +3545,6 @@
       "basic_description": "이 테넌트가 공개 사이트에 표시하는 내용을 관리합니다.",
       "account_title": "계정 설정",
       "account_description": "로그인 중인 관리자 계정의 정보를 관리합니다.",
-      "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
       "admin_only": "이 설정은 테넌트 관리자만 변경할 수 있습니다. 현재는 읽기 전용입니다.",
       "saving": "저장 중…",
       "save": "저장",
@@ -4307,7 +4288,13 @@
         "secret_remove": "삭제",
         "secret_removed": "저장하면 삭제됩니다.",
         "secret_remove_cancel": "삭제 취소",
-        "secret_description": "입력한 값은 저장 후 다시 표시되지 않습니다. 저장된 값은 처음과 끝 글자를 빼고 마스킹되어 보입니다."
+        "secret_description": "입력한 값은 저장 후 다시 표시되지 않습니다. 저장된 값은 처음과 끝 글자를 빼고 마스킹되어 보입니다.",
+        "key_text": "또는 내용 붙여넣기",
+        "key_change": "교체",
+        "key_change_cancel": "변경 취소",
+        "key_clear": "삭제",
+        "key_clear_cancel": "키 유지",
+        "key_cleared": "저장하면 저장된 키가 삭제됩니다."
       },
       "payment": {
         "title": "결제 설정",
@@ -4490,12 +4477,6 @@
         },
         "app_identity_unset": "미설정",
         "key_file": "키 파일",
-        "key_text": "또는 내용 붙여넣기",
-        "key_change": "교체",
-        "key_change_cancel": "변경 취소",
-        "key_clear": "삭제",
-        "key_clear_cancel": "키 유지",
-        "key_cleared": "저장하면 저장된 키가 삭제됩니다.",
         "submit": "인앱 결제 설정 저장",
         "saved": "인앱 결제 설정을 저장했습니다.",
         "load_failed": "인앱 결제 설정을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
@@ -4892,12 +4873,6 @@
             "ios": "표시되지 않습니다. iOS 앱은 Microsoft를 Apple과 함께일 때만 표시하므로, iOS 앱에 Apple로 로그인이 표시되어야 합니다."
           }
         },
-        "key_text": "또는 내용 붙여넣기",
-        "key_change": "교체",
-        "key_change_cancel": "변경 취소",
-        "key_clear": "삭제",
-        "key_clear_cancel": "키 유지",
-        "key_cleared": "저장하면 저장된 키가 삭제됩니다.",
         "submit": "로그인 방법 저장",
         "saved": "로그인 방법을 저장했습니다.",
         "load_failed": "로그인 방법 설정을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
@@ -5379,7 +5354,6 @@
       "validation": {
         "episode_id_required": "에피소드를 선택해 주세요.",
         "user_id_required": "독자를 선택해 주세요.",
-        "tenant_missing": "테넌트 ID를 찾을 수 없습니다.",
         "expires_at_invalid": "만료일 형식이 올바르지 않습니다.",
         "expires_at_past": "만료일은 미래의 일시로 지정해 주세요.",
         "revoke_target": "취소할 대상이 올바르지 않습니다.",
@@ -5932,7 +5906,6 @@
         "pagination_aria": "사용 기록 페이지 이동"
       },
       "validation": {
-        "tenant_missing": "대상 테넌트를 확인하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
         "code_missing": "대상 프로모션 코드를 확인하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.",
         "code_invalid": "공백이나 기호 없이 영문자와 숫자 1~32자로 입력해 주세요.",
         "code_in_use": "같은 철자의 프로모션 코드가 이미 있습니다. 다른 코드를 입력해 주세요.",
@@ -6245,7 +6218,6 @@
         "submitting": "저장 중…"
       },
       "validation": {
-        "tenant_missing": "테넌트 ID가 없습니다.",
         "id_missing": "수정할 구독 플랜 ID가 없습니다.",
         "name_required": "플랜 이름을 입력하세요.",
         "name_too_long": "이름은 100자 이내로 입력하세요.",

@@ -20,6 +20,7 @@ import {
   rethrowUnclassifiedRpcError,
 } from "@publira/api-client/errors";
 import type { Locale } from "@publira/i18n";
+import { findEnumValue } from "@publira/utils/enum-table";
 
 import { apiClient, withSessionHeaders } from "./api-client";
 import { cursorPageRequest, cursorPageTokens } from "./cursor-page";
@@ -197,22 +198,10 @@ type RawLine = Pick<
   | "taxRateBps"
 >;
 
-const mapLineSource = (source: RawLine["source"]): RoyaltyLine["source"] => {
-  switch (source) {
-    case RoyaltyLineSource.SUBSCRIPTION: {
-      return "subscription";
-    }
-
-    case RoyaltyLineSource.TIP: {
-      return "tip";
-    }
-
-    // A line the release before closed, or a server that predates the field,
-    // states no source, and every line it knew was a sale.
-    default: {
-      return "sale";
-    }
-  }
+const LINE_SOURCE_ENUM: Record<RoyaltyLine["source"], RoyaltyLineSource> = {
+  sale: RoyaltyLineSource.SALE,
+  subscription: RoyaltyLineSource.SUBSCRIPTION,
+  tip: RoyaltyLineSource.TIP,
 };
 
 const mapLine = (line: RawLine): RoyaltyLine => ({
@@ -228,7 +217,9 @@ const mapLine = (line: RawLine): RoyaltyLine => ({
   saleCount: line.saleCount ?? 0,
   seriesTitle: line.seriesTitle ?? "",
   shareBps: line.shareBps ?? 0,
-  source: mapLineSource(line.source),
+  // A line the release before closed, or a server that predates the field,
+  // states no source, and every line it knew was a sale.
+  source: findEnumValue(LINE_SOURCE_ENUM, line.source) ?? "sale",
   taxAmount: optionalAmount(line.taxAmount),
   taxRateBps: line.taxRateBps ?? null,
 });

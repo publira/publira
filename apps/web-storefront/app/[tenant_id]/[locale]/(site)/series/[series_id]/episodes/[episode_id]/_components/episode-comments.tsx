@@ -123,26 +123,18 @@ export const EpisodeComments = async ({
     <ListPagination.Root
       aria-label={t("storefront.episode.comments.pagination_aria")}
     >
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            page.previousToken
-              ? episodeCommentsHref(returnTo, page.previousToken)
-              : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={
-            page.nextToken ? episodeCommentsHref(returnTo, page.nextToken) : ""
-          }
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
+      <ListPagination.Previous
+        href={
+          page.previousToken
+            ? episodeCommentsHref(returnTo, page.previousToken)
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={
+          page.nextToken ? episodeCommentsHref(returnTo, page.nextToken) : ""
+        }
+      />
     </ListPagination.Root>
   );
 

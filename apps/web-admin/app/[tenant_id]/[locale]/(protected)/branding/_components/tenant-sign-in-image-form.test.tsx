@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -14,7 +15,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { TenantSignInImageActionState } from "../branding-types";
 import { TenantSignInImageForm } from "./tenant-sign-in-image-form";
 
 const { save } = vi.hoisted(() => {
@@ -23,16 +23,13 @@ const { save } = vi.hoisted(() => {
   return {
     save: {
       calls,
-      current: Promise.withResolvers<TenantSignInImageActionState>(),
+      current: Promise.withResolvers<ActionForm.State>(),
     },
   };
 });
 
 vi.mock("../_lib/actions", () => ({
-  updateTenantSignInImageAction: (
-    _state: TenantSignInImageActionState,
-    data: FormData
-  ) => {
+  updateTenantSignInImageAction: (_state: ActionForm.State, data: FormData) => {
     save.calls.push(data);
 
     return save.current.promise;
@@ -72,7 +69,7 @@ afterEach(() => {
   cleanup();
   // A submission left in flight would hold back the next test's transitions.
   save.current.resolve(null);
-  save.current = Promise.withResolvers<TenantSignInImageActionState>();
+  save.current = Promise.withResolvers<ActionForm.State>();
   save.calls = [];
 });
 

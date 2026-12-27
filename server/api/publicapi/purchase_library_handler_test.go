@@ -34,7 +34,7 @@ func TestPurchaseListReturnsOnlySessionUsersPurchases(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			purchaseID,
 			"purchase",
@@ -124,7 +124,7 @@ func TestPurchaseListReportsTheTaxOfAPurchase(t *testing.T) {
 		}
 	}
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(purchaseRows().
 			AddRow(row(uuid.Must(uuid.NewV7()), now, int32(1000), int32(100), nil)...).
 			AddRow(row(uuid.Must(uuid.NewV7()), now.Add(-time.Hour), nil, nil, nil)...).
@@ -173,7 +173,7 @@ func TestPurchaseListReportsAFullyRefundedPurchase(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			purchaseID,
 			"purchase",
@@ -252,7 +252,7 @@ func TestPurchaseListReportsAPurchaseRevokedWithoutARefund(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			uuid.Must(uuid.NewV7()),
 			"purchase",
@@ -328,7 +328,7 @@ func TestPurchaseListReportsAPartlyRefundedPurchase(t *testing.T) {
 	expectAuthSession(mock, tenantID, userID, now)
 
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(purchaseRows().AddRow(
 			uuid.Must(uuid.NewV7()),
 			"purchase",
@@ -419,7 +419,7 @@ func TestPurchaseListReportsARefundStaffAskedFor(t *testing.T) {
 	}
 	revokedAt := now.Add(-time.Hour)
 	mock.ExpectQuery(regexp.QuoteMeta(dbmodels.ListMyPurchasesDesc)).
-		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", sql.NullTime{}, false, uuid.NullUUID{}, int32(21)).
+		WithArgs("ja", tenantID, userID, purchaseKindsArg(), "web", uuid.NullUUID{}, false, sql.NullTime{}, int32(21)).
 		WillReturnRows(purchaseRows().
 			// Staff asked for the whole payment back; the provider has reported nothing yet.
 			AddRow(row(now, revokedAt, nil, nil, "staff", nil, false)...).
@@ -489,9 +489,9 @@ func TestPurchaseListForwardPageReturnsNeighborTokens(t *testing.T) {
 			userID,
 			purchaseKindsArg(),
 			"web",
-			sql.NullTime{Time: cursorAt, Valid: true},
-			false,
 			uuid.NullUUID{UUID: cursorID, Valid: true},
+			false,
+			sql.NullTime{Time: cursorAt, Valid: true},
 			int32(3),
 		).
 		WillReturnRows(addPurchaseRow(addPurchaseRow(addPurchaseRow(purchaseRows(), firstID, firstAt), secondID, secondAt), extraID, secondAt.Add(-time.Minute)))
@@ -533,9 +533,9 @@ func TestPurchaseListBackwardPageReturnsDisplayOrderAndNeighborTokens(t *testing
 			userID,
 			purchaseKindsArg(),
 			"web",
-			sql.NullTime{Time: cursorAt, Valid: true},
-			false,
 			uuid.NullUUID{UUID: cursorID, Valid: true},
+			false,
+			sql.NullTime{Time: cursorAt, Valid: true},
 			int32(3),
 		).
 		WillReturnRows(addPurchaseRow(addPurchaseRow(addPurchaseRow(purchaseRows(), oldestID, oldestAt), middleID, middleAt), newestID, middleAt.Add(time.Minute)))
@@ -602,9 +602,9 @@ func TestPurchaseListEmptyPagesReturnRecoveryTokens(t *testing.T) {
 					userID,
 					purchaseKindsArg(),
 					"web",
-					sql.NullTime{Time: cursorAt, Valid: true},
-					tt.inclusive,
 					uuid.NullUUID{UUID: cursorID, Valid: true},
+					tt.inclusive,
+					sql.NullTime{Time: cursorAt, Valid: true},
 					int32(3),
 				).
 				WillReturnRows(purchaseRows())

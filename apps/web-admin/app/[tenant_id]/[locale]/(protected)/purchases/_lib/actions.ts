@@ -1,13 +1,14 @@
 "use server";
 
 import type { Locale } from "@publira/i18n";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import { formatPrice } from "@publira/utils";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { requiredRecordId, requiredTrimmedString } from "#lib/form-schemas";
@@ -24,8 +25,6 @@ import {
   withReauthentication,
 } from "#lib/reauthentication";
 
-import type { RefundPurchaseActionState } from "../purchase-types";
-
 const refundPurchaseSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
@@ -35,9 +34,6 @@ const refundPurchaseSchema = async (locale: Locale) => {
       t("admin.purchases.validation.reason_required"),
       1000,
       t("admin.purchases.validation.reason_too_long")
-    ),
-    tenantId: requiredTrimmedString(
-      t("admin.purchases.validation.refund_target")
     ),
   });
 };
@@ -89,18 +85,17 @@ const refundAmountSchema = async (locale: Locale) => {
  * refunded one.
  */
 export const refundPurchaseAction = async (
-  _prevState: RefundPurchaseActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<RefundPurchaseActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await refundPurchaseSchema(locale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       purchaseId: { kind: "value", name: "purchase_id" },
       reason: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -134,13 +129,13 @@ export const refundPurchaseAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    withReauthentication(parsed.data.tenantId, locale, () =>
+    withReauthentication(tenantId, locale, () =>
       amount
         ? refundPurchaseInPart(
-            { ...parsed.data, amount: amount.amount },
+            { ...parsed.data, amount: amount.amount, tenantId },
             locale
           )
-        : refundPurchase(parsed.data, locale)
+        : refundPurchase({ ...parsed.data, tenantId }, locale)
     )
   );
 
@@ -152,7 +147,7 @@ export const refundPurchaseAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(purchasesCacheTag(parsed.data.tenantId));
+  updateTag(purchasesCacheTag(tenantId));
   const t = await getMessagesFor(locale);
 
   if (amount) {

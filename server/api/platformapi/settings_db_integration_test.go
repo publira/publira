@@ -572,7 +572,7 @@ func TestDBPlatformSettingsReportWhetherTheDefaultCurrencyIsLocked(t *testing.T)
 	}
 
 	if _, err := pg.DB.ExecContext(context.Background(), `
-		INSERT INTO tenant_payment_config (tenant_id, provider, currency) VALUES ($1, 'stripe', 'USD')
+		INSERT INTO tenant_payment_config (tenant_id, currency) VALUES ($1, 'USD')
 	`, tenant.ID); err != nil {
 		t.Fatalf("save the tenant's own currency: %v", err)
 	}

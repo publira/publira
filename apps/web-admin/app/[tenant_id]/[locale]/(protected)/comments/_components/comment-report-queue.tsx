@@ -6,7 +6,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath, formatDateTime } from "@publira/utils";
+import { encodePath, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -59,12 +59,6 @@ type CommentReportQueueProps = CursorPageHrefs & {
   tenantId: string;
   timeZone: string;
 };
-
-const formatReportDateTime = (
-  value: string,
-  locale: Locale,
-  timeZone: string
-): string => (value ? formatDateTime(value, { locale, timeZone }) : "—");
 
 /**
  * The state filter, written as links rather than as a `method="GET"` form.
@@ -208,7 +202,11 @@ const ReportSummary = ({
         <Message
           message="admin.comments.reports.reported_by"
           values={{
-            at: formatReportDateTime(report.createdAt, locale, timeZone),
+            at: formatDateTime(report.createdAt, {
+              fallback: MISSING_VALUE,
+              locale,
+              timeZone,
+            }),
             reporter: report.reporterName || report.reporterPublicId,
           }}
         />
@@ -220,7 +218,11 @@ const ReportSummary = ({
           <Message
             message="admin.comments.reports.decided_at"
             values={{
-              at: formatReportDateTime(report.resolvedAt, locale, timeZone),
+              at: formatDateTime(report.resolvedAt, {
+                fallback: MISSING_VALUE,
+                locale,
+                timeZone,
+              }),
             }}
           />
         </Suspense>

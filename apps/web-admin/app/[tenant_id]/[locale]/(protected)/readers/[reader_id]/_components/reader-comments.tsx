@@ -5,7 +5,7 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
-import { encodePath } from "@publira/utils";
+import { encodePath, formatDateTime, MISSING_VALUE } from "@publira/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -20,7 +20,6 @@ import { getMessagesFor } from "#lib/messages";
 import {
   CommentRowActions,
   CommentStateNotes,
-  formatCommentDateTime,
 } from "../../../comments/_components/comment-manager";
 import {
   commentStatusTone,
@@ -189,7 +188,11 @@ export const ReaderComments = async ({
                   </div>
                 </Table.Cell>
                 <Table.Cell>
-                  {formatCommentDateTime(comment.createdAt, locale, timeZone)}
+                  {formatDateTime(comment.createdAt, {
+                    fallback: MISSING_VALUE,
+                    locale,
+                    timeZone,
+                  })}
                 </Table.Cell>
                 <Table.Cell>
                   <CommentRowActions comment={comment} tenantId={tenantId} />

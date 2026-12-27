@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
-import { nextPathFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import { getActionContext } from "#lib/action-messages";
+import { nextPathFormSchema } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { startProviderSignIn } from "#lib/provider-sign-in";
 import { loginNoticePath } from "#lib/sign-in-notice";
@@ -15,17 +15,16 @@ export const startProviderLoginAction = async (
   formData: FormData
 ): Promise<void> => {
   await assertSameOrigin();
+  const { tenantId } = await getActionContext(formData);
 
   const parsed = z
     .object({
       next: nextPathFormSchema,
       provider: z.enum(CONSOLE_SIGN_IN_PROVIDERS),
-      tenantId: await tenantIdFormSchema(await getActionLocale(formData)),
     })
     .safeParse({
       next: formData.get("next"),
       provider: formData.get("provider"),
-      tenantId: formData.get("tenant_id"),
     });
 
   // The button always names one, so there is nothing to tell the operator.
@@ -33,7 +32,7 @@ export const startProviderLoginAction = async (
     redirect("/login");
   }
 
-  const { next: nextPath, provider, tenantId } = parsed.data;
+  const { next: nextPath, provider } = parsed.data;
 
   const url = await startProviderSignIn(tenantId, provider, {
     intent: "login",

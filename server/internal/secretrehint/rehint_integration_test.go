@@ -113,10 +113,8 @@ func seed(t *testing.T, pg *testutil.PostgresEnv, sealer encrypter) stored {
 	payment := func(field string) secretcrypto.Binding {
 		return tenant(secretcrypto.PurposePaymentCredentials.Field(paypay.ID, field))
 	}
-	// The trigger on tenant_payment_config adds the provider to
-	// tenant_payment_providers, as a save of the previous release does.
-	exec(t, db, `INSERT INTO tenant_payment_config (tenant_id, provider, currency, credentials_encrypted, credential_hints)
-		VALUES ($1, 'paypay', 'JPY', $2, $3)`, s.tenant.ID,
+	exec(t, db, `INSERT INTO tenant_payment_providers (tenant_id, provider, credentials_encrypted, credential_hints)
+		VALUES ($1, 'paypay', $2, $3)`, s.tenant.ID,
 		document(t, map[string]string{
 			paypay.FieldAPIKey:     seal(t, sealer, payment(paypay.FieldAPIKey), s.paypayKey),
 			paypay.FieldAPISecret:  seal(t, sealer, payment(paypay.FieldAPISecret), s.paypaySecret),
@@ -172,7 +170,7 @@ func hints(t *testing.T, db *sql.DB, tenantID uuid.UUID) map[string]string {
 	t.Helper()
 	ctx := context.Background()
 	out := map[string]string{}
-	for _, table := range []string{"tenant_payment_config", "tenant_payment_providers", "tenant_inbound_email_config", "tenant_mail_event_config", "platform_mail_event_config"} {
+	for _, table := range []string{"tenant_payment_providers", "tenant_inbound_email_config", "tenant_mail_event_config", "platform_mail_event_config"} {
 		query, args := `SELECT credential_hints::text FROM `+table, []any{}
 		if strings.HasPrefix(table, "tenant_") {
 			query, args = query+` WHERE tenant_id = $1`, append(args, tenantID)
@@ -243,9 +241,6 @@ func TestRunDerivesEveryHintAgain(t *testing.T) {
 	wantHints := map[string]string{
 		"platform_sign_in_config.google":                 secrethint.Mask(s.consoleSecret),
 		"platform_sign_in_config.microsoft":              secrethint.Mask(s.microsoftSecret),
-		"tenant_payment_config.api_key":                  "••••••••abcd",
-		"tenant_payment_config.api_secret":               "••••••••side",
-		"tenant_payment_config.merchant_id":              "123456789",
 		"tenant_payment_providers.api_key":               "••••••••abcd",
 		"tenant_payment_providers.api_secret":            "••••••••side",
 		"tenant_payment_providers.merchant_id":           "123456789",
@@ -320,8 +315,7 @@ func TestRunLeavesTheHintOfWhatNoKeyOpens(t *testing.T) {
 	}
 }
 
-// Every column that holds a hint is one a run derives again, or the copy
-// tenant_payment_config keeps of tenant_payment_providers, so a column added
+// Every column that holds a hint is one a run derives again, so a column added
 // later fails here until it is listed.
 func TestColumnsCoverEveryHintColumn(t *testing.T) {
 	t.Parallel()
@@ -338,7 +332,7 @@ func TestColumnsCoverEveryHintColumn(t *testing.T) {
 		t.Fatalf("list hint columns: %v", err)
 	}
 	defer rows.Close() //nolint:errcheck
-	listed := []string{"tenant_payment_config.credential_hints"}
+	var listed []string
 	for _, c := range columns {
 		listed = append(listed, c.table+"."+c.hint)
 	}

@@ -22,6 +22,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -72,24 +73,7 @@ export const WEBHOOK_DELIVERY_STATUSES = [
 export type WebhookDeliveryStatusValue =
   (typeof WEBHOOK_DELIVERY_STATUSES)[number];
 
-const eventValues: Partial<
-  Record<WebhookEventType, WebhookDeliveryEventValue>
-> = {
-  [WebhookEventType.COIN_PACK_PURCHASED]: "coin_pack.purchased",
-  [WebhookEventType.COMMENT_POSTED]: "comment.posted",
-  [WebhookEventType.CONTACT_MESSAGE_RECEIVED]: "contact_message.received",
-  [WebhookEventType.EPISODE_PUBLISHED]: "episode.published",
-  [WebhookEventType.EPISODE_UNPUBLISHED]: "episode.unpublished",
-  [WebhookEventType.PURCHASE_COMPLETED]: "purchase.completed",
-  [WebhookEventType.PURCHASE_REFUNDED]: "purchase.refunded",
-  [WebhookEventType.READER_SIGNED_UP]: "reader.signed_up",
-  [WebhookEventType.SUBSCRIPTION_ENDED]: "subscription.ended",
-  [WebhookEventType.SUBSCRIPTION_STARTED]: "subscription.started",
-  [WebhookEventType.TEST]: "webhook.test",
-  [WebhookEventType.TIP_RECEIVED]: "tip.received",
-};
-
-const rpcEventTypes: Record<WebhookEventTypeValue, WebhookEventType> = {
+const EVENT_TYPE_ENUM: Record<WebhookDeliveryEventValue, WebhookEventType> = {
   "coin_pack.purchased": WebhookEventType.COIN_PACK_PURCHASED,
   "comment.posted": WebhookEventType.COMMENT_POSTED,
   "contact_message.received": WebhookEventType.CONTACT_MESSAGE_RECEIVED,
@@ -101,18 +85,13 @@ const rpcEventTypes: Record<WebhookEventTypeValue, WebhookEventType> = {
   "subscription.ended": WebhookEventType.SUBSCRIPTION_ENDED,
   "subscription.started": WebhookEventType.SUBSCRIPTION_STARTED,
   "tip.received": WebhookEventType.TIP_RECEIVED,
+  "webhook.test": WebhookEventType.TEST,
 };
 
-const statusValues: Partial<
-  Record<WebhookDeliveryStatus, WebhookDeliveryStatusValue>
+const DELIVERY_STATUS_ENUM: Record<
+  WebhookDeliveryStatusValue,
+  WebhookDeliveryStatus
 > = {
-  [WebhookDeliveryStatus.DEAD]: "dead",
-  [WebhookDeliveryStatus.DELIVERED]: "delivered",
-  [WebhookDeliveryStatus.FAILED]: "failed",
-  [WebhookDeliveryStatus.PENDING]: "pending",
-};
-
-const rpcStatuses: Record<WebhookDeliveryStatusValue, WebhookDeliveryStatus> = {
   dead: WebhookDeliveryStatus.DEAD,
   delivered: WebhookDeliveryStatus.DELIVERED,
   failed: WebhookDeliveryStatus.FAILED,
@@ -125,7 +104,8 @@ const isSubscribableEvent = (
 
 /** Whether a newer server added `eventType` after this console was built. */
 const isUnknownEventType = (eventType: WebhookEventType): boolean =>
-  eventType !== WebhookEventType.UNSPECIFIED && !eventValues[eventType];
+  eventType !== WebhookEventType.UNSPECIFIED &&
+  !findEnumValue(EVENT_TYPE_ENUM, eventType);
 
 /** What the console shows of an endpoint: its secret only as a hint. */
 export interface WebhookEndpointItem {
@@ -246,7 +226,7 @@ const toWebhookEndpointItem = (
   createdAt: endpoint.createdAt ?? "",
   enabled: endpoint.enabled ?? false,
   eventTypes: (endpoint.eventTypes ?? []).flatMap((eventType) => {
-    const value = eventValues[eventType];
+    const value = findEnumValue(EVENT_TYPE_ENUM, eventType);
 
     return value && isSubscribableEvent(value) ? [value] : [];
   }),
@@ -265,11 +245,11 @@ const toWebhookDeliveryItem = (
   deliveredAt: delivery.deliveredAt ?? "",
   endpointId: delivery.endpointId ?? "",
   endpointUrl: delivery.endpointUrl ?? "",
-  eventType: eventValues[delivery.eventType] ?? null,
+  eventType: findEnumValue(EVENT_TYPE_ENUM, delivery.eventType) ?? null,
   id: delivery.id ?? "",
   lastError: delivery.lastError ?? "",
   lastStatusCode: delivery.lastStatusCode ?? 0,
-  status: statusValues[delivery.status] ?? null,
+  status: findEnumValue(DELIVERY_STATUS_ENUM, delivery.status) ?? null,
   updatedAt: delivery.updatedAt ?? "",
 });
 
@@ -382,7 +362,7 @@ const listWebhookDeliveriesForSession = async (
       {
         ...cursorPageRequest(options),
         status: options.status
-          ? rpcStatuses[options.status]
+          ? DELIVERY_STATUS_ENUM[options.status]
           : WebhookDeliveryStatus.UNSPECIFIED,
         tenant: { tenantId: normalizedTenantId },
       },
@@ -438,7 +418,7 @@ export interface WebhookEndpointInput {
 
 const toRpcEventTypes = (input: WebhookEndpointInput): WebhookEventType[] => [
   ...new Set([
-    ...input.eventTypes.map((value) => rpcEventTypes[value]),
+    ...input.eventTypes.map((value) => EVENT_TYPE_ENUM[value]),
     ...input.unknownEventTypes,
   ]),
 ];

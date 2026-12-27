@@ -1,6 +1,6 @@
 {
   "name": "@publira/utils",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "files": [
     "dist"
@@ -106,6 +106,10 @@
     "./secret-update": {
       "types": "./dist/secret-update.d.mts",
       "default": "./dist/secret-update.mjs"
+    },
+    "./enum-table": {
+      "types": "./dist/enum-table.d.mts",
+      "default": "./dist/enum-table.mjs"
     },
     "./field-errors": {
       "types": "./dist/field-errors.d.mts",

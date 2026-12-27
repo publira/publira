@@ -6,8 +6,8 @@ import { createPlaceholderStaticParams } from "@publira/utils/next-static-params
 import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
+import { z } from "zod";
 
 import { JsonLd } from "#components/json-ld";
 import * as ListPagination from "#components/list-pagination";
@@ -26,6 +26,7 @@ import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import { openGraphCardImage, openGraphMetadata } from "#lib/open-graph";
 import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
+import { tagSlugSchema } from "#lib/tag-slug";
 import { getTenantSiteLabel } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 import { tenantLocaleAlternates } from "#lib/tenant-locale-path";
@@ -34,7 +35,6 @@ import {
   isNarrowedTagSeries,
   parseTagDetailSearchParams,
   tagDetailHref,
-  tagDetailParamsSchema,
   tagDetailPath,
 } from "./_lib/search-params";
 import type { TagDetailSearchParams } from "./_lib/search-params";
@@ -42,6 +42,8 @@ import type { TagDetailSearchParams } from "./_lib/search-params";
 const TAG_SERIES_PAGE_SIZE = 24;
 
 type TagDetailPageProps = PageProps<"/[tenant_id]/[locale]/tags/[tag_slug]">;
+
+const tagDetailParamsSchema = z.object({ tag_slug: tagSlugSchema });
 
 export const generateStaticParams = () =>
   createPlaceholderStaticParams("tenant_id", "tag_slug");
@@ -110,28 +112,7 @@ const TagDetailSkeleton = () => (
   </div>
 );
 
-/**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
- */
-const TagSeriesPaginationNav = async ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root
-      aria-label={t("storefront.tags.series_pagination_aria")}
-    >
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-const TagSeriesPagination = ({
+const TagSeriesPagination = async ({
   nextToken,
   previousToken,
   query,
@@ -141,34 +122,30 @@ const TagSeriesPagination = ({
   previousToken: string;
   query: TagDetailSearchParams;
   tagSlug: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <TagSeriesPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            previousToken
-              ? tagDetailHref(tagSlug, { ...query, token: previousToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={
-            nextToken
-              ? tagDetailHref(tagSlug, { ...query, token: nextToken })
-              : ""
-          }
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </TagSeriesPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root
+      aria-label={t("storefront.tags.series_pagination_aria")}
+    >
+      <ListPagination.Previous
+        href={
+          previousToken
+            ? tagDetailHref(tagSlug, { ...query, token: previousToken })
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={
+          nextToken
+            ? tagDetailHref(tagSlug, { ...query, token: nextToken })
+            : ""
+        }
+      />
+    </ListPagination.Root>
+  );
+};
 
 const TagSeries = async ({
   locale,
@@ -254,12 +231,14 @@ const TagSeries = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {previousToken || nextToken ? (
-          <TagSeriesPagination
-            nextToken={nextToken}
-            previousToken={previousToken}
-            query={query}
-            tagSlug={tagSlug}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <TagSeriesPagination
+              nextToken={nextToken}
+              previousToken={previousToken}
+              query={query}
+              tagSlug={tagSlug}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -279,12 +258,14 @@ const TagSeries = async ({
   return (
     <div className="grid gap-8">
       <SeriesShelf.Root locale={locale} series={series} />
-      <TagSeriesPagination
-        nextToken={nextToken}
-        previousToken={previousToken}
-        query={query}
-        tagSlug={tagSlug}
-      />
+      <Suspense fallback={<ListPagination.Skeleton />}>
+        <TagSeriesPagination
+          nextToken={nextToken}
+          previousToken={previousToken}
+          query={query}
+          tagSlug={tagSlug}
+        />
+      </Suspense>
     </div>
   );
 };

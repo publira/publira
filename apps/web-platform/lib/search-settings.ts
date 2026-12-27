@@ -5,6 +5,12 @@ import {
   rpcErrorDisposition,
   rpcErrorHasFieldViolation,
 } from "@publira/api-client/errors";
+import {
+  PlatformSearchAnalysisUpdateMode,
+  PlatformSearchLocaleAnalysisUpdateMode,
+  PlatformSearchBuildState as RpcPlatformSearchBuildState,
+  PlatformSearchEngine as RpcPlatformSearchEngine,
+} from "@publira/api-client/platform/search";
 import type {
   PlatformSearchBuildFailure,
   PlatformSearchLocaleAnalysis,
@@ -19,6 +25,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { SECRET_UPDATE_MODE_UNCHANGED } from "@publira/utils/secret-update";
 import { cacheLife, cacheTag } from "next/cache";
 
@@ -119,41 +126,30 @@ export type TestPlatformSearchConnectionResult =
 /** The tag the search settings read is filed under, and their save clears. */
 export const platformSearchSettingsCacheTag = "platform:search-settings";
 
-/**
- * The generated enum numbers `PlatformSearchEngine`. Zero is a message that
- * named no engine, which is what the server answers for none saved: the SQL
- * engine.
- */
-const engineNumbers = {
-  elasticsearch: 3,
-  opensearch: 2,
-  sql: 1,
-} as const satisfies Record<PlatformSearchEngine, number>;
-
-const toEngine = (value: number | undefined): PlatformSearchEngine => {
-  switch (value) {
-    case engineNumbers.opensearch: {
-      return "opensearch";
-    }
-
-    case engineNumbers.elasticsearch: {
-      return "elasticsearch";
-    }
-
-    default: {
-      return "sql";
-    }
-  }
+const SEARCH_ENGINE_ENUM: Record<
+  PlatformSearchEngine,
+  RpcPlatformSearchEngine
+> = {
+  elasticsearch: RpcPlatformSearchEngine.ELASTICSEARCH,
+  opensearch: RpcPlatformSearchEngine.OPENSEARCH,
+  sql: RpcPlatformSearchEngine.SQL,
 };
 
-export const toEngineNumber = (engine: PlatformSearchEngine): number =>
-  engineNumbers[engine];
+/**
+ * Unspecified is what the server answers when no engine is saved, which is the
+ * SQL engine.
+ */
+const toEngine = (
+  engine: RpcPlatformSearchEngine | undefined
+): PlatformSearchEngine => findEnumValue(SEARCH_ENGINE_ENUM, engine) ?? "sql";
 
-/** The generated enum numbers `PlatformSearchAnalysisUpdateMode`. */
-const analysisModeNumbers = {
-  default: 3,
-  replace: 2,
-} as const satisfies Record<PlatformSearchAnalysisInput["mode"], number>;
+const ANALYSIS_MODE_ENUM: Record<
+  PlatformSearchAnalysisInput["mode"],
+  PlatformSearchAnalysisUpdateMode
+> = {
+  default: PlatformSearchAnalysisUpdateMode.DEFAULT,
+  replace: PlatformSearchAnalysisUpdateMode.REPLACE,
+};
 
 /** The update request's analysis fields; none keeps the saved definition. */
 const toAnalysisRequest = (analysis?: PlatformSearchAnalysisInput) => {
@@ -163,15 +159,17 @@ const toAnalysisRequest = (analysis?: PlatformSearchAnalysisInput) => {
 
   return {
     analysis: analysis.mode === "replace" ? analysis.definition : "",
-    analysisUpdateMode: analysisModeNumbers[analysis.mode],
+    analysisUpdateMode: ANALYSIS_MODE_ENUM[analysis.mode],
   };
 };
 
-/** The generated enum numbers `PlatformSearchLocaleAnalysisUpdateMode`. */
-const localeAnalysisModeNumbers = {
-  replace: 2,
-  shared: 3,
-} as const satisfies Record<PlatformSearchLocaleAnalysisInput["mode"], number>;
+const LOCALE_ANALYSIS_MODE_ENUM: Record<
+  PlatformSearchLocaleAnalysisInput["mode"],
+  PlatformSearchLocaleAnalysisUpdateMode
+> = {
+  replace: PlatformSearchLocaleAnalysisUpdateMode.REPLACE,
+  shared: PlatformSearchLocaleAnalysisUpdateMode.SHARED,
+};
 
 const toLocaleAnalysesRequest = (
   localeAnalyses: readonly PlatformSearchLocaleAnalysisInput[] = []
@@ -179,7 +177,7 @@ const toLocaleAnalysesRequest = (
   localeAnalyses.map((change) => ({
     analysis: change.mode === "replace" ? change.definition : "",
     locale: change.locale,
-    mode: localeAnalysisModeNumbers[change.mode],
+    mode: LOCALE_ANALYSIS_MODE_ENUM[change.mode],
   }));
 
 const WHITESPACE_RE = /\s/u;
@@ -272,22 +270,19 @@ const indentJson = (json: string): string => {
   return out;
 };
 
-/** The generated enum numbers `PlatformSearchBuildState`. */
-const toBuildState = (value: number | undefined): PlatformSearchBuildState => {
-  switch (value) {
-    case 2: {
-      return "building";
-    }
-
-    case 3: {
-      return "failed";
-    }
-
-    default: {
-      return "serving";
-    }
-  }
+const BUILD_STATE_ENUM: Record<
+  PlatformSearchBuildState,
+  RpcPlatformSearchBuildState
+> = {
+  building: RpcPlatformSearchBuildState.BUILDING,
+  failed: RpcPlatformSearchBuildState.FAILED,
+  serving: RpcPlatformSearchBuildState.SERVING,
 };
+
+const toBuildState = (
+  state: RpcPlatformSearchBuildState | undefined
+): PlatformSearchBuildState =>
+  findEnumValue(BUILD_STATE_ENUM, state) ?? "serving";
 
 type RawPlatformSearchServing = Pick<
   RawPlatformSearchServingMessage,
@@ -517,8 +512,8 @@ const getPlatformSearchSettingsForLocale = async (
 };
 
 /**
- * The session check shared by {@link getPlatformSearchSettingsForRootLocale}
- * and {@link getPlatformSearchSettings}.
+ * The session check shared by {@link getPlatformSearchSettings} and
+ * {@link getPlatformSearchSettingsForCookieLocale}.
  */
 const readPlatformSearchSettings = async (
   locale: Locale
@@ -538,17 +533,17 @@ const readPlatformSearchSettings = async (
  * operator, so one entry serves all of them. The locale is the `[locale]`
  * root segment, which keys the cached error copy.
  */
-export const getPlatformSearchSettingsForRootLocale =
+export const getPlatformSearchSettings =
   async (): Promise<GetPlatformSearchSettingsResult> =>
     readPlatformSearchSettings(await getLocale());
 
 /**
- * {@link getPlatformSearchSettingsForRootLocale} for a Server Action.
+ * {@link getPlatformSearchSettings} for a Server Action.
  *
  * A Server Action cannot read the `[locale]` root parameter, so the cached
  * error copy follows the cookie.
  */
-export const getPlatformSearchSettings =
+export const getPlatformSearchSettingsForCookieLocale =
   async (): Promise<GetPlatformSearchSettingsResult> =>
     readPlatformSearchSettings(await getPlatformLocale());
 
@@ -577,7 +572,7 @@ export const updatePlatformSearchSettings = async (
       await apiClient.searchSettings.updatePlatformSearchSettings(
         {
           ...toAnalysisRequest(input.analysis),
-          engine: toEngineNumber(input.engine),
+          engine: SEARCH_ENGINE_ENUM[input.engine],
           expectedRevision,
           index: input.index,
           localeAnalyses: toLocaleAnalysesRequest(input.localeAnalyses),
@@ -638,7 +633,7 @@ export const testPlatformSearchConnection = async (
     const response =
       await apiClient.searchSettings.testPlatformSearchConnection(
         {
-          engine: toEngineNumber(input.engine),
+          engine: SEARCH_ENGINE_ENUM[input.engine],
           password: input.password,
           passwordUpdateMode: input.passwordUpdateMode,
           url: input.url,

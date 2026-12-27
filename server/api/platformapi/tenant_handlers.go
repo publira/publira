@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
@@ -61,21 +62,14 @@ func (s *platformServer) ListTenants(
 	req *publirasplatformv1.ListTenantsRequest,
 ) (*publirasplatformv1.ListTenantsResponse, error) {
 	limit := pagination.NormalizeLimit(req.Limit, defaultListLimit, maxListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	filterName := strings.TrimSpace(req.Name)
 	filterStatus := strings.TrimSpace(req.Status)
 	listKey := pagination.NewListKey("created_at_desc").
 		Value("name", filterName).
 		Value("status", filterStatus)
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	tenants, err := s.tenantPage(ctx, filterName, filterStatus, keys, cursor.Direction, limit+1)
@@ -91,21 +85,9 @@ func (s *platformServer) ListTenants(
 	for i, t := range tenants {
 		resp.Tenants[i] = tenantToProto(t, platformDefaultTimezone)
 	}
-	switch {
-	case len(tenants) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			resp.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, tenants[0].CreatedAt, tenants[0].ID)
-		}
-		if hasNext {
-			last := tenants[len(tenants)-1]
-			resp.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		resp.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		resp.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	resp.PreviousToken, resp.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, tenants, hasMore, func(row dbmodels.Tenant) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 	return resp, nil
 }
 
@@ -382,17 +364,10 @@ func (s *platformServer) ListTenantMembers(
 	}
 
 	limit := pagination.NormalizeLimit(req.Limit, defaultListLimit, maxListLimit)
-	cursor, err := pagination.Decode(req.Token)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	listKey := pagination.NewListKey("created_at_desc").Value("tenant_id", tenantID.String())
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, rpcerrors.NewPageTokenError(err)
-		}
+	cursor, keys, err := rpcerrors.DecodePageToken(req.Token, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	tenant, err := s.tenant(ctx, tenantID)
@@ -417,23 +392,9 @@ func (s *platformServer) ListTenantMembers(
 	for i, row := range rows {
 		resp.Members[i] = tenantMemberToProto(row)
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			resp.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].UserID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			resp.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.UserID)
-		}
-	// An empty page means the boundary row is gone. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		resp.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		resp.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	resp.PreviousToken, resp.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row tenantmembers.Member) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.UserID
+	})
 	return resp, nil
 }
 

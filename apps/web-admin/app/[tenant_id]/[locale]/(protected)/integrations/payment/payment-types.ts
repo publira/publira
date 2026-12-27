@@ -1,61 +1,23 @@
+import type * as ActionForm from "@publira/ui-components/action-form";
+
 import type { StorePaymentSettingsFieldErrors } from "#lib/store-payment-settings";
 
 /** Keyed by `credential_<field name>`, the name each credential posts as. */
 export type TenantPaymentSettingsFieldErrors = Partial<Record<string, string>>;
 
 export type TenantPaymentSettingsFormState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: TenantPaymentSettingsFieldErrors;
-    }
-  | null;
-
-export type TenantPaymentProviderRemoveFormState =
-  | { ok: true; message: string }
-  | { ok: false; message: string }
-  | null;
+  ActionForm.State<TenantPaymentSettingsFieldErrors>;
 
 export type TenantPurchaseSettingsFieldErrors = Partial<
   Record<"appStoreUrl" | "googlePlayUrl" | "purchaseAvailability", string>
 >;
 
 export type TenantPurchaseSettingsFormState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: TenantPurchaseSettingsFieldErrors;
-    }
-  | null;
+  ActionForm.State<TenantPurchaseSettingsFieldErrors>;
 
-export type TenantTipSettingsFormState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: { tipAmounts?: string };
-    }
-  | null;
+export type TenantTipSettingsFormState = ActionForm.State<{
+  tipAmounts?: string;
+}>;
 
 export type TenantStorePaymentSettingsFormState =
-  | {
-      ok: true;
-      message: string;
-    }
-  | {
-      ok: false;
-      message: string;
-      fieldErrors?: StorePaymentSettingsFieldErrors;
-    }
-  | null;
+  ActionForm.State<StorePaymentSettingsFieldErrors>;

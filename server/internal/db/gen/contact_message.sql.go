@@ -436,19 +436,19 @@ WHERE m.tenant_id = $1
         OR ($2::text = 'handled' AND m.handled_at IS NOT NULL)
     )
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (m.created_at, m.id) >= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (m.created_at, m.id) > (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -460,9 +460,9 @@ LIMIT $6
 type ListContactMessagesByCreatedAtAscParams struct {
 	TenantID        uuid.UUID      `json:"tenant_id"`
 	Status          sql.NullString `json:"status"`
-	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
 	Limit           int32          `json:"limit"`
 }
 
@@ -493,9 +493,9 @@ func (q *Queries) ListContactMessagesByCreatedAtAsc(ctx context.Context, arg Lis
 	rows, err := q.db.QueryContext(ctx, ListContactMessagesByCreatedAtAsc,
 		arg.TenantID,
 		arg.Status,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -571,19 +571,19 @@ WHERE m.tenant_id = $1
         OR ($2::text = 'handled' AND m.handled_at IS NOT NULL)
     )
     AND (
-        $3::timestamptz IS NULL
+        $3::uuid IS NULL
         OR (
             $4::boolean
             AND (m.created_at, m.id) <= (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
         OR (
             NOT $4::boolean
             AND (m.created_at, m.id) < (
-                $3::timestamptz,
-                $5::uuid
+                $5::timestamptz,
+                $3::uuid
             )
         )
     )
@@ -595,9 +595,9 @@ LIMIT $6
 type ListContactMessagesByCreatedAtDescParams struct {
 	TenantID        uuid.UUID      `json:"tenant_id"`
 	Status          sql.NullString `json:"status"`
-	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
-	CursorInclusive bool           `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID  `json:"cursor_id"`
+	CursorInclusive bool           `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime   `json:"cursor_created_at"`
 	Limit           int32          `json:"limit"`
 }
 
@@ -638,9 +638,9 @@ func (q *Queries) ListContactMessagesByCreatedAtDesc(ctx context.Context, arg Li
 	rows, err := q.db.QueryContext(ctx, ListContactMessagesByCreatedAtDesc,
 		arg.TenantID,
 		arg.Status,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {

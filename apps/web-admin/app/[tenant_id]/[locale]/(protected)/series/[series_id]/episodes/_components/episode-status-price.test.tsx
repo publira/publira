@@ -47,7 +47,7 @@ describe("EpisodeStatusPrice", () => {
   it("shows no price while the tenant's currency is unknown", () => {
     const { container } = renderIn("en", "published", 499, null);
 
-    expect(container.textContent).toBe("Status: Published / Price: -");
+    expect(container.textContent).toBe("Status: Published / Price: —");
   });
 
   // The Japanese copy is what proves the labels follow the chosen language.

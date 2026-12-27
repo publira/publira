@@ -280,19 +280,19 @@ FROM continue_from cf
         AND rp.episode_id = e.id
         AND reader_may_open_episode($1, $2::uuid, e.id)
 WHERE (
-        $5::timestamptz IS NULL
+        $5::uuid IS NULL
         OR (
             $6::boolean
             AND (cf.last_activity_at, cf.series_id) >= (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
         OR (
             NOT $6::boolean
             AND (cf.last_activity_at, cf.series_id) > (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
     )
@@ -306,9 +306,9 @@ type ListMyRecentSeriesAscParams struct {
 	UserID               uuid.UUID     `json:"user_id"`
 	Surface              string        `json:"surface"`
 	Locale               string        `json:"locale"`
-	CursorLastActivityAt sql.NullTime  `json:"cursor_last_activity_at"`
-	CursorInclusive      bool          `json:"cursor_inclusive"`
 	CursorSeriesID       uuid.NullUUID `json:"cursor_series_id"`
+	CursorInclusive      bool          `json:"cursor_inclusive"`
+	CursorLastActivityAt sql.NullTime  `json:"cursor_last_activity_at"`
 	Limit                int32         `json:"limit"`
 }
 
@@ -338,9 +338,9 @@ func (q *Queries) ListMyRecentSeriesAsc(ctx context.Context, arg ListMyRecentSer
 		arg.UserID,
 		arg.Surface,
 		arg.Locale,
-		arg.CursorLastActivityAt,
-		arg.CursorInclusive,
 		arg.CursorSeriesID,
+		arg.CursorInclusive,
+		arg.CursorLastActivityAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -487,19 +487,19 @@ FROM continue_from cf
         AND rp.episode_id = e.id
         AND reader_may_open_episode($1, $2::uuid, e.id)
 WHERE (
-        $5::timestamptz IS NULL
+        $5::uuid IS NULL
         OR (
             $6::boolean
             AND (cf.last_activity_at, cf.series_id) <= (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
         OR (
             NOT $6::boolean
             AND (cf.last_activity_at, cf.series_id) < (
-                $5::timestamptz,
-                $7::uuid
+                $7::timestamptz,
+                $5::uuid
             )
         )
     )
@@ -513,9 +513,9 @@ type ListMyRecentSeriesDescParams struct {
 	UserID               uuid.UUID     `json:"user_id"`
 	Surface              string        `json:"surface"`
 	Locale               string        `json:"locale"`
-	CursorLastActivityAt sql.NullTime  `json:"cursor_last_activity_at"`
-	CursorInclusive      bool          `json:"cursor_inclusive"`
 	CursorSeriesID       uuid.NullUUID `json:"cursor_series_id"`
+	CursorInclusive      bool          `json:"cursor_inclusive"`
+	CursorLastActivityAt sql.NullTime  `json:"cursor_last_activity_at"`
 	Limit                int32         `json:"limit"`
 }
 
@@ -575,9 +575,9 @@ func (q *Queries) ListMyRecentSeriesDesc(ctx context.Context, arg ListMyRecentSe
 		arg.UserID,
 		arg.Surface,
 		arg.Locale,
-		arg.CursorLastActivityAt,
-		arg.CursorInclusive,
 		arg.CursorSeriesID,
+		arg.CursorInclusive,
+		arg.CursorLastActivityAt,
 		arg.Limit,
 	)
 	if err != nil {

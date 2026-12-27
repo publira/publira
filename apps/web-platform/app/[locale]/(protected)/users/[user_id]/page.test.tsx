@@ -103,6 +103,24 @@ describe("UserDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Suspend" })).toBeNull();
   });
 
+  it("says the user could not be loaded and links back to the list when the read fails", async () => {
+    vi.mocked(getPlatformEndUser).mockResolvedValue({
+      message: "The API is down.",
+      ok: false,
+    });
+
+    await renderServerComponent(
+      <UserDetailPage params={Promise.resolve({ user_id: READER.publicId })} />
+    );
+
+    expect(screen.getByText("Could not display this user")).toBeDefined();
+    expect(screen.getByText("The API is down.")).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Back to list" }).getAttribute("href")
+    ).toBe("/users");
+    expect(moderationButtons()).toEqual([]);
+  });
+
   it("links the reader's tenant by name", async () => {
     await renderPage(READER);
 

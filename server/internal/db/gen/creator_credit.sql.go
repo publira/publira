@@ -76,11 +76,11 @@ WHERE $3::uuid IS NULL
             c.episode_id,
             c.role_key
         ) >= (
-            $3::uuid,
-            $5::int4,
+            $5::uuid,
             $6::int4,
-            $7::uuid,
-            $8::uuid
+            $7::int4,
+            $8::uuid,
+            $3::uuid
         )
     )
     OR (
@@ -92,11 +92,11 @@ WHERE $3::uuid IS NULL
             c.episode_id,
             c.role_key
         ) > (
-            $3::uuid,
-            $5::int4,
+            $5::uuid,
             $6::int4,
-            $7::uuid,
-            $8::uuid
+            $7::int4,
+            $8::uuid,
+            $3::uuid
         )
     )
 ORDER BY c.series_id ASC,
@@ -110,12 +110,12 @@ LIMIT $9
 type ListCreatorCreditsAscParams struct {
 	TenantID                uuid.UUID     `json:"tenant_id"`
 	CreatorID               uuid.UUID     `json:"creator_id"`
-	CursorSeriesID          uuid.NullUUID `json:"cursor_series_id"`
+	CursorRoleKey           uuid.NullUUID `json:"cursor_role_key"`
 	CursorInclusive         bool          `json:"cursor_inclusive"`
+	CursorSeriesID          uuid.NullUUID `json:"cursor_series_id"`
 	CursorKindRank          sql.NullInt32 `json:"cursor_kind_rank"`
 	CursorEpisodeOrderIndex sql.NullInt32 `json:"cursor_episode_order_index"`
 	CursorEpisodeID         uuid.NullUUID `json:"cursor_episode_id"`
-	CursorRoleKey           uuid.NullUUID `json:"cursor_role_key"`
 	Limit                   int32         `json:"limit"`
 }
 
@@ -162,12 +162,12 @@ func (q *Queries) ListCreatorCreditsAsc(ctx context.Context, arg ListCreatorCred
 	rows, err := q.db.QueryContext(ctx, ListCreatorCreditsAsc,
 		arg.TenantID,
 		arg.CreatorID,
-		arg.CursorSeriesID,
+		arg.CursorRoleKey,
 		arg.CursorInclusive,
+		arg.CursorSeriesID,
 		arg.CursorKindRank,
 		arg.CursorEpisodeOrderIndex,
 		arg.CursorEpisodeID,
-		arg.CursorRoleKey,
 		arg.Limit,
 	)
 	if err != nil {
@@ -268,11 +268,11 @@ WHERE $3::uuid IS NULL
             c.episode_id,
             c.role_key
         ) <= (
-            $3::uuid,
-            $5::int4,
+            $5::uuid,
             $6::int4,
-            $7::uuid,
-            $8::uuid
+            $7::int4,
+            $8::uuid,
+            $3::uuid
         )
     )
     OR (
@@ -284,11 +284,11 @@ WHERE $3::uuid IS NULL
             c.episode_id,
             c.role_key
         ) < (
-            $3::uuid,
-            $5::int4,
+            $5::uuid,
             $6::int4,
-            $7::uuid,
-            $8::uuid
+            $7::int4,
+            $8::uuid,
+            $3::uuid
         )
     )
 ORDER BY c.series_id DESC,
@@ -302,12 +302,12 @@ LIMIT $9
 type ListCreatorCreditsDescParams struct {
 	TenantID                uuid.UUID     `json:"tenant_id"`
 	CreatorID               uuid.UUID     `json:"creator_id"`
-	CursorSeriesID          uuid.NullUUID `json:"cursor_series_id"`
+	CursorRoleKey           uuid.NullUUID `json:"cursor_role_key"`
 	CursorInclusive         bool          `json:"cursor_inclusive"`
+	CursorSeriesID          uuid.NullUUID `json:"cursor_series_id"`
 	CursorKindRank          sql.NullInt32 `json:"cursor_kind_rank"`
 	CursorEpisodeOrderIndex sql.NullInt32 `json:"cursor_episode_order_index"`
 	CursorEpisodeID         uuid.NullUUID `json:"cursor_episode_id"`
-	CursorRoleKey           uuid.NullUUID `json:"cursor_role_key"`
 	Limit                   int32         `json:"limit"`
 }
 
@@ -331,12 +331,12 @@ func (q *Queries) ListCreatorCreditsDesc(ctx context.Context, arg ListCreatorCre
 	rows, err := q.db.QueryContext(ctx, ListCreatorCreditsDesc,
 		arg.TenantID,
 		arg.CreatorID,
-		arg.CursorSeriesID,
+		arg.CursorRoleKey,
 		arg.CursorInclusive,
+		arg.CursorSeriesID,
 		arg.CursorKindRank,
 		arg.CursorEpisodeOrderIndex,
 		arg.CursorEpisodeID,
-		arg.CursorRoleKey,
 		arg.Limit,
 	)
 	if err != nil {

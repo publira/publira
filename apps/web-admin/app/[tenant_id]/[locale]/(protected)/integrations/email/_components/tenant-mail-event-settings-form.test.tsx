@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -20,21 +21,20 @@ import type {
   TenantMailEventSettings,
 } from "#lib/mail-event-settings-shared";
 
-import type { TenantMailEventSettingsFormState } from "../email-types";
 import { TenantMailEventSettingsForm } from "./tenant-mail-event-settings-form";
 
 const { action } = vi.hoisted(() => ({
   action: {
     current: (
-      _state: TenantMailEventSettingsFormState,
+      _state: ActionForm.State,
       _formData: FormData
-    ): Promise<TenantMailEventSettingsFormState> => Promise.resolve(null),
+    ): Promise<ActionForm.State> => Promise.resolve(null),
   },
 }));
 
 vi.mock("../_lib/actions", () => ({
   updateTenantMailEventSettingsAction: (
-    state: TenantMailEventSettingsFormState,
+    state: ActionForm.State,
     formData: FormData
   ) => action.current(state, formData),
 }));

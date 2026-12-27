@@ -6,12 +6,12 @@ import type { AnnouncementAudience } from "@publira/api-client/admin/announcemen
 import type { AdminAnnouncement } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
+  isMissingResourceRpcError,
   isUnauthenticatedRpcError,
   rethrowUnauthenticatedRpcError,
   rethrowUnclassifiedRpcError,
   rpcErrorDisposition,
 } from "@publira/api-client/errors";
-import { forEachPageWithToken } from "@publira/api-client/pagination";
 import { getLocales, parseLocale } from "@publira/i18n";
 import type { Locale } from "@publira/i18n";
 import type { CachedRead } from "@publira/utils/cached-read";
@@ -19,12 +19,14 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import type {
   AnnouncementAudienceCondition,
   AnnouncementDeliveryValue,
   AnnouncementItem,
+  AnnouncementSubscriptionStateValue,
   AnnouncementTranslationInput,
   ListAnnouncementsResult,
 } from "../app/[tenant_id]/[locale]/(protected)/announcements/announcement-types";
@@ -49,17 +51,17 @@ const mapErrorMessage = (
   locale: Locale
 ): string => rpcErrorMessage(cause, fallback, { locale });
 
-/** The API answers no unspecified delivery, and reads one in a request as preferred. */
-const deliveryValues: Record<AnnouncementDelivery, AnnouncementDeliveryValue> =
-  {
-    [AnnouncementDelivery.UNSPECIFIED]: "preferred",
-    [AnnouncementDelivery.PREFERRED]: "preferred",
-    [AnnouncementDelivery.EVERYONE]: "everyone",
-  };
-
-const deliveryEnums: Record<AnnouncementDeliveryValue, AnnouncementDelivery> = {
+const DELIVERY_ENUM: Record<AnnouncementDeliveryValue, AnnouncementDelivery> = {
   everyone: AnnouncementDelivery.EVERYONE,
   preferred: AnnouncementDelivery.PREFERRED,
+};
+
+const SUBSCRIPTION_STATE_ENUM: Record<
+  AnnouncementSubscriptionStateValue,
+  SubscriptionState
+> = {
+  active: SubscriptionState.ACTIVE,
+  ended: SubscriptionState.ENDED,
 };
 
 /**
@@ -99,9 +101,8 @@ const mapAudience = (
         conditions.push({
           planId: condition.value.planId,
           state:
-            condition.value.state === SubscriptionState.ENDED
-              ? "ended"
-              : "active",
+            findEnumValue(SUBSCRIPTION_STATE_ENUM, condition.value.state) ??
+            "active",
           type: "subscription",
         });
         break;
@@ -199,10 +200,7 @@ const toAudienceRequest = (
               case: "subscription",
               value: {
                 planId: condition.planId,
-                state:
-                  condition.state === "ended"
-                    ? SubscriptionState.ENDED
-                    : SubscriptionState.ACTIVE,
+                state: SUBSCRIPTION_STATE_ENUM[condition.state],
               },
             },
           };
@@ -293,7 +291,8 @@ const mapAnnouncement = (item: RawAnnouncement): AnnouncementItem => {
     deliverAt: item.deliverAt ?? "",
     deliveredAt: item.deliveredAt ?? "",
     deliveredCount: item.deliveredCount ?? 0n,
-    delivery: deliveryValues[item.delivery] ?? "preferred",
+    // The API reads an unspecified delivery in a request as preferred.
+    delivery: findEnumValue(DELIVERY_ENUM, item.delivery) ?? "preferred",
     id: item.id,
     linkUrl: item.linkUrl,
     openedCount: item.openedCount ?? 0n,
@@ -414,35 +413,27 @@ const getAnnouncementForSession = async (
   }
 
   try {
-    let found: AnnouncementItem | null = null;
-
-    await forEachPageWithToken(
-      async (token, limit) => {
-        const response = await apiClient.announcement.listAnnouncements(
-          { limit, token, tenant: { tenantId } },
-          withSessionHeaders(sessionId)
-        );
-
-        return {
-          items: response.announcements ?? [],
-          nextToken: response.nextToken ?? "",
-        };
-      },
-      (items) => {
-        const item = items.find(({ id }) => id === announcementId);
-
-        if (!item) {
-          return true;
-        }
-
-        found = mapAnnouncement(item);
-
-        return false;
-      }
+    const { announcement } = await apiClient.announcement.getAnnouncement(
+      { announcementId, tenant: { tenantId } },
+      withSessionHeaders(sessionId)
     );
 
-    return { announcement: found, ok: true };
+    if (!announcement) {
+      dropFailedCacheEntry();
+
+      return {
+        message: t("admin.announcements.list_failed"),
+        ok: false,
+        requiresSignIn: false,
+      };
+    }
+
+    return { announcement: mapAnnouncement(announcement), ok: true };
   } catch (error) {
+    if (isMissingResourceRpcError(error)) {
+      return { announcement: null, ok: true };
+    }
+
     dropFailedCacheEntry();
 
     return {
@@ -460,13 +451,7 @@ const getAnnouncementForSession = async (
 
 /**
  * One announcement of the tenant, for the screen it is edited on; `null` when
- * the tenant has none by that id.
- *
- * The API reads announcements only as a list, so this walks the list from its
- * newest page and stops at the page that holds it. A scheduled announcement,
- * the one kind that is edited, was written recently and sits on the first
- * pages. An announcement past the walk's budget reads as missing rather than
- * as a failure.
+ * the tenant has none by that id, or the caller may not see it.
  */
 export const getAnnouncement = async (
   input: { tenantId: string; announcementId: string },
@@ -504,7 +489,7 @@ export type AnnouncementWriteResult =
 const announcementRequest = (input: AnnouncementInput) => ({
   audience: toAudienceRequest(input.audience),
   deliverAt: input.deliverAt,
-  delivery: deliveryEnums[input.delivery],
+  delivery: DELIVERY_ENUM[input.delivery],
   linkUrl: input.linkUrl,
   pinned: input.pinned,
   pinnedUntil: input.pinnedUntil,

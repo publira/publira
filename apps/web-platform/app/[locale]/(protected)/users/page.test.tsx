@@ -133,7 +133,7 @@ describe("UsersPage", () => {
     ).toBeDefined();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("navigation")).toBeNull();
-    // Neither a count nor the "-" that stands in for one.
-    expect(screen.queryByText(/^(?:-|Showing .*)$/u)).toBeNull();
+    // Neither a count nor the dash that stands in for one.
+    expect(screen.queryByText(/^(?:—|Showing .*)$/u)).toBeNull();
   });
 });

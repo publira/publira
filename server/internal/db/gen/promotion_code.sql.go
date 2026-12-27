@@ -536,19 +536,19 @@ FROM promotion_codes pc
 WHERE pc.tenant_id = $1::uuid
     AND pc.deleted_at IS NULL
     AND (
-        $2::timestamptz IS NULL
+        $2::uuid IS NULL
         OR (
             $3::boolean
             AND (pc.created_at, pc.id) >= (
-                $2::timestamptz,
-                $4::uuid
+                $4::timestamptz,
+                $2::uuid
             )
         )
         OR (
             NOT $3::boolean
             AND (pc.created_at, pc.id) > (
-                $2::timestamptz,
-                $4::uuid
+                $4::timestamptz,
+                $2::uuid
             )
         )
     )
@@ -559,9 +559,9 @@ LIMIT $5
 
 type ListPromotionCodeIDsAscParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -574,9 +574,9 @@ type ListPromotionCodeIDsAscRow struct {
 func (q *Queries) ListPromotionCodeIDsAsc(ctx context.Context, arg ListPromotionCodeIDsAscParams) ([]ListPromotionCodeIDsAscRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPromotionCodeIDsAsc,
 		arg.TenantID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -607,19 +607,19 @@ FROM promotion_codes pc
 WHERE pc.tenant_id = $1::uuid
     AND pc.deleted_at IS NULL
     AND (
-        $2::timestamptz IS NULL
+        $2::uuid IS NULL
         OR (
             $3::boolean
             AND (pc.created_at, pc.id) <= (
-                $2::timestamptz,
-                $4::uuid
+                $4::timestamptz,
+                $2::uuid
             )
         )
         OR (
             NOT $3::boolean
             AND (pc.created_at, pc.id) < (
-                $2::timestamptz,
-                $4::uuid
+                $4::timestamptz,
+                $2::uuid
             )
         )
     )
@@ -630,9 +630,9 @@ LIMIT $5
 
 type ListPromotionCodeIDsDescParams struct {
 	TenantID        uuid.UUID     `json:"tenant_id"`
-	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
-	CursorInclusive bool          `json:"cursor_inclusive"`
 	CursorID        uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive bool          `json:"cursor_inclusive"`
+	CursorCreatedAt sql.NullTime  `json:"cursor_created_at"`
 	Limit           int32         `json:"limit"`
 }
 
@@ -645,9 +645,9 @@ type ListPromotionCodeIDsDescRow struct {
 func (q *Queries) ListPromotionCodeIDsDesc(ctx context.Context, arg ListPromotionCodeIDsDescParams) ([]ListPromotionCodeIDsDescRow, error) {
 	rows, err := q.db.QueryContext(ctx, ListPromotionCodeIDsDesc,
 		arg.TenantID,
-		arg.CursorCreatedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorCreatedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -697,19 +697,19 @@ WHERE r.tenant_id = $1::uuid
     AND r.promotion_code_id = $2::uuid
     AND p.kind = ANY($3::text[])
     AND (
-        $4::timestamptz IS NULL
+        $4::uuid IS NULL
         OR (
             $5::boolean
             AND (r.redeemed_at, r.id) >= (
-                $4::timestamptz,
-                $6::uuid
+                $6::timestamptz,
+                $4::uuid
             )
         )
         OR (
             NOT $5::boolean
             AND (r.redeemed_at, r.id) > (
-                $4::timestamptz,
-                $6::uuid
+                $6::timestamptz,
+                $4::uuid
             )
         )
     )
@@ -722,9 +722,9 @@ type ListPromotionCodeRedemptionsAscParams struct {
 	TenantID         uuid.UUID     `json:"tenant_id"`
 	PromotionCodeID  uuid.UUID     `json:"promotion_code_id"`
 	Kinds            []string      `json:"kinds"`
-	CursorRedeemedAt sql.NullTime  `json:"cursor_redeemed_at"`
-	CursorInclusive  bool          `json:"cursor_inclusive"`
 	CursorID         uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive  bool          `json:"cursor_inclusive"`
+	CursorRedeemedAt sql.NullTime  `json:"cursor_redeemed_at"`
 	Limit            int32         `json:"limit"`
 }
 
@@ -751,9 +751,9 @@ func (q *Queries) ListPromotionCodeRedemptionsAsc(ctx context.Context, arg ListP
 		arg.TenantID,
 		arg.PromotionCodeID,
 		pq.Array(arg.Kinds),
-		arg.CursorRedeemedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorRedeemedAt,
 		arg.Limit,
 	)
 	if err != nil {
@@ -819,19 +819,19 @@ WHERE r.tenant_id = $1::uuid
     -- release adds is left out here rather than failing or emptying a page.
     AND p.kind = ANY($3::text[])
     AND (
-        $4::timestamptz IS NULL
+        $4::uuid IS NULL
         OR (
             $5::boolean
             AND (r.redeemed_at, r.id) <= (
-                $4::timestamptz,
-                $6::uuid
+                $6::timestamptz,
+                $4::uuid
             )
         )
         OR (
             NOT $5::boolean
             AND (r.redeemed_at, r.id) < (
-                $4::timestamptz,
-                $6::uuid
+                $6::timestamptz,
+                $4::uuid
             )
         )
     )
@@ -844,9 +844,9 @@ type ListPromotionCodeRedemptionsDescParams struct {
 	TenantID         uuid.UUID     `json:"tenant_id"`
 	PromotionCodeID  uuid.UUID     `json:"promotion_code_id"`
 	Kinds            []string      `json:"kinds"`
-	CursorRedeemedAt sql.NullTime  `json:"cursor_redeemed_at"`
-	CursorInclusive  bool          `json:"cursor_inclusive"`
 	CursorID         uuid.NullUUID `json:"cursor_id"`
+	CursorInclusive  bool          `json:"cursor_inclusive"`
+	CursorRedeemedAt sql.NullTime  `json:"cursor_redeemed_at"`
 	Limit            int32         `json:"limit"`
 }
 
@@ -873,9 +873,9 @@ func (q *Queries) ListPromotionCodeRedemptionsDesc(ctx context.Context, arg List
 		arg.TenantID,
 		arg.PromotionCodeID,
 		pq.Array(arg.Kinds),
-		arg.CursorRedeemedAt,
-		arg.CursorInclusive,
 		arg.CursorID,
+		arg.CursorInclusive,
+		arg.CursorRedeemedAt,
 		arg.Limit,
 	)
 	if err != nil {

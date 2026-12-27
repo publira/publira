@@ -47,7 +47,7 @@ SELECT id,
     height
 FROM campaign_banner_image_variants
 WHERE tenant_id = sqlc.arg('tenant_id')
-    AND campaign_banner_image_id = ANY(@image_ids::uuid[])
+    AND campaign_banner_image_id = ANY(sqlc.arg('image_ids')::uuid[])
 ORDER BY campaign_banner_image_id,
     variant_type,
     width;

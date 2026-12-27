@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import {
   campaignBannersCacheTag,
@@ -46,14 +46,6 @@ import { readTenantTimeZone } from "#lib/tenant-timezone";
 
 import type { CampaignBannerReorderResult } from "../campaign-banner-types";
 
-const tenantIdSchema = async (locale: Locale) => {
-  const t = await getMessagesFor(locale);
-
-  return requiredTrimmedString(
-    t("admin.campaign_banners.validation.tenant_missing")
-  );
-};
-
 const idSchema = async (locale: Locale) => {
   const t = await getMessagesFor(locale);
 
@@ -81,7 +73,6 @@ const bannerFieldsSchema = async (locale: Locale) => {
     ),
     published: checkboxOnFormSchema,
     startsAt: optionalTrimmedString(),
-    tenantId: await tenantIdSchema(locale),
   });
 };
 
@@ -92,12 +83,10 @@ const bannerFormFields = {
   linkUrl: { kind: "value", name: "link_url" },
   published: "value",
   startsAt: { kind: "value", name: "starts_at" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 const rowFormFields = {
   id: { kind: "value", name: "campaign_banner_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 /**
@@ -136,7 +125,7 @@ export const createCampaignBannerAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -149,7 +138,7 @@ export const createCampaignBannerAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { altText, image, linkUrl, published, tenantId } = parsed.data;
+  const { altText, image, linkUrl, published } = parsed.data;
 
   if (!image) {
     return {
@@ -221,7 +210,7 @@ export const updateCampaignBannerAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, baseSchema, id] = await Promise.all([
     getMessagesFor(locale),
@@ -240,7 +229,7 @@ export const updateCampaignBannerAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { altText, linkUrl, published, tenantId } = parsed.data;
+  const { altText, linkUrl, published } = parsed.data;
 
   const timeZone = await readTenantTimeZone(tenantId);
 
@@ -295,23 +284,20 @@ export const updateCampaignBannerImageAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, id, tenantId, imageFile] = await Promise.all([
+  const [t, id, imageFile] = await Promise.all([
     getMessagesFor(locale),
     idSchema(locale),
-    tenantIdSchema(locale),
     imageUploadFileSchema(locale),
   ]);
 
-  const parsed = z
-    .object({ id, tenantId, image: imageFile.optional() })
-    .safeParse(
-      toFormDataInput(formData, {
-        ...rowFormFields,
-        image: bannerFormFields.image,
-      })
-    );
+  const parsed = z.object({ id, image: imageFile.optional() }).safeParse(
+    toFormDataInput(formData, {
+      ...rowFormFields,
+      image: bannerFormFields.image,
+    })
+  );
 
   if (!parsed.success) {
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
@@ -328,7 +314,7 @@ export const updateCampaignBannerImageAction = async (
 
   const result = await withAdminSessionReauth(async () => {
     const current = await readCampaignBannerForWrite(
-      { id: parsed.data.id, tenantId: parsed.data.tenantId },
+      { id: parsed.data.id, tenantId },
       locale
     );
 
@@ -346,10 +332,10 @@ export const updateCampaignBannerImageAction = async (
         linkUrl,
         published,
         startsAt,
+        tenantId,
         id: parsed.data.id,
         imageContentType: image.type,
         imageData: new Uint8Array(await image.arrayBuffer()),
-        tenantId: parsed.data.tenantId,
       },
       locale
     );
@@ -363,7 +349,7 @@ export const updateCampaignBannerImageAction = async (
     return { message: result.message, ok: false };
   }
 
-  updateTag(campaignBannersCacheTag(parsed.data.tenantId));
+  updateTag(campaignBannersCacheTag(tenantId));
 
   const unconfirmed = unconfirmedImageMessage(
     t,
@@ -383,16 +369,12 @@ export const deleteCampaignBannerAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, id, tenantId] = await Promise.all([
-    getMessagesFor(locale),
-    idSchema(locale),
-    tenantIdSchema(locale),
-  ]);
+  const [t, id] = await Promise.all([getMessagesFor(locale), idSchema(locale)]);
 
   const parsed = z
-    .object({ id, tenantId })
+    .object({ id })
     .safeParse(toFormDataInput(formData, rowFormFields));
 
   if (!parsed.success) {
@@ -400,14 +382,14 @@ export const deleteCampaignBannerAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    deleteCampaignBanner(parsed.data, locale)
+    deleteCampaignBanner({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(campaignBannersCacheTag(parsed.data.tenantId));
+  updateTag(campaignBannersCacheTag(tenantId));
 
   return { message: t("admin.campaign_banners.deleted"), ok: true };
 };
@@ -416,14 +398,13 @@ export const reorderCampaignBannersAction = async (
   formData: FormData
 ): Promise<CampaignBannerReorderResult> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = parseReorderForm(formData, {
     expectedIdsField: "expected_campaign_banner_ids",
     failedMessage: t("admin.campaign_banners.reorder_failed"),
     idsField: "campaign_banner_ids",
-    tenantMissingMessage: t("admin.campaign_banners.validation.tenant_missing"),
   });
 
   if (!parsed.ok) {
@@ -431,14 +412,14 @@ export const reorderCampaignBannersAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    reorderCampaignBanners(parsed.value, locale)
+    reorderCampaignBanners({ ...parsed.value, tenantId }, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(campaignBannersCacheTag(parsed.value.tenantId));
+  updateTag(campaignBannersCacheTag(tenantId));
 
   return { ok: true };
 };
@@ -448,19 +429,17 @@ export const uploadCampaignBannerAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
-  const [t, id, tenantId, imageFile] = await Promise.all([
+  const [t, id, imageFile] = await Promise.all([
     getMessagesFor(locale),
     idSchema(locale),
-    tenantIdSchema(locale),
     imageUploadFileSchema(locale),
   ]);
 
   const parsed = z
     .object({
       id,
-      tenantId,
       aspectImage: imageFile.optional(),
       crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
       variantType: requiredTrimmedString(
@@ -490,11 +469,11 @@ export const uploadCampaignBannerAspectImageAction = async (
     uploadCampaignBannerAspectImage(
       {
         crop,
+        tenantId,
         variantType,
         id: parsed.data.id,
         imageContentType: aspectImage.type,
         imageData: new Uint8Array(await aspectImage.arrayBuffer()),
-        tenantId: parsed.data.tenantId,
       },
       locale
     )
@@ -510,7 +489,7 @@ export const uploadCampaignBannerAspectImageAction = async (
     };
   }
 
-  updateTag(campaignBannersCacheTag(parsed.data.tenantId));
+  updateTag(campaignBannersCacheTag(tenantId));
 
   return { message: t("admin.eye_catch.aspect.uploaded"), ok: true };
 };

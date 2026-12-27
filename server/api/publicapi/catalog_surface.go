@@ -6,6 +6,7 @@ import (
 	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/pagination"
 	publirattypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
+	"github.com/publira/publira/server/internal/rpcerrors"
 )
 
 // callingSurface resolves the surface a read or write names into the value the
@@ -30,31 +31,30 @@ func surfaceTokenKey(surface string) string {
 }
 
 // decodeSurfaceToken decodes a token and strips the surface it was built on,
-// answering pagination.ErrInvalidToken when that is not the surface of the
-// read.
+// for a list that reads the rest of the token elsewhere. Any error is
+// rpcerrors.NewPageTokenError's, and a token of another surface is one.
 func decodeSurfaceToken(raw, surface string) (pagination.Cursor, error) {
-	cursor, err := pagination.Decode(raw)
-	if err != nil || cursor.IsZero() {
-		return cursor, err
-	}
-	if len(cursor.Keys) == 0 || cursor.Keys[0] != surfaceTokenKey(surface) {
-		return pagination.Cursor{}, pagination.ErrInvalidToken
-	}
-	cursor.Keys = cursor.Keys[1:]
-	return cursor, nil
+	_, cursor, err := decodeSurfacePageToken(raw, surface, func(cursor pagination.Cursor) (pagination.Cursor, error) {
+		return cursor, nil
+	})
+	return cursor, err
+}
+
+// decodeSurfacePageToken is rpcerrors.DecodePageToken for a list a surface
+// narrows: decode reads the keys that follow the surface's.
+func decodeSurfacePageToken[K any](raw, surface string, decode func(pagination.Cursor) (K, error)) (pagination.Cursor, K, error) {
+	return rpcerrors.DecodePageToken(raw, func(cursor pagination.Cursor) (K, error) {
+		inner, err := cursor.Unbind(surfaceTokenKey(surface))
+		if err != nil {
+			var none K
+			return none, err
+		}
+		return decode(inner)
+	})
 }
 
 // bindSurfaceTokens puts the surface of the read in front of each token a
 // response hands back. An empty token stays empty.
 func bindSurfaceTokens(surface string, tokens ...*string) {
-	for _, token := range tokens {
-		if *token == "" {
-			continue
-		}
-		cursor, err := pagination.Decode(*token)
-		if err != nil {
-			continue
-		}
-		*token = pagination.Encode(cursor.Direction, append([]string{surfaceTokenKey(surface)}, cursor.Keys...)...)
-	}
+	pagination.BindTokens(surfaceTokenKey(surface), tokens...)
 }

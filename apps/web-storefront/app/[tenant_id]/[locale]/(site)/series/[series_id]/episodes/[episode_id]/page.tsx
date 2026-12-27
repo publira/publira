@@ -1,5 +1,5 @@
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
-import { cn, DEFAULT_TIME_ZONE, formatDateTime } from "@publira/utils";
+import { cn, formatDateTime } from "@publira/utils";
 import { createPlaceholderStaticParams } from "@publira/utils/next-static-params";
 import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
@@ -30,6 +30,7 @@ import { tenantOpenGraphCardPath } from "#lib/open-graph-card-subject";
 import { publicIdSchema } from "#lib/public-id";
 import { shareText } from "#lib/share-text";
 import {
+  getTenantDisplayTimeZone,
   getTenantSiteInfo,
   getTenantSiteLabel,
   tenantAcceptsPromotionCodes,
@@ -258,9 +259,10 @@ const EpisodeContent = async (
   // The catalog is awaited here for one string: the body section names itself
   // as a landmark, and an `aria-label` cannot be a node. Everything else on
   // this page streams its own copy in through `<Message>`.
-  const [result, seriesResult, tenant, t] = await Promise.all([
+  const [result, seriesResult, timeZone, tenant, t] = await Promise.all([
     getEpisodeDetail(tenantId, series_id, episode_id, locale),
     getSeriesDetail(tenantId, series_id, locale),
+    getTenantDisplayTimeZone(tenantId),
     getTenantSiteInfo(tenantId),
     getMessagesFor(locale),
   ]);
@@ -297,10 +299,6 @@ const EpisodeContent = async (
 
   const { commentMode, labelPublicId, waitFree, workCredits } =
     fromSeriesRead(seriesResult);
-
-  // The site-info read resolves the tenant zone. The fallback only covers an
-  // unavailable tenant read, never the host machine's local zone.
-  const timeZone = tenant?.timeZone ?? DEFAULT_TIME_ZONE;
 
   // A tenant that could not be read sells nowhere, in the app as on the site.
   const appPayments = tenant?.appPayments ?? {

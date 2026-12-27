@@ -7,16 +7,14 @@ import { toFormDataInput } from "@publira/utils/form-data";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { requestAdminPasswordReset } from "#lib/auth";
-import { emailFormSchema, tenantIdFormSchema } from "#lib/auth-input";
+import { emailFormSchema } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
-import { getMessagesFor } from "#lib/messages";
 
 const forgotPasswordFormSchema = async (locale: Locale) =>
   z.object({
     email: await emailFormSchema(locale),
-    tenantId: await tenantIdFormSchema(locale),
   });
 
 export const requestPasswordResetAction = async (
@@ -24,30 +22,23 @@ export const requestPasswordResetAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
-  const t = await getMessagesFor(locale);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const input = toFormDataInput(formData, {
     email: "value",
-    tenantId: { kind: "value", name: "tenant_id" },
   });
 
   const schema = await forgotPasswordFormSchema(locale);
   const parsed = schema.safeParse(input);
 
   if (!parsed.success) {
-    const tenantIdResultSchema = await tenantIdFormSchema(locale);
-    const tenantIdResult = tenantIdResultSchema.safeParse(input.tenantId);
-
     return {
-      message: tenantIdResult.success
-        ? toFormErrorMessage(parsed.error, { locale })
-        : t("admin.auth.errors.tenant_missing"),
+      message: toFormErrorMessage(parsed.error, { locale }),
       ok: false,
     };
   }
 
-  const { email, tenantId } = parsed.data;
+  const { email } = parsed.data;
   const result = await requestAdminPasswordReset(tenantId, email, locale);
 
   if (!result.ok) {

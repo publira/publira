@@ -38,9 +38,6 @@ import (
 	"github.com/publira/publira/server/internal/tracing"
 )
 
-// inclusiveKey marks a recovery token, which includes its boundary hit once.
-const inclusiveKey = "inclusive"
-
 // searchTimeout bounds one search, so a node that stops answering fails it
 // instead of holding the RPC until its deadline. It is the searches' alone:
 // creating the index loads the analyzers' dictionaries and can take longer on
@@ -370,7 +367,7 @@ func decodeBoundary(cursor pagination.Cursor, identity []string, order ordering)
 		return boundary{}, catalogsearch.ErrInvalidToken
 	}
 	inclusive := len(rest) == len(order.keys)+2
-	if inclusive && rest[len(rest)-1] != inclusiveKey {
+	if inclusive && rest[len(rest)-1] != pagination.InclusiveKey {
 		return boundary{}, catalogsearch.ErrInvalidToken
 	}
 	at := boundary{valid: true, values: make([]any, len(order.keys)), inclusive: inclusive}
@@ -428,7 +425,7 @@ func encodeBoundary(direction pagination.Direction, identity []string, at bounda
 	}
 	keys = append(keys, at.id.String())
 	if recovery {
-		keys = append(keys, inclusiveKey)
+		keys = append(keys, pagination.InclusiveKey)
 	}
 	return pagination.Encode(direction, keys...)
 }

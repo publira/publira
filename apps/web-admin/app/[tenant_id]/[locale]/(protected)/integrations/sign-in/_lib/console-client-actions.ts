@@ -6,7 +6,7 @@ import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { getMessagesFor } from "#lib/messages";
@@ -76,7 +76,7 @@ export const saveConsoleGoogleClientAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await googleClientFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -87,7 +87,7 @@ export const saveConsoleGoogleClientAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { clientId, revision, tenantId } = parsed.data;
+  const { clientId, revision } = parsed.data;
 
   return saveSettings(
     tenantId,
@@ -102,7 +102,7 @@ export const saveConsoleMicrosoftClientAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await microsoftClientFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -113,7 +113,7 @@ export const saveConsoleMicrosoftClientAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { clientId, directoryId, revision, tenantId } = parsed.data;
+  const { clientId, directoryId, revision } = parsed.data;
 
   return saveSettings(
     tenantId,
@@ -128,7 +128,7 @@ export const removeConsoleClientAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await removeClientFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -139,7 +139,7 @@ export const removeConsoleClientAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { provider, revision, tenantId } = parsed.data;
+  const { provider, revision } = parsed.data;
 
   return saveSettings(
     tenantId,
@@ -156,7 +156,7 @@ export const setConsolePasswordSignInAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await passwordSignInFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -167,7 +167,7 @@ export const setConsolePasswordSignInAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { passwordSignIn, revision, tenantId } = parsed.data;
+  const { passwordSignIn, revision } = parsed.data;
 
   return saveSettings(
     tenantId,

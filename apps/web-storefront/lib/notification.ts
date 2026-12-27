@@ -15,11 +15,6 @@ import {
 } from "@publira/utils/cached-read";
 import { cacheTag } from "next/cache";
 
-import type {
-  CountUnreadNotificationsResult,
-  ListNotificationsResult,
-  NotificationItem,
-} from "../app/[tenant_id]/[locale]/(site)/notifications/notification-types";
 import { apiClient, buildSessionHeaders } from "./api-client";
 import { applyOutsideChangeCacheLife } from "./cached-read";
 import { getMessagesFor } from "./messages";
@@ -31,6 +26,36 @@ import { resolveAccessToken } from "./session";
 import { getTenantDisplayTimeZone } from "./tenant";
 
 const defaultPageSize = 20;
+
+export interface NotificationItem {
+  createdAt: string;
+  description: string;
+  href?: string;
+  id: string;
+  isRead: boolean;
+  notificationType: string;
+  title: string;
+}
+
+export type ListNotificationsResult =
+  | {
+      nextToken: string;
+      notifications: NotificationItem[];
+      ok: true;
+      previousToken: string;
+    }
+  | {
+      message: string;
+      nextToken: string;
+      notifications: NotificationItem[];
+      ok: false;
+      previousToken: string;
+      requiresSignIn: boolean;
+    };
+
+export type CountUnreadNotificationsResult =
+  | { ok: true; unreadCount: number }
+  | { message: string; ok: false; unreadCount: number };
 
 /**
  * Tag the cached inbox read carries, so `updateTag` in the Server Action makes

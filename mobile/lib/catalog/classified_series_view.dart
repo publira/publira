@@ -13,6 +13,7 @@ import 'package:publira/catalog/series_filter_bar.dart';
 import 'package:publira/l10n/gen/app_messages.dart';
 import 'package:publira/models/series_classification.dart';
 import 'package:publira/models/series_item.dart';
+import 'package:publira/router.dart';
 import 'package:publira/typography/autospaced_text.dart';
 
 /// What a genre or a tag is called, how many published series carry it, and
@@ -231,7 +232,7 @@ class _ClassifiedSeriesViewState extends State<ClassifiedSeriesView> {
         key: ValueKey('$key-not-found'),
         message: widget.notFoundMessage,
         actionLabel: messages.commonBackToCatalog,
-        onAction: () => context.goNamed('catalog'),
+        onAction: () => context.go(AppRoutes.catalog),
       );
     }
     final failure = pager.failure;

@@ -3,9 +3,8 @@ package publicapi
 import (
 	"context"
 	"database/sql"
-	"errors"
+	"time"
 
-	"connectrpc.com/connect/v2"
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
@@ -50,20 +49,10 @@ func (s *apiServer) ListPublishedEpisodes(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultPublishedEpisodePageSize, maxPublishedEpisodePageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
-	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
 	listKey := publishedEpisodeListKey(req.LatestPerSeries)
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if errors.Is(err, pagination.ErrListMismatch) {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token was issued for another filter")
-		}
-		if err != nil {
-			return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-		}
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, listKey.DecodeTimeUUID)
+	if err != nil {
+		return nil, err
 	}
 
 	// One row past the page: its presence is what says another page exists.
@@ -109,24 +98,9 @@ func (s *apiServer) ListPublishedEpisodes(
 	}
 
 	res := &publirav1.ListPublishedEpisodesResponse{Episodes: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			first := rows[0]
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, first.PublishedAt, first.EpisodeID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.PublishedAt, last.EpisodeID)
-		}
-	// An empty page means the boundary row moved. Hand back a token to where
-	// the client came from, once, as proto/README.md asks of every list.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row dbmodels.ListPublishedEpisodesDescRow) (time.Time, uuid.UUID) {
+		return row.PublishedAt, row.EpisodeID
+	})
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 
 	return res, nil

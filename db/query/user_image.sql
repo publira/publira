@@ -33,8 +33,8 @@ RETURNING *;
 UPDATE users
 SET icon_image_id = sqlc.narg(icon_image_id),
     icon_preset_id = NULL
-WHERE tenant_id = @tenant_id
-    AND id = @id;
+WHERE tenant_id = sqlc.arg('tenant_id')
+    AND id = sqlc.arg('id');
 
 -- name: GetUserIconImageByIDForTenant :one
 -- The stored object behind an account's icon, and only while the account

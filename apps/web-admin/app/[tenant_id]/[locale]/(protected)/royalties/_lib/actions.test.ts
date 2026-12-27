@@ -6,6 +6,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockClose,
@@ -30,8 +32,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/csrf", () => ({ assertSameOrigin: mockAssertSameOrigin }));
@@ -56,7 +58,7 @@ vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
 const formData = (fields: Record<string, string>): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
   data.set("period", "2026-08");
 
   for (const [name, value] of Object.entries(fields)) {
@@ -106,9 +108,9 @@ describe("closeRoyaltyStatementAction", () => {
 
     await closeRoyaltyStatementAction(null, formData({ payout: "2500" }));
 
-    expect(mockPreview).toHaveBeenCalledWith("TENANT001", "en", "2026-08");
+    expect(mockPreview).toHaveBeenCalledWith(TENANT_ID, "en", "2026-08");
     expect(mockClose).toHaveBeenCalledWith(
-      { period: "2026-08", tenantId: "TENANT001" },
+      { period: "2026-08", tenantId: TENANT_ID },
       "en"
     );
     expect(mockRedirect).toHaveBeenCalledWith(

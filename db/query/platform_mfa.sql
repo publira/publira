@@ -110,7 +110,7 @@ VALUES ($1, $2, $3);
 -- name: ListUnusedPlatformUserMfaRecoveryCodes :many
 SELECT id, code_hash
 FROM platform_user_mfa_recovery_codes
-WHERE platform_user_id = $1
+WHERE platform_user_id = sqlc.arg('platform_user_id')
     AND used_at IS NULL
 ORDER BY created_at, id;
 

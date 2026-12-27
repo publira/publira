@@ -12,6 +12,7 @@ import {
   dropFailedCacheEntry,
   settleCachedRead,
 } from "@publira/utils/cached-read";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { cacheTag } from "next/cache";
 
 import { apiClient, withSessionHeaders } from "./api-client";
@@ -46,6 +47,12 @@ export type UpdateTenantAgeVerificationResult =
 export const tenantAgeVerificationCacheTag = (tenantId: string): string =>
   tenantCacheTag(tenantId, "age-verification");
 
+const AGE_VERIFICATION_ENUM: Record<TenantAgeVerification, AgeVerification> = {
+  none: AgeVerification.NONE,
+  r15_and_r18: AgeVerification.R15_AND_R18,
+  r18: AgeVerification.R18,
+};
+
 /**
  * `AGE_VERIFICATION_UNSPECIFIED` names no rule, so it resolves to nothing
  * rather than to `none`: a response that answered with the enum's zero value is
@@ -54,43 +61,8 @@ export const tenantAgeVerificationCacheTag = (tenantId: string): string =>
  */
 const toTenantAgeVerification = (
   ageVerification: AgeVerification | undefined
-): TenantAgeVerification | undefined => {
-  switch (ageVerification) {
-    case AgeVerification.NONE: {
-      return "none";
-    }
-
-    case AgeVerification.R18: {
-      return "r18";
-    }
-
-    case AgeVerification.R15_AND_R18: {
-      return "r15_and_r18";
-    }
-
-    default: {
-      return undefined;
-    }
-  }
-};
-
-const toAgeVerificationEnum = (
-  ageVerification: TenantAgeVerification
-): AgeVerification => {
-  switch (ageVerification) {
-    case "r18": {
-      return AgeVerification.R18;
-    }
-
-    case "r15_and_r18": {
-      return AgeVerification.R15_AND_R18;
-    }
-
-    default: {
-      return AgeVerification.NONE;
-    }
-  }
-};
+): TenantAgeVerification | undefined =>
+  findEnumValue(AGE_VERIFICATION_ENUM, ageVerification);
 
 const getTenantAgeVerificationForSession = async (
   tenantId: string,
@@ -181,7 +153,7 @@ export const updateTenantAgeVerification = async (
   try {
     const response = await apiClient.tenantSettings.updateTenantAgeVerification(
       {
-        ageVerification: toAgeVerificationEnum(input.ageVerification),
+        ageVerification: AGE_VERIFICATION_ENUM[input.ageVerification],
         tenant: { tenantId: normalizedTenantId },
       },
       withSessionHeaders(sessionId)

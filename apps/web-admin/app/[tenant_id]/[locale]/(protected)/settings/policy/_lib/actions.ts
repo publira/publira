@@ -5,7 +5,7 @@ import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { toFormDataInput } from "@publira/utils/form-data";
 import { updateTag } from "next/cache";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import { getMessagesFor } from "#lib/messages";
@@ -30,7 +30,7 @@ export const updateTenantCommunityLimitsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -46,7 +46,7 @@ export const updateTenantCommunityLimitsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateTenantCommunityLimitSettings(parsed.data, locale)
+    updateTenantCommunityLimitSettings({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
@@ -55,7 +55,7 @@ export const updateTenantCommunityLimitsAction = async (
 
   // Read through a private cache: without this the screen keeps the previous
   // limits, and the revision the next save is checked against, all session.
-  updateTag(tenantCommunityLimitsCacheTag(parsed.data.tenantId));
+  updateTag(tenantCommunityLimitsCacheTag(tenantId));
 
   return {
     message: t("admin.settings.policy.community.saved"),
@@ -68,7 +68,7 @@ export const updateTenantRetentionSettingsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -84,14 +84,14 @@ export const updateTenantRetentionSettingsAction = async (
   }
 
   const result = await withAdminSessionReauth(() =>
-    updateTenantRetentionSettings(parsed.data, locale)
+    updateTenantRetentionSettings({ ...parsed.data, tenantId }, locale)
   );
 
   if (!result.ok) {
     return { message: result.message, ok: false };
   }
 
-  updateTag(tenantRetentionSettingsCacheTag(parsed.data.tenantId));
+  updateTag(tenantRetentionSettingsCacheTag(tenantId));
 
   return {
     message: t("admin.settings.policy.retention.saved"),

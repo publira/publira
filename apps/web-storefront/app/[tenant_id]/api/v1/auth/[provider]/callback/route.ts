@@ -24,7 +24,8 @@ import { writePendingPasskeyRegistration } from "#lib/pending-passkey-registrati
 import { rpcNotice } from "#lib/rpc-notice";
 import { sealPublicSessionCookie } from "#lib/session-cookie";
 import { settingsNoticePath } from "#lib/settings-notice";
-import type { SettingsNotice, SettingsScreen } from "#lib/settings-notice";
+import type { SettingsNotice } from "#lib/settings-notice";
+import type { SettingsScreen } from "#lib/settings-paths";
 import { SIGN_IN_PROVIDERS } from "#lib/sign-in-provider";
 import type { SignInProvider } from "#lib/sign-in-provider";
 import {

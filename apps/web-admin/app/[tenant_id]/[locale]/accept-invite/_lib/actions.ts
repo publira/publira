@@ -8,16 +8,12 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import {
   acceptTenantAdminInvitation,
   tenantAdminInvitationCacheTag,
 } from "#lib/auth";
-import {
-  inviteTokenFormSchema,
-  newPasswordFormSchema,
-  tenantIdFormSchema,
-} from "#lib/auth-input";
+import { inviteTokenFormSchema, newPasswordFormSchema } from "#lib/auth-input";
 import { assertSameOrigin } from "#lib/csrf";
 import { optionalTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
@@ -34,7 +30,6 @@ const acceptInviteFormSchema = async (locale: Locale) => {
       confirmPassword: z.string().max(1024).optional(),
       name: optionalTrimmedString(),
       password: z.string().max(1024).optional(),
-      tenantId: await tenantIdFormSchema(locale),
       token: await inviteTokenFormSchema(locale),
     })
     .superRefine((value, ctx) => {
@@ -85,7 +80,7 @@ export const acceptInviteAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await acceptInviteFormSchema(locale);
 
   const parsed = schema.safeParse(
@@ -94,7 +89,6 @@ export const acceptInviteAction = async (
       confirmPassword: { kind: "value", name: "confirm_password" },
       name: "value",
       password: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
       token: "value",
     })
   );
@@ -106,7 +100,7 @@ export const acceptInviteAction = async (
     };
   }
 
-  const { accountExists, name, password, tenantId, token } = parsed.data;
+  const { accountExists, name, password, token } = parsed.data;
 
   const result = await acceptTenantAdminInvitation(
     tenantId,

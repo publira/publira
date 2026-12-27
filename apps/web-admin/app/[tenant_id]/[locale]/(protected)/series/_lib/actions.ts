@@ -13,7 +13,7 @@ import { z } from "zod";
 import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
 import { accessTicketsCacheTag } from "#lib/access-ticket";
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
@@ -170,9 +170,6 @@ const seriesCommonSchema = async (locale: Locale) => {
         count: MAX_SERIES_TAGS,
       })
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.series.validation.tenant_missing")
-    ),
     title: requiredTrimmedString(t("admin.series.validation.title_required")),
   });
 };
@@ -234,9 +231,6 @@ const seriesEyeCatchSchema = async (locale: Locale) => {
     eyeCatchImage: imageFile.optional(),
     id: requiredRecordId(t("admin.series.validation.id_missing")),
     publicId: requiredPublicId(t("admin.series.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.series.validation.tenant_missing")
-    ),
   });
 };
 
@@ -259,7 +253,6 @@ const seriesFormFields = {
   status: { kind: "value", name: "status" },
   synopsis: "value",
   tagNames: { kind: "values", name: "tag_names" },
-  tenantId: { kind: "value", name: "tenant_id" },
   title: "value",
 } as const;
 
@@ -322,7 +315,7 @@ export const createSeriesAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await seriesCommonSchema(locale);
   const parsed = schema.safeParse(toFormDataInput(formData, seriesFormFields));
 
@@ -332,7 +325,7 @@ export const createSeriesAction = async (
 
   const schedule = await resolvePublishedAt(
     parsed.data.publishedAt,
-    parsed.data.tenantId,
+    tenantId,
     locale
   );
 
@@ -362,7 +355,7 @@ export const createSeriesAction = async (
         status: parsed.data.status,
         synopsis: parsed.data.synopsis,
         tagNames: parsed.data.tagNames,
-        tenantId: parsed.data.tenantId,
+        tenantId,
         title: parsed.data.title,
       },
       locale
@@ -373,8 +366,8 @@ export const createSeriesAction = async (
     return toFailure(result.message);
   }
 
-  updateTag(seriesListCacheTag(parsed.data.tenantId));
-  updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
+  updateTag(seriesListCacheTag(tenantId));
+  updateTag(tenantDashboardCacheTag(tenantId));
 
   redirect(`${encodePath("series", result.series.publicId)}?created=1`);
 };
@@ -384,7 +377,7 @@ export const updateSeriesAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await seriesUpdateSchema(locale);
 
   const parsed = schema.safeParse(
@@ -402,7 +395,7 @@ export const updateSeriesAction = async (
 
   const schedule = await resolvePublishedAt(
     parsed.data.publishedAt,
-    parsed.data.tenantId,
+    tenantId,
     locale
   );
 
@@ -434,7 +427,7 @@ export const updateSeriesAction = async (
         status: parsed.data.status,
         synopsis: parsed.data.synopsis,
         tagNames: parsed.data.tagNames,
-        tenantId: parsed.data.tenantId,
+        tenantId,
         title: parsed.data.title,
         translationLocale: parsed.data.translationLocale,
       },
@@ -451,20 +444,20 @@ export const updateSeriesAction = async (
       // the form back on the series as it now is. The form names the series by
       // its id alone, so the reads are reached through the tag every one of
       // them carries.
-      updateTag(seriesListCacheTag(parsed.data.tenantId));
+      updateTag(seriesListCacheTag(tenantId));
     }
 
     return toFailure(result.message);
   }
 
-  updateTag(seriesCacheTag(parsed.data.tenantId, result.series.publicId));
-  updateTag(seriesListCacheTag(parsed.data.tenantId));
-  updateTag(tenantDashboardCacheTag(parsed.data.tenantId));
+  updateTag(seriesCacheTag(tenantId, result.series.publicId));
+  updateTag(seriesListCacheTag(tenantId));
+  updateTag(tenantDashboardCacheTag(tenantId));
   // The access tickets and the purchases name the series they belong to, and
   // the promotion codes name the series they apply to.
-  updateTag(accessTicketsCacheTag(parsed.data.tenantId));
-  updateTag(purchasesCacheTag(parsed.data.tenantId));
-  updateTag(promotionCodesCacheTag(parsed.data.tenantId));
+  updateTag(accessTicketsCacheTag(tenantId));
+  updateTag(purchasesCacheTag(tenantId));
+  updateTag(promotionCodesCacheTag(tenantId));
 
   redirect(
     translationEditPath(
@@ -480,7 +473,7 @@ export const updateSeriesEyeCatchAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -497,7 +490,6 @@ export const updateSeriesEyeCatchAction = async (
       eyeCatchImage: { kind: "file", name: "eye_catch_image" },
       id: { kind: "value", name: "series_id" },
       publicId: { kind: "value", name: "series_public_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -511,7 +503,6 @@ export const updateSeriesEyeCatchAction = async (
     eyeCatchImage,
     id,
     publicId,
-    tenantId,
   } = parsed.data;
 
   if (!(clearEyeCatchImage || eyeCatchImage)) {
@@ -569,9 +560,6 @@ const deleteTranslationSchema = async (locale: Locale) => {
 
   return z.object({
     publicId: requiredPublicId(t("admin.series.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.series.validation.tenant_missing")
-    ),
     translationLocale: z.enum(getLocales(), {
       error: t("admin.series.translations.locale_invalid"),
     }),
@@ -591,13 +579,12 @@ export const deleteSeriesTranslationAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteTranslationSchema(locale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       publicId: { kind: "value", name: "series_public_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
       translationLocale: { kind: "value", name: "translation_locale" },
     })
   );
@@ -606,7 +593,7 @@ export const deleteSeriesTranslationAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { publicId, tenantId, translationLocale } = parsed.data;
+  const { publicId, translationLocale } = parsed.data;
   await verifyAdminSession(tenantId);
   const series = await getSeriesForTenant({ publicId, tenantId }, locale);
 
@@ -655,9 +642,6 @@ const deleteSeriesSchema = async (locale: Locale) => {
   return z.object({
     id: requiredRecordId(t("admin.series.validation.id_missing")),
     publicId: requiredPublicId(t("admin.series.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.series.validation.tenant_missing")
-    ),
     // Compared as it was typed, as the dialog compares it.
     titleConfirmation: z.string().catch(""),
   });
@@ -672,14 +656,13 @@ export const deleteSeriesAction = async (
   formData: FormData
 ): Promise<SeriesDeleteActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteSeriesSchema(locale);
 
   const parsed = schema.safeParse(
     toFormDataInput(formData, {
       id: { kind: "value", name: "series_id" },
       publicId: { kind: "value", name: "series_public_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
       titleConfirmation: { kind: "value", name: "title_confirmation" },
     })
   );
@@ -688,7 +671,7 @@ export const deleteSeriesAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, publicId, tenantId, titleConfirmation } = parsed.data;
+  const { id, publicId, titleConfirmation } = parsed.data;
   await verifyAdminSession(tenantId);
 
   const t = await getMessagesFor(locale);
@@ -741,9 +724,6 @@ const eyeCatchAspectSchema = async (locale: Locale) => {
   return z.object({
     crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
     id: requiredRecordId(t("admin.series.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.series.validation.tenant_missing")
-    ),
     variantType: requiredTrimmedString(
       t("admin.eye_catch.aspect.variant_type_missing")
     ),
@@ -753,7 +733,6 @@ const eyeCatchAspectSchema = async (locale: Locale) => {
 const eyeCatchAspectFormFields = {
   crop: { kind: "value", name: CROP_RECT_FIELD },
   id: { kind: "value", name: "series_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
   variantType: { kind: "value", name: "variant_type" },
 } as const;
 
@@ -767,7 +746,7 @@ export const uploadSeriesEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema, imageFile] = await Promise.all([
     getMessagesFor(locale),
@@ -786,7 +765,7 @@ export const uploadSeriesEyeCatchAspectImageAction = async (
     return toAspectFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { aspectImage, crop, id, tenantId, variantType } = parsed.data;
+  const { aspectImage, crop, id, variantType } = parsed.data;
 
   if (!aspectImage) {
     return toAspectFailure(t("admin.eye_catch.aspect.image_required"));
@@ -844,9 +823,6 @@ const waitFreeSettingsSchema = async (locale: Locale) => {
     ),
     seriesId: requiredRecordId(t("admin.series.validation.id_missing")),
     seriesPublicId: requiredPublicId(t("admin.series.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.series.validation.tenant_missing")
-    ),
   });
 };
 
@@ -857,7 +833,6 @@ const waitFreeSettingsFormFields = {
   rechargeHours: { kind: "value", name: "recharge_hours" },
   seriesId: { kind: "value", name: "series_id" },
   seriesPublicId: { kind: "value", name: "series_public_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const updateSeriesWaitFreeSettingsAction = async (
@@ -865,7 +840,7 @@ export const updateSeriesWaitFreeSettingsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -884,7 +859,7 @@ export const updateSeriesWaitFreeSettingsAction = async (
     };
   }
 
-  const { seriesId, seriesPublicId, tenantId, ...settings } = parsed.data;
+  const { seriesId, seriesPublicId, ...settings } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateSeriesWaitFreeSettings({ ...settings, seriesId, tenantId }, locale)
@@ -916,9 +891,6 @@ const freeAfterSettingsSchema = async (locale: Locale) => {
     ),
     seriesId: requiredRecordId(t("admin.series.validation.id_missing")),
     seriesPublicId: requiredPublicId(t("admin.series.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.series.validation.tenant_missing")
-    ),
   });
 };
 
@@ -928,7 +900,6 @@ const freeAfterSettingsFormFields = {
   excludedLatestCount: { kind: "value", name: "excluded_latest_count" },
   seriesId: { kind: "value", name: "series_id" },
   seriesPublicId: { kind: "value", name: "series_public_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 export const updateSeriesFreeAfterSettingsAction = async (
@@ -936,7 +907,7 @@ export const updateSeriesFreeAfterSettingsAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -955,7 +926,7 @@ export const updateSeriesFreeAfterSettingsAction = async (
     };
   }
 
-  const { seriesId, seriesPublicId, tenantId, ...settings } = parsed.data;
+  const { seriesId, seriesPublicId, ...settings } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateSeriesFreeAfterSettings({ ...settings, seriesId, tenantId }, locale)

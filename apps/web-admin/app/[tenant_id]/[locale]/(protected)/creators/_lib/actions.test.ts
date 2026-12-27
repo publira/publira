@@ -6,6 +6,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockCreateCreator,
@@ -42,8 +44,8 @@ vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("#lib/session", () => ({
@@ -84,7 +86,7 @@ const readerOne = {
 
 const formData = (fields: Record<string, string | File>): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
   data.set("creator_id", creatorId);
   data.set("creator_public_id", "SeedAUTHAAA1");
 
@@ -138,11 +140,11 @@ describe("linkCreatorAccountAction", () => {
     expect(result).toEqual({ message: "Linked Reader One.", ok: true });
     expect(mockAssertSameOrigin).toHaveBeenCalled();
     expect(mockLinkCreatorAccount).toHaveBeenCalledWith(
-      { creatorId, readerId, tenantId: "TENANT001" },
+      { creatorId, readerId, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-creators:SeedAUTHAAA1"
+      `tenant:${TENANT_ID}:console-creators:SeedAUTHAAA1`
     );
   });
 
@@ -197,11 +199,11 @@ describe("unlinkCreatorAccountAction", () => {
     expect(result).toEqual({ message: "Account unlinked.", ok: true });
     expect(mockAssertSameOrigin).toHaveBeenCalled();
     expect(mockUnlinkCreatorAccount).toHaveBeenCalledWith(
-      { creatorId, readerId, tenantId: "TENANT001" },
+      { creatorId, readerId, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-creators:SeedAUTHAAA1"
+      `tenant:${TENANT_ID}:console-creators:SeedAUTHAAA1`
     );
   });
 
@@ -238,7 +240,7 @@ describe("deleteCreatorAction", () => {
 
     const result = await deleteCreatorAction(null, deleteForm("Mina Sato "));
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(result).toEqual({
       message: "The name entered is not this author's name.",
       ok: false,
@@ -307,14 +309,14 @@ describe("deleteCreatorAction", () => {
     await deleteCreatorAction(null, deleteForm("Mina Sato"));
 
     expect(mockDeleteCreator).toHaveBeenCalledWith(
-      { id: creatorId, tenantId: "TENANT001" },
+      { id: creatorId, tenantId: TENANT_ID },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-creators"
+      `tenant:${TENANT_ID}:console-creators`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-creators:SeedAUTHAAA1"
+      `tenant:${TENANT_ID}:console-creators:SeedAUTHAAA1`
     );
     expect(mockRedirect).toHaveBeenCalledWith("/creators?deleted=1");
   });
@@ -328,7 +330,7 @@ describe("deleteCreatorAction", () => {
       deleteCreatorAction(null, deleteForm("Mina Sato"))
     ).rejects.toBe(loginRedirect);
 
-    expect(mockVerifyAdminSession).toHaveBeenCalledWith("TENANT001");
+    expect(mockVerifyAdminSession).toHaveBeenCalledWith(TENANT_ID);
     expect(mockGetCreator).not.toHaveBeenCalled();
     expect(mockDeleteCreator).not.toHaveBeenCalled();
     expect(mockUpdateTag).not.toHaveBeenCalled();

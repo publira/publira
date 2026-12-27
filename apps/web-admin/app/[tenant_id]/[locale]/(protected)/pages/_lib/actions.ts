@@ -8,7 +8,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { assertSameOrigin } from "#lib/csrf";
 import {
@@ -18,7 +18,6 @@ import {
   requiredRecordId,
   requiredTrimmedString,
 } from "#lib/form-schemas";
-import { getAdminLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
 import type { AdminMessageAccessor } from "#lib/messages";
 import {
@@ -79,9 +78,6 @@ const markdownFormSchema = z
   .optional()
   .transform((value) => value ?? "");
 
-const tenantIdSchema = (t: AdminMessageAccessor) =>
-  requiredTrimmedString(t("admin.pages.validation.tenant_missing"));
-
 const createPageSchema = (t: AdminMessageAccessor) =>
   z.object({
     contentMarkdown: markdownFormSchema,
@@ -90,7 +86,6 @@ const createPageSchema = (t: AdminMessageAccessor) =>
       255,
       t("admin.pages.validation.slug_too_long")
     ).transform((value) => normalizePageSlugInput(value)),
-    tenantId: tenantIdSchema(t),
     title: requiredTitle(t),
     translationLocale: optionalTranslationLocale(t),
   });
@@ -99,13 +94,11 @@ const createPageSchema = (t: AdminMessageAccessor) =>
 const pageSchema = (t: AdminMessageAccessor) =>
   z.object({
     pageId: requiredRecordId(t("admin.pages.validation.update_id_missing")),
-    tenantId: tenantIdSchema(t),
     translationLocale: optionalTranslationLocale(t),
   });
 
 const pageFormFields = {
   pageId: { kind: "value", name: "page_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
   translationLocale: { kind: "value", name: "translation_locale" },
 } as const;
 
@@ -164,7 +157,7 @@ export const createPageAction = async (
   formData: FormData
 ): Promise<PageFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const t = await getMessagesFor(locale);
 
@@ -173,7 +166,6 @@ export const createPageAction = async (
       contentMarkdown: { kind: "value", name: "content_markdown" },
       displayInFooter: { kind: "value", name: "display_in_footer" },
       slug: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
       title: "value",
       translationLocale: { kind: "value", name: "translation_locale" },
     })
@@ -187,7 +179,7 @@ export const createPageAction = async (
   // a form that names another one was not sent by the create screen.
   if (parsed.data.translationLocale) {
     const unoffered = await unofferedLocaleMessage(
-      parsed.data.tenantId,
+      tenantId,
       parsed.data.translationLocale,
       t
     );
@@ -200,9 +192,9 @@ export const createPageAction = async (
   const result = await withAdminSessionReauth(() =>
     createPage(
       {
+        tenantId,
         displayInFooter: parsed.data.displayInFooter,
         slug: parsed.data.slug,
-        tenantId: parsed.data.tenantId,
         title: parsed.data.title,
       },
       locale
@@ -219,7 +211,7 @@ export const createPageAction = async (
       : toFailure(result.message);
   }
 
-  updateTag(pagesCacheTag(parsed.data.tenantId));
+  updateTag(pagesCacheTag(tenantId));
 
   let flash = "created";
 
@@ -227,9 +219,9 @@ export const createPageAction = async (
     const versionResult = await withAdminSessionReauth(() =>
       createPageVersion(
         {
+          tenantId,
           contentMarkdown: parsed.data.contentMarkdown,
           pageId: result.page.id,
-          tenantId: parsed.data.tenantId,
           translationLocale: result.page.locale,
         },
         locale
@@ -240,7 +232,7 @@ export const createPageAction = async (
     // second createPage with the same slug. The editor goes to the page all
     // the same, told that its content still has to be saved there.
     if (versionResult.ok) {
-      updateTag(pageCacheTag(parsed.data.tenantId, result.page.id));
+      updateTag(pageCacheTag(tenantId, result.page.id));
     } else {
       flash = "created_content_unsaved";
     }
@@ -263,7 +255,7 @@ export const savePageAction = async (
   formData: FormData
 ): Promise<PageFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const t = await getMessagesFor(locale);
 
@@ -303,11 +295,11 @@ export const savePageAction = async (
     const result = await withAdminSessionReauth(() =>
       updatePage(
         {
+          tenantId,
           displayInFooter: footerChanged
             ? parsed.data.displayInFooter
             : undefined,
           pageId: parsed.data.pageId,
-          tenantId: parsed.data.tenantId,
           title: titleChanged ? parsed.data.title : undefined,
           translationLocale: parsed.data.translationLocale,
         },
@@ -326,17 +318,17 @@ export const savePageAction = async (
     // Also re-renders the screen with this Action's answer, so when the body
     // fails below, the hidden initial_* baseline already holds what was just
     // written and a retry does not send it again.
-    updateTag(pagesCacheTag(parsed.data.tenantId));
-    updateTag(pageCacheTag(parsed.data.tenantId, parsed.data.pageId));
+    updateTag(pagesCacheTag(tenantId));
+    updateTag(pageCacheTag(tenantId, parsed.data.pageId));
   }
 
   if (contentChanged) {
     const result = await withAdminSessionReauth(() =>
       createPageVersion(
         {
+          tenantId,
           contentMarkdown: parsed.data.contentMarkdown,
           pageId: parsed.data.pageId,
-          tenantId: parsed.data.tenantId,
           translationLocale: parsed.data.translationLocale,
         },
         locale
@@ -355,7 +347,7 @@ export const savePageAction = async (
       );
     }
 
-    updateTag(pageCacheTag(parsed.data.tenantId, parsed.data.pageId));
+    updateTag(pageCacheTag(tenantId, parsed.data.pageId));
   }
 
   redirect(
@@ -374,7 +366,7 @@ export const publishVersionAction = async (
   formData: FormData
 ): Promise<PageFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const t = await getMessagesFor(locale);
 
@@ -391,7 +383,7 @@ export const publishVersionAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { pageId, requireAgreement, tenantId, translationLocale, versionId } =
+  const { pageId, requireAgreement, translationLocale, versionId } =
     parsed.data;
 
   const result = await withAdminSessionReauth(() =>
@@ -422,7 +414,7 @@ export const unpublishPageAction = async (
   formData: FormData
 ): Promise<PageFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const t = await getMessagesFor(locale);
 
@@ -434,7 +426,7 @@ export const unpublishPageAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { pageId, tenantId, translationLocale } = parsed.data;
+  const { pageId, translationLocale } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     unpublishPage({ pageId, tenantId, translationLocale }, locale)
@@ -455,7 +447,7 @@ export const rollbackVersionAction = async (
   formData: FormData
 ): Promise<PageFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const t = await getMessagesFor(locale);
 
@@ -467,7 +459,7 @@ export const rollbackVersionAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { pageId, tenantId, translationLocale, versionId } = parsed.data;
+  const { pageId, translationLocale, versionId } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     rollbackPageVersion(
@@ -485,16 +477,13 @@ export const rollbackVersionAction = async (
   redirect(pageEditPath(pageId, translationLocale, "rolled_back"));
 };
 
-const readVersionTenantSchema = z.object({ tenantId: z.string() });
-
 /**
  * The body of one version, for the editor to load or the comparison to show:
  * the history lists versions without theirs. This Server Action only reads;
  * the same-origin check applies to mutations.
  *
  * The answer is worded in the operator's language, resolved here from the
- * tenant the way {@link getActionLocale} resolves it for a form, rather than
- * taken from the caller.
+ * tenant rather than taken from the caller.
  */
 export const readPageVersionAction = async (input: {
   pageId: string;
@@ -502,13 +491,7 @@ export const readPageVersionAction = async (input: {
   translationLocale: string;
   versionId: string;
 }): Promise<ReadPageVersionState> => {
-  const tenant = readVersionTenantSchema.safeParse(input);
-
-  if (!tenant.success) {
-    throw new TypeError("tenantId is missing from the request");
-  }
-
-  const locale = await getAdminLocale(tenant.data.tenantId);
+  const { locale, tenantId } = await getActionContext(input.tenantId);
   const t = await getMessagesFor(locale);
   const parsed = pageVersionSchema(t).safeParse(input);
 
@@ -517,7 +500,7 @@ export const readPageVersionAction = async (input: {
   }
 
   const result = await withAdminSessionReauth(() =>
-    getPageVersion(parsed.data, locale)
+    getPageVersion({ ...parsed.data, tenantId }, locale)
   );
 
   return result.ok
@@ -531,7 +514,7 @@ export const addPageTranslationAction = async (
   formData: FormData
 ): Promise<PageFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const t = await getMessagesFor(locale);
 
@@ -548,7 +531,7 @@ export const addPageTranslationAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { pageId, tenantId, title, translationLocale } = parsed.data;
+  const { pageId, title, translationLocale } = parsed.data;
 
   const unoffered = await unofferedLocaleMessage(
     tenantId,
@@ -587,7 +570,7 @@ export const deletePageTranslationAction = async (
   formData: FormData
 ): Promise<PageFormState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const t = await getMessagesFor(locale);
 
@@ -599,7 +582,7 @@ export const deletePageTranslationAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { pageId, tenantId, translationLocale } = parsed.data;
+  const { pageId, translationLocale } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     deletePageTranslation({ pageId, tenantId, translationLocale }, locale)
@@ -650,14 +633,13 @@ export const deletePageAction = async (
   formData: FormData
 ): Promise<PageDeleteActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const t = await getMessagesFor(locale);
 
   const parsed = deletePageSchema(t).safeParse(
     toFormDataInput(formData, {
       pageId: { kind: "value", name: "page_id" },
       slugConfirmation: { kind: "value", name: "slug_confirmation" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -665,7 +647,7 @@ export const deletePageAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { pageId, slugConfirmation, tenantId } = parsed.data;
+  const { pageId, slugConfirmation } = parsed.data;
   await verifyAdminSession(tenantId);
 
   const target = await getPage({ pageId, tenantId }, locale);

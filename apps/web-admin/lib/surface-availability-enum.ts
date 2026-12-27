@@ -1,12 +1,9 @@
 import { SurfaceAvailability } from "@publira/api-client/admin/types";
+import { findEnumValue } from "@publira/utils/enum-table";
 
-import { SURFACE_AVAILABILITIES } from "./surface-availability";
 import type { SurfaceAvailabilityValue } from "./surface-availability";
 
-/**
- * The proto enum each value stands for, read in both directions so the two
- * halves of the conversion cannot drift apart.
- */
+/** The proto enum each value stands for. */
 export const SURFACE_AVAILABILITY_ENUM: Record<
   SurfaceAvailabilityValue,
   SurfaceAvailability
@@ -31,9 +28,7 @@ export const toSurfaceAvailabilityValue = (
     return "";
   }
 
-  return SURFACE_AVAILABILITIES.find(
-    (value) => SURFACE_AVAILABILITY_ENUM[value] === availability
-  );
+  return findEnumValue(SURFACE_AVAILABILITY_ENUM, availability);
 };
 
 /**

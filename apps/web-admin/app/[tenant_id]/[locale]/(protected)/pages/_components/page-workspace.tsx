@@ -8,6 +8,7 @@ import { FormMessage } from "@publira/ui-components/form-message";
 import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
@@ -16,11 +17,7 @@ import type { CursorPageHrefs } from "#lib/cursor-page";
 import { hasCursorPageLinks } from "#lib/cursor-page";
 import type { PageVersionItem } from "#lib/page";
 
-import {
-  formatPageDateTime,
-  formatPagePath,
-  PAGE_VERSIONS_TITLE_ID,
-} from "../page-types";
+import { formatPagePath, PAGE_VERSIONS_TITLE_ID } from "../page-types";
 import type {
   PageFormState,
   PageListItem,
@@ -171,7 +168,11 @@ const PublicationStatus = ({
             <Message
               message="admin.pages.workspace.updated_at"
               values={{
-                date: formatPageDateTime(page.updatedAt, locale, timeZone),
+                date: formatDateTime(page.updatedAt, {
+                  fallback: MISSING_VALUE,
+                  locale,
+                  timeZone,
+                }),
               }}
             />
           </Suspense>
@@ -445,14 +446,18 @@ export const PageWorkspace = ({
                       <VersionStatusCell page={initialPage} version={version} />
                     </Table.Cell>
                     <Table.Cell>
-                      {formatPageDateTime(version.createdAt, locale, timeZone)}
+                      {formatDateTime(version.createdAt, {
+                        fallback: MISSING_VALUE,
+                        locale,
+                        timeZone,
+                      })}
                     </Table.Cell>
                     <Table.Cell>
-                      {formatPageDateTime(
-                        version.publishedAt,
+                      {formatDateTime(version.publishedAt, {
+                        fallback: MISSING_VALUE,
                         locale,
-                        timeZone
-                      )}
+                        timeZone,
+                      })}
                     </Table.Cell>
                     <Table.Cell>
                       <div className="flex flex-wrap gap-2">

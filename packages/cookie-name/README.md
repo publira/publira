@@ -61,7 +61,7 @@ Every cookie the apps set goes through one of the two, not only the session one:
 ## Commands
 
 ```bash
-pnpm run test --filter @publira/cookie-name
+pnpm test --filter @publira/cookie-name
 pnpm typecheck --filter @publira/cookie-name
 pnpm build --filter @publira/cookie-name
 ```

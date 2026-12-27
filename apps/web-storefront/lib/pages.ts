@@ -121,10 +121,9 @@ const listPublishedPageLinksCached = async (
   tenantId: string,
   locale: Locale
 ): Promise<PublishedPageLink[]> => {
-  // Shared public content: remote so multi-instance hosts share entries.
   // `locale` is an argument, so each language is its own entry; the tag below
   // names every one of them.
-  "use cache: remote";
+  "use cache";
 
   cacheTag(pagesCacheTag(tenantId));
 
@@ -228,8 +227,7 @@ export const getPublishedPage = async (
   slug: string | readonly string[],
   locale: Locale
 ): Promise<CachedReadResult<PublishedPage | null>> => {
-  // Shared public content: remote so multi-instance hosts share entries.
-  "use cache: remote";
+  "use cache";
 
   const normalizedTenantId = tenantId.trim();
   const normalizedSlug = normalizePublishedPageSlug(slug);

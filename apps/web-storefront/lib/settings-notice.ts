@@ -3,6 +3,7 @@ import type { z } from "zod";
 
 import { NOTICE_PARAM_NAME } from "./login-notice";
 import { RPC_NOTICES } from "./rpc-notice";
+import type { SettingsScreen } from "./settings-paths";
 import type { SignInProvider } from "./sign-in-provider";
 import { tenantLocalePath } from "./tenant-locale-path";
 
@@ -146,7 +147,7 @@ export const settingsNoticeTone = (
 export const NOTICE_PROVIDER_PARAM_NAME = "provider";
 
 /** The query a redirect to a settings screen carries. */
-export const settingsNoticeQuery = (
+const settingsNoticeQuery = (
   notice: SettingsNotice,
   provider?: SignInProvider
 ): URLSearchParams => {
@@ -158,12 +159,6 @@ export const settingsNoticeQuery = (
 
   return params;
 };
-
-/** The settings screens a notice is shown on. */
-export type SettingsScreen =
-  | "/settings"
-  | "/settings/notifications"
-  | "/settings/security";
 
 /**
  * A settings screen with a notice.

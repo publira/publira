@@ -307,8 +307,8 @@ abstract class OfflineLibrary implements EpisodePageStore {
   /// The brand of the tenant at [tenantHost] as the API last answered it, or
   /// `null` when the device holds none for that tenant.
   ///
-  /// A build pointed at another tenant can be installed over this one under
-  /// the same application id, and must not open in the previous tenant's brand.
+  /// A development build pointed at another tenant can be installed over this
+  /// one, and must not open in the previous tenant's brand.
   Future<TenantBrand?> readTenantBrand(String tenantHost);
 
   Future<void> writeTenantBrand(String tenantHost, TenantBrand brand);

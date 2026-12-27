@@ -4,10 +4,10 @@ import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import * as Table from "@publira/ui-components/table";
+import { formatDateTime, MISSING_VALUE } from "@publira/utils";
 import { Suspense } from "react";
 
 import {
-  formatTicketDateTime,
   TicketStatusLabel,
   ticketStatusTone,
 } from "#components/access-ticket-status";
@@ -136,11 +136,11 @@ const TicketListBody = ({
                       <Message
                         message="admin.access_tickets.revoked_at"
                         values={{
-                          at: formatTicketDateTime(
-                            ticket.revokedAt,
+                          at: formatDateTime(ticket.revokedAt, {
+                            fallback: MISSING_VALUE,
                             locale,
-                            timeZone
-                          ),
+                            timeZone,
+                          }),
                         }}
                       />
                     </Suspense>
@@ -172,20 +172,32 @@ const TicketListBody = ({
               {ticket.note ? (
                 <span className="line-clamp-2 text-sm">{ticket.note}</span>
               ) : (
-                <span className="text-sm text-muted-foreground">—</span>
+                <span className="text-sm text-muted-foreground">
+                  {MISSING_VALUE}
+                </span>
               )}
             </Table.Cell>
             <Table.Cell>
-              {formatTicketDateTime(ticket.expiresAt, locale, timeZone)}
+              {formatDateTime(ticket.expiresAt, {
+                fallback: MISSING_VALUE,
+                locale,
+                timeZone,
+              })}
             </Table.Cell>
             <Table.Cell>
-              {formatTicketDateTime(ticket.createdAt, locale, timeZone)}
+              {formatDateTime(ticket.createdAt, {
+                fallback: MISSING_VALUE,
+                locale,
+                timeZone,
+              })}
             </Table.Cell>
             <Table.Cell>
               {ticket.status === "active" ? (
                 <RevokeTicketButton tenantId={tenantId} ticketId={ticket.id} />
               ) : (
-                <span className="text-sm text-muted-foreground">—</span>
+                <span className="text-sm text-muted-foreground">
+                  {MISSING_VALUE}
+                </span>
               )}
             </Table.Cell>
           </Table.Row>

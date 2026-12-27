@@ -19,7 +19,7 @@ import { getLocale } from "#lib/locale";
 import { getPlatformDisplayTimeZone } from "#lib/platform-settings";
 import { hasPlatformWriteRole } from "#lib/roles";
 import {
-  getPlatformSearchSettingsForRootLocale,
+  getPlatformSearchSettings,
   toPlatformSearchSettings,
 } from "#lib/search-settings";
 
@@ -50,7 +50,7 @@ const SectionsSkeleton = () => (
 
 const SearchSettingsSections = async () => {
   const [result, locale, timeZone, currentOperator] = await Promise.all([
-    getPlatformSearchSettingsForRootLocale(),
+    getPlatformSearchSettings(),
     getLocale(),
     getPlatformDisplayTimeZone(),
     verifyPlatformSession(),

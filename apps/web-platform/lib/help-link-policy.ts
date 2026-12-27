@@ -1,6 +1,7 @@
 import { HelpLinkMode as HelpLinkModeMessage } from "@publira/api-client/platform/settings";
 import type { HelpLinkPolicy as HelpLinkPolicyMessage } from "@publira/api-client/platform/types";
 import type { Locale } from "@publira/i18n";
+import { findEnumValue } from "@publira/utils/enum-table";
 import { z } from "zod";
 
 import type { HelpLinkMode, HelpLinkPolicy } from "./help-link-policy-shared";
@@ -17,14 +18,7 @@ export const HELP_LINK_CUSTOM_BASE_URL_VIOLATION =
 /** The `HelpLinkPolicy` fields {@link toHelpLinkPolicy} reads. */
 type RawHelpLinkPolicy = Pick<HelpLinkPolicyMessage, "customBaseUrl" | "mode">;
 
-const MODE_FROM_MESSAGE: ReadonlyMap<HelpLinkModeMessage, HelpLinkMode> =
-  new Map([
-    [HelpLinkModeMessage.OFFICIAL, "official"],
-    [HelpLinkModeMessage.CUSTOM, "custom"],
-    [HelpLinkModeMessage.DISABLED, "disabled"],
-  ]);
-
-const MODE_TO_MESSAGE: Readonly<Record<HelpLinkMode, HelpLinkModeMessage>> = {
+const HELP_LINK_MODE_ENUM: Record<HelpLinkMode, HelpLinkModeMessage> = {
   custom: HelpLinkModeMessage.CUSTOM,
   disabled: HelpLinkModeMessage.DISABLED,
   official: HelpLinkModeMessage.OFFICIAL,
@@ -38,7 +32,7 @@ const MODE_TO_MESSAGE: Readonly<Record<HelpLinkMode, HelpLinkModeMessage>> = {
 export const toHelpLinkPolicy = (
   raw: RawHelpLinkPolicy | undefined
 ): HelpLinkPolicy | undefined => {
-  const mode = raw === undefined ? undefined : MODE_FROM_MESSAGE.get(raw.mode);
+  const mode = findEnumValue(HELP_LINK_MODE_ENUM, raw?.mode);
 
   if (mode === undefined) {
     return undefined;
@@ -53,7 +47,7 @@ export const toHelpLinkPolicy = (
 /** The policy as `UpdatePlatformSettings` and `CreateInitialUser` take it. */
 export const toHelpLinkPolicyMessage = (policy: HelpLinkPolicy) => ({
   customBaseUrl: policy.mode === "custom" ? policy.customBaseUrl : "",
-  mode: MODE_TO_MESSAGE[policy.mode],
+  mode: HELP_LINK_MODE_ENUM[policy.mode],
 });
 
 /**

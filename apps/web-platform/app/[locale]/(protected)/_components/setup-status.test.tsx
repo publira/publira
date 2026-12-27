@@ -36,7 +36,7 @@ vi.mock("#lib/platform-settings", () => ({
 }));
 
 vi.mock("#lib/search-settings", () => ({
-  getPlatformSearchSettingsForRootLocale: () => Promise.resolve(unreadable),
+  getPlatformSearchSettings: () => Promise.resolve(unreadable),
 }));
 
 vi.mock("#lib/storage-settings", () => ({

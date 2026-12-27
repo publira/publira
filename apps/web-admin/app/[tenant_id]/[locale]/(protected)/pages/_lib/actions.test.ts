@@ -54,10 +54,6 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
-}));
-
 vi.mock("next/cache", () => ({ updateTag: mockUpdateTag }));
 
 vi.mock("#lib/locale", () => ({ getAdminLocale: mockGetAdminLocale }));
@@ -97,7 +93,7 @@ vi.mock("#lib/tenant-locales", () => ({
   findTenantLocales: mockFindTenantLocales,
 }));
 
-const TENANT_ID = "TENANT001";
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
 const PAGE_ID = "018f0e6a-9000-7000-8000-000000000001";
 const VERSION_ID = "018f0e6a-9100-7000-8000-000000000001";
 const NEXT_VERSION_ID = "018f0e6a-9100-7000-8000-000000000002";

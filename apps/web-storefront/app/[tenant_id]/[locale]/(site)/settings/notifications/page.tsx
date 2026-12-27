@@ -19,6 +19,7 @@ import { withPublicSessionReauth } from "#lib/auth-session";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
 import { pushSubscriptionOwnerKey } from "#lib/push-subscription-owner";
+import { NOTIFICATION_SETTINGS_RETURN_TO } from "#lib/settings-paths";
 import { getTenantWebPushPublicKey } from "#lib/tenant";
 import { getTenantId } from "#lib/tenant-id";
 
@@ -32,8 +33,6 @@ export const generateMetadata = async (): Promise<Metadata> => {
 
   return { title: t("storefront.settings.tab_notifications") };
 };
-
-const NOTIFICATION_SETTINGS_RETURN_TO = "/settings/notifications";
 
 const NotificationsSection = async () => {
   const [locale, tenantId] = await Promise.all([getLocale(), getTenantId()]);

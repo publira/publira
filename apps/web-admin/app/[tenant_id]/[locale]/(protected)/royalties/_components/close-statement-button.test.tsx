@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import * as ConfirmDialog from "@publira/ui-components/confirm-dialog";
 import {
   act,
@@ -16,22 +17,21 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { CloseRoyaltyStatementActionState } from "../royalty-types";
 import { CloseStatementButton } from "./close-statement-button";
 
 const close =
   vi.fn<
     (
-      previousState: CloseRoyaltyStatementActionState,
+      previousState: ActionForm.State,
       formData: FormData
-    ) => Promise<CloseRoyaltyStatementActionState>
+    ) => Promise<ActionForm.State>
   >();
 
 // The Action is `"use server"`, so its module cannot be evaluated here. What
 // the button owns is asking first, posting the month, and reporting a refusal.
 vi.mock("../_lib/actions", () => ({
   closeRoyaltyStatementAction: (
-    previousState: CloseRoyaltyStatementActionState,
+    previousState: ActionForm.State,
     formData: FormData
   ) => close(previousState, formData),
 }));
@@ -121,8 +121,7 @@ describe("CloseStatementButton", () => {
   it("cannot be pressed again while the close is in flight", async () => {
     // React entangles pending async actions across roots, so the close is
     // settled before the test ends rather than left running into the next.
-    const { promise, resolve } =
-      Promise.withResolvers<CloseRoyaltyStatementActionState>();
+    const { promise, resolve } = Promise.withResolvers<ActionForm.State>();
 
     close.mockReturnValue(promise);
 

@@ -243,13 +243,13 @@ type InsertDebouncedEpisodeViewEventParams struct {
 //	ListLatestContentRankingSnapshots
 //	  -> idx_content_ranking_snapshots_tenant_leaderboard_computed for the scan,
 //	     then a sort by period (see the note there)
-//	ListRankedSeriesIDs / ListRankedSeriesIDsReversed
+//	ListRankedSeriesIDsAsc / ListRankedSeriesIDsDesc
 //	  -> no index; expands one snapshot's items (see the note there)
 //	InsertDebouncedEpisodeViewEvent
 //	  -> idx_content_events_episode_view_debounce
-//	ListRecommendedSeriesIDs / ListRecommendedSeriesIDsReversed
+//	ListRecommendedSeriesIDsAsc / ListRecommendedSeriesIDsDesc
 //	  -> no index; sorts one tenant's published series (see the note there)
-//	ListRelatedSeriesIDs / ListRelatedSeriesIDsReversed
+//	ListRelatedSeriesIDsDesc / ListRelatedSeriesIDsAsc
 //	  -> no index; scores one tenant's published series (see the note there)
 //	ListEpisodeReadThroughDesc / ListEpisodeReadThroughAsc
 //	  -> idx_content_daily_stats_tenant_date for the window, then a sort on the
@@ -619,7 +619,7 @@ type ListEpisodeReadThroughDescRow struct {
 // readers, who cannot produce a completion at all.
 //
 // No index can serve this scan: the sort key is an aggregate of the rows the
-// query itself groups, the way ListRecommendedSeriesIDs sorts by a rank its own
+// query itself groups, the way ListRecommendedSeriesIDsAsc sorts by a rank its own
 // JSON supplies. It stays bounded by one tenant's episode rows inside the
 // report window, which idx_content_daily_stats_tenant_date narrows first.
 //
@@ -772,7 +772,7 @@ func (q *Queries) ListLatestContentRankingSnapshots(ctx context.Context, arg Lis
 	return items, nil
 }
 
-const ListRankedSeriesIDs = `-- name: ListRankedSeriesIDs :many
+const ListRankedSeriesIDsAsc = `-- name: ListRankedSeriesIDsAsc :many
 WITH ranked AS (
     SELECT (item->>'entity_id')::uuid AS entity_id,
         min((item->>'rank')::int)::int AS rank
@@ -821,7 +821,7 @@ ORDER BY r.rank ASC, r.entity_id ASC
 LIMIT $9
 `
 
-type ListRankedSeriesIDsParams struct {
+type ListRankedSeriesIDsAscParams struct {
 	RankingItems    json.RawMessage `json:"ranking_items"`
 	TenantID        uuid.UUID       `json:"tenant_id"`
 	AgeRating       string          `json:"age_rating"`
@@ -833,7 +833,7 @@ type ListRankedSeriesIDsParams struct {
 	Limit           int32           `json:"limit"`
 }
 
-type ListRankedSeriesIDsRow struct {
+type ListRankedSeriesIDsAscRow struct {
 	ID   uuid.UUID `json:"id"`
 	Rank int32     `json:"rank"`
 }
@@ -843,7 +843,7 @@ type ListRankedSeriesIDsRow struct {
 // the surface, still carry the age rating the snapshot was cut for, and, for a
 // genre's snapshot, still belong to that genre.
 //
-// Unlike ListRecommendedSeriesIDs this scan starts from the snapshot rather
+// Unlike ListRecommendedSeriesIDsAsc this scan starts from the snapshot rather
 // than from the catalogue, so an unpublished series does not move the ones
 // behind it: it drops out and leaves its position empty. The ranks are the
 // snapshot's own and are never renumbered here. The snapshot was cut for the
@@ -866,8 +866,8 @@ type ListRankedSeriesIDsRow struct {
 // is bounded by one snapshot's items (50 by default), each joined to one series
 // row by primary key, and for a genre to one series_genres row by
 // series_genres_pkey.
-func (q *Queries) ListRankedSeriesIDs(ctx context.Context, arg ListRankedSeriesIDsParams) ([]ListRankedSeriesIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRankedSeriesIDs,
+func (q *Queries) ListRankedSeriesIDsAsc(ctx context.Context, arg ListRankedSeriesIDsAscParams) ([]ListRankedSeriesIDsAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRankedSeriesIDsAsc,
 		arg.RankingItems,
 		arg.TenantID,
 		arg.AgeRating,
@@ -882,9 +882,9 @@ func (q *Queries) ListRankedSeriesIDs(ctx context.Context, arg ListRankedSeriesI
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListRankedSeriesIDsRow
+	var items []ListRankedSeriesIDsAscRow
 	for rows.Next() {
-		var i ListRankedSeriesIDsRow
+		var i ListRankedSeriesIDsAscRow
 		if err := rows.Scan(&i.ID, &i.Rank); err != nil {
 			return nil, err
 		}
@@ -899,7 +899,7 @@ func (q *Queries) ListRankedSeriesIDs(ctx context.Context, arg ListRankedSeriesI
 	return items, nil
 }
 
-const ListRankedSeriesIDsReversed = `-- name: ListRankedSeriesIDsReversed :many
+const ListRankedSeriesIDsDesc = `-- name: ListRankedSeriesIDsDesc :many
 WITH ranked AS (
     SELECT (item->>'entity_id')::uuid AS entity_id,
         min((item->>'rank')::int)::int AS rank
@@ -948,7 +948,7 @@ ORDER BY r.rank DESC, r.entity_id DESC
 LIMIT $9
 `
 
-type ListRankedSeriesIDsReversedParams struct {
+type ListRankedSeriesIDsDescParams struct {
 	RankingItems    json.RawMessage `json:"ranking_items"`
 	TenantID        uuid.UUID       `json:"tenant_id"`
 	AgeRating       string          `json:"age_rating"`
@@ -960,15 +960,15 @@ type ListRankedSeriesIDsReversedParams struct {
 	Limit           int32           `json:"limit"`
 }
 
-type ListRankedSeriesIDsReversedRow struct {
+type ListRankedSeriesIDsDescRow struct {
 	ID   uuid.UUID `json:"id"`
 	Rank int32     `json:"rank"`
 }
 
-// ListRankedSeriesIDs walked the other way, to build a previous page. The
+// ListRankedSeriesIDsAsc walked the other way, to build a previous page. The
 // order it describes is the same one.
-func (q *Queries) ListRankedSeriesIDsReversed(ctx context.Context, arg ListRankedSeriesIDsReversedParams) ([]ListRankedSeriesIDsReversedRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRankedSeriesIDsReversed,
+func (q *Queries) ListRankedSeriesIDsDesc(ctx context.Context, arg ListRankedSeriesIDsDescParams) ([]ListRankedSeriesIDsDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRankedSeriesIDsDesc,
 		arg.RankingItems,
 		arg.TenantID,
 		arg.AgeRating,
@@ -983,9 +983,9 @@ func (q *Queries) ListRankedSeriesIDsReversed(ctx context.Context, arg ListRanke
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListRankedSeriesIDsReversedRow
+	var items []ListRankedSeriesIDsDescRow
 	for rows.Next() {
-		var i ListRankedSeriesIDsReversedRow
+		var i ListRankedSeriesIDsDescRow
 		if err := rows.Scan(&i.ID, &i.Rank); err != nil {
 			return nil, err
 		}
@@ -1000,7 +1000,7 @@ func (q *Queries) ListRankedSeriesIDsReversed(ctx context.Context, arg ListRanke
 	return items, nil
 }
 
-const ListRecommendedSeriesIDs = `-- name: ListRecommendedSeriesIDs :many
+const ListRecommendedSeriesIDsAsc = `-- name: ListRecommendedSeriesIDsAsc :many
 WITH ranked AS (
     SELECT (item->>'entity_id')::uuid AS entity_id,
         min((item->>'rank')::int)::int AS rank
@@ -1052,7 +1052,7 @@ ORDER BY sort_rank ASC,
 LIMIT $8
 `
 
-type ListRecommendedSeriesIDsParams struct {
+type ListRecommendedSeriesIDsAscParams struct {
 	RankingItems      json.RawMessage `json:"ranking_items"`
 	TenantID          uuid.UUID       `json:"tenant_id"`
 	Surface           string          `json:"surface"`
@@ -1063,7 +1063,7 @@ type ListRecommendedSeriesIDsParams struct {
 	Limit             int32           `json:"limit"`
 }
 
-type ListRecommendedSeriesIDsRow struct {
+type ListRecommendedSeriesIDsAscRow struct {
 	ID       uuid.UUID `json:"id"`
 	SortRank int32     `json:"sort_rank"`
 }
@@ -1087,8 +1087,8 @@ type ListRecommendedSeriesIDsRow struct {
 // scan reads the tenant's published series and sorts them. That is bounded by
 // one tenant's catalogue, and ranking_items is one snapshot (50 items by
 // default), folded per entity_id so the LEFT JOIN cannot multiply rows.
-func (q *Queries) ListRecommendedSeriesIDs(ctx context.Context, arg ListRecommendedSeriesIDsParams) ([]ListRecommendedSeriesIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRecommendedSeriesIDs,
+func (q *Queries) ListRecommendedSeriesIDsAsc(ctx context.Context, arg ListRecommendedSeriesIDsAscParams) ([]ListRecommendedSeriesIDsAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRecommendedSeriesIDsAsc,
 		arg.RankingItems,
 		arg.TenantID,
 		arg.Surface,
@@ -1102,9 +1102,9 @@ func (q *Queries) ListRecommendedSeriesIDs(ctx context.Context, arg ListRecommen
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListRecommendedSeriesIDsRow
+	var items []ListRecommendedSeriesIDsAscRow
 	for rows.Next() {
-		var i ListRecommendedSeriesIDsRow
+		var i ListRecommendedSeriesIDsAscRow
 		if err := rows.Scan(&i.ID, &i.SortRank); err != nil {
 			return nil, err
 		}
@@ -1119,7 +1119,7 @@ func (q *Queries) ListRecommendedSeriesIDs(ctx context.Context, arg ListRecommen
 	return items, nil
 }
 
-const ListRecommendedSeriesIDsReversed = `-- name: ListRecommendedSeriesIDsReversed :many
+const ListRecommendedSeriesIDsDesc = `-- name: ListRecommendedSeriesIDsDesc :many
 WITH ranked AS (
     SELECT (item->>'entity_id')::uuid AS entity_id,
         min((item->>'rank')::int)::int AS rank
@@ -1171,7 +1171,7 @@ ORDER BY sort_rank DESC,
 LIMIT $8
 `
 
-type ListRecommendedSeriesIDsReversedParams struct {
+type ListRecommendedSeriesIDsDescParams struct {
 	RankingItems      json.RawMessage `json:"ranking_items"`
 	TenantID          uuid.UUID       `json:"tenant_id"`
 	Surface           string          `json:"surface"`
@@ -1182,15 +1182,15 @@ type ListRecommendedSeriesIDsReversedParams struct {
 	Limit             int32           `json:"limit"`
 }
 
-type ListRecommendedSeriesIDsReversedRow struct {
+type ListRecommendedSeriesIDsDescRow struct {
 	ID       uuid.UUID `json:"id"`
 	SortRank int32     `json:"sort_rank"`
 }
 
-// ListRecommendedSeriesIDs walked the other way. It exists only to build a
+// ListRecommendedSeriesIDsAsc walked the other way. It exists only to build a
 // previous page; the order it describes is the same one.
-func (q *Queries) ListRecommendedSeriesIDsReversed(ctx context.Context, arg ListRecommendedSeriesIDsReversedParams) ([]ListRecommendedSeriesIDsReversedRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRecommendedSeriesIDsReversed,
+func (q *Queries) ListRecommendedSeriesIDsDesc(ctx context.Context, arg ListRecommendedSeriesIDsDescParams) ([]ListRecommendedSeriesIDsDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRecommendedSeriesIDsDesc,
 		arg.RankingItems,
 		arg.TenantID,
 		arg.Surface,
@@ -1204,9 +1204,9 @@ func (q *Queries) ListRecommendedSeriesIDsReversed(ctx context.Context, arg List
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListRecommendedSeriesIDsReversedRow
+	var items []ListRecommendedSeriesIDsDescRow
 	for rows.Next() {
-		var i ListRecommendedSeriesIDsReversedRow
+		var i ListRecommendedSeriesIDsDescRow
 		if err := rows.Scan(&i.ID, &i.SortRank); err != nil {
 			return nil, err
 		}
@@ -1221,198 +1221,7 @@ func (q *Queries) ListRecommendedSeriesIDsReversed(ctx context.Context, arg List
 	return items, nil
 }
 
-const ListRelatedSeriesIDs = `-- name: ListRelatedSeriesIDs :many
-WITH subject AS (
-    SELECT s.id,
-        s.label_id
-    FROM series s
-    WHERE s.tenant_id = $1
-        AND s.id = $2
-),
-subject_creators AS (
-    SELECT sc.creator_id
-    FROM series_creators sc
-    WHERE sc.series_id = $2
-),
-subject_genres AS (
-    SELECT sg.genre_id
-    FROM series_genres sg
-    WHERE sg.series_id = $2
-),
-subject_tags AS (
-    SELECT st.tag_id
-    FROM series_tags st
-    WHERE st.series_id = $2
-),
-ranked AS (
-    SELECT (item->>'entity_id')::uuid AS entity_id,
-        min((item->>'rank')::int)::int AS rank
-    FROM jsonb_array_elements($3::jsonb) AS item
-    GROUP BY (item->>'entity_id')::uuid
-),
-candidate AS (
-    SELECT s.id,
-        s.published_at,
-        (
-            3 * (
-                SELECT count(*)
-                FROM series_creators sc
-                WHERE sc.series_id = s.id
-                    AND sc.creator_id IN (
-                        SELECT creator_id
-                        FROM subject_creators
-                    )
-            ) + CASE
-                WHEN s.label_id IS NOT NULL
-                AND s.label_id = (
-                    SELECT label_id
-                    FROM subject
-                ) THEN 2
-                ELSE 0
-            END + (
-                SELECT count(*)
-                FROM series_genres sg
-                WHERE sg.series_id = s.id
-                    AND sg.genre_id IN (
-                        SELECT genre_id
-                        FROM subject_genres
-                    )
-            ) + (
-                SELECT count(*)
-                FROM series_tags st
-                WHERE st.series_id = s.id
-                    AND st.tag_id IN (
-                        SELECT tag_id
-                        FROM subject_tags
-                    )
-            )
-        )::int AS score,
-        COALESCE(r.rank, 2147483647)::int AS sort_rank
-    FROM series s
-        LEFT JOIN ranked r ON r.entity_id = s.id
-    WHERE s.tenant_id = $1
-        AND s.id <> $2
-        AND EXISTS (
-            SELECT 1
-            FROM published_series_surfaces pss
-            WHERE pss.series_id = s.id
-                AND pss.surface = $4::text
-        )
-)
-SELECT id, score, sort_rank
-FROM candidate
-WHERE (
-        $5::uuid IS NULL
-        OR score < $6::int
-        OR (
-            score = $6::int
-            AND (
-                sort_rank > $7::int
-                OR (
-                    sort_rank = $7::int
-                    AND (
-                        (
-                            $8::boolean
-                            AND (published_at, id) <= (
-                                $9::timestamptz,
-                                $5::uuid
-                            )
-                        )
-                        OR (
-                            NOT $8::boolean
-                            AND (published_at, id) < (
-                                $9::timestamptz,
-                                $5::uuid
-                            )
-                        )
-                    )
-                )
-            )
-        )
-    )
-ORDER BY score DESC,
-    sort_rank ASC,
-    published_at DESC,
-    id DESC
-LIMIT $10
-`
-
-type ListRelatedSeriesIDsParams struct {
-	TenantID          uuid.UUID       `json:"tenant_id"`
-	SeriesID          uuid.UUID       `json:"series_id"`
-	RankingItems      json.RawMessage `json:"ranking_items"`
-	Surface           string          `json:"surface"`
-	CursorID          uuid.NullUUID   `json:"cursor_id"`
-	CursorScore       sql.NullInt32   `json:"cursor_score"`
-	CursorRank        sql.NullInt32   `json:"cursor_rank"`
-	CursorInclusive   bool            `json:"cursor_inclusive"`
-	CursorPublishedAt sql.NullTime    `json:"cursor_published_at"`
-	Limit             int32           `json:"limit"`
-}
-
-type ListRelatedSeriesIDsRow struct {
-	ID       uuid.UUID `json:"id"`
-	Score    int32     `json:"score"`
-	SortRank int32     `json:"sort_rank"`
-}
-
-// The keyset scan behind the "more like this" strip. It scores every other
-// published series of the tenant against one series and orders the whole
-// catalogue by that score, so the strip has something to show under a series
-// that shares nothing with anything.
-//
-// A shared creator is the strongest signal a catalogue this size carries and
-// counts 3; the same label counts 2, because an imprint groups titles a reader
-// who liked one is likely to want; a shared genre or tag counts 1 each, and
-// several of them add up to a label or a creator. The subject's own creators,
-// genres, and tags are read here rather than passed in, so the score and the
-// sets it is computed from can never come from two different moments.
-//
-// The sort key is (score, sort_rank, published_at, id). Ties on the score are
-// broken by the latest weekly ranking, which is what makes the unrelated tail
-// the storefront's own order rather than an arbitrary one; a series the
-// snapshot does not name borrows int4's maximum and sorts behind the ranked,
-// exactly as it does in ListRecommendedSeriesIDs. published_at and then id
-// settle the rest, and id keeps the key unique.
-//
-// No index serves this either: the first sort key is computed per row. The
-// scan is bounded by one tenant's published series, each scored by three
-// lookups on primary-key-ordered join tables.
-func (q *Queries) ListRelatedSeriesIDs(ctx context.Context, arg ListRelatedSeriesIDsParams) ([]ListRelatedSeriesIDsRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRelatedSeriesIDs,
-		arg.TenantID,
-		arg.SeriesID,
-		arg.RankingItems,
-		arg.Surface,
-		arg.CursorID,
-		arg.CursorScore,
-		arg.CursorRank,
-		arg.CursorInclusive,
-		arg.CursorPublishedAt,
-		arg.Limit,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListRelatedSeriesIDsRow
-	for rows.Next() {
-		var i ListRelatedSeriesIDsRow
-		if err := rows.Scan(&i.ID, &i.Score, &i.SortRank); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const ListRelatedSeriesIDsReversed = `-- name: ListRelatedSeriesIDsReversed :many
+const ListRelatedSeriesIDsAsc = `-- name: ListRelatedSeriesIDsAsc :many
 WITH subject AS (
     SELECT s.id,
         s.label_id
@@ -1528,7 +1337,7 @@ ORDER BY score ASC,
 LIMIT $10
 `
 
-type ListRelatedSeriesIDsReversedParams struct {
+type ListRelatedSeriesIDsAscParams struct {
 	TenantID          uuid.UUID       `json:"tenant_id"`
 	SeriesID          uuid.UUID       `json:"series_id"`
 	RankingItems      json.RawMessage `json:"ranking_items"`
@@ -1541,16 +1350,16 @@ type ListRelatedSeriesIDsReversedParams struct {
 	Limit             int32           `json:"limit"`
 }
 
-type ListRelatedSeriesIDsReversedRow struct {
+type ListRelatedSeriesIDsAscRow struct {
 	ID       uuid.UUID `json:"id"`
 	Score    int32     `json:"score"`
 	SortRank int32     `json:"sort_rank"`
 }
 
-// ListRelatedSeriesIDs walked the other way. It exists only to build a
+// ListRelatedSeriesIDsDesc walked the other way. It exists only to build a
 // previous page; the order it describes is the same one.
-func (q *Queries) ListRelatedSeriesIDsReversed(ctx context.Context, arg ListRelatedSeriesIDsReversedParams) ([]ListRelatedSeriesIDsReversedRow, error) {
-	rows, err := q.db.QueryContext(ctx, ListRelatedSeriesIDsReversed,
+func (q *Queries) ListRelatedSeriesIDsAsc(ctx context.Context, arg ListRelatedSeriesIDsAscParams) ([]ListRelatedSeriesIDsAscRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRelatedSeriesIDsAsc,
 		arg.TenantID,
 		arg.SeriesID,
 		arg.RankingItems,
@@ -1566,9 +1375,200 @@ func (q *Queries) ListRelatedSeriesIDsReversed(ctx context.Context, arg ListRela
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListRelatedSeriesIDsReversedRow
+	var items []ListRelatedSeriesIDsAscRow
 	for rows.Next() {
-		var i ListRelatedSeriesIDsReversedRow
+		var i ListRelatedSeriesIDsAscRow
+		if err := rows.Scan(&i.ID, &i.Score, &i.SortRank); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ListRelatedSeriesIDsDesc = `-- name: ListRelatedSeriesIDsDesc :many
+WITH subject AS (
+    SELECT s.id,
+        s.label_id
+    FROM series s
+    WHERE s.tenant_id = $1
+        AND s.id = $2
+),
+subject_creators AS (
+    SELECT sc.creator_id
+    FROM series_creators sc
+    WHERE sc.series_id = $2
+),
+subject_genres AS (
+    SELECT sg.genre_id
+    FROM series_genres sg
+    WHERE sg.series_id = $2
+),
+subject_tags AS (
+    SELECT st.tag_id
+    FROM series_tags st
+    WHERE st.series_id = $2
+),
+ranked AS (
+    SELECT (item->>'entity_id')::uuid AS entity_id,
+        min((item->>'rank')::int)::int AS rank
+    FROM jsonb_array_elements($3::jsonb) AS item
+    GROUP BY (item->>'entity_id')::uuid
+),
+candidate AS (
+    SELECT s.id,
+        s.published_at,
+        (
+            3 * (
+                SELECT count(*)
+                FROM series_creators sc
+                WHERE sc.series_id = s.id
+                    AND sc.creator_id IN (
+                        SELECT creator_id
+                        FROM subject_creators
+                    )
+            ) + CASE
+                WHEN s.label_id IS NOT NULL
+                AND s.label_id = (
+                    SELECT label_id
+                    FROM subject
+                ) THEN 2
+                ELSE 0
+            END + (
+                SELECT count(*)
+                FROM series_genres sg
+                WHERE sg.series_id = s.id
+                    AND sg.genre_id IN (
+                        SELECT genre_id
+                        FROM subject_genres
+                    )
+            ) + (
+                SELECT count(*)
+                FROM series_tags st
+                WHERE st.series_id = s.id
+                    AND st.tag_id IN (
+                        SELECT tag_id
+                        FROM subject_tags
+                    )
+            )
+        )::int AS score,
+        COALESCE(r.rank, 2147483647)::int AS sort_rank
+    FROM series s
+        LEFT JOIN ranked r ON r.entity_id = s.id
+    WHERE s.tenant_id = $1
+        AND s.id <> $2
+        AND EXISTS (
+            SELECT 1
+            FROM published_series_surfaces pss
+            WHERE pss.series_id = s.id
+                AND pss.surface = $4::text
+        )
+)
+SELECT id, score, sort_rank
+FROM candidate
+WHERE (
+        $5::uuid IS NULL
+        OR score < $6::int
+        OR (
+            score = $6::int
+            AND (
+                sort_rank > $7::int
+                OR (
+                    sort_rank = $7::int
+                    AND (
+                        (
+                            $8::boolean
+                            AND (published_at, id) <= (
+                                $9::timestamptz,
+                                $5::uuid
+                            )
+                        )
+                        OR (
+                            NOT $8::boolean
+                            AND (published_at, id) < (
+                                $9::timestamptz,
+                                $5::uuid
+                            )
+                        )
+                    )
+                )
+            )
+        )
+    )
+ORDER BY score DESC,
+    sort_rank ASC,
+    published_at DESC,
+    id DESC
+LIMIT $10
+`
+
+type ListRelatedSeriesIDsDescParams struct {
+	TenantID          uuid.UUID       `json:"tenant_id"`
+	SeriesID          uuid.UUID       `json:"series_id"`
+	RankingItems      json.RawMessage `json:"ranking_items"`
+	Surface           string          `json:"surface"`
+	CursorID          uuid.NullUUID   `json:"cursor_id"`
+	CursorScore       sql.NullInt32   `json:"cursor_score"`
+	CursorRank        sql.NullInt32   `json:"cursor_rank"`
+	CursorInclusive   bool            `json:"cursor_inclusive"`
+	CursorPublishedAt sql.NullTime    `json:"cursor_published_at"`
+	Limit             int32           `json:"limit"`
+}
+
+type ListRelatedSeriesIDsDescRow struct {
+	ID       uuid.UUID `json:"id"`
+	Score    int32     `json:"score"`
+	SortRank int32     `json:"sort_rank"`
+}
+
+// The keyset scan behind the "more like this" strip. It scores every other
+// published series of the tenant against one series and orders the whole
+// catalogue by that score, so the strip has something to show under a series
+// that shares nothing with anything.
+//
+// A shared creator is the strongest signal a catalogue this size carries and
+// counts 3; the same label counts 2, because an imprint groups titles a reader
+// who liked one is likely to want; a shared genre or tag counts 1 each, and
+// several of them add up to a label or a creator. The subject's own creators,
+// genres, and tags are read here rather than passed in, so the score and the
+// sets it is computed from can never come from two different moments.
+//
+// The sort key is (score, sort_rank, published_at, id). Ties on the score are
+// broken by the latest weekly ranking, which is what makes the unrelated tail
+// the storefront's own order rather than an arbitrary one; a series the
+// snapshot does not name borrows int4's maximum and sorts behind the ranked,
+// exactly as it does in ListRecommendedSeriesIDsAsc. published_at and then id
+// settle the rest, and id keeps the key unique.
+//
+// No index serves this either: the first sort key is computed per row. The
+// scan is bounded by one tenant's published series, each scored by three
+// lookups on primary-key-ordered join tables.
+func (q *Queries) ListRelatedSeriesIDsDesc(ctx context.Context, arg ListRelatedSeriesIDsDescParams) ([]ListRelatedSeriesIDsDescRow, error) {
+	rows, err := q.db.QueryContext(ctx, ListRelatedSeriesIDsDesc,
+		arg.TenantID,
+		arg.SeriesID,
+		arg.RankingItems,
+		arg.Surface,
+		arg.CursorID,
+		arg.CursorScore,
+		arg.CursorRank,
+		arg.CursorInclusive,
+		arg.CursorPublishedAt,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListRelatedSeriesIDsDescRow
+	for rows.Next() {
+		var i ListRelatedSeriesIDsDescRow
 		if err := rows.Scan(&i.ID, &i.Score, &i.SortRank); err != nil {
 			return nil, err
 		}

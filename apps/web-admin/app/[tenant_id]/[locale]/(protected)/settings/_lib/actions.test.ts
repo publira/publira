@@ -51,16 +51,9 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", async () => {
-  const { bindMessages } = await import("@publira/i18n");
-  const { sharedCatalog } = await import("@publira/i18n/catalog");
-
-  return {
-    getActionLocale: () => Promise.resolve("en"),
-    getActionMessages: () =>
-      Promise.resolve(bindMessages(sharedCatalog("en"), "en")),
-  };
-});
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
+}));
 
 vi.mock("next/cache", () => ({
   updateTag: mockUpdateTag,
@@ -181,8 +174,7 @@ vi.mock("#lib/tenant-timezone", () => ({
 
 const TENANT_ID = "018f1010-0001-7000-8000-000000000001";
 
-const tenantMissing =
-  "The tenant ID could not be found. Check the URL and try again.";
+const NOT_A_TENANT = "tenant_id is missing or is not a tenant id";
 
 const textFormData = (values: Record<string, string>): FormData => {
   const formData = new FormData();
@@ -309,15 +301,9 @@ describe("updateTenantTimezoneAction", () => {
   it("does not save when the tenant id is missing", async () => {
     const { updateTenantTimezoneAction } = await import("./actions");
 
-    const result = await updateTenantTimezoneAction(
-      null,
-      textFormData({ timezone: "UTC" })
-    );
-
-    expect(result).toEqual({
-      message: tenantMissing,
-      ok: false,
-    });
+    await expect(
+      updateTenantTimezoneAction(null, textFormData({ timezone: "UTC" }))
+    ).rejects.toThrow(NOT_A_TENANT);
     expect(mockUpdateTenantTimezone).not.toHaveBeenCalled();
   });
 
@@ -491,15 +477,12 @@ describe("updateTenantLocalesAction", () => {
   it("does not save when the tenant id is missing", async () => {
     const { updateTenantLocalesAction } = await import("./actions");
 
-    const result = await updateTenantLocalesAction(
-      null,
-      localesFormData({ defaultLocale: "en", supportedLocales: ["en"] })
-    );
-
-    expect(result).toEqual({
-      message: tenantMissing,
-      ok: false,
-    });
+    await expect(
+      updateTenantLocalesAction(
+        null,
+        localesFormData({ defaultLocale: "en", supportedLocales: ["en"] })
+      )
+    ).rejects.toThrow(NOT_A_TENANT);
     expect(mockUpdateTenantLocales).not.toHaveBeenCalled();
     expect(mockForgetTenantRouting).not.toHaveBeenCalled();
   });
@@ -891,18 +874,18 @@ describe("updateTenantEmailRejectionAction", () => {
 
   it.each([
     ["missing", ""],
-    ["not a tenant id", "TENANT001"],
+    ["not a tenant id", "not-a-tenant"],
   ])(
     "refuses a tenant id that is %s without calling the API",
     async (_, tenantId) => {
       const { updateTenantEmailRejectionAction } = await import("./actions");
 
-      const result = await updateTenantEmailRejectionAction(
-        null,
-        emailRejectionFormData(["refused.example"], "on", tenantId)
-      );
-
-      expect(result?.ok).toBe(false);
+      await expect(
+        updateTenantEmailRejectionAction(
+          null,
+          emailRejectionFormData(["refused.example"], "on", tenantId)
+        )
+      ).rejects.toThrow(NOT_A_TENANT);
       expect(mockUpdateTenantEmailRejectionSettings).not.toHaveBeenCalled();
     }
   );
@@ -1091,18 +1074,18 @@ describe("updateTenantCrawlerSettingsAction", () => {
 
   it.each([
     ["missing", ""],
-    ["not a tenant id", "TENANT001"],
+    ["not a tenant id", "not-a-tenant"],
   ])(
     "refuses a tenant id that is %s without calling the API",
     async (_, tenantId) => {
       const { updateTenantCrawlerSettingsAction } = await import("./actions");
 
-      const result = await updateTenantCrawlerSettingsAction(
-        null,
-        crawlerFormData(["GPTBot"], [], tenantId)
-      );
-
-      expect(result?.ok).toBe(false);
+      await expect(
+        updateTenantCrawlerSettingsAction(
+          null,
+          crawlerFormData(["GPTBot"], [], tenantId)
+        )
+      ).rejects.toThrow(NOT_A_TENANT);
       expect(mockUpdateTenantCrawlerSettings).not.toHaveBeenCalled();
     }
   );
@@ -1408,18 +1391,18 @@ describe("updateTenantSiteVerificationAction", () => {
 
   it.each([
     ["missing", ""],
-    ["not a tenant id", "TENANT001"],
+    ["not a tenant id", "not-a-tenant"],
   ])(
     "refuses a tenant id that is %s without calling the API",
     async (_, tenantId) => {
       const { updateTenantSiteVerificationAction } = await import("./actions");
 
-      const result = await updateTenantSiteVerificationAction(
-        null,
-        siteVerificationFormData("abc123", "", tenantId)
-      );
-
-      expect(result?.ok).toBe(false);
+      await expect(
+        updateTenantSiteVerificationAction(
+          null,
+          siteVerificationFormData("abc123", "", tenantId)
+        )
+      ).rejects.toThrow(NOT_A_TENANT);
       expect(mockUpdateTenantSiteVerification).not.toHaveBeenCalled();
     }
   );
@@ -1511,7 +1494,7 @@ describe("updateTenantCreatorPageSettingsAction", () => {
 
   it.each([
     ["missing", ""],
-    ["not a tenant id", "TENANT001"],
+    ["not a tenant id", "not-a-tenant"],
     ["a file", new File(["id"], "tenant.txt", { type: "text/plain" })],
   ])(
     "refuses a tenant id that is %s without calling the API",
@@ -1519,15 +1502,12 @@ describe("updateTenantCreatorPageSettingsAction", () => {
       const { updateTenantCreatorPageSettingsAction } =
         await import("./actions");
 
-      const result = await updateTenantCreatorPageSettingsAction(
-        null,
-        creatorPageFormData({ sales: "on" }, tenantId)
-      );
-
-      expect(result).toEqual({
-        message: tenantMissing,
-        ok: false,
-      });
+      await expect(
+        updateTenantCreatorPageSettingsAction(
+          null,
+          creatorPageFormData({ sales: "on" }, tenantId)
+        )
+      ).rejects.toThrow(NOT_A_TENANT);
       expect(mockUpdateTenantCreatorPageSettings).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }
@@ -1619,15 +1599,12 @@ describe("updateTenantEpisodeReviewSettingsAction", () => {
     const { updateTenantEpisodeReviewSettingsAction } =
       await import("./actions");
 
-    const result = await updateTenantEpisodeReviewSettingsAction(
-      null,
-      episodeReviewFormData("on", "TENANT001")
-    );
-
-    expect(result).toEqual({
-      message: tenantMissing,
-      ok: false,
-    });
+    await expect(
+      updateTenantEpisodeReviewSettingsAction(
+        null,
+        episodeReviewFormData("on", "not-a-tenant")
+      )
+    ).rejects.toThrow(NOT_A_TENANT);
     expect(mockUpdateTenantEpisodeReviewSettings).not.toHaveBeenCalled();
   });
 });
@@ -1895,10 +1872,7 @@ describe.each([
 
       formData.set("tenant_id", tenantId);
 
-      await expect(actions[name](null, formData)).resolves.toEqual({
-        message: tenantMissing,
-        ok: false,
-      });
+      await expect(actions[name](null, formData)).rejects.toThrow(NOT_A_TENANT);
       expect(write).not.toHaveBeenCalled();
       expect(mockUpdateTag).not.toHaveBeenCalled();
     }

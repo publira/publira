@@ -19,9 +19,6 @@ import (
 	"github.com/publira/publira/server/internal/rpcmiddleware"
 )
 
-// inclusiveKey marks a recovery token, which includes its boundary row once.
-const inclusiveKey = "inclusive"
-
 // Backend runs the searches on the tenant-scoped connection of the request,
 // and on queries only where the request has none, which is a test without the
 // interceptor: any other connection has never set app.current_tenant_id, so
@@ -95,7 +92,7 @@ func decodeBoundary(cursor pagination.Cursor, identity []string) (boundary, erro
 		return boundary{}, catalogsearch.ErrInvalidToken
 	}
 	inclusive := len(cursor.Keys) == n+3
-	if inclusive && cursor.Keys[n+2] != inclusiveKey {
+	if inclusive && cursor.Keys[n+2] != pagination.InclusiveKey {
 		return boundary{}, catalogsearch.ErrInvalidToken
 	}
 	if cursor.Keys[0] != identity[0] {
@@ -122,7 +119,7 @@ func encodeBoundary(direction pagination.Direction, identity []string, sortKey s
 	keys = append(keys, identity...)
 	keys = append(keys, sortKey, id.String())
 	if recovery {
-		keys = append(keys, inclusiveKey)
+		keys = append(keys, pagination.InclusiveKey)
 	}
 	return pagination.Encode(direction, keys...)
 }

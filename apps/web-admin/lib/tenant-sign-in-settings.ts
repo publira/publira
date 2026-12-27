@@ -2,6 +2,7 @@ import type {
   TenantAppleSignInSettings as RpcTenantAppleSignInSettings,
   TenantGoogleSignInSettings as RpcTenantGoogleSignInSettings,
   TenantMicrosoftSignInSettings as RpcTenantMicrosoftSignInSettings,
+  TenantSignInSettings as RpcTenantSignInSettings,
 } from "@publira/api-client/admin/types";
 import { rpcErrorMessage } from "@publira/api-client/error-messages";
 import {
@@ -142,6 +143,11 @@ type RawMicrosoft = Pick<
   | "ready"
 >;
 
+type RawSignInSettings = Pick<
+  RpcTenantSignInSettings,
+  "apple" | "google" | "microsoft"
+>;
+
 const toApple = (apple?: RawApple): TenantAppleSignInSettings => ({
   bundleIdentifier: apple?.bundleIdentifier ?? "",
   enabled: Boolean(apple?.enabled),
@@ -170,11 +176,9 @@ const toMicrosoft = (
   ready: Boolean(microsoft?.ready),
 });
 
-const toTenantSignInSettings = (settings?: {
-  apple?: RawApple;
-  google?: RawGoogle;
-  microsoft?: RawMicrosoft;
-}): TenantSignInSettings => ({
+const toTenantSignInSettings = (
+  settings?: RawSignInSettings
+): TenantSignInSettings => ({
   apple: toApple(settings?.apple),
   google: toGoogle(settings?.google),
   microsoft: toMicrosoft(settings?.microsoft),

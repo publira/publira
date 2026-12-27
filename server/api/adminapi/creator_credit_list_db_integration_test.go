@@ -296,7 +296,7 @@ func TestDBListCreatorCreditsBindsTheTokenToTheAuthor(t *testing.T) {
 		"previous token": second.GetPreviousToken(),
 	} {
 		_, err := listCreatorCredits(env, tenant, other.ID, 2, token)
-		if connect.CodeOf(err) != connect.CodeInvalidArgument || err.Error() != "invalid_argument: token was issued for another filter" {
+		if connect.CodeOf(err) != connect.CodeInvalidArgument || err.Error() != "invalid_argument: token is invalid" {
 			t.Errorf("another Author's %s = %v, want invalid_argument naming another filter", name, err)
 		}
 	}

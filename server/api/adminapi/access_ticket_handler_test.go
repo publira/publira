@@ -1096,7 +1096,7 @@ func TestListAccessTicketsRejectsAnotherFiltersToken(t *testing.T) {
 			req.ActiveOnly = tt.activeOnly
 			req.Token = tt.token
 			_, err := client.ListAccessTickets(testutil.WithBearer(context.Background(), sessionToken), req)
-			if err == nil || err.Error() != "invalid_argument: token was issued for another filter" {
+			if err == nil || err.Error() != "invalid_argument: token is invalid" {
 				t.Fatalf("ListAccessTickets error = %v, want invalid_argument for another filter", err)
 			}
 			assertExpectations(t, mock)

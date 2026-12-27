@@ -9,9 +9,9 @@ import { LocaleLink } from "#components/locale-link";
 import { Message } from "#components/message";
 import { getLocale } from "#lib/locale";
 import { getMessagesFor } from "#lib/messages";
+import type { NotificationItem } from "#lib/notification";
 
 import { notificationsListHref } from "../_lib/search-params";
-import type { NotificationItem } from "../notification-types";
 import {
   MarkAllNotificationsAsReadButton,
   MarkNotificationAsReadButton,
@@ -66,20 +66,12 @@ export const NotificationList = async ({
     <ListPagination.Root
       aria-label={t("storefront.notifications.pagination_aria")}
     >
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={previousToken ? notificationsListHref(previousToken) : ""}
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={nextToken ? notificationsListHref(nextToken) : ""}
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
+      <ListPagination.Previous
+        href={previousToken ? notificationsListHref(previousToken) : ""}
+      />
+      <ListPagination.Next
+        href={nextToken ? notificationsListHref(nextToken) : ""}
+      />
     </ListPagination.Root>
   );
 

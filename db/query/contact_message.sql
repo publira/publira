@@ -163,7 +163,7 @@ WHERE m.tenant_id = sqlc.arg('tenant_id')
         OR (sqlc.narg('status')::text = 'handled' AND m.handled_at IS NOT NULL)
     )
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (m.created_at, m.id) <= (
@@ -218,7 +218,7 @@ WHERE m.tenant_id = sqlc.arg('tenant_id')
         OR (sqlc.narg('status')::text = 'handled' AND m.handled_at IS NOT NULL)
     )
     AND (
-        sqlc.narg('cursor_created_at')::timestamptz IS NULL
+        sqlc.narg('cursor_id')::uuid IS NULL
         OR (
             sqlc.arg('cursor_inclusive')::boolean
             AND (m.created_at, m.id) >= (

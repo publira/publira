@@ -4,9 +4,9 @@ import type { Locale } from "@publira/i18n";
 import { toFormErrorMessage } from "@publira/utils/field-errors";
 import { z } from "zod";
 
+import { getActionContext } from "#lib/action-messages";
 import { listAuditActorCandidates } from "#lib/audit";
 import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
-import { requiredTrimmedString } from "#lib/form-schemas";
 import { getMessagesFor } from "#lib/messages";
 
 import type { SearchAuditActorsResult } from "./actor-candidates";
@@ -30,9 +30,6 @@ const searchAuditActorsSchema = async (locale: Locale) => {
           count: ACTOR_QUERY_MAX_LENGTH,
         })
       ),
-    tenantId: requiredTrimmedString(
-      t("admin.audit.filter.validation.tenant_missing")
-    ),
   });
 };
 
@@ -41,14 +38,14 @@ const searchAuditActorsSchema = async (locale: Locale) => {
  * `query`, for the actor filter to offer as the operator types.
  */
 export const searchAuditActorsAction = async (
-  tenantId: string,
-  query: string,
-  locale: Locale
+  tenantIdInput: string,
+  query: string
 ): Promise<SearchAuditActorsResult> => {
   // This Server Action only reads members; the same-origin check applies to
   // mutations.
+  const { locale, tenantId } = await getActionContext(tenantIdInput);
   const schema = await searchAuditActorsSchema(locale);
-  const parsed = schema.safeParse({ query, tenantId });
+  const parsed = schema.safeParse({ query });
 
   if (!parsed.success) {
     return {
@@ -58,7 +55,7 @@ export const searchAuditActorsAction = async (
     };
   }
 
-  const result = await listAuditActorCandidates(parsed.data.tenantId, locale, {
+  const result = await listAuditActorCandidates(tenantId, locale, {
     limit: ACTOR_SEARCH_LIMIT,
     query: parsed.data.query,
   });

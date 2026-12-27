@@ -84,7 +84,7 @@ export const EyeCatchVariantSelector = ({
 
         return (
           <span
-            className="grid gap-2 border border-border/60 p-2 transition-colors duration-state ease-state group-hover:border-blue-300"
+            className="grid gap-2 border border-border/60 p-2 transition-colors duration-state ease-state group-hover:border-primary"
             key={typeKey}
           >
             <span className="text-xs text-muted-foreground">{aspectName}</span>

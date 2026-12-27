@@ -214,22 +214,14 @@ export const ReadingHistorySection = async ({
             <ListPagination.Root
               aria-label={t("storefront.my.history_pagination_aria")}
             >
-              <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-                <ListPagination.Step
-                  href={
-                    result.previousToken ? myPageHref(result.previousToken) : ""
-                  }
-                >
-                  <Message message="storefront.common.previous_page" />
-                </ListPagination.Step>
-              </Suspense>
-              <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-                <ListPagination.Step
-                  href={result.nextToken ? myPageHref(result.nextToken) : ""}
-                >
-                  <Message message="storefront.common.next_page" />
-                </ListPagination.Step>
-              </Suspense>
+              <ListPagination.Previous
+                href={
+                  result.previousToken ? myPageHref(result.previousToken) : ""
+                }
+              />
+              <ListPagination.Next
+                href={result.nextToken ? myPageHref(result.nextToken) : ""}
+              />
             </ListPagination.Root>
           </div>
         ) : null}

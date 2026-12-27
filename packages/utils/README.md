@@ -8,7 +8,7 @@ The package that provides the shared frontend utilities.
 
 | Import | What it provides |
 | --- | --- |
-| `@publira/utils` | The client-safe barrel: `cn`, the `Temporal` date and time helpers, `formatCount`, `formatPercent`, `formatBasisPoints`, `formatPrice`, `currencyFractionDigits`, and `currencyDisplayName` for an amount in the minor unit of a currency, `listSupportedCurrencies` for a list to choose a currency from, `formatDuration`, the IANA time zone list and its validation, `decodeBase64Url`, `encodePath(" for a path that carries an identifier, ")isSameOriginPath` for a return destination or a link that must stay on the site, and the tenant theme tokens and their contrast rules |
+| `@publira/utils` | The client-safe barrel: `cn`, the `Temporal` date and time helpers, `formatCount`, `formatPercent`, `formatBasisPoints`, `formatPrice`, `currencyFractionDigits`, and `currencyDisplayName` for an amount in the minor unit of a currency, `listSupportedCurrencies` for a list to choose a currency from, `formatDuration`, `MISSING_VALUE`, the dash a console shows where a record has no value, the IANA time zone list and its validation, `decodeBase64Url`, `encodePath(" for a path that carries an identifier, ")isSameOriginPath` for a return destination or a link that must stay on the site, and the tenant theme tokens and their contrast rules |
 | `@publira/utils/cn` | `cn`, the Tailwind-aware className helper, on its own |
 | `@publira/utils/format-date-time` | The tenant-time-zone-aware date and time helpers on their own |
 | `@publira/utils/theme-css-variables` | The tenant theme colors as `--publira-color-*` custom properties, the `/theme.css` text that adds a dark palette under `prefers-color-scheme` and `data-theme`, and `DEFAULT_TENANT_THEME_COLORS` |
@@ -22,6 +22,7 @@ The package that provides the shared frontend utilities.
 | `@publira/utils/provider-credential-form` | `toProviderCredentialUpdates`, which reads what the `ProviderCredential` of `@publira/ui-components` posted for each field a provider declares |
 | `@publira/utils/bounded-body` | `readBoundedBody`, a request body read no further than a bound the Route Handler gives |
 | `@publira/utils/password` | `PASSWORD_MIN_LENGTH` and `PASSWORD_MAX_BYTES`, the length the API holds a password being set to, and `isPasswordTooShort` / `isPasswordTooLong`, which count it the way the server does: code points for the minimum, UTF-8 bytes for the maximum |
+| `@publira/utils/enum-table` | `findEnumValue`, the app value a generated proto enum stands for, looked up in the table the app converts that value to the enum with |
 | `@publira/utils/field-errors` | `toFieldErrors` / `toFormErrorMessage` / `validationErrorMessage(locale)`, which map a `safeParse` failure into a Server Action's ActionState shape |
 | `@publira/utils/cached-read` | `cachedReadFailure` / `dropFailedCacheEntry`, which return a failed `"use cache"` read as a value and keep that failure out of the cache, and `CachedRead` / `settleCachedRead` for a session's read, which reports a session the API rejected as a value and answers every other failure |
 | `@publira/utils/same-origin-request` | `isSameOriginRequest` and `assertSameOrigin`, the check that a form or a request came from the host it was sent to. Each app imports it through its `lib/csrf.ts`. Reads the environment and the request's headers, so it is outside the barrel |
@@ -57,11 +58,16 @@ const className = cn(
 import {
   formatDateTime,
   fromDateTimeLocalValue,
+  MISSING_VALUE,
   toDateTimeLocalValue,
 } from "@publira/utils";
 
 // Display (timeZone is required: for a tenant, the value from getTenantDisplayTimeZone; with no tenant zone, DEFAULT_TIME_ZONE)
-formatDateTime(iso, { locale, timeZone: tenantTimeZone, fallback: "-" });
+formatDateTime(iso, {
+  fallback: MISSING_VALUE,
+  locale,
+  timeZone: tenantTimeZone,
+});
 
 // An absolute time ↔ a datetime-local wall clock (independent of the host's local TZ)
 const local = toDateTimeLocalValue(iso, tenantTimeZone); // "YYYY-MM-DDTHH:mm"

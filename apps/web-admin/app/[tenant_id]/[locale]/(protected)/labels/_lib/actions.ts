@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { eyeCatchAspectImageInvalidMessage } from "#components/eye-catch/aspects";
 import type { EyeCatchAspectActionState } from "#components/eye-catch/types";
-import { getActionLocale } from "#lib/action-messages";
+import { getActionContext } from "#lib/action-messages";
 import { verifyAdminSession, withAdminSessionReauth } from "#lib/auth-session";
 import { deleteConfirmedRecord } from "#lib/confirmed-deletion";
 import { CROP_RECT_FIELD } from "#lib/crop-rect";
@@ -57,9 +57,6 @@ const labelCommonSchema = async (locale: Locale) => {
         count: LABEL_NAME_MAX_LENGTH,
       })
     ),
-    tenantId: requiredTrimmedString(
-      t("admin.labels.validation.tenant_missing")
-    ),
   });
 };
 
@@ -90,16 +87,12 @@ const labelEyeCatchSchema = async (locale: Locale) => {
     eyeCatchImage: imageFile.optional(),
     id: requiredRecordId(t("admin.labels.validation.id_missing")),
     publicId: requiredPublicId(t("admin.labels.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.labels.validation.tenant_missing")
-    ),
   });
 };
 
 const labelFormFields = {
   eyeCatchImage: { kind: "file", name: "eye_catch_image" },
   name: "value",
-  tenantId: { kind: "value", name: "tenant_id" },
 } as const;
 
 const toFailure = (message: string): ActionForm.State => ({
@@ -126,7 +119,7 @@ export const createLabelAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await labelCommonSchema(locale);
   const parsed = schema.safeParse(toFormDataInput(formData, labelFormFields));
 
@@ -134,7 +127,7 @@ export const createLabelAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { eyeCatchImage, name, tenantId } = parsed.data;
+  const { eyeCatchImage, name } = parsed.data;
 
   const result = await withAdminSessionReauth(async () =>
     createLabel(
@@ -169,7 +162,7 @@ export const updateLabelAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -180,7 +173,6 @@ export const updateLabelAction = async (
     toFormDataInput(formData, {
       id: { kind: "value", name: "label_id" },
       name: "value",
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -188,7 +180,7 @@ export const updateLabelAction = async (
     return toFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { id, name, tenantId } = parsed.data;
+  const { id, name } = parsed.data;
 
   const result = await withAdminSessionReauth(() =>
     updateLabel({ id, name, tenantId }, locale)
@@ -211,7 +203,7 @@ export const updateLabelEyeCatchAction = async (
   formData: FormData
 ): Promise<ActionForm.State> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema] = await Promise.all([
     getMessagesFor(locale),
@@ -228,7 +220,6 @@ export const updateLabelEyeCatchAction = async (
       eyeCatchImage: { kind: "file", name: "eye_catch_image" },
       id: { kind: "value", name: "label_id" },
       publicId: { kind: "value", name: "label_public_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -242,7 +233,6 @@ export const updateLabelEyeCatchAction = async (
     eyeCatchImage,
     id,
     publicId,
-    tenantId,
   } = parsed.data;
 
   if (!(eyeCatchImage || clearEyeCatchImage)) {
@@ -302,9 +292,6 @@ const deleteLabelSchema = async (locale: Locale) => {
     // Compared as it was typed, as the dialog compares it.
     nameConfirmation: z.string().catch(""),
     publicId: requiredPublicId(t("admin.labels.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.labels.validation.tenant_missing")
-    ),
   });
 };
 
@@ -317,7 +304,7 @@ export const deleteLabelAction = async (
   formData: FormData
 ): Promise<LabelDeleteActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
   const schema = await deleteLabelSchema(locale);
 
   const parsed = schema.safeParse(
@@ -325,7 +312,6 @@ export const deleteLabelAction = async (
       id: { kind: "value", name: "label_id" },
       nameConfirmation: { kind: "value", name: "name_confirmation" },
       publicId: { kind: "value", name: "label_public_id" },
-      tenantId: { kind: "value", name: "tenant_id" },
     })
   );
 
@@ -333,7 +319,7 @@ export const deleteLabelAction = async (
     return { message: toFormErrorMessage(parsed.error, { locale }), ok: false };
   }
 
-  const { id, nameConfirmation, publicId, tenantId } = parsed.data;
+  const { id, nameConfirmation, publicId } = parsed.data;
   await verifyAdminSession(tenantId);
 
   const t = await getMessagesFor(locale);
@@ -382,9 +368,6 @@ const eyeCatchAspectSchema = async (locale: Locale) => {
   return z.object({
     crop: optionalCropRectFormSchema(t("admin.image_crop.invalid")),
     id: requiredRecordId(t("admin.labels.validation.id_missing")),
-    tenantId: requiredTrimmedString(
-      t("admin.labels.validation.tenant_missing")
-    ),
     variantType: requiredTrimmedString(
       t("admin.eye_catch.aspect.variant_type_missing")
     ),
@@ -394,7 +377,6 @@ const eyeCatchAspectSchema = async (locale: Locale) => {
 const eyeCatchAspectFormFields = {
   crop: { kind: "value", name: CROP_RECT_FIELD },
   id: { kind: "value", name: "label_id" },
-  tenantId: { kind: "value", name: "tenant_id" },
   variantType: { kind: "value", name: "variant_type" },
 } as const;
 
@@ -408,7 +390,7 @@ export const uploadLabelEyeCatchAspectImageAction = async (
   formData: FormData
 ): Promise<EyeCatchAspectActionState> => {
   await assertSameOrigin();
-  const locale = await getActionLocale(formData);
+  const { locale, tenantId } = await getActionContext(formData);
 
   const [t, schema, imageFile] = await Promise.all([
     getMessagesFor(locale),
@@ -427,7 +409,7 @@ export const uploadLabelEyeCatchAspectImageAction = async (
     return toAspectFailure(toFormErrorMessage(parsed.error, { locale }));
   }
 
-  const { aspectImage, crop, id, tenantId, variantType } = parsed.data;
+  const { aspectImage, crop, id, variantType } = parsed.data;
 
   if (!aspectImage) {
     return toAspectFailure(t("admin.eye_catch.aspect.image_required"));

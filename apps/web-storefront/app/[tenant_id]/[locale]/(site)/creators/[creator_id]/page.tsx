@@ -6,7 +6,6 @@ import { parseRouteParams } from "@publira/utils/route-params";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { z } from "zod";
 
@@ -170,28 +169,7 @@ const CreatorIcon = async ({ name, url }: { name: string; url: string }) => {
   );
 };
 
-/**
- * The pagination's `<nav>`, and the one component on this screen that resolves
- * the accessor: an `aria-label` cannot be a node. The key stays written out
- * here, beside the call that reads it.
- */
-const CreatorSeriesPaginationNav = async ({
-  children,
-}: {
-  children: ReactNode;
-}) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root
-      aria-label={t("storefront.creators.series_pagination_aria")}
-    >
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-const CreatorSeriesPagination = ({
+const CreatorSeriesPagination = async ({
   creatorId,
   nextToken,
   previousToken,
@@ -199,28 +177,22 @@ const CreatorSeriesPagination = ({
   creatorId: string;
   nextToken: string;
   previousToken: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <CreatorSeriesPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            previousToken ? creatorDetailHref(creatorId, previousToken) : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={nextToken ? creatorDetailHref(creatorId, nextToken) : ""}
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </CreatorSeriesPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root
+      aria-label={t("storefront.creators.series_pagination_aria")}
+    >
+      <ListPagination.Previous
+        href={previousToken ? creatorDetailHref(creatorId, previousToken) : ""}
+      />
+      <ListPagination.Next
+        href={nextToken ? creatorDetailHref(creatorId, nextToken) : ""}
+      />
+    </ListPagination.Root>
+  );
+};
 
 const CreatorRelatedSeries = async ({
   creator,
@@ -257,11 +229,13 @@ const CreatorRelatedSeries = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {creator.previousToken || creator.nextToken ? (
-          <CreatorSeriesPagination
-            creatorId={creator.id}
-            nextToken={creator.nextToken}
-            previousToken={creator.previousToken}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <CreatorSeriesPagination
+              creatorId={creator.id}
+              nextToken={creator.nextToken}
+              previousToken={creator.previousToken}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -281,11 +255,13 @@ const CreatorRelatedSeries = async ({
   return (
     <div className="grid gap-8">
       <SeriesShelf.Root locale={locale} series={creator.series} />
-      <CreatorSeriesPagination
-        creatorId={creator.id}
-        nextToken={creator.nextToken}
-        previousToken={creator.previousToken}
-      />
+      <Suspense fallback={<ListPagination.Skeleton />}>
+        <CreatorSeriesPagination
+          creatorId={creator.id}
+          nextToken={creator.nextToken}
+          previousToken={creator.previousToken}
+        />
+      </Suspense>
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -14,19 +15,18 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { TenantIconActionState } from "../branding-types";
 import { TenantIconForm } from "./tenant-icon-form";
 
 const { save } = vi.hoisted(() => {
   const calls: FormData[] = [];
 
   return {
-    save: { calls, current: Promise.withResolvers<TenantIconActionState>() },
+    save: { calls, current: Promise.withResolvers<ActionForm.State>() },
   };
 });
 
 vi.mock("../_lib/actions", () => ({
-  updateTenantIconAction: (_state: TenantIconActionState, data: FormData) => {
+  updateTenantIconAction: (_state: ActionForm.State, data: FormData) => {
     save.calls.push(data);
 
     return save.current.promise;
@@ -66,7 +66,7 @@ afterEach(() => {
   cleanup();
   // A submission left in flight would hold back the next test's transitions.
   save.current.resolve(null);
-  save.current = Promise.withResolvers<TenantIconActionState>();
+  save.current = Promise.withResolvers<ActionForm.State>();
   save.calls = [];
 });
 

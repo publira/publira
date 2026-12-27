@@ -56,10 +56,6 @@ func creatorNotFoundError() error {
 	return connect.NewError(connect.CodeNotFound, "creator not found")
 }
 
-func invalidCreatorPageTokenError() error {
-	return connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-}
-
 // creatorPageReader is a request to a creator page from a signed-in reader the
 // tenant shows those pages to.
 type creatorPageReader struct {
@@ -259,16 +255,9 @@ func (s *apiServer) GetMyCreatorStats(
 
 	listKey := pagination.NewListKey(creatorStatsListOrder).Value("creator", creatorID.String())
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorPagePageSize, maxCreatorPagePageSize)
-	cursor, err := decodeSurfaceToken(req.Token, reader.surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, reader.surface, listKey.DecodeCountUUID)
 	if err != nil {
-		return nil, invalidCreatorPageTokenError()
-	}
-	var keys pagination.CountUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeCountUUID(cursor)
-		if err != nil {
-			return nil, invalidCreatorPageTokenError()
-		}
+		return nil, err
 	}
 
 	queries := s.queriesFor(ctx)
@@ -337,24 +326,9 @@ func (s *apiServer) GetMyCreatorStats(
 	for _, row := range rows {
 		res.Episodes = append(res.Episodes, row.stats)
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeCountUUID(pagination.Backward, rows[0].stats.CompleteCount, rows[0].episodeID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeCountUUID(pagination.Forward, last.stats.CompleteCount, last.episodeID)
-		}
-	// An empty page means the boundary row moved: a re-aggregation changes an
-	// episode's completions, and the window slides daily. Recover once, as
-	// the console's report does.
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeCountUUIDRecovery(pagination.Backward, keys.Count, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeCountUUIDRecovery(pagination.Forward, keys.Count, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.CountUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row creatorEpisodeStatsRow) (int64, uuid.UUID) {
+		return row.stats.CompleteCount, row.episodeID
+	})
 	bindSurfaceTokens(reader.surface, &res.PreviousToken, &res.NextToken)
 	return noStorePrivateResponse(ctx, res), nil
 }
@@ -411,6 +385,25 @@ func myCreatorStatementOf(row dbmodels.ListMyCreatorStatementsDescRow) *publirav
 	}
 }
 
+// decodeCreatorStatementCursor reads the period a ListMyCreatorStatements token
+// points at.
+func decodeCreatorStatementCursor(listKey pagination.ListKey, cursor pagination.Cursor) (sql.NullTime, error) {
+	cursor, err := listKey.Decode(cursor)
+	if err != nil {
+		return sql.NullTime{}, err
+	}
+	reader := cursor.Reader()
+	key := reader.Text()
+	if err := reader.End(); err != nil {
+		return sql.NullTime{}, err
+	}
+	period, err := royalties.ParsePeriod(key)
+	if err != nil {
+		return sql.NullTime{}, err
+	}
+	return sql.NullTime{Time: period, Valid: true}, nil
+}
+
 // ListMyCreatorStatements lists every closed month with the creator's part of
 // it, newest first. A statement is never deleted while its tenant exists, so a
 // boundary row cannot disappear and the list issues no recovery token.
@@ -432,18 +425,11 @@ func (s *apiServer) ListMyCreatorStatements(
 
 	listKey := pagination.NewListKey(creatorStatementsListOrder).Value("creator", creatorID.String())
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorPagePageSize, maxCreatorPagePageSize)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, cursorPeriod, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (sql.NullTime, error) {
+		return decodeCreatorStatementCursor(listKey, cursor)
+	})
 	if err != nil {
-		return nil, invalidCreatorPageTokenError()
-	}
-	var cursorPeriod time.Time
-	if !cursor.IsZero() {
-		if cursor, err = listKey.Decode(cursor); err != nil || len(cursor.Keys) != 1 {
-			return nil, invalidCreatorPageTokenError()
-		}
-		if cursorPeriod, err = royalties.ParsePeriod(cursor.Keys[0]); err != nil {
-			return nil, invalidCreatorPageTokenError()
-		}
+		return nil, err
 	}
 
 	queries := s.queriesFor(ctx)
@@ -454,7 +440,7 @@ func (s *apiServer) ListMyCreatorStatements(
 			UserID:       reader.user.ID,
 			CreatorID:    creatorID,
 			CursorPeriod: cursorPeriod,
-			RowLimit:     limit + 1,
+			Limit:        limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the creator's statements", err,
@@ -468,9 +454,8 @@ func (s *apiServer) ListMyCreatorStatements(
 			TenantID:     reader.tenant.ID,
 			UserID:       reader.user.ID,
 			CreatorID:    creatorID,
-			HasCursor:    !cursor.IsZero(),
 			CursorPeriod: cursorPeriod,
-			RowLimit:     limit + 1,
+			Limit:        limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the creator's statements", err,
@@ -485,15 +470,12 @@ func (s *apiServer) ListMyCreatorStatements(
 	for _, row := range rows {
 		res.Statements = append(res.Statements, myCreatorStatementOf(row))
 	}
-	if len(rows) > 0 {
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.Encode(pagination.Backward, royalties.FormatPeriod(rows[0].Period))
-		}
-		if hasNext {
-			res.NextToken = listKey.Encode(pagination.Forward, royalties.FormatPeriod(rows[len(rows)-1].Period))
-		}
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListMyCreatorStatementsDescRow) string {
+			return listKey.Encode(direction, royalties.FormatPeriod(row.Period))
+		},
+		nil,
+	)
 	return noStorePrivateResponse(ctx, res), nil
 }
 
@@ -524,6 +506,24 @@ func myCreatorStatementLineOf(row dbmodels.ListMyCreatorStatementLinesAscRow) *p
 	return line
 }
 
+// decodeCreatorStatementLineCursor reads the line number a GetMyCreatorStatement
+// token points at.
+func decodeCreatorStatementLineCursor(listKey pagination.ListKey, cursor pagination.Cursor) (sql.NullInt32, error) {
+	cursor, err := listKey.Decode(cursor)
+	if err != nil {
+		return sql.NullInt32{}, err
+	}
+	reader := cursor.Reader()
+	line := reader.Int32()
+	if err := reader.End(); err != nil {
+		return sql.NullInt32{}, err
+	}
+	if line < 0 {
+		return sql.NullInt32{}, pagination.ErrInvalidToken
+	}
+	return sql.NullInt32{Int32: line, Valid: true}, nil
+}
+
 // GetMyCreatorStatement answers the creator's part of one closed month and a
 // page of the creator's own lines of it. Lines are never deleted, so no
 // recovery token is issued, as in ListMyCreatorStatements.
@@ -552,20 +552,11 @@ func (s *apiServer) GetMyCreatorStatement(
 		Value("creator", creatorID.String()).
 		Value("period", periodKey)
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorPagePageSize, maxCreatorPagePageSize)
-	cursor, err := pagination.Decode(req.Token)
+	cursor, cursorLine, err := rpcerrors.DecodePageToken(req.Token, func(cursor pagination.Cursor) (sql.NullInt32, error) {
+		return decodeCreatorStatementLineCursor(listKey, cursor)
+	})
 	if err != nil {
-		return nil, invalidCreatorPageTokenError()
-	}
-	var cursorLine int32
-	if !cursor.IsZero() {
-		if cursor, err = listKey.Decode(cursor); err != nil || len(cursor.Keys) != 1 {
-			return nil, invalidCreatorPageTokenError()
-		}
-		parsed, err := strconv.ParseInt(cursor.Keys[0], 10, 32)
-		if err != nil || parsed < 0 {
-			return nil, invalidCreatorPageTokenError()
-		}
-		cursorLine = int32(parsed)
+		return nil, err
 	}
 
 	queries := s.queriesFor(ctx)
@@ -590,8 +581,8 @@ func (s *apiServer) GetMyCreatorStatement(
 			StatementID:      header.ID,
 			UserID:           reader.user.ID,
 			CreatorID:        creatorID,
-			BeforeLineNumber: cursorLine,
-			RowLimit:         limit + 1,
+			CursorLineNumber: cursorLine,
+			Limit:            limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the creator's statement lines", err,
@@ -602,12 +593,12 @@ func (s *apiServer) GetMyCreatorStatement(
 		}
 	} else {
 		rows, err = queries.ListMyCreatorStatementLinesAsc(ctx, dbmodels.ListMyCreatorStatementLinesAscParams{
-			TenantID:        reader.tenant.ID,
-			StatementID:     header.ID,
-			UserID:          reader.user.ID,
-			CreatorID:       creatorID,
-			AfterLineNumber: cursorLine,
-			RowLimit:        limit + 1,
+			TenantID:         reader.tenant.ID,
+			StatementID:      header.ID,
+			UserID:           reader.user.ID,
+			CreatorID:        creatorID,
+			CursorLineNumber: cursorLine,
+			Limit:            limit + 1,
 		})
 		if err != nil {
 			return nil, s.internalDBError(ctx, "failed to list the creator's statement lines", err,
@@ -632,15 +623,12 @@ func (s *apiServer) GetMyCreatorStatement(
 	for _, row := range rows {
 		res.Lines = append(res.Lines, myCreatorStatementLineOf(row))
 	}
-	if len(rows) > 0 {
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.Encode(pagination.Backward, strconv.Itoa(int(rows[0].LineNumber)))
-		}
-		if hasNext {
-			res.NextToken = listKey.Encode(pagination.Forward, strconv.Itoa(int(rows[len(rows)-1].LineNumber)))
-		}
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore,
+		func(direction pagination.Direction, row dbmodels.ListMyCreatorStatementLinesAscRow) string {
+			return listKey.Encode(direction, strconv.Itoa(int(row.LineNumber)))
+		},
+		nil,
+	)
 	return noStorePrivateResponse(ctx, res), nil
 }
 
@@ -687,16 +675,9 @@ func (s *apiServer) ListMyCreatorEpisodeComments(
 
 	listKey := pagination.NewListKey(creatorCommentsListOrder).Value("creator", creatorID.String())
 	limit := pagination.NormalizeLimit(req.Limit, defaultCreatorPagePageSize, maxCreatorPagePageSize)
-	cursor, err := decodeSurfaceToken(req.Token, reader.surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, reader.surface, listKey.DecodeTimeUUID)
 	if err != nil {
-		return nil, invalidCreatorPageTokenError()
-	}
-	var keys pagination.TimeUUIDKeys
-	if !cursor.IsZero() {
-		keys, err = listKey.DecodeTimeUUID(cursor)
-		if err != nil {
-			return nil, invalidCreatorPageTokenError()
-		}
+		return nil, err
 	}
 
 	rows, err := s.creatorEpisodeCommentPage(ctx, dbmodels.ListCreatorEpisodeCommentsDescParams{
@@ -747,21 +728,9 @@ func (s *apiServer) ListMyCreatorEpisodeComments(
 			EpisodeTitle:    row.EpisodeTitle,
 		})
 	}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = listKey.EncodeTimeUUID(pagination.Backward, rows[0].CreatedAt, rows[0].ID)
-		}
-		if hasNext {
-			last := rows[len(rows)-1]
-			res.NextToken = listKey.EncodeTimeUUID(pagination.Forward, last.CreatedAt, last.ID)
-		}
-	case cursor.Direction == pagination.Forward && !keys.Inclusive:
-		res.PreviousToken = listKey.EncodeTimeUUIDRecovery(pagination.Backward, keys.Time, keys.ID)
-	case cursor.Direction == pagination.Backward && !keys.Inclusive:
-		res.NextToken = listKey.EncodeTimeUUIDRecovery(pagination.Forward, keys.Time, keys.ID)
-	}
+	res.PreviousToken, res.NextToken = pagination.TimeUUIDTokens(listKey, cursor, keys, rows, hasMore, func(row dbmodels.ListCreatorEpisodeCommentsDescRow) (time.Time, uuid.UUID) {
+		return row.CreatedAt, row.ID
+	})
 	bindSurfaceTokens(reader.surface, &res.PreviousToken, &res.NextToken)
 	return noStorePrivateResponse(ctx, res), nil
 }

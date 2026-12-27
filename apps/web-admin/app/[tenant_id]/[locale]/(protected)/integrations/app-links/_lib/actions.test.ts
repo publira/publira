@@ -5,6 +5,8 @@ import {
   expectSignInRedirect,
 } from "#lib/auth-session.testing";
 
+const TENANT_ID = "0194f3c0-0000-7000-8000-000000000001";
+
 const {
   mockAssertSameOrigin,
   mockGetAccessToken,
@@ -23,8 +25,8 @@ vi.mock("next/headers", async () => {
   return requestWithoutSession;
 });
 
-vi.mock("#lib/action-messages", () => ({
-  getActionLocale: () => Promise.resolve("en"),
+vi.mock("#lib/locale", () => ({
+  getAdminLocale: () => Promise.resolve("en"),
 }));
 
 vi.mock("next/cache", () => ({
@@ -59,7 +61,7 @@ const FINGERPRINT_B = Array.from({ length: 32 }, () => "0b").join(":");
 
 const formData = (fields: Record<string, string>): FormData => {
   const data = new FormData();
-  data.set("tenant_id", "TENANT001");
+  data.set("tenant_id", TENANT_ID);
 
   for (const [name, value] of Object.entries(fields)) {
     data.set(name, value);
@@ -114,18 +116,18 @@ describe("updateAppLinksAction", () => {
           },
           ios: { bundleIdentifier: "com.example.reader", teamId: "ABCDE12345" },
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:console-mobile-app-association"
+      `tenant:${TENANT_ID}:console-mobile-app-association`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:store-payment-settings"
+      `tenant:${TENANT_ID}:store-payment-settings`
     );
     expect(mockUpdateTag).toHaveBeenCalledWith(
-      "tenant:TENANT001:sign-in-settings"
+      `tenant:${TENANT_ID}:sign-in-settings`
     );
   });
 
@@ -152,7 +154,7 @@ describe("updateAppLinksAction", () => {
           android: undefined,
           ios: { bundleIdentifier: "com.example.reader", teamId: "ABCDE12345" },
         },
-        tenantId: "TENANT001",
+        tenantId: TENANT_ID,
       },
       "en"
     );

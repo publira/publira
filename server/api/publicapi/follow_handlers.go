@@ -20,7 +20,6 @@ import (
 const (
 	defaultFollowPageSize = int32(20)
 	maxFollowPageSize     = int32(100)
-	followInclusiveKey    = "inclusive"
 
 	followTargetEpisode = "episode"
 	followTargetCreator = "creator"
@@ -242,28 +241,20 @@ type followCursorKeys struct {
 }
 
 func decodeFollowCursorKeys(cursor pagination.Cursor) (followCursorKeys, error) {
-	invalid := connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	if len(cursor.Keys) != 3 && len(cursor.Keys) != 4 {
-		return followCursorKeys{}, invalid
-	}
-	inclusive := len(cursor.Keys) == 4
-	if inclusive && cursor.Keys[3] != followInclusiveKey {
-		return followCursorKeys{}, invalid
-	}
-	createdAt, err := time.Parse(time.RFC3339Nano, cursor.Keys[0])
+	reader := cursor.Reader()
+	createdAt := reader.Time()
+	targetType := reader.Text()
+	targetID := reader.UUID()
+	inclusive, err := reader.EndInclusive()
 	if err != nil {
-		return followCursorKeys{}, invalid
+		return followCursorKeys{}, err
 	}
-	if cursor.Keys[1] != followTargetEpisode && cursor.Keys[1] != followTargetCreator && cursor.Keys[1] != followTargetSeries {
-		return followCursorKeys{}, invalid
-	}
-	targetID, err := uuid.Parse(cursor.Keys[2])
-	if err != nil {
-		return followCursorKeys{}, invalid
+	if _, ok := followTargetTypeFromRow(targetType); !ok {
+		return followCursorKeys{}, pagination.ErrInvalidToken
 	}
 	return followCursorKeys{
-		createdAt:  sql.NullTime{Time: createdAt.UTC(), Valid: true},
-		targetType: sql.NullString{String: cursor.Keys[1], Valid: true},
+		createdAt:  sql.NullTime{Time: createdAt, Valid: true},
+		targetType: sql.NullString{String: targetType, Valid: true},
 		targetID:   uuid.NullUUID{UUID: targetID, Valid: true},
 		inclusive:  inclusive,
 	}, nil
@@ -397,7 +388,7 @@ func encodeFollowCursor(direction pagination.Direction, row dbmodels.ListUserFol
 }
 
 func encodeFollowRecoveryToken(direction pagination.Direction, keys followCursorKeys) string {
-	return pagination.Encode(direction, keys.createdAt.Time.UTC().Format(time.RFC3339Nano), keys.targetType.String, keys.targetID.UUID.String(), followInclusiveKey)
+	return pagination.Encode(direction, keys.createdAt.Time.UTC().Format(time.RFC3339Nano), keys.targetType.String, keys.targetID.UUID.String(), pagination.InclusiveKey)
 }
 
 func (s *apiServer) ListMyFollows(
@@ -416,16 +407,9 @@ func (s *apiServer) ListMyFollows(
 		return nil, err
 	}
 	limit := pagination.NormalizeLimit(req.Limit, defaultFollowPageSize, maxFollowPageSize)
-	cursor, err := decodeSurfaceToken(req.Token, surface)
+	cursor, keys, err := decodeSurfacePageToken(req.Token, surface, decodeFollowCursorKeys)
 	if err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, "token is invalid")
-	}
-	var keys followCursorKeys
-	if !cursor.IsZero() {
-		keys, err = decodeFollowCursorKeys(cursor)
-		if err != nil {
-			return nil, err
-		}
+		return nil, err
 	}
 
 	rows, err := s.followPage(ctx, tenant.ID, user.ID, surface, keys, cursor.Direction, limit+1)
@@ -466,20 +450,11 @@ func (s *apiServer) ListMyFollows(
 	}
 
 	res := &publirav1.ListMyFollowsResponse{Follows: items}
-	switch {
-	case len(rows) > 0:
-		hasPrevious, hasNext := pagination.Neighbors(cursor, hasMore)
-		if hasPrevious {
-			res.PreviousToken = encodeFollowCursor(pagination.Backward, rows[0])
-		}
-		if hasNext {
-			res.NextToken = encodeFollowCursor(pagination.Forward, rows[len(rows)-1])
-		}
-	case cursor.Direction == pagination.Forward && !keys.inclusive:
-		res.PreviousToken = encodeFollowRecoveryToken(pagination.Backward, keys)
-	case cursor.Direction == pagination.Backward && !keys.inclusive:
-		res.NextToken = encodeFollowRecoveryToken(pagination.Forward, keys)
-	}
+	res.PreviousToken, res.NextToken = pagination.Tokens(cursor, rows, hasMore, encodeFollowCursor,
+		pagination.RecoverOnce(keys.inclusive, func(direction pagination.Direction) string {
+			return encodeFollowRecoveryToken(direction, keys)
+		}),
+	)
 	bindSurfaceTokens(surface, &res.PreviousToken, &res.NextToken)
 	return noStorePrivateResponse(ctx, res), nil
 }
