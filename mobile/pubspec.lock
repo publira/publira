@@ -324,10 +324,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_markdown_plus
-      sha256: "9c5b93d76d087b8f5f56313517d35d9e5e4b77ef6ea15201787f93ef39e45fcb"
+      sha256: e8dd4bcf260bbbfb86c1403c2be6871b5c15af98a8779363d83148d989277fa2
       url: "https://pub.dev"
     source: hosted
-    version: "1.1.0"
+    version: "1.1.1"
   flutter_plugin_android_lifecycle:
     dependency: transitive
     description:
