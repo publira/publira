@@ -12,33 +12,25 @@ import { BRAND_MARK_GUIDELINE_URLS } from "./brand-mark-guidelines";
 const {
   mockAssertSameOrigin,
   mockDeleteTenantBrandMark,
+  mockDeleteTenantBrandingImage,
   mockDeleteTenantDarkThemeSettings,
-  mockDeleteTenantIcon,
-  mockDeleteTenantLogo,
-  mockDeleteTenantSignInImage,
   mockGetAccessToken,
   mockUpdateTag,
   mockUpdateTenantDarkThemeSettings,
   mockUpdateTenantThemeSettings,
+  mockUploadTenantBrandingImage,
   mockUploadTenantBrandMark,
-  mockUploadTenantIcon,
-  mockUploadTenantLogo,
-  mockUploadTenantSignInImage,
 } = vi.hoisted(() => ({
   mockAssertSameOrigin: vi.fn(),
   mockDeleteTenantBrandMark: vi.fn(),
+  mockDeleteTenantBrandingImage: vi.fn(),
   mockDeleteTenantDarkThemeSettings: vi.fn(),
-  mockDeleteTenantIcon: vi.fn(),
-  mockDeleteTenantLogo: vi.fn(),
-  mockDeleteTenantSignInImage: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockUpdateTag: vi.fn(),
   mockUpdateTenantDarkThemeSettings: vi.fn(),
   mockUpdateTenantThemeSettings: vi.fn(),
+  mockUploadTenantBrandingImage: vi.fn(),
   mockUploadTenantBrandMark: vi.fn(),
-  mockUploadTenantIcon: vi.fn(),
-  mockUploadTenantLogo: vi.fn(),
-  mockUploadTenantSignInImage: vi.fn(),
 }));
 
 vi.mock("next/headers", async () => {
@@ -77,17 +69,13 @@ vi.mock("#lib/brand-marks", () => ({
 }));
 
 vi.mock("#lib/theme-settings", () => ({
+  deleteTenantBrandingImage: mockDeleteTenantBrandingImage,
   deleteTenantDarkThemeSettings: mockDeleteTenantDarkThemeSettings,
-  deleteTenantIcon: mockDeleteTenantIcon,
-  deleteTenantLogo: mockDeleteTenantLogo,
-  deleteTenantSignInImage: mockDeleteTenantSignInImage,
   tenantThemeCacheTag: (tenantId: string) =>
     `tenant:${tenantId}:theme-settings`,
   updateTenantDarkThemeSettings: mockUpdateTenantDarkThemeSettings,
   updateTenantThemeSettings: mockUpdateTenantThemeSettings,
-  uploadTenantIcon: mockUploadTenantIcon,
-  uploadTenantLogo: mockUploadTenantLogo,
-  uploadTenantSignInImage: mockUploadTenantSignInImage,
+  uploadTenantBrandingImage: mockUploadTenantBrandingImage,
 }));
 
 const TENANT_ID = "018f1010-0001-7000-8000-000000000001";
@@ -468,18 +456,14 @@ describe("deleteTenantDarkThemeAction", () => {
   });
 });
 
-const iconFormData = (
+const brandingImageFormData = (
   values: Record<string, string>,
   file?: File
 ): FormData => {
-  const formData = new FormData();
-
-  for (const [name, value] of Object.entries(values)) {
-    formData.set(name, value);
-  }
+  const formData = textFormData({ tenant_id: TENANT_ID, ...values });
 
   if (file) {
-    formData.set("icon", file);
+    formData.set("image", file);
   }
 
   return formData;
@@ -513,434 +497,187 @@ const oversizedPngFile = () => {
   return file;
 };
 
-describe("updateTenantIconAction", () => {
+const brandingImages = [
+  {
+    deleted: "The logo was deleted.",
+    kind: "logo",
+    saved: "The logo was saved.",
+  },
+  {
+    deleted: "The icon was deleted.",
+    kind: "icon",
+    saved: "The icon was saved.",
+  },
+  {
+    deleted: "The sign-in image was deleted.",
+    kind: "sign_in_image",
+    saved: "The sign-in image was saved.",
+  },
+] as const;
+
+describe.each(brandingImages)(
+  "updateTenantBrandingImageAction for $kind",
+  ({ deleted, kind, saved }) => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.resetModules();
+      mockGetAccessToken.mockResolvedValue("session-token");
+    });
+
+    it("uploads the chosen image and revalidates the cache of the public site and the settings screen", async () => {
+      mockUploadTenantBrandingImage.mockResolvedValueOnce({
+        image: storedImage("/images/tenants/stored-1"),
+        ok: true,
+      });
+
+      const { updateTenantBrandingImageAction } = await import("./actions");
+
+      const result = await updateTenantBrandingImageAction(
+        null,
+        brandingImageFormData({ intent: "upload", kind }, pngFile())
+      );
+
+      expect(result).toEqual({ message: saved, ok: true });
+      expect(mockUploadTenantBrandingImage).toHaveBeenCalledWith(
+        {
+          kind,
+          imageContentType: "image/png",
+          imageData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+          tenantId: TENANT_ID,
+        },
+        "en"
+      );
+      expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:theme-settings`
+      );
+    });
+
+    it("calls the delete API without sending an image on removal", async () => {
+      mockDeleteTenantBrandingImage.mockResolvedValueOnce({
+        image: null,
+        ok: true,
+      });
+
+      const { updateTenantBrandingImageAction } = await import("./actions");
+
+      const result = await updateTenantBrandingImageAction(
+        null,
+        brandingImageFormData({ intent: "delete", kind })
+      );
+
+      expect(result).toEqual({ message: deleted, ok: true });
+      expect(mockDeleteTenantBrandingImage).toHaveBeenCalledWith(
+        TENANT_ID,
+        kind,
+        "en"
+      );
+      expect(mockUploadTenantBrandingImage).not.toHaveBeenCalled();
+      expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
+      expect(mockUpdateTag).toHaveBeenCalledWith(
+        `tenant:${TENANT_ID}:theme-settings`
+      );
+    });
+
+    it("does not call the API when uploading without choosing an image", async () => {
+      const { updateTenantBrandingImageAction } = await import("./actions");
+
+      const result = await updateTenantBrandingImageAction(
+        null,
+        brandingImageFormData({ intent: "upload", kind })
+      );
+
+      expect(result).toEqual({ message: "Select an image file.", ok: false });
+      expect(mockUploadTenantBrandingImage).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    });
+
+    it("rejects a file over the size limit without reading it", async () => {
+      const file = oversizedPngFile();
+      const arrayBuffer = vi.spyOn(file, "arrayBuffer");
+
+      const { updateTenantBrandingImageAction } = await import("./actions");
+
+      const result = await updateTenantBrandingImageAction(
+        null,
+        brandingImageFormData({ intent: "upload", kind }, file)
+      );
+
+      expect(result).toEqual({
+        message: "The image must be 10MB or smaller.",
+        ok: false,
+      });
+      expect(arrayBuffer).not.toHaveBeenCalled();
+      expect(mockUploadTenantBrandingImage).not.toHaveBeenCalled();
+    });
+
+    it("rejects a file whose MIME type is not accepted", async () => {
+      const file = new File([new Uint8Array([1])], "image.svg", {
+        type: "image/svg+xml",
+      });
+
+      const { updateTenantBrandingImageAction } = await import("./actions");
+
+      const result = await updateTenantBrandingImageAction(
+        null,
+        brandingImageFormData({ intent: "upload", kind }, file)
+      );
+
+      expect(result).toEqual({
+        message: "Select a JPEG, PNG, or WebP image.",
+        ok: false,
+      });
+      expect(mockUploadTenantBrandingImage).not.toHaveBeenCalled();
+    });
+
+    it("leaves the cache alone when the upload fails", async () => {
+      mockUploadTenantBrandingImage.mockResolvedValueOnce({
+        message: "Could not upload the image.",
+        ok: false,
+      });
+
+      const { updateTenantBrandingImageAction } = await import("./actions");
+
+      const result = await updateTenantBrandingImageAction(
+        null,
+        brandingImageFormData({ intent: "upload", kind }, pngFile())
+      );
+
+      expect(result).toEqual({
+        message: "Could not upload the image.",
+        ok: false,
+      });
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    });
+  }
+);
+
+describe("updateTenantBrandingImageAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
     mockGetAccessToken.mockResolvedValue("session-token");
   });
 
-  it("uploads the chosen image and revalidates the cache of the public site and the settings screen", async () => {
-    mockUploadTenantIcon.mockResolvedValueOnce({
-      icon: storedImage("/images/tenants/icon-1"),
-      ok: true,
-    });
-
-    const { updateTenantIconAction } = await import("./actions");
-
-    const result = await updateTenantIconAction(
-      null,
-      iconFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
-    );
-
-    expect(result).toEqual({
-      message: "The icon was saved.",
-      ok: true,
-    });
-    expect(mockUploadTenantIcon).toHaveBeenCalledWith(
-      {
-        iconContentType: "image/png",
-        iconData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-        tenantId: TENANT_ID,
-      },
-      "en"
-    );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:theme-settings`
-    );
-  });
-
-  it("calls the delete API without sending an image on removal", async () => {
-    mockDeleteTenantIcon.mockResolvedValueOnce({ icon: null, ok: true });
-
-    const { updateTenantIconAction } = await import("./actions");
-
-    const result = await updateTenantIconAction(
-      null,
-      iconFormData({ intent: "delete", tenant_id: TENANT_ID })
-    );
-
-    expect(result).toEqual({
-      message: "The icon was deleted.",
-      ok: true,
-    });
-    expect(mockDeleteTenantIcon).toHaveBeenCalledWith(TENANT_ID, "en");
-    expect(mockUploadTenantIcon).not.toHaveBeenCalled();
-  });
-
-  it("does not call the API when uploading without choosing an image", async () => {
-    const { updateTenantIconAction } = await import("./actions");
-
-    const result = await updateTenantIconAction(
-      null,
-      iconFormData({ intent: "upload", tenant_id: TENANT_ID })
-    );
-
-    expect(result).toEqual({
-      message: "Select an image file.",
-      ok: false,
-    });
-    expect(mockUploadTenantIcon).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
-
-  it("rejects a file over the size limit without reading it", async () => {
-    const file = oversizedPngFile();
-    const arrayBuffer = vi.spyOn(file, "arrayBuffer");
-
-    const { updateTenantIconAction } = await import("./actions");
-
-    const result = await updateTenantIconAction(
-      null,
-      iconFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
-    );
-
-    expect(result).toEqual({
-      message: "The image must be 10MB or smaller.",
-      ok: false,
-    });
-    expect(arrayBuffer).not.toHaveBeenCalled();
-    expect(mockUploadTenantIcon).not.toHaveBeenCalled();
-  });
-
-  it("rejects a file whose MIME type is not accepted", async () => {
-    const file = new File([new Uint8Array([1])], "icon.svg", {
-      type: "image/svg+xml",
-    });
-
-    const { updateTenantIconAction } = await import("./actions");
-
-    const result = await updateTenantIconAction(
-      null,
-      iconFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
-    );
-
-    expect(result).toEqual({
-      message: "Select a JPEG, PNG, or WebP image.",
-      ok: false,
-    });
-    expect(mockUploadTenantIcon).not.toHaveBeenCalled();
-  });
-
-  it("leaves the cache alone when the upload fails", async () => {
-    mockUploadTenantIcon.mockResolvedValueOnce({
-      message: "Could not upload the icon.",
-      ok: false,
-    });
-
-    const { updateTenantIconAction } = await import("./actions");
-
-    const result = await updateTenantIconAction(
-      null,
-      iconFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
-    );
-
-    expect(result).toEqual({
-      message: "Could not upload the icon.",
-      ok: false,
-    });
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
-});
-
-const logoFormData = (
-  values: Record<string, string>,
-  file?: File
-): FormData => {
-  const formData = new FormData();
-
-  for (const [name, value] of Object.entries(values)) {
-    formData.set(name, value);
-  }
-
-  if (file) {
-    formData.set("logo", file);
-  }
-
-  return formData;
-};
-
-describe("updateTenantLogoAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetModules();
-    mockGetAccessToken.mockResolvedValue("session-token");
-  });
-
-  it("uploads the chosen image and revalidates the cache of the public site and the settings screen", async () => {
-    mockUploadTenantLogo.mockResolvedValueOnce({
-      logo: storedImage("/images/tenants/logo-1"),
-      ok: true,
-    });
-
-    const { updateTenantLogoAction } = await import("./actions");
-
-    const result = await updateTenantLogoAction(
-      null,
-      logoFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
-    );
-
-    expect(result).toEqual({
-      message: "The logo was saved.",
-      ok: true,
-    });
-    expect(mockUploadTenantLogo).toHaveBeenCalledWith(
-      {
-        logoContentType: "image/png",
-        logoData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-        tenantId: TENANT_ID,
-      },
-      "en"
-    );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:theme-settings`
-    );
-  });
-
-  it("calls the delete API without sending an image on removal", async () => {
-    mockDeleteTenantLogo.mockResolvedValueOnce({ logo: null, ok: true });
-
-    const { updateTenantLogoAction } = await import("./actions");
-
-    const result = await updateTenantLogoAction(
-      null,
-      logoFormData({ intent: "delete", tenant_id: TENANT_ID })
-    );
-
-    expect(result).toEqual({
-      message: "The logo was deleted.",
-      ok: true,
-    });
-    expect(mockDeleteTenantLogo).toHaveBeenCalledWith(TENANT_ID, "en");
-    expect(mockUploadTenantLogo).not.toHaveBeenCalled();
-  });
-
-  it("does not call the API when uploading without choosing an image", async () => {
-    const { updateTenantLogoAction } = await import("./actions");
-
-    const result = await updateTenantLogoAction(
-      null,
-      logoFormData({ intent: "upload", tenant_id: TENANT_ID })
-    );
-
-    expect(result).toEqual({
-      message: "Select an image file.",
-      ok: false,
-    });
-    expect(mockUploadTenantLogo).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
-
-  it("rejects a file over the size limit without reading it", async () => {
-    const file = oversizedPngFile();
-    const arrayBuffer = vi.spyOn(file, "arrayBuffer");
-
-    const { updateTenantLogoAction } = await import("./actions");
-
-    const result = await updateTenantLogoAction(
-      null,
-      logoFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
-    );
-
-    expect(result).toEqual({
-      message: "The image must be 10MB or smaller.",
-      ok: false,
-    });
-    expect(arrayBuffer).not.toHaveBeenCalled();
-    expect(mockUploadTenantLogo).not.toHaveBeenCalled();
-  });
-
-  it("rejects a file whose MIME type is not accepted", async () => {
-    const file = new File([new Uint8Array([1])], "logo.svg", {
-      type: "image/svg+xml",
-    });
-
-    const { updateTenantLogoAction } = await import("./actions");
-
-    const result = await updateTenantLogoAction(
-      null,
-      logoFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
-    );
-
-    expect(result).toEqual({
-      message: "Select a JPEG, PNG, or WebP image.",
-      ok: false,
-    });
-    expect(mockUploadTenantLogo).not.toHaveBeenCalled();
-  });
-
-  it("leaves the cache alone when the upload fails", async () => {
-    mockUploadTenantLogo.mockResolvedValueOnce({
-      message: "Could not upload the logo.",
-      ok: false,
-    });
-
-    const { updateTenantLogoAction } = await import("./actions");
-
-    const result = await updateTenantLogoAction(
-      null,
-      logoFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
-    );
-
-    expect(result).toEqual({
-      message: "Could not upload the logo.",
-      ok: false,
-    });
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
-});
-
-const signInImageFormData = (
-  values: Record<string, string>,
-  file?: File
-): FormData => {
-  const formData = new FormData();
-
-  for (const [name, value] of Object.entries(values)) {
-    formData.set(name, value);
-  }
-
-  if (file) {
-    formData.set("sign_in_image", file);
-  }
-
-  return formData;
-};
-
-describe("updateTenantSignInImageAction", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetModules();
-    mockGetAccessToken.mockResolvedValue("session-token");
-  });
-
-  it("uploads the chosen image and revalidates the cache of the public site and the settings screen", async () => {
-    mockUploadTenantSignInImage.mockResolvedValueOnce({
-      ok: true,
-      signInImage: storedImage("/images/tenants/sign-in-1"),
-    });
-
-    const { updateTenantSignInImageAction } = await import("./actions");
-
-    const result = await updateTenantSignInImageAction(
-      null,
-      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
-    );
-
-    expect(result).toEqual({
-      message: "The sign-in image was saved.",
-      ok: true,
-    });
-    expect(mockUploadTenantSignInImage).toHaveBeenCalledWith(
-      {
-        imageContentType: "image/png",
-        imageData: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-        tenantId: TENANT_ID,
-      },
-      "en"
-    );
-    expect(mockUpdateTag).toHaveBeenCalledWith(`tenant:${TENANT_ID}:site`);
-    expect(mockUpdateTag).toHaveBeenCalledWith(
-      `tenant:${TENANT_ID}:theme-settings`
-    );
-  });
-
-  it("calls the delete API without sending an image on removal", async () => {
-    mockDeleteTenantSignInImage.mockResolvedValueOnce({
-      ok: true,
-      signInImage: null,
-    });
-
-    const { updateTenantSignInImageAction } = await import("./actions");
-
-    const result = await updateTenantSignInImageAction(
-      null,
-      signInImageFormData({ intent: "delete", tenant_id: TENANT_ID })
-    );
-
-    expect(result).toEqual({
-      message: "The sign-in image was deleted.",
-      ok: true,
-    });
-    expect(mockDeleteTenantSignInImage).toHaveBeenCalledWith(TENANT_ID, "en");
-    expect(mockUploadTenantSignInImage).not.toHaveBeenCalled();
-  });
-
-  it("does not call the API when uploading without choosing an image", async () => {
-    const { updateTenantSignInImageAction } = await import("./actions");
-
-    const result = await updateTenantSignInImageAction(
-      null,
-      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID })
-    );
-
-    expect(result).toEqual({
-      message: "Select an image file.",
-      ok: false,
-    });
-    expect(mockUploadTenantSignInImage).not.toHaveBeenCalled();
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
-
-  it("rejects a file over the size limit without reading it", async () => {
-    const file = oversizedPngFile();
-    const arrayBuffer = vi.spyOn(file, "arrayBuffer");
-
-    const { updateTenantSignInImageAction } = await import("./actions");
-
-    const result = await updateTenantSignInImageAction(
-      null,
-      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
-    );
-
-    expect(result).toEqual({
-      message: "The image must be 10MB or smaller.",
-      ok: false,
-    });
-    expect(arrayBuffer).not.toHaveBeenCalled();
-    expect(mockUploadTenantSignInImage).not.toHaveBeenCalled();
-  });
-
-  it("rejects a file whose MIME type is not accepted", async () => {
-    const file = new File([new Uint8Array([1])], "sign-in.svg", {
-      type: "image/svg+xml",
-    });
-
-    const { updateTenantSignInImageAction } = await import("./actions");
-
-    const result = await updateTenantSignInImageAction(
-      null,
-      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID }, file)
-    );
-
-    expect(result).toEqual({
-      message: "Select a JPEG, PNG, or WebP image.",
-      ok: false,
-    });
-    expect(mockUploadTenantSignInImage).not.toHaveBeenCalled();
-  });
-
-  it("leaves the cache alone when the upload fails", async () => {
-    mockUploadTenantSignInImage.mockResolvedValueOnce({
-      message: "Could not upload the sign-in image.",
-      ok: false,
-    });
-
-    const { updateTenantSignInImageAction } = await import("./actions");
-
-    const result = await updateTenantSignInImageAction(
-      null,
-      signInImageFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
-    );
-
-    expect(result).toEqual({
-      message: "Could not upload the sign-in image.",
-      ok: false,
-    });
-    expect(mockUpdateTag).not.toHaveBeenCalled();
-  });
+  it.each(["upload", "delete"])(
+    "refuses to %s a kind the theme does not have",
+    async (intent) => {
+      const { updateTenantBrandingImageAction } = await import("./actions");
+
+      const result = await updateTenantBrandingImageAction(
+        null,
+        brandingImageFormData({ intent, kind: "x_share" }, pngFile())
+      );
+
+      expect(result).toEqual({
+        message: "Please check the information you entered.",
+        ok: false,
+      });
+      expect(mockUploadTenantBrandingImage).not.toHaveBeenCalled();
+      expect(mockDeleteTenantBrandingImage).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    }
+  );
 });
 
 const brandMarkFormData = (
@@ -1132,12 +869,8 @@ const expectNothingSent = () => {
     mockUpdateTenantThemeSettings,
     mockUpdateTenantDarkThemeSettings,
     mockDeleteTenantDarkThemeSettings,
-    mockUploadTenantIcon,
-    mockDeleteTenantIcon,
-    mockUploadTenantLogo,
-    mockDeleteTenantLogo,
-    mockUploadTenantSignInImage,
-    mockDeleteTenantSignInImage,
+    mockUploadTenantBrandingImage,
+    mockDeleteTenantBrandingImage,
     mockUploadTenantBrandMark,
     mockDeleteTenantBrandMark,
   ]) {
@@ -1177,30 +910,11 @@ describe("a write the request may not make", () => {
         ),
     ],
     [
-      "updateTenantIconAction",
+      "updateTenantBrandingImageAction",
       async (actions: typeof import("./actions")) =>
-        await actions.updateTenantIconAction(
+        await actions.updateTenantBrandingImageAction(
           null,
-          iconFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
-        ),
-    ],
-    [
-      "updateTenantLogoAction",
-      async (actions: typeof import("./actions")) =>
-        await actions.updateTenantLogoAction(
-          null,
-          logoFormData({ intent: "upload", tenant_id: TENANT_ID }, pngFile())
-        ),
-    ],
-    [
-      "updateTenantSignInImageAction",
-      async (actions: typeof import("./actions")) =>
-        await actions.updateTenantSignInImageAction(
-          null,
-          signInImageFormData(
-            { intent: "upload", tenant_id: TENANT_ID },
-            pngFile()
-          )
+          brandingImageFormData({ intent: "upload", kind: "icon" }, pngFile())
         ),
     ],
     [

@@ -382,12 +382,13 @@ const surfaces: UploadSurface[] = [
     name: "theme icon",
     rpc: mockUploadTenantIcon,
     upload: async (locale) => {
-      const { uploadTenantIcon } = await import("./theme-settings");
+      const { uploadTenantBrandingImage } = await import("./theme-settings");
 
-      return uploadTenantIcon(
+      return uploadTenantBrandingImage(
         {
-          iconContentType: "image/png",
-          iconData: image,
+          imageContentType: "image/png",
+          imageData: image,
+          kind: "icon",
           tenantId: "TENANT001",
         },
         locale
@@ -399,12 +400,13 @@ const surfaces: UploadSurface[] = [
     name: "theme logo",
     rpc: mockUploadTenantLogo,
     upload: async (locale) => {
-      const { uploadTenantLogo } = await import("./theme-settings");
+      const { uploadTenantBrandingImage } = await import("./theme-settings");
 
-      return uploadTenantLogo(
+      return uploadTenantBrandingImage(
         {
-          logoContentType: "image/png",
-          logoData: image,
+          imageContentType: "image/png",
+          imageData: image,
+          kind: "logo",
           tenantId: "TENANT001",
         },
         locale
@@ -416,12 +418,13 @@ const surfaces: UploadSurface[] = [
     name: "theme sign-in image",
     rpc: mockUploadTenantSignInImage,
     upload: async (locale) => {
-      const { uploadTenantSignInImage } = await import("./theme-settings");
+      const { uploadTenantBrandingImage } = await import("./theme-settings");
 
-      return uploadTenantSignInImage(
+      return uploadTenantBrandingImage(
         {
           imageContentType: "image/png",
           imageData: image,
+          kind: "sign_in_image",
           tenantId: "TENANT001",
         },
         locale

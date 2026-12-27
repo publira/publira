@@ -17,6 +17,7 @@ import { redirectToLoginIfSessionRejected } from "#lib/auth-session";
 import { getTenantBrandMarks } from "#lib/brand-marks";
 import { getMessages } from "#lib/get-messages";
 import { getLocale } from "#lib/locale";
+import { TENANT_BRANDING_IMAGE_KINDS } from "#lib/tenant-branding-image";
 import { getTenantId } from "#lib/tenant-id";
 import { getTenantDisplayTimeZone } from "#lib/tenant-timezone";
 import {
@@ -25,9 +26,7 @@ import {
 } from "#lib/theme-settings";
 
 import { TenantBrandMarksSection } from "./_components/tenant-brand-marks-section";
-import { TenantIconForm } from "./_components/tenant-icon-form";
-import { TenantLogoForm } from "./_components/tenant-logo-form";
-import { TenantSignInImageForm } from "./_components/tenant-sign-in-image-form";
+import { TenantBrandingImageForm } from "./_components/tenant-branding-image-form";
 import { ThemeSettingsForm } from "./_components/theme-settings-form";
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -92,12 +91,14 @@ const BrandingForms = async () => {
 
   return (
     <>
-      <TenantLogoForm logo={themeResult.logo} tenantId={tenantId} />
-      <TenantIconForm icon={themeResult.icon} tenantId={tenantId} />
-      <TenantSignInImageForm
-        signInImage={themeResult.signInImage}
-        tenantId={tenantId}
-      />
+      {TENANT_BRANDING_IMAGE_KINDS.map((kind) => (
+        <TenantBrandingImageForm
+          image={themeResult.images[kind]}
+          key={kind}
+          kind={kind}
+          tenantId={tenantId}
+        />
+      ))}
       {brandMarksResult.ok ? (
         <TenantBrandMarksSection
           locale={locale}
