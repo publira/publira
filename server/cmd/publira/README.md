@@ -226,9 +226,9 @@ It also handles these non-mail events:
 | `google_play_subscription_acknowledge` | The Google Play Developer API acknowledgement of a Play subscription `ConfirmStoreSubscription` recorded, with the same budget and the same wait for the tenant's store as `google_play_purchase_consume` |
 | `apple_sign_in_code_exchange` | The exchange, at Apple, of the authorization code of the sign-in that linked an account for the refresh token the link keeps. The code is valid for five minutes, so an event of a tenant with no usable Apple key, or whose code Apple refuses, is given up rather than tried again |
 | `apple_sign_in_token_revoke` | The revocation, at Apple, of the refresh token of a Sign in with Apple link that went with its account or on its own. It has a budget of its own of 35 attempts, about a day, which `PUBLIRA_OUTBOX_MAX_ATTEMPTS` does not change. While the tenant has no usable Apple key, it is tried again every 10 minutes without spending an attempt |
-| `subscription_cancel` | The immediate cancellation, on the tenant's Stripe account, of a subscription whose reader's account was deleted. While the tenant's payment settings cannot send it, it is tried again every 10 minutes without spending an attempt, so `PUBLIRA_OUTBOX_MAX_ATTEMPTS` does not mark it `dead`; see [Subscription plans](../../README.md#subscription-plans) |
-| `payment_refund_follow` | The reading back of a refund staff asked of a payment provider that sends no notification of a refund, which records what the provider made of it as that notification would have. While the provider has neither made nor failed the refund, or the tenant's payment settings cannot reach it, it is tried again every 10 minutes without spending an attempt; see [Episode purchases](../../README.md#episode-purchases) |
-| `payment_checkout_follow` | The reading back of the payment of a checkout started through a payment provider that may notify the payment only once, which records the purchase as that notification would have, and nothing more when the notification arrives as well. While the provider holds no payment of the checkout and it can still be paid, or the tenant's payment settings cannot reach the provider, it is tried again every 10 minutes without spending an attempt; see [Episode purchases](../../README.md#episode-purchases) |
+| `subscription_cancel` | The immediate cancellation, on the tenant's Stripe account, of a subscription whose reader's account was deleted. While the tenant's payment settings cannot send it, it is tried again every 10 minutes without spending an attempt, so `PUBLIRA_OUTBOX_MAX_ATTEMPTS` does not mark it `dead` |
+| `payment_refund_follow` | The reading back of a refund staff asked of a payment provider that sends no notification of a refund, which records what the provider made of it as that notification would have. While the provider has neither made nor failed the refund, or the tenant's payment settings cannot reach it, it is tried again every 10 minutes without spending an attempt |
+| `payment_checkout_follow` | The reading back of the payment of a checkout started through a payment provider that may notify the payment only once, which records the purchase as that notification would have, and nothing more when the notification arrives as well. While the provider holds no payment of the checkout and it can still be paid, or the tenant's payment settings cannot reach the provider, it is tried again every 10 minutes without spending an attempt |
 | `promotion_code_checkout_follow` | The reading back, at Stripe, of a checkout that holds a use of a promotion code, which releases the hold once the checkout has closed unpaid, whether or not Stripe's notification of that arrives. While the checkout can still be paid, or the tenant's payment settings cannot reach Stripe, it is tried again every 10 minutes without spending an attempt |
 | `webhook_delivery` | The signed `POST` of one event to one of a tenant's webhook endpoints, recorded on its `webhook_deliveries` row: a 2xx delivers it, any other 4xx but 408 and 429 or a host that resolves to a private or loopback address gives it up, and anything else is tried again. It has a budget of 20 attempts of its own, which `PUBLIRA_OUTBOX_MAX_ATTEMPTS` does not change, so the doubling wait spans about eight hours of an endpoint being down |
 
@@ -266,92 +266,49 @@ Some jobs have to act the moment a stored instant passes rather than on a schedu
 | `ticker.apply_free_after_rules` | `PUBLIRA_FREE_AFTER_INTERVAL_SECONDS` | Brings the free windows of each enabled `series_free_after_settings` rule in line with it — writing the window an episode has reached, and removing the window of one the rule no longer covers — and records the drop of the public site caches for a window that is open or was |
 | `ticker.deliver_announcements` | `PUBLIRA_SCHEDULED_ANNOUNCEMENT_INTERVAL_SECONDS` | Sets `announcements.delivered_at` on every announcement whose `deliver_at` has passed, and in the same transaction queues its notification event and records the drop of the tags the site holds its announcement inboxes and, for a pinned one, its banner under |
 
-They run on a River queue of their own (`ticker`, one worker each) rather than the default one the Outbox drain is sized for: one pass is long and rare where an outbox job is short and constant, so a publish walking every tenant with retries must not hold a worker the drain is counting on.
-
-Each runs once when the client starts and then once per interval, so a deployment that was down over a scheduled time, a window boundary, or a midnight catches up as soon as it comes back. Each is unique over River's in-flight states, so a second instance of this worker enqueues no second copy and a pass that outlasts its own interval is not started again underneath itself. A due run is a `river_job` row, which is where to look for one rather than in a process's log.
-
-A window needs no job to take effect in the API: the access predicates compare the stored period against the current instant, so an episode inside a free window answers as free from the moment it opens. What the job fixes is what the web apps cached before that. Each end of a window is recorded once its drop is owed — a `next_cache_revalidation` row this worker then sends — so a boundary crossed while this process was down is applied on the next pass instead of leaving the site on the side of the window it has left.
-
-Which midnight `ticker.roll_tenant_day` answers to is the tenant's, resolved from `tenants.timezone` (falling back to `platform_config.default_timezone`), so one pass turns over a tenant in Tokyo hours before one in Los Angeles. The tag is `tenant:<id>:today`, and only the storefront's weekly schedule carries it. Which day each tenant was last rolled on is remembered in the process rather than in a column: a drop is idempotent, so a restart costs one extra drop of one narrow tag per tenant, which is why the first pass after startup turns every tenant over.
-
-A pinned announcement needs no job to stop being answered either: the banner read compares `pinned_until` against the current instant. What the job fixes is the band a site cached, and clearing the flag is what records the boundary as applied, so a window that closed while this process was down is taken down on the next pass. The flag is cleared once the drop is owed, for the reason the free window's boundary is. The tag is `tenant:<id>:announcements:pinned`, which only the banner carries; the console drops the same tag when an operator pins or unpins one.
-
-They connect as `publira_ticker` rather than on the pool above. The worker's own login owns River's schema and therefore holds `CREATE` on the `public` schema, which is the one privilege these jobs must not have.
+They run on the River queue `ticker` and connect as `publira_ticker`. Each runs once when the client starts and then once per interval, so a deployment that was down over a scheduled time catches up as soon as it comes back. A due run is a `river_job` row, which is where to look for one rather than in a process's log. `internal/tickerjobs` says why the queue is their own, and the package each kind runs says what it drops and why.
 
 ### Maintenance jobs
 
-The rebuild, purge, royalty close, and search index work runs here as well, on the same River client:
+The rebuild, purge, royalty close, and search index work runs here as well, on the same River client. A job on an interval also runs when the client starts, but for a purge or the Google Play sync that has completed a run in the current interval:
 
-| Kind | What it does |
+| Kind | Runs | What it does |
+| --- | --- | --- |
+| `maintenance.project_episode_reads` | Every hour | Files the missing `episode_complete` events for stored `episode_reads` |
+| `maintenance.aggregate_content_stats` | After `maintenance.project_episode_reads` | Rebuilds each day of `content_daily_stats` a tenant is owed |
+| `maintenance.aggregate_rankings` | After `maintenance.aggregate_content_stats` | Rebuilds the daily and weekly `content_ranking_snapshots`, tenant-wide and per genre, with the series ones per surface and the tenant-wide series ones per age rating, of each day a tenant is owed |
+| `maintenance.build_recommend_features` | After `maintenance.aggregate_rankings` | Rebuilds the user and item recommend feature snapshots |
+| `maintenance.purge_content_events` | Every 24 hours | Deletes `content_events` rows past their retention window |
+| `maintenance.purge_ranking_snapshots` | Every 24 hours | Deletes `content_ranking_snapshots` rows past their retention window |
+| `maintenance.purge_mfa_challenges` | Every hour | Deletes the spent MFA challenges and the signed-out sessions whose tokens have expired, the passkey ceremonies left unfinished past their expiry, and the email verification, password reset, and email change links of a tenant's accounts and the password reset and email change links of platform operators that have expired, but an email change whose notice is still owed |
+| `maintenance.purge_withdrawn_comments` | Every hour | Deletes the comments their authors withdrew past the retention window |
+| `maintenance.purge_orphan_images` | Every 24 hours | Deletes the image rows and storage objects nothing references |
+| `maintenance.purge_webhook_deliveries` | Every 24 hours | Deletes the webhook deliveries delivered or given up more than 30 days ago |
+| `maintenance.purge_notification_email_deliveries` | Every 24 hours | Deletes the records of notification mail sent more than 30 days ago |
+| `maintenance.purge_outbox_events` | Every 24 hours | Deletes the outbox events done or given up more than 30 days ago, but for an episode's announcement |
+| `maintenance.purge_data_exports` | Every hour | Deletes the readers' data downloads whose seven days are up, and those of deleted accounts, from the bucket and the database, and the archives a day old under `data-exports/` that no row names |
+| `maintenance.close_royalty_statements` | Every hour | Closes the royalty statements the tenants on automatic closing are owed |
+| `maintenance.sync_google_play_voided_purchases` | Every hour | Takes back the purchases Google Play refunded |
+| `maintenance.build_search_index` | Every 30 seconds | Builds the catalog index on the saved search engine, when the search does not answer from it yet, and moves the search onto it |
+| `maintenance.reconcile_payments` | Every 10 seconds | Deletes the payment reconciliations that finished more than 90 days ago, then runs those Tenant admins started, each against the provider or the store it names |
+| `maintenance.build_data_exports` | Every 10 seconds | Builds the archives readers asked for of what the install keeps about them, stores each in the bucket, and queues the notice that tells the reader |
+| `maintenance.erase_tenants` | Every minute | Erases each tenant an operator deleted — every row it holds, its objects under `tenants/<public ID>/` and `data-exports/<public ID>/`, its documents in the search engine's index, and its entries in the Redis `PUBLIRA_REDIS_URL` names — and deletes the tenant row last |
+
+Each kind runs the job in `internal/maintenance` that [`publiractl job`](../publiractl/README.md) runs for an operator, whose doc comment says what a pass covers and how a missed or failed one is made up for.
+
+The first four are one chain, in this order. `daily_rebuild_progress` records per tenant how far each link has got, in that tenant's own calendar days, so a worker that was down for days rebuilds each of them on its return. A run of `publiractl job` neither reads nor moves this record.
+
+| Queue | Kinds |
 | --- | --- |
-| `maintenance.project_episode_reads` | Files the missing `episode_complete` events for stored `episode_reads` |
-| `maintenance.aggregate_content_stats` | Rebuilds each day of `content_daily_stats` a tenant is owed |
-| `maintenance.aggregate_rankings` | Rebuilds the daily and weekly `content_ranking_snapshots`, tenant-wide and per genre, with the series ones per surface and the tenant-wide series ones per age rating, of each day a tenant is owed |
-| `maintenance.build_recommend_features` | Rebuilds the user and item recommend feature snapshots |
-| `maintenance.purge_content_events` | Deletes `content_events` rows past their retention window |
-| `maintenance.purge_ranking_snapshots` | Deletes `content_ranking_snapshots` rows past their retention window |
-| `maintenance.purge_mfa_challenges` | Deletes the spent MFA challenges and the signed-out sessions whose tokens have expired, the passkey ceremonies left unfinished past their expiry, and the email verification, password reset, and email change links of a tenant's accounts and the password reset and email change links of platform operators that have expired, but an email change whose notice is still owed |
-| `maintenance.purge_withdrawn_comments` | Deletes the comments their authors withdrew past the retention window |
-| `maintenance.purge_orphan_images` | Deletes the image rows and storage objects nothing references |
-| `maintenance.purge_webhook_deliveries` | Deletes the webhook deliveries delivered or given up more than 30 days ago |
-| `maintenance.purge_notification_email_deliveries` | Deletes the records of notification mail sent more than 30 days ago |
-| `maintenance.purge_outbox_events` | Deletes the outbox events done or given up more than 30 days ago, but for an episode's announcement |
-| `maintenance.purge_data_exports` | Deletes the readers' data downloads whose seven days are up, and those of deleted accounts, from the bucket and the database, and the archives a day old under `data-exports/` that no row names |
-| `maintenance.close_royalty_statements` | Closes the royalty statements the tenants on automatic closing are owed |
-| `maintenance.sync_google_play_voided_purchases` | Takes back the purchases Google Play refunded |
-| `maintenance.build_search_index` | Builds the catalog index on the saved search engine, when the search does not answer from it yet, and moves the search onto it |
-| `maintenance.reconcile_payments` | Deletes the payment reconciliations that finished more than 90 days ago, then runs those Tenant admins started, each against the provider or the store it names |
-| `maintenance.build_data_exports` | Builds the archives readers asked for of what the install keeps about them, stores each in the bucket, and queues the notice that tells the reader |
-| `maintenance.erase_tenants` | Erases each tenant an operator deleted — every row it holds, its objects under `tenants/<public ID>/` and `data-exports/<public ID>/`, its documents in the search engine's index, and its entries in the Redis `PUBLIRA_REDIS_URL` names — and deletes the tenant row last |
+| `search_index` | `maintenance.build_search_index` |
+| `payment_reconciliation` | `maintenance.reconcile_payments` |
+| `data_export` | `maintenance.build_data_exports` |
+| `tenant_erasure` | `maintenance.erase_tenants` |
+| `maintenance` | Every other kind, one pass at a time across every replica of the worker |
 
-Each kind is a thin wrapper around `internal/maintenance`, which is the same implementation [`publiractl job`](../publiractl/README.md) invokes for an explicit operator run — a backfill of a named date, a recovery after an incident, a dry-run purge. A pass only the schedule could reach would be a second copy of the maintenance, free to diverge from the one an operator recovers with.
+The constants that name the queues in `internal/maintenancejobs` say why each is its own. A pass is tried up to three times.
 
-The first four are one chain, in this order, and only its head is scheduled: `maintenance.project_episode_reads` runs when the client starts and then once an hour, and each link enqueues the next when its pass ends. Hourly is how soon a tenant's day is rebuilt after it ends, since each tenant's midnight falls on a different hour.
-
-How far the chain has got is recorded per tenant in `daily_rebuild_progress`, in that tenant's own calendar days:
-
-| Link | Rebuilds, for each tenant |
-| --- | --- |
-| `maintenance.project_episode_reads` | Every pending read, then records when the pass began. A tenant the table has no row for starts its chain on its own yesterday |
-| `maintenance.aggregate_content_stats` | Each day after `content_stats_through` whose end came before that recorded instant, so no read finished on it is filed after its stats. A day that began before the tenant's content event retention cutoff has lost its events, so it is logged as missing and passed over rather than rebuilt from what is left |
-| `maintenance.aggregate_rankings` | Each day after `rankings_through`, up to `content_stats_through` |
-| `maintenance.build_recommend_features` | The day at `rankings_through`, once it has moved past `recommend_features_through`. The feature tables hold one snapshot per tenant, so the days in between are not built |
-
-So a worker that was down for days rebuilds each of them on its return, in order, and a link never reads a day the one before it has not finished. A day that fails stops that tenant's progress there: the other tenants carry on, the job is recorded as failed and retried, and the next pass starts again on the day that failed rather than after it. A run of [`publiractl job`](../publiractl/README.md) neither reads nor moves this record.
-
-Each purge is scheduled on its own, runs when the client starts, and then once per interval:
-
-| Kind                                              | Interval |
-| ------------------------------------------------- | -------- |
-| `maintenance.purge_content_events`                | 24 hours |
-| `maintenance.purge_ranking_snapshots`             | 24 hours |
-| `maintenance.purge_mfa_challenges`                | 1 hour   |
-| `maintenance.purge_withdrawn_comments`            | 1 hour   |
-| `maintenance.purge_orphan_images`                 | 24 hours |
-| `maintenance.purge_webhook_deliveries`            | 24 hours |
-| `maintenance.purge_notification_email_deliveries` | 24 hours |
-| `maintenance.purge_outbox_events`                 | 24 hours |
-| `maintenance.purge_data_exports`                  | 1 hour   |
-
-A purge needs no record of what it missed: one pass deletes everything past its cutoff at the moment it runs, so the first pass after downtime drains every row that expired in the meantime. Each is also unique over a run that completed in its current interval, counted from the epoch rather than from the process start, so a restart runs a purge only when none has finished in that interval yet — which is what keeps a deploy from being a sweep of the whole bucket. A pass that failed for good does not count, and the next restart or interval tries again.
-
-`maintenance.close_royalty_statements` is scheduled on its own too: it runs when the client starts and then once an hour, which is how soon a tenant's close day is reached after its local midnight. It needs no record of what it missed either. A pass closes every month a tenant owes, from the month the tenant chose automatic closing through the latest month whose close day has come, so a close day the worker was down for is closed on its return, and a month already closed, by hand or by an earlier pass, is left as it is. Like the chain, it keeps no completed run as a reason to skip one.
-
-`maintenance.sync_google_play_voided_purchases` runs when the client starts and then once an hour, which is at most how long a refunded Play purchase keeps opening its episode. Each pass reads the 30 days Google Play's Voided Purchases API keeps, for every tenant whose Google Play store keeps its key and names its app, switched off or not, and writes what it finds idempotently, so it needs no record of what it missed as long as the worker is back within those 30 days. Because every pass rereads the same window, it is unique over a run completed in its current interval, as a purge is.
-
-`maintenance.build_search_index` runs when the client starts and then every 30 seconds, the interval every process rereads the search settings on, so an engine saved through the Platform Console or `publiractl search set` is built within that much of the save. A pass with nothing due reads one row and ends; one that has a build due fills a new index from the database and moves the search onto it, and one whose build fails records the failure on the row and leaves the next pass to try again, and so does one that moved the search but failed to write every tenant again into the new indices afterwards, which leaves that writing due on the row (`serving_resync_due`) for the next pass to do. It runs on a queue of its own (`search_index`, one worker), so a saved engine does not wait behind an hour of daily rebuilds and a long build does not hold them back, and it takes a lock `publiractl search reindex` takes too, so two builds never fill the same alias at once.
-
-`maintenance.reconcile_payments` runs when the client starts and then every 10 seconds, so a reconciliation a Tenant admin starts from the console is taken up within that much of the start. A pass first deletes the runs that finished more than 90 days ago, with their findings. One with none waiting then reads one row and ends; one that finds a run claims it, reads the period's payments from the source with the tenant's stored credentials, writes what matched nothing, and takes up the next until none is left. It takes the tenants in turn, the oldest waiting run of the tenant whose runs it took up least recently, so one tenant's runs do not hold back another's. A run the source fails is recorded as failed rather than retried, and one a stopped worker left claimed is taken over two hours after its claim. It runs on a queue of its own (`payment_reconciliation`, one worker) for the reason the search index build does: someone is waiting on it, and paging a provider's API over a long period does not hold the daily rebuilds back.
-
-`maintenance.build_data_exports` runs when the client starts and then every 10 seconds, so an archive a reader asks for is built within that much of the request. A pass with none waiting reads one row and ends; one that finds a request claims it, reads every table that holds the reader's rows into a ZIP, stores it in the bucket saved in the platform's settings, and records it with the outbox event that puts the notice in the reader's inbox and mail, in one transaction. A request made while the platform has no object store is recorded as failed rather than retried. One whose build fails for any other reason stays claimed, and the pass goes on to the requests behind it and returns the failures together; it and one a stopped worker left claimed are taken over 15 minutes after the claim, and a request taken up `dataexport.MaxAttempts` times without a result is recorded as failed. It runs on a queue of its own (`data_export`, one worker) for the same reason: a reader is waiting on it.
-
-`maintenance.erase_tenants` runs when the client starts and then every minute, so a tenant an operator deletes through `DeleteTenant` or `publiractl tenant delete` starts being erased within that much of the request. A pass with none waiting reads one row and ends. One that finds a tenant deletes, in this order, its entries in the shared Redis, its rows table by table in batches of 1,000, children before the tables their foreign keys point at, its objects in the bucket, and its documents in the search engine's index, and then deletes the tenant row, files `tenant_deleted` in the platform audit log under the operator who asked, and files a `tenant_deleted` notification for every operator, in one transaction. The tables are read from the schema when the pass starts, so a table a later migration adds is erased with no change here; the platform audit log is the one table with a `tenant_id` the erasure leaves alone. Each batch commits on its own and the tenant row goes last, so a pass that fails or is cut off leaves the tenant marked, and the next pass takes it up from what is left. A pass that fails files a `tenant_deletion_failed` notification for every operator, once per tenant however many passes fail. It runs on a queue of its own (`tenant_erasure`, one worker) for the reason the search index build does, and it takes a lock `publiractl job erase-tenants` takes too, so two passes never erase at once. Nothing outside the install is told: a subscription a reader holds with the tenant's payment provider or app store is not cancelled, and nothing is refunded.
-
-The rest run on a queue of their own (`maintenance`) for the reason the ticker jobs do, and then some: a rebuild walks every tenant and a purge deletes in chunks until a table is drained. The queue runs one pass at a time across the whole install, because these share one database with every request the platform is serving: each replica's queue takes one pass at a time, and a pass also holds a PostgreSQL advisory lock for as long as it runs, so a pass another replica picks up meanwhile is snoozed until the lock is free. A snooze spends none of the pass's attempts. `maintenance.build_search_index`, `maintenance.reconcile_payments`, `maintenance.build_data_exports`, and `maintenance.erase_tenants` are on queues of their own and take no part in this. Each kind is unique over River's in-flight states, so a second instance of this worker enqueues no second copy, and a failed pass is retried three times rather than dropped: every one of them is idempotent, so a pass lost to a connection drop is worth running again.
-
-They connect as `publira_content_stats`, the role the batch subcommands have always used for this work, on a third pool. What the work may reach is decided by the role, and hosting three kinds of job in one process is not a reason for any of them to borrow another's privileges.
-
-`maintenance.purge_orphan_images`, `maintenance.build_data_exports`, `maintenance.purge_data_exports`, and `maintenance.erase_tenants` are the ones that reach past the database. They reach the bucket saved in the platform's settings, resolved when a run starts, so the worker starts before one is saved; a purge on a platform with none is cancelled with that reason rather than retried, and an erasure on one deletes no object, since nothing can have been stored there. `maintenance.erase_tenants` also reaches the search engine saved in the platform's settings, and the Redis `PUBLIRA_REDIS_URL` names.
+They connect as `publira_content_stats`. `maintenance.purge_orphan_images`, `maintenance.build_data_exports`, `maintenance.purge_data_exports`, and `maintenance.erase_tenants` also reach the bucket saved in the platform's settings, resolved when a run starts, so the worker starts before one is saved. `maintenance.erase_tenants` reaches the search engine saved there and the Redis `PUBLIRA_REDIS_URL` names as well.
 
 ### Running
 

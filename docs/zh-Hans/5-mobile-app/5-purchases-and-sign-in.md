@@ -76,7 +76,7 @@ App Store和Google Play各自都有关于应用如何销售数字内容的规则
 
 开启**使用App Store**和**使用Google Play**，把应用的销售方式选为**应用内购买**，然后选择**保存应用内购买设置**。只有当某个商店就绪时（已开启、有密钥，且其应用已在**应用链接**中指定），控制台才允许这一选择。
 
-[服务器参考](https://github.com/publira/publira/blob/main/server/README.md)说明了如何向各商店验证购买以及如何处理退款。
+[公开API定义](https://github.com/publira/publira/blob/main/proto/publira/v1/catalog.proto)说明了如何向各商店验证购买以及如何处理退款。
 
 ### 测试购买
 

@@ -76,7 +76,7 @@ App Store與Google Play各自對應用程式如何販售數位內容訂有規則
 
 開啟**使用App Store**與**使用Google Play**，將應用程式的販售方式選為**應用程式內購買**，並選擇**儲存應用程式內購買設定**。只有在商店就緒（已開啟、有金鑰，且其應用程式已在**應用程式連結**中指定）之後，主控台才允許這個選項。
 
-[伺服器參考文件](https://github.com/publira/publira/blob/main/server/README.md)說明了如何向各商店驗證購買，以及如何套用退款。
+[公開API定義](https://github.com/publira/publira/blob/main/proto/publira/v1/catalog.proto)說明了如何向各商店驗證購買，以及如何套用退款。
 
 ### 測試購買
 

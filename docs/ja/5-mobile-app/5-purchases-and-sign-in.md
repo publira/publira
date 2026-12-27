@@ -76,7 +76,7 @@ Play Consoleでは、次の設定をします。
 
 **App Storeを使う**と**Google Playを使う**をオンにし、アプリでの販売方法として**アプリ内課金**を選んで、**アプリ内課金の設定を保存**を選びます。アプリ内課金を選べるのは、いずれかのストアの準備ができてからです。ストアがオンで、キーが保存され、**アプリリンク**でアプリが指定されていれば、準備ができています。
 
-各ストアの購入をどう検証し、返金をどう反映するかは、[サーバーのリファレンス](https://github.com/publira/publira/blob/main/server/README.md)にあります。
+各ストアの購入をどう検証し、返金をどう反映するかは、[公開APIの定義](https://github.com/publira/publira/blob/main/proto/publira/v1/catalog.proto)にあります。
 
 ### 購入のテスト
 

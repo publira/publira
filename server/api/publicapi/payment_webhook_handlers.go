@@ -18,6 +18,14 @@ import (
 
 const maxPaymentWebhookPayload = 64 << 10
 
+// ProcessPaymentWebhook records what a payment provider's notification
+// reports. Every case below stands a redelivered notification and one that
+// arrives out of order, since a provider promises neither to deliver once nor
+// to keep the order: a repeat writes nothing more, and a refund or a dispute of
+// a payment not recorded yet is held for the notification that records it.
+//
+// An event the server cannot record now is answered as an error rather than
+// acknowledged, so that the provider sends it again.
 func (s *apiServer) ProcessPaymentWebhook(
 	ctx context.Context,
 	req *publirav1.ProcessPaymentWebhookRequest,
@@ -182,6 +190,10 @@ func (s *apiServer) holdUnsignedNotification(ctx context.Context, tenantID uuid.
 	return nil
 }
 
+// recordDispute revokes the purchase of a disputed payment, and holds the
+// dispute when no purchase or subscription payment is recorded for it yet. It
+// records no refund, since whether the money goes back is for the reader's bank
+// to decide, which [apiServer.recordLostDispute] records.
 func (s *apiServer) recordDispute(
 	ctx context.Context,
 	queries Querier,
