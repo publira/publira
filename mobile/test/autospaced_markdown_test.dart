@@ -1,19 +1,29 @@
 import 'dart:math';
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:publira/typography/autospaced_markdown.dart';
 
-Future<void> _pump(WidgetTester tester, String markdown) async {
+Future<void> _pump(
+  WidgetTester tester,
+  String markdown, {
+  Locale locale = const Locale('ja'),
+  ThemeData? theme,
+  MarkdownStyleSheet? styleSheet,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
-      locale: const Locale('ja'),
+      locale: locale,
+      theme: theme,
       supportedLocales: const [Locale('en'), Locale('ja')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: Scaffold(
         body: AutospacedMarkdownBody(
           data: markdown,
+          styleSheet: styleSheet,
           onTapLink: (text, href, title) {},
           imageBuilder: (uri, title, alt) => const SizedBox.shrink(),
         ),
@@ -93,5 +103,70 @@ void main() {
     expect(find.byType(Table), findsOneWidget);
     expect(find.text('第1話', findRichText: true), findsOneWidget);
     expect(find.text('Web版', findRichText: true), findsOneWidget);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('follows the ${brightness.name} theme under the styles it is '
+        'given', (tester) async {
+      final theme = ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.teal,
+          brightness: brightness,
+        ),
+      );
+      const paragraph = TextStyle(fontSize: 21);
+      await _pump(
+        tester,
+        'Read the [terms](/terms).\n\n## Using the site',
+        theme: theme,
+        styleSheet: MarkdownStyleSheet(p: paragraph),
+      );
+
+      final styleSheet = tester
+          .widget<MarkdownBody>(find.byType(MarkdownBody))
+          .styleSheet!;
+      final colors = theme.colorScheme;
+      expect(styleSheet.a?.color, colors.primary);
+      expect(styleSheet.h2?.color, colors.onSurface);
+      expect(
+        styleSheet.blockquoteDecoration,
+        isA<BoxDecoration>().having(
+          (decoration) => decoration.color,
+          'color',
+          colors.surfaceContainerHighest,
+        ),
+      );
+      expect(styleSheet.p?.fontSize, paragraph.fontSize);
+      expect(styleSheet.p?.color, colors.onSurface);
+    });
+  }
+
+  testWidgets('copies the selected text from its toolbar', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await _pump(tester, 'Privacy', locale: const Locale('en'));
+    // MarkdownBody hands its text to the selection area a frame later.
+    await tester.pump();
+
+    await tester.longPress(find.text('Privacy', findRichText: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy'));
+    await tester.pump();
+
+    expect(copied, 'Privacy');
   });
 }
