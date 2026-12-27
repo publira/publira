@@ -12,9 +12,6 @@ import { NotificationManager } from "./notification-manager";
 const notificationMessages = {
   "platform.common.next": "Next",
   "platform.common.previous": "Previous",
-  "platform.notifications.card_description":
-    "Operational events addressed to you. You can navigate to tenant details.",
-  "platform.notifications.card_title": "Notifications",
   "platform.notifications.columns.action": "Actions",
   "platform.notifications.columns.at": "Date and time",
   "platform.notifications.columns.content": "Details",

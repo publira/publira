@@ -450,7 +450,6 @@
     "validation": "请检查您输入的内容。"
   },
   "locale": {
-    "description": "此控制台使用的显示语言。该设置保存在您的浏览器中，下次访问时会继续沿用。",
     "label": "显示语言"
   },
   "admin": {
@@ -1180,7 +1179,6 @@
       },
       "errors": {
         "accept_invite_failed": "无法接受该邀请。请稍后再试。",
-        "email_change_failed": "无法申请邮箱地址变更。请稍后再试。",
         "login_failed": "邮箱地址或密码不正确。",
         "login_processing_failed": "无法完成登录。请稍后再试。",
         "name_and_password_required": "请输入姓名和密码。",
@@ -1451,8 +1449,6 @@
       "empty_description": "请从新建作者页面创建作者。",
       "new_action": "创建作者",
       "back_to_list": "返回列表",
-      "basic_tab": "基本信息",
-      "eye_catch_tab": "封面图",
       "edit_description": "编辑作者信息。",
       "view_title": "作者详情",
       "view_description": "查看作者信息。",
@@ -3140,7 +3136,6 @@
         "title": "删除系列",
         "description": "永久删除本系列。仍有章节或卷的系列，或订阅方案、优惠码指定的系列，无法删除，请改为在网站上停止发布。",
         "action": "删除本系列",
-        "error": "无法显示本系列的删除",
         "confirm_title": "要删除“{$title}”吗？",
         "confirm_description": "其标题和简介、署名、类型和标签、封面图、等待即可免费和发布后免费的设置，以及读者的关注都会一起删除，并立即从网站和应用中消失。此操作无法撤销。",
         "confirm_kept": "仍有章节或卷的系列，或订阅方案、优惠码指定的系列不会被删除，原因会显示在这里。",
@@ -3389,8 +3384,7 @@
             },
             "second": {
               "title": "夜之面包房手记",
-              "author": "陆明川",
-              "synopsis": "一家过了午夜才开门的面包房，以及把未讲完的故事带到柜台前的熟客们。"
+              "author": "陆明川"
             }
           },
           "status": {
@@ -4476,7 +4470,6 @@
           "copy_notification_url": "复制Google Play实时开发者通知URL"
         },
         "app_identity_unset": "未设置",
-        "key_file": "密钥文件",
         "submit": "保存应用内购买设置",
         "saved": "已保存应用内购买设置。",
         "load_failed": "无法加载应用内购买设置。请稍后重试。",
@@ -7029,7 +7022,6 @@
       "list_error": "无法显示您的通知",
       "list_failed": "无法加载您的通知。请稍后再试。",
       "list_heading": "通知",
-      "menu_loading": "正在加载通知。",
       "menu_more": "查看全部",
       "mark_all_read_failed": "无法将全部标记为已读。请稍后再试。",
       "mark_read_aria": "将{$title}标记为已读",
@@ -7522,7 +7514,6 @@
       "continue_error": "无法显示您正在阅读的作品",
       "continue_failed": "无法加载您正在阅读的作品。请稍后再试。",
       "continue_heading": "继续阅读",
-      "description": "从推荐、最新和最近更新的作品中找到您的下一本读物。",
       "featured_creators_empty": "还没有作者署名于已发布的系列。",
       "featured_creators_error": "无法显示推荐作者",
       "featured_creators_heading": "推荐作者",
@@ -7775,7 +7766,6 @@
       "pay_failed": "无法使用{$coin_name}支付。请稍后再试。",
       "price_changed": "该章节的{$coin_name}价格已变更。请确认新价格后再试。",
       "sign_in_prompt": "登录后即可查看您持有的{$coin_name}。",
-      "terms": "使用条款",
       "terms_link": "查看使用条款"
     },
     "common": {
@@ -7809,7 +7799,6 @@
       "delete": "删除",
       "delete_aria": "删除您在{$date}发表的评论",
       "delete_failed": "无法删除评论。请稍后再试。",
-      "deleted": "您的评论已删除。",
       "deleting": "正在删除…",
       "disabled": "本站点未开放评论。",
       "empty": "还没有评论。",
@@ -7873,7 +7862,6 @@
       "clear_confirm_description": "将删除此设备上保存的所有章节，包括其他账户登录时保存的内容。联网时可以重新保存。",
       "clear_confirm_title": "要删除所有下载吗？",
       "cleared": "已删除所有下载。",
-      "delete": "删除",
       "delete_aria": "从此设备删除“{$title}”",
       "deleted": "已从此设备删除“{$title}”。",
       "empty": "此设备上尚未保存任何内容。在系列页面保存章节后，它会显示在这里。",
@@ -8075,8 +8063,7 @@
       "title": "通知",
       "unknown_description": "没有更多详情。",
       "unknown_title": "通知",
-      "unread": "未读",
-      "unread_count": "{$count :integer}条未读"
+      "unread": "未读"
     },
     "announcements": {
       "title": "公告",
@@ -8238,7 +8225,6 @@
       "series_show_all": "查看全部系列结果"
     },
     "share": {
-      "action": "分享",
       "aria": "分享“{$title}”",
       "text": "{$title}（{$creators}）"
     },
@@ -8284,7 +8270,6 @@
       "not_found": "找不到系列（{$id}）",
       "offline_not_saved": "您当前处于离线状态，且此设备上没有保存该系列的内容。",
       "saved_offline": "已保存到此设备",
-      "save_offline": "保存以供离线阅读",
       "save_offline_aria": "保存“{$title}”以供离线阅读",
       "save_offline_failed": "无法保存“{$title}”。请重试。",
       "save_offline_not_readable": "“{$title}”无法保存到此设备。",
@@ -9021,7 +9006,6 @@
         "eyebrow": "平台控制台登录",
         "failed": "邮箱地址或密码不正确。",
         "forgot_password": "忘记密码？",
-        "pending": "正在登录…",
         "processing_failed": "无法完成登录。请稍后再试。",
         "reset_done": "密码已重设。请登录。",
         "session_revoked": "您的会话已过期。请重新登录。",
@@ -9077,7 +9061,6 @@
       },
       "reset_password": {
         "description": "我们会向您注册的邮箱地址发送重设链接。",
-        "pending": "正在发送…",
         "submit": "发送重设邮件",
         "title": "重设密码",
         "to_login": "返回登录"
@@ -9113,7 +9096,6 @@
         "name_placeholder": "张三",
         "name_required": "请填写所有字段。",
         "password_mismatch": "密码与确认密码不一致。",
-        "pending": "正在创建…",
         "submit": "创建管理员",
         "timezone_invalid": "请选择有效的时区。",
         "timezone_required": "请选择时区。",
@@ -9127,17 +9109,12 @@
         "suspended": "已暂停"
       },
       "add": "添加",
-      "adding": "正在添加…",
       "back_to_dashboard": "返回仪表盘",
       "back_to_list": "返回列表",
       "cancel": "取消",
       "clear": "清除",
-      "close": "关闭",
       "create": "创建",
       "created_at": "创建时间",
-      "creating": "正在创建…",
-      "delete": "删除",
-      "deleting": "正在删除…",
       "detail": "详情",
       "email": "邮箱地址",
       "error_id": "错误ID：",
@@ -9155,14 +9132,12 @@
       "operator_only": "只有运营人员或超级管理员才能变更此内容。您只有只读权限。",
       "previous": "上一页",
       "required": "请填写必填项。",
-      "resume": "恢复",
       "retry": "重试",
       "retry_later": "请稍后再试。",
       "role": "角色",
       "roles": {
         "platform_auditor": "审计员",
         "platform_operator": "运营人员",
-        "platform_owner": "平台管理员",
         "platform_super_admin": "超级管理员",
         "tenant_admin": "租户管理员",
         "tenant_auditor": "审计员",
@@ -9176,14 +9151,11 @@
       "select_placeholder": "请选择",
       "show_password": "显示密码",
       "status": "状态",
-      "submit": "提交",
-      "suspend": "暂停",
       "tenant_status": {
         "active": "运行中",
         "suspended": "已暂停",
         "deleting": "正在删除"
       },
-      "try_later": "请稍后再试。如果问题持续出现，请携带错误ID联系管理员。",
       "unset": "未设置"
     },
     "dashboard": {
@@ -9276,7 +9248,6 @@
       "email_taken": "该邮箱地址已被注册。",
       "empty": "尚未添加任何运营人员。请通过“添加运营人员”进行添加。",
       "get_failed": "无法加载该运营人员。请稍后再试。",
-      "heading": "运营人员",
       "info_description": "账户信息与当前状态。",
       "info_title": "基本信息",
       "list_failed": "无法加载运营人员。请稍后再试。",
@@ -9299,8 +9270,6 @@
       "title": "运营人员"
     },
     "notifications": {
-      "card_description": "发送给您的运营事件。可以从这里跳转到租户详情。",
-      "card_title": "通知",
       "columns": {
         "action": "操作",
         "at": "日期和时间",
@@ -9319,7 +9288,6 @@
       "mark_read_aria": "将{$title}标记为已读",
       "page_description": "查看发送给您的运营事件并标记为已读。",
       "pagination_aria": "通知分页",
-      "pending": "正在更新…",
       "per_page": "每页最多显示{$count :integer}条，按时间从新到旧排列。",
       "read": "已读",
       "title": "通知",
@@ -9385,7 +9353,6 @@
       "email_change_new": "新的邮箱地址",
       "email_change_password": "当前密码",
       "email_change_password_help": "出于安全考虑，请输入您的密码。",
-      "email_change_pending": "正在发送…",
       "email_change_submit": "发送确认邮件",
       "email_change_success": "确认邮件已发送至当前邮箱地址和新邮箱地址。请打开两个链接完成变更。",
       "email_change_title": "变更邮箱地址",
@@ -9713,7 +9680,6 @@
       "members_pagination_aria": "租户成员分页",
       "members_title": "成员：{$name}",
       "name": "租户名称",
-      "name_and_domain_required": "租户名称和域名为必填项。",
       "name_required": "租户名称为必填项。",
       "not_found": "找不到该租户。",
       "new_role": "新角色",
@@ -9777,7 +9743,6 @@
       "empty_email": "所有租户中都没有使用此邮箱地址的账户。",
       "empty_filtered": "没有符合这些筛选条件的用户。",
       "get_failed": "无法加载该用户。请稍后再试。",
-      "heading": "用户",
       "info_description": "注册信息与当前状态。",
       "info_title": "基本信息",
       "invalid_id": "该用户ID无效。",
