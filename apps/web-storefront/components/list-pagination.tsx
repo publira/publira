@@ -1,8 +1,10 @@
 import { SkeletonLine } from "@publira/ui-components/skeleton";
 import { cn } from "@publira/utils";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 
 import { LocaleLink } from "#components/locale-link";
+import { Message } from "#components/message";
 
 /** The rule the pagination sits under, shared with its own skeleton. */
 const rowClassName = cn(
@@ -13,11 +15,10 @@ const rowClassName = cn(
  * The pagination under a cursor list.
  *
  * A cursor list has no page numbers to set in ink, so the two directions are
- * all there is to render, and `ListPagination.Step` is what renders one.
- *
- * `aria-label` cannot be a node, so it arrives as the string it will be, under
- * its own attribute name because the element it lands on is this component's
- * root.
+ * all there is to render: `ListPagination.Previous` and `ListPagination.Next`.
+ * Their wording says the same thing under every list, so they resolve it
+ * themselves. Only the `aria-label` names the list, so it comes from the
+ * caller.
  */
 const ListPagination = ({
   "aria-label": ariaLabel,
@@ -63,8 +64,27 @@ const ListPaginationStep = ({
     <span className="text-sm text-muted-foreground">{children}</span>
   );
 
+/** The step to the previous page, or the start of the list without an `href`. */
+const ListPaginationPrevious = ({ href }: { href: string }) => (
+  <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
+    <ListPaginationStep href={href}>
+      <Message message="storefront.common.previous_page" />
+    </ListPaginationStep>
+  </Suspense>
+);
+
+/** The step to the next page, or the end of the list without an `href`. */
+const ListPaginationNext = ({ href }: { href: string }) => (
+  <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
+    <ListPaginationStep href={href}>
+      <Message message="storefront.common.next_page" />
+    </ListPaginationStep>
+  </Suspense>
+);
+
 export {
+  ListPaginationNext as Next,
+  ListPaginationPrevious as Previous,
   ListPagination as Root,
   ListPaginationSkeleton as Skeleton,
-  ListPaginationStep as Step,
 };

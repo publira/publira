@@ -285,24 +285,14 @@ const CreatorCommentList = async (props: CreatorCommentsPageProps) => {
         <ListPagination.Root
           aria-label={t("storefront.my_creator.comments.pagination_aria")}
         >
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-            <ListPagination.Step
-              href={
-                previousToken
-                  ? creatorCommentsHref(creatorId, previousToken)
-                  : ""
-              }
-            >
-              <Message message="storefront.common.previous_page" />
-            </ListPagination.Step>
-          </Suspense>
-          <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-            <ListPagination.Step
-              href={nextToken ? creatorCommentsHref(creatorId, nextToken) : ""}
-            >
-              <Message message="storefront.common.next_page" />
-            </ListPagination.Step>
-          </Suspense>
+          <ListPagination.Previous
+            href={
+              previousToken ? creatorCommentsHref(creatorId, previousToken) : ""
+            }
+          />
+          <ListPagination.Next
+            href={nextToken ? creatorCommentsHref(creatorId, nextToken) : ""}
+          />
         </ListPagination.Root>
       ) : null}
     </>

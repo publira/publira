@@ -1,7 +1,6 @@
 import * as EmptyState from "@publira/ui-components/empty-state";
 import * as SectionError from "@publira/ui-components/section-error";
 import { Skeleton, SkeletonLine } from "@publira/ui-components/skeleton";
-import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import {
@@ -47,25 +46,7 @@ export const SeriesResultsSkeleton = () => (
   </div>
 );
 
-/**
- * The pagination's `<nav>`, and the one place this group resolves the accessor
- * for a value that cannot be a node: an `aria-label`. The key stays written out
- * here, beside the call that reads it.
- */
-const SeriesPaginationNav = async ({ children }: { children: ReactNode }) => {
-  const t = await getMessages();
-
-  return (
-    <ListPagination.Root
-      aria-label={t("storefront.search.series_pagination_aria")}
-    >
-      {children}
-    </ListPagination.Root>
-  );
-};
-
-/** The two directions, written once for both places this group shows them. */
-const SeriesPagination = ({
+const SeriesPagination = async ({
   filters,
   nextToken,
   previousToken,
@@ -75,44 +56,40 @@ const SeriesPagination = ({
   nextToken: string;
   previousToken: string;
   query: string;
-}) => (
-  <Suspense fallback={<ListPagination.Skeleton />}>
-    <SeriesPaginationNav>
-      <Suspense fallback={<SkeletonLine className="h-4 w-24" />}>
-        <ListPagination.Step
-          href={
-            previousToken
-              ? searchPageHref({
-                  filters,
-                  query,
-                  kind: "series",
-                  token: previousToken,
-                })
-              : ""
-          }
-        >
-          <Message message="storefront.common.previous_page" />
-        </ListPagination.Step>
-      </Suspense>
-      <Suspense fallback={<SkeletonLine className="h-4 w-16" />}>
-        <ListPagination.Step
-          href={
-            nextToken
-              ? searchPageHref({
-                  filters,
-                  query,
-                  kind: "series",
-                  token: nextToken,
-                })
-              : ""
-          }
-        >
-          <Message message="storefront.common.next_page" />
-        </ListPagination.Step>
-      </Suspense>
-    </SeriesPaginationNav>
-  </Suspense>
-);
+}) => {
+  const t = await getMessages();
+
+  return (
+    <ListPagination.Root
+      aria-label={t("storefront.search.series_pagination_aria")}
+    >
+      <ListPagination.Previous
+        href={
+          previousToken
+            ? searchPageHref({
+                filters,
+                query,
+                kind: "series",
+                token: previousToken,
+              })
+            : ""
+        }
+      />
+      <ListPagination.Next
+        href={
+          nextToken
+            ? searchPageHref({
+                filters,
+                query,
+                kind: "series",
+                token: nextToken,
+              })
+            : ""
+        }
+      />
+    </ListPagination.Root>
+  );
+};
 
 /**
  * The series that match the keyword, narrowed and sorted by `filters`.
@@ -200,12 +177,14 @@ export const SeriesResults = async ({
           </EmptyState.Description>
         </EmptyState.Root>
         {previousToken || nextToken ? (
-          <SeriesPagination
-            filters={filters}
-            nextToken={nextToken}
-            previousToken={previousToken}
-            query={query}
-          />
+          <Suspense fallback={<ListPagination.Skeleton />}>
+            <SeriesPagination
+              filters={filters}
+              nextToken={nextToken}
+              previousToken={previousToken}
+              query={query}
+            />
+          </Suspense>
         ) : (
           <p>
             <Suspense fallback={<SkeletonLine className="h-4 w-48" />}>
@@ -274,12 +253,14 @@ export const SeriesResults = async ({
           </p>
         )
       ) : (
-        <SeriesPagination
-          filters={filters}
-          nextToken={nextToken}
-          previousToken={previousToken}
-          query={query}
-        />
+        <Suspense fallback={<ListPagination.Skeleton />}>
+          <SeriesPagination
+            filters={filters}
+            nextToken={nextToken}
+            previousToken={previousToken}
+            query={query}
+          />
+        </Suspense>
       )}
     </div>
   );
