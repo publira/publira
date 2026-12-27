@@ -15,7 +15,6 @@ import {
 import type { SurfaceAvailabilityValue } from "#lib/surface-availability";
 
 import { AFTER_CREATE_ANOTHER } from "../episode-types";
-import type { EpisodeActionState } from "../episode-types";
 import { EpisodeAvailabilityField } from "./episode-availability-field";
 import * as EpisodePrice from "./episode-price-fields";
 import { EpisodePurchaseAvailabilityField } from "./episode-purchase-availability-field";
@@ -28,9 +27,9 @@ interface EpisodeFormProps {
   seriesId: string;
   seriesPublicId: string;
   action: (
-    prevState: EpisodeActionState,
+    prevState: ActionForm.State,
     formData: FormData
-  ) => Promise<EpisodeActionState>;
+  ) => Promise<ActionForm.State>;
   /**
    * What the series is shown on, for the option that follows it. Absent when
    * that read failed.

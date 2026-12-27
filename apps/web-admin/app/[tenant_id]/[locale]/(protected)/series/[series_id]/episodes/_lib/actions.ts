@@ -51,6 +51,7 @@ import {
 } from "#lib/price-action";
 import { PURCHASE_AVAILABILITY_OVERRIDES } from "#lib/purchase-availability";
 import { refusedField, refusedForm } from "#lib/refused-form";
+import type { RefusedForm } from "#lib/refused-form";
 import { toScheduledPeriod } from "#lib/scheduled-period";
 import { EPISODE_AVAILABILITY_OVERRIDES } from "#lib/surface-availability";
 import { readTenantTimeZone } from "#lib/tenant-timezone";
@@ -58,7 +59,6 @@ import { readTenantTimeZone } from "#lib/tenant-timezone";
 import { AFTER_CREATE_ANOTHER } from "../episode-types";
 import type {
   BulkEditEpisodeCreditsActionState,
-  EpisodeActionState,
   EpisodeReorderResult,
   ListEpisodeCreditRangeCatalogResult,
 } from "../episode-types";
@@ -123,23 +123,14 @@ const reorderEpisodesSchema = async (locale: Locale) => {
   });
 };
 
-/** A step of the create Action that stops it, with what the form then shows. */
-const toCreateFailure = (refusal: {
-  fieldErrors?: Partial<Record<string, string>>;
-  message: string;
-}) => ({
-  fieldErrors: refusal.fieldErrors,
-  message: refusal.message,
-  mode: "create" as const,
-  ok: false as const,
-});
-
 const toScheduledAt = async (
   publishAtRaw: string,
   tenantId: string,
   locale: Locale
 ): Promise<
-  { ok: true; value: string } | ReturnType<typeof toCreateFailure>
+  | { ok: true; value: string }
+  | { ok: false; message: string }
+  | RefusedForm<"publish_at">
 > => {
   if (!publishAtRaw) {
     return { ok: true, value: "" };
@@ -154,21 +145,20 @@ const toScheduledAt = async (
   ]);
 
   if (!timeZone) {
-    return toCreateFailure({
+    return {
       message: t("admin.common.time_zone_unavailable.save"),
-    });
+      ok: false,
+    };
   }
 
   const value = toInstantIsoString(publishAtRaw, timeZone);
   const parsed = parseInstant(value);
 
   if (!parsed) {
-    return toCreateFailure(
-      refusedField(
-        "publish_at",
-        t("admin.series.episodes.validation.publish_at_invalid"),
-        locale
-      )
+    return refusedField(
+      "publish_at",
+      t("admin.series.episodes.validation.publish_at_invalid"),
+      locale
     );
   }
 
@@ -178,9 +168,9 @@ const toScheduledAt = async (
 };
 
 export const createEpisodeAction = async (
-  _prevState: EpisodeActionState,
+  _prevState: ActionForm.State,
   formData: FormData
-): Promise<EpisodeActionState> => {
+): Promise<ActionForm.State> => {
   await assertSameOrigin();
   const { locale, tenantId } = await getActionContext(formData);
   const schema = await createEpisodeSchema(locale);
@@ -204,12 +194,10 @@ export const createEpisodeAction = async (
   const parsed = schema.safeParse(toFormDataInput(formData, fields));
 
   if (!parsed.success) {
-    return toCreateFailure(
-      refusedForm(parsed.error, fields, {
-        hidden: ["seriesId", "seriesPublicId"],
-        locale,
-      })
-    );
+    return refusedForm(parsed.error, fields, {
+      hidden: ["seriesId", "seriesPublicId"],
+      locale,
+    });
   }
 
   const price = await parseTenantPrice(
@@ -220,7 +208,7 @@ export const createEpisodeAction = async (
   );
 
   if (!price.ok) {
-    return toCreateFailure(refusedPrice(price, "price", locale));
+    return refusedPrice(price, "price", locale);
   }
 
   const rental = await parseEpisodeRental(
@@ -234,7 +222,7 @@ export const createEpisodeAction = async (
   );
 
   if (!rental.ok) {
-    return toCreateFailure(refusedField(rental.field, rental.message, locale));
+    return refusedField(rental.field, rental.message, locale);
   }
 
   const scheduledAt = await toScheduledAt(
@@ -273,7 +261,7 @@ export const createEpisodeAction = async (
   );
 
   if (!result.ok) {
-    return toCreateFailure(result);
+    return { message: result.message, ok: false };
   }
 
   updateTag(episodesCacheTag(tenantId));

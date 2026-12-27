@@ -4,6 +4,7 @@ import { bindMessages } from "@publira/i18n";
 import type { MessageKey, MessageValues } from "@publira/i18n";
 import { sharedCatalog } from "@publira/i18n/catalog";
 import type { SharedMessages } from "@publira/i18n/catalog";
+import type * as ActionForm from "@publira/ui-components/action-form";
 import {
   cleanup,
   fireEvent,
@@ -16,7 +17,6 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
 
-import type { EpisodeActionState } from "../episode-types";
 import { EpisodeForm } from "./episode-form";
 
 vi.mock("#components/message", () => ({
@@ -248,7 +248,7 @@ const submittedControls = () => [
 // The Action carries what the fields held when the form was submitted, so a
 // change made while it is in flight would not be the episode that gets created.
 it("closes every field while the save is in flight", async () => {
-  const save = Promise.withResolvers<EpisodeActionState>();
+  const save = Promise.withResolvers<ActionForm.State>();
   const pendingAction = vi.fn(() => save.promise);
 
   await renderForm({
@@ -299,10 +299,9 @@ const choose = async (select: string, option: string) => {
 // A refused submission costs the editor the one field it names, not the rest
 // of what they typed.
 it("keeps what was entered when the Action refuses the submission", async () => {
-  const refuse = vi.fn((): Promise<EpisodeActionState> =>
+  const refuse = vi.fn((): Promise<ActionForm.State> =>
     Promise.resolve({
       message: "The publication date and time is invalid.",
-      mode: "create",
       ok: false,
     })
   );
@@ -410,7 +409,6 @@ it("asks for the next episode only through its own submit control", async () => 
 
       return Promise.resolve({
         message: "Could not create the episode. Please try again later.",
-        mode: "create",
         ok: false,
       });
     },
@@ -470,7 +468,6 @@ it("shows what was refused of every field the form posts", async () => {
           names.map((name) => [name, `Refused ${name}.`])
         ),
         message: "Refused.",
-        mode: "create",
         ok: false,
       }),
     currency: "JPY",
