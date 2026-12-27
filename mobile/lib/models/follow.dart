@@ -26,8 +26,8 @@ enum FollowTargetKind {
 /// One target the signed-in reader follows, as `publira.v1.MyFollow`
 /// describes it.
 ///
-/// The row carries no name: `ListMyFollows` answers with ids, and what a
-/// screen shows beside one is read from the catalog.
+/// The row carries no name: the app reads only the ids of the answer, and what
+/// a screen shows beside one is read from the catalog.
 class MyFollow {
   const MyFollow({
     required this.kind,

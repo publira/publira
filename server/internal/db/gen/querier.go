@@ -3435,7 +3435,7 @@ type Querier interface {
 	// page its owner's terms were accepted. Who accepted them is the console's
 	// alone, so this reads no account.
 	ListPublicTenantBrandMarks(ctx context.Context, tenantID uuid.UUID) ([]ListPublicTenantBrandMarksRow, error)
-	ListPublishedCreatorFollowTargetPublicIDsByIDs(ctx context.Context, arg ListPublishedCreatorFollowTargetPublicIDsByIDsParams) ([]ListPublishedCreatorFollowTargetPublicIDsByIDsRow, error)
+	ListPublishedCreatorFollowTargetsByIDs(ctx context.Context, arg ListPublishedCreatorFollowTargetsByIDsParams) ([]ListPublishedCreatorFollowTargetsByIDsRow, error)
 	// The cursor pagination of the published creator list runs in two stages.
 	//
 	// Stage one is ListPublishedCreatorIDsByName*, which settles nothing but the
@@ -3504,7 +3504,7 @@ type Querier interface {
 	ListPublishedEpisodeCommentsByCreatedAtDesc(ctx context.Context, arg ListPublishedEpisodeCommentsByCreatedAtDescParams) ([]ListPublishedEpisodeCommentsByCreatedAtDescRow, error)
 	// These projections are used only while constructing the public Follow API
 	// response. The follow relations and their cursor queries remain UUID-only.
-	ListPublishedEpisodeFollowTargetPublicIDsByIDs(ctx context.Context, arg ListPublishedEpisodeFollowTargetPublicIDsByIDsParams) ([]ListPublishedEpisodeFollowTargetPublicIDsByIDsRow, error)
+	ListPublishedEpisodeFollowTargetsByIDs(ctx context.Context, arg ListPublishedEpisodeFollowTargetsByIDsParams) ([]ListPublishedEpisodeFollowTargetsByIDsRow, error)
 	// The published episodes on either side of one episode within its own series,
 	// in the (order_index, id) order the series detail lists them in. `direction`
 	// is -1 for the one before and 1 for the one after. A missing neighbour is a
@@ -3603,7 +3603,7 @@ type Querier interface {
 	// reader navigates to them from. Each page is listed in the translation
 	// published_page_translation_for picks for the reader's locale.
 	ListPublishedPagesForTenant(ctx context.Context, arg ListPublishedPagesForTenantParams) ([]ListPublishedPagesForTenantRow, error)
-	ListPublishedSeriesFollowTargetPublicIDsByIDs(ctx context.Context, arg ListPublishedSeriesFollowTargetPublicIDsByIDsParams) ([]ListPublishedSeriesFollowTargetPublicIDsByIDsRow, error)
+	ListPublishedSeriesFollowTargetsByIDs(ctx context.Context, arg ListPublishedSeriesFollowTargetsByIDsParams) ([]ListPublishedSeriesFollowTargetsByIDsRow, error)
 	// The related series of a creator detail page. A keyset scan on title + id.
 	// Same shape as ListActiveSeriesIDsByTitleAsc, narrowed by creator.
 	// Backward calls ListPublishedSeriesIDsByCreatorTitleDesc, and the caller

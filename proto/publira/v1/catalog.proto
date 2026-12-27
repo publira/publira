@@ -1540,6 +1540,14 @@ message MyFollow {
   string target_public_id = 2;
   string followed_at = 3;
   string target_id = 4;
+  // The title of the series or the episode, in the translation for the
+  // request's locale, else the tenant's default locale's, else the oldest one,
+  // or the name of the Author. A server that predates the field leaves it
+  // empty.
+  string target_name = 5;
+  // The locale of the translation `target_name` comes from, which can differ
+  // from the one asked for. Empty for an Author, whose name is not translated.
+  string target_name_locale = 6;
 }
 
 // Cursor pagination. Field shape and token rules: proto/README.md.
@@ -1551,6 +1559,9 @@ message ListMyFollowsRequest {
   string token = 3;
   // The client making the read. Unspecified is answered as the web storefront.
   publira.types.v1.ClientSurface surface = 4;
+  // The reader's locale, which picks the translation every series and episode
+  // is named in. Empty means the tenant's default locale.
+  string locale = 5;
 }
 
 message ListMyFollowsResponse {

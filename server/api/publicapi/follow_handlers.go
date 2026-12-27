@@ -260,80 +260,78 @@ func decodeFollowCursorKeys(cursor pagination.Cursor) (followCursorKeys, error) 
 	}, nil
 }
 
-type followTargetPublicIDs struct {
-	episodes map[uuid.UUID]string
-	creators map[uuid.UUID]string
-	series   map[uuid.UUID]string
+// publishedFollowTarget is what a followed target is called in public: its
+// public ID, its title or name, and the locale a title is written in, empty for
+// an Author.
+type publishedFollowTarget struct {
+	publicID   string
+	name       string
+	nameLocale string
 }
 
-// followTargetPublicIDs resolves public identifiers only at the API boundary.
-// Follow rows and cursor keys retain just their internal UUID target IDs.
-func (s *apiServer) followTargetPublicIDs(
+type followTargetKey struct {
+	typeName string
+	id       uuid.UUID
+}
+
+// publishedFollowTargets resolves public identifiers and names only at the API
+// boundary, with one query per target type. Follow rows and cursor keys retain
+// just their internal UUID target IDs.
+func (s *apiServer) publishedFollowTargets(
 	ctx context.Context,
 	tenantID uuid.UUID,
-	surface string,
+	surface, readerLocale string,
 	follows []dbmodels.ListUserFollowsByCreatedAtDescRow,
-) (followTargetPublicIDs, error) {
-	ids := followTargetPublicIDs{
-		creators: make(map[uuid.UUID]string),
-		episodes: make(map[uuid.UUID]string),
-		series:   make(map[uuid.UUID]string),
-	}
-	episodeIDs := make([]uuid.UUID, 0, len(follows))
-	creatorIDs := make([]uuid.UUID, 0, len(follows))
-	seriesIDs := make([]uuid.UUID, 0, len(follows))
+) (map[followTargetKey]publishedFollowTarget, error) {
+	targets := make(map[followTargetKey]publishedFollowTarget, len(follows))
+	idsByType := make(map[string][]uuid.UUID)
 	for _, follow := range follows {
-		switch follow.TargetType {
-		case followTargetEpisode:
-			episodeIDs = append(episodeIDs, follow.TargetID)
-		case followTargetCreator:
-			creatorIDs = append(creatorIDs, follow.TargetID)
-		case followTargetSeries:
-			seriesIDs = append(seriesIDs, follow.TargetID)
-		}
+		idsByType[follow.TargetType] = append(idsByType[follow.TargetType], follow.TargetID)
 	}
 
 	queries := s.queriesFor(ctx)
-	if len(episodeIDs) > 0 {
-		rows, err := queries.ListPublishedEpisodeFollowTargetPublicIDsByIDs(ctx, dbmodels.ListPublishedEpisodeFollowTargetPublicIDsByIDsParams{
+	if ids := idsByType[followTargetEpisode]; len(ids) > 0 {
+		rows, err := queries.ListPublishedEpisodeFollowTargetsByIDs(ctx, dbmodels.ListPublishedEpisodeFollowTargetsByIDsParams{
 			TenantID: tenantID,
 			Surface:  surface,
-			Ids:      episodeIDs,
+			Locale:   readerLocale,
+			Ids:      ids,
 		})
 		if err != nil {
-			return followTargetPublicIDs{}, err
+			return nil, err
 		}
 		for _, row := range rows {
-			ids.episodes[row.ID] = row.PublicID
+			targets[followTargetKey{followTargetEpisode, row.ID}] = publishedFollowTarget{publicID: row.PublicID, name: row.Title, nameLocale: row.TitleLocale}
 		}
 	}
-	if len(creatorIDs) > 0 {
-		rows, err := queries.ListPublishedCreatorFollowTargetPublicIDsByIDs(ctx, dbmodels.ListPublishedCreatorFollowTargetPublicIDsByIDsParams{
+	if ids := idsByType[followTargetCreator]; len(ids) > 0 {
+		rows, err := queries.ListPublishedCreatorFollowTargetsByIDs(ctx, dbmodels.ListPublishedCreatorFollowTargetsByIDsParams{
 			TenantID: tenantID,
 			Surface:  surface,
-			Ids:      creatorIDs,
+			Ids:      ids,
 		})
 		if err != nil {
-			return followTargetPublicIDs{}, err
+			return nil, err
 		}
 		for _, row := range rows {
-			ids.creators[row.ID] = row.PublicID
+			targets[followTargetKey{followTargetCreator, row.ID}] = publishedFollowTarget{publicID: row.PublicID, name: row.Name}
 		}
 	}
-	if len(seriesIDs) > 0 {
-		rows, err := queries.ListPublishedSeriesFollowTargetPublicIDsByIDs(ctx, dbmodels.ListPublishedSeriesFollowTargetPublicIDsByIDsParams{
+	if ids := idsByType[followTargetSeries]; len(ids) > 0 {
+		rows, err := queries.ListPublishedSeriesFollowTargetsByIDs(ctx, dbmodels.ListPublishedSeriesFollowTargetsByIDsParams{
 			TenantID: tenantID,
 			Surface:  surface,
-			Ids:      seriesIDs,
+			Locale:   readerLocale,
+			Ids:      ids,
 		})
 		if err != nil {
-			return followTargetPublicIDs{}, err
+			return nil, err
 		}
 		for _, row := range rows {
-			ids.series[row.ID] = row.PublicID
+			targets[followTargetKey{followTargetSeries, row.ID}] = publishedFollowTarget{publicID: row.PublicID, name: row.Title, nameLocale: row.TitleLocale}
 		}
 	}
-	return ids, nil
+	return targets, nil
 }
 
 func (s *apiServer) followPage(
@@ -403,6 +401,10 @@ func (s *apiServer) ListMyFollows(
 	if err != nil {
 		return nil, err
 	}
+	readerLocale, err := readerLocaleOf(req.Locale, tenant)
+	if err != nil {
+		return nil, err
+	}
 	if err := s.scopeReaderUser(ctx, user.ID, "follow"); err != nil {
 		return nil, err
 	}
@@ -417,7 +419,7 @@ func (s *apiServer) ListMyFollows(
 		return nil, s.internalDBError(ctx, "failed to list follows", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
 	rows, hasMore := pagination.Page(rows, limit, cursor.Direction)
-	publicIDs, err := s.followTargetPublicIDs(ctx, tenant.ID, surface, rows)
+	targets, err := s.publishedFollowTargets(ctx, tenant.ID, surface, readerLocale, rows)
 	if err != nil {
 		return nil, s.internalDBError(ctx, "failed to resolve public follow targets", err, "tenant_id", tenant.ID.String(), "user_id", user.ID.String())
 	}
@@ -427,25 +429,19 @@ func (s *apiServer) ListMyFollows(
 		if !ok {
 			return nil, s.internalDBError(ctx, "invalid follow target type from database", errors.New("unknown follow target type"), "tenant_id", tenant.ID.String())
 		}
-		var publicID string
-		switch row.TargetType {
-		case followTargetEpisode:
-			publicID = publicIDs.episodes[row.TargetID]
-		case followTargetCreator:
-			publicID = publicIDs.creators[row.TargetID]
-		case followTargetSeries:
-			publicID = publicIDs.series[row.TargetID]
-		}
+		target, ok := targets[followTargetKey{row.TargetType, row.TargetID}]
 		// A target can lose publication between the cursor query and this public
 		// projection. Omit it rather than reveal its identifier.
-		if publicID == "" {
+		if !ok {
 			continue
 		}
 		items = append(items, &publirav1.MyFollow{
-			TargetType:     targetType,
-			TargetId:       row.TargetID.String(),
-			TargetPublicId: publicID,
-			FollowedAt:     apitime.Format(row.CreatedAt),
+			TargetType:       targetType,
+			TargetId:         row.TargetID.String(),
+			TargetPublicId:   target.publicID,
+			TargetName:       target.name,
+			TargetNameLocale: target.nameLocale,
+			FollowedAt:       apitime.Format(row.CreatedAt),
 		})
 	}
 

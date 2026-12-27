@@ -2755,6 +2755,14 @@ const MyFollow$json = {
     {'1': 'target_public_id', '3': 2, '4': 1, '5': 9, '10': 'targetPublicId'},
     {'1': 'followed_at', '3': 3, '4': 1, '5': 9, '10': 'followedAt'},
     {'1': 'target_id', '3': 4, '4': 1, '5': 9, '10': 'targetId'},
+    {'1': 'target_name', '3': 5, '4': 1, '5': 9, '10': 'targetName'},
+    {
+      '1': 'target_name_locale',
+      '3': 6,
+      '4': 1,
+      '5': 9,
+      '10': 'targetNameLocale'
+    },
   ],
 };
 
@@ -2763,7 +2771,8 @@ final $typed_data.Uint8List myFollowDescriptor = $convert.base64Decode(
     'CghNeUZvbGxvdxI9Cgt0YXJnZXRfdHlwZRgBIAEoDjIcLnB1YmxpcmEudjEuRm9sbG93VGFyZ2'
     'V0VHlwZVIKdGFyZ2V0VHlwZRIoChB0YXJnZXRfcHVibGljX2lkGAIgASgJUg50YXJnZXRQdWJs'
     'aWNJZBIfCgtmb2xsb3dlZF9hdBgDIAEoCVIKZm9sbG93ZWRBdBIbCgl0YXJnZXRfaWQYBCABKA'
-    'lSCHRhcmdldElk');
+    'lSCHRhcmdldElkEh8KC3RhcmdldF9uYW1lGAUgASgJUgp0YXJnZXROYW1lEiwKEnRhcmdldF9u'
+    'YW1lX2xvY2FsZRgGIAEoCVIQdGFyZ2V0TmFtZUxvY2FsZQ==');
 
 @$core.Deprecated('Use listMyFollowsRequestDescriptor instead')
 const ListMyFollowsRequest$json = {
@@ -2787,6 +2796,7 @@ const ListMyFollowsRequest$json = {
       '6': '.publira.types.v1.ClientSurface',
       '10': 'surface'
     },
+    {'1': 'locale', '3': 5, '4': 1, '5': 9, '10': 'locale'},
   ],
 };
 
@@ -2795,7 +2805,7 @@ final $typed_data.Uint8List listMyFollowsRequestDescriptor = $convert.base64Deco
     'ChRMaXN0TXlGb2xsb3dzUmVxdWVzdBI3CgZ0ZW5hbnQYASABKAsyHy5wdWJsaXJhLnR5cGVzLn'
     'YxLlRlbmFudENvbnRleHRSBnRlbmFudBIUCgVsaW1pdBgCIAEoBVIFbGltaXQSFAoFdG9rZW4Y'
     'AyABKAlSBXRva2VuEjkKB3N1cmZhY2UYBCABKA4yHy5wdWJsaXJhLnR5cGVzLnYxLkNsaWVudF'
-    'N1cmZhY2VSB3N1cmZhY2U=');
+    'N1cmZhY2VSB3N1cmZhY2USFgoGbG9jYWxlGAUgASgJUgZsb2NhbGU=');
 
 @$core.Deprecated('Use listMyFollowsResponseDescriptor instead')
 const ListMyFollowsResponse$json = {
