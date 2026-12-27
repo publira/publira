@@ -9,7 +9,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AdminLocaleTestProvider } from "#components/admin-locale-test-provider";
@@ -104,44 +104,36 @@ const creators = [
 
 const creatorRoles = [{ id: "ROLE_ARTIST", name: "Artist" }];
 
+type FormProps = ComponentProps<typeof EpisodeCreditsRangeForm>;
+
+const rangeForm = (props: Partial<FormProps> = {}) => (
+  <EpisodeCreditsRangeForm
+    action={() => Promise.resolve(null)}
+    canChangePublished
+    canSetShare
+    creatorRoles={creatorRoles}
+    creators={creators}
+    episodes={episodes}
+    isEpisodePending={false}
+    onRetryEpisodes={() => {}}
+    seriesId="SERIES001"
+    {...props}
+  />
+);
+
 const render = ({
-  action = () => Promise.resolve(null),
-  canChangePublished = true,
-  canSetShare = true,
-  formEpisodes = episodes,
   initialSelectedIds = [],
-}: {
-  action?: (
-    prevState: BulkEditEpisodeCreditsActionState,
-    formData: FormData
-  ) => Promise<BulkEditEpisodeCreditsActionState>;
-  canChangePublished?: boolean;
-  canSetShare?: boolean;
-  formEpisodes?: typeof episodes;
-  initialSelectedIds?: readonly string[];
-} = {}) =>
-  renderBase(
-    <EpisodeCreditsRangeForm
-      action={action}
-      canChangePublished={canChangePublished}
-      canSetShare={canSetShare}
-      creatorRoles={creatorRoles}
-      creators={creators}
-      episodes={formEpisodes}
-      isEpisodePending={false}
-      onRetryEpisodes={() => {}}
-      seriesId="SERIES001"
-    />,
-    {
-      wrapper: ({ children }) => (
-        <AdminLocaleTestProvider locale="en">
-          <EpisodeSelectionProvider initialSelectedIds={initialSelectedIds}>
-            {children}
-          </EpisodeSelectionProvider>
-        </AdminLocaleTestProvider>
-      ),
-    }
-  );
+  ...props
+}: Partial<FormProps> & { initialSelectedIds?: readonly string[] } = {}) =>
+  renderBase(rangeForm(props), {
+    wrapper: ({ children }) => (
+      <AdminLocaleTestProvider locale="en">
+        <EpisodeSelectionProvider initialSelectedIds={initialSelectedIds}>
+          {children}
+        </EpisodeSelectionProvider>
+      </AdminLocaleTestProvider>
+    ),
+  });
 
 const episodeCheckbox = (publicId: string, title: string) =>
   screen.getByRole<HTMLInputElement>("checkbox", {
@@ -501,6 +493,64 @@ describe("EpisodeCreditsRangeForm", () => {
       for (const control of submittedControls()) {
         expect(isClosed(control)).toBe(true);
       }
+    });
+  });
+
+  describe("when one of its lists could not be read", () => {
+    const unread: { list: string; props: Partial<FormProps> }[] = [
+      {
+        list: "authors",
+        props: { creators: [], creatorsErrorMessage: "Not read." },
+      },
+      {
+        list: "author roles",
+        props: { creatorRoles: [], creatorRolesErrorMessage: "Not read." },
+      },
+      {
+        list: "episodes",
+        props: { episodes: [], episodesErrorMessage: "Not read." },
+      },
+    ];
+
+    it.each(unread)("shows why the $list are missing", ({ props }) => {
+      render(props);
+
+      expect(screen.getByText("Not read.")).toBeDefined();
+    });
+
+    // Retrying reads all three lists again under the credit already chosen, so
+    // the choice alone does not say that its author and role are still offered.
+    it.each(unread)(
+      "does not apply a complete edit once the $list are gone",
+      ({ props }) => {
+        const { rerender } = render({ initialSelectedIds: ["EP01-ID"] });
+
+        const [creator] = creatorPickers();
+
+        if (!creator) {
+          throw new Error("add offers an author picker");
+        }
+
+        fireEvent.change(creator, { target: { value: "CREATOR_B" } });
+        expect(applyButton().hasAttribute("disabled")).toBe(false);
+
+        rerender(rangeForm(props));
+
+        expect(applyButton().hasAttribute("disabled")).toBe(true);
+      }
+    );
+
+    it("reads the lists again when the episodes are retried", () => {
+      const onRetryEpisodes = vi.fn();
+      render({
+        episodes: [],
+        episodesErrorMessage: "Not read.",
+        onRetryEpisodes,
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+      expect(onRetryEpisodes).toHaveBeenCalledOnce();
     });
   });
 });

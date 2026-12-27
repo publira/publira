@@ -849,6 +849,104 @@ describe("bulkEditEpisodeCreditsAction", () => {
       expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
     }
   );
+
+  it("sends nothing when the series' episodes cannot be read", async () => {
+    mockListAllEpisodes.mockResolvedValueOnce({
+      message: "The episodes could not be read.",
+      ok: false,
+    });
+
+    const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+    const result = await bulkEditEpisodeCreditsAction(
+      null,
+      bulkCreditFormData()
+    );
+
+    expect(result).toEqual({
+      message: "The episodes could not be read.",
+      ok: false,
+    });
+    expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  describe("at the most episodes one edit may cover", () => {
+    const manyEpisodes = Array.from({ length: 1001 }, (_, index) => ({
+      id: `018f0e6a-4000-7000-8000-${String(index + 1).padStart(12, "0")}`,
+      publicId: `EP${String(index + 1)}`,
+      status: "scheduled",
+      title: `Episode ${index + 1}`,
+    }));
+
+    const selectionFormData = (count: number) =>
+      creditOperationFormData({
+        episode_ids: JSON.stringify(
+          manyEpisodes.slice(0, count).map((episode) => episode.id)
+        ),
+      });
+
+    beforeEach(() => {
+      mockListAllEpisodes.mockResolvedValue({
+        episodes: manyEpisodes,
+        ok: true,
+      });
+    });
+
+    it("sends a selection of 1000 episodes", async () => {
+      mockBulkEditEpisodeCredits.mockResolvedValueOnce({
+        changedEpisodeIds: [],
+        ok: true,
+        unchangedEpisodes: [],
+      });
+
+      const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+      const result = await bulkEditEpisodeCreditsAction(
+        null,
+        selectionFormData(1000)
+      );
+
+      expect(result).toMatchObject({ ok: true });
+      expect(mockBulkEditEpisodeCredits).toHaveBeenCalledOnce();
+    });
+
+    it("refuses a selection of 1001 episodes", async () => {
+      const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+      const result = await bulkEditEpisodeCreditsAction(
+        null,
+        selectionFormData(1001)
+      );
+
+      expect(result).toEqual({
+        message: "A selection can cover at most 1,000 episodes.",
+        ok: false,
+      });
+      expect(mockBulkEditEpisodeCredits).not.toHaveBeenCalled();
+      expect(mockUpdateTag).not.toHaveBeenCalled();
+    });
+  });
+
+  it("returns the API's refusal and leaves the episode list cached", async () => {
+    mockBulkEditEpisodeCredits.mockResolvedValueOnce({
+      message: "The credits were refused.",
+      ok: false,
+    });
+
+    const { bulkEditEpisodeCreditsAction } = await import("./actions");
+
+    const result = await bulkEditEpisodeCreditsAction(
+      null,
+      bulkCreditFormData()
+    );
+
+    expect(result).toEqual({
+      message: "The credits were refused.",
+      ok: false,
+    });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
 });
 
 const reorderFormData = (): FormData => {
@@ -1005,6 +1103,103 @@ describe("listEpisodeCreditRangeOptionsAction", () => {
     expect(mockListAllCreators).toHaveBeenCalledWith(TENANT_ID, "ko");
     expect(mockListCreatorRoles).toHaveBeenCalledWith(TENANT_ID, "ko");
   });
+
+  describe("when one of the lists cannot be read", () => {
+    const creators = [{ id: "SeedAUTHAAA1", name: "Example Author" }];
+    const creatorRoles = [{ id: "SeedROLEAAA1", name: "Artist" }];
+
+    const episodes = [
+      {
+        id: fortyEpisodes[0]?.id,
+        published: true,
+        publicId: "EP01",
+        title: "Episode 1",
+      },
+      {
+        id: fortyEpisodes[1]?.id,
+        published: false,
+        publicId: "EP02",
+        title: "Episode 2",
+      },
+    ];
+
+    beforeEach(() => {
+      mockListCreatorRoles.mockResolvedValue({ creatorRoles, ok: true });
+    });
+
+    it.each([
+      {
+        answer: { creators: [], message: "Not read.", ok: false },
+        expected: {
+          creatorRoles,
+          episodes,
+          creators: [],
+          creatorsErrorMessage: "Not read.",
+        },
+        list: "authors",
+        read: mockListAllCreators,
+      },
+      {
+        answer: { creatorRoles: [], message: "Not read.", ok: false },
+        expected: {
+          creators,
+          episodes,
+          creatorRoles: [],
+          creatorRolesErrorMessage: "Not read.",
+        },
+        list: "author roles",
+        read: mockListCreatorRoles,
+      },
+      {
+        answer: { message: "Not read.", ok: false },
+        expected: {
+          creatorRoles,
+          creators,
+          episodes: [],
+          episodesErrorMessage: "Not read.",
+        },
+        list: "episodes",
+        read: mockListAllEpisodes,
+      },
+    ])(
+      "reports the $list as unread beside the lists it did read",
+      async ({ answer, expected, read }) => {
+        read.mockResolvedValue(answer);
+
+        const { listEpisodeCreditRangeOptionsAction } =
+          await import("./actions");
+
+        const result = await listEpisodeCreditRangeOptionsAction(
+          TENANT_ID,
+          "018f0e6a-2000-7000-8000-000000000001"
+        );
+
+        expect(result).toEqual(expected);
+      }
+    );
+  });
+
+  it.each(["", "SeedSERSAAA1"])(
+    "reads nothing for a series named as %j",
+    async (seriesId) => {
+      const { listEpisodeCreditRangeOptionsAction } = await import("./actions");
+
+      const result = await listEpisodeCreditRangeOptionsAction(
+        TENANT_ID,
+        seriesId
+      );
+
+      expect(result).toEqual({
+        creatorRoles: [],
+        creators: [],
+        episodes: [],
+        episodesErrorMessage: "Series ID is missing.",
+      });
+      expect(mockListAllEpisodes).not.toHaveBeenCalled();
+      expect(mockListAllCreators).not.toHaveBeenCalled();
+      expect(mockListCreatorRoles).not.toHaveBeenCalled();
+    }
+  );
 });
 
 const campaignEpisodeId = (n: number) =>
