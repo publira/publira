@@ -2,7 +2,10 @@
   "capabilities": [
     {
       "name": "Catalog top: the ranking and new-arrival shelves above every series",
-      "web": { "routes": ["[locale]/(site)"], "rpcs": ["ListRankedSeries"] },
+      "web": {
+        "routes": ["[locale]/(site)"],
+        "rpcs": ["ListRankedSeries", "ListPublishedEpisodes"]
+      },
       "mobile": {
         "routes": ["/"],
         "rpcs": ["ListRankedSeries", "ListPublishedSeries"]

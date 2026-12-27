@@ -18,6 +18,7 @@ import {
 import type {
   GetSeriesDetailResponse,
   ListMyRecommendedSeriesResponse,
+  ListPublishedEpisodesResponse,
   ListRankedSeriesResponse,
   ListRecommendedSeriesResponse,
   ListRelatedSeriesResponse,
@@ -1102,6 +1103,74 @@ export const listPublishedSeries = async (
       previousToken: response.previousToken ?? "",
       series,
     },
+  };
+};
+
+/** One published episode, beside the card of the series it belongs to. */
+export interface PublishedEpisodeItem {
+  episode: EpisodeItem;
+  series: SeriesListItem;
+}
+
+/**
+ * The newest published episodes of the whole catalogue, whichever series they
+ * belong to; `latestPerSeries` keeps only the latest one of each series.
+ */
+export const listPublishedEpisodes = async (
+  tenantId: string,
+  {
+    latestPerSeries = false,
+    limit = 20,
+    locale,
+  }: {
+    latestPerSeries?: boolean;
+    limit?: number;
+    locale: Locale;
+  }
+): Promise<CachedReadResult<PublishedEpisodeItem[]>> => {
+  "use cache";
+
+  const normalizedTenantId = tenantId.trim();
+  // An edit to an episode that leaves it published, such as a new title, drops
+  // the series detail tag alone; the other two are the series cards'.
+  cacheTag(seriesDetailCacheTag(normalizedTenantId));
+  cacheTag(seriesListCacheTag(normalizedTenantId));
+  cacheTag(creatorsCacheTag(normalizedTenantId));
+
+  let response: ListPublishedEpisodesResponse;
+
+  try {
+    response = await apiClient.catalog.listPublishedEpisodes({
+      latestPerSeries,
+      limit,
+      locale,
+      surface: ClientSurface.WEB,
+      tenant: { tenantId: normalizedTenantId },
+    });
+  } catch (error) {
+    const t = await getMessagesFor(locale);
+
+    return localizedReadFailure(
+      error,
+      locale,
+      t("storefront.series.list_failed")
+    );
+  }
+
+  return {
+    ok: true,
+    // A row links to both its episode and its series, so one without either is
+    // dropped.
+    value: (response.episodes ?? []).flatMap(({ episode, series }) =>
+      episode && series
+        ? [
+            {
+              episode: toEpisodeItem(episode, locale),
+              series: toSeriesListItem(series),
+            },
+          ]
+        : []
+    ),
   };
 };
 

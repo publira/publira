@@ -24,6 +24,7 @@ import {
   listPublishedGenres,
   listPublishedLabels,
   listMyRecommendedSeries,
+  listPublishedEpisodes,
   listPublishedSeries,
   listRankedSeries,
   listReaderRankedSeries,
@@ -49,6 +50,7 @@ const {
   mockGetEpisodeDetail,
   mockGetSeriesDetail,
   mockListMyRecommendedSeries,
+  mockListPublishedEpisodes,
   mockListPublishedGenres,
   mockListPublishedLabels,
   mockListPublishedSeries,
@@ -59,6 +61,7 @@ const {
   mockGetEpisodeDetail: vi.fn(),
   mockGetSeriesDetail: vi.fn(),
   mockListMyRecommendedSeries: vi.fn(),
+  mockListPublishedEpisodes: vi.fn(),
   mockListPublishedGenres: vi.fn(),
   mockListPublishedLabels: vi.fn(),
   mockListPublishedSeries: vi.fn(),
@@ -73,6 +76,7 @@ vi.mock("./api-client", () => ({
       getEpisodeDetail: mockGetEpisodeDetail,
       getSeriesDetail: mockGetSeriesDetail,
       listMyRecommendedSeries: mockListMyRecommendedSeries,
+      listPublishedEpisodes: mockListPublishedEpisodes,
       listPublishedGenres: mockListPublishedGenres,
       listPublishedLabels: mockListPublishedLabels,
       listPublishedSeries: mockListPublishedSeries,
@@ -1551,6 +1555,93 @@ describe("catalog.getEpisodeViewer", () => {
       message: "Could not connect to the server. Please try again later.",
       ok: false,
     });
+  });
+});
+
+describe("catalog.listPublishedEpisodes", () => {
+  beforeEach(() => {
+    mockCacheTag.mockReset();
+    mockListPublishedEpisodes.mockReset();
+  });
+
+  it("maps each episode beside the card of its series", async () => {
+    mockListPublishedEpisodes.mockResolvedValueOnce({
+      episodes: [
+        {
+          episode: {
+            freeUntil: "2026-10-11T14:59:00Z",
+            orderIndex: 3,
+            price: 300,
+            publicId: "EP_1",
+            publishedAt: "2026-03-20T00:00:00Z",
+            title: "Episode 3",
+          },
+          series: {
+            ageRating: SeriesAgeRating.R15,
+            creators: [],
+            publicId: "SERIES_1",
+            synopsis: "",
+            title: "Series 1",
+          },
+        },
+        { episode: { publicId: "EP_2", title: "Without a series" } },
+      ],
+    });
+
+    const result = await listPublishedEpisodes("TENANT_001", {
+      latestPerSeries: true,
+      limit: 6,
+      locale: "en",
+    });
+
+    expect(mockListPublishedEpisodes).toHaveBeenCalledWith({
+      latestPerSeries: true,
+      limit: 6,
+      locale: "en",
+      surface: ClientSurface.WEB,
+      tenant: { tenantId: "TENANT_001" },
+    });
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        {
+          episode: expect.objectContaining({
+            freeUntil: "2026-10-11T14:59:00Z",
+            orderIndex: 3,
+            publicId: "EP_1",
+            publishedAt: "2026-03-20T00:00:00Z",
+            title: "Episode 3",
+          }),
+          series: expect.objectContaining({
+            ageRating: "r15",
+            publicId: "SERIES_1",
+            title: "Series 1",
+          }),
+        },
+      ],
+    });
+  });
+
+  it("carries the tags an episode, its series, and its Authors are dropped by", async () => {
+    mockListPublishedEpisodes.mockResolvedValueOnce({ episodes: [] });
+
+    await listPublishedEpisodes("TENANT_001", { locale: "en" });
+
+    expect(mockCacheTag.mock.calls.map((call) => call[0])).toEqual([
+      "tenant:TENANT_001:series:detail",
+      "tenant:TENANT_001:series:list",
+      "tenant:TENANT_001:creators",
+    ]);
+  });
+
+  it("answers a failed read as a value", async () => {
+    mockListPublishedEpisodes.mockRejectedValueOnce(
+      new ConnectError("unavailable", Code.Unavailable)
+    );
+
+    await expect(
+      listPublishedEpisodes("TENANT_001", { locale: "en" })
+    ).resolves.toEqual({ message: expect.any(String), ok: false });
   });
 });
 

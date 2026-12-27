@@ -8,6 +8,7 @@ import {
   getEpisodeViewer,
   getSeriesDetail,
   listMyRecommendedSeries,
+  listPublishedEpisodes,
   listPublishedGenres,
   listPublishedSeries,
   listRankedSeries,
@@ -30,6 +31,7 @@ const catalog = vi.hoisted(() => ({
   getSeriesDetail: vi.fn(),
   listMyRecommendedSeries: vi.fn(),
   listPublishedCreators: vi.fn(),
+  listPublishedEpisodes: vi.fn(),
   listPublishedGenres: vi.fn(),
   listPublishedSeries: vi.fn(),
   listPublishedTags: vi.fn(),
@@ -62,6 +64,10 @@ describe("storefront catalog reads", () => {
     [
       "listPublishedSeries",
       () => listPublishedSeries("TENANT_1", { limit: 6, locale: "en" }),
+    ],
+    [
+      "listPublishedEpisodes",
+      () => listPublishedEpisodes("TENANT_1", { limit: 6, locale: "en" }),
     ],
     ["listPublishedGenres", () => listPublishedGenres("TENANT_1", "en")],
     [

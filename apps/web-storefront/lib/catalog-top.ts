@@ -10,6 +10,7 @@ import {
   getSeriesDetail,
   labelsCacheTag,
   listMyRecommendedSeries,
+  listPublishedEpisodes,
   listPublishedLabels,
   listPublishedSeries,
   listRankedSeries,
@@ -18,7 +19,6 @@ import {
 } from "./catalog";
 import type {
   CreatorCredit,
-  EpisodeItem,
   EyeCatchImageVariant,
   LabelListItem,
   RankedSeriesItem,
@@ -89,7 +89,6 @@ export type CatalogTopPopularSeries =
   | { kind: "recommended"; series: SeriesListItem[] };
 
 interface CatalogTopDataOptions {
-  detailFetchLimit?: number;
   /** Part of every cache key here, because the failure copy is worded in it. */
   locale: Locale;
   maxCreators?: number;
@@ -114,9 +113,12 @@ type CatalogTopScheduleOptions = CatalogTopDataOptions & { timeZone: string };
  * for zone-less values; unparseable timestamps sort last instead of silently
  * becoming the epoch.
  */
-const compareNewestFirst = (left: string, right: string): number => {
-  const leftAt = parseInstant(left);
-  const rightAt = parseInstant(right);
+const byNewestDateDesc = (
+  left: { publishedAt: string },
+  right: { publishedAt: string }
+): number => {
+  const leftAt = parseInstant(left.publishedAt);
+  const rightAt = parseInstant(right.publishedAt);
 
   if (!(leftAt || rightAt)) {
     return 0;
@@ -131,100 +133,6 @@ const compareNewestFirst = (left: string, right: string): number => {
   }
 
   return Temporal.Instant.compare(rightAt, leftAt);
-};
-
-const byNewestDateDesc = (
-  left: { publishedAt: string },
-  right: { publishedAt: string }
-) => compareNewestFirst(left.publishedAt, right.publishedAt);
-
-interface SeriesDetailRow {
-  ageRating?: RestrictedAgeRating;
-  credits: CreatorCredit[];
-  episodes: Pick<
-    EpisodeItem,
-    | "eyeCatchImageVariants"
-    | "freeUntil"
-    | "orderIndex"
-    | "publicId"
-    | "publishedAt"
-    | "title"
-  >[];
-  eyeCatchImageVariants?: EyeCatchImageVariant[];
-  publicId: string;
-  title: string;
-}
-
-/**
- * The series that released an episode most recently, each with its episodes.
- *
- * The list is read in the order of each series' latest episode, so the head of
- * it holds the newest episodes of the whole catalogue: every series with an
- * episode newer than one of the `n` newest has to sort ahead of that
- * episode's series, which puts all `n` within the first `n` series. The
- * shelves read twice as many series as they show by default, because a series
- * with no episode published yet sorts by its own publication instead, and a
- * series can be unpublished between the list read and its detail read; either
- * takes a place in the list without adding a row.
- *
- * The reads this builds on answer with results instead of throwing, so
- * a failure is carried through here as a result too — a section that could not
- * be built must say so, not quietly render the rows that happened to load.
- *
- * This is not a cache scope of its own, so the loaders that call it tag their
- * entries with what it reads: the series list, the series details, and the
- * creators the list credits.
- */
-const loadSeriesDetailRows = async (
-  tenantId: string,
-  locale: Locale,
-  detailFetchLimit: number
-): Promise<CachedReadResult<SeriesDetailRow[]>> => {
-  const seriesPage = await listPublishedSeries(tenantId, {
-    limit: detailFetchLimit,
-    order: "updated",
-    locale,
-  });
-
-  if (!seriesPage.ok) {
-    return cachedReadFailure(seriesPage.message);
-  }
-
-  const seriesDetails = await Promise.all(
-    seriesPage.value.series.map(async (seriesItem) => ({
-      detail: await getSeriesDetail(tenantId, seriesItem.publicId, locale),
-      seriesItem,
-    }))
-  );
-
-  const rows: SeriesDetailRow[] = [];
-
-  for (const { detail, seriesItem } of seriesDetails) {
-    if (!detail.ok) {
-      return cachedReadFailure(detail.message);
-    }
-
-    // Unpublished between the list and detail call → skip the row.
-    if (!detail.value) {
-      continue;
-    }
-
-    const row: SeriesDetailRow = {
-      credits: seriesItem.credits,
-      episodes: detail.value.episodes,
-      eyeCatchImageVariants: seriesItem.eyeCatchImageVariants,
-      publicId: seriesItem.publicId,
-      title: seriesItem.title,
-    };
-
-    if (seriesItem.ageRating) {
-      row.ageRating = seriesItem.ageRating;
-    }
-
-    rows.push(row);
-  }
-
-  return { ok: true, value: rows };
 };
 
 /**
@@ -540,9 +448,13 @@ export const getCatalogTopFeaturedWork = async (
   return { ok: true, value: work };
 };
 
+/**
+ * The newest episodes of the whole catalogue, so a series that releases
+ * several at once takes several rows.
+ */
 export const getCatalogTopNewEpisodes = async (
   tenantId: string,
-  { detailFetchLimit = 12, locale, maxNewEpisodes = 6 }: CatalogTopDataOptions
+  { locale, maxNewEpisodes = 6 }: CatalogTopDataOptions
 ): Promise<CachedReadResult<CatalogTopEpisodeItem[]>> => {
   "use cache";
 
@@ -550,54 +462,45 @@ export const getCatalogTopNewEpisodes = async (
   cacheTag(seriesDetailCacheTag(tenantId));
   cacheTag(creatorsCacheTag(tenantId));
 
-  const detailRows = await loadSeriesDetailRows(
-    tenantId,
+  const published = await listPublishedEpisodes(tenantId, {
+    limit: maxNewEpisodes,
     locale,
-    detailFetchLimit
-  );
+  });
 
-  if (!detailRows.ok) {
-    return cachedReadFailure(detailRows.message);
+  if (!published.ok) {
+    return cachedReadFailure(published.message);
   }
 
-  const episodes = detailRows.value
-    .flatMap((row) =>
-      row.episodes.flatMap((episode) => {
-        if (episode.publishedAt.trim().length === 0) {
-          return [];
-        }
+  const episodes = published.value.map(({ episode, series }) => {
+    const item: CatalogTopEpisodeItem = {
+      episodeId: episode.publicId,
+      episodeOrderIndex: episode.orderIndex,
+      episodeTitle: episode.title,
+      eyeCatchImageVariants:
+        episode.eyeCatchImageVariants ?? series.eyeCatchImageVariants,
+      publishedAt: episode.publishedAt,
+      seriesId: series.publicId,
+      seriesTitle: series.title,
+    };
 
-        const item: CatalogTopEpisodeItem = {
-          episodeId: episode.publicId,
-          episodeOrderIndex: episode.orderIndex,
-          episodeTitle: episode.title,
-          eyeCatchImageVariants:
-            episode.eyeCatchImageVariants ?? row.eyeCatchImageVariants,
-          publishedAt: episode.publishedAt,
-          seriesId: row.publicId,
-          seriesTitle: row.title,
-        };
+    if (series.ageRating) {
+      item.ageRating = series.ageRating;
+    }
 
-        if (row.ageRating) {
-          item.ageRating = row.ageRating;
-        }
+    if (episode.freeUntil) {
+      item.freeUntil = episode.freeUntil;
+    }
 
-        if (episode.freeUntil) {
-          item.freeUntil = episode.freeUntil;
-        }
-
-        return [item];
-      })
-    )
-    .toSorted(byNewestDateDesc)
-    .slice(0, maxNewEpisodes);
+    return item;
+  });
 
   return { ok: true, value: episodes };
 };
 
+/** The series that released an episode most recently, each with that episode. */
 export const getCatalogTopUpdatedSeries = async (
   tenantId: string,
-  { detailFetchLimit = 12, locale, maxUpdatedSeries = 6 }: CatalogTopDataOptions
+  { locale, maxUpdatedSeries = 6 }: CatalogTopDataOptions
 ): Promise<CachedReadResult<CatalogTopUpdatedSeriesItem[]>> => {
   "use cache";
 
@@ -605,47 +508,34 @@ export const getCatalogTopUpdatedSeries = async (
   cacheTag(seriesDetailCacheTag(tenantId));
   cacheTag(creatorsCacheTag(tenantId));
 
-  const detailRows = await loadSeriesDetailRows(
-    tenantId,
+  const published = await listPublishedEpisodes(tenantId, {
+    latestPerSeries: true,
+    limit: maxUpdatedSeries,
     locale,
-    detailFetchLimit
-  );
+  });
 
-  if (!detailRows.ok) {
-    return cachedReadFailure(detailRows.message);
+  if (!published.ok) {
+    return cachedReadFailure(published.message);
   }
 
-  const updatedSeries = detailRows.value
-    .flatMap((row) => {
-      const [latestEpisode] = row.episodes
-        .filter((episode) => episode.publishedAt.trim().length > 0)
-        .toSorted(byNewestDateDesc);
+  const updatedSeries = published.value.map(({ episode, series }) => {
+    const item: CatalogTopUpdatedSeriesItem = {
+      credits: series.credits,
+      eyeCatchImageVariants: series.eyeCatchImageVariants,
+      latestEpisodeId: episode.publicId,
+      latestEpisodeOrderIndex: episode.orderIndex,
+      latestEpisodeTitle: episode.title,
+      latestPublishedAt: episode.publishedAt,
+      seriesId: series.publicId,
+      seriesTitle: series.title,
+    };
 
-      if (!latestEpisode) {
-        return [];
-      }
+    if (series.ageRating) {
+      item.ageRating = series.ageRating;
+    }
 
-      const item: CatalogTopUpdatedSeriesItem = {
-        credits: row.credits,
-        eyeCatchImageVariants: row.eyeCatchImageVariants,
-        latestEpisodeId: latestEpisode.publicId,
-        latestEpisodeOrderIndex: latestEpisode.orderIndex,
-        latestEpisodeTitle: latestEpisode.title,
-        latestPublishedAt: latestEpisode.publishedAt,
-        seriesId: row.publicId,
-        seriesTitle: row.title,
-      };
-
-      if (row.ageRating) {
-        item.ageRating = row.ageRating;
-      }
-
-      return [item];
-    })
-    .toSorted((left, right) =>
-      compareNewestFirst(left.latestPublishedAt, right.latestPublishedAt)
-    )
-    .slice(0, maxUpdatedSeries);
+    return item;
+  });
 
   return { ok: true, value: updatedSeries };
 };
