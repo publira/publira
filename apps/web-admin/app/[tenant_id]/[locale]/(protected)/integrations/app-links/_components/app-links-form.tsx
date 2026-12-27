@@ -2,21 +2,19 @@ import * as ConsoleSection from "@publira/layouts/admin/console-section";
 import * as ActionForm from "@publira/ui-components/action-form";
 import * as Field from "@publira/ui-components/field";
 import { FormMessage } from "@publira/ui-components/form-message";
+import { Input } from "@publira/ui-components/input";
 import { SkeletonButton, SkeletonLine } from "@publira/ui-components/skeleton";
+import { Textarea } from "@publira/ui-components/textarea";
 import { Suspense } from "react";
 
 import { Message } from "#components/message";
 import { MAX_ANDROID_CERT_FINGERPRINTS } from "#lib/tenant-mobile-app-association";
 import type { TenantMobileAppAssociation } from "#lib/tenant-mobile-app-association";
 
+import { updateAppLinksAction } from "../_lib/actions";
 import * as AppLinksPlatform from "./app-links-controls";
-import { RetainedInput, RetainedTextarea } from "./retained-fields";
 
 interface AppLinksFormProps {
-  action: (
-    prevState: ActionForm.State,
-    formData: FormData
-  ) => Promise<ActionForm.State>;
   /** The stored identities, absent when the read failed. */
   association?: TenantMobileAppAssociation;
   loadErrorMessage?: string;
@@ -53,7 +51,7 @@ const AppLinksFields = ({
             </Suspense>
           </Field.Label>
           <Field.Content>
-            <RetainedInput
+            <Input
               autoCapitalize="off"
               autoComplete="off"
               defaultValue={android?.applicationId ?? ""}
@@ -78,7 +76,7 @@ const AppLinksFields = ({
             </Suspense>
           </Field.Label>
           <Field.Content>
-            <RetainedTextarea
+            <Textarea
               autoCapitalize="characters"
               autoComplete="off"
               className="tabular-nums"
@@ -123,7 +121,7 @@ const AppLinksFields = ({
             </Suspense>
           </Field.Label>
           <Field.Content>
-            <RetainedInput
+            <Input
               autoCapitalize="characters"
               autoComplete="off"
               defaultValue={ios?.teamId ?? ""}
@@ -149,7 +147,7 @@ const AppLinksFields = ({
             </Suspense>
           </Field.Label>
           <Field.Content>
-            <RetainedInput
+            <Input
               autoCapitalize="off"
               autoComplete="off"
               defaultValue={ios?.bundleIdentifier ?? ""}
@@ -172,7 +170,6 @@ const AppLinksFields = ({
 );
 
 export const AppLinksForm = ({
-  action,
   association,
   loadErrorMessage,
   tenantId,
@@ -194,7 +191,10 @@ export const AppLinksForm = ({
       </FormMessage>
     ) : null}
 
-    <ActionForm.Root action={action} className="grid gap-5 sm:max-w-3xl">
+    <ActionForm.Root
+      action={updateAppLinksAction}
+      className="grid gap-5 sm:max-w-3xl"
+    >
       <input name="tenant_id" type="hidden" value={tenantId} />
 
       {association ? <AppLinksFields association={association} /> : null}

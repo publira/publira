@@ -19,6 +19,15 @@ import type { TenantMobileAppAssociation } from "#lib/tenant-mobile-app-associat
 
 import { AppLinksForm } from "./app-links-form";
 
+const { save } = vi.hoisted(() => ({
+  save: vi.fn<
+    (state: ActionForm.State, formData: FormData) => Promise<ActionForm.State>
+  >(() => Promise.resolve(null)),
+}));
+
+// Its Actions are `"use server"`, so the module cannot be evaluated here.
+vi.mock("../_lib/actions", () => ({ updateAppLinksAction: save }));
+
 vi.mock("#components/message", () => ({
   Message: ({
     message,
@@ -32,13 +41,11 @@ vi.mock("#components/message", () => ({
 const FINGERPRINT_A = Array.from({ length: 32 }, () => "AA").join(":");
 const FINGERPRINT_B = Array.from({ length: 32 }, () => "BB").join(":");
 
-const action = () => Promise.resolve(null);
-
 const renderForm = (
   props: Partial<Parameters<typeof AppLinksForm>[0]> & {
     association: TenantMobileAppAssociation | undefined;
   }
-) => render(<AppLinksForm action={action} tenantId="TENANT001" {...props} />);
+) => render(<AppLinksForm tenantId="TENANT001" {...props} />);
 
 const platform = (name: string) => within(screen.getByRole("group", { name }));
 
@@ -66,6 +73,7 @@ const isClosed = (element: Element) =>
 
 afterEach(() => {
   cleanup();
+  save.mockClear();
 });
 
 describe("AppLinksForm", () => {
@@ -138,9 +146,9 @@ describe("AppLinksForm", () => {
   // The Action carries what the form held when it was submitted, so an edit
   // made while it is in flight would sit under the success message unsaved.
   it("closes every control while the save is in flight", async () => {
-    const save = Promise.withResolvers<ActionForm.State>();
+    const saving = Promise.withResolvers<ActionForm.State>();
+    save.mockReturnValueOnce(saving.promise);
     renderForm({
-      action: () => save.promise,
       association: {
         android: {
           applicationId: "com.example.reader",
@@ -162,9 +170,50 @@ describe("AppLinksForm", () => {
       }
     });
 
-    save.resolve(null);
+    saving.resolve(null);
     await waitFor(() => {
       expect(isClosed(control("Apple Team ID"))).toBe(false);
     });
+  });
+
+  it("keeps what was typed when the save is refused", async () => {
+    save.mockResolvedValueOnce({
+      message: "Check the fingerprints.",
+      ok: false,
+    });
+    renderForm({
+      association: {
+        android: {
+          applicationId: "com.example.reader",
+          sha256CertFingerprints: [FINGERPRINT_A],
+        },
+        ios: { bundleIdentifier: "com.example.reader", teamId: "ABCDE12345" },
+      },
+    });
+
+    const typed = {
+      "Apple Team ID": "FGHIJ67890",
+      "Application ID": "com.example.other",
+      "Bundle identifier": "com.example.another",
+      "SHA-256 signing certificate fingerprints": "not a fingerprint",
+    };
+
+    for (const [label, value] of Object.entries(typed)) {
+      fireEvent.change(control(label), { target: { value } });
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Save the app links" }));
+
+    expect(await screen.findByText("Check the fingerprints.")).toBeTruthy();
+
+    const submitted = save.mock.lastCall?.[1];
+    expect(submitted?.get("android_application_id")).toBe("com.example.other");
+    expect(submitted?.get("android_fingerprints")).toBe("not a fingerprint");
+    expect(submitted?.get("ios_team_id")).toBe("FGHIJ67890");
+    expect(submitted?.get("ios_bundle_identifier")).toBe("com.example.another");
+
+    for (const [label, value] of Object.entries(typed)) {
+      expect(control(label).value).toBe(value);
+    }
   });
 });
