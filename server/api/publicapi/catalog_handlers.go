@@ -395,18 +395,18 @@ func seriesTagsFromJSON(raw []byte) ([]*publiratypesv1.Tag, error) {
 }
 
 type episodeJSON struct {
-	ID                 string  `json:"id"`
-	PublicID           string  `json:"public_id"`
-	Title              string  `json:"title"`
-	Locale             string  `json:"locale"`
-	OrderIndex         int32   `json:"order_index"`
-	Price              int32   `json:"price"`
-	ReadingPeriodHours *int32  `json:"reading_period_hours"`
-	RentalPrice        *int32  `json:"rental_price"`
-	RentalPeriodHours  *int32  `json:"rental_period_hours"`
-	Status             string  `json:"status"`
-	ScheduledAt        *string `json:"scheduled_at"`
-	PublishedAt        *string `json:"published_at"`
+	ID                 uuid.UUID  `json:"id"`
+	PublicID           string     `json:"public_id"`
+	Title              string     `json:"title"`
+	Locale             string     `json:"locale"`
+	OrderIndex         int32      `json:"order_index"`
+	Price              int32      `json:"price"`
+	ReadingPeriodHours *int32     `json:"reading_period_hours"`
+	RentalPrice        *int32     `json:"rental_price"`
+	RentalPeriodHours  *int32     `json:"rental_period_hours"`
+	Status             string     `json:"status"`
+	ScheduledAt        *time.Time `json:"scheduled_at"`
+	PublishedAt        *time.Time `json:"published_at"`
 	// Resolved through the series and the tenant, so never empty.
 	PurchaseAvailability string `json:"purchase_availability"`
 	// The end of the free window open on the episode, and nil when none is.
@@ -416,32 +416,63 @@ type episodeJSON struct {
 	CampaignEndsAt *time.Time `json:"campaign_ends_at"`
 }
 
+// toProto leaves out the preview page count, which GetEpisodeDetail answers
+// for the one episode a reader opened.
+func (e episodeJSON) toProto() (*publiratypesv1.Episode, error) {
+	episode := protomapper.Episode(protomapper.EpisodeRow{
+		ID:                 e.ID,
+		PublicID:           e.PublicID,
+		Title:              e.Title,
+		Locale:             e.Locale,
+		OrderIndex:         e.OrderIndex,
+		Price:              e.Price,
+		Status:             e.Status,
+		ReadingPeriodHours: nullInt32FromPointer(e.ReadingPeriodHours),
+		ScheduledAt:        nullTimeFromPointer(e.ScheduledAt),
+		PublishedAt:        nullTimeFromPointer(e.PublishedAt),
+		FreeUntil:          nullTimeFromPointer(e.FreeUntil),
+		RentalPrice:        nullInt32FromPointer(e.RentalPrice),
+		RentalPeriodHours:  nullInt32FromPointer(e.RentalPeriodHours),
+		CampaignPrice:      nullInt32FromPointer(e.CampaignPrice),
+		CampaignEndsAt:     nullTimeFromPointer(e.CampaignEndsAt),
+	})
+	purchaseAvailability, err := protomapper.SurfaceAvailabilityFromStored(e.PurchaseAvailability)
+	if err != nil {
+		return nil, err
+	}
+	episode.PurchaseAvailability = purchaseAvailability
+	return episode, nil
+}
+
+func nullInt32FromPointer(value *int32) sql.NullInt32 {
+	if value == nil {
+		return sql.NullInt32{}
+	}
+	return sql.NullInt32{Int32: *value, Valid: true}
+}
+
+func nullTimeFromPointer(value *time.Time) sql.NullTime {
+	if value == nil {
+		return sql.NullTime{}
+	}
+	return sql.NullTime{Time: *value, Valid: true}
+}
+
 func publishedSeriesFromRow(images protomapper.ImageOrigin, row dbmodels.ListActiveSeriesByIDsRow) (*publiratypesv1.Series, error) {
-	item := &publiratypesv1.Series{
-		Id:               row.ID.String(),
-		PublicId:         row.PublicID,
-		Title:            row.Title,
-		Synopsis:         row.Synopsis,
-		Locale:           row.TitleLocale,
-		ScheduleWeekdays: protomapper.ScheduleWeekdaysFromStored(row.ScheduleWeekdays),
-		FreeEpisodeCount: row.FreeEpisodeCount,
-	}
-	if row.Status.Valid {
-		status, err := protomapper.SeriesStatusFromStored(row.Status.String)
-		if err != nil {
-			return nil, err
-		}
-		item.Status = status
-	}
-	if row.AgeRating.Valid {
-		ageRating, err := protomapper.SeriesAgeRatingFromStored(row.AgeRating.String)
-		if err != nil {
-			return nil, err
-		}
-		item.AgeRating = ageRating
-	}
-	if row.EyeCatchImageUpdatedAt.Valid {
-		item.EyeCatchImageUpdatedAt = apitime.Format(row.EyeCatchImageUpdatedAt.Time)
+	item, err := protomapper.Series(protomapper.SeriesRow{
+		ID:                     row.ID,
+		PublicID:               row.PublicID,
+		Title:                  row.Title,
+		Locale:                 row.TitleLocale,
+		Synopsis:               row.Synopsis,
+		Status:                 row.Status,
+		AgeRating:              row.AgeRating,
+		ScheduleWeekdays:       row.ScheduleWeekdays,
+		EyeCatchImageUpdatedAt: row.EyeCatchImageUpdatedAt,
+		FreeEpisodeCount:       row.FreeEpisodeCount,
+	})
+	if err != nil {
+		return nil, err
 	}
 	creators := make([]creatorJSON, 0)
 	if len(row.Creators) > 0 {
@@ -837,50 +868,34 @@ func (s *apiServer) GetSeriesDetail(
 		return nil, s.internalDBError(ctx, "failed to get the series rating", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
 	}
 
+	series, err := protomapper.Series(protomapper.SeriesRow{
+		ID:                     row.ID,
+		PublicID:               row.PublicID,
+		Title:                  row.Title,
+		Locale:                 row.TitleLocale,
+		Synopsis:               row.Synopsis,
+		Status:                 row.Status,
+		AgeRating:              row.AgeRating,
+		ScheduleWeekdays:       row.ScheduleWeekdays,
+		EyeCatchImageUpdatedAt: row.EyeCatchImageUpdatedAt,
+		LabelPublicID:          row.LabelPublicID,
+		LabelName:              row.LabelName,
+		FreeEpisodeCount:       row.FreeEpisodeCount,
+	})
+	if err != nil {
+		return nil, s.internalError(ctx, "series listing holds a value this build does not know", err, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
+	}
+	series.Genres = genres
+	series.Tags = tags
+	series.RatingAverage = rating.RatingAverage
+	series.RatingCount = rating.RatingCount
+
 	res := &publirav1.GetSeriesDetailResponse{
 		RequiredMinimumAge: int32(requiredMinimumAge),
 		CommentMode:        commentMode,
 		PublishedLocales:   row.PublishedLocales,
-		Series: &publiratypesv1.Series{
-			Id:               row.ID.String(),
-			PublicId:         row.PublicID,
-			Title:            row.Title,
-			Synopsis:         row.Synopsis,
-			Locale:           row.TitleLocale,
-			ScheduleWeekdays: protomapper.ScheduleWeekdaysFromStored(row.ScheduleWeekdays),
-			FreeEpisodeCount: row.FreeEpisodeCount,
-			Genres:           genres,
-			Tags:             tags,
-			RatingAverage:    rating.RatingAverage,
-			RatingCount:      rating.RatingCount,
-		},
-		Episodes: make([]*publiratypesv1.Episode, 0, len(episodes)),
-	}
-	if row.Status.Valid {
-		status, statusErr := protomapper.SeriesStatusFromStored(row.Status.String)
-		if statusErr != nil {
-			return nil, s.internalError(ctx, "series listing holds a value this build does not know", statusErr, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
-		}
-		res.Series.Status = status
-	}
-	if row.AgeRating.Valid {
-		ageRating, ageRatingErr := protomapper.SeriesAgeRatingFromStored(row.AgeRating.String)
-		if ageRatingErr != nil {
-			return nil, s.internalError(ctx, "series listing holds a value this build does not know", ageRatingErr, "tenant_id", tenant.ID.String(), "public_id", req.PublicId)
-		}
-		res.Series.AgeRating = ageRating
-	}
-	if row.EyeCatchImageUpdatedAt.Valid {
-		res.Series.EyeCatchImageUpdatedAt = apitime.Format(row.EyeCatchImageUpdatedAt.Time)
-	}
-
-	if row.LabelPublicID.Valid && row.LabelName.Valid {
-		label := &publiratypesv1.Label{
-			PublicId: row.LabelPublicID.String,
-			Name:     row.LabelName.String,
-		}
-
-		res.Series.Label = label
+		Series:             series,
+		Episodes:           make([]*publiratypesv1.Episode, 0, len(episodes)),
 	}
 	if row.EyeCatchImageID.Valid {
 		variants, err := s.ownerImageVariants(ctx, seriesImages, images, tenant.ID, []uuid.UUID{row.EyeCatchImageID.UUID})
@@ -895,39 +910,9 @@ func (s *apiServer) GetSeriesDetail(
 		res.Series.Creators = append(res.Series.Creators, creatorFromJSON(images, creator))
 	}
 	for _, episode := range episodes {
-		item := &publiratypesv1.Episode{
-			Id:         episode.ID,
-			PublicId:   episode.PublicID,
-			Title:      episode.Title,
-			Locale:     episode.Locale,
-			OrderIndex: episode.OrderIndex,
-			Price:      episode.Price,
-			Status:     episode.Status,
-		}
-		if episode.ReadingPeriodHours != nil {
-			item.ReadingPeriodHours = *episode.ReadingPeriodHours
-		}
-		if episode.RentalPrice != nil && episode.RentalPeriodHours != nil {
-			item.RentalPrice = *episode.RentalPrice
-			item.RentalPeriodHours = *episode.RentalPeriodHours
-		}
-		if episode.ScheduledAt != nil {
-			item.ScheduledAt = *episode.ScheduledAt
-		}
-		if episode.PublishedAt != nil {
-			item.PublishedAt = *episode.PublishedAt
-		}
-		purchaseAvailability, purchaseErr := protomapper.SurfaceAvailabilityFromStored(episode.PurchaseAvailability)
-		if purchaseErr != nil {
-			return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", purchaseErr, "tenant_id", tenant.ID.String(), "episode_public_id", episode.PublicID)
-		}
-		item.PurchaseAvailability = purchaseAvailability
-		if episode.FreeUntil != nil {
-			item.FreeUntil = apitime.Format(*episode.FreeUntil)
-		}
-		if episode.CampaignPrice != nil && episode.CampaignEndsAt != nil {
-			item.CampaignPrice = *episode.CampaignPrice
-			item.CampaignEndsAt = apitime.Format(*episode.CampaignEndsAt)
+		item, err := episode.toProto()
+		if err != nil {
+			return nil, s.internalError(ctx, "episode holds a purchase availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", episode.PublicID)
 		}
 		res.Episodes = append(res.Episodes, item)
 	}
@@ -1341,7 +1326,7 @@ func episodeNeighborFromNextFreeRow(
 
 // episodeNeighborsFromRows puts the neighbour rows into the shape the response
 // carries them in: nil where the series ends. The view behind the campaign
-// columns has a row with both or none, as SetEpisodeCampaign reads it.
+// columns has a row with both or none, as protomapper.Episode reads it.
 func episodeNeighborsFromRows(
 	rows []dbmodels.ListPublishedEpisodeNeighborsForTenantRow,
 	creditsByEpisodeID map[uuid.UUID][]*publiratypesv1.Creator,

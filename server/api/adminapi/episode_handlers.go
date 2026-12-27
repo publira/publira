@@ -14,7 +14,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/publira/publira/server/api/protomapper"
-	"github.com/publira/publira/server/internal/apitime"
 	"github.com/publira/publira/server/internal/auditlog"
 	"github.com/publira/publira/server/internal/auth"
 	"github.com/publira/publira/server/internal/catalogindex"
@@ -85,25 +84,20 @@ type episodePageRow struct {
 }
 
 func (r episodePageRow) toProto() (*publiratypesv1.Episode, error) {
-	episode := &publiratypesv1.Episode{
-		Id:               r.id.String(),
-		PublicId:         r.publicID,
-		Title:            r.title,
-		OrderIndex:       r.orderIndex,
-		Price:            r.price,
-		Status:           r.status,
-		PreviewPageCount: r.previewPageCount,
-	}
-	if r.readingPeriodHours.Valid {
-		episode.ReadingPeriodHours = r.readingPeriodHours.Int32
-	}
-	protomapper.SetEpisodeRental(episode, r.rentalPrice, r.rentalPeriodHours)
-	if r.scheduledAt.Valid {
-		episode.ScheduledAt = apitime.Format(r.scheduledAt.Time)
-	}
-	if r.publishedAt.Valid {
-		episode.PublishedAt = apitime.Format(r.publishedAt.Time)
-	}
+	episode := protomapper.Episode(protomapper.EpisodeRow{
+		ID:                 r.id,
+		PublicID:           r.publicID,
+		Title:              r.title,
+		OrderIndex:         r.orderIndex,
+		Price:              r.price,
+		Status:             r.status,
+		ReadingPeriodHours: r.readingPeriodHours,
+		ScheduledAt:        r.scheduledAt,
+		PublishedAt:        r.publishedAt,
+		RentalPrice:        r.rentalPrice,
+		RentalPeriodHours:  r.rentalPeriodHours,
+		PreviewPageCount:   r.previewPageCount,
+	})
 	if err := setEpisodeAvailability(episode, r.availability); err != nil {
 		return nil, err
 	}
@@ -750,17 +744,20 @@ func (s *adminServer) CreateEpisode(
 	if err := tx.Commit(); err != nil {
 		return nil, s.internalDBError(ctx, "failed to commit create episode", err, "tenant_id", tenant.ID.String(), "episode_id", base.ID.String())
 	}
-	episode := &publiratypesv1.Episode{Id: base.ID.String(), PublicId: base.PublicID, Title: title, OrderIndex: base.OrderIndex, Price: listing.Price, Status: listing.Status, PreviewPageCount: listing.PreviewPageCount}
-	if listing.ReadingPeriodHours.Valid {
-		episode.ReadingPeriodHours = listing.ReadingPeriodHours.Int32
-	}
-	protomapper.SetEpisodeRental(episode, listing.RentalPrice, listing.RentalPeriodHours)
-	if listing.ScheduledAt.Valid {
-		episode.ScheduledAt = apitime.Format(listing.ScheduledAt.Time)
-	}
-	if listing.PublishedAt.Valid {
-		episode.PublishedAt = apitime.Format(listing.PublishedAt.Time)
-	}
+	episode := protomapper.Episode(protomapper.EpisodeRow{
+		ID:                 base.ID,
+		PublicID:           base.PublicID,
+		Title:              title,
+		OrderIndex:         base.OrderIndex,
+		Price:              listing.Price,
+		Status:             listing.Status,
+		ReadingPeriodHours: listing.ReadingPeriodHours,
+		ScheduledAt:        listing.ScheduledAt,
+		PublishedAt:        listing.PublishedAt,
+		RentalPrice:        listing.RentalPrice,
+		RentalPeriodHours:  listing.RentalPeriodHours,
+		PreviewPageCount:   listing.PreviewPageCount,
+	})
 	if err := setEpisodeAvailability(episode, base.Availability); err != nil {
 		return nil, s.internalError(ctx, "episode holds an availability this build does not know", err, "tenant_id", tenant.ID.String(), "episode_public_id", base.PublicID)
 	}
@@ -832,7 +829,7 @@ func (s *adminServer) UploadEpisodeImages(
 	if err != nil {
 		return nil, err
 	}
-	items, episodeID, err := episodeimages.Service{Queries: s.queriesFor(ctx), Storage: s.storage, Processor: s.pageProcessor}.Upload(ctx, episodeimages.UploadRequest{
+	pages, episodeID, err := episodeimages.Service{Queries: s.queriesFor(ctx), Storage: s.storage, Processor: s.pageProcessor}.Upload(ctx, episodeimages.UploadRequest{
 		Tenant:          tenant,
 		SeriesID:        seriesID,
 		EpisodeID:       requestEpisodeID,
@@ -904,6 +901,10 @@ func (s *adminServer) UploadEpisodeImages(
 	}
 	if err != nil {
 		return nil, s.episodeImageError(ctx, "failed to upload episode images", err, "tenant_id", tenant.ID.String(), "episode_id", requestEpisodeID.String())
+	}
+	items := make([]*publiratypesv1.EpisodeImage, 0, len(pages))
+	for _, page := range pages {
+		items = append(items, protomapper.EpisodeImageFromImageAndVariant(protomapper.HostRelative, page.Image, page.Variant))
 	}
 	if err := s.attachAdminMediaToken(ctx, tenant.ID, episodeID, items); err != nil {
 		return nil, err

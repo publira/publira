@@ -373,18 +373,21 @@ func coinTransactionFromRow(row coinTransactionPageRow) (*publirav1.CoinTransact
 	// A spend stays in the history whatever surface reads it, so the entries
 	// still add up to the balance; one the surface may not show is not named.
 	if row.episodeID.Valid && row.episodeShown {
-		item.Episode = &publiratypesv1.Episode{
-			Id:         row.episodeID.UUID.String(),
-			PublicId:   row.episodePublicID,
+		item.Episode = protomapper.Episode(protomapper.EpisodeRow{
+			ID:         row.episodeID.UUID,
+			PublicID:   row.episodePublicID,
 			Title:      row.episodeTitle,
 			Locale:     row.episodeLocale,
 			OrderIndex: row.episodeOrderIndex,
-		}
-		item.Series = &publiratypesv1.Series{
-			Id:       row.seriesID.UUID.String(),
-			PublicId: row.seriesPublicID,
+		})
+		item.Series, err = protomapper.Series(protomapper.SeriesRow{
+			ID:       row.seriesID.UUID,
+			PublicID: row.seriesPublicID,
 			Title:    row.seriesTitle,
 			Locale:   row.seriesLocale,
+		})
+		if err != nil {
+			return nil, err
 		}
 	}
 	return item, nil

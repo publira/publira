@@ -571,11 +571,14 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 		item.TaxAmount = new(row.taxAmount.Int32)
 	}
 	if row.seriesID.Valid {
-		item.Series = &publiratypesv1.Series{
-			Id:       row.seriesID.UUID.String(),
-			PublicId: row.seriesPublicID,
+		item.Series, err = protomapper.Series(protomapper.SeriesRow{
+			ID:       row.seriesID.UUID,
+			PublicID: row.seriesPublicID,
 			Title:    row.seriesTitle,
 			Locale:   row.seriesLocale,
+		})
+		if err != nil {
+			return nil, err
 		}
 	}
 	if namesCoins(row) {
@@ -605,13 +608,13 @@ func purchaseItemFromRow(row purchasePageRow, coinName string, now time.Time) (*
 			DiscountPercent: row.seriesBundleDiscountPercent,
 		}
 	default:
-		item.Episode = &publiratypesv1.Episode{
-			Id:         row.episodeID.UUID.String(),
-			OrderIndex: row.episodeOrderIndex,
-			PublicId:   row.episodePublicID,
+		item.Episode = protomapper.Episode(protomapper.EpisodeRow{
+			ID:         row.episodeID.UUID,
+			PublicID:   row.episodePublicID,
 			Title:      row.episodeTitle,
 			Locale:     row.episodeLocale,
-		}
+			OrderIndex: row.episodeOrderIndex,
+		})
 	}
 	return item, nil
 }

@@ -257,28 +257,25 @@ func (s *apiServer) fillEpisodeReadEyeCatches(
 // hold the row's artwork back until the reader has confirmed that rating, as it
 // does on every other list that draws a series' picture.
 func myEpisodeReadFromRow(row dbmodels.ListMyEpisodeReadsDescRow) (*publirav1.MyEpisodeRead, error) {
-	item := &publirav1.MyEpisodeRead{
-		Series: &publiratypesv1.Series{
-			Id:       row.SeriesID.String(),
-			PublicId: row.SeriesPublicID,
-			Title:    row.SeriesTitle,
-			Locale:   row.SeriesTitleLocale,
-		},
-		Episode: &publiratypesv1.Episode{
-			Id:         row.EpisodeID.String(),
-			PublicId:   row.EpisodePublicID,
+	series, err := protomapper.Series(protomapper.SeriesRow{
+		ID:        row.SeriesID,
+		PublicID:  row.SeriesPublicID,
+		Title:     row.SeriesTitle,
+		Locale:    row.SeriesTitleLocale,
+		AgeRating: row.SeriesAgeRating,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &publirav1.MyEpisodeRead{
+		Series: series,
+		Episode: protomapper.Episode(protomapper.EpisodeRow{
+			ID:         row.EpisodeID,
+			PublicID:   row.EpisodePublicID,
 			Title:      row.EpisodeTitle,
 			Locale:     row.EpisodeTitleLocale,
 			OrderIndex: row.EpisodeOrderIndex,
-		},
+		}),
 		ReadAt: row.ReadAt.UTC().Format(time.RFC3339Nano),
-	}
-	if row.SeriesAgeRating.Valid {
-		ageRating, err := protomapper.SeriesAgeRatingFromStored(row.SeriesAgeRating.String)
-		if err != nil {
-			return nil, err
-		}
-		item.Series.AgeRating = ageRating
-	}
-	return item, nil
+	}, nil
 }

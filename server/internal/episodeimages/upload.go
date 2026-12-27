@@ -12,13 +12,11 @@ import (
 	"github.com/cenkalti/backoff/v7"
 	"github.com/google/uuid"
 
-	"github.com/publira/publira/server/api/protomapper"
 	"github.com/publira/publira/server/internal/archiveimages"
 	dbmodels "github.com/publira/publira/server/internal/db/gen"
 	"github.com/publira/publira/server/internal/epubimages"
 	"github.com/publira/publira/server/internal/imageproc"
 	publiraadminv1 "github.com/publira/publira/server/internal/proto/gen/publira/admin/v1"
-	publiratypesv1 "github.com/publira/publira/server/internal/proto/gen/publira/types/v1"
 	"github.com/publira/publira/server/internal/rpcerrors"
 	"github.com/publira/publira/server/internal/storage"
 )
@@ -129,6 +127,13 @@ type PageTarget struct {
 	First           bool
 }
 
+// StoredPage is the rows of one page an upload stored: the page's own, and its
+// last rendition's, which is the one a page is shown by in an answer.
+type StoredPage struct {
+	Image   dbmodels.EpisodeImage
+	Variant dbmodels.EpisodeImageVariant
+}
+
 // storageUploadError answers a platform with no object store saved as a
 // precondition the Platform Console resolves, and returns any other storage
 // failure uncoded, like every other internal failure of a Service.
@@ -149,7 +154,7 @@ func storageUploadError(err error) error {
 // and is uuid.Nil only when the upload failed before writing anything: a caller
 // that owes something for every stored page — a cache answering with the
 // episode's pages — owes it on that error as well.
-func (s Service) Upload(ctx context.Context, req UploadRequest) ([]*publiratypesv1.EpisodeImage, uuid.UUID, error) {
+func (s Service) Upload(ctx context.Context, req UploadRequest) ([]StoredPage, uuid.UUID, error) {
 	imageInputs, err := collectInputs(req.Images, req.ArchiveData, req.ArchiveFilename, req.ArchiveType, req.SeriesID != uuid.Nil)
 	if err != nil {
 		return nil, uuid.Nil, err
@@ -168,14 +173,14 @@ func (s Service) Upload(ctx context.Context, req UploadRequest) ([]*publiratypes
 	if s.Storage, err = storage.Pin(ctx, s.Storage); err != nil {
 		return nil, uuid.Nil, storageUploadError(err)
 	}
-	items, wrote, err := s.storeImages(ctx, req.Tenant, episodeID, episodePublicID, imageInputs, req.WritePage)
+	pages, wrote, err := s.storeImages(ctx, req.Tenant, episodeID, episodePublicID, imageInputs, req.WritePage)
 	if err != nil {
 		if wrote {
 			return nil, episodeID, err
 		}
 		return nil, uuid.Nil, err
 	}
-	return items, episodeID, nil
+	return pages, episodeID, nil
 }
 
 func collectInputs(images []*publiraadminv1.EpisodeImageUpload, archiveData []byte, archiveFilename string, archiveType string, hasSeries bool) ([]archiveimages.Input, error) {
@@ -271,7 +276,7 @@ func (s Service) storeImages(
 	episodePublicID string,
 	imageInputs []archiveimages.Input,
 	writePage func(ctx context.Context, page PageTarget, insert func(txCtx context.Context, q PageWriter) error) error,
-) (items []*publiratypesv1.EpisodeImage, wrote bool, err error) {
+) (pages []StoredPage, wrote bool, err error) {
 	if writePage == nil {
 		writePage = func(ctx context.Context, _ PageTarget, insert func(context.Context, PageWriter) error) error {
 			return insert(ctx, s.Queries)
@@ -282,7 +287,7 @@ func (s Service) storeImages(
 		return nil, false, fmt.Errorf("get max episode image display order: %w", err)
 	}
 
-	items = make([]*publiratypesv1.EpisodeImage, 0, len(imageInputs))
+	pages = make([]StoredPage, 0, len(imageInputs))
 	displayOrder := maxDisplayOrder
 
 	for index, imageInput := range imageInputs {
@@ -317,10 +322,10 @@ func (s Service) storeImages(
 		}
 		wrote = true
 
-		items = append(items, protomapper.EpisodeImageFromImageAndVariant(protomapper.HostRelative, createdImage, lastVariant))
+		pages = append(pages, StoredPage{Image: createdImage, Variant: lastVariant})
 	}
 
-	return items, wrote, nil
+	return pages, wrote, nil
 }
 
 // objectKeys names the objects of one page's renditions from ids and the
