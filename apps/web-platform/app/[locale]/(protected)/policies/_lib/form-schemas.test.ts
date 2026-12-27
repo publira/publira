@@ -154,6 +154,24 @@ describe("rateLimitsFormSchema", () => {
 
   describe.each([
     {
+      field: "passwordVerification",
+      name: "password_verification",
+      setting: "Password verification",
+      window: "Minute",
+    },
+    {
+      field: "mailPerAddress",
+      name: "mail_requests_per_address",
+      setting: "Email requests per address",
+      window: "Hour",
+    },
+    {
+      field: "mailPerSource",
+      name: "mail_requests_per_source",
+      setting: "Email requests per source",
+      window: "Hour",
+    },
+    {
       field: "legalPageAgreement",
       name: "legal_page_agreement",
       setting: "Terms agreements",
@@ -565,24 +583,165 @@ const parseCommunity = async (fields: Record<string, string>) => {
 };
 
 describe("communityLimitsFormSchema", () => {
-  it("reads the notification settings limit", async () => {
-    const result = await parseCommunity({});
+  describe.each([
+    {
+      field: "commentPost",
+      name: "comment_post",
+      setting: "Comment posting",
+      window: "Minute",
+    },
+    {
+      field: "commentReport",
+      name: "comment_report",
+      setting: "Comment reporting",
+      window: "Minute",
+    },
+    {
+      field: "contactPerAccount",
+      name: "contact_message_per_account",
+      setting: "Contact messages per account",
+      window: "Hour",
+    },
+    {
+      field: "contactPerClient",
+      name: "contact_message_per_client",
+      setting: "Contact messages per client",
+      window: "Hour",
+    },
+    {
+      field: "episodeRating",
+      name: "episode_rating",
+      setting: "Episode ratings",
+      window: "Minute",
+    },
+    {
+      field: "notificationSettings",
+      name: "notification_settings",
+      setting: "Notification settings updates",
+      window: "Minute",
+    },
+    {
+      field: "viewerPreferences",
+      name: "viewer_preferences",
+      setting: "Viewer preference updates",
+      window: "Minute",
+    },
+  ])("the $setting limit", ({ field, name, setting, window }) => {
+    const shorter = `${name}_per_${window.toLowerCase()}`;
 
-    expect(result.success).toBe(true);
-    expect(result.data).toMatchObject({
-      notificationSettingsPerDay: 300,
-      notificationSettingsPerMinute: 30,
+    it("reads both of its values", async () => {
+      const result = await parseCommunity({
+        [`${name}_per_day`]: "70",
+        [shorter]: "7",
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data).toMatchObject({
+        [`${field}PerDay`]: 70,
+        [`${field}Per${window}`]: 7,
+      });
+    });
+
+    it("refuses a daily value below the shorter window's and names the limit", async () => {
+      const result = await parseCommunity({
+        [`${name}_per_day`]: "6",
+        [shorter]: "7",
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.message)).toContain(
+        `The daily limit for ${setting} must be at least its per-${window.toLowerCase()} limit.`
+      );
+    });
+
+    it("refuses a value of zero", async () => {
+      const result = await parseCommunity({ [shorter]: "0" });
+
+      expect(result.success).toBe(false);
     });
   });
 
-  it("refuses a daily notification settings limit below the per-minute one", async () => {
+  it.each([
+    ["one minute", "1", 1],
+    ["one week", "10080", 10_080],
+  ])(
+    "reads a duplicate comment window of %s",
+    async (_name, value, minutes) => {
+      const result = await parseCommunity({
+        duplicate_comment_window_minutes: value,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data?.duplicateCommentWindowMinutes).toBe(minutes);
+    }
+  );
+
+  it.each([
+    ["zero", "0"],
+    ["more than a week", "10081"],
+    ["nothing", ""],
+  ])("refuses a duplicate comment window of %s", async (_name, value) => {
     const result = await parseCommunity({
-      notification_settings_per_day: "29",
+      duplicate_comment_window_minutes: value,
     });
 
     expect(result.success).toBe(false);
-    expect(result.error?.issues.map((issue) => issue.message)).toContain(
-      "The daily limit for Notification settings updates must be at least its per-minute limit."
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual([
+      "Enter a whole number from 1 through 10080 for the duplicate comment window.",
+    ]);
+  });
+});
+
+describe("the revision a form was rendered at", () => {
+  it.each([
+    {
+      form: "security",
+      parse: async () => {
+        const schema = await securitySettingsFormSchema("en");
+
+        return schema.safeParse(
+          toFormDataInput(new FormData(), securitySettingsFormFields)
+        );
+      },
+    },
+    {
+      form: "rate limits",
+      parse: async () => {
+        const schema = await rateLimitsFormSchema("en");
+
+        return schema.safeParse(
+          toFormDataInput(new FormData(), rateLimitsFormFields)
+        );
+      },
+    },
+    {
+      form: "community limits",
+      parse: async () => {
+        const schema = await communityLimitsFormSchema("en");
+
+        return schema.safeParse(
+          toFormDataInput(new FormData(), communityLimitsFormFields)
+        );
+      },
+    },
+    {
+      form: "retention defaults",
+      parse: async () => {
+        const schema = await retentionDefaultsFormSchema("en");
+
+        return schema.safeParse(
+          toFormDataInput(new FormData(), retentionDefaultsFormFields)
+        );
+      },
+    },
+  ])("is asked for when the $form form leaves it out", async ({ parse }) => {
+    const result = await parse();
+
+    expect(result.error?.issues).toContainEqual(
+      expect.objectContaining({
+        message: "Reload the screen before saving.",
+        path: ["revision"],
+      })
     );
   });
 });

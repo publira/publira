@@ -2,14 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { platformAuditLogsCacheTag } from "#lib/audit-logs";
 import type * as LocaleModule from "#lib/locale";
-import { platformPolicyCacheTag } from "#lib/platform-policy";
+import {
+  platformPolicyCacheTag,
+  platformRetentionDefaultsCacheTag,
+} from "#lib/platform-policy";
 import type * as PlatformPolicyModule from "#lib/platform-policy";
 import type * as StepUpModule from "#lib/step-up";
-
-import {
-  communityLimitsFormFields,
-  retentionDefaultsFormFields,
-} from "./form-schemas";
 
 const {
   mockAssertSameOrigin,
@@ -64,6 +62,10 @@ vi.mock("#lib/mfa", () => ({
   PLATFORM_MFA_STATUS_CACHE_TAG: "platform-mfa-status",
 }));
 
+/**
+ * Every value is its own, so that a limit saved under another's name, or with
+ * its two windows swapped, changes what the save is called with.
+ */
 const rateLimitsForm = (extra: Record<string, string> = {}): FormData => {
   const data = new FormData();
 
@@ -71,63 +73,112 @@ const rateLimitsForm = (extra: Record<string, string> = {}): FormData => {
     anonymous_read_images_per_10_seconds: "2400",
     anonymous_read_public_api_per_10_seconds: "640",
     anonymous_read_search_per_10_seconds: "80",
-    api_key_request_per_day: "100000",
-    api_key_request_per_minute: "600",
-    coin_payment_per_day: "500",
-    coin_payment_per_minute: "20",
-    content_view_per_client_per_day: "3000",
-    content_view_per_client_per_minute: "60",
-    data_export_per_day: "1",
-    data_export_per_hour: "1",
-    icon_change_per_day: "20",
-    icon_change_per_minute: "5",
-    identity_link_per_day: "20",
-    identity_link_per_minute: "5",
-    inbound_email_replies_per_message_per_day: "30",
-    inbound_email_replies_per_message_per_hour: "10",
-    inbound_email_replies_per_tenant_per_day: "3000",
-    inbound_email_replies_per_tenant_per_hour: "300",
-    legal_page_agreement_per_day: "50",
-    legal_page_agreement_per_minute: "10",
-    login_attempts_per_account_per_day: "50",
-    login_attempts_per_account_per_minute: "5",
-    login_attempts_per_source_per_day: "300",
-    login_attempts_per_source_per_hour: "60",
-    mail_requests_per_address_per_day: "20",
-    mail_requests_per_address_per_hour: "5",
-    mail_requests_per_source_per_day: "150",
-    mail_requests_per_source_per_hour: "30",
-    passkey_per_day: "50",
-    passkey_per_minute: "10",
-    password_verification_per_day: "50",
-    password_verification_per_minute: "5",
-    payment_webhook_per_client_per_day: "10000",
-    payment_webhook_per_client_per_minute: "120",
-    promotion_code_attempt_per_day: "30",
-    promotion_code_attempt_per_minute: "5",
-    purchase_checkout_per_day: "100",
-    purchase_checkout_per_minute: "10",
-    push_device_per_day: "50",
-    push_device_per_minute: "10",
-    follow_per_day: "300",
-    follow_per_minute: "30",
-    profile_update_per_day: "50",
-    profile_update_per_minute: "10",
-    mark_as_read_per_day: "1000",
-    mark_as_read_per_minute: "60",
-    reading_progress_per_day: "3000",
-    reading_progress_per_minute: "60",
-    comment_withdrawal_per_day: "100",
-    comment_withdrawal_per_minute: "10",
+    api_key_request_per_day: "111",
+    api_key_request_per_minute: "11",
+    coin_payment_per_day: "112",
+    coin_payment_per_minute: "12",
+    comment_withdrawal_per_day: "113",
+    comment_withdrawal_per_minute: "13",
+    content_view_per_client_per_day: "114",
+    content_view_per_client_per_minute: "14",
+    data_export_per_day: "115",
+    data_export_per_hour: "15",
+    follow_per_day: "116",
+    follow_per_minute: "16",
+    icon_change_per_day: "117",
+    icon_change_per_minute: "17",
+    identity_link_per_day: "118",
+    identity_link_per_minute: "18",
+    inbound_email_replies_per_message_per_day: "119",
+    inbound_email_replies_per_message_per_hour: "19",
+    inbound_email_replies_per_tenant_per_day: "120",
+    inbound_email_replies_per_tenant_per_hour: "20",
+    legal_page_agreement_per_day: "121",
+    legal_page_agreement_per_minute: "21",
+    login_attempts_per_account_per_day: "122",
+    login_attempts_per_account_per_minute: "22",
+    login_attempts_per_source_per_day: "123",
+    login_attempts_per_source_per_hour: "23",
+    mail_requests_per_address_per_day: "124",
+    mail_requests_per_address_per_hour: "24",
+    mail_requests_per_source_per_day: "125",
+    mail_requests_per_source_per_hour: "25",
+    mark_as_read_per_day: "126",
+    mark_as_read_per_minute: "26",
+    passkey_per_day: "127",
+    passkey_per_minute: "27",
+    password_verification_per_day: "128",
+    password_verification_per_minute: "28",
+    payment_webhook_per_client_per_day: "129",
+    payment_webhook_per_client_per_minute: "29",
+    profile_update_per_day: "130",
+    profile_update_per_minute: "30",
+    promotion_code_attempt_per_day: "131",
+    promotion_code_attempt_per_minute: "31",
+    purchase_checkout_per_day: "132",
+    purchase_checkout_per_minute: "32",
+    push_device_per_day: "133",
+    push_device_per_minute: "33",
+    reading_progress_per_day: "134",
+    reading_progress_per_minute: "34",
+    series_remainder_checkout_per_day: "135",
+    series_remainder_checkout_per_minute: "35",
+    store_purchase_confirmation_per_day: "136",
+    store_purchase_confirmation_per_minute: "36",
+    subscription_checkout_per_day: "137",
+    subscription_checkout_per_minute: "37",
+    wait_free_ticket_use_per_day: "138",
+    wait_free_ticket_use_per_minute: "38",
     revision: "3",
-    series_remainder_checkout_per_day: "50",
-    series_remainder_checkout_per_minute: "10",
-    store_purchase_confirmation_per_day: "100",
-    store_purchase_confirmation_per_minute: "10",
-    subscription_checkout_per_day: "50",
-    subscription_checkout_per_minute: "10",
-    wait_free_ticket_use_per_day: "100",
-    wait_free_ticket_use_per_minute: "10",
+    ...extra,
+  })) {
+    data.set(name, value);
+  }
+
+  return data;
+};
+
+/** Every value is its own, as in {@link rateLimitsForm}. */
+const communityLimitsForm = (extra: Record<string, string> = {}): FormData => {
+  const data = new FormData();
+
+  for (const [name, value] of Object.entries({
+    comment_post_per_day: "111",
+    comment_post_per_minute: "11",
+    comment_report_per_day: "112",
+    comment_report_per_minute: "12",
+    contact_message_per_account_per_day: "113",
+    contact_message_per_account_per_hour: "13",
+    contact_message_per_client_per_day: "114",
+    contact_message_per_client_per_hour: "14",
+    duplicate_comment_window_minutes: "15",
+    episode_rating_per_day: "116",
+    episode_rating_per_minute: "16",
+    notification_settings_per_day: "117",
+    notification_settings_per_minute: "17",
+    revision: "3",
+    viewer_preferences_per_day: "118",
+    viewer_preferences_per_minute: "18",
+    ...extra,
+  })) {
+    data.set(name, value);
+  }
+
+  return data;
+};
+
+/** Every value is its own, as in {@link rateLimitsForm}. */
+const retentionDefaultsForm = (
+  extra: Record<string, string> = {}
+): FormData => {
+  const data = new FormData();
+
+  for (const [name, value] of Object.entries({
+    content_event_days: "90",
+    daily_ranking_snapshot_days: "91",
+    revision: "3",
+    weekly_ranking_snapshot_days: "400",
+    withdrawn_comment_days: "180",
     ...extra,
   })) {
     data.set(name, value);
@@ -165,12 +216,17 @@ describe("updatePlatformSecurityPolicyAction", () => {
 
     const { updatePlatformSecurityPolicyAction } = await import("./actions");
     await expect(
-      updatePlatformSecurityPolicyAction(null, securityForm())
+      updatePlatformSecurityPolicyAction(
+        null,
+        securityForm({
+          disposable_email_domains_url: "https://lists.example.com/d.conf",
+        })
+      )
     ).resolves.toMatchObject({ ok: true });
 
     expect(mockUpdatePlatformSecuritySettings).toHaveBeenCalledWith(
       {
-        disposableEmailDomainsUrl: "",
+        disposableEmailDomainsUrl: "https://lists.example.com/d.conf",
         mfaRequiredForPlatformOperator: true,
         mfaRequiredForTenantAdmin: false,
         tenantCoinsAllowed: false,
@@ -236,37 +292,37 @@ describe("updatePlatformRateLimitsAction", () => {
     ).resolves.toMatchObject({ ok: true });
 
     expect(mockUpdatePlatformRateLimits).toHaveBeenCalledWith(
-      expect.objectContaining({
+      {
         anonymousReadLimits: { images: 2400, publicApi: 640, search: 80 },
-        apiKeyRequest: { perDay: 100_000, perMinute: 600 },
-        coinPayment: { perDay: 500, perMinute: 20 },
-        contentViewPerClient: { perDay: 3000, perMinute: 60 },
-        paymentWebhookPerClient: { perDay: 10_000, perMinute: 120 },
-        dataExport: { perDay: 1, perHour: 1 },
-        iconChange: { perDay: 20, perMinute: 5 },
-        identityLink: { perDay: 20, perMinute: 5 },
-        inboundEmailRepliesPerMessage: { perDay: 30, perHour: 10 },
-        inboundEmailRepliesPerTenant: { perDay: 3000, perHour: 300 },
-        legalPageAgreement: { perDay: 50, perMinute: 10 },
-        loginAttemptsPerAccount: { perDay: 50, perMinute: 5 },
-        loginAttemptsPerSource: { perDay: 300, perHour: 60 },
-        mailRequestsPerAddress: { perDay: 20, perHour: 5 },
-        mailRequestsPerSource: { perDay: 150, perHour: 30 },
-        passkey: { perDay: 50, perMinute: 10 },
-        passwordVerification: { perDay: 50, perMinute: 5 },
-        promotionCodeAttempt: { perDay: 30, perMinute: 5 },
-        purchaseCheckout: { perDay: 100, perMinute: 10 },
-        pushDevice: { perDay: 50, perMinute: 10 },
-        follow: { perDay: 300, perMinute: 30 },
-        profileUpdate: { perDay: 50, perMinute: 10 },
-        markAsRead: { perDay: 1000, perMinute: 60 },
-        readingProgress: { perDay: 3000, perMinute: 60 },
-        commentWithdrawal: { perDay: 100, perMinute: 10 },
-        seriesRemainderCheckout: { perDay: 50, perMinute: 10 },
-        storePurchaseConfirmation: { perDay: 100, perMinute: 10 },
-        subscriptionCheckout: { perDay: 50, perMinute: 10 },
-        waitFreeTicketUse: { perDay: 100, perMinute: 10 },
-      }),
+        apiKeyRequest: { perDay: 111, perMinute: 11 },
+        coinPayment: { perDay: 112, perMinute: 12 },
+        commentWithdrawal: { perDay: 113, perMinute: 13 },
+        contentViewPerClient: { perDay: 114, perMinute: 14 },
+        dataExport: { perDay: 115, perHour: 15 },
+        follow: { perDay: 116, perMinute: 16 },
+        iconChange: { perDay: 117, perMinute: 17 },
+        identityLink: { perDay: 118, perMinute: 18 },
+        inboundEmailRepliesPerMessage: { perDay: 119, perHour: 19 },
+        inboundEmailRepliesPerTenant: { perDay: 120, perHour: 20 },
+        legalPageAgreement: { perDay: 121, perMinute: 21 },
+        loginAttemptsPerAccount: { perDay: 122, perMinute: 22 },
+        loginAttemptsPerSource: { perDay: 123, perHour: 23 },
+        mailRequestsPerAddress: { perDay: 124, perHour: 24 },
+        mailRequestsPerSource: { perDay: 125, perHour: 25 },
+        markAsRead: { perDay: 126, perMinute: 26 },
+        passkey: { perDay: 127, perMinute: 27 },
+        passwordVerification: { perDay: 128, perMinute: 28 },
+        paymentWebhookPerClient: { perDay: 129, perMinute: 29 },
+        profileUpdate: { perDay: 130, perMinute: 30 },
+        promotionCodeAttempt: { perDay: 131, perMinute: 31 },
+        purchaseCheckout: { perDay: 132, perMinute: 32 },
+        pushDevice: { perDay: 133, perMinute: 33 },
+        readingProgress: { perDay: 134, perMinute: 34 },
+        seriesRemainderCheckout: { perDay: 135, perMinute: 35 },
+        storePurchaseConfirmation: { perDay: 136, perMinute: 36 },
+        subscriptionCheckout: { perDay: 137, perMinute: 37 },
+        waitFreeTicketUse: { perDay: 138, perMinute: 38 },
+      },
       3n,
       "en"
     );
@@ -334,24 +390,153 @@ describe("updatePlatformRateLimitsAction", () => {
   });
 });
 
-/**
- * A form that sets every field the Action reads to one value every limit and
- * retention period accepts, so that what stops the Action is the check under
- * test rather than validation.
- */
-const filledForm = (
-  fields: Record<string, "value" | { name: string }>
-): FormData => {
-  const data = new FormData();
+describe("updatePlatformCommunityLimitsAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
 
-  for (const [key, field] of Object.entries(fields)) {
-    data.set(field === "value" ? key : field.name, "60");
-  }
+  it("saves every limit under the name the policy reads it by", async () => {
+    mockUpdatePlatformCommunityLimits.mockResolvedValueOnce({ ok: true });
 
-  data.set("revision", "3");
+    const { updatePlatformCommunityLimitsAction } = await import("./actions");
+    await expect(
+      updatePlatformCommunityLimitsAction(null, communityLimitsForm())
+    ).resolves.toEqual({ message: "Community limits saved.", ok: true });
 
-  return data;
-};
+    expect(mockUpdatePlatformCommunityLimits).toHaveBeenCalledWith(
+      {
+        commentPost: { perDay: 111, perMinute: 11 },
+        commentReport: { perDay: 112, perMinute: 12 },
+        contactMessagePerAccount: { perDay: 113, perHour: 13 },
+        contactMessagePerClient: { perDay: 114, perHour: 14 },
+        duplicateCommentWindowMinutes: 15,
+        episodeRating: { perDay: 116, perMinute: 16 },
+        notificationSettings: { perDay: 117, perMinute: 17 },
+        viewerPreferences: { perDay: 118, perMinute: 18 },
+      },
+      3n,
+      "en"
+    );
+  });
+
+  it("clears only the policy and the audit log", async () => {
+    mockUpdatePlatformCommunityLimits.mockResolvedValueOnce({ ok: true });
+
+    const { updatePlatformCommunityLimitsAction } = await import("./actions");
+    await updatePlatformCommunityLimitsAction(null, communityLimitsForm());
+
+    expect(mockUpdateTag).toHaveBeenCalledTimes(2);
+    expect(mockUpdateTag).toHaveBeenCalledWith(platformPolicyCacheTag);
+    expect(mockUpdateTag).toHaveBeenCalledWith(platformAuditLogsCacheTag);
+  });
+
+  it("refuses a daily limit below its hourly one beside the daily field, and saves nothing", async () => {
+    const { updatePlatformCommunityLimitsAction } = await import("./actions");
+
+    const refusal =
+      "The daily limit for Contact messages per account must be at least its per-hour limit.";
+
+    await expect(
+      updatePlatformCommunityLimitsAction(
+        null,
+        communityLimitsForm({ contact_message_per_account_per_day: "12" })
+      )
+    ).resolves.toEqual({
+      fieldErrors: { contact_message_per_account_per_day: refusal },
+      message: refusal,
+      ok: false,
+    });
+    expect(mockUpdatePlatformCommunityLimits).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("clears nothing when the save is refused", async () => {
+    mockUpdatePlatformCommunityLimits.mockResolvedValueOnce({
+      message: "conflict",
+      ok: false,
+    });
+
+    const { updatePlatformCommunityLimitsAction } = await import("./actions");
+    await expect(
+      updatePlatformCommunityLimitsAction(null, communityLimitsForm())
+    ).resolves.toEqual({ message: "conflict", ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("updatePlatformRetentionDefaultsAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.resetModules();
+  });
+
+  it("saves every period under the name the defaults read it by", async () => {
+    mockUpdatePlatformRetentionDefaults.mockResolvedValueOnce({ ok: true });
+
+    const { updatePlatformRetentionDefaultsAction } = await import("./actions");
+    await expect(
+      updatePlatformRetentionDefaultsAction(null, retentionDefaultsForm())
+    ).resolves.toEqual({ message: "Retention defaults saved.", ok: true });
+
+    expect(mockUpdatePlatformRetentionDefaults).toHaveBeenCalledWith(
+      {
+        contentEventDays: 90,
+        dailyRankingSnapshotDays: 91,
+        weeklyRankingSnapshotDays: 400,
+        withdrawnCommentDays: 180,
+      },
+      3n,
+      "en"
+    );
+  });
+
+  it("clears only the retention defaults and the audit log", async () => {
+    mockUpdatePlatformRetentionDefaults.mockResolvedValueOnce({ ok: true });
+
+    const { updatePlatformRetentionDefaultsAction } = await import("./actions");
+    await updatePlatformRetentionDefaultsAction(null, retentionDefaultsForm());
+
+    expect(mockUpdateTag).toHaveBeenCalledTimes(2);
+    expect(mockUpdateTag).toHaveBeenCalledWith(
+      platformRetentionDefaultsCacheTag
+    );
+    expect(mockUpdateTag).toHaveBeenCalledWith(platformAuditLogsCacheTag);
+  });
+
+  it("refuses a period below its lower bound beside its field, and saves nothing", async () => {
+    const { updatePlatformRetentionDefaultsAction } = await import("./actions");
+
+    const refusal =
+      "Enter a whole number of days from 30 through 36500 for Content events (days). Recommendations and statistics are built from content events, so they are kept for at least 30 days.";
+
+    await expect(
+      updatePlatformRetentionDefaultsAction(
+        null,
+        retentionDefaultsForm({ content_event_days: "29" })
+      )
+    ).resolves.toEqual({
+      fieldErrors: { content_event_days: refusal },
+      message: refusal,
+      ok: false,
+    });
+    expect(mockUpdatePlatformRetentionDefaults).not.toHaveBeenCalled();
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+
+  it("clears nothing when the save is refused", async () => {
+    mockUpdatePlatformRetentionDefaults.mockResolvedValueOnce({
+      message: "conflict",
+      ok: false,
+    });
+
+    const { updatePlatformRetentionDefaultsAction } = await import("./actions");
+    await expect(
+      updatePlatformRetentionDefaultsAction(null, retentionDefaultsForm())
+    ).resolves.toEqual({ message: "conflict", ok: false });
+    expect(mockUpdateTag).not.toHaveBeenCalled();
+  });
+});
 
 describe("the same-origin check", () => {
   beforeEach(() => {
@@ -375,7 +560,7 @@ describe("the same-origin check", () => {
       run: async (actions: typeof import("./actions")) =>
         await actions.updatePlatformCommunityLimitsAction(
           null,
-          filledForm(communityLimitsFormFields)
+          communityLimitsForm()
         ),
     },
     {
@@ -383,7 +568,7 @@ describe("the same-origin check", () => {
       run: async (actions: typeof import("./actions")) =>
         await actions.updatePlatformRetentionDefaultsAction(
           null,
-          filledForm(retentionDefaultsFormFields)
+          retentionDefaultsForm()
         ),
     },
   ])(
