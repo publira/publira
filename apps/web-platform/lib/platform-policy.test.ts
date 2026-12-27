@@ -13,11 +13,13 @@ import {
   platformRetentionDefaultsCacheTag,
   updatePlatformCommunityLimits,
   updatePlatformRateLimits,
+  updatePlatformRetentionDefaults,
   updatePlatformSecuritySettings,
 } from "./platform-policy";
 import type {
   PlatformCommunityLimits,
   PlatformRateLimits,
+  PlatformRetentionDefaults,
   PlatformSecuritySettings,
 } from "./platform-policy";
 
@@ -36,6 +38,7 @@ const {
   mockGetPlatformRetentionDefaults,
   mockResolveAccessToken,
   mockUpdatePlatformPolicy,
+  mockUpdatePlatformRetentionDefaults,
   mockVerifyPlatformSession,
 } = vi.hoisted(() => ({
   mockCacheLife: vi.fn(),
@@ -45,6 +48,7 @@ const {
   mockGetPlatformRetentionDefaults: vi.fn(),
   mockResolveAccessToken: vi.fn(),
   mockUpdatePlatformPolicy: vi.fn(),
+  mockUpdatePlatformRetentionDefaults: vi.fn(),
   mockVerifyPlatformSession: vi.fn(),
 }));
 
@@ -68,6 +72,7 @@ vi.mock("./api-client", () => ({
       getPlatformPolicy: mockGetPlatformPolicy,
       getPlatformRetentionDefaults: mockGetPlatformRetentionDefaults,
       updatePlatformPolicy: mockUpdatePlatformPolicy,
+      updatePlatformRetentionDefaults: mockUpdatePlatformRetentionDefaults,
     },
   },
   buildSessionHeaders: (sessionId: string) => ({
@@ -586,5 +591,65 @@ describe("getPlatformRetentionDefaults", () => {
       "Could not load policy settings. Reload and try again."
     );
     expect(mockCacheLife).toHaveBeenCalledWith(droppedEntry);
+  });
+});
+
+describe("updatePlatformRetentionDefaults", () => {
+  const defaults: PlatformRetentionDefaults = {
+    contentEventDays: 90,
+    dailyRankingSnapshotDays: 91,
+    weeklyRankingSnapshotDays: 400,
+    withdrawnCommentDays: 180,
+  };
+
+  beforeEach(() => {
+    mockResolveAccessToken.mockResolvedValue("session-1");
+  });
+
+  it("sends every period with the revision the screen was rendered at", async () => {
+    mockUpdatePlatformRetentionDefaults.mockResolvedValueOnce({});
+
+    await expect(
+      updatePlatformRetentionDefaults(defaults, 4n, "en")
+    ).resolves.toEqual({ ok: true });
+
+    expect(mockUpdatePlatformRetentionDefaults).toHaveBeenCalledWith(
+      {
+        defaults: {
+          contentEventDays: 90,
+          dailyRankingSnapshotDays: 91,
+          weeklyRankingSnapshotDays: 400,
+          withdrawnCommentDays: 180,
+        },
+        expectedRevision: 4n,
+      },
+      { headers: { Authorization: "Bearer session-1" } }
+    );
+  });
+
+  it("leaves the API uncalled without a session", async () => {
+    mockResolveAccessToken.mockResolvedValueOnce("");
+
+    await expect(
+      updatePlatformRetentionDefaults(defaults, 4n, "en")
+    ).resolves.toEqual({
+      message: "Your session is no longer valid. Please sign in again.",
+      ok: false,
+    });
+    expect(mockUpdatePlatformRetentionDefaults).not.toHaveBeenCalled();
+  });
+
+  it("reports a stale revision as another operator's save", async () => {
+    mockUpdatePlatformRetentionDefaults.mockRejectedValueOnce(
+      new ConnectError("revision moved", Code.FailedPrecondition)
+    );
+
+    await expect(
+      updatePlatformRetentionDefaults(defaults, 4n, "en")
+    ).resolves.toEqual({
+      message:
+        "Another operator changed these settings, so nothing was saved. Reload and try again.",
+      ok: false,
+    });
   });
 });
