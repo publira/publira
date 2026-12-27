@@ -26,6 +26,7 @@ import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import type { SecretKeyUpdate } from "./secret-key-form";
 import { getAccessToken } from "./session";
 import { stepUpCallOptions } from "./step-up";
 
@@ -63,12 +64,6 @@ export interface TenantSignInSettings {
   microsoft: TenantMicrosoftSignInSettings;
 }
 
-export interface SignInSecretUpdate {
-  /** A `SecretUpdateMode` value. */
-  mode: number;
-  value: string;
-}
-
 export interface UpdateTenantSignInSettingsInput {
   tenantId: string;
   apple: {
@@ -76,7 +71,7 @@ export interface UpdateTenantSignInSettingsInput {
     servicesId: string;
     teamId: string;
     keyId: string;
-    privateKey: SignInSecretUpdate;
+    privateKey: SecretKeyUpdate;
   };
   google: {
     enabled: boolean;
@@ -86,7 +81,7 @@ export interface UpdateTenantSignInSettingsInput {
   microsoft: {
     enabled: boolean;
     clientId: string;
-    clientSecret: SignInSecretUpdate;
+    clientSecret: SecretKeyUpdate;
   };
 }
 

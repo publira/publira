@@ -30,6 +30,7 @@ import { apiClient, withSessionHeaders } from "./api-client";
 import { tenantCacheTag } from "./cache-tag";
 import { getMessagesFor } from "./messages";
 import { rethrowReauthenticationRequiredRpcError } from "./reauthentication";
+import type { SecretKeyUpdate } from "./secret-key-form";
 import { getAccessToken } from "./session";
 import { stepUpCallOptions } from "./step-up";
 import type {
@@ -50,12 +51,6 @@ const APP_PURCHASE_ROUTE_ENUM: Record<AppPurchaseRouteValue, AppPurchaseRoute> =
     store: AppPurchaseRoute.STORE,
   };
 
-export interface StoreKeyUpdate {
-  /** A `SecretUpdateMode` value. */
-  mode: number;
-  value: string;
-}
-
 export interface UpdateTenantStorePaymentSettingsInput {
   tenantId: string;
   appPurchaseRoute: AppPurchaseRouteValue;
@@ -63,11 +58,11 @@ export interface UpdateTenantStorePaymentSettingsInput {
     enabled: boolean;
     issuerId: string;
     keyId: string;
-    privateKey: StoreKeyUpdate;
+    privateKey: SecretKeyUpdate;
   };
   googlePlay: {
     enabled: boolean;
-    serviceAccountKey: StoreKeyUpdate;
+    serviceAccountKey: SecretKeyUpdate;
   };
 }
 

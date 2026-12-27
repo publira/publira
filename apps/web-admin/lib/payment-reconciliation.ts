@@ -219,7 +219,7 @@ type RawReconciliation = Pick<
   | "store"
 >;
 
-export const mapReconciliation = (
+const mapReconciliation = (
   run: RawReconciliation
 ): PaymentReconciliationItem => ({
   endDate: run.endDate,
@@ -258,9 +258,7 @@ type RawFinding = Pick<
   | "test"
 >;
 
-export const mapFinding = (
-  finding: RawFinding
-): PaymentReconciliationFindingItem => ({
+const mapFinding = (finding: RawFinding): PaymentReconciliationFindingItem => ({
   id: finding.id,
   kind: findEnumValue(FINDING_KIND_ENUM, finding.kind) ?? "other",
   occurredAt: finding.occurredAt,
