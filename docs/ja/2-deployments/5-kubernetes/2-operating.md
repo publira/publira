@@ -2,7 +2,7 @@
 title: Kubernetesでの運用
 description: Kubernetesクラスターで動かしているPubliraで、テナントを追加する、管理画面の認証情報をテナントのドメインから切り離す、画像と公開APIを別々に提供する、メトリクスを公開する、アップグレードするといった作業の手順を説明します。
 published: 2026-10-29
-updated: 2026-12-09
+updated: 2026-12-27
 source_updated: 2026-12-09
 ---
 
@@ -14,7 +14,7 @@ source_updated: 2026-12-09
 
 ### Gatewayの場合
 
-GatewayにHTTPSリスナーを2つ追加します。テナントのドメイン用と管理画面のホスト用で、それぞれに別のSecret名を指定します。各リスナーの名前は、対応するWebアプリのHTTPRouteの`parentRefs`に加えます。証明書は2つとも、Gatewayのアノテーションに従ってcert-managerが発行します。
+GatewayにHTTPSリスナーを2つ追加します。テナントのドメイン用と管理画面のホスト用で、それぞれに別のSecret名を指定します。各リスナーの名前は、対応するウェブアプリのHTTPRouteの`parentRefs`に加えます。証明書は2つとも、Gatewayのアノテーションに従ってcert-managerが発行します。
 
 1つのGatewayに置けるリスナーは最大64個なので、`http`リスナーのほかに収められるテナントは31までです。32番目以降のテナントは、別のGatewayと、そのGateway用のHTTPRouteに置いてください。そのテナントの`web-storefront`のHTTPRouteは、[Envoy Gatewayの場合](./1-edge.md#envoy-gatewayの場合)の`rate-limits`というBackendTrafficPolicyの`targetRefs`にも加えます。
 
@@ -312,7 +312,7 @@ spec:
 
 [Envoy Gatewayの場合](./1-edge.md#envoy-gatewayの場合)の`rate-limits`のBackendTrafficPolicyの`targetRefs`に`public-api`を追加し、公開APIのホストでもテナントのドメインと同じように公開APIを制限します。
 
-Webアプリは、すでにクラスター内のネットワークを通じてロードバランサーを経由せずに`publira-storefront`を呼び出しています。`web-storefront`は`PUBLIRA_GRPC_URL`で、`web-admin`は[管理画面のサーバーから公開APIを外す](#管理画面のサーバーから公開apiを外す)を済ませていれば`PUBLIRA_PUBLIC_GRPC_URL`で呼び出します。クラスターの外で動かすWebアプリには、代わりに`https://api.example.com/rpc`を指定します。テナントのモバイルアプリは、そのテナントに画像ホストを割り当ててから、`PUBLIRA_BASE_URL=https://api.example.com`を指定してビルドします。詳しくは[アプリの接続先](../../5-mobile-app/2-building.md#アプリの接続先)で説明しています。テナントのドメインのルートは変えないので、テナントのドメインに接続するようビルドしたアプリもそのまま動きます。
+ウェブアプリは、すでにクラスター内のネットワークを通じてロードバランサーを経由せずに`publira-storefront`を呼び出しています。`web-storefront`は`PUBLIRA_GRPC_URL`で、`web-admin`は[管理画面のサーバーから公開APIを外す](#管理画面のサーバーから公開apiを外す)を済ませていれば`PUBLIRA_PUBLIC_GRPC_URL`で呼び出します。クラスターの外で動かすウェブアプリには、代わりに`https://api.example.com/rpc`を指定します。テナントのモバイルアプリは、そのテナントに画像ホストを割り当ててから、`PUBLIRA_BASE_URL=https://api.example.com`を指定してビルドします。詳しくは[アプリの接続先](../../5-mobile-app/2-building.md#アプリの接続先)で説明しています。テナントのドメインのルートは変えないので、テナントのドメインに接続するようビルドしたアプリもそのまま動きます。
 
 ### Ingressを使う場合
 

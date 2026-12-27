@@ -2,7 +2,7 @@
 title: Amazon ECSでの運用
 description: Amazon ECS (Fargate) で動かすPubliraで、テナントを追加する方法、管理画面の認証情報をテナントのドメインから切り離す方法、画像と公開APIを分けて配信する方法、アップグレードの方法を説明します。
 published: 2026-10-29
-updated: 2026-12-25
+updated: 2026-12-27
 source_updated: 2026-12-25
 ---
 
@@ -49,7 +49,7 @@ aws servicediscovery create-service --name publira-storefront --namespace-id "$N
 
 1つのルールに書ける値は5つで、そのうち2つをパスに使うので、ホスト名には3つしか使えません。そのため、この番台のルール1つが受け持てるテナントのドメインは3つまでです。新しいテナントのドメインは、まだ空きのあるルールに加えるか、この番台で次に空いている優先度に専用のルールを作って追加します。
 
-ターゲットグループをロードバランサーに関連付けるのはルールです。ECSはルールのないターゲットグループを使うサービスを作れないので、ルールをサービスより先に作ります。ただし、サービスのタスクが起動するまで、新しいターゲットグループには応答できるものがありません。そこで、各ルールは転送先を`publira-server`のままにし、重み`0`の`publira-storefront`を並べて作ります。続いて、Webアプリからの接続をすでに許可している`publira-server`のセキュリティグループでサービスを作ります。タスクが正常になったら、ルールの転送先を`publira-storefront`だけにします。
+ターゲットグループをロードバランサーに関連付けるのはルールです。ECSはルールのないターゲットグループを使うサービスを作れないので、ルールをサービスより先に作ります。ただし、サービスのタスクが起動するまで、新しいターゲットグループには応答できるものがありません。そこで、各ルールは転送先を`publira-server`のままにし、重み`0`の`publira-storefront`を並べて作ります。続いて、ウェブアプリからの接続をすでに許可している`publira-server`のセキュリティグループでサービスを作ります。タスクが正常になったら、ルールの転送先を`publira-storefront`だけにします。
 
 ```bash
 RULE_900=$(aws elbv2 create-rule --listener-arn "$LISTENER" --priority 900 \
@@ -170,7 +170,7 @@ rule 950 "[$(host_is api.example.com),$(path_is '["/rpc/publira.v1.*"]')]" "$STO
 
 優先度には、この番台でまだどのルールも使っていない値を選んでください。このホストのほかのパスには、リスナーが`404`を返します。ただし`/images`だけは、優先度`1000`のルールがどのホストでも`publira-server`に転送します。このホストはどのテナントのものでもないので、`publira-server`もやはり`404`を返します。次に、`distribution.json`をもとにこのホストのディストリビューションを作ります。`Aliases`には`api.example.com`を、`ViewerCertificate`には`us-east-1`の証明書を書き、`CallerReference`には新しい値を使います。`WebACLId`には`rate_limits publira-api`で作ったウェブACLを指定します。このウェブACLは、ディストリビューションのすべてのホストで公開APIと検索を制限します。最後に、`api.example.com`をディストリビューションのドメイン名に向けます。
 
-WebアプリはすでにVPC内で`publira-storefront`を呼び出しているので、どちらのロードバランサーも通りません。`web-storefront`は`PUBLIRA_GRPC_URL`で、`web-admin`は[管理画面用のサーバーから公開APIを外す](#管理画面用のサーバーから公開apiを外す)が済んでいれば`PUBLIRA_PUBLIC_GRPC_URL`で呼び出します。VPCの外で動かすWebアプリには、代わりに`https://api.example.com/rpc`を指定します。テナントのモバイルアプリは、テナントに画像ホストを設定してから`PUBLIRA_BASE_URL=https://api.example.com`でビルドします。詳しくは[アプリの接続先](../../5-mobile-app/2-building.md#アプリの接続先)で説明しています。テナントのドメインのルールはそのまま残るので、テナントのドメインを接続先にしてビルドしたアプリもそのまま動きます。
+ウェブアプリはすでにVPC内で`publira-storefront`を呼び出しているので、どちらのロードバランサーも通りません。`web-storefront`は`PUBLIRA_GRPC_URL`で、`web-admin`は[管理画面用のサーバーから公開APIを外す](#管理画面用のサーバーから公開apiを外す)が済んでいれば`PUBLIRA_PUBLIC_GRPC_URL`で呼び出します。VPCの外で動かすウェブアプリには、代わりに`https://api.example.com/rpc`を指定します。テナントのモバイルアプリは、テナントに画像ホストを設定してから`PUBLIRA_BASE_URL=https://api.example.com`でビルドします。詳しくは[アプリの接続先](../../5-mobile-app/2-building.md#アプリの接続先)で説明しています。テナントのドメインのルールはそのまま残るので、テナントのドメインを接続先にしてビルドしたアプリもそのまま動きます。
 
 ### 分けた後の確認
 

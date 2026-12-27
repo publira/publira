@@ -2,7 +2,7 @@
 title: Googleタグ
 description: Google AnalyticsやGoogle Tag Managerでサイトを計測するための設定です。タグの読み込み元と、読者に先に同意を求めるかどうかを選び、それぞれに必要なGoogle側の設定をします。
 published: 2026-10-29
-updated: 2026-12-19
+updated: 2026-12-27
 source_updated: 2026-12-19
 ---
 
@@ -14,15 +14,15 @@ source_updated: 2026-12-19
 
 次のものを用意しておきます。
 
-- 出版社が所有する、サイト用のWebデータストリームがあるGoogle Analytics 4のプロパティか、Google Tag ManagerのWebコンテナ。
+- 出版社が所有する、サイト用のウェブデータストリームがあるGoogle Analytics 4のプロパティか、Google Tag Managerのウェブコンテナ。
 - タグについて記載したプライバシーポリシー。タグは独自のCookieを設定し、収集した情報をGoogleに送りますが、Publiraが挙げているサイトの保存内容の一覧にはこのことが含まれていません。タグを有効にする前に、[サイトが読者のブラウザーに保存するもの](./3-setup/3-pages.md#サイトが読者のブラウザーに保存するもの)の説明に従ってポリシーに書き加えてください。
 
 ## 入力するID
 
 ![Googleを選んだ状態のGoogleタグの画面。説明文、GA4の測定ID、タグマネージャーのコンテナID、Google、サーバーコンテナ、Googleタグゲートウェイから選ぶタグの読み込み元、サイトのスクリプトポリシーを適用するチェックボックス、3つの選択肢がある読者の同意、Googleタグを保存ボタンと、その横にある保存する前にの案内。](./google-tag-form.png)
 
-- **GA4の測定ID**には、サイトのWebデータストリームの、`G-`で始まるIDを入力します。Google Analyticsの**Admin** › **Data collection and modification** › **Data streams**でストリームを開くと、詳細に表示されます。`UA-`で始まるユニバーサルアナリティクスのIDは、Googleがもうデータを収集していないので入力できません。
-- **タグマネージャーのコンテナID**には、サイトのWebコンテナの、`GTM-`で始まるIDを入力します。Google Tag Managerのコンテナのワークスペースの上部に表示されます。
+- **GA4の測定ID**には、サイトのウェブデータストリームの、`G-`で始まるIDを入力します。Google Analyticsの**Admin** › **Data collection and modification** › **Data streams**でストリームを開くと、詳細に表示されます。`UA-`で始まるユニバーサルアナリティクスのIDは、Googleがもうデータを収集していないので入力できません。
+- **タグマネージャーのコンテナID**には、サイトのウェブコンテナの、`GTM-`で始まるIDを入力します。Google Tag Managerのコンテナのワークスペースの上部に表示されます。
 
 どちらを入力するかは、サイトをどう計測しているかで決まります。
 
@@ -63,7 +63,7 @@ source_updated: 2026-12-19
 データの送信先は、どちらのIDでGoogle Analyticsを読み込んでいるかで変わります。
 
 - **GA4の測定ID**の場合は、読み込んだGA4タグに対して、データをサーバーコンテナへ送るようサイトが指示します。ほかに設定するものはありません。
-- **タグマネージャーのコンテナID**の場合は、サイトはコンテナをサーバーコンテナから読み込みますが、コンテナ内のタグはコンテナで設定された送信先にデータを送り、設定を変えない限り送信先はGoogleです。Googleの[サーバーサイドのタグマネージャーにデータを送る方法](https://developers.google.com/tag-platform/tag-manager/server-side/send-data?option=GTM)に従って、WebコンテナのGoogleタグで`server_container_url`に**サーバーコンテナのURL**を設定し、コンテナを公開してください。公開するまでは、サイトはこれまでどおり計測され、ヒットはすべてGoogleに直接送られます。
+- **タグマネージャーのコンテナID**の場合は、サイトはコンテナをサーバーコンテナから読み込みますが、コンテナ内のタグはコンテナで設定された送信先にデータを送り、設定を変えない限り送信先はGoogleです。Googleの[サーバーサイドのタグマネージャーにデータを送る方法](https://developers.google.com/tag-platform/tag-manager/server-side/send-data?option=GTM)に従って、ウェブコンテナのGoogleタグで`server_container_url`に**サーバーコンテナのURL**を設定し、コンテナを公開してください。公開するまでは、サイトはこれまでどおり計測され、ヒットはすべてGoogleに直接送られます。
 
 ### Googleタグゲートウェイ
 

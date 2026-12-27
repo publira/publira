@@ -95,6 +95,7 @@ Markup (`{#strong}…{/strong}`) is valid and formats to nothing: every reader f
 | Sign in and sign out | `ログイン` and `ログアウト`. Keep the vendor names `Appleでサインイン` and `Googleでログイン`. |
 | Provider and browser | `プロバイダー` and `ブラウザー` |
 | Web | `ウェブ`, as in `ウェブとアプリ`, `ウェブのみ`, and `ウェブの決済`. Keep technical names such as `Web Push`, `Webhook`, and `WebP`. |
+| Operator | `オペレーター` |
 | Tenant ID is missing. | `テナントIDが指定されていません。` |
 | Tenant ID could not be found on an authentication form. | `テナントIDが見つかりません。URLを確認してください。` |
 | Create author | `著者を作成` |

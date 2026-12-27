@@ -2,11 +2,11 @@
 title: メール
 description: インストールがメールの送信に使うSMTPアカウントの設定と、テナント独自のアカウントからの送信、メールの見た目とリンク先を決める設定を説明します。
 published: 2026-10-29
-updated: 2026-12-25
+updated: 2026-12-27
 source_updated: 2026-12-25
 ---
 
-インストールは、読者、各テナントのスタッフ、プラットフォーム管理画面のオペレーターにメールを送ります。メールはどれも、運用者が用意したSMTPサーバーを通して`publira worker`が送ります。プラットフォームのSMTPアカウントは`publiractl setup`で保存済みで、テナントは独自のアカウントを保存することもできます。このページでは、この2つのアカウントとそのテスト方法、メールの見た目とリンク先を決める設定を説明します。
+インストールは、読者、各テナントのスタッフ、プラットフォーム管理画面のオペレーターにメールを送ります。メールはどれも、インストール用に用意したSMTPサーバーを通して`publira worker`が送ります。プラットフォームのSMTPアカウントは`publiractl setup`で保存済みで、テナントは独自のアカウントを保存することもできます。このページでは、この2つのアカウントとそのテスト方法、メールの見た目とリンク先を決める設定を説明します。
 
 このページの`publiractl`コマンドは、コマンドの部分だけを示しています。[プラットフォーム管理画面とpubliractl](./1-platform-console.md#どちらを使うか)の説明に従い、`PUBLIRA_PLATFORM_DB_URL`に`publira_platform`の接続先を設定して実行してください。`PUBLIRA_SECRET_ENCRYPTION_KEYS`と`PUBLIRA_SECRET_ENCRYPTION_PRIMARY_KEY_ID`には、各プロセスと同じ値を設定します。フラグの一覧は[`publiractl`のリファレンス](https://github.com/publira/publira/blob/main/server/cmd/publiractl/README.md#smtp)にあります。
 

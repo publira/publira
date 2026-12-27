@@ -2,7 +2,7 @@
 title: アプリリンク
 description: 公開したアプリをテナント管理画面で指定して、テナントのサイトへのリンクがそのアプリで開くようにします。
 published: 2026-10-29
-updated: 2026-12-15
+updated: 2026-12-27
 source_updated: 2026-12-15
 ---
 
@@ -11,7 +11,7 @@ source_updated: 2026-12-15
 - Android用の`https://<tenant.host>/.well-known/assetlinks.json`
 - iOS用の`https://<tenant.host>/.well-known/apple-app-site-association`
 
-サイトは、テナント管理画面の**外部連携** › **アプリリンク**に保存した内容からこの2つのファイルを生成するので、Webサーバーにファイルをアップロードする必要はありません。
+サイトは、テナント管理画面の**外部連携** › **アプリリンク**に保存した内容からこの2つのファイルを生成するので、ウェブサーバーにファイルをアップロードする必要はありません。
 
 この2つのファイルは、アプリがサイトのパスキーを使うことも認めます。読者が登録したパスキーはテナントのホストに属し、AndroidとiOSは、ホストのファイルで指定されたアプリにだけ、そのホストのパスキーを使わせます。指定に使うのは、`assetlinks.json`ではリンク用の`delegate_permission/common.handle_all_urls`と並ぶ`delegate_permission/common.get_login_creds`のリレーション、`apple-app-site-association`では`applinks`と並ぶ`webcredentials`のエントリーです。サイトは指定したすべてのアプリについて両方を書き出すので、パスキーのために追加で入力するものはありません。Androidアプリからのパスキーによるログインは、サイトではなくアプリの署名証明書の名義でサーバーに届きます。サーバーはここにフィンガープリントを保存した証明書からのログインしか受け付けないので、登録していない鍵で署名したビルドではサイトのパスキーを使えません。
 

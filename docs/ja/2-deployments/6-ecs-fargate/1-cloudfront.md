@@ -2,7 +2,7 @@
 title: CloudFrontを使った公開
 description: Amazon ECS (Fargate) で動かすPubliraの内部向けApplication Load Balancerの前にCloudFrontを置き、VPCの外から動作を確かめます。
 published: 2026-10-29
-updated: 2026-12-09
+updated: 2026-12-27
 source_updated: 2026-12-09
 ---
 
@@ -67,13 +67,13 @@ aws cloudfront create-function --name publira-strip-request-headers \
 aws cloudfront publish-function --name publira-strip-request-headers --if-match <the ETag above>
 ```
 
-`traceparent`、`tracestate`、`baggage`を取り除くのは、[トレースコンテキスト](../4-edge/index.md#トレースコンテキスト)の要件です。CloudFrontもロードバランサーも、呼び出し元が送った`Forwarded`と`X-Forwarded-Host`をそのまま転送し、Publiraはそのどちらも読みます。詳しくは[クライアントのアドレス](../4-edge/index.md#クライアントのアドレス)と[リクエストの送信先のホスト](../4-edge/index.md#リクエストの送信先のホスト)で説明しています。CloudFrontもロードバランサーもこの2つのヘッダーを自分では書かないので、ここで取り除けば、Webアプリはブラウザーが送った`Host`を読みます。どのプロセスでも`PUBLIRA_FORWARDED_HEADER_ENABLED`は既定値のままで構いません。
+`traceparent`、`tracestate`、`baggage`を取り除くのは、[トレースコンテキスト](../4-edge/index.md#トレースコンテキスト)の要件です。CloudFrontもロードバランサーも、呼び出し元が送った`Forwarded`と`X-Forwarded-Host`をそのまま転送し、Publiraはそのどちらも読みます。詳しくは[クライアントのアドレス](../4-edge/index.md#クライアントのアドレス)と[リクエストの送信先のホスト](../4-edge/index.md#リクエストの送信先のホスト)で説明しています。CloudFrontもロードバランサーもこの2つのヘッダーを自分では書かないので、ここで取り除けば、ウェブアプリはブラウザーが送った`Host`を読みます。どのプロセスでも`PUBLIRA_FORWARDED_HEADER_ENABLED`は既定値のままで構いません。
 
 `X-Forwarded-CountryRegion`は、[読者の地域](../4-edge/index.md#読者の地域)で説明しているとおり、読者の地域をテナントのGoogleタグゲートウェイに伝えるヘッダーです。CloudFrontは読者のアドレスから地域を調べ、`CloudFront-Viewer-Country`に国コードを、`CloudFront-Viewer-Country-Region`に第1レベルの行政区画のコードを入れます。行政区画のコードは、ISO 3166-2のコードで国コードに続く部分です。関数はこの2つをつないで、`JP-13`のようなヘッダーの形式にします。関数がこの2つのヘッダーを受け取れるのは、ビヘイビアのオリジンリクエストポリシーがそれらを転送する場合だけです。後述の既定のビヘイビアで`Managed-AllViewerAndCloudFrontHeaders-2022-06`を使っているのはそのためです。CloudFrontがどの地域にも当てはめられなかったリクエストは、このヘッダーを持たずにロードバランサーに届きます。呼び出し元が自分で付けたヘッダーも残りません。
 
 ## キャッシュポリシー
 
-`/images`以外のパスは、キャッシュせずに、ブラウザーが送ったヘッダー、Cookie、クエリ文字列をすべて付けたまま転送します。使うのは、マネージドキャッシュポリシーの`Managed-CachingDisabled`と、マネージドオリジンリクエストポリシーの`Managed-AllViewerAndCloudFrontHeaders-2022-06`です。後者は、ブラウザーが送ったヘッダーに加えて、読者の国や地域などCloudFrontが自分で書くヘッダーも転送します。ページの内容は読者のセッションCookieで変わります。また、WebアプリはValkeyに独自のキャッシュを持ち、サーバーとワーカーからの再検証でそれを最新に保っています。CloudFrontにコピーを置いても、そのコピーには再検証が届きません。このポリシーは、テナントを決める`Host`ヘッダーと、モバイルアプリがリクエストの署名に使う`Authorization`ヘッダーも転送します。
+`/images`以外のパスは、キャッシュせずに、ブラウザーが送ったヘッダー、Cookie、クエリ文字列をすべて付けたまま転送します。使うのは、マネージドキャッシュポリシーの`Managed-CachingDisabled`と、マネージドオリジンリクエストポリシーの`Managed-AllViewerAndCloudFrontHeaders-2022-06`です。後者は、ブラウザーが送ったヘッダーに加えて、読者の国や地域などCloudFrontが自分で書くヘッダーも転送します。ページの内容は読者のセッションCookieで変わります。また、ウェブアプリはValkeyに独自のキャッシュを持ち、サーバーとワーカーからの再検証でそれを最新に保っています。CloudFrontにコピーを置いても、そのコピーには再検証が届きません。このポリシーは、テナントを決める`Host`ヘッダーと、モバイルアプリがリクエストの署名に使う`Authorization`ヘッダーも転送します。
 
 `/images`はキャッシュする意味があります。`publira server`は、読者がログインせずに見られる画像を最大1時間の`public`とし、読者の認証情報が必要な画像を`private`とします。CloudFrontは`private`の画像を保存しません。`publira server`は画像の形式を`Accept`ヘッダーから、テナントをホストから決め、読者の認証情報を`Authorization`かクエリ文字列から受け取ります。そのため、これらはすべてキャッシュのキーに含めます。
 
@@ -265,9 +265,9 @@ CloudFrontは、オリジンから`OriginReadTimeout`のあいだ何も送られ
 
 ## クライアントのアドレス
 
-Publiraはリクエストごとに、その向こうにいる読者のアドレスを記録します。[クライアントのアドレス](../4-edge/index.md#クライアントのアドレス)で説明しているとおり、アドレスはリバースプロキシが書く`X-Forwarded-For`ヘッダーから読みます。CloudFrontは、呼び出し元が書いた値の後ろに読者のアドレスを追加し、ロードバランサーはCloudFrontの接続元のアドレスを追加します。Webアプリが読者に代わってAPIを呼び出すときは、さらにロードバランサーのアドレスが加わります。`publira server`はこれらのアドレスを右からたどり、信頼するアドレスを飛ばしていきます。そのため、`PUBLIRA_TRUSTED_PROXIES`には、読者のあとに経由するすべての中継のアドレスを含める必要があります。
+Publiraはリクエストごとに、その向こうにいる読者のアドレスを記録します。[クライアントのアドレス](../4-edge/index.md#クライアントのアドレス)で説明しているとおり、アドレスはリバースプロキシが書く`X-Forwarded-For`ヘッダーから読みます。CloudFrontは、呼び出し元が書いた値の後ろに読者のアドレスを追加し、ロードバランサーはCloudFrontの接続元のアドレスを追加します。ウェブアプリが読者に代わってAPIを呼び出すときは、さらにロードバランサーのアドレスが加わります。`publira server`はこれらのアドレスを右からたどり、信頼するアドレスを飛ばしていきます。そのため、`PUBLIRA_TRUSTED_PROXIES`には、読者のあとに経由するすべての中継のアドレスを含める必要があります。
 
-- ロードバランサーとWebアプリの接続元になる、VPCのアドレス範囲
+- ロードバランサーとウェブアプリの接続元になる、VPCのアドレス範囲
 - CloudFrontがロードバランサーに接続するときの、オリジン向けのアドレス範囲。AWSは`CLOUDFRONT_ORIGIN_FACING`というサービス名で公開しています
 
 ```bash

@@ -2,7 +2,7 @@
 title: Amazon ECS (Fargate)
 description: CloudFrontとApplication Load Balancerの背後で、PubliraをAWS Fargate上のAmazon ECSサービスとして動かす手順を、パラメーターとタスク定義の用意からテナント管理画面への最初のログインまで説明します。
 published: 2026-10-29
-updated: 2026-12-25
+updated: 2026-12-27
 source_updated: 2026-12-25
 ---
 
@@ -16,7 +16,7 @@ source_updated: 2026-12-25
 
 | ECSサービス | イメージとコマンド | ポート | 呼び出し元 | タスク数 |
 | --- | --- | --- | --- | --- |
-| `publira-server` | `ghcr.io/publira/publira:<tag>` | `8000` | ロードバランサーと、Cloud Map経由のWebアプリ | 任意 |
+| `publira-server` | `ghcr.io/publira/publira:<tag>` | `8000` | ロードバランサーと、Cloud Map経由のウェブアプリ | 任意 |
 | `publira-worker` | `ghcr.io/publira/publira:<tag>`。コマンドは`worker` | `8003`。ヘルスチェック専用 | なし | 任意 |
 | `web-storefront` | `ghcr.io/publira/web-storefront:<tag>` | `3000` | ロードバランサーと、Cloud Map経由でキャッシュの再検証を送るサーバーとワーカー | 任意 |
 | `web-admin` | `ghcr.io/publira/web-admin:<tag>` | `4000` | `web-storefront`と同じ | 任意 |
@@ -28,7 +28,7 @@ source_updated: 2026-12-25
 
 `publira server`と`publira worker`は、1つの`publira server --with-worker`にまとめず、上の表のとおり2つのサービスとして動かしてください。このフラグは1台のホストで動かす構成のためのものです。[構成の概要](../1-overview.md#publiraで動かすプロセス)で説明しているとおり、ECSで使うとサーバーとワーカーを別々にスケールできなくなり、ロードバランサーの転送先のプロセスがワーカーのデータベースログインを持つことになります。それでいてECSで得られるものは何もありません。
 
-プロセス同士は、`publira-server.publira.internal`のように、Cloud Mapのサービス検出が付ける名前で呼び合います。この名前は動いている各タスクのアドレスに解決されるので、呼び出しは呼び出し元のアドレスのまま直接タスクに届きます。ECS Service Connectを使うと、呼び出しは受け側のタスクにあるプロキシを通り、`127.0.0.1`から渡されます。すると`publira server`は、Webアプリが読者に代わって送るリクエストをすべてこのアドレスで記録してしまいます。
+プロセス同士は、`publira-server.publira.internal`のように、Cloud Mapのサービス検出が付ける名前で呼び合います。この名前は動いている各タスクのアドレスに解決されるので、呼び出しは呼び出し元のアドレスのまま直接タスクに届きます。ECS Service Connectを使うと、呼び出しは受け側のタスクにあるプロキシを通り、`127.0.0.1`から渡されます。すると`publira server`は、ウェブアプリが読者に代わって送るリクエストをすべてこのアドレスで記録してしまいます。
 
 `publiractl`は常駐させません。インストールするリリースのイメージから`aws ecs run-task`でタスクとして起動し、コマンドが終わるとタスクも止まります。
 
@@ -123,7 +123,7 @@ done
 | `storefront-auth-secret`、`admin-auth-secret` | `web-storefront`と`web-admin`が1つずつ | `PUBLIRA_AUTH_SECRET` |
 | `revalidate-token` | `publira-server`、`publira-worker`、`web-storefront`、`web-admin` | `PUBLIRA_REVALIDATE_TOKEN` |
 | `web-service-token` | `publira-server`と`web-admin` | `PUBLIRA_WEB_SERVICE_TOKEN` |
-| `redis-url` | `publira-server`、`publira-worker`、`web-storefront`、`web-admin` | `publira-server`、`publira-worker`、`web-storefront`は`PUBLIRA_REDIS_URL`、Webアプリは`PNCH_REDIS_URL` |
+| `redis-url` | `publira-server`、`publira-worker`、`web-storefront`、`web-admin` | `publira-server`、`publira-worker`、`web-storefront`は`PUBLIRA_REDIS_URL`、ウェブアプリは`PNCH_REDIS_URL` |
 | `db-url/public`、`db-url/admin`、`db-url/platform` | `publira-server`。`db-url/platform`は`publiractl setup`も読みます | `PUBLIRA_PUBLIC_DB_URL`、`PUBLIRA_ADMIN_DB_URL`、`PUBLIRA_PLATFORM_DB_URL` |
 | `db-url/outbox`、`db-url/ticker`、`db-url/content-stats` | `publira-worker` | `PUBLIRA_WORKER_DB_URL`、`PUBLIRA_TICKER_DB_URL`、`PUBLIRA_CONTENT_STATS_DB_URL` |
 | `db-url/master` | `db`タスクだけです。[管理用ログイン](../2-installing.md#サービスを用意する)の接続を読むのは`db`コマンドだけなので、常駐するプロセスには渡しません | `PUBLIRA_DB_URL` |
@@ -185,7 +185,7 @@ aws iam put-role-policy --role-name publira-storage --policy-name publira-images
 
 `publira-images`は自分のバケットの名前に置き換えてください。パラメーターはSystems ManagerのAWSマネージドキーで暗号化されるので、キーの権限を付与する必要はありません。自分で作ったキーで暗号化したパラメーターには、そのキーに対する`kms:Decrypt`も必要です。
 
-`publira-storage`は、`publira-server`、`publira-worker`、`publiractl setup`タスクのタスクロールです。サーバーは画像のアップロードと読み取りに、ワーカーは使われなくなった画像の削除に、`setup`は接続テストの署名にこのロールを使います。タスクロールを持つタスクにはECSが環境変数を設定し、各プロセスのAWS SDKはそこからロールの認証情報を自分で見つけます。そのため、[初期設定](#7-初期設定)では、[オブジェクトストレージ](../../3-operations/5-object-storage.md)で説明しているとおりアクセスキーなしでバケットを保存します。Webアプリと`db`タスクにはタスクロールは要りません。
+`publira-storage`は、`publira-server`、`publira-worker`、`publiractl setup`タスクのタスクロールです。サーバーは画像のアップロードと読み取りに、ワーカーは使われなくなった画像の削除に、`setup`は接続テストの署名にこのロールを使います。タスクロールを持つタスクにはECSが環境変数を設定し、各プロセスのAWS SDKはそこからロールの認証情報を自分で見つけます。そのため、[初期設定](#7-初期設定)では、[オブジェクトストレージ](../../3-operations/5-object-storage.md)で説明しているとおりアクセスキーなしでバケットを保存します。ウェブアプリと`db`タスクにはタスクロールは要りません。
 
 ## 3. ネットワークの経路を開く
 
@@ -219,13 +219,13 @@ done
 | セキュリティグループ | 許可するポート | 許可する接続元 |
 | --- | --- | --- |
 | `publira-alb` | `443` | CloudFrontだけ。[VPCオリジン](./1-cloudfront.md#vpcオリジン)の手順で追加します |
-| `publira-server` | `8000` | ロードバランサーと、APIを呼び出すWebアプリ |
+| `publira-server` | `8000` | ロードバランサーと、APIを呼び出すウェブアプリ |
 | `publira-web` | `3000`、`4000` | ロードバランサーと、キャッシュの再検証を送るサーバーとワーカー |
 | `publira-worker`、`publiractl` | なし | 呼び出すものはありません |
 | データベースのセキュリティグループ | `5432` | サーバー、ワーカー、`publiractl` |
-| Valkeyクラスターのセキュリティグループ | `6379` | サーバー、ワーカー、Webアプリ |
+| Valkeyクラスターのセキュリティグループ | `6379` | サーバー、ワーカー、ウェブアプリ |
 
-`publiractl`はValkeyを、Webアプリはデータベースを使わないので、それらの経路は開きません。どのセキュリティグループでも、外向きの接続を許可する既定のルールは残しておきます。タスクがイメージの取得、AWSのAPI、S3、SMTPに接続するのに必要です。
+`publiractl`はValkeyを、ウェブアプリはデータベースを使わないので、それらの経路は開きません。どのセキュリティグループでも、外向きの接続を許可する既定のルールは残しておきます。タスクがイメージの取得、AWSのAPI、S3、SMTPに接続するのに必要です。
 
 ほかから呼び出されるサービスには、Cloud Mapで、VPCのプライベートDNS名前空間の名前を付けます。
 
@@ -395,7 +395,7 @@ aws ecs update-service --cluster publira --service publira-server --force-new-de
 
 ## 5. ロードバランサーを作成する
 
-ロードバランサーは、ホストとパスに応じてリクエストを適切なサービスに振り分けます。ロードバランサーは内部向けで、インターネット上のアドレスを持ちません。CloudFrontは、[VPCオリジン](./1-cloudfront.md#vpcオリジン)で設定するVPCオリジンとしてロードバランサーに接続します。それでもロードバランサーでは、受け付けるすべてのホストの証明書でTLSを終端します。CloudFrontはブラウザーが送った`Host`をそのまま転送し、ロードバランサーからはその名前の証明書しか受け付けないからです。また、ロードバランサーがWebアプリに、リクエストがHTTPSで届いたと伝えるのは、HTTPSリスナーで受けたときだけだからです。
+ロードバランサーは、ホストとパスに応じてリクエストを適切なサービスに振り分けます。ロードバランサーは内部向けで、インターネット上のアドレスを持ちません。CloudFrontは、[VPCオリジン](./1-cloudfront.md#vpcオリジン)で設定するVPCオリジンとしてロードバランサーに接続します。それでもロードバランサーでは、受け付けるすべてのホストの証明書でTLSを終端します。CloudFrontはブラウザーが送った`Host`をそのまま転送し、ロードバランサーからはその名前の証明書しか受け付けないからです。また、ロードバランサーがウェブアプリに、リクエストがHTTPSで届いたと伝えるのは、HTTPSリスナーで受けたときだけだからです。
 
 ACMで、テナントごとに証明書を1つリクエストします。証明書にはテナントのドメインと管理画面のホストを含め、ACMが示すCNAMEレコードで検証します。CloudFrontが使えるのは`us-east-1`の証明書だけなので、ロードバランサーが`us-east-1`以外にあれば`us-east-1`でもリクエストします。ロードバランサーが`us-east-1`にあれば、1つの証明書を両方で使えます。
 
@@ -460,9 +460,9 @@ rule 2001 "[$(host_is comics.example.com)]" "$STOREFRONT_TG"
 rule 2002 "[$(host_is admin.comics.example.com)]" "$ADMIN_TG"
 ```
 
-`/rpc`の下で転送するのは公開APIの`publira.v1`だけです。管理画面はそれぞれのAPIをVPC内で呼び出すので、ほかのパスにはロードバランサーが自分で`404`を返します。理由は[リバースプロキシを通すのは公開APIだけ](../4-edge/index.md#リバースプロキシを通すのは公開apiだけ)で説明しています。パスパターンは文字列として照合し、`*`は任意の文字の並びを表します。`/rpc/publira.v1.*`は公開APIのプレフィックスを`v1`のあとのドットまで指定しているので、`publira.v1beta`のような名前空間は一致しません。`/rpc`と`/rpc/*`を2つの値に分けているのは、`/rpcabc`をWebアプリに渡すためです。優先度`1000`と`1100`のルールはホストを指定していないので、ロードバランサーが受け付けるすべてのホストに当てはまります。これはルーティングの要件が、すべてのテナントのホストに求めていることです。ほかのどのルールにもないホストには、それ以外のすべてのパスで`404`が返ります。ロードバランサーはパスと`Host`ヘッダーをブラウザーが送ったとおりに転送します。どちらも書き換えないでください。
+`/rpc`の下で転送するのは公開APIの`publira.v1`だけです。管理画面はそれぞれのAPIをVPC内で呼び出すので、ほかのパスにはロードバランサーが自分で`404`を返します。理由は[リバースプロキシを通すのは公開APIだけ](../4-edge/index.md#リバースプロキシを通すのは公開apiだけ)で説明しています。パスパターンは文字列として照合し、`*`は任意の文字の並びを表します。`/rpc/publira.v1.*`は公開APIのプレフィックスを`v1`のあとのドットまで指定しているので、`publira.v1beta`のような名前空間は一致しません。`/rpc`と`/rpc/*`を2つの値に分けているのは、`/rpcabc`をウェブアプリに渡すためです。優先度`1000`と`1100`のルールはホストを指定していないので、ロードバランサーが受け付けるすべてのホストに当てはまります。これはルーティングの要件が、すべてのテナントのホストに求めていることです。ほかのどのルールにもないホストには、それ以外のすべてのパスで`404`が返ります。ロードバランサーはパスと`Host`ヘッダーをブラウザーが送ったとおりに転送します。どちらも書き換えないでください。
 
-ロードバランサーはボディのサイズを制限せず、送信が続いている限り、リクエストにどれだけ時間がかかっても待ちます。そのため、[ページからの画像のアップロード](../4-edge/index.md#ページからの画像のアップロード)など、リバースプロキシの設定で説明しているアップロードやWebhookはそのまま通ります。アイドルタイムアウトは、送受信のどちらでも次の1バイトを待つ時間で、リクエストが届いたあとWebアプリの応答を待つ時間もこれに含まれます。既定値は60秒ですが、上のコマンドでは、CloudFrontが待つ時間と同じ120秒に引き上げています。CloudFrontが待つ時間は[ディストリビューション](./1-cloudfront.md#ディストリビューション)で設定します。ZIPからの取り込みは、エピソードを作成するのにこれより長くかかりますが、[テナント管理画面でのアップロード](../4-edge/index.md#テナント管理画面でのアップロード)で説明しているとおり、そのあいだも接続を使い続けるので、これ以上引き上げる必要はありません。
+ロードバランサーはボディのサイズを制限せず、送信が続いている限り、リクエストにどれだけ時間がかかっても待ちます。そのため、[ページからの画像のアップロード](../4-edge/index.md#ページからの画像のアップロード)など、リバースプロキシの設定で説明しているアップロードやWebhookはそのまま通ります。アイドルタイムアウトは、送受信のどちらでも次の1バイトを待つ時間で、リクエストが届いたあとウェブアプリの応答を待つ時間もこれに含まれます。既定値は60秒ですが、上のコマンドでは、CloudFrontが待つ時間と同じ120秒に引き上げています。CloudFrontが待つ時間は[ディストリビューション](./1-cloudfront.md#ディストリビューション)で設定します。ZIPからの取り込みは、エピソードを作成するのにこれより長くかかりますが、[テナント管理画面でのアップロード](../4-edge/index.md#テナント管理画面でのアップロード)で説明しているとおり、そのあいだも接続を使い続けるので、これ以上引き上げる必要はありません。
 
 ## 6. サービスを起動する
 
@@ -753,11 +753,11 @@ ECSのサービスは、種類にかかわらずヘルスチェックに失敗�
 
 #### タスク定義のヘルスチェック
 
-どのサービスも、タスク定義にヘルスチェックを書きます。このチェックはECSがタスクの中で実行します。イメージにはHTTPクライアントが入っていないので、それぞれのイメージに入っているものを使います。`publira`イメージでは`bash`の`/dev/tcp`で接続を開き、シェルのないWebアプリのイメージでは`node`の`fetch`でリクエストを送ります。どのチェックもコンテナ自身のポートの`/livez`にリクエストし、`200`が返れば成功です。`image-processor`のイメージにはどちらも入っていないので、チェックには`["CMD", "/app/publira-image-processor", "healthcheck"]`を使います。リクエスト先は`/readyz`ですが、ほかのサービスに依存しないので、`/livez`が応答するときは必ず応答します。ECSのヘルスチェックの既定値どおり、チェックは30秒ごとに実行して5秒で打ち切り、3回続けて失敗するとタスクを異常とみなします。`startPeriod`を指定しているので、起動から30秒間の失敗は数えません。Cloud Mapは、このチェックに成功したタスクのアドレスを正常として扱い、失敗すると削除します。そのため、サービス同士が呼び合う名前も同じチェックの結果に従います。
+どのサービスも、タスク定義にヘルスチェックを書きます。このチェックはECSがタスクの中で実行します。イメージにはHTTPクライアントが入っていないので、それぞれのイメージに入っているものを使います。`publira`イメージでは`bash`の`/dev/tcp`で接続を開き、シェルのないウェブアプリのイメージでは`node`の`fetch`でリクエストを送ります。どのチェックもコンテナ自身のポートの`/livez`にリクエストし、`200`が返れば成功です。`image-processor`のイメージにはどちらも入っていないので、チェックには`["CMD", "/app/publira-image-processor", "healthcheck"]`を使います。リクエスト先は`/readyz`ですが、ほかのサービスに依存しないので、`/livez`が応答するときは必ず応答します。ECSのヘルスチェックの既定値どおり、チェックは30秒ごとに実行して5秒で打ち切り、3回続けて失敗するとタスクを異常とみなします。`startPeriod`を指定しているので、起動から30秒間の失敗は数えません。Cloud Mapは、このチェックに成功したタスクのアドレスを正常として扱い、失敗すると削除します。そのため、サービス同士が呼び合う名前も同じチェックの結果に従います。
 
 #### ターゲットグループのヘルスチェック
 
-`publira-server`とWebアプリは、ターゲットグループからも確かめます。`--health-check-path /livez`で同じパスを指定しています。ECSはタスクの起動から`--health-check-grace-period-seconds`が過ぎるまで、このチェックの結果に応じた処理をしません。チェックに成功すると、ロードバランサーは新しいタスクにリクエストを送り始めます。
+`publira-server`とウェブアプリは、ターゲットグループからも確かめます。`--health-check-path /livez`で同じパスを指定しています。ECSはタスクの起動から`--health-check-grace-period-seconds`が過ぎるまで、このチェックの結果に応じた処理をしません。チェックに成功すると、ロードバランサーは新しいタスクにリクエストを送り始めます。
 
 ## 7. 初期設定
 

@@ -2,7 +2,7 @@
 title: Docker Compose
 description: リリースごとに公開されるComposeファイルで、Publira全体を1台のホストで動かします。ファイルのダウンロードから、テナント管理画面への最初のログインまでを説明します。
 published: 2026-10-29
-updated: 2026-12-25
+updated: 2026-12-27
 source_updated: 2026-12-25
 ---
 
@@ -17,7 +17,7 @@ Composeファイルが実行するのは[インストール](./2-installing.md)�
 | サービス | 内容 | ホストに残すデータ |
 | --- | --- | --- |
 | `postgres` | PostgreSQL。Publiraが保存するすべてのデータを持ちます | `postgres-data`ボリューム |
-| `valkey` | Valkey。画像変換のキャッシュ、レート制限のカウンター、Webアプリのキャッシュを持ちます | なし (再起動のたびに空で起動します) |
+| `valkey` | Valkey。画像変換のキャッシュ、レート制限のカウンター、ウェブアプリのキャッシュを持ちます | なし (再起動のたびに空で起動します) |
 | `rustfs` | S3互換のオブジェクトストレージの[RustFS](https://github.com/rustfs/rustfs)。アップロードされたすべての画像を持ちます | `rustfs-data`ボリューム |
 | `proxy` | リバースプロキシのCaddy。リポジトリのルーティング設定で動き、設定したホスト名の証明書を取得して更新します | 証明書を入れる`caddy-data`ボリューム |
 | `server` | `publira server`と`publira worker`を1つのプロセスにまとめた`publira server --with-worker`。[構成の概要](./1-overview.md#publiraで動かすプロセス)で説明しています | なし |
@@ -30,7 +30,7 @@ Composeファイルが実行するのは[インストール](./2-installing.md)�
 
 インターネットから届くのはプロキシだけです。プロキシはホストのすべてのネットワークインターフェースでポート80と443を公開し、設定したホスト名にHTTPSで応答して、HTTPのリクエストはHTTPSにリダイレクトします。ほかのサービスには、サービス同士でしかアクセスできません。
 
-サービスは3つのDockerネットワークに分かれています。`edge`には、プロキシとその転送先の`server`とWebアプリがいます。`image-processor`には、同じ名前のサービスと、それを呼び出す唯一のプロセスである`server`がいます。`default`には、プロキシと`image-processor`以外のすべてのサービスがいます。プロキシからも`image-processor`からもデータベースやValkeyには届かないので、どちらかに脆弱性があっても、そこからデータベースやValkeyに侵入されることはありません。プロキシは`image-processor`にも届きません。
+サービスは3つのDockerネットワークに分かれています。`edge`には、プロキシとその転送先の`server`とウェブアプリがいます。`image-processor`には、同じ名前のサービスと、それを呼び出す唯一のプロセスである`server`がいます。`default`には、プロキシと`image-processor`以外のすべてのサービスがいます。プロキシからも`image-processor`からもデータベースやValkeyには届かないので、どちらかに脆弱性があっても、そこからデータベースやValkeyに侵入されることはありません。プロキシは`image-processor`にも届きません。
 
 プロジェクト名は`publira-deploy`に固定しています。どのディレクトリからどのコマンドを実行しても、ボリュームは同じ名前のままです。そのため、1台のホストで動かせるPubliraは1つだけです。
 
@@ -100,7 +100,7 @@ PUBLIRA_EDGE_ACME_EMAIL=ops@example.com
 
 `PUBLIRA_EDGE_HTTP_PORT`と`PUBLIRA_EDGE_HTTPS_PORT`は、プロキシが公開するポートで、値は`80`と`443`です。認証局はこの2つのポートでしかプロキシにアクセスしないので、証明書を取得する間は変えないでください。
 
-ブラウザーがHTTPSでPubliraにアクセスするなら、`PUBLIRA_TENANT_URL_SCHEME`は空のままにします。これは、メールや`setup`の概要に載せるリンクをPubliraが組み立てるときのスキームです。`http`にすると、WebアプリはCookieを`Secure`なしで書きます。HTTPでは`Secure`のCookieをブラウザーが捨ててしまうためです。`http`にするのは、[1台のマシンで試す](#1台のマシンで試す)場合のように、ブラウザーが実際にHTTPでPubliraを開くときだけです。
+ブラウザーがHTTPSでPubliraにアクセスするなら、`PUBLIRA_TENANT_URL_SCHEME`は空のままにします。これは、メールや`setup`の概要に載せるリンクをPubliraが組み立てるときのスキームです。`http`にすると、ウェブアプリはCookieを`Secure`なしで書きます。HTTPでは`Secure`のCookieをブラウザーが捨ててしまうためです。`http`にするのは、[1台のマシンで試す](#1台のマシンで試す)場合のように、ブラウザーが実際にHTTPでPubliraを開くときだけです。
 
 ### ホスト名
 
@@ -201,11 +201,11 @@ docker compose up -d
 docker compose ps
 ```
 
-`docker compose up -d`は、まず`server`を起動します。`server`が準備完了を返してValkeyが正常になるとWebアプリを起動し、`web-storefront`と`web-admin`が準備完了になるとプロキシを起動します。すべてが起動したところでコマンドは終わります。
+`docker compose up -d`は、まず`server`を起動します。`server`が準備完了を返してValkeyが正常になるとウェブアプリを起動し、`web-storefront`と`web-admin`が準備完了になるとプロキシを起動します。すべてが起動したところでコマンドは終わります。
 
-`docker compose ps`では、Publiraのすべてのサービスが実行中と表示され、`server`とWebアプリと`email-renderer`と`image-processor`には`healthy`も付きます。`publiractl`と`setup`は1つのコマンドを実行するときにしか動かないので、一覧には出ません。追加のプロセスの起動は待たないので、コマンドが終わってから数秒は`health: starting`と表示されることがあります。再起動を繰り返すプロセスや`unhealthy`になったプロセスは、`docker compose logs <service>`で原因がわかります。
+`docker compose ps`では、Publiraのすべてのサービスが実行中と表示され、`server`とウェブアプリと`email-renderer`と`image-processor`には`healthy`も付きます。`publiractl`と`setup`は1つのコマンドを実行するときにしか動かないので、一覧には出ません。追加のプロセスの起動は待たないので、コマンドが終わってから数秒は`health: starting`と表示されることがあります。再起動を繰り返すプロセスや`unhealthy`になったプロセスは、`docker compose logs <service>`で原因がわかります。
 
-`server`が起動してすぐ終了した場合や、起動から1分30秒たっても準備完了にならない場合は、`docker compose up -d`が`dependency failed to start`のエラーで止まり、Webアプリとプロキシは起動しません。エラーには、異常か終了したサービスとして`publira-deploy-server-1`が出ます。原因は`docker compose logs server`で確認します。`setup`がまだ作成していないロールや、パスワードが`.env`と合わないロールは、試したログインとともに`failed to initialize db`として記録されます。動いているのに準備完了にならない`server`は、失敗したチェックを`readiness check failed`の行に記録します。詳しくは[ヘルスチェック](../3-operations/11-monitoring.md#ヘルスチェック)を参照してください。原因を直したら、もう一度`docker compose up -d`を実行します。
+`server`が起動してすぐ終了した場合や、起動から1分30秒たっても準備完了にならない場合は、`docker compose up -d`が`dependency failed to start`のエラーで止まり、ウェブアプリとプロキシは起動しません。エラーには、異常か終了したサービスとして`publira-deploy-server-1`が出ます。原因は`docker compose logs server`で確認します。`setup`がまだ作成していないロールや、パスワードが`.env`と合わないロールは、試したログインとともに`failed to initialize db`として記録されます。動いているのに準備完了にならない`server`は、失敗したチェックを`readiness check failed`の行に記録します。詳しくは[ヘルスチェック](../3-operations/11-monitoring.md#ヘルスチェック)を参照してください。原因を直したら、もう一度`docker compose up -d`を実行します。
 
 `PUBLIRA_EDGE_ACME_EMAIL`を設定していれば、プロキシは起動時に証明書を要求し、取得できたホスト名ごとに`certificate obtained successfully`を1行ずつ出力します。この出力は`docker compose logs proxy`で確認できます。取得できなかったホスト名は、認証局が示した理由とともに`could not get certificate from issuer`として記録されます。よくある原因は、DNSがまだこのホストに向いていないことと、ポートがインターネットに開いていないことです。プロキシは自分で再試行を続けるので、原因を直すだけで構いません。
 

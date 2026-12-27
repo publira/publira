@@ -2,7 +2,7 @@
 title: オブジェクトストレージ
 description: アップロードされた画像を保存するバケットと、Publiraがバケットに接続するときの認証情報の設定方法、画像の配信とキャッシュのしくみを説明します。
 published: 2026-10-29
-updated: 2026-12-25
+updated: 2026-12-27
 source_updated: 2026-12-25
 ---
 
@@ -47,7 +47,7 @@ Publiraは、バケットへのリクエストにすべて署名します。署�
 
 ### 各プロセス自身の認証情報
 
-キーは保存せず、各プロセスがAWS SDK単体と同じ方法で認証情報を見つけて署名します。使われるのは、環境変数の`AWS_ACCESS_KEY_ID`と`AWS_SECRET_ACCESS_KEY`、Web IDトークン、プロセスが動いているマシンのインスタンスロールのいずれかです。AWS上なら、長期間有効なシークレットを1つもデータベースに置かずに済みます。その代わり、`publira server`、`publira worker`、手元で実行する`publiractl`のすべてに、その認証情報が必要です。サーバーは画像をアップロードして読み取り、ワーカーは使われなくなった画像を削除し、`publiractl storage test`も署名するからです。
+キーは保存せず、各プロセスがAWS SDK単体と同じ方法で認証情報を見つけて署名します。使われるのは、環境変数の`AWS_ACCESS_KEY_ID`と`AWS_SECRET_ACCESS_KEY`、ウェブIDトークン、プロセスが動いているマシンのインスタンスロールのいずれかです。AWS上なら、長期間有効なシークレットを1つもデータベースに置かずに済みます。その代わり、`publira server`、`publira worker`、手元で実行する`publiractl`のすべてに、その認証情報が必要です。サーバーは画像をアップロードして読み取り、ワーカーは使われなくなった画像を削除し、`publiractl storage test`も署名するからです。
 
 ## Google Cloud Storage
 
